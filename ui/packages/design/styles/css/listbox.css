@@ -102,7 +102,7 @@
     flex-direction: column;
     gap: var(--xh-listbox-content-gap, var(--xh-list-option-gap));
     max-block-size: var(--xh-listbox-content-max-h, var(--xh-viewport-h-md));
-    padding-block: var(--xh-listbox-content-py, var(--xh-space-1));
+    padding-block: var(--xh-listbox-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-listbox-content-px, var(--xh-space-1));
     border: var(--xh-stroke-thin) solid var(--xh-listbox-content-border, var(--xh-border-default));
     border-radius: var(--xh-listbox-content-radius, var(--xh-shape-surface));

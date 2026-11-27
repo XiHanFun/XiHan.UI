@@ -9737,7 +9737,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-space-1"
+        "--xh-surface-pad-xs"
       ],
       "visibility": "public",
       "description": "cascader 的 column 部件 padding-block 覆盖槽。"
@@ -19955,7 +19955,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-space-1"
+        "--xh-surface-pad-xs"
       ],
       "visibility": "public",
       "description": "combobox 的 content 部件 padding-block 覆盖槽。"
@@ -48411,7 +48411,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-space-1"
+        "--xh-surface-pad-xs"
       ],
       "visibility": "public",
       "description": "listbox 的 content 部件 padding-block 覆盖槽。"
@@ -51027,7 +51027,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-space-1"
+        "--xh-surface-pad-xs"
       ],
       "visibility": "public",
       "description": "mention 的 content 部件 padding-block 覆盖槽。"
@@ -67921,7 +67921,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-space-1"
+        "--xh-surface-pad-xs"
       ],
       "visibility": "public",
       "description": "select 的 content 部件 padding-block 覆盖槽。"
@@ -94310,7 +94310,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-space-1"
+        "--xh-surface-pad-xs"
       ],
       "visibility": "public",
       "description": "tree-select 的 content 部件 padding-block 覆盖槽。"

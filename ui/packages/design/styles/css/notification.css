@@ -705,7 +705,7 @@
     display: none;
   }
 
-  /* 操作钮是带文案的离散动作钮：盒几何、悬停 / 按下与 0.97 按压、粗指针热区、焦点环、禁用面全由 Action Control
+  /* 操作钮是带文案的离散动作钮：盒几何、悬停 / 按下与按压反馈、粗指针热区、焦点环、禁用面全由 Action Control
      的 text outline 档给（连接层投 sm；非 Button 的触发器缺省中性描边、透明底），组件只映射既有使用者槽。
      语气只落到字形与轻提示的标题：这颗钮坐在带 data-tone 的卡片里，底 / 边 / 字钉在中性语义面上，不随语气；
      卡片是 sheet 白面承载：hover --xh-bg-subtle（100）→ pressed --xh-bg-subtle-hover（200） */

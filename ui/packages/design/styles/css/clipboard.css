@@ -153,7 +153,7 @@
     -webkit-text-fill-color: var(--xh-clipboard-input-autofill-fg, var(--xh-fg-default));
   }
 
-  /* 复制钮是定尺的独立动作按钮：盒型、四态面、0.97 按压与粗指针命中区由家族配方给出，
+  /* 复制钮是定尺的独立动作按钮：盒型、四态面、按压反馈与粗指针命中区由家族配方给出，
      这里只把公开槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与几何槽映射。
      叠格布局要保留：两侧指示器叠在同一格，切换时不抖宽度 */
   [data-scope='clipboard'][data-part='copy-trigger'] {

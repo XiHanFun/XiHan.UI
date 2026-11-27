@@ -372,7 +372,7 @@ collection 保留完整语义，Virtualizer 只决定当前挂载哪些 option
 | `--xh-listbox-content-gap` | `content` | `gap` | `default` | `--xh-list-option-gap` | listbox 的 content 部件 gap 覆盖槽。 |
 | `--xh-listbox-content-max-h` | `content` | `max-block-size` | `default` | `--xh-viewport-h-md` | listbox 的 content 部件 max-block-size 覆盖槽。 |
 | `--xh-listbox-content-px` | `content` | `padding-inline` | `default` | `--xh-space-1` | listbox 的 content 部件 padding-inline 覆盖槽。 |
-| `--xh-listbox-content-py` | `content` | `padding-block` | `default` | `--xh-space-1` | listbox 的 content 部件 padding-block 覆盖槽。 |
+| `--xh-listbox-content-py` | `content` | `padding-block` | `default` | `--xh-surface-pad-xs` | listbox 的 content 部件 padding-block 覆盖槽。 |
 | `--xh-listbox-content-radius` | `content` | `border-radius` | `default` | `--xh-shape-surface` | listbox 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-listbox-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | listbox 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
 | `--xh-listbox-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_listbox-font-size` | listbox 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |

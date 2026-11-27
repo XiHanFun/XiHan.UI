@@ -397,7 +397,7 @@
     display: none;
   }
 
-  /* 两颗翻页钮是方形图标钮，中间夹着计数：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用面全由
+  /* 两颗翻页钮是方形图标钮，中间夹着计数：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由
      Action Control 的 icon 档 xs 位给（24px = --xh-control-action-size；ghost 形态，白底 100 → 200），
      组件只映射既有使用者槽：尺寸、内衬、圆角（inset）、底与字色 */
   [data-scope='question-flow'][data-part='prev-trigger'],
@@ -454,7 +454,7 @@
     display: none;
   }
 
-  /* 两颗动作钮是离散动作控件：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用面全由 Action Control 的 text 档给，
+  /* 两颗动作钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由 Action Control 的 text 档给，
      组件只映射既有使用者槽。跳过走 ghost 档：安静的文字钮（白底 100 → 200）；提交走 solid 档：这一组里的主要动作，
      与 Button 缺省同为品牌实心。两颗共用的几何与字号写在一起 */
   [data-scope='question-flow'][data-part='skip-trigger'],

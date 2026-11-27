@@ -389,7 +389,7 @@
     display: none;
   }
 
-  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用与在途面全由 Action Control 的
+  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用与在途面全由 Action Control 的
      text 档给，组件只映射既有使用者槽。批准走 solid 档：判定闸门里的主要动作，与 Button 缺省同为品牌实心；
      拒绝走 outline 档：非 Button 的触发器缺省中性描边。
      三档守卫由连接层投影：判定在途是 data-loading + aria-disabled（保住可聚焦，家族给在途面：底色不置灰、

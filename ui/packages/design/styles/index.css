@@ -5133,7 +5133,7 @@
   }
 
   /*
-   * 触发器就是这一个原生按钮，是定尺的独立动作按钮：盒型、三档几何、四态面、0.97 按压与粗指针
+   * 触发器就是这一个原生按钮，是定尺的独立动作按钮：盒型、三档几何、四态面、按压反馈与粗指针
    * 命中区由家族配方按 data-xh-action-variant / -size 给出（缺省 subtle 由连接层显式投影，只有 solid 才品牌实心）。
    * 这里只把公开槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与几何槽映射；
    * 要换成品牌样式的作者改 --xh-download-trigger-* 这一族槽位，或直接写自己的类名。
@@ -5372,7 +5372,7 @@
   }
 
   /* —— 行内三个把手 ——
-     只有字形的离散动作钮：盒几何、悬停 / 按下与 0.97 按压、粗指针热区、焦点环、禁用面全由 Action Control 的
+     只有字形的离散动作钮：盒几何、悬停 / 按下与按压反馈、粗指针热区、焦点环、禁用面全由 Action Control 的
      icon ghost 档给（连接层投 xs：24px 正方盒，行级把手贴着一个控件高的行，取行内动作钮那一档），
      组件只映射既有使用者槽。静息透明，白底承载 hover 100 → pressed 200。
      按不动的把手由连接层同时打 aria-disabled 与 data-disabled，家族按后者收掉悬停与按下反馈 */
@@ -6852,7 +6852,7 @@
   }
 
   /*
-   * 开合触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、0.97 按压并换底与粗指针命中区
+   * 开合触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、按压换底与粗指针命中区
    * 由家族配方按连接层投影的 data-xh-action-variant / -size 给出（此前只缩放不换底）。这里只把公开槽桥接到
    * 矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与几何槽映射。
    */
@@ -7098,7 +7098,7 @@
 
   /*
    * —— 标题栏上的按钮 ——
-   * 形态钮与关闭钮是标题栏上的单图标钮：正方盒、sm 档几何、ghost 四态面、0.97 按压并换底与粗指针
+   * 形态钮与关闭钮是标题栏上的单图标钮：正方盒、sm 档几何、ghost 四态面、按压换底与粗指针
    * 命中区由家族配方给出——磨砂白面上走画布承载阶梯悬停 --xh-bg-subtle（100）→ 按下 --xh-bg-subtle-hover（200），
    * 焦点面透明吃库环。这里只把公开槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）；
    * 静息前景取磨砂面的 muted 字色，悬停 / 按下回到 fg-default。
@@ -9556,7 +9556,7 @@
   }
 
   /*
-   * 翻转按钮是裁切器旁的独立开关钮：盒型、sm 档几何、outline 四态面、0.97 按压与粗指针命中区由家族配方
+   * 翻转按钮是裁切器旁的独立开关钮：盒型、sm 档几何、outline 四态面、按压反馈与粗指针命中区由家族配方
    * 按连接层投影的 data-xh-action-* 给出。翻着（data-state='on'）是无滑块开关的选中面：品牌淡底 12 → 悬停 20
    * → 按压 28，前景 fg-on-brand-subtle；outline 的描边不换，淡底面上没有描边就与悬停面分不开。
    */
@@ -11752,7 +11752,7 @@
   /*
    * 暂停开关：压在窗口行尾一端、上下居中；竖排时落在块末那一角。
    * 窗口是裁切内容的单行，开关放进去会被轨道挤出视野，只能浮在上面。
-   * 盒型、描边、字色与 0.97 按压由动作控件配方按 icon 档的描边档给出；描边档静息不填底，
+   * 盒型、描边、字色与按压反馈由动作控件配方按 icon 档的描边档给出；描边档静息不填底，
    * 这里把底换成不透明的面，悬停 / 按下走同一承载面的不透明阶梯，后面走过的内容才透不上来。
    */
   .xh-scope-marquee[data-part='autoplay-trigger'] {
@@ -12265,7 +12265,7 @@
     /* 状态文字先隐藏时仍保留完整退场面，不塌回一条空边。 */
     min-block-size: var(--xh-mention-content-min-h, var(--xh-_mention-h));
     max-block-size: min(var(--xh-mention-content-max-h, var(--xh-overlay-max-h)), var(--xh-_mention-available-h));
-    padding-block: var(--xh-mention-content-py, var(--xh-space-1));
+    padding-block: var(--xh-mention-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-mention-content-px, var(--xh-space-1));
     border-radius: var(--xh-mention-content-radius, var(--xh-shape-overlay));
     overflow-y: auto;
@@ -13058,7 +13058,7 @@
   }
 
   /*
-   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、0.97 按压并换底与粗指针命中区
+   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、按压换底与粗指针命中区
    * 由家族配方按连接层投影的 data-xh-action-variant / -size 给出。皮肤没有自己的外观规则，
    * 只把作者塞进按钮的图标接到随档字形尺（md = 18px）。
    */
@@ -13232,7 +13232,7 @@
 
   /*
    * —— 两颗按钮 ——
-   * 确认与取消都是浮层末行的文字按钮：盒型、sm 档几何、四态面、0.97 按压并换底、粗指针命中区与
+   * 确认与取消都是浮层末行的文字按钮：盒型、sm 档几何、四态面、按压换底、粗指针命中区与
    * 强制色由家族配方按连接层投影的 data-xh-action-variant / -size 给出。这里只把公开槽桥接到矩阵之前
    * （使用者槽 → 形态矩阵 → 家族缺省）与几何映射；内衬与圆角槽取两颗共用的 action 段。
    */
@@ -13471,7 +13471,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 发送钮是组件的主要动作，与 Button 缺省同为品牌实心：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用面
+  /* 发送钮是组件的主要动作，与 Button 缺省同为品牌实心：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面
      全由 Action Control 的 text solid 档给（连接层按 loading 切成 subtle 的停止身份），组件只映射既有使用者槽。
      取 text 档而不是 icon 档：icon 档把行内尺寸钉成正方，作者放文案（「发送」）会被挤；发送钮的几何本来就是
      「至少一个控件高的方钮 + 行内内衬」，与 text 档一致 */
@@ -14274,7 +14274,7 @@
   }
 
   /*
-   * 清空按钮是画布旁的独立文字按钮：盒型、sm 档几何、outline 四态面、0.97 按压与粗指针命中区由家族配方
+   * 清空按钮是画布旁的独立文字按钮：盒型、sm 档几何、outline 四态面、按压反馈与粗指针命中区由家族配方
    * 按连接层投影的 data-xh-action-variant / -size 给出（缺省 outline，白底承载阶梯 100 → 200）。这里只把公开槽
    * 桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与几何槽映射，矩阵各态无影（淡底与阴影互斥）。
    */
@@ -14312,7 +14312,7 @@
   }
 
   /*
-   * 撤销与重做按钮与清空按钮同一身份：盒型、sm 档几何、outline 四态面、0.97 按压与粗指针命中区全由家族配方给出。
+   * 撤销与重做按钮与清空按钮同一身份：盒型、sm 档几何、outline 四态面、按压反馈与粗指针命中区全由家族配方给出。
    * 没有可撤销或可重做的一步时连接层投影 data-disabled + aria-disabled，家族给置灰面，焦点仍留在钮上。
    */
   .xh-scope-signature-pad[data-part='undo-trigger'],
@@ -15344,7 +15344,7 @@
   }
 
   /* —— 起停按钮 ——
-     带文案（或图标）的离散动作钮：盒几何、悬停 / 按下与 0.97 按压、粗指针热区、焦点环、禁用面全由
+     带文案（或图标）的离散动作钮：盒几何、悬停 / 按下与按压反馈、粗指针热区、焦点环、禁用面全由
      Action Control 的 text outline 档给（连接层按 size 投档，缺省 md 一个控件高），组件只映射既有使用者槽。
      中性描边、透明底；白底承载 hover 100 → pressed 200，不抬升；焦点边由家族给，不随语气 */
   .xh-scope-timer[data-part='control'] {
@@ -18308,7 +18308,7 @@
     display: none;
   }
 
-  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用与在途面全由 Action Control 的
+  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用与在途面全由 Action Control 的
      text 档给，组件只映射既有使用者槽。批准走 solid 档：判定闸门里的主要动作，与 Button 缺省同为品牌实心；
      拒绝走 outline 档：非 Button 的触发器缺省中性描边。
      三档守卫由连接层投影：判定在途是 data-loading + aria-disabled（保住可聚焦，家族给在途面：底色不置灰、
@@ -22881,7 +22881,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、粗指针热区与
+  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、粗指针热区与
      :focus-visible 关环（盒的 :focus-within 已画了一圈）全由 Action Control 的 field-inset ghost 档给，
      组件只映射既有覆盖槽 */
   .xh-scope-cascader[data-part='clear-trigger'] {
@@ -22978,7 +22978,7 @@
     /* 每一列按条目的自然宽度，受菜单的下界托底；长选项撑到条目的上限为止，余下的在条目里截断 */
     min-inline-size: var(--xh-cascader-column-min-w, var(--xh-overlay-cascade-min-w));
     block-size: var(--xh-cascader-column-h, var(--xh-viewport-h-sm));
-    padding-block: var(--xh-cascader-column-py, var(--xh-space-1));
+    padding-block: var(--xh-cascader-column-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-cascader-column-px, var(--xh-space-1));
     overflow-y: auto;
     /* 浮层滚动面：滚到头不把页面一起带走 */
@@ -24861,7 +24861,7 @@
     -webkit-text-fill-color: var(--xh-clipboard-input-autofill-fg, var(--xh-fg-default));
   }
 
-  /* 复制钮是定尺的独立动作按钮：盒型、四态面、0.97 按压与粗指针命中区由家族配方给出，
+  /* 复制钮是定尺的独立动作按钮：盒型、四态面、按压反馈与粗指针命中区由家族配方给出，
      这里只把公开槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与几何槽映射。
      叠格布局要保留：两侧指示器叠在同一格，切换时不抖宽度 */
   .xh-scope-clipboard[data-part='copy-trigger'] {
@@ -26414,7 +26414,7 @@
     align-self: flex-end;
   }
 
-  /* 「添加」是面板里唯一的主要动作：品牌实心、悬停 / 按下与 0.97 按压、焦点环全由 Action Control 的
+  /* 「添加」是面板里唯一的主要动作：品牌实心、悬停 / 按下与按压反馈、焦点环全由 Action Control 的
      text solid 档给；槽名统一按部件取 --xh-color-picker-confirm-trigger-*，只映射到家族桥接槽 */
   .xh-scope-color-picker[data-part='confirm-trigger'] {
     --xh-action-visual-size: var(--xh-color-picker-confirm-trigger-h, var(--xh-control-action-size));
@@ -27320,7 +27320,7 @@
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
+     悬停 100 / 按下 200 与按压反馈、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
      已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽 */
   .xh-scope-combobox[data-part='trigger'],
   .xh-scope-combobox[data-part='clear-trigger'] {
@@ -27460,7 +27460,7 @@
     /* 空列表也保留完整状态面的高度；empty/loading 先隐藏时，Presence 退场不会塌成细边条。 */
     min-block-size: var(--xh-combobox-content-min-h, var(--xh-_combobox-h));
     max-block-size: min(var(--xh-combobox-content-max-h, var(--xh-overlay-menu-max-h)), var(--xh-_combobox-available-h));
-    padding-block: var(--xh-combobox-content-py, var(--xh-space-1));
+    padding-block: var(--xh-combobox-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-combobox-content-px, var(--xh-space-1));
     border-radius: var(--xh-combobox-content-radius, var(--xh-shape-overlay));
     overflow-y: auto;
@@ -28922,7 +28922,7 @@
     color: var(--xh-date-field-segment-fg-invalid-focus, var(--xh-fg-danger));
   }
 
-  /* 清空钮排在段位之后：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、粗指针热区与
+  /* 清空钮排在段位之后：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、粗指针热区与
      :focus-visible 关环全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      没值或不可编辑时连接层给 hidden 收起 */
   .xh-scope-date-field[data-part='clear-trigger'] {
@@ -29305,7 +29305,7 @@
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
+     悬停 100 / 按下 200 与按压反馈、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
      已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      打开中与悬停同档：日历钮不另上底，方向由浮层本身承担 */
   .xh-scope-date-picker[data-part='trigger'],
@@ -30280,7 +30280,7 @@
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
+     悬停 100 / 按下 200 与按压反馈、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
      已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      打开中与悬停同档：日历钮不另上底，方向由浮层本身承担 */
   .xh-scope-date-range-picker[data-part='trigger'],
@@ -31007,7 +31007,7 @@
   }
 
   /*
-   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、0.97 按压并换底与粗指针命中区
+   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、按压换底与粗指针命中区
    * 由家族配方按连接层投影的 data-xh-action-variant / -size 给出。皮肤没有自己的外观规则，
    * 只把作者塞进按钮的图标接到随档字形尺（md = 18px）。
    */
@@ -31536,7 +31536,7 @@
   }
 
   /*
-   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、0.97 按压并换底与粗指针命中区
+   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、按压换底与粗指针命中区
    * 由家族配方按连接层投影的 data-xh-action-variant / -size 给出（此前自写描边盒型，hover 落 200 / active 落 300）。
    * 这里只把公开槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与几何槽映射。
    */
@@ -33071,7 +33071,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 「选择文件」是定尺的独立动作按钮：盒型、三档几何、悬停 100 / 按下 200 与 0.97 按压、焦点环、禁用面与
+  /* 「选择文件」是定尺的独立动作按钮：盒型、三档几何、悬停 100 / 按下 200 与按压反馈、焦点环、禁用面与
      粗指针命中区由 Action Control 家族按 text 档 outline 给（连接层投影），不再悬停抬 raised 影。
      这里只把使用者槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省） */
   .xh-scope-file-upload[data-part='trigger'] {
@@ -34069,7 +34069,7 @@
     }
   }
 
-  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用面全由 Action Control 的 text 档给，
+  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由 Action Control 的 text 档给，
      组件只映射既有使用者槽。提交走 solid 档：表单提交是这一组里的主要动作，与 Button 缺省同为品牌实心；
      重置走 outline 档：非 Button 的触发器缺省中性描边。两颗共用的几何与字号写在一起 */
   .xh-scope-form[data-part='submit-trigger'],
@@ -36401,7 +36401,7 @@
     flex-direction: column;
     gap: var(--xh-listbox-content-gap, var(--xh-list-option-gap));
     max-block-size: var(--xh-listbox-content-max-h, var(--xh-viewport-h-md));
-    padding-block: var(--xh-listbox-content-py, var(--xh-space-1));
+    padding-block: var(--xh-listbox-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-listbox-content-px, var(--xh-space-1));
     border: var(--xh-stroke-thin) solid var(--xh-listbox-content-border, var(--xh-border-default));
     border-radius: var(--xh-listbox-content-radius, var(--xh-shape-surface));
@@ -39354,7 +39354,7 @@
     display: none;
   }
 
-  /* 操作钮是带文案的离散动作钮：盒几何、悬停 / 按下与 0.97 按压、粗指针热区、焦点环、禁用面全由 Action Control
+  /* 操作钮是带文案的离散动作钮：盒几何、悬停 / 按下与按压反馈、粗指针热区、焦点环、禁用面全由 Action Control
      的 text outline 档给（连接层投 sm；非 Button 的触发器缺省中性描边、透明底），组件只映射既有使用者槽。
      语气只落到字形与轻提示的标题：这颗钮坐在带 data-tone 的卡片里，底 / 边 / 字钉在中性语义面上，不随语气；
      卡片是 sheet 白面承载：hover --xh-bg-subtle（100）→ pressed --xh-bg-subtle-hover（200） */
@@ -40720,7 +40720,7 @@
   }
 
   /*
-   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、0.97 按压并换底与粗指针命中区
+   * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、按压换底与粗指针命中区
    * 由家族配方按连接层投影的 data-xh-action-variant / -size 给出。皮肤没有自己的外观规则，
    * 只把作者塞进按钮的图标接到随档字形尺（md = 18px）。
    */
@@ -40830,7 +40830,7 @@
   }
 
   /*
-   * 关闭钮是浮层角落的单图标钮：正方盒、sm 档几何、ghost 四态面、0.97 按压并换底与粗指针命中区
+   * 关闭钮是浮层角落的单图标钮：正方盒、sm 档几何、ghost 四态面、按压换底与粗指针命中区
    * 由家族配方给出——磨砂白面上走画布承载阶梯悬停 --xh-bg-subtle（100）→ 按下 --xh-bg-subtle-hover（200），
    * 焦点面透明吃库环。这里只把公开槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与摆放，
    * 聚焦是透明底 + 悬停字色，不另开覆盖槽。叉取 12px（--xh-glyph-size-xs），比钮的随档字形低一档。
@@ -41868,7 +41868,7 @@
     display: none;
   }
 
-  /* 两颗翻页钮是方形图标钮，中间夹着计数：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用面全由
+  /* 两颗翻页钮是方形图标钮，中间夹着计数：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由
      Action Control 的 icon 档 xs 位给（24px = --xh-control-action-size；ghost 形态，白底 100 → 200），
      组件只映射既有使用者槽：尺寸、内衬、圆角（inset）、底与字色 */
   .xh-scope-question-flow[data-part='prev-trigger'],
@@ -41925,7 +41925,7 @@
     display: none;
   }
 
-  /* 两颗动作钮是离散动作控件：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用面全由 Action Control 的 text 档给，
+  /* 两颗动作钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由 Action Control 的 text 档给，
      组件只映射既有使用者槽。跳过走 ghost 档：安静的文字钮（白底 100 → 200）；提交走 solid 档：这一组里的主要动作，
      与 Button 缺省同为品牌实心。两颗共用的几何与字号写在一起 */
   .xh-scope-question-flow[data-part='skip-trigger'],
@@ -43843,7 +43843,7 @@
   }
 
   /* 清空按钮：盒里 trigger 的兄弟节点，排在触发器之后，与展开箭头一样宽；清不了时连接层给 hidden。
-     正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、粗指针热区与 :focus-visible 关环
+     正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、粗指针热区与 :focus-visible 关环
      （盒的 :focus-within 已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽 */
   .xh-scope-select[data-part='clear-trigger'] {
     --xh-action-visual-size: var(--xh-select-action-size, var(--xh-_action-profile-visual-size));
@@ -43991,7 +43991,7 @@
     );
     max-inline-size: var(--xh-select-content-max-w, none);
     max-block-size: min(var(--xh-select-content-max-h, var(--xh-overlay-menu-max-h)), var(--xh-_select-available-h));
-    padding-block: var(--xh-select-content-py, var(--xh-space-1));
+    padding-block: var(--xh-select-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-select-content-px, var(--xh-space-1));
     border-radius: var(--xh-select-content-radius, var(--xh-shape-overlay));
     /* 条目的悬停底色是方角，滚到两端时会探出外壳的圆角 */
@@ -45671,7 +45671,7 @@
     opacity: var(--xh-sortable-item-opacity-dragging, var(--xh-state-dragging-opacity));
   }
 
-  /* 把手是只有字形的离散动作钮（定尺把手）：盒几何、悬停 / 按下与 0.97 按压、粗指针热区、焦点环、
+  /* 把手是只有字形的离散动作钮（定尺把手）：盒几何、悬停 / 按下与按压反馈、粗指针热区、焦点环、
      禁用面全由 Action Control 的 icon ghost 档给（连接层投 xs：24px 正方盒，与此前 --xh-control-action-size
      同尺寸），组件只映射既有使用者槽。静息透明，白底承载 hover 100 → pressed 200（此前悬停落 200 是错档）。
      手型不是 pointer：抓起来拖的东西给 grab，按住拖动中给 grabbing；家族的手型槽逐态映射 */
@@ -47694,7 +47694,7 @@
   }
 
   /* 五个把手共用一副方形盒子，两种行的文字起点才对得齐；列设置区那颗与表头里的选择框同款，一眼看得出是同一件事。
-     五颗都接 Action Control icon 档（定尺方框）：盒型、悬停 / 按下 / 禁用面、0.97 缩放与换底、焦点环与过渡由家族
+     五颗都接 Action Control icon 档（定尺方框）：盒型、悬停 / 按下 / 禁用面、按压换底、焦点环与过渡由家族
      配方给，这里只把使用者槽映射到桥接槽；边长仍按 --xh-control-indicator-size 走。三颗勾选框是 outline 形态
      （字段静息形态：透明底 + --xh-border-control 描边），展开箭头与排序钮是 ghost；空框与箭头坐在白底行上，
      按下落 200 档，已勾选的品牌实心面按下派生 active 面；排序钮坐在表头淡底上，阶梯另由 host 槽给（见下） */
@@ -47866,7 +47866,7 @@
   }
 
   /* 排序钮是列头里独立的定尺图标钮：不包列名，列名留在列头上、它排在列名之后，auto 外边距把它
-     推到行尾侧与列宽把手并排。盒型与 0.97 按压由家族 icon 档给（见五颗把手共用块）；坐在表头淡底上，
+     推到行尾侧与列宽把手并排。盒型与按压反馈由家族 icon 档给（见五颗把手共用块）；坐在表头淡底上，
      悬停 / 按下面按 header 的 host 槽下发的阶梯走（hover 200 → pressed 300），不取白底行那档。
      箭头静息取 subtle 前景，参与排序的列换成默认前景（见字形块） */
   .xh-scope-table[data-part='sort-trigger'] {
@@ -49167,7 +49167,7 @@
 
   /* —— 两端翻页钮 —— */
   /* 标签带放不下时浮在两端的单图标钮，接 Action Control icon 档 ghost 面（连接层投影 profile / variant / size）：
-     盒取标签同高的正方形，四态面、0.97 按压与粗指针 44px 命中区由家族配方给。绝对定位贴在标签带两端、
+     盒取标签同高的正方形，四态面、按压反馈与粗指针 44px 命中区由家族配方给。绝对定位贴在标签带两端、
      不随标签位移；挪到它底下的那截标签由静息底盖住（透明 ghost 面盖不住字，静息 / 焦点 / 禁用三列换成盖底槽，
      悬停与按下换成盖底档的不透明阶梯——line / card 在白底上 100 → 200，segment 在轨道上 200 → 300） */
   .xh-scope-tabs[data-part='prev-trigger'],
@@ -49345,7 +49345,7 @@
   }
 
   /* 钮本身：接 Action Control icon 档 ghost 面（连接层投影 profile / variant / size），盒取标签同高的正方形，
-     与两端翻页钮同一身份；四态面、0.97 按压、焦点环与粗指针 44px 命中区由家族配方给。它坐在 root 的面上
+     与两端翻页钮同一身份；四态面、按压反馈、焦点环与粗指针 44px 命中区由家族配方给。它坐在 root 的面上
      （不在标签带里），承载面阶梯走家族缺省的白底 100 → 200；字取次要色，与静息的标签、翻页钮同档 */
   .xh-scope-tabs[data-part='overflow-trigger'],
   .xh-scope-tabs[data-part='add-trigger'] {
@@ -49391,7 +49391,7 @@
   /* 关闭钮与所属标签平级、紧跟其后（不嵌进 role=tab 的按钮里），画面上收进标签面的行尾：标签在行尾让出一格
      （钮的边长 + 与行尾的留白 + 与文字的间距），钮以负的起始外边距退回这一格，结束外边距补回同样的留白，
      下一枚标签的起点与没有关闭钮时一致。留白取标签与钮高度差的一半，钮在标签里上下左右都居中对齐。
-     面归 Action Control icon 档 ghost 面、xs 档（连接层投影）：四态面、0.97 按压与粗指针命中区由家族配方给，
+     面归 Action Control icon 档 ghost 面、xs 档（连接层投影）：四态面、按压反馈与粗指针命中区由家族配方给，
      这里只管落位与字色。悬停落在钮上时标签自己回到静息面，只有钮亮起，按下去关的是哪一个一目了然 */
   .xh-scope-tabs[data-part='root'] {
     --xh-_tabs-close-size: var(--xh-control-action-size);
@@ -50039,7 +50039,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 清空按钮贴在框的末端，与输入框同一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、
+  /* 清空按钮贴在框的末端，与输入框同一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、
      粗指针热区与 :focus-visible 关环全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      没值可清时连接层给 hidden 收起 */
   .xh-scope-tags-input[data-part='clear-trigger'] {
@@ -50571,7 +50571,7 @@
   }
 
   /* 清空按钮贴在框内末端，靠段位外壳的 flex:1 顶到末端，自己不写 margin：正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区与 :focus-visible 关环全由 Action Control 的
+     悬停 100 / 按下 200 与按压反馈、粗指针热区与 :focus-visible 关环全由 Action Control 的
      field-inset ghost 档给，组件只映射既有覆盖槽。没值时连接层给 hidden 收起 */
   .xh-scope-time-field[data-part='clear-trigger'] {
     --xh-action-visual-size: var(--xh-time-field-action-size, var(--xh-_action-profile-visual-size));
@@ -50961,7 +50961,7 @@
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
+     悬停 100 / 按下 200 与按压反馈、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
      已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      打开中与悬停同档：展开钮不另上底，方向由浮层本身承担 */
   .xh-scope-time-picker[data-part='trigger'],
@@ -51837,7 +51837,7 @@
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
+     悬停 100 / 按下 200 与按压反馈、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
      已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      打开中与悬停同档：展开钮不另上底，方向由浮层本身承担 */
   .xh-scope-time-range-picker[data-part='trigger'],
@@ -53729,7 +53729,7 @@
   }
 
   /* 「更多」钮：行尾一枚单图标钮，接 Action Control icon 档 ghost 面，与条目同档（连接层投影 profile /
-     variant / size）。盒取条目同高的正方形，四态面、0.97 按压、焦点环与粗指针 44px 命中区由家族配方给；
+     variant / size）。盒取条目同高的正方形，四态面、按压反馈、焦点环与粗指针 44px 命中区由家族配方给；
      承载面的阶梯随根的 variant 经 host 槽下发（ghost 根白底 100 → 200，subtle 根淡底 200 → 300） */
   .xh-scope-toolbar[data-part='overflow-trigger'] {
     touch-action: manipulation;
@@ -54100,7 +54100,7 @@
 
   /*
    * —— 末行三颗按钮 ——
-   * 上一步 / 下一步 / 跳过都是气泡末行的文字按钮：盒型、sm 档几何、四态面、0.97 按压并换底、粗指针命中区与
+   * 上一步 / 下一步 / 跳过都是气泡末行的文字按钮：盒型、sm 档几何、四态面、按压换底、粗指针命中区与
    * 强制色由家族配方按连接层投影的 data-xh-action-variant / -size 给出。这里只把公开槽桥接到矩阵之前
    * （使用者槽 → 形态矩阵 → 家族缺省）与几何映射；内衬与圆角槽三颗共用。
    */
@@ -54132,7 +54132,7 @@
   }
 
   /*
-   * 关闭钮是气泡角落的单图标钮：正方盒、sm 档几何、ghost 四态面、0.97 按压并换底与粗指针命中区
+   * 关闭钮是气泡角落的单图标钮：正方盒、sm 档几何、ghost 四态面、按压换底与粗指针命中区
    * 由家族配方给出——白面上走画布承载阶梯悬停 --xh-bg-subtle（100）→ 按下 --xh-bg-subtle-hover（200），
    * 焦点面透明吃库环。这里只把公开槽桥接到矩阵之前（使用者槽 → 形态矩阵 → 家族缺省）与摆放；
    * 静息前景取 muted 字色，悬停 / 按下 / 聚焦回到 fg-default。
@@ -56119,7 +56119,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、粗指针热区与
+  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、粗指针热区与
      :focus-visible 关环（盒的 :focus-within 已画了一圈）全由 Action Control 的 field-inset ghost 档给，
      组件只映射既有覆盖槽 */
   .xh-scope-tree-select[data-part='clear-trigger'] {
@@ -56176,7 +56176,7 @@
     );
     max-inline-size: var(--xh-tree-select-content-max-w, none);
     max-block-size: min(var(--xh-tree-select-content-max-h, var(--xh-overlay-menu-max-h)), var(--xh-_tree-select-available-h));
-    padding-block: var(--xh-tree-select-content-py, var(--xh-space-1));
+    padding-block: var(--xh-tree-select-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-tree-select-content-px, var(--xh-space-1));
     border-radius: var(--xh-tree-select-content-radius, var(--xh-shape-overlay));
     /* 面板只是外壳，滚动归树：搜索框与底部操作区因此钉在树的上下沿，不随行滚走。

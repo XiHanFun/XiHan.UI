@@ -212,7 +212,7 @@
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
+     悬停 100 / 按下 200 与按压反馈、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
      已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽 */
   [data-scope='combobox'][data-part='trigger'],
   [data-scope='combobox'][data-part='clear-trigger'] {
@@ -352,7 +352,7 @@
     /* 空列表也保留完整状态面的高度；empty/loading 先隐藏时，Presence 退场不会塌成细边条。 */
     min-block-size: var(--xh-combobox-content-min-h, var(--xh-_combobox-h));
     max-block-size: min(var(--xh-combobox-content-max-h, var(--xh-overlay-menu-max-h)), var(--xh-_combobox-available-h));
-    padding-block: var(--xh-combobox-content-py, var(--xh-space-1));
+    padding-block: var(--xh-combobox-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-combobox-content-px, var(--xh-space-1));
     border-radius: var(--xh-combobox-content-radius, var(--xh-shape-overlay));
     overflow-y: auto;

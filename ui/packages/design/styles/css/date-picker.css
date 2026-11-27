@@ -292,7 +292,7 @@
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
-     悬停 100 / 按下 200 与 0.97 按压、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
+     悬停 100 / 按下 200 与按压反馈、粗指针热区、禁用面与 :focus-visible 关环（盒的 :focus-within
      已画了一圈）全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      打开中与悬停同档：日历钮不另上底，方向由浮层本身承担 */
   [data-scope='date-picker'][data-part='trigger'],

@@ -339,7 +339,7 @@
   }
 
   /* 「更多」钮：行尾一枚单图标钮，接 Action Control icon 档 ghost 面，与条目同档（连接层投影 profile /
-     variant / size）。盒取条目同高的正方形，四态面、0.97 按压、焦点环与粗指针 44px 命中区由家族配方给；
+     variant / size）。盒取条目同高的正方形，四态面、按压反馈、焦点环与粗指针 44px 命中区由家族配方给；
      承载面的阶梯随根的 variant 经 host 槽下发（ghost 根白底 100 → 200，subtle 根淡底 200 → 300） */
   [data-scope='toolbar'][data-part='overflow-trigger'] {
     touch-action: manipulation;

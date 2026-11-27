@@ -225,7 +225,7 @@
     /* 状态文字先隐藏时仍保留完整退场面，不塌回一条空边。 */
     min-block-size: var(--xh-mention-content-min-h, var(--xh-_mention-h));
     max-block-size: min(var(--xh-mention-content-max-h, var(--xh-overlay-max-h)), var(--xh-_mention-available-h));
-    padding-block: var(--xh-mention-content-py, var(--xh-space-1));
+    padding-block: var(--xh-mention-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-mention-content-px, var(--xh-space-1));
     border-radius: var(--xh-mention-content-radius, var(--xh-shape-overlay));
     overflow-y: auto;

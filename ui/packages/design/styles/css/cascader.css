@@ -290,7 +290,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、粗指针热区与
+  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、粗指针热区与
      :focus-visible 关环（盒的 :focus-within 已画了一圈）全由 Action Control 的 field-inset ghost 档给，
      组件只映射既有覆盖槽 */
   [data-scope='cascader'][data-part='clear-trigger'] {
@@ -387,7 +387,7 @@
     /* 每一列按条目的自然宽度，受菜单的下界托底；长选项撑到条目的上限为止，余下的在条目里截断 */
     min-inline-size: var(--xh-cascader-column-min-w, var(--xh-overlay-cascade-min-w));
     block-size: var(--xh-cascader-column-h, var(--xh-viewport-h-sm));
-    padding-block: var(--xh-cascader-column-py, var(--xh-space-1));
+    padding-block: var(--xh-cascader-column-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-cascader-column-px, var(--xh-space-1));
     overflow-y: auto;
     /* 浮层滚动面：滚到头不把页面一起带走 */

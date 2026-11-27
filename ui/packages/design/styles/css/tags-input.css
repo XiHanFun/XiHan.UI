@@ -247,7 +247,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 清空按钮贴在框的末端，与输入框同一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、
+  /* 清空按钮贴在框的末端，与输入框同一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、
      粗指针热区与 :focus-visible 关环全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      没值可清时连接层给 hidden 收起 */
   [data-scope='tags-input'][data-part='clear-trigger'] {

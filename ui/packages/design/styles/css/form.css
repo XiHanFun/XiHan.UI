@@ -330,7 +330,7 @@
     }
   }
 
-  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与 0.97 按压、焦点环、禁用面全由 Action Control 的 text 档给，
+  /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由 Action Control 的 text 档给，
      组件只映射既有使用者槽。提交走 solid 档：表单提交是这一组里的主要动作，与 Button 缺省同为品牌实心；
      重置走 outline 档：非 Button 的触发器缺省中性描边。两颗共用的几何与字号写在一起 */
   [data-scope='form'][data-part='submit-trigger'],

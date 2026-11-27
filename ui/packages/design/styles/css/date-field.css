@@ -246,7 +246,7 @@
     color: var(--xh-date-field-segment-fg-invalid-focus, var(--xh-fg-danger));
   }
 
-  /* 清空钮排在段位之后：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、粗指针热区与
+  /* 清空钮排在段位之后：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、粗指针热区与
      :focus-visible 关环全由 Action Control 的 field-inset ghost 档给，组件只映射既有覆盖槽。
      没值或不可编辑时连接层给 hidden 收起 */
   [data-scope='date-field'][data-part='clear-trigger'] {

@@ -600,7 +600,7 @@
     align-self: flex-end;
   }
 
-  /* 「添加」是面板里唯一的主要动作：品牌实心、悬停 / 按下与 0.97 按压、焦点环全由 Action Control 的
+  /* 「添加」是面板里唯一的主要动作：品牌实心、悬停 / 按下与按压反馈、焦点环全由 Action Control 的
      text solid 档给；槽名统一按部件取 --xh-color-picker-confirm-trigger-*，只映射到家族桥接槽 */
   [data-scope='color-picker'][data-part='confirm-trigger'] {
     --xh-action-visual-size: var(--xh-color-picker-confirm-trigger-h, var(--xh-control-action-size));

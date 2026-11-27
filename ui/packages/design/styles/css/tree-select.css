@@ -286,7 +286,7 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与 0.97 按压、粗指针热区与
+  /* 盒内靠右的小方钮，不撑高那一行：正方视觉盒、inset 圆角、悬停 100 / 按下 200 与按压反馈、粗指针热区与
      :focus-visible 关环（盒的 :focus-within 已画了一圈）全由 Action Control 的 field-inset ghost 档给，
      组件只映射既有覆盖槽 */
   [data-scope='tree-select'][data-part='clear-trigger'] {
@@ -343,7 +343,7 @@
     );
     max-inline-size: var(--xh-tree-select-content-max-w, none);
     max-block-size: min(var(--xh-tree-select-content-max-h, var(--xh-overlay-menu-max-h)), var(--xh-_tree-select-available-h));
-    padding-block: var(--xh-tree-select-content-py, var(--xh-space-1));
+    padding-block: var(--xh-tree-select-content-py, var(--xh-surface-pad-xs));
     padding-inline: var(--xh-tree-select-content-px, var(--xh-space-1));
     border-radius: var(--xh-tree-select-content-radius, var(--xh-shape-overlay));
     /* 面板只是外壳，滚动归树：搜索框与底部操作区因此钉在树的上下沿，不随行滚走。
