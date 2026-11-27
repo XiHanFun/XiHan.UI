@@ -187,7 +187,7 @@
     --xh-action-font-size: var(--xh-grid-list-row-action-font-size, var(--xh-control-font-sm));
   }
 
-  /* 行首方框：静息透明底 + 控件盒描边，勾上换语气实心面。框里的勾由勾选标记配方画（常驻、按状态淡变并轻缩放），
+  /* 行首方框：与复选组、树、穿梭框的方框同一副——静息透明底 + strong 描边，勾上换语气实心面。框里的勾由勾选标记配方画（常驻、按状态淡变并轻缩放），
      尺寸读这里改接的 --xh-icon-size：方框边长 × 0.75，与 Checkbox 同一比例 */
   [data-scope='grid-list'][data-part='row-selection-indicator'] {
     --xh-icon-size: var(--xh-grid-list-row-indicator-glyph-size, var(--xh-_grid-list-indicator-glyph));
@@ -199,7 +199,7 @@
     inline-size: var(--xh-grid-list-row-indicator-size, var(--xh-_grid-list-indicator));
     block-size: var(--xh-grid-list-row-indicator-size, var(--xh-_grid-list-indicator));
     margin-inline-end: var(--xh-grid-list-row-indicator-me, var(--xh-control-gap-md));
-    border: var(--xh-stroke-thin) solid var(--xh-grid-list-row-indicator-border, var(--xh-border-control));
+    border: var(--xh-stroke-thin) solid var(--xh-grid-list-row-indicator-border, var(--xh-border-strong));
     border-radius: var(--xh-grid-list-row-indicator-radius, var(--xh-shape-inset));
     background: var(--xh-grid-list-row-indicator-bg, transparent);
     color: var(--xh-grid-list-row-indicator-fg-selected, var(--xh-_grid-list-indicator-on-accent));
@@ -211,6 +211,22 @@
   [data-scope='grid-list'][data-part='row-selection-indicator'][data-state='checked'] {
     border-color: var(--xh-grid-list-row-indicator-border-selected, var(--xh-_grid-list-indicator-accent));
     background: var(--xh-grid-list-row-indicator-bg-selected, var(--xh-_grid-list-indicator-accent));
+  }
+
+  /* 指针落在行上时，没勾的方框描边升一档，与 Checkbox 悬停标签时同一条阶梯 */
+  @media (hover: hover) {
+    [data-scope='grid-list'][data-part='row']:not([aria-disabled='true'], [data-disabled]):hover
+      [data-scope='grid-list'][data-part='row-selection-indicator'][data-state='unchecked']:not([data-disabled]) {
+      border-color: var(--xh-grid-list-row-indicator-border-hover, var(--xh-border-control-hover));
+    }
+  }
+
+  /* 禁用的行：方框退到 default 描边 + subtle 淡底，勾上的也一样，勾换禁用前景；排在勾上那条之后才压得过它 */
+  [data-scope='grid-list'][data-part='row-selection-indicator'][data-disabled] {
+    --xh-check-mark-fg: var(--xh-grid-list-row-indicator-fg-disabled, var(--xh-fg-disabled));
+
+    border-color: var(--xh-grid-list-row-indicator-border-disabled, var(--xh-border-default));
+    background: var(--xh-grid-list-row-indicator-bg-disabled, var(--xh-bg-subtle));
   }
 
   /* 空态与加载态占同一个位置、同一副排版，由占位态家族配方画（连接层投影 data-xh-placeholder）；

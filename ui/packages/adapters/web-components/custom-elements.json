@@ -36120,13 +36120,25 @@
               "name": "--xh-grid-list-row-indicator-bg"
             },
             {
+              "name": "--xh-grid-list-row-indicator-bg-disabled"
+            },
+            {
               "name": "--xh-grid-list-row-indicator-bg-selected"
             },
             {
               "name": "--xh-grid-list-row-indicator-border"
             },
             {
+              "name": "--xh-grid-list-row-indicator-border-disabled"
+            },
+            {
+              "name": "--xh-grid-list-row-indicator-border-hover"
+            },
+            {
               "name": "--xh-grid-list-row-indicator-border-selected"
+            },
+            {
+              "name": "--xh-grid-list-row-indicator-fg-disabled"
             },
             {
               "name": "--xh-grid-list-row-indicator-fg-selected"
@@ -81587,6 +81599,9 @@
             },
             {
               "name": "--xh-transfer-checkbox-border-disabled"
+            },
+            {
+              "name": "--xh-transfer-checkbox-border-hover"
             },
             {
               "name": "--xh-transfer-checkbox-fg"

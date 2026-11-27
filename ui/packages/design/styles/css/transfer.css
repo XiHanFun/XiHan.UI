@@ -447,6 +447,15 @@
      并轻缩放。条目的格子是真实节点，标记是它的 ::before；全选格自己就是按钮，方框只能是行首那颗 ::before，
      标记是 ::after、叠在方框正中——两支桥接槽写在全选格上 */
 
+  /* 指针落在条目或全选格上时，没勾的方框描边升一档，与 Checkbox 悬停标签时同一条阶梯；勾上的是实心面，不换 */
+  @media (hover: hover) {
+    [data-scope='transfer'][data-part='item']:not([aria-disabled='true'], [data-disabled]):hover
+      [data-scope='transfer'][data-part='item-checkbox'][data-state='unchecked']:not([data-disabled]),
+    [data-scope='transfer'][data-part='select-all-trigger']:not([data-disabled]):not([data-state='checked']):not([data-state='indeterminate']):hover::before {
+      border-color: var(--xh-transfer-checkbox-border-hover, var(--xh-border-control-hover));
+    }
+  }
+
   [data-scope='transfer'][data-part='item-checkbox'][data-disabled] {
     border-color: var(--xh-transfer-checkbox-border-disabled, var(--xh-border-default));
     background: var(--xh-transfer-checkbox-bg-disabled, var(--xh-bg-subtle));

@@ -95,7 +95,8 @@ describe('grid-list 多选视觉', () => {
     expect(glyphStyle.width).toBe('12px')
     expect(glyphStyle.height).toBe('12px')
     expect(uncheckedStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
-    expect(uncheckedStyle.borderColor).toBe(resolveColor(uncheckedIndicator, 'var(--xh-border-control)'))
+    // 与 Checkbox 及别家的勾选方框同一副：描边重一档取 strong
+    expect(uncheckedStyle.borderColor).toBe(resolveColor(uncheckedIndicator, 'var(--xh-border-strong)'))
     expect(checkedStyle.backgroundColor).toBe(resolveColor(selectedIndicator, 'var(--xh-bg-brand)'))
     expect(checkedStyle.borderColor).toBe(checkedStyle.backgroundColor)
   })

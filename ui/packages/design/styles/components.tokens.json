@@ -41951,6 +41951,24 @@
       "description": "grid-list 的 row-selection-indicator 部件 background 覆盖槽。"
     },
     {
+      "name": "--xh-grid-list-row-indicator-bg-disabled",
+      "component": "grid-list",
+      "part": [
+        "row-selection-indicator"
+      ],
+      "property": [
+        "background"
+      ],
+      "state": [
+        "disabled"
+      ],
+      "defaultToken": [
+        "--xh-bg-subtle"
+      ],
+      "visibility": "public",
+      "description": "grid-list 的 row-selection-indicator 部件 background 覆盖槽。"
+    },
+    {
       "name": "--xh-grid-list-row-indicator-bg-selected",
       "component": "grid-list",
       "part": [
@@ -41981,10 +41999,52 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-border-control"
+        "--xh-border-strong"
       ],
       "visibility": "public",
       "description": "grid-list 的 row-selection-indicator 部件 border 覆盖槽。"
+    },
+    {
+      "name": "--xh-grid-list-row-indicator-border-disabled",
+      "component": "grid-list",
+      "part": [
+        "row-selection-indicator"
+      ],
+      "property": [
+        "border-color"
+      ],
+      "state": [
+        "disabled"
+      ],
+      "defaultToken": [
+        "--xh-border-default"
+      ],
+      "visibility": "public",
+      "description": "grid-list 的 row-selection-indicator 部件 border-color 覆盖槽。"
+    },
+    {
+      "name": "--xh-grid-list-row-indicator-border-hover",
+      "component": "grid-list",
+      "part": [
+        "row",
+        "row-selection-indicator"
+      ],
+      "property": [
+        "border-color"
+      ],
+      "state": [
+        "@media (hover: hover)",
+        "disabled",
+        "hover",
+        "not([aria-disabled='true'], [data-disabled])",
+        "not([data-disabled])",
+        "state=unchecked"
+      ],
+      "defaultToken": [
+        "--xh-border-control-hover"
+      ],
+      "visibility": "public",
+      "description": "grid-list 的 row、row-selection-indicator 部件 border-color 覆盖槽。"
     },
     {
       "name": "--xh-grid-list-row-indicator-border-selected",
@@ -42003,6 +42063,24 @@
       ],
       "visibility": "public",
       "description": "grid-list 的 row-selection-indicator 部件 border-color 覆盖槽。"
+    },
+    {
+      "name": "--xh-grid-list-row-indicator-fg-disabled",
+      "component": "grid-list",
+      "part": [
+        "row-selection-indicator"
+      ],
+      "property": [
+        "--xh-check-mark-fg"
+      ],
+      "state": [
+        "disabled"
+      ],
+      "defaultToken": [
+        "--xh-fg-disabled"
+      ],
+      "visibility": "public",
+      "description": "grid-list 的 row-selection-indicator 部件 --xh-check-mark-fg 覆盖槽。"
     },
     {
       "name": "--xh-grid-list-row-indicator-fg-selected",
@@ -90793,6 +90871,35 @@
       ],
       "visibility": "public",
       "description": "transfer 的 item-checkbox 部件 border-color 覆盖槽。"
+    },
+    {
+      "name": "--xh-transfer-checkbox-border-hover",
+      "component": "transfer",
+      "part": [
+        "item",
+        "item-checkbox",
+        "select-all-trigger"
+      ],
+      "property": [
+        "border-color"
+      ],
+      "state": [
+        "@media (hover: hover)",
+        "disabled",
+        "hover",
+        "not([aria-disabled='true'], [data-disabled])",
+        "not([data-disabled])",
+        "not([data-state='checked'])",
+        "not([data-state='indeterminate'])",
+        "state=checked",
+        "state=indeterminate",
+        "state=unchecked"
+      ],
+      "defaultToken": [
+        "--xh-border-control-hover"
+      ],
+      "visibility": "public",
+      "description": "transfer 的 item、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-fg",

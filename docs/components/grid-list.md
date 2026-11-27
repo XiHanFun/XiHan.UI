@@ -337,9 +337,13 @@ actionOnClick 让点行触发行主操作（看详情），勾选只由行首方
 | `--xh-grid-list-row-description-font-size` | `row-description` | `font-size` | `default` | `--xh-_collection-caption-size` | grid-list 的 row-description 部件 font-size 覆盖槽。 |
 | `--xh-grid-list-row-fg-selected` | `row` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=page` | `--xh-fg-on-brand-subtle` | grid-list 的 row 部件 color 覆盖槽。 |
 | `--xh-grid-list-row-indicator-bg` | `row-selection-indicator` | `background` | `default` | `transparent` | grid-list 的 row-selection-indicator 部件 background 覆盖槽。 |
+| `--xh-grid-list-row-indicator-bg-disabled` | `row-selection-indicator` | `background` | `disabled` | `--xh-bg-subtle` | grid-list 的 row-selection-indicator 部件 background 覆盖槽。 |
 | `--xh-grid-list-row-indicator-bg-selected` | `row-selection-indicator` | `background` | `state=checked` | `--xh-_grid-list-indicator-accent` | grid-list 的 row-selection-indicator 部件 background 覆盖槽。 |
-| `--xh-grid-list-row-indicator-border` | `row-selection-indicator` | `border` | `default` | `--xh-border-control` | grid-list 的 row-selection-indicator 部件 border 覆盖槽。 |
+| `--xh-grid-list-row-indicator-border` | `row-selection-indicator` | `border` | `default` | `--xh-border-strong` | grid-list 的 row-selection-indicator 部件 border 覆盖槽。 |
+| `--xh-grid-list-row-indicator-border-disabled` | `row-selection-indicator` | `border-color` | `disabled` | `--xh-border-default` | grid-list 的 row-selection-indicator 部件 border-color 覆盖槽。 |
+| `--xh-grid-list-row-indicator-border-hover` | `row`<br>`row-selection-indicator` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled])`<br>`not([data-disabled])`<br>`state=unchecked` | `--xh-border-control-hover` | grid-list 的 row、row-selection-indicator 部件 border-color 覆盖槽。 |
 | `--xh-grid-list-row-indicator-border-selected` | `row-selection-indicator` | `border-color` | `state=checked` | `--xh-_grid-list-indicator-accent` | grid-list 的 row-selection-indicator 部件 border-color 覆盖槽。 |
+| `--xh-grid-list-row-indicator-fg-disabled` | `row-selection-indicator` | `--xh-check-mark-fg` | `disabled` | `--xh-fg-disabled` | grid-list 的 row-selection-indicator 部件 --xh-check-mark-fg 覆盖槽。 |
 | `--xh-grid-list-row-indicator-fg-selected` | `row-selection-indicator` | `color` | `default` | `--xh-_grid-list-indicator-on-accent` | grid-list 的 row-selection-indicator 部件 color 覆盖槽。 |
 | `--xh-grid-list-row-indicator-glyph-size` | `row-selection-indicator` | `--xh-icon-size` | `default` | `--xh-_grid-list-indicator-glyph` | grid-list 的 row-selection-indicator 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-grid-list-row-indicator-me` | `row-selection-indicator` | `margin-inline-end` | `default` | `--xh-control-gap-md` | grid-list 的 row-selection-indicator 部件 margin-inline-end 覆盖槽。 |
@@ -361,6 +365,10 @@ actionOnClick 让点行触发行主操作（看详情），勾选只由行首方
 共享关键帧 `xh-fade-out` · `xh-item-in` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`-webkit-mask-size` · `background-color` · `border-color` · `clip-path` · `color` · `mask-size` · `opacity` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 系统开启减弱动效时由令牌层统一收敛，皮肤不另作判断。
+
+### 响应式
+
+皮肤另按输入能力分档：`hover: hover`：同一份皮肤在触屏与带指针的设备上不一样，与视口宽度无关。
 
 ### RTL
 
