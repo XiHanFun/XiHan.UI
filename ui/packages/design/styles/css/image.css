@@ -123,9 +123,9 @@
     color: var(--xh-image-placeholder-fg, var(--xh-fg-subtle));
   }
 
-  /* 图片落位或失败：占位层原地淡出（它盖在图位之上），播完连接层才写 hidden */
+  /* 图片落位或失败：占位层原地淡出（它盖在图位之上，占位层退场取 exit，与 Skeleton 同一做法），播完连接层才写 hidden */
   [data-scope='image'][data-part='placeholder']:is([data-state='loaded'], [data-state='error']) {
-    animation: xh-fade-out var(--xh-motion-duration-enter) var(--xh-motion-ease-enter) forwards;
+    animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
   }
 
   /* display 会盖掉 hidden 属性的 UA 规则：淡出播完之后靠这条收起 */
@@ -161,7 +161,7 @@
   [data-scope='image'][data-part='fallback'][data-state='loaded'] {
     position: absolute;
     inset: 0;
-    animation: xh-fade-out var(--xh-motion-duration-enter) var(--xh-motion-ease-enter) forwards;
+    animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
   }
 
   /* display 会盖掉 hidden 属性的 UA 规则：延迟窗口内与淡出播完之后靠这条收起 */

@@ -119,13 +119,14 @@
 
   /* 展开与收起只在开合时播：首帧就开着的预览直接呈现（data-instant）。
      收起时连接层押后 hidden，收回 0 播完才藏起；forwards 把末态钉住，免得播完到藏起之间弹回原样。
+     与别的 surface 级披露一样，展开与收起两支同一条 disclosure 曲线。
      减弱动效下两支披露时长瞬时完成 */
   [data-scope='citation'][data-part='preview'][data-preview-mode='inline'][data-state='open']:not([data-instant]) {
-    animation: xh-citation-preview-expand var(--xh-motion-duration-expand) var(--xh-motion-ease-enter-strong);
+    animation: xh-citation-preview-expand var(--xh-motion-duration-expand) var(--xh-motion-ease-disclosure);
   }
 
   [data-scope='citation'][data-part='preview'][data-preview-mode='inline'][data-state='closed']:not([data-instant]) {
-    animation: xh-citation-preview-collapse var(--xh-motion-duration-collapse) var(--xh-motion-ease-exit) forwards;
+    animation: xh-citation-preview-collapse var(--xh-motion-duration-collapse) var(--xh-motion-ease-disclosure) forwards;
   }
 
   /* 定位壳：inline 档不参与排版，里面的预览照常在正文流里 */

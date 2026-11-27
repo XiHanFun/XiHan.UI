@@ -132,6 +132,7 @@ const ROLE_OVERRIDE = {
   'tree-select:rotate': '展开箭头与子层的高度补间是同一次开合，同时长同曲线走 disclosure',
   'json-viewer:rotate': '展开箭头与子层的高度补间是同一次开合，同时长同曲线走 disclosure',
   'side-nav:rotate': '内联子层的展开箭头与子层的高度补间是同一次开合，同时长同曲线走 disclosure',
+  'code-view:rotate': '折叠箭头与折叠的行是同一次开合：行当场落定，箭头随内容取 nudge，曲线同走 disclosure',
 }
 
 /** 去掉块注释但保留换行，报错行号才对得上源文件。 */

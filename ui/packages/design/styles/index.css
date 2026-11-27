@@ -18592,11 +18592,11 @@
     animation: xh-fade-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
   }
 
-  /* 图片载好：回退内容浮到图片之上原地淡出，与图片的淡入交叉；播完连接层才写 hidden */
+  /* 图片载好：回退内容浮到图片之上原地淡出（占位层退场，取 exit，与 Skeleton 同一做法），与图片的淡入交叉；播完连接层才写 hidden */
   .xh-scope-avatar[data-part='fallback'][data-state='loaded'] {
     position: absolute;
     inset: 0;
-    animation: xh-fade-out var(--xh-motion-duration-enter) var(--xh-motion-ease-enter) forwards;
+    animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
   }
 
   /* display 会盖掉 hidden 属性的 UA 规则：载入中等过 fallbackDelay 之前、以及淡出播完之后收起 */
@@ -24361,13 +24361,14 @@
 
   /* 展开与收起只在开合时播：首帧就开着的预览直接呈现（data-instant）。
      收起时连接层押后 hidden，收回 0 播完才藏起；forwards 把末态钉住，免得播完到藏起之间弹回原样。
+     与别的 surface 级披露一样，展开与收起两支同一条 disclosure 曲线。
      减弱动效下两支披露时长瞬时完成 */
   .xh-scope-citation[data-part='preview'][data-preview-mode='inline'][data-state='open']:not([data-instant]) {
-    animation: xh-citation-preview-expand var(--xh-motion-duration-expand) var(--xh-motion-ease-enter-strong);
+    animation: xh-citation-preview-expand var(--xh-motion-duration-expand) var(--xh-motion-ease-disclosure);
   }
 
   .xh-scope-citation[data-part='preview'][data-preview-mode='inline'][data-state='closed']:not([data-instant]) {
-    animation: xh-citation-preview-collapse var(--xh-motion-duration-collapse) var(--xh-motion-ease-exit) forwards;
+    animation: xh-citation-preview-collapse var(--xh-motion-duration-collapse) var(--xh-motion-ease-disclosure) forwards;
   }
 
   /* 定位壳：inline 档不参与排版，里面的预览照常在正文流里 */
@@ -25318,12 +25319,12 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
     mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    transition: rotate var(--xh-motion-duration-expand) var(--xh-motion-ease-enter-strong);
+    /* 折叠的行当场落定，箭头随内容取 nudge：两个方向同一档、同一条 disclosure 曲线 */
+    transition: rotate var(--xh-motion-duration-nudge) var(--xh-motion-ease-disclosure);
   }
 
   .xh-scope-code-view[data-part='line-fold-trigger'][data-state='closed']::before {
     rotate: calc(-90deg * var(--xh-direction-sign));
-    transition-duration: var(--xh-motion-duration-collapse);
   }
 
   /* 折叠着的块头：正文后面一枚省略号，示意下面收起了几行；画上去的，复制不带它 */
@@ -35676,9 +35677,9 @@
     color: var(--xh-image-placeholder-fg, var(--xh-fg-subtle));
   }
 
-  /* 图片落位或失败：占位层原地淡出（它盖在图位之上），播完连接层才写 hidden */
+  /* 图片落位或失败：占位层原地淡出（它盖在图位之上，占位层退场取 exit，与 Skeleton 同一做法），播完连接层才写 hidden */
   .xh-scope-image[data-part='placeholder']:is([data-state='loaded'], [data-state='error']) {
-    animation: xh-fade-out var(--xh-motion-duration-enter) var(--xh-motion-ease-enter) forwards;
+    animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
   }
 
   /* display 会盖掉 hidden 属性的 UA 规则：淡出播完之后靠这条收起 */
@@ -35714,7 +35715,7 @@
   .xh-scope-image[data-part='fallback'][data-state='loaded'] {
     position: absolute;
     inset: 0;
-    animation: xh-fade-out var(--xh-motion-duration-enter) var(--xh-motion-ease-enter) forwards;
+    animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
   }
 
   /* display 会盖掉 hidden 属性的 UA 规则：延迟窗口内与淡出播完之后靠这条收起 */

@@ -283,12 +283,12 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
     mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    transition: rotate var(--xh-motion-duration-expand) var(--xh-motion-ease-enter-strong);
+    /* 折叠的行当场落定，箭头随内容取 nudge：两个方向同一档、同一条 disclosure 曲线 */
+    transition: rotate var(--xh-motion-duration-nudge) var(--xh-motion-ease-disclosure);
   }
 
   [data-scope='code-view'][data-part='line-fold-trigger'][data-state='closed']::before {
     rotate: calc(-90deg * var(--xh-direction-sign));
-    transition-duration: var(--xh-motion-duration-collapse);
   }
 
   /* 折叠着的块头：正文后面一枚省略号，示意下面收起了几行；画上去的，复制不带它 */
