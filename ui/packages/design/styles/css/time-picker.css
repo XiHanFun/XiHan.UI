@@ -124,7 +124,6 @@
     color: var(--xh-time-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-time-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-time-picker-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   [data-scope='time-picker'][data-part='label'][data-disabled] {

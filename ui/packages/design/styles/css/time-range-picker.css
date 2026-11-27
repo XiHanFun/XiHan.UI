@@ -130,7 +130,6 @@
     color: var(--xh-time-range-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-time-range-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-time-range-picker-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   [data-scope='time-range-picker'][data-part='label'][data-disabled] {

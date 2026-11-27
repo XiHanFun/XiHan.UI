@@ -20,37 +20,44 @@
  */
 @layer xihan.components {
   /* 标签是单行短文，行距不留额外的行间空白，标签与控件之间只剩容器给的那一道间距。 */
+  [data-scope='cascader'][data-part='label'],
   [data-scope='checkbox'][data-part='label'],
   [data-scope='checkbox-group'][data-part='label'],
+  [data-scope='clipboard'][data-part='label'],
   [data-scope='color-picker'][data-part='label'],
+  [data-scope='combobox'][data-part='label'],
   [data-scope='date-field'][data-part='label'],
+  [data-scope='date-picker'][data-part='label'],
+  [data-scope='date-range-picker'][data-part='label'],
   [data-scope='editable'][data-part='label'],
   [data-scope='field'][data-part='label'],
   [data-scope='file-upload'][data-part='label'],
+  [data-scope='mention'][data-part='label'],
   [data-scope='number-field'][data-part='label'],
   [data-scope='password-input'][data-part='label'],
   [data-scope='pin-input'][data-part='label'],
   [data-scope='radio-group'][data-part='label'],
   [data-scope='rating'][data-part='label'],
+  [data-scope='select'][data-part='label'],
   [data-scope='signature-pad'][data-part='label'],
   [data-scope='slider'][data-part='label'],
   [data-scope='switch'][data-part='label'],
   [data-scope='tags-input'][data-part='label'],
   [data-scope='text-field'][data-part='label'],
-  [data-scope='time-field'][data-part='label'] {
+  [data-scope='time-field'][data-part='label'],
+  [data-scope='time-picker'][data-part='label'],
+  [data-scope='time-range-picker'][data-part='label'],
+  [data-scope='tree-select'][data-part='label'] {
     line-height: var(--xh-leading-none);
   }
 
   /*
    * 禁用档的字色：字段标签禁用不另变色，留在静息的 --xh-fg-muted。再淡一档的 --xh-fg-subtle 与它几乎分不出，
    * --xh-fg-disabled 只有 2.66:1，读屏与无障碍扫描都把关联禁用控件的标签当正文判对比度；禁用由控件自己的
-   * 禁用面表出。这四家没有 --xh-<组件>-label-fg-disabled 覆盖槽，取值只有这一处；挂了那个槽的组件在各自皮肤里
-   * 另写一条，排在本份之后，压过这里。
+   * 禁用面表出。ColorPicker 没有 --xh-color-picker-label-fg-disabled 覆盖槽，取值只有这一处；挂了那个槽的组件
+   * 在各自皮肤里写这一条（缺省取同一个值），不进这张列表。
    */
-  [data-scope='color-picker'][data-part='label'][data-disabled],
-  [data-scope='rating'][data-part='label'][data-disabled],
-  [data-scope='signature-pad'][data-part='label'][data-disabled],
-  [data-scope='slider'][data-part='label'][data-disabled] {
+  [data-scope='color-picker'][data-part='label'][data-disabled] {
     color: var(--xh-fg-muted);
   }
 

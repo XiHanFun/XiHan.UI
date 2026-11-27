@@ -152,7 +152,6 @@
     color: var(--xh-combobox-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-combobox-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-combobox-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   [data-scope='combobox'][data-part='label'][data-disabled] {

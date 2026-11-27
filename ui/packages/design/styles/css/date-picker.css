@@ -143,7 +143,6 @@
     color: var(--xh-date-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-date-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-date-picker-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   [data-scope='date-picker'][data-part='label'][hidden] {

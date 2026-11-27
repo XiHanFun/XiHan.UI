@@ -258,37 +258,44 @@
  */
 @layer xihan.components {
   /* 标签是单行短文，行距不留额外的行间空白，标签与控件之间只剩容器给的那一道间距。 */
+  .xh-scope-cascader[data-part='label'],
   .xh-scope-checkbox[data-part='label'],
   .xh-scope-checkbox-group[data-part='label'],
+  .xh-scope-clipboard[data-part='label'],
   .xh-scope-color-picker[data-part='label'],
+  .xh-scope-combobox[data-part='label'],
   .xh-scope-date-field[data-part='label'],
+  .xh-scope-date-picker[data-part='label'],
+  .xh-scope-date-range-picker[data-part='label'],
   .xh-scope-editable[data-part='label'],
   .xh-scope-field[data-part='label'],
   .xh-scope-file-upload[data-part='label'],
+  .xh-scope-mention[data-part='label'],
   .xh-scope-number-field[data-part='label'],
   .xh-scope-password-input[data-part='label'],
   .xh-scope-pin-input[data-part='label'],
   .xh-scope-radio-group[data-part='label'],
   .xh-scope-rating[data-part='label'],
+  .xh-scope-select[data-part='label'],
   .xh-scope-signature-pad[data-part='label'],
   .xh-scope-slider[data-part='label'],
   .xh-scope-switch[data-part='label'],
   .xh-scope-tags-input[data-part='label'],
   .xh-scope-text-field[data-part='label'],
-  .xh-scope-time-field[data-part='label'] {
+  .xh-scope-time-field[data-part='label'],
+  .xh-scope-time-picker[data-part='label'],
+  .xh-scope-time-range-picker[data-part='label'],
+  .xh-scope-tree-select[data-part='label'] {
     line-height: var(--xh-leading-none);
   }
 
   /*
    * 禁用档的字色：字段标签禁用不另变色，留在静息的 --xh-fg-muted。再淡一档的 --xh-fg-subtle 与它几乎分不出，
    * --xh-fg-disabled 只有 2.66:1，读屏与无障碍扫描都把关联禁用控件的标签当正文判对比度；禁用由控件自己的
-   * 禁用面表出。这四家没有 --xh-<组件>-label-fg-disabled 覆盖槽，取值只有这一处；挂了那个槽的组件在各自皮肤里
-   * 另写一条，排在本份之后，压过这里。
+   * 禁用面表出。ColorPicker 没有 --xh-color-picker-label-fg-disabled 覆盖槽，取值只有这一处；挂了那个槽的组件
+   * 在各自皮肤里写这一条（缺省取同一个值），不进这张列表。
    */
-  .xh-scope-color-picker[data-part='label'][data-disabled],
-  .xh-scope-rating[data-part='label'][data-disabled],
-  .xh-scope-signature-pad[data-part='label'][data-disabled],
-  .xh-scope-slider[data-part='label'][data-disabled] {
+  .xh-scope-color-picker[data-part='label'][data-disabled] {
     color: var(--xh-fg-muted);
   }
 
@@ -12137,7 +12144,6 @@
     color: var(--xh-mention-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-mention-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-mention-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-mention[data-part='label'][hidden] {
@@ -22657,7 +22663,6 @@
     color: var(--xh-cascader-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-cascader-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-cascader-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   /* 整个控件禁用会把 data-disabled 一路打到 label / value-text / indicator 上，各处观感保持一致 */
@@ -23903,7 +23908,6 @@
     color: var(--xh-checkbox-group-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-checkbox-group-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-checkbox-group-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   /* label 自己不带任何状态属性，整组禁用只写在 root 上，只能从 root 往下够 */
@@ -24710,7 +24714,6 @@
     color: var(--xh-clipboard-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-clipboard-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-clipboard-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-clipboard[data-part='label'][hidden] {
@@ -27155,7 +27158,6 @@
     color: var(--xh-combobox-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-combobox-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-combobox-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-combobox[data-part='label'][data-disabled] {
@@ -29035,7 +29037,6 @@
     color: var(--xh-date-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-date-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-date-picker-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-date-picker[data-part='label'][hidden] {
@@ -30013,7 +30014,6 @@
     color: var(--xh-date-range-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-date-range-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-date-range-picker-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-date-range-picker[data-part='label'][hidden] {
@@ -42175,7 +42175,6 @@
     color: var(--xh-radio-group-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-radio-group-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-radio-group-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   /* label 自己不带状态属性，整组禁用只写在 root 上，禁用标签色统一 --xh-fg-subtle */
@@ -43616,7 +43615,6 @@
     color: var(--xh-select-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-select-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-select-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-select[data-part='label'][data-disabled] {
@@ -50550,7 +50548,6 @@
     color: var(--xh-time-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-time-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-time-picker-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-time-picker[data-part='label'][data-disabled] {
@@ -51416,7 +51413,6 @@
     color: var(--xh-time-range-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-time-range-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-time-range-picker-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   .xh-scope-time-range-picker[data-part='label'][data-disabled] {
@@ -55693,7 +55689,6 @@
     color: var(--xh-tree-select-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-tree-select-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-tree-select-label-font-weight, var(--xh-text-label-weight));
-    line-height: var(--xh-leading-none);
   }
 
   /* 整个控件禁用会把 data-disabled 一路打到 label / value-text / indicator 上，各处观感保持一致 */
