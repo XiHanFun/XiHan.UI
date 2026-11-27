@@ -707,15 +707,20 @@
     --xh-action-bg-disabled: transparent;
     --xh-action-border-disabled: transparent;
 
-    /* 这条整份改写家族的过渡列表，按压的 scale 与换底要一起带回来 */
+    /* 这条整份改写家族的过渡列表，按压的 scale 与换底要一起带回来。
+       转向与详情行的高度补间是同一次开合：同时长同曲线走 disclosure，收起取 collapse 档、展开（打开态）取 expand 档 */
     transition:
-      rotate var(--xh-motion-duration-nudge) var(--xh-motion-ease-enter-strong),
+      rotate var(--xh-motion-duration-collapse) var(--xh-motion-ease-disclosure),
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       scale var(--xh-motion-duration-release) var(--xh-motion-ease-release);
   }
 
   [data-scope='table'][data-part='expand-trigger'][data-state='open'] {
     rotate: 90deg;
+    transition:
+      rotate var(--xh-motion-duration-expand) var(--xh-motion-ease-disclosure),
+      background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
+      scale var(--xh-motion-duration-release) var(--xh-motion-ease-release);
   }
 
   /* rtl 下 inline-start 在右侧，箭头因此要反着转 */

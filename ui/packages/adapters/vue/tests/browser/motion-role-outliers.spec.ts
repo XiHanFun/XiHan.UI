@@ -1,7 +1,9 @@
 // 几处动效按角色取时长与曲线：
 // - 占位到内容的交叉只动占位，占位层以 exit 淡出（Avatar 回退内容、Image 占位层与回退内容，与 Skeleton 同一做法）；
 // - Citation 行内预览的展开与收起是 surface 级披露，两支同一条 disclosure 曲线；
-// - CodeView 折叠的行当场落定，折叠箭头随内容取 nudge，两个方向同一档、同一条 disclosure 曲线。
+// - CodeView 折叠的行当场落定，折叠箭头随内容取 nudge，两个方向同一档、同一条 disclosure 曲线；
+//   NavigationMenu 面板里的子级也当场落定，分支箭头同一做法；
+// - Table 的详情行按实测高度补间，展开箭头与它同时长（expand / collapse）、同一条 disclosure 曲线。
 // 判据是计算样式里的 animation / transition 时长与曲线，jsdom 不算。
 import { afterEach, describe, expect, it } from 'vitest'
 import '@xihan-ui/tokens/tokens.css'
@@ -64,5 +66,33 @@ describe('code-view 折叠箭头', () => {
     expect(style.transitionProperty).toBe('rotate')
     expect(style.transitionDuration).toBe(token('transition-duration', '--xh-motion-duration-nudge'))
     expect(style.transitionTimingFunction).toBe(token('transition-timing-function', '--xh-motion-ease-disclosure'))
+  })
+})
+
+/** 过渡列表里 rotate 那一项的时长与曲线。 */
+function rotateItem(style: CSSStyleDeclaration): { duration: string, ease: string } {
+  const at = style.transitionProperty.split(',').map(s => s.trim()).indexOf('rotate')
+  expect(at).toBeGreaterThanOrEqual(0)
+  return {
+    duration: style.transitionDuration.split(',')[at]!.trim(),
+    ease: style.transitionTimingFunction.split(/,(?![^(]*\))/)[at]!.trim(),
+  }
+}
+
+describe('table 展开箭头随详情行的高度补间转向', () => {
+  it.each([['open', '--xh-motion-duration-expand'], ['closed', '--xh-motion-duration-collapse']] as const)('%s：与详情行同时长、同一条 disclosure 曲线', (state, duration) => {
+    const root = mount(`<button type="button" data-scope="table" class="xh-scope-table" data-part="expand-trigger" data-state="${state}" data-xh-action-control="" data-xh-action-profile="icon" data-xh-action-variant="ghost" data-xh-action-display="always" data-xh-action-size="md"></button>`)
+    const turn = rotateItem(getComputedStyle(root.querySelector<HTMLElement>(`[data-part='expand-trigger']`)!))
+    expect(turn.duration).toBe(token('transition-duration', duration))
+    expect(turn.ease).toBe(token('transition-timing-function', '--xh-motion-ease-disclosure'))
+  })
+})
+
+describe('navigation-menu 面板里的分支箭头', () => {
+  it.each(['open', 'closed'])('%s：子级当场落定，箭头取 nudge + disclosure', (state) => {
+    const root = mount(n('navigation-menu', 'branch-indicator', ` data-state="${state}"`))
+    const turn = rotateItem(getComputedStyle(root.querySelector<HTMLElement>(`[data-part='branch-indicator']`)!))
+    expect(turn.duration).toBe(token('transition-duration', '--xh-motion-duration-nudge'))
+    expect(turn.ease).toBe(token('transition-timing-function', '--xh-motion-ease-disclosure'))
   })
 })
