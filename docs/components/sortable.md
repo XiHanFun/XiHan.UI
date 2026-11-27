@@ -254,6 +254,7 @@
 | `item-drag-trigger` | `data-xh-action-size` | 'xs' |
 | `item-drag-trigger` | `data-xh-action-variant` | 'ghost' |
 | `drop-indicator` | `data-orientation` | 'horizontal' \| 'vertical' \| 'both' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

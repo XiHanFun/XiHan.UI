@@ -9,6 +9,7 @@
 @import '../family/motion.css';
 @import '../family/action-control.css';
 @import '../family/loading-ring.css';
+@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -306,21 +307,6 @@
 
   [data-scope='clipboard'][data-part='copy-trigger'][data-xh-action-variant='solid'] > [data-scope='clipboard'][data-part='indicator'][data-copied] {
     color: inherit;
-  }
-
-  /* 复制成功的文字回执：读屏念得到，屏幕上不占位。
-     视觉隐藏的配方与 .xh-visually-hidden 逐条同值——1px 盒绝对定位、裁掉、文本不换行。
-     刻意不写 display：display:none 的节点读屏根本不念 */
-  [data-scope='clipboard'][data-part='status'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* 只读框聚焦不画环、描边又被换成系统色，补一圈 Highlight 环 */

@@ -1,14 +1,5 @@
 {
-  "exempt": {
-    "color-picker:hidden-input": "原生 input 被压成 1px 藏在控件里承接表单提交与读屏，指针落在可见的取色触发钮上，不落在它身上",
-    "date-field:hidden-input": "原生 input 被压成 1px 藏在控件里承接表单提交与读屏，指针落在可见的日期段上，不落在它身上",
-    "file-upload:hidden-input": "原生 file input 被压成 1px 藏在控件里承接选文件，指针落在可见的触发钮与投放区上，不落在它身上",
-    "pin-input:hidden-input": "原生 input 被压成 1px 藏在控件里承接表单提交，指针落在可见的格子上，不落在它身上",
-    "time-field:hidden-input": "原生 input 被压成 1px 藏在控件里承接表单提交与读屏，指针落在可见的时间段上，不落在它身上",
-    "time-picker:hidden-input": "原生 input 被压成 1px 藏在控件里承接表单提交与读屏，指针落在可见的触发钮上，不落在它身上",
-    "time-range-picker:hidden-input": "原生 input 被压成 1px 藏在控件里承接表单提交与读屏，指针落在可见的触发钮上，不落在它身上",
-    "toggle-group:hidden-input": "原生 input 被压成 1px 藏在组里承接表单提交，指针落在可见的段上，不落在它身上"
-  },
+  "exempt": {},
   "inlineMark": {
     "tag:close-trigger": "标签是随文排的标记，那颗叉排在标签文字旁，尺寸随指示符档不随控件行高"
   },

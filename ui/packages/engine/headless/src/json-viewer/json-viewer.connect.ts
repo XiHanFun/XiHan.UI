@@ -595,6 +595,7 @@ export function connectJsonViewer<T extends PropTypes>(
     // 复制成功的文字回执：换成对钩读屏拿不到，这一处是唯一的通道
     getStatusProps: () => normalize.element({
       ...parts.status.attrs,
+      'data-xh-visually-hidden': '',
       'role': 'status',
       'aria-live': 'polite',
       'aria-atomic': 'true',

@@ -318,6 +318,7 @@ export function connectDiffView<T extends PropTypes>(
     // 住在内容格里面并视觉隐藏：变更类型不能只靠颜色传达
     getChangeLabelProps: ({ change }) => normalize.element({
       ...parts['change-label'].attrs,
+      'data-xh-visually-hidden': '',
       'data-change': change,
     }),
 

@@ -12,6 +12,7 @@
 
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 @import '../family/motion.css';
+@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -783,22 +784,6 @@
     [data-scope='time-range-picker'][data-part='item'][data-disabled]::after {
       background-color: GrayText;
     }
-  }
-
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  [data-scope='time-range-picker'][data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */

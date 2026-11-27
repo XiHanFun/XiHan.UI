@@ -7,9 +7,13 @@
 // 少一条（比如漏 white-space: nowrap）1px 宽的盒会把文本挤成竖排，撑高布局；
 // 值不同（比如 clip 改 clip-path 以外的写法）在某些引擎上会露出一角。
 //
-// 校验两件事：
-// ① 皮肤里凡含 clip-path: inset(50%) 的规则块，真源的每条声明都必须原样在场（皮肤可再追加自己的声明）；
-// ② headless 的 connect 里不许再内联 clipPath: 'inset(50%)'，必须 import VISUALLY_HIDDEN_STYLE。
+// 始终隐藏的部件（活动区域、读屏回执、隐藏输入）由连接层投影 data-xh-visually-hidden，配方只在真源块里认它；
+// 只在某种布局下才隐藏的部件由皮肤按条件套一份拷贝，逐个登记。
+//
+// 校验三件事：
+// ① 皮肤里凡含 clip-path: inset(50%) 的规则块必须登记在 CONDITIONAL_COPIES，且真源的每条声明都原样在场（皮肤可再追加自己的声明）；
+// ② headless 的 connect 里不许再内联 clipPath: 'inset(50%)'，必须 import VISUALLY_HIDDEN_STYLE；
+// ③ 投影了 data-xh-visually-hidden 的组件，皮肤头上 @import './visually-hidden.css'，反之亦然。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -19,6 +23,17 @@ const SOURCE_TS = 'packages/engine/core/src/kernel/capability/a11y/visually-hidd
 const HEADLESS_SRC = 'packages/engine/headless/src'
 const MARKER = /clip-path\s*:\s*inset\(50%\)/
 const INLINE_MARKER = /clipPath\s*:\s*['"]inset\(50%\)['"]/
+/** 真源块里给连接层投影的部件那一支选择器。 */
+const PROJECTED_SELECTOR = '[data-scope][data-xh-visually-hidden]'
+const IMPORT_SOURCE = /^@import\s+['"]\.\/visually-hidden\.css['"];/m
+/**
+ * 皮肤里还留着拷贝的：部件只在某种布局下才隐藏，隐不隐藏是皮肤的排版取舍，
+ * 连接层不该替它投影（投影只给始终隐藏的部件）。
+ */
+const CONDITIONAL_COPIES = {
+  'radio-group': 'segmented 形态的轨道里不排组标题：标题只在这一形态下视觉隐藏，仍作可及名',
+  'side-nav': '收成图标栏时链接文字视觉隐藏、仍作可及名，展开或浮出面板里照常显示',
+}
 
 /** 去掉块注释：注释里写的声明不算。 */
 function stripComments(css) {
@@ -65,9 +80,14 @@ async function walk(dir) {
 }
 
 const sourceCss = stripComments(await readFile(SOURCE_CSS, 'utf8'))
-const sourceBlock = ruleBlocks(sourceCss).find(b => b.selector === '.xh-visually-hidden')
+const selectorsOf = block => block.selector.split(',').map(s => s.trim())
+const sourceBlock = ruleBlocks(sourceCss).find(b => selectorsOf(b).includes('.xh-visually-hidden'))
 if (!sourceBlock || !MARKER.test(sourceBlock.body)) {
   console.error(`${SOURCE_CSS} 里找不到带 clip-path: inset(50%) 的 .xh-visually-hidden 块`)
+  process.exit(1)
+}
+if (!selectorsOf(sourceBlock).includes(PROJECTED_SELECTOR)) {
+  console.error(`${SOURCE_CSS} 的真源块要同时认 ${PROJECTED_SELECTOR}：连接层投影的部件靠它取配方`)
   process.exit(1)
 }
 const canonical = sourceBlock.decls
@@ -91,8 +111,9 @@ for (const prop of tsDecls.keys()) {
     errors.push(`${SOURCE_TS} 多出 ${prop}，皮肤真源没有这条`)
 }
 
-// ① 皮肤：每个含标记的规则块都得把真源声明原样带齐
+// ① 皮肤：拷贝只留给「按布局条件才隐藏」的部件，登记在册；每个含标记的规则块都得把真源声明原样带齐
 let skinBlocks = 0
+const copiesSeen = new Set()
 const files = (await readdir(STYLES_DIR)).filter(f => f.endsWith('.css')).sort()
 for (const file of files) {
   if (file === 'visually-hidden.css')
@@ -102,6 +123,11 @@ for (const file of files) {
     if (!MARKER.test(block.body))
       continue
     skinBlocks++
+    const scope = file.replace(/\.css$/, '')
+    if (scope in CONDITIONAL_COPIES)
+      copiesSeen.add(scope)
+    else
+      errors.push(`${file} 的 ${block.selector} 自带一份视觉隐藏配方：始终隐藏的部件改由连接层投影 data-xh-visually-hidden、皮肤 @import './visually-hidden.css'；按条件隐藏的登记进 CONDITIONAL_COPIES`)
     for (const [prop, value] of canonical) {
       if (!block.decls.has(prop))
         errors.push(`${file} 的 ${block.selector} 缺 ${prop}: ${value}（与 .xh-visually-hidden 不一致）`)
@@ -127,6 +153,33 @@ for (const path of await walk(HEADLESS_SRC)) {
   }
 }
 
+for (const scope of Object.keys(CONDITIONAL_COPIES)) {
+  if (!copiesSeen.has(scope))
+    errors.push(`${scope} 登记在 CONDITIONAL_COPIES 里，皮肤里却已经没有视觉隐藏的拷贝——名单过期了`)
+}
+
+// ③ 投影与引入对账：投影了 data-xh-visually-hidden 的组件，皮肤必须 @import 配方（单独引入时配方才在场）；
+//    引了配方却不投影的，引入是多余的
+const projectors = new Set()
+for (const path of await walk(HEADLESS_SRC)) {
+  if (/['"]data-xh-visually-hidden['"]\s*:/.test(await readFile(path, 'utf8')))
+    projectors.add(path.replaceAll('\\', '/').split('/').at(-1).replace(/\.connect\.ts$/, ''))
+}
+for (const file of files) {
+  const scope = file.replace(/\.css$/, '')
+  if (file === 'visually-hidden.css')
+    continue
+  const imports = IMPORT_SOURCE.test(await readFile(join(STYLES_DIR, file), 'utf8'))
+  if (projectors.has(scope) && !imports)
+    errors.push(`${file}：${scope} 的连接层投影了 data-xh-visually-hidden，皮肤头上要 @import './visually-hidden.css'`)
+  if (!projectors.has(scope) && imports)
+    errors.push(`${file} 引了 visually-hidden.css，${scope} 的连接层却没有投影 data-xh-visually-hidden`)
+}
+for (const scope of projectors) {
+  if (!files.includes(`${scope}.css`))
+    errors.push(`${scope} 的连接层投影了 data-xh-visually-hidden，却没有同名皮肤`)
+}
+
 if (errors.length > 0) {
   console.error('check-visually-hidden: 视觉隐藏配方不一致')
   for (const e of errors)
@@ -134,4 +187,4 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-console.log(`check-visually-hidden: 真源 ${canonical.size} 条声明；${skinBlocks} 个皮肤块一致；${connectFiles} 份 connect 无内联配方，${importers} 份引用共享常量`)
+console.log(`check-visually-hidden: 真源 ${canonical.size} 条声明；${projectors.size} 个组件投影 data-xh-visually-hidden、皮肤都引了配方；按条件隐藏的拷贝 ${skinBlocks} 块（登记 ${copiesSeen.size} 份）与真源一致；${connectFiles} 份 connect 无内联配方，${importers} 份引用共享常量`)

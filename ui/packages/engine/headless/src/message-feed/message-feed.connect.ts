@@ -254,6 +254,7 @@ export function connectMessageFeed<T extends PropTypes>(
     // 播报区带着角色待在流里会让集合语义判为不合法
     getLiveRegionProps: () => normalize.element({
       ...parts['live-region'].attrs,
+      'data-xh-visually-hidden': '',
       'aria-live': 'polite',
       'aria-atomic': 'true',
     }),

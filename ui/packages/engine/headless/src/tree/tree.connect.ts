@@ -548,6 +548,7 @@ export function connectTree<T extends PropTypes>(
 
     getLiveRegionProps: () => normalize.element({
       ...parts['live-region'].attrs,
+      'data-xh-visually-hidden': '',
       'role': 'status',
       'aria-live': 'polite',
       'aria-atomic': 'true',

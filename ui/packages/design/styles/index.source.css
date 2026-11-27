@@ -38,6 +38,8 @@
 /* emit-entries: family */
 
 /* 其余按层归属排列。 */
+/* 视觉隐藏的配方被多份皮肤 @import（活动区域、隐藏输入），扁平产物在第一个引用处展开它：排在一切引用它的皮肤之前，源序与产物一致。 */
+@import './css/visually-hidden.css';
 @import './css/affix.css';
 @import './css/avatar-group.css';
 @import './css/back-top.css';
@@ -82,7 +84,6 @@
 @import './css/truncate.css';
 @import './css/typography.css';
 @import './css/not-defined.css';
-@import './css/visually-hidden.css';
 @import './css/tone.css';
 @import './css/liquid.css';
 @import './css/alert.css';

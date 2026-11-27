@@ -142,6 +142,7 @@ export function connectApproval<T extends PropTypes>(
     // 不写 role：role=status 会把档位钉死成 polite，而这一格的档位是可配的
     getLiveRegionProps: () => normalize.element({
       ...parts['live-region'].attrs,
+      'data-xh-visually-hidden': '',
       'aria-live': prop('live') ?? 'polite',
       'aria-atomic': 'true',
     }),

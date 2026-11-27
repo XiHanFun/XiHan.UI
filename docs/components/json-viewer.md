@@ -475,6 +475,7 @@ tools 打开内建工具条：树档有展开全部 / 收起全部，原文档�
 | `view-trigger` | `data-xh-action-size` | 'md' \| 'sm' |
 | `view-trigger` | `data-xh-action-variant` | 'ghost' |
 | `status` | `data-state` | 'idle' \| 'copying' \| 'copied' |
+| `status` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

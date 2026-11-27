@@ -832,6 +832,7 @@ columns 是列号与列宽的唯一事实源，rows 是行序与行号的唯一�
 | `load-more-trigger` | `data-xh-action-profile` | 'row' |
 | `load-more-trigger` | `data-xh-action-size` | props.size |
 | `load-more-trigger` | `data-xh-action-variant` | 'ghost' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 | `header-row` | `data-section` | 'header' |
 | `footer-row` | `data-section` | 'footer' |
 

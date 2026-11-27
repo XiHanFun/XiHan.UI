@@ -595,6 +595,7 @@ export function connectColorPicker<T extends PropTypes>(
     // 表单影子写成视觉隐藏的文本输入而不是 type=hidden：hidden 不参与约束校验，required 拦不住空值提交
     getHiddenInputProps: input => normalize.input({
       ...parts['hidden-input'].attrs,
+      'data-xh-visually-hidden': '',
       // type 先于 value 写入：改 type 会重置输入的值
       'type': 'text',
       // name 缺省即不产出该属性，此时这份输入不参与提交

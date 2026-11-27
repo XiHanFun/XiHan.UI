@@ -576,6 +576,7 @@ checkable 让勾选与选中各管一件事：行首勾选框与空格只改勾�
 | `loading` | `data-loading` | ''（条件成立时才出现） |
 | `loading` | `data-xh-loading-ring` | '' |
 | `loading` | `data-xh-placeholder` | 'loading' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

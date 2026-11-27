@@ -1266,6 +1266,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 - 非冒泡事件由适配器使用原生监听器。
 - 状态不能只靠颜色。
 - 视觉隐藏和 DOM 隐藏必须按语义选择，不能互相替代。
+- 视觉隐藏只有一份配方（`visually-hidden.css`，与 core 的 `VISUALLY_HIDDEN_STYLE` 逐条同值）。始终隐藏的部件（活动区域、读屏回执、表单提交用的隐藏输入）由连接层投影 `data-xh-visually-hidden`，皮肤引入配方、不再各写一份；只在某种布局下才隐藏的部件（RadioGroup segmented 形态的组标题、SideNav 收成图标栏时的链接文字）由皮肤按条件套同一份配方。
 - 图表的根为 `<figure>`，可及名来自 caption 部件或根上的 `aria-label` / `aria-labelledby`。绘图区 `role="graphics-document"` + `aria-roledescription`，系列 `role="graphics-object"`，数据标记 `role="graphics-symbol"` + `aria-label`；层级图改用 `tree` / `treeitem`；坐标轴、网格、注释 `aria-hidden`。
 - 图表绘图区只占一个 Tab 位，roving 真实焦点。没有逐点元素的系列（折线、面积）由绘图区为激活数据生成一个以数据 key 为 id 的焦点代理元素；焦点环是独立部件，不依赖 SVG 元素的 outline。
 - 图表必须自动生成摘要与视觉隐藏的数据表，服务端即输出；提示框只是增强，`aria-hidden`，任何数值都不能只靠提示框读到。

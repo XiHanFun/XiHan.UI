@@ -231,6 +231,7 @@ variant 设置复制按钮的外观，size 分小、中、大三档
 | `indicator` | `data-copied` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'idle' \| 'copying' \| 'copied' |
 | `status` | `data-state` | 'idle' \| 'copying' \| 'copied' |
+| `status` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

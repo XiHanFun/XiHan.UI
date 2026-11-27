@@ -263,6 +263,7 @@ export function connectFileUpload<T extends PropTypes>(
 
     getHiddenInputProps: () => normalize.input({
       ...parts['hidden-input'].attrs,
+      'data-xh-visually-hidden': '',
       // id 是机器打开选择框时找回本节点的依据
       'id': hiddenInputId,
       'type': 'file',

@@ -305,6 +305,7 @@ parseUnifiedPatch 把一份多文件补丁拆成每个文件一份模型；逐�
 | `line-content` | `data-empty` | ''（条件成立时才出现） |
 | `line-content` | `data-side` | 'old' \| 'new' |
 | `change-label` | `data-change` | 'added' \| 'removed' \| 'context' |
+| `change-label` | `data-xh-visually-hidden` | '' |
 | `inline-change` | `data-change` | 'added' \| 'removed' \| 'context'（条件成立时才出现） |
 | `token` | `data-kind` | 'string' \| 'number' \| 'plain' \| 'punctuation' \| 'comment' \| 'keyword' |
 | `gap` | `data-expanded` | ''（条件成立时才出现） |

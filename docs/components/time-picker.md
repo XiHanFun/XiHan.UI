@@ -510,6 +510,7 @@ multiple 时各列拼出的是草稿，按「添加」收进值、浮层不收�
 | `confirm-trigger` | `data-xh-action-size` | 'xs' |
 | `confirm-trigger` | `data-xh-action-variant` | 'solid' |
 | `confirm-trigger` | `data-xh-ink-surface` | '' |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 | `overflow-tag` | `data-count` | 数值 |
 | `tag` | `data-value` | v |
 

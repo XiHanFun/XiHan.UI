@@ -905,6 +905,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
 
     getHiddenInputProps: ({ index }) => normalize.input({
       ...parts['hidden-input'].attrs,
+      'data-xh-visually-hidden': '',
       // type 先于 value 写入：改 type 会重置输入的值
       'type': 'hidden',
       'data-index': String(index),

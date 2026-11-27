@@ -362,6 +362,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `trigger` | `data-xh-action-profile` | 'text' |
 | `trigger` | `data-xh-action-size` | 'md' |
 | `trigger` | `data-xh-action-variant` | 'outline' |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 | `list` | `data-disabled` | ''（条件成立时才出现） |
 | `list` | `data-empty` | ''（条件成立时才出现） |
 | `list` | `data-instant` | ''（条件成立时才出现） |

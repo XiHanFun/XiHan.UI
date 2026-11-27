@@ -268,6 +268,7 @@ split 设为 false，段与段之间不画分隔线
 | `item` | `data-xh-action-profile` | 'text' |
 | `item` | `data-xh-action-size` | props.size |
 | `item` | `data-xh-action-variant` | props.variant |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

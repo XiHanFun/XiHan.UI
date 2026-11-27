@@ -256,6 +256,7 @@ pattern 是一段正则源码，逐个字符整格匹配；写法无效时退回
 | `input` | `data-xh-field-chrome` | '' |
 | `input` | `data-xh-field-size` | props.size |
 | `separator` | `data-disabled` | ''（条件成立时才出现） |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

@@ -480,6 +480,7 @@ multiple 时浮层里调出的颜色是草稿，按「添加」收进值、浮�
 | `confirm-trigger` | `data-xh-action-size` | 'sm' |
 | `confirm-trigger` | `data-xh-action-variant` | 'solid' |
 | `confirm-trigger` | `data-xh-ink-surface` | '' |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 | `overflow-tag` | `data-count` | 数值 |
 | `tag` | `data-value` | v |
 

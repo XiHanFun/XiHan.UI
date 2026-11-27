@@ -11,19 +11,12 @@
     --xh-visually-hidden-skin: 1;
   }
 
-  /* 视觉隐藏的真源：屏幕上看不见、读屏照读，仍在布局与表单里（原生校验提示要一个可定位的框，所以不用 display: none） */
-  .xh-visually-hidden {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
+  /* 视觉隐藏的真源：屏幕上看不见、读屏照读，仍在布局与表单里（原生校验提示要一个可定位的框，所以不用 display: none）。
+     工具类、本组件的根，与连接层投影了 data-xh-visually-hidden 的部件（活动区域、读屏回执、表单提交用的隐藏输入）
+     同一组声明；用到这类部件的皮肤各自 @import 本文件，单独引入时配方在场。部件那一支带 [data-scope] 前缀，
+     与各皮肤的 [data-scope][data-part] 同档。刻意不写 display：type=hidden 的输入由 UA 自己收起，写了反而把它显出来 */
+  .xh-visually-hidden,
+  [data-scope][data-xh-visually-hidden],
   [data-scope='visually-hidden'][data-part='root'] {
     position: absolute;
     inline-size: 1px;

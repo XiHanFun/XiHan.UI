@@ -10,6 +10,7 @@
 /* 独立皮肤同时传递引入回底钮的动作控件配方；full bundle 递归去重。 */
 @import '../family/action-control.css';
 @import '../family/material.css';
+@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -262,20 +263,6 @@
   [data-scope='log'][data-part='root'][data-size='lg'] {
     --xh-_log-font-size: var(--xh-text-body-size);
     --xh-_log-content-px: var(--xh-space-4);
-  }
-
-  /* 视觉隐藏但仍参与播报：用 clip-path 裁到不可见，不能用 display:none 或 visibility:hidden；
-     white-space: nowrap 防止 1px 宽把文本挤成竖排。 */
-  [data-scope='log'][data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
   }
 
   @media print {

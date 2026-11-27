@@ -132,6 +132,7 @@ export function connectClipboard<T extends PropTypes>(
     // 复制成功的文字回执：换色与换图标读屏都拿不到，这一处是唯一的通道
     getStatusProps: () => normalize.element({
       ...parts.status.attrs,
+      'data-xh-visually-hidden': '',
       'role': 'status',
       'aria-live': 'polite',
       'aria-atomic': 'true',

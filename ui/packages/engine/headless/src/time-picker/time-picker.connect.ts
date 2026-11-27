@@ -952,13 +952,14 @@ export function connectTimePicker<T extends PropTypes>(
 
     getHiddenInputProps: input => normalize.input({
       ...parts['hidden-input'].attrs,
+      'data-xh-visually-hidden': '',
       // type 先于 value 写入：改 type 会重置输入的值；多选时一个选中值一份同名输入
-      type: 'hidden',
+      'type': 'hidden',
       // name 缺省即不产出该属性，此时这份输入不参与提交
-      name: prop('name'),
-      value: input ? input.value : (values[0] ?? ''),
+      'name': prop('name'),
+      'value': input ? input.value : (values[0] ?? ''),
       // 禁用的控件不该提交出值
-      disabled: disabled || undefined,
+      'disabled': disabled || undefined,
     }),
   }
 }

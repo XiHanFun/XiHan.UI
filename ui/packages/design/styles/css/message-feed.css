@@ -10,6 +10,7 @@
 /* 独立皮肤同时传递引入回底钮的动作控件配方，full bundle 递归去重。 */
 @import '../family/action-control.css';
 @import '../family/material.css';
+@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -215,19 +216,6 @@
   [data-scope='message-feed'][data-part='root'][data-size='lg'] {
     --xh-_message-feed-gap: var(--xh-space-8);
     --xh-_message-feed-p: var(--xh-space-6);
-  }
-
-  /* 视觉隐藏的原子播报区：不能 display:none，那样读屏就取不到它了 */
-  [data-scope='message-feed'][data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* 消息之间的分隔（按日期分组）：一行次级标注居中，两侧各一道内部分隔线 */

@@ -463,6 +463,7 @@ hourCycle 决定两组段位与时列的写法，上下午各成一段一列
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
 | `hidden-input` | `data-index` | 0 \| 1 |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

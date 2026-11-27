@@ -7,6 +7,7 @@
 
 /* Sortable 独立皮肤同时传递引入把手的动作控件配方；full bundle 递归去重。 */
 @import '../family/action-control.css';
+@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -207,18 +208,6 @@
     }
   }
 
-  /* 活动区域只说给读屏听，不占版面。声明与 shared/visually-hidden.ts 逐条同值。 */
-  [data-scope='sortable'][data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
   /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
      不补的话作者给节点加 hidden 后它照样显示 */
   [data-scope='sortable'][data-part='root'][hidden],

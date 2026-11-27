@@ -3699,6 +3699,48 @@
 }
 
 /* 其余按层归属排列。 */
+/* 视觉隐藏的配方被多份皮肤 @import（活动区域、隐藏输入），扁平产物在第一个引用处展开它：排在一切引用它的皮肤之前，源序与产物一致。 */
+
+/* styles/visually-hidden.css */
+/* 定义 visually hidden 样式：工具类 .xh-visually-hidden 与组件 visually-hidden 的根是同一组声明。 */
+
+@layer xihan.components {
+  /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
+  .xh-scope-visually-hidden {
+    --xh-visually-hidden-skin: 1;
+  }
+
+  /* 视觉隐藏的真源：屏幕上看不见、读屏照读，仍在布局与表单里（原生校验提示要一个可定位的框，所以不用 display: none）。
+     工具类、本组件的根，与连接层投影了 data-xh-visually-hidden 的部件（活动区域、读屏回执、表单提交用的隐藏输入）
+     同一组声明；用到这类部件的皮肤各自 @import 本文件，单独引入时配方在场。部件那一支带 [data-scope] 前缀，
+     与各皮肤的 [data-scope][data-part] 同档。刻意不写 display：type=hidden 的输入由 UA 自己收起，写了反而把它显出来 */
+  .xh-visually-hidden,
+  [data-scope][data-xh-visually-hidden],
+  .xh-scope-visually-hidden[data-part='root'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* 可聚焦的那档：焦点进来时撤掉隐藏、回到正常排版，焦点离开再藏回去（给「跳到正文」这类跳转链接用）。
+     只撤藏法、不另铺面：显出来的样子与聚焦环都归里面那个可聚焦元素自己。
+     white-space 是继承属性，撤掉 nowrap 后跟回外层，不硬写 normal */
+  .xh-scope-visually-hidden[data-part='root'][data-focusable]:focus-within {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: inherit;
+  }
+}
 
 /* styles/affix.css */
 /* 定义 affix 样式。 */
@@ -4809,20 +4851,6 @@
   /* 正文原本按最长行撑宽，不解除就折不下来 */
   .xh-scope-diff-view[data-part='root'][data-wrap] [data-part='body']:where(.xh-scope-diff-view) {
     min-inline-size: 0;
-  }
-
-  /* 变更类型的读屏文字：视觉隐藏，不能 display:none——那样读屏就取不到它了。
-     变更不该只靠颜色传达 */
-  .xh-scope-diff-view[data-part='change-label'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* 词级片段：只有真正动过的那几段上底色，其余段落是纯包裹。
@@ -10472,20 +10500,6 @@
     }
   }
 
-  /* 复制成功的播报区：视觉隐藏的配方与 .xh-visually-hidden 逐条同值。
-     刻意不写 display：display:none 的节点读屏根本不念 */
-  .xh-scope-json-viewer[data-part='status'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /*
    * 高对比档：分支行的按压面常态靠底色深一档表出，这一档里底色被统一换成 Canvas，
    * 按住那一下与静息塌成同一个样子；用系统高亮反色画回来，行里的键名、摘要与箭头跟着换成反色前景
@@ -11337,20 +11351,6 @@
     --xh-_log-content-px: var(--xh-space-4);
   }
 
-  /* 视觉隐藏但仍参与播报：用 clip-path 裁到不可见，不能用 display:none 或 visibility:hidden；
-     white-space: nowrap 防止 1px 宽把文本挤成竖排。 */
-  .xh-scope-log[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
   @media print {
     /* 打印：回到底部这颗钮只有在能滚的地方才成立，落到纸上是一颗按不动的按钮。 */
     .xh-scope-log[data-part='scroll-to-end-trigger'] {
@@ -11517,19 +11517,6 @@
   .xh-scope-markdown-stream[data-part='root'][data-size='lg'] {
     --xh-_markdown-stream-font-size: var(--xh-control-font-lg);
     --xh-_markdown-stream-gap: var(--xh-space-4);
-  }
-
-  /* 视觉隐藏的原子播报区：不能 display:none，那样读屏就取不到它了 */
-  .xh-scope-markdown-stream[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   @media print {
@@ -16045,54 +16032,6 @@
   }
 }
 
-/* styles/visually-hidden.css */
-/* 定义 visually hidden 样式：工具类 .xh-visually-hidden 与组件 visually-hidden 的根是同一组声明。 */
-
-@layer xihan.components {
-  /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
-  .xh-scope-visually-hidden {
-    --xh-visually-hidden-skin: 1;
-  }
-
-  /* 视觉隐藏的真源：屏幕上看不见、读屏照读，仍在布局与表单里（原生校验提示要一个可定位的框，所以不用 display: none） */
-  .xh-visually-hidden {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .xh-scope-visually-hidden[data-part='root'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  /* 可聚焦的那档：焦点进来时撤掉隐藏、回到正常排版，焦点离开再藏回去（给「跳到正文」这类跳转链接用）。
-     只撤藏法、不另铺面：显出来的样子与聚焦环都归里面那个可聚焦元素自己。
-     white-space 是继承属性，撤掉 nowrap 后跟回外层，不硬写 normal */
-  .xh-scope-visually-hidden[data-part='root'][data-focusable]:focus-within {
-    position: static;
-    inline-size: auto;
-    block-size: auto;
-    margin: 0;
-    overflow: visible;
-    clip-path: none;
-    white-space: inherit;
-  }
-}
-
 /* styles/tone.css */
 /*
  * 语气层：与组件无关，全库共用一份。
@@ -18085,19 +18024,6 @@
 
   .xh-scope-approval[data-part='description'][hidden] {
     display: none;
-  }
-
-  /* 视觉隐藏的播报区：不能 display:none，那样读屏就取不到它了 */
-  .xh-scope-approval[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .xh-scope-approval[data-part='group'] {
@@ -25016,21 +24942,6 @@
     color: inherit;
   }
 
-  /* 复制成功的文字回执：读屏念得到，屏幕上不占位。
-     视觉隐藏的配方与 .xh-visually-hidden 逐条同值——1px 盒绝对定位、裁掉、文本不换行。
-     刻意不写 display：display:none 的节点读屏根本不念 */
-  .xh-scope-clipboard[data-part='status'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* 只读框聚焦不画环、描边又被换成系统色，补一圈 Highlight 环 */
   @media (forced-colors: active) {
     .xh-scope-clipboard[data-part='input']:focus {
@@ -26500,22 +26411,6 @@
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
   .xh-scope-color-picker[data-part='clear-trigger']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  .xh-scope-color-picker[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
   }
 
   @media print {
@@ -28984,22 +28879,6 @@
       outline: var(--xh-ring-width) solid Highlight;
       outline-offset: var(--xh-ring-offset);
     }
-  }
-
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  .xh-scope-date-field[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
   }
 
   @media (forced-colors: active) {
@@ -33097,21 +32976,6 @@
 
   .xh-scope-file-upload[data-part='trigger'][hidden] {
     display: none;
-  }
-
-  /* 连接层已经把这一套视觉隐藏写进了内联 style，这里是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 file input，接线完成前它是可见的）。
-     刻意不写 display：藏起来的输入仍要留在布局里，原生表单校验的气泡才有可指的锚点 */
-  .xh-scope-file-upload[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* 文件条数由用户一次选进来多少给，行数没有尽头：
@@ -38028,19 +37892,6 @@
     --xh-_message-feed-p: var(--xh-space-6);
   }
 
-  /* 视觉隐藏的原子播报区：不能 display:none，那样读屏就取不到它了 */
-  .xh-scope-message-feed[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* 消息之间的分隔（按日期分组）：一行次级标注居中，两侧各一道内部分隔线 */
   .xh-scope-message-feed[data-part='separator'] {
     display: flex;
@@ -40651,21 +40502,6 @@
     -webkit-text-fill-color: var(--xh-pin-input-box-autofill-fg, var(--xh-fg-default));
   }
 
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  .xh-scope-pin-input[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
-  }
 }
 
 /* styles/popover.css */
@@ -41997,19 +41833,6 @@
 
   .xh-scope-question-flow[data-part='result'][hidden] {
     display: none;
-  }
-
-  /* 视觉隐藏的播报区：不能 display:none，那样读屏就取不到它了 */
-  .xh-scope-question-flow[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   @media (forced-colors: active) {
@@ -45789,18 +45612,6 @@
     }
   }
 
-  /* 活动区域只说给读屏听，不占版面。声明与 shared/visually-hidden.ts 逐条同值。 */
-  .xh-scope-sortable[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
   /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
      不补的话作者给节点加 hidden 后它照样显示 */
   .xh-scope-sortable[data-part='root'][hidden],
@@ -48240,19 +48051,6 @@
     pointer-events: none;
   }
 
-  /* 活动区域只说给读屏听，不占版面。声明与 shared/visually-hidden.ts 逐条同值。 */
-  .xh-scope-table[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
   /* 排序方向用箭头字形表出来：aria-sort 只报给读屏，视觉侧也得有对应的东西。
      箭头是指示符：尺寸读钮自己改接过的 --xh-icon-size（--xh-table-sort-size，缺省与方盒同边长），
      与同一表头里的勾选框方盒、列拖拽把手同走 --xh-control-indicator-size，按图标档取的 18px 会比
@@ -48978,19 +48776,6 @@
   .xh-scope-tabs[data-part='root'][data-orientation='vertical']
     .xh-scope-tabs[data-part='trigger'][data-drop='after']::after {
     inset-block-end: 0;
-  }
-
-  /* 活动区域只说给读屏听，不占版面。声明与 shared/visually-hidden.ts 逐条同值。 */
-  .xh-scope-tabs[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
   }
 
   /* 选中标签的四个几何量由机器量好写成私有槽 --xh-_tabs-indicator-x / -y / -w / -h（它量得到，样式表量不到）；
@@ -50631,22 +50416,6 @@
     }
   }
 
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  .xh-scope-time-field[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
   @media (forced-colors: active) {
     /* 兜底字形是 mask 挖出来的一块底色，这一档里底色被系统换成 Canvas，字形跟着消失。
        字形退出强制换色、直接写系统色（不能取 currentColor：退出强制换色的伪元素读到的是被系统换掉之前的作者色）：
@@ -51471,22 +51240,6 @@
     .xh-scope-time-picker[data-part='item'][data-disabled]::after {
       background-color: GrayText;
     }
-  }
-
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  .xh-scope-time-picker[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
@@ -52319,22 +52072,6 @@
     }
   }
 
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  .xh-scope-time-range-picker[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-time-range-picker[data-part='clear-trigger']:empty::before {
     content: '';
@@ -52912,21 +52649,6 @@
     > .xh-scope-toggle-group[data-part='item']:last-of-type {
     border-end-start-radius: var(--xh-toggle-group-item-radius, var(--xh-shape-control));
     border-end-end-radius: var(--xh-toggle-group-item-radius, var(--xh-shape-control));
-  }
-
-  /* 连接层把它写成 type=hidden，UA 自己就不渲染；这里的视觉隐藏是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 input，升级完成前它是可见的文本框）。
-     刻意不写 display：写了反而会盖掉 UA 对 type=hidden 的收起，把它显出来 */
-  .xh-scope-toggle-group[data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
@@ -55782,19 +55504,6 @@
     background: var(--xh-tree-drop-inside-bg, var(--xh-bg-subtle-hover));
     box-shadow: inset 0 0 0 var(--xh-tree-drop-line, var(--xh-stroke-thick))
       var(--xh-tree-drop-fg, var(--xh-bg-brand));
-  }
-
-  /* 活动区域只说给读屏听，不占版面。声明与 shared/visually-hidden.ts 逐条同值。 */
-  .xh-scope-tree[data-part='live-region'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
   }
 
   @media print {

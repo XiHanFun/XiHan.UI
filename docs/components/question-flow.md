@@ -387,6 +387,7 @@ size 改变问句、选项行与页脚按钮的几何档，三档共用同一份
 | `submit-trigger` | `data-xh-ink-surface` | '' |
 | `result` | `data-state` | 'submitted' \| 'answering' |
 | `result` | `data-tone` | 'success'（条件成立时才出现） |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

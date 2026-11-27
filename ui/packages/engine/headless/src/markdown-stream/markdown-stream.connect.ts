@@ -58,6 +58,7 @@ export function connectMarkdownStream<T extends PropTypes>(
 
     getLiveRegionProps: () => normalize.element({
       ...parts['live-region'].attrs,
+      'data-xh-visually-hidden': '',
       // 抢读那一档换成 alert：role 与 aria-live 成对，两者对不上时读屏各挑各的
       'role': announce === 'assertive' ? 'alert' : 'status',
       'aria-live': announce === 'assertive' ? 'assertive' : 'polite',

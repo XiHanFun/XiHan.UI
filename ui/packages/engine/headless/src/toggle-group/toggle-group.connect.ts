@@ -242,6 +242,7 @@ function connectToggleGroupKeys<T extends PropTypes>(
     // hidden 不参与约束校验，required 拦不住空值提交
     getHiddenInputProps: () => normalize.input({
       ...parts['hidden-input'].attrs,
+      'data-xh-visually-hidden': '',
       // type 须先于 value 写入：改 type 会重置输入的值
       'type': 'text',
       // 未给 name 时不产出该属性，这份输入便不参与提交

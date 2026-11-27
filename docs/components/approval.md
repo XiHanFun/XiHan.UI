@@ -314,6 +314,7 @@ requireReason 让用户拒绝时必须写明理由：备注空着就按拒绝或
 | `root` | `data-tone` | props.tone |
 | `root` | `data-variant` | props.variant |
 | `pending-indicator` | `data-state` | 'pending' \| 'approved' \| 'denied' \| 'expired' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
 | `item` | `data-state` | 'checked' \| 'unchecked' |

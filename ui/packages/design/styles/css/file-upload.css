@@ -8,6 +8,7 @@
 /* 文件行的进场、退场与完成对号的淡入取共享关键帧。 */
 @import '../family/motion.css';
 @import '../family/action-control.css';
+@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -134,21 +135,6 @@
 
   [data-scope='file-upload'][data-part='trigger'][hidden] {
     display: none;
-  }
-
-  /* 连接层已经把这一套视觉隐藏写进了内联 style，这里是给元素升级前那一瞬兜底
-     （作者手写的是一个普通 file input，接线完成前它是可见的）。
-     刻意不写 display：藏起来的输入仍要留在布局里，原生表单校验的气泡才有可指的锚点 */
-  [data-scope='file-upload'][data-part='hidden-input'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* 文件条数由用户一次选进来多少给，行数没有尽头：

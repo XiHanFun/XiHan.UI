@@ -9,6 +9,7 @@
 @import '../family/motion.css';
 /* 独立皮肤同时传递引入折叠格按钮的动作控件配方；full bundle 递归去重。 */
 @import '../family/action-control.css';
+@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -205,20 +206,6 @@
   /* 正文原本按最长行撑宽，不解除就折不下来 */
   [data-scope='diff-view'][data-part='root'][data-wrap] [data-part='body']:where([data-scope='diff-view']) {
     min-inline-size: 0;
-  }
-
-  /* 变更类型的读屏文字：视觉隐藏，不能 display:none——那样读屏就取不到它了。
-     变更不该只靠颜色传达 */
-  [data-scope='diff-view'][data-part='change-label'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    margin: -1px;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* 词级片段：只有真正动过的那几段上底色，其余段落是纯包裹。

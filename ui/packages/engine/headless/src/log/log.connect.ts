@@ -141,6 +141,7 @@ export function connectLog<T extends PropTypes>(
     /** 播报区，aria-atomic 为 true，宿主往里写整句要念的话，比如一段输出的收尾结论。 */
     getLiveRegionProps: () => normalize.element({
       ...parts['live-region'].attrs,
+      'data-xh-visually-hidden': '',
       'role': 'status',
       'aria-live': 'polite',
       'aria-atomic': 'true',
