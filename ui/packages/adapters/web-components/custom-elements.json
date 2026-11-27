@@ -404,6 +404,9 @@
               "name": "--xh-accordion-indicator-fg"
             },
             {
+              "name": "--xh-accordion-indicator-size"
+            },
+            {
               "name": "--xh-accordion-item-bg"
             },
             {
@@ -12268,6 +12271,9 @@
             },
             {
               "name": "--xh-collapsible-indicator-fg"
+            },
+            {
+              "name": "--xh-collapsible-indicator-size"
             },
             {
               "name": "--xh-collapsible-trigger-bg"
@@ -59900,6 +59906,9 @@
               "name": "--xh-reasoning-indicator-fg"
             },
             {
+              "name": "--xh-reasoning-indicator-size"
+            },
+            {
               "name": "--xh-reasoning-label-font-weight"
             },
             {
@@ -78914,6 +78923,9 @@
             },
             {
               "name": "--xh-tool-call-indicator-fg"
+            },
+            {
+              "name": "--xh-tool-call-indicator-size"
             },
             {
               "name": "--xh-tool-call-label-font"

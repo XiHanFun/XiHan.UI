@@ -29,8 +29,9 @@
     /* 影另落一份进私有槽给语气档：它要把影与左侧色条叠成一条 box-shadow，缺省无影写成零影占位 */
     --xh-_tool-call-shadow: var(--xh-tool-call-shadow, 0 0 0 transparent);
 
-    /* 作者塞进指示符里的图标与皮肤画的兜底字形同一把尺：md 档，开关上另按家族档取值 */
+    /* 作者塞进来的图标按这把尺：md 档，开关上另按家族档取值；皮肤画的展开箭头是指示符，另按指示符档取 */
     --xh-icon-size: var(--xh-tool-call-icon-size, var(--xh-glyph-size-md));
+    --xh-_tool-call-indicator: var(--xh-control-indicator-md);
 
     display: block;
     overflow: hidden;
@@ -112,6 +113,10 @@
 
   /* 指示随开合转向，纯装饰 */
   [data-scope='tool-call'][data-part='indicator'] {
+    /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
+       与树的展开箭头同一把；兜底字形与作者塞进箭头位的图形都按它量，别处作者的图标照旧按组件的图标档 */
+    --xh-icon-size: var(--xh-tool-call-indicator-size, var(--xh-_tool-call-indicator));
+
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -362,18 +367,21 @@
 
   /* 尺寸档只改内衬与字号 */
   [data-scope='tool-call'][data-part='root'][data-size='sm'] {
+    --xh-_tool-call-indicator: var(--xh-control-indicator-sm);
     --xh-_tool-call-px: var(--xh-space-3);
     --xh-_tool-call-py: var(--xh-space-3);
     --xh-_tool-call-font-size: var(--xh-control-font-sm);
   }
 
   [data-scope='tool-call'][data-part='root'][data-size='md'] {
+    --xh-_tool-call-indicator: var(--xh-control-indicator-md);
     --xh-_tool-call-px: var(--xh-space-4);
     --xh-_tool-call-py: var(--xh-space-4);
     --xh-_tool-call-font-size: var(--xh-control-font-md);
   }
 
   [data-scope='tool-call'][data-part='root'][data-size='lg'] {
+    --xh-_tool-call-indicator: var(--xh-control-indicator-lg);
     --xh-_tool-call-px: var(--xh-space-5);
     --xh-_tool-call-py: var(--xh-space-5);
     --xh-_tool-call-font-size: var(--xh-control-font-lg);

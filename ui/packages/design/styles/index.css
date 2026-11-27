@@ -13604,9 +13604,10 @@
     --xh-action-host-bg-hover: var(--xh-bg-subtle);
     --xh-action-host-bg-pressed: var(--xh-bg-subtle-hover);
 
-    /* 作者塞进两个图形位的图标与皮肤画的兜底字形同一把尺：按档取，与开关的家族档同步 */
+    /* 作者塞进图形位的图标按这把尺：按档取，与开关的家族档同步；皮肤画的展开箭头是指示符，另按指示符档取 */
     --xh-_reasoning-icon-size: var(--xh-glyph-size-md);
     --xh-icon-size: var(--xh-reasoning-icon-size, var(--xh-_reasoning-icon-size));
+    --xh-_reasoning-indicator: var(--xh-control-indicator-md);
 
     /* 影另落一份进私有槽给语气档：它要把影与左侧色条叠成一条 box-shadow，缺省无影写成零影占位 */
     --xh-_reasoning-shadow: var(--xh-reasoning-shadow, 0 0 0 transparent);
@@ -13705,6 +13706,10 @@
 
   /* 指示随开合转向，纯装饰。转向与正文开合取同一档时长，两件事一起收尾：收起取 collapse 档，展开取 expand 档 */
   .xh-scope-reasoning[data-part='indicator'] {
+    /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
+       与树的展开箭头同一把；兜底字形与作者塞进箭头位的图形都按它量，别处作者的图标照旧按组件的图标档 */
+    --xh-icon-size: var(--xh-reasoning-indicator-size, var(--xh-_reasoning-indicator));
+
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -13847,6 +13852,7 @@
 
   /* 尺寸档改内衬、字号与图标档 */
   .xh-scope-reasoning[data-part='root'][data-size='sm'] {
+    --xh-_reasoning-indicator: var(--xh-control-indicator-sm);
     --xh-_reasoning-icon-size: var(--xh-glyph-size-sm);
     --xh-_reasoning-px: var(--xh-space-3);
     --xh-_reasoning-py: var(--xh-space-3);
@@ -13854,6 +13860,7 @@
   }
 
   .xh-scope-reasoning[data-part='root'][data-size='md'] {
+    --xh-_reasoning-indicator: var(--xh-control-indicator-md);
     --xh-_reasoning-icon-size: var(--xh-glyph-size-md);
     --xh-_reasoning-px: var(--xh-space-4);
     --xh-_reasoning-py: var(--xh-space-4);
@@ -13861,6 +13868,7 @@
   }
 
   .xh-scope-reasoning[data-part='root'][data-size='lg'] {
+    --xh-_reasoning-indicator: var(--xh-control-indicator-lg);
     --xh-_reasoning-icon-size: var(--xh-glyph-size-lg);
     --xh-_reasoning-px: var(--xh-space-5);
     --xh-_reasoning-py: var(--xh-space-5);
@@ -17357,13 +17365,14 @@
   }
 
   .xh-scope-accordion[data-part='root'] {
-    /* 作者塞进正文里的图标与皮肤画的兜底字形同一把尺：md 档，标题栏上另按家族档取值 */
+    /* 作者塞进来的图标按这把尺：md 档，标题栏上另按家族档取值；皮肤画的展开箭头是指示符，另按指示符档取 */
     --xh-icon-size: var(--xh-accordion-icon-size, var(--xh-glyph-size-md));
 
     /* 尺寸档只换这几个私有槽，标题栏与正文从 root 继承它们。
        标题栏比家族 disclosure-trigger 档收一截：md 上下 12px + 一行正文行高 21px = 45px 高，横向 12px；
        箭头与标题隔 6px；正文与标题栏同一条起点，上面贴着标题（4px，连标题栏下内缩共 16px），下面留 16px 到分隔线 */
     --xh-_accordion-indicator-gap: var(--xh-space-1_5);
+    --xh-_accordion-indicator: var(--xh-control-indicator-md);
     --xh-_accordion-trigger-radius: var(--xh-shape-control);
     --xh-_accordion-trigger-py: var(--xh-space-3);
     --xh-_accordion-trigger-px: var(--xh-space-3);
@@ -17390,6 +17399,7 @@
   /* 缺省档写在上面的基础规则里 */
   .xh-scope-accordion[data-part='root'][data-size='sm'] {
     --xh-_accordion-indicator-gap: var(--xh-space-1);
+    --xh-_accordion-indicator: var(--xh-control-indicator-sm);
     --xh-_accordion-trigger-py: var(--xh-space-2);
     --xh-_accordion-trigger-px: var(--xh-space-2_5);
     --xh-_accordion-content-px: var(--xh-space-2_5);
@@ -17399,6 +17409,7 @@
 
   .xh-scope-accordion[data-part='root'][data-size='lg'] {
     --xh-_accordion-indicator-gap: var(--xh-space-2);
+    --xh-_accordion-indicator: var(--xh-control-indicator-lg);
     --xh-_accordion-trigger-py: var(--xh-space-4);
     --xh-_accordion-trigger-px: var(--xh-space-4);
     --xh-_accordion-content-px: var(--xh-space-4);
@@ -17542,6 +17553,10 @@
   }
 
   .xh-scope-accordion[data-part='indicator'] {
+    /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
+       与树的展开箭头同一把；兜底字形与作者塞进箭头位的图形都按它量，别处作者的图标照旧按组件的图标档 */
+    --xh-icon-size: var(--xh-accordion-indicator-size, var(--xh-_accordion-indicator));
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -25416,12 +25431,13 @@
   /* 根容器自己不排版，这条只声明尺寸档的私有槽：正文与标题行从 root 继承它们，
      换档不必给部件各写一条选择器；触发器的三档几何由家族 disclosure-trigger 档给 */
   .xh-scope-collapsible[data-part='root'] {
-    /* 作者塞进正文里的图标与皮肤画的兜底字形同一把尺：md 档，触发器上另按家族档取值 */
+    /* 作者塞进来的图标按这把尺：md 档，触发器上另按家族档取值；皮肤画的展开箭头是指示符，另按指示符档取 */
     --xh-icon-size: var(--xh-collapsible-icon-size, var(--xh-glyph-size-md));
 
     /* 触发器比家族 disclosure-trigger 档收一截：md 上下 12px + 一行正文行高 21px = 45px 高，横向 12px；
        箭头与标题隔 6px；正文与触发器同一条起点，上面贴着标题（4px，连触发器下内缩共 16px），下面留 16px */
     --xh-_collapsible-indicator-gap: var(--xh-space-1_5);
+    --xh-_collapsible-indicator: var(--xh-control-indicator-md);
     --xh-_collapsible-trigger-radius: var(--xh-shape-control);
     --xh-_collapsible-trigger-gap: var(--xh-control-gap-md);
     --xh-_collapsible-trigger-py: var(--xh-space-3);
@@ -25452,6 +25468,7 @@
   /* 缺省档写在上面那条里 */
   .xh-scope-collapsible[data-part='root'][data-size='sm'] {
     --xh-_collapsible-indicator-gap: var(--xh-space-1);
+    --xh-_collapsible-indicator: var(--xh-control-indicator-sm);
     --xh-_collapsible-trigger-gap: var(--xh-control-gap-sm);
     --xh-_collapsible-trigger-py: var(--xh-space-2);
     --xh-_collapsible-trigger-px: var(--xh-space-2_5);
@@ -25462,6 +25479,7 @@
 
   .xh-scope-collapsible[data-part='root'][data-size='lg'] {
     --xh-_collapsible-indicator-gap: var(--xh-space-2);
+    --xh-_collapsible-indicator: var(--xh-control-indicator-lg);
     --xh-_collapsible-trigger-gap: var(--xh-control-gap-lg);
     --xh-_collapsible-trigger-py: var(--xh-space-4);
     --xh-_collapsible-trigger-px: var(--xh-space-4);
@@ -25510,6 +25528,10 @@
   }
 
   .xh-scope-collapsible[data-part='indicator'] {
+    /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
+       与树的展开箭头同一把；兜底字形与作者塞进箭头位的图形都按它量，别处作者的图标照旧按组件的图标档 */
+    --xh-icon-size: var(--xh-collapsible-indicator-size, var(--xh-_collapsible-indicator));
+
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -52938,8 +52960,9 @@
     /* 影另落一份进私有槽给语气档：它要把影与左侧色条叠成一条 box-shadow，缺省无影写成零影占位 */
     --xh-_tool-call-shadow: var(--xh-tool-call-shadow, 0 0 0 transparent);
 
-    /* 作者塞进指示符里的图标与皮肤画的兜底字形同一把尺：md 档，开关上另按家族档取值 */
+    /* 作者塞进来的图标按这把尺：md 档，开关上另按家族档取值；皮肤画的展开箭头是指示符，另按指示符档取 */
     --xh-icon-size: var(--xh-tool-call-icon-size, var(--xh-glyph-size-md));
+    --xh-_tool-call-indicator: var(--xh-control-indicator-md);
 
     display: block;
     overflow: hidden;
@@ -53021,6 +53044,10 @@
 
   /* 指示随开合转向，纯装饰 */
   .xh-scope-tool-call[data-part='indicator'] {
+    /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
+       与树的展开箭头同一把；兜底字形与作者塞进箭头位的图形都按它量，别处作者的图标照旧按组件的图标档 */
+    --xh-icon-size: var(--xh-tool-call-indicator-size, var(--xh-_tool-call-indicator));
+
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -53271,18 +53298,21 @@
 
   /* 尺寸档只改内衬与字号 */
   .xh-scope-tool-call[data-part='root'][data-size='sm'] {
+    --xh-_tool-call-indicator: var(--xh-control-indicator-sm);
     --xh-_tool-call-px: var(--xh-space-3);
     --xh-_tool-call-py: var(--xh-space-3);
     --xh-_tool-call-font-size: var(--xh-control-font-sm);
   }
 
   .xh-scope-tool-call[data-part='root'][data-size='md'] {
+    --xh-_tool-call-indicator: var(--xh-control-indicator-md);
     --xh-_tool-call-px: var(--xh-space-4);
     --xh-_tool-call-py: var(--xh-space-4);
     --xh-_tool-call-font-size: var(--xh-control-font-md);
   }
 
   .xh-scope-tool-call[data-part='root'][data-size='lg'] {
+    --xh-_tool-call-indicator: var(--xh-control-indicator-lg);
     --xh-_tool-call-px: var(--xh-space-5);
     --xh-_tool-call-py: var(--xh-space-5);
     --xh-_tool-call-font-size: var(--xh-control-font-lg);

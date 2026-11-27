@@ -17,13 +17,14 @@
   }
 
   [data-scope='accordion'][data-part='root'] {
-    /* 作者塞进正文里的图标与皮肤画的兜底字形同一把尺：md 档，标题栏上另按家族档取值 */
+    /* 作者塞进来的图标按这把尺：md 档，标题栏上另按家族档取值；皮肤画的展开箭头是指示符，另按指示符档取 */
     --xh-icon-size: var(--xh-accordion-icon-size, var(--xh-glyph-size-md));
 
     /* 尺寸档只换这几个私有槽，标题栏与正文从 root 继承它们。
        标题栏比家族 disclosure-trigger 档收一截：md 上下 12px + 一行正文行高 21px = 45px 高，横向 12px；
        箭头与标题隔 6px；正文与标题栏同一条起点，上面贴着标题（4px，连标题栏下内缩共 16px），下面留 16px 到分隔线 */
     --xh-_accordion-indicator-gap: var(--xh-space-1_5);
+    --xh-_accordion-indicator: var(--xh-control-indicator-md);
     --xh-_accordion-trigger-radius: var(--xh-shape-control);
     --xh-_accordion-trigger-py: var(--xh-space-3);
     --xh-_accordion-trigger-px: var(--xh-space-3);
@@ -50,6 +51,7 @@
   /* 缺省档写在上面的基础规则里 */
   [data-scope='accordion'][data-part='root'][data-size='sm'] {
     --xh-_accordion-indicator-gap: var(--xh-space-1);
+    --xh-_accordion-indicator: var(--xh-control-indicator-sm);
     --xh-_accordion-trigger-py: var(--xh-space-2);
     --xh-_accordion-trigger-px: var(--xh-space-2_5);
     --xh-_accordion-content-px: var(--xh-space-2_5);
@@ -59,6 +61,7 @@
 
   [data-scope='accordion'][data-part='root'][data-size='lg'] {
     --xh-_accordion-indicator-gap: var(--xh-space-2);
+    --xh-_accordion-indicator: var(--xh-control-indicator-lg);
     --xh-_accordion-trigger-py: var(--xh-space-4);
     --xh-_accordion-trigger-px: var(--xh-space-4);
     --xh-_accordion-content-px: var(--xh-space-4);
@@ -202,6 +205,10 @@
   }
 
   [data-scope='accordion'][data-part='indicator'] {
+    /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
+       与树的展开箭头同一把；兜底字形与作者塞进箭头位的图形都按它量，别处作者的图标照旧按组件的图标档 */
+    --xh-icon-size: var(--xh-accordion-indicator-size, var(--xh-_accordion-indicator));
+
     display: inline-flex;
     align-items: center;
     justify-content: center;

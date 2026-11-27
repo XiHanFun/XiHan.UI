@@ -189,6 +189,24 @@
       "description": "accordion 的 indicator 部件 color 覆盖槽。"
     },
     {
+      "name": "--xh-accordion-indicator-size",
+      "component": "accordion",
+      "part": [
+        "indicator"
+      ],
+      "property": [
+        "--xh-icon-size"
+      ],
+      "state": [
+        "default"
+      ],
+      "defaultToken": [
+        "--xh-_accordion-indicator"
+      ],
+      "visibility": "public",
+      "description": "accordion 的 indicator 部件 --xh-icon-size 覆盖槽。"
+    },
+    {
       "name": "--xh-accordion-item-bg",
       "component": "accordion",
       "part": [
@@ -15788,6 +15806,24 @@
       ],
       "visibility": "public",
       "description": "collapsible 的 indicator 部件 color 覆盖槽。"
+    },
+    {
+      "name": "--xh-collapsible-indicator-size",
+      "component": "collapsible",
+      "part": [
+        "indicator"
+      ],
+      "property": [
+        "--xh-icon-size"
+      ],
+      "state": [
+        "default"
+      ],
+      "defaultToken": [
+        "--xh-_collapsible-indicator"
+      ],
+      "visibility": "public",
+      "description": "collapsible 的 indicator 部件 --xh-icon-size 覆盖槽。"
     },
     {
       "name": "--xh-collapsible-trigger-bg",
@@ -66352,6 +66388,24 @@
       "description": "reasoning 的 indicator 部件 color 覆盖槽。"
     },
     {
+      "name": "--xh-reasoning-indicator-size",
+      "component": "reasoning",
+      "part": [
+        "indicator"
+      ],
+      "property": [
+        "--xh-icon-size"
+      ],
+      "state": [
+        "default"
+      ],
+      "defaultToken": [
+        "--xh-_reasoning-indicator"
+      ],
+      "visibility": "public",
+      "description": "reasoning 的 indicator 部件 --xh-icon-size 覆盖槽。"
+    },
+    {
       "name": "--xh-reasoning-label-font-weight",
       "component": "reasoning",
       "part": [
@@ -88219,6 +88273,24 @@
       ],
       "visibility": "public",
       "description": "tool-call 的 indicator 部件 color 覆盖槽。"
+    },
+    {
+      "name": "--xh-tool-call-indicator-size",
+      "component": "tool-call",
+      "part": [
+        "indicator"
+      ],
+      "property": [
+        "--xh-icon-size"
+      ],
+      "state": [
+        "default"
+      ],
+      "defaultToken": [
+        "--xh-_tool-call-indicator"
+      ],
+      "visibility": "public",
+      "description": "tool-call 的 indicator 部件 --xh-icon-size 覆盖槽。"
     },
     {
       "name": "--xh-tool-call-label-font",

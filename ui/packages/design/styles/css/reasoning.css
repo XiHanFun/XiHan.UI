@@ -22,9 +22,10 @@
     --xh-action-host-bg-hover: var(--xh-bg-subtle);
     --xh-action-host-bg-pressed: var(--xh-bg-subtle-hover);
 
-    /* 作者塞进两个图形位的图标与皮肤画的兜底字形同一把尺：按档取，与开关的家族档同步 */
+    /* 作者塞进图形位的图标按这把尺：按档取，与开关的家族档同步；皮肤画的展开箭头是指示符，另按指示符档取 */
     --xh-_reasoning-icon-size: var(--xh-glyph-size-md);
     --xh-icon-size: var(--xh-reasoning-icon-size, var(--xh-_reasoning-icon-size));
+    --xh-_reasoning-indicator: var(--xh-control-indicator-md);
 
     /* 影另落一份进私有槽给语气档：它要把影与左侧色条叠成一条 box-shadow，缺省无影写成零影占位 */
     --xh-_reasoning-shadow: var(--xh-reasoning-shadow, 0 0 0 transparent);
@@ -123,6 +124,10 @@
 
   /* 指示随开合转向，纯装饰。转向与正文开合取同一档时长，两件事一起收尾：收起取 collapse 档，展开取 expand 档 */
   [data-scope='reasoning'][data-part='indicator'] {
+    /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
+       与树的展开箭头同一把；兜底字形与作者塞进箭头位的图形都按它量，别处作者的图标照旧按组件的图标档 */
+    --xh-icon-size: var(--xh-reasoning-indicator-size, var(--xh-_reasoning-indicator));
+
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -265,6 +270,7 @@
 
   /* 尺寸档改内衬、字号与图标档 */
   [data-scope='reasoning'][data-part='root'][data-size='sm'] {
+    --xh-_reasoning-indicator: var(--xh-control-indicator-sm);
     --xh-_reasoning-icon-size: var(--xh-glyph-size-sm);
     --xh-_reasoning-px: var(--xh-space-3);
     --xh-_reasoning-py: var(--xh-space-3);
@@ -272,6 +278,7 @@
   }
 
   [data-scope='reasoning'][data-part='root'][data-size='md'] {
+    --xh-_reasoning-indicator: var(--xh-control-indicator-md);
     --xh-_reasoning-icon-size: var(--xh-glyph-size-md);
     --xh-_reasoning-px: var(--xh-space-4);
     --xh-_reasoning-py: var(--xh-space-4);
@@ -279,6 +286,7 @@
   }
 
   [data-scope='reasoning'][data-part='root'][data-size='lg'] {
+    --xh-_reasoning-indicator: var(--xh-control-indicator-lg);
     --xh-_reasoning-icon-size: var(--xh-glyph-size-lg);
     --xh-_reasoning-px: var(--xh-space-5);
     --xh-_reasoning-py: var(--xh-space-5);
