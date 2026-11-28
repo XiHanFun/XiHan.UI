@@ -22,6 +22,12 @@
 
 `data-scope="table"`：**`root`** · `header` · **`body`** · `footer` · `row` · `column-header` · `column-label` · `cell` · `caption` · `toolbar` · `column-list` · `column-visibility-trigger` · `select-all-trigger` · `row-select-trigger` · `sort-trigger` · `column-resize-trigger` · `column-drag-trigger` · `row-drag-trigger` · `expand-trigger` · `expanded-row` · `empty` · `loading` · `load-more-trigger` · `live-region`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+表头逐层铺列头，表体只铺数据行，再是在途与空态占位。序号列铺 `#` 与序号；选择列铺行选把手，多选时列头是全选把手；数据列的列头按声明铺列拖拽把手、列名、排序钮、筛选钮与改宽把手。格子可由 `cell` 插槽接管（React 是 `renderCell`，Web Components 在宿主直接子节点上写 `slot="cell:<行 id>:<列 id>"`），空态可由 `empty` 插槽接管（React 是 `renderEmpty`）。播报区 `live-region` 由组件自己挂在 `root` 之外。开 `virtual` 时表体只铺滚到的那一屏行，滚的是表格根节点，虚拟滚动那一块开了才加载。
+
+标准结构不铺的部件：`footer` · `caption` · `toolbar` · `column-list` · `column-visibility-trigger` · `row-drag-trigger` · `expand-trigger` · `expanded-row` · `load-more-trigger` · `live-region`。
+
 ## 示例
 
 ### 排序
@@ -236,43 +242,22 @@ columns 是列号与列宽的唯一事实源，rows 是行序与行号的唯一�
 
 ### 特性
 
-- 排序、选择、展开三套状态各自可受控。
-- 列名放在 `column-label` 里，它是列头里唯一可收窄的一格：列名太长时由它出省略号。排序钮、列宽把手与列拖拽把手都是它的兄弟，不装进它里面。列头是 flex 行，裸写的文本是匿名 flex item、缩不下去，窄列上会把定尺的把手连同外边距一起挤出列头盒，所以不可排序、不可改宽的列也要用它。
-- 列定义中的 `rowHeader` 把这一列标成行表头：表体与脚注里这一列的格子写 `role="rowheader"`，读屏报某一格时连着念出它所在行的表头。交叉表把行维度的各列标上；分组标题行用 `cellSpan` 横跨时起点格在第一列，也就是行表头；合计行的标题格同理。列头仍是 `columnheader`，外观不变。`rowHeader` 也可以给函数 `(row, rowIndex) => boolean`，按行决定这一格是不是行表头：分组报表只让组头行与小计行的分组格报行表头，明细行里空着的分组格照旧是 `gridcell`，读屏不会念出一串空表头。`rowIndex` 是这一行在可见数据行里的序号，与 `cellSpan` 的相同；表尾格子没有行定义，函数不调用、按行表头处理。
-- 列定义中的 `align` 控制该列所有格子（列头与数据格）的内容对齐方向：`start`（默认）、`center`、`end`，对应列头与单元格上的 `data-align` 属性。
-- 排序钮（`sort-trigger`）是列头里独立的定尺图标钮，不包列名：列名留在 `column-label` 上，钮写在列名之后、被推到行尾侧与列宽把手并排；点列头文字不排序，点钮才排序。
-- 选中行铺品牌淡底行面并由行首的勾选方框标记；悬停与按下只换面，行的几何与吸附列不动。
-- 表头吸顶与列吸附、条纹（`striped`）、列间竖线（`split`）都是开关；密度取 `size`，外框取 `variant`。
-- 支持多行表头与表头分组、跨列单元格、树形表格、单元格就地编辑、列过滤、拖拽调列宽。
-- 列宽：`width` 是伸缩的基准，表格比各列之和宽时各列一起分剩余空间、窄时一起收；`minWidth` / `maxWidth` 同时管布局与拖动改宽，伸缩时不越过这两条，三者写成同一个数就是一列定宽。没写下限的列收到皮肤的 `--xh-table-cell-min-w` 为止；拖动调过的列钉在拖出的宽度上，不再参与分配。
-- 表头分组：列给出 `children` 即为分组，只在表头占一格、横跨它的全部叶子列，不进列号空间，也不承载数据、排序、改宽与冻结。嵌套几层就有几行表头，按 `headerRows` 逐层渲染：表头行写明 `level`，列头按所在的行定位自己是哪一格；较浅的叶子列（含前缀列）在它起始的那一行出列头、纵向跨到最后一行（`aria-rowspan`），下面各行那一格是对读屏隐藏的占位，照样渲染以保住列宽。行号空间把各层表头都算进去，数据行从表头之后起算。分组内的叶子列要给出宽度，分组格的宽度按它们相加；列偏好把一个分组的叶子列拆开时，分组格按连续的段各出一格。
-- 单元格合并用 `cellSpan`：逐格询问合并区的大小（`rowSpan` / `colSpan`）。表格按它算出起点格的 `aria-rowspan` / `aria-colspan`：与起点同一行、被横向跨过的格子不渲染（`hidden`）；下面行里被纵向跨过的，在合并区最左那一列留一格占位（`data-covered`，对读屏隐藏、只保住宽度），其余不渲染。作者照常逐格渲染，谁显谁藏由表格决定；`cellSpanOf(行, 列)` 可查某一格的合并情形。合并只在可见数据行之间，遇到展开的详情行截断。
-- 纵向合并的起点格（`data-row-span`）挂载后按实测行位铺满合并的几行，压在下面几行之上、底色随起点行；量到之前按普通格子排。
-- 只渲了一段行时（接了虚拟滚动，或宿主只渲了一页），合并区只按在场的行铺开；起点行滚出窗口时，合并区里第一条在场的行接替起点：它的那一格露出内容、报剩下的行数作 `aria-rowspan`，`cellSpanOf` 对它报 `covered: false`。所以被合并掉的格子也照常写内容，接替时才有东西可显示。
-- 横向滚过之后，冻结列与滚动区之间只在确有内容被压住时出现一道描边：行首冻结列滚离起始端后画在紧挨滚动区那一列的行尾侧，行尾冻结列没滚到末端时画在它的行首侧（`data-frozen-edge` 标出那一列，`root` 以 `data-at-min-horizontal` / `data-at-max-horizontal` 报两端）。滚动容器是 `root` 自己；放进滚动区的表格不画这道边界。
-- 行换位（拖放与 Alt + 方向键）提交之后，宿主按 `ids` 重排的那一次里行从旧位置滑到新位置，详情行随它的数据行一起走；落点线取品牌实心色，与树、排序同一种。键盘换位时宿主写回若挪动了持有焦点的行节点（Web Components 下把行节点按新次序排回表体就是这样），焦点仍回到搬走的那一行，可以接着再挪。
-- 冻结列不必都写数字宽度：同侧多列冻结时，数字宽度直接累加，其余（没写、百分比、`fr`）取挂载后实测的列头宽度；量到之前那一侧从该列起暂时贴边。
-- 冻结列不挡滚进来的格子：滚动容器按两侧冻结列的总宽留出滚动内距，`scrollIntoView`、焦点移入与引导的自动滚动都让目标落在冻结列之外。放进滚动区的表格改由不冻结的列头与格子带滚动外距，效果相同。
-- 行数很大时只渲染窗口内的行：把[虚拟滚动](./virtualizer)的 `collectionVirtualizer` 交给 `virtualizer`，虚拟滚动写 `scrollContainer="ancestor"`，表体里放它的视口（不定高），每个虚拟条目装一行数据行（`count` 等于可见数据行的条数，展开的详情行跟在同一个条目里）。行间线与普通表体一样画在行与行之间：按完整行序判，第一行不画，滚动换批时每一行的高度不变。行号与 `aria-rowcount` 照旧按完整行序报；上下键与 Home / End 按完整行序求落点，落点不在窗口里时先把它滚进来再交焦点。窗口外的行没有落点，接上后行拖动换位不可用（`rowReorderDisabledReason` 为 `virtualized`）。Web Components 下行隔着一层 `xh-virtualizer`，行节点写 `data-xh-part-owner="table"` 归表格。表格根节点保留皮肤给的限高与滚动，表头吸顶、冻结列、横向溢出与行都在这一个滚动面里，列宽之和超过容器时表头与行照样对齐；视口不滚动，也就不占 Tab 位。表体里的视口自己滚时，表头与冻结列落在另一个滚动面上，开发模式下会提醒一次。
-- 数据驱动模式：给了 `data`（连同 `columns`），表格自己按排序链、筛选值与页码算出当前页的记录，行定义随之推出，`rows` 不再读。列 id 即字段名，行 id 缺省取 `id` 字段（`rowKey` 可换成别的字段或取值函数）。排序按字段值比：数字与日期按大小，字符串按数值序（第 10 项排在第 9 项之后），空值无论升降都排最后；列给了 `compare` 就用它。列给了 `filterOptions` 时列头铺一颗筛选钮，点开是一张勾选型[菜单](./menu)，钮里只有漏斗，名字取 `translations.filter(列名)`；勾了几项就只留下命中的行，一项都不勾即不筛，勾选值存在 `filterValue` 里（可受控），列的 `filter` 可以换掉缺省的比法（字段值转字符串后在勾选值里，字段是数组时有一项在里面就算）。`pagination` 打开切页：按 `page` 与 `pageSize`（缺省 10）切出当前页，表后铺一组[分页](./pagination)，按筛过的总条数算页数；筛选值一变回到第 1 页，数据变短时页码夹到最后一页，序号跨页连续。格子里的文字取列的 `format`，没有就是字段值；要放标签、链接这类内容时用 `cell` 插槽接管那一格（React 是 `renderCell`，Web Components 在宿主的直接子节点上写 `slot="cell:<行 id>:<列 id>"`），参数里有记录、字段值与本来要显示的文字。每一行是各自伸缩的一行，没写宽度的列按内容定基准时列头（多了排序钮与筛选钮）与格子对不齐，所以数据驱动模式下没写宽度的数据列以 8rem、序号列以 4rem 为伸缩基准，各行同一个，再照常一起分剩余空间。
-- 远程模式：服务端排序、筛选与分页的表格开 `remote`，`data` 就是服务端排好、筛好、切好的这一页，表格原样铺出、不再自己排序、筛选与切页。排序钮、筛选菜单与分页照常可点，只改写排序链、筛选值、页码与每页条数并发出 `onSortChange` / `onFilterValueChange` / `onPageChange` / `onPageSizeChange`（四个都可受控），宿主据此取数、写回新的 `data`；筛选值一变照样回到第 1 页。开了 `pagination` 时页数按 `recordCount`（服务端报的总条数，缺省取 `data` 的条数，Web Components 为 `record-count`）算，序号仍按页码跨页连续。取数在途时置 `loading`：表体原样保留、照常可操作，根上报 `aria-busy`。
-- 每页条数：数据驱动模式开了 `pagination` 时给 `pageSizeOptions`，档位交给表后的分页，铺出每页条数下拉；`pageSize` 可受控（写入只发 `onPageSizeChange`），非受控的初始值是 `defaultPageSize`（缺省 10）。换档时页码按改档前的第一条换算，与[分页](./pagination)同一种算法，第一条仍留在页内。
-- 列筛选的形态由列的 `filterMode` 决定。缺省 `multiple` 是勾选型菜单，勾任意几项；`single` 换成单选型菜单，选一项即收起，换一项就替换，再选一次已选的那一项撤掉这一列的筛选。`custom` 把列头上筛选的那一格交给作者，文本、日期、数值区间这类筛选靠它：Vue 用 `filter` 插槽、React 用 `renderFilter`，参数里有这一列（`column`）、它此刻的筛选值（`value`）、写回方法（`setValue`，空数组即撤掉）与内建筛选钮会用的名字（`label`，取 `translations.filter(列名)`）；Web Components 在宿主的直接子节点上写 `slot="filter:<列 id>"`，节点挪进那一列的列头，写回调元素的 `setFilter(列 id, 值)`。触发钮与面板都由作者摆（如一个[气泡卡片](./popover)里放文本框），筛选值仍是字符串数组、按列 id 记在 `filterValue` 里，命中由列的 `filter` 判；远程模式下只发事件。
-- 列的 `truncate`：这一列的格子单行省略，放不下的字收成省略号（格子写 `data-truncate`，换成块容器，省略号才落得到格子里的字上，纵向仍居中）。指针移进格子时量一次，真被裁掉了才把整段文字交给平台的原生提示（`title`），移出即撤，行换了一批也撤；不挂观察器，几百格不各盯一份尺寸。读屏照旧念全文。表体与表尾的格子都认，列头的省略照旧由 `column-label` 出。
-- 列的 `field`：数据驱动模式下列读记录里的哪个字段，缺省即列 id。列 id 想另起名字（同一个字段铺两列）时写 `field: "字段名"`；写 `field: null` 是不读字段的列（操作列、由几个字段拼出来的列），值恒为 `undefined`，格子的文字靠 `format` 或 `cell` 插槽，排序与筛选靠 `compare` 与 `filter`。排序链与筛选值仍按列 id 记。
-- 行类型泛型：根组件按 `data` 的元素类型推断行类型，数据列的 id 与 `field`、`rowKey` 只能写它的字段，写错编译即报错；`format` 的 `value` 是那个字段的类型，`compare`、`filter`、`format` 与 `cell` 插槽（React 是 `renderCell`）的记录都是那一行的类型，插槽参数按 `field` 判出字段后 `value` 也跟着收窄。列定义另写成常量时标成 `TableColumnDef<行类型>[]`。行类型只从 `data` 推断，没给 `data` 的手写结构表格是宽松的 `TableRecord`，什么列名都收。Vue 在模板里由 Volar 推断，`h()` 推断不了泛型，那里按宽松的记录检查；Web Components 写 `querySelector<XhTableElement<行类型>>("xh-table")`。
-- 不写结构（Vue 不写默认插槽、React 不给 children、Web Components 只写 `root` 或什么都不写）时按标准结构铺出表头、表体、在途与空态占位，三端出自同一个结构函数。前缀列照样铺：多选时序号列与选择列的列头分别是 `#` 与全选把手，格子是序号与行选把手；可排序的列铺排序钮，声明了 `resizable` 与 `reorderable` 的列铺改宽与拖拽把手。空态的字取 `translations.empty`，`empty` 插槽（React 是 `renderEmpty`）可以接管。标准结构只铺数据行：展开详情、表尾、标题、工具条与列设置区跟着手写结构走。
-- 标准结构的虚拟化开关 `virtual`：表体只铺滚到的那一屏行，滚的是表格根节点，吸顶表头、冻结列与行在同一个滚动面里；行号、`aria-rowcount` 与方向键仍按完整行序，落点不在窗口里时先滚进来再交焦点。行高按 `estimateSize`（缺省 40，Web Components 为 `estimate-size`）起算，渲出后按实测校正。Virtualizer 那一块开了才加载，手写结构的表格不为它付体积；手写结构时照旧自己套 Virtualizer（见上一条）。
-- 树形表（行声明了 `parentId`）按展开展平后的可见行渲染：Vue 与 React 从插槽载荷的 `visibleRows` 读，Web Components 从元素的只读属性 `visibleRows` 读，收起的父行底下的子行不在其中；`rowNumber(行 id)` 给出大纲编号，`isExpanded(行 id)` 查展开态，展开集合变化（`expanded-value-change`）后按新的可见行重铺表体。
-- `tree` 声明这是一棵树，不必等某一行带上 `parentId`：一开始平铺的选项表也报 `treegrid`、每行写 `aria-level`，Alt + 左右键改层级归表格（平表不开时这两个键放行给页面），任何一行都能接受「放进去」（指针拖到一行中段，仍经 `allowRowDrop` 把关），叶子行不写 `aria-expanded`，读屏不会把它念成「已收起」。不开时照旧按行有没有 `parentId` 推断。用户先平铺加了几项、再把后面几项挪到第一项下面，开着它就做得到。
-- `defaultExpandAll` 让表格一挂上就展开全部可展开的行——有子行的，与声明了 `expandable` 的详情行；数据是后取的（挂载时 `rows` 还是空的）就等第一份数据到了再展开，只此一次。同时给了 `defaultExpandedValue` 时以它为准，受控时无效。运行中用 `expandAll()` / `collapseAll()`：Vue 默认插槽与 React 函数式 children 的载荷里有，`<xh-table>` 是同名方法；受控时把 `expandableTableRows(rows)`（`@xihan-ui/headless` 导出）写进 `expandedValue` 即全部展开。与[树](./tree)同一套规则。
-- 树形表（行声明了 `parentId`）在 `multiple` 下可以打开 `cascade` 级联勾选，与[树](./tree)的 `cascade` 同一套算法：勾父行整枝传导，子行全勾上父行跟着勾中，勾了一部分的父行把手显示半选（`data-indeterminate`），禁用行的子树整棵冻结。对外值按 `checkedStrategy` 收敛，缺省 `child` 只收叶行；`parent` 收到最高的整枝，`all` 收全部勾中的行。全选的基数是够得着的叶行，禁用子树冻结着的父行不妨碍全选把手勾满。级联下不接 Shift 范围选。
-- 工具条（`toolbar`）与列设置区（`column-list` + `column-visibility-trigger`）把排序、列宽与显隐接出：设置区按 `columnSettings` 渲染，隐藏的列也包含在内。两块都放在 `root` 之外：`root` 是 grid 系角色，子节点只能是行与行组。
-- 行主操作 `onAction`（事件名 `action`）：指针主键点在数据行上时报 `{ value: 行 id, column: 点中那一格的列 id }`（纵向合并格算它的起点行），焦点停在行上按 Enter 时 `column` 为 null，用来下钻或把表格当联动源。点在行内的交互控件与表格自己的把手上、行拖动松手的那一次点击、禁用行、详情行、表头与脚注都不触发；选中、展开与 Space 不受影响，点行本身不选中。
-- 单元格级导航：`navigation="cell"` 让表体的格子也成为焦点落点，照 WAI-ARIA treegrid 的键盘。焦点在行上时左右键照旧展开 / 收起，已展开或不可展开的行再按右键进到首格，已收起的行或叶子行按左键回到父行，Ctrl + Home / End 到首末行；焦点在格子上时左右键在格子之间走（首格再按左键回到行），上下键在可见数据行之间走同一列（禁用行跳过），Home / End 到本行首末格，Ctrl + Home / End 到本列首末行。Enter 或 F2 进到格内第一个可聚焦的控件，之后按键都归控件，Esc 或 F2 退回格子（控件自己用掉了 Esc 的不退）；格内没有控件时 Enter 触发行主操作，`column` 报这一格的列 id。选中（Space）、Alt + 方向键换位与改层级、拖动照常可用，换位之后焦点仍在原来那一格。整张表只有一个 Tab 位，落在锚点所在的行或格子上：表体数据行格子里原本能 Tab 到的控件平时写 `tabindex="-1"`，由表格记下原值，焦点进到哪一格的控件里（Enter、F2，或指针点进去）才放开那一格，焦点离开那一格就收回；后来插入的控件、宿主改写的 tabindex 同样接得住，改写成什么就记成什么。编辑中 Tab / Shift + Tab 照 APG 允许的「在一格之内回绕」只在这一格的控件之间走，不离开这一格，要离开先按 Esc 回到格子；控件自己用掉了 Tab 的不管。表头、表尾与详情行里的控件不归它管。被合并掉的格子不是落点，上下键走到那一行时落在行上。缺省 `row` 是行级焦点。
-- 表尾可以有多行：`footerRows` 声明表尾行数，行号空间的最后几行留给它们，每一行表尾写明 `level`（与多级表头同一写法，只有一行时可省）；`aria-rowcount` 把它们都计入。表尾的格子合并用 `footerCellSpan`，与 `cellSpan` 同一种写法，逐格询问第几行表尾（`level`）的哪一格：总计的标题格可以横跨行表头的几列、纵跨几行表尾，被跨过的格子同样由表格藏起或留占位，表尾格子照常逐格渲染。纵向只在表尾行之间。`stickyFooter` 把表尾钉在滚动容器的下沿（`data-fixed`），与 `stickyHeader` 对称，滚动之后总计行仍看得见；接了虚拟滚动、滚动面在根节点上时同样钉在根的下沿。
-- 三种非条目相位各有部件：空（`empty`）、在途（`loading`）、还有更多（`load-more-trigger`）。取下一页按钮的行为由作者决定，取数在途时自动停用。
-- 在途分两种：表体为空时 `loading` 占位露面，一枚加载环排在文案之前；已有行时重新取数（排序、翻页、筛选）不换成占位，表体与表尾原样保留、照常可操作，不淡化（淡到禁用透明度会把文字压到 4.5:1 以下）。两种都由 `root` 报告 `aria-busy`。
+- 手写列头时列名放进 `column-label`：它是列头里唯一可收窄、出省略号的一格，裸写的文字缩不下去，会把把手挤出列头，不可排序、不可改宽的列也要用它。点列名不排序，点排序钮才排序。
+- 拖动改过宽的列钉在拖出的宽度上，不再参与剩余空间的分配。
+- 手写多级表头时按 `headerRows` 逐层铺表头行，占位格也要渲；列偏好把一个分组的叶子列拆开时，分组格按连续的段各出一格。
+- 单元格合并（`cellSpan`）时作者照常逐格渲染，被合并掉的格子也写内容：只渲了一段行时（虚拟滚动或宿主分页），起点行滚出窗口后由第一条在场的行接替起点、露出它那一格。
+- 冻结列只在确有内容被压在下面时，在靠滚动区的一侧出一道描边；`scrollIntoView` 与焦点移入让目标落在冻结列之外。放进[滚动区](./scroll-area)的表格不画这道边。
+- 行换位后宿主按 `row-move` 的 `ids` 写回行序，表格把这一次重排播成行从旧位置滑到新位置。
+- 手写结构接[虚拟滚动](./virtualizer)：把 `collectionVirtualizer` 交给 `virtualizer`，虚拟滚动写 `scrollContainer="ancestor"`、视口放进表体且不定高，滚动面留在表格根节点上，吸顶表头与冻结列才和行对齐；Web Components 下行节点写 `data-xh-part-owner="table"`。
+- 数据驱动模式（给了 `data`）下表格自己排序、筛选、分页，表后铺一组[分页](./pagination)。没写宽度的数据列以 8rem、序号列以 4rem 为伸缩基准，列头与格子才对得齐。服务端排序、筛选与分页的表开 `remote`：表格只改写状态、发事件，宿主取数后写回 `data`。
+- 列筛选的形态取列的 `filterMode`：`multiple`（缺省）勾任意几项；`single` 选一项即收起，再选已选的那一项撤掉筛选；`custom` 把列头上筛选那一格交给作者（Vue 的 `filter` 插槽、React 的 `renderFilter`、Web Components 的 `slot="filter:<列 id>"` 加 `setFilter(列 id, 值)`），文本、日期、数值区间这类筛选靠它。
+- 行类型按 `data` 的元素类型推断：列 id、`field` 与 `rowKey` 写错字段编译即报错，回调与 `cell` 插槽拿到的记录跟着收窄；列定义另写成常量时标成 `TableColumnDef<行类型>[]`。没给 `data` 的表格不检查列名，Vue 的 `h()` 推断不了泛型。
+- 手写树形表按 `visibleRows` 铺表体，展开集合一变就照新的可见行重铺。一开始平铺、要让用户把行挪成层级的表开 `tree`。
+- 运行中全部展开 / 收起用 `expandAll()` / `collapseAll()`；受控时把 `expandableTableRows(rows)`（`@xihan-ui/headless` 导出）写进 `expandedValue`。
+- 工具条与列设置区都放在 `root` 之外：`root` 是 grid 系角色，子节点只能是行与行组。
+- 行主操作 `onAction` 用来下钻或联动；点行本身不选中。
+- `navigation="cell"` 下格子里的控件平时退出 Tab 序，焦点进到哪一格（Enter、F2 或指针点进去）才放开那一格，离开即收回。
+- 占位态照[集合的占位规则](../design/patterns#占位态)；取下一页按钮的行为由作者决定，取数在途时自动停用。
 
 ### 组合
 
@@ -688,15 +673,10 @@ columns 是列号与列宽的唯一事实源，rows 是行序与行号的唯一�
 | `header-row` | `role` | 'row' |
 | `footer-row` | `role` | 'row' |
 
-- 表格的名字来自 `caption` 部件：放了 caption 时根（`role=grid` / `treegrid`）经 `aria-labelledby` 引用它。不放 caption 时在根上写 `aria-label` 或 `aria-labelledby`：Vue 写在 `XhTableRoot` 上，React 写在 `<XhTableRoot>` 上，Web Components 写在 `data-xh-part="root"` 的节点上；写在 `<xh-table>` 宿主上的也会转到根上，宿主上的命名改了跟着变。caption 后补进来时根改为引用它。什么都不写时根不写 `aria-labelledby`，不留指向未渲染节点的引用。
-- 排序钮是 `role=button`，自占一个 Tab 位；它不包列名，可及名取 `translations.sort(列名)`（默认 `Sort by <列名>`），当前方向由所在列头的 `aria-sort` 报出，钮上不重复。
-- `column-label` 不带角色与状态：列头 `role=columnheader` 的可及名由它里面的文字算出，视觉上被省略号截断的列名读屏仍读全文。
-- 列宽把手与列拖拽把手同样各占一个 Tab 位，名字分别取 `translations.columnResize` 与 `translations.columnDrag`。
-- 行内的勾选框与展开箭头对读屏隐藏：选中与展开都由行自身的属性与方向键 / 空格承担。
-- Enter 在焦点行上触发行主操作，与点击同一条路径；焦点停在行内控件上时 Enter 归那个控件。
-- 焦点缺省是行级的，合并格不改变键盘：上下键逐行走，每一行都是一个停靠点；纵向合并格只在起点行里报出（带 `aria-rowspan`），下面几行那一格是占位、读屏跳过。缺省不做单元格级导航（左右键是展开 / 收起），合并格因此没有「焦点落进合并格、再移出」的问题。`navigation="cell"` 时格子也是落点（`tabindex` 随锚点轮换），格子上画一圈内收的聚焦环；被合并掉的格子不是落点。
-- 行换位（拖放与 Alt + 方向键）之后表格自带的 `live-region` 播一句：平表说可见数据行里的第几位、共几位；树形表（声明了 `tree`，或有行带 `parentId`）说放进了哪一层，位次与总数按那一层的兄弟行算，父行的名字经 `translations.item` 取，放到根层时取 `translations.rootLevel`。
-- 级联的半选只画在行选把手上：`row` 角色没有 mixed 这一档，半选的父行对读屏报 `aria-selected=false`，勾了哪些子行由子行各自报出。
+- 表格的名字来自 `caption`；不放 caption 时在根上写 `aria-label` 或 `aria-labelledby`，写在 `<xh-table>` 宿主上的也会转到根上。
+- 排序钮、改宽把手与列拖拽把手各占一个 Tab 位；排序方向由列头的 `aria-sort` 报出。行内的勾选框与展开箭头对读屏隐藏，选中与展开由行自身承担。
+- 行换位后 `live-region` 播报新位次；树形表说放进了哪一层，父行名经 `translations.item` 取，根层取 `translations.rootLevel`。
+- 级联的半选只画在行选把手上：`row` 没有 mixed 这一档，半选的父行报 `aria-selected=false`。
 
 ## 样式参考
 

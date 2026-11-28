@@ -22,6 +22,10 @@
 
 `data-scope="timeline"`：**`root`** · **`item`** · `label` · `indicator` · `connector` · `content` · `title` · `description` · `time`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `collection` 才铺：`<ol>` 里每条一个 `<li>`，依次是坐标列、圆点、连线与内容，内容里依次是时刻、标题与说明；条目字段与部件同名（`label`、`time`、`title`、`description`），给了哪项才铺哪一块，`datetime` 写成 `<time>` 的机读时间。圆点里的图标与待定项的转圈要用时手写结构。
+
 ## 示例
 
 ### 语气与尺寸
@@ -80,10 +84,7 @@ label 与内容对置：逐条交替排布时时间戳仍停在同一侧，不�
 ### 特性
 
 - 逐条可以有自己的语气（成功 / 失败 / 进行中）。
-- 内容可以固定在一侧，也可以左右交替。
-- 支持横排。
-- `label` 是与内容对置的一列，承载该条的坐标（日期、版本号）；逐条交替排布时时间戳不随内容左右跳动。
-- 只给 `collection` 时照标准结构铺（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`<ol>` 里每条一个 `<li>`，依次是坐标列、圆点、连线与内容，内容里依次是时刻、标题与说明；条目字段与部件同名（`label`、`time`、`title`、`description`），给了哪项才铺哪一块，`datetime` 写成 `<time>` 的机读时间，`tone` 只染该条的圆点。时间线只读，条目身份写 `value`，不写时按下标。圆点里的图标与待定项的转圈要用时手写结构。
+- `label` 列与内容对置：逐条交替排布时坐标不随内容左右跳动。
 
 ### 组合
 

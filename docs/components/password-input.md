@@ -22,6 +22,10 @@
 
 `data-scope="password-input"`：**`root`** · `label` · `control` · **`input`** · **`visibility-trigger`** · `caps-lock-indicator` · `strength-meter`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `label` 才铺标题；盒里依次是输入框、大写锁定提示（文字由组件写入）与明暗切换钮；给了 `strength` 再铺强度条。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
 ## 示例
 
 ### 受控
@@ -63,15 +67,11 @@ variant 决定底色与描边的绘制方式（密码框没有实心档），ton
 
 ### 特性
 
-- 明暗切换在 `revealed` / `defaultRevealed` 两态齐全，受控与非受控走同一条路径。
-- 切换之后焦点留在切换按钮上，框内的光标与选中范围原样恢复。
-- 大写锁定提示由按键事件驱动，焦点离开输入框即熄灭。
-- `autoComplete` 默认 `current-password`，注册表单应显式改为 `new-password`。
-- `strength` 传入 0–4 五档即显示强度条；评分算法由调用方负责，组件只绘制档位。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，盒里依次是输入框、大写锁定提示与明暗切换钮，给了 `strength` 再铺强度条。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
 - 形态、语气、尺寸三轴与[文本字段](./text-field)同源，并排放置不会相差一档。
-- 一体式 `control` 投影 Field Chrome 家族，字段底（缺省白底）+ 描边静息、无影，聚焦换 `--xh-border-control-focus` 描边、内侧补一道 inset 线，合起来就是盒内的焦点环；显隐动作走 Action Control 的 `field-inset` ghost 档：视觉盒按字段内钮尺寸表随档（sm 取 `--xh-control-action-size`、md 取 `--xh-control-h-sm`、lg 取 `--xh-control-h-md`），inset 圆角，按所在承载面取悬停 / 按下中性底，字形取次要前景；与输入之间不画分隔线。
-- 自动填充由家族用 canvas 实体底与默认前景重绘，避免浏览器注入的颜色把框切成异色段。
+- 一体式 `control` 静息是字段底（缺省白底）+ 描边、无影，聚焦换 `--xh-border-control-focus` 描边、内侧补一道 inset 线，合起来就是盒内的焦点环。明暗切换钮的视觉盒与其他字段的框内按钮同一张尺寸表随档（sm 取 `--xh-control-action-size`、md 取 `--xh-control-h-sm`、lg 取 `--xh-control-h-md`），inset 圆角，按所在承载面取悬停 / 按下中性底，字形取次要前景；与输入之间不画分隔线。
+- 浏览器自动填充时，盒内改用 canvas 实体底与默认前景重绘，避免浏览器注入的颜色把框切成异色段。
+- `readOnly` 只禁止改值，不禁止显隐：用户仍可聚焦、复制和核对已有密码；`disabled` 才同时禁用输入与显隐动作。
+- 大写锁定提示只提示，不拦截提交：它是键盘的物理状态，用户可能确实需要输入大写。
 
 ### 组合
 
@@ -81,11 +81,9 @@ variant 决定底色与描边的绘制方式（密码框没有实心档），ton
 ### 最佳实践
 
 - 自行编写角色节点时（Web Components 用法），三个角色必须使用对应标签：标题是原生 `<label>`、输入框是原生 `<input>`、切换按钮是原生 `<button>`。标题的 `for` 始终指向输入框的 id，写成 `<span>` 则无法点击；切换按钮写成 `<div>` 则没有 Enter / Space 激活；两种情况都不报错，只是静默失效。
-- 手写结构时大写锁定提示节点也由作者写出，写成空壳即可，文字由组件填充；一个部件都不写时元素按标准结构生成。Vue 侧由组件代劳。
+- 手写结构时大写锁定提示节点也由作者写出，写成空壳即可；Vue 侧由组件代劳。
 - 明文只在用户主动切换时出现，不默认 `defaultRevealed`。
 - 切换按钮在切换后不消失、不换位置：它持有焦点，移动会让键盘用户丢失位置。
-- `readOnly` 只禁止改值，不禁止显隐：用户仍可聚焦、复制和核对已有密码；`disabled` 才同时禁用输入与显隐动作。
-- 大写锁定提示只提示，不拦截提交：它是键盘的物理状态，用户可能确实需要输入大写。
 - 注册表单把 `autoComplete` 写成 `new-password`，否则密码管理器会填入旧密码。
 
 ### 反模式
@@ -234,6 +232,7 @@ variant 决定底色与描边的绘制方式（密码框没有实心档），ton
 | `strength-meter` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `strength-meter` | `role` | 'meter' |
 
+- 用指针切换明暗时同样：焦点落在切换按钮上，框内的光标与选中范围原样恢复。
 - 切换按钮的名称随状态变化：隐藏时为“显示密码”，显示时为“隐藏密码”，两句都来自 `translations`。名称已经说明当前状态，因此不再叠加 `aria-pressed`，避免读出“隐藏密码 已按下”这类混淆信息。
 - 切换按钮的 `aria-controls` 指向输入框，读屏可以跳到被切换的输入框。
 - 大写锁定提示是 `role="status"` 的活动区域，节点始终在场、始终渲染，开与关只替换区内文字。活动区域播报的是内容变化，区域本身被 `hidden` 或 `display: none` 撤下再出现时，读屏会视为插入新节点而多数不读，因此该区域不按需挂载，也不依赖显隐触发播报。

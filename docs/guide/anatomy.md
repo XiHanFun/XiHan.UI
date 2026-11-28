@@ -67,7 +67,7 @@ export const accordionMeta: ComponentMeta = {
 
 | 档 | 传了数据之后 | 哪些组件 |
 | --- | --- | --- |
-| 根级代铺 | `<XhXxxRoot :collection>` 可以单独使用，整套部件由组件按标准结构铺开；写了默认插槽即整体接管 | 提供了标准结构的组件：扁平集合（`select` `listbox` `menu` `tabs` 等），以及层级与多区的 `tree` `tree-select` `cascader` `transfer` `table`。各组件页的用法一节写明能不能只写根 |
+| 根级代铺 | `<XhXxxRoot :collection>` 可以单独使用，整套部件由组件按标准结构铺开；写了默认插槽即整体接管 | 提供了标准结构的组件：扁平集合（`select` `listbox` `menu` `tabs` 等）、层级与多区的 `tree` `tree-select` `cascader` `transfer` `table`，以及多数字段与展示组件。组件页的「组件结构」一节标明有没有标准结构、它不铺哪些部件 |
 | 仅元信息 | 不铺任何节点，结构全部手写；数据只供组件内部判断禁用、层级、选中 | `side-nav` `steps`（`count`） |
 
 代铺一档有一条硬约束，由 `tests/collection-required-parts.spec.ts` 逐个组件保证：铺出的结构必须包含该组件的必备部件，与手写全套部件产出的 DOM 一致。少一个部件即渲染出一个看似正常、实际不工作的组件：浮层无法打开、方向键找不到条目、读屏在自定义元素侧报告 `wc.missing-part`。为新组件增加代铺时，先在该测试中增加一行。

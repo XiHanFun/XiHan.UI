@@ -13,24 +13,27 @@
 - 单层选项使用[选择器](./select)。
 - 主要通过关键词查找时使用[组合框](./combobox)。
 
+## 标准结构
+
+`label` 给标题文字，接着是盒（触发钮，`clearable` 时带清空钮）与浮层。触发钮里是值串、多选的标签行（只作展示，摆不下的折进 +N）与展开箭头；浮层里开了 `searchable` 时先是搜索框与候选列表，再是当前展开的各列（懒分支那一列末尾带在途、失败与重试三块），末尾是空态与在途占位。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
 ## 特性
 
 - `changeOnSelect` 允许选择中间层。
 - 缺省点击展开子列，`expandOnHover` 改为指针划过就展开。
 - `multiple`、`cascade` 与 `checkedStrategy` 控制多选及路径收敛方式。多选时列里的条目用行首勾选框标出勾选，级联半选在方框里画横杠；单选仍是行尾对号。搜索候选是整条路径的一行，仍在行尾标勾。
-- 多选的已选路径在触发器里排成标签，与[选择器](./select)同一套呈现：文字是整条路径（按 `separator` 连缀），超出 `maxTagCount`（默认 3）合并为 `+N`；标签身份写路径的比较键（`api.tags` 里的 `key`），触发器外可放带删除钮的标签，value-text 仍留在 DOM 里给触发器的可及名。
-- `maxSelected` 给多选设上限，只在不开 `cascade` 时生效（理由同[树选择](./tree-select)）。选满后没选中的叶子转 `aria-disabled`、点击与确认键都选不进去，但方向键照样落得上去；分支照常铺开子列——`changeOnSelect` 下它只是不落值、勾选框降级，行不换禁用面。搜索结果是平铺的列表，没选中的候选按禁用处理。已选的照旧可以点掉，点掉一条即腾出名额；只拦用户这一路的加选，小于 1 时不设上限，单选下不生效。
+- 多选的已选路径在触发器里排成标签，与[选择器](./select)同一套呈现：文字是整条路径（按 `separator` 连缀），超出 `maxTagCount` 合并为 `+N`；标签身份写路径的比较键（`api.tags` 里的 `key`），触发器外可放带删除钮的标签，value-text 仍留在 DOM 里给触发器的可及名。
+- `maxSelected` 给多选设上限，只在不开 `cascade` 时生效。
 - `searchable` 按完整路径筛选选项；`filter` 接管匹配规则，拿到的候选是一条可落值的完整路径（`path` 与逐段的 `labels`），检索词已 trim，空串不调用。搜索框与命令面板、穿梭框的搜索框同一种写法：控件高与字号随尺寸档，只画一道面内分隔的下划线，聚焦不画环（插入符就是焦点指示），占位文字与其它字段同一支前景。
 - 选项可逐条声明语气，不向下传导；搜索结果取整条路径末段的语气。
 - 选项可写副文本，第 2 行放一句解释，与标题同列、走 muted 档。
 - 选项行尾留一格给作者（计数、徽标）。
-- 懒加载：节点写 `hasChildren: true` 不给 `children` 即是懒分支，照样算分支、右边开一列；展开路径走到它时由 `loadChildren({ node, path, signal })` 取回直接子项，结果留在组件里并进 `api.collection` 与 `levels`，宿主不必重建 collection。那一列在途时报 `aria-busy` 并露出 `branch-loading`，失败时露出 `branch-error` 与 `branch-retry-trigger`（不占 Tab 位，父条目上按 Enter / Space 同样重试）；取回空数组即成了叶子，可以落值。三块由适配器在列末自动铺出，文案走 `translations.loading` / `branchError` / `retry`。展开路径离开、浮层收起、重试、节点换代与卸载都会中止在途请求，迟到的结果不写回。`onBranchLoadStart` / `onBranchLoad` / `onBranchLoadError`（三端事件 `branch-load-start` / `branch-load` / `branch-load-error`）公开有效请求的生命周期，`api.branchLoadState(value)` 读取状态。
+- 懒加载：节点写 `hasChildren: true` 不给 `children` 即是懒分支，展开路径走到它时由 `loadChildren({ node, path, signal })` 取回直接子项，结果并进 `api.collection` 与 `levels`。那一列在途时报 `aria-busy` 并露出 `branch-loading`，失败时露出 `branch-error` 与 `branch-retry-trigger`（不占 Tab 位），文案走 `translations.loading` / `branchError` / `retry`。展开路径离开、浮层收起、重试、节点换代与卸载都会中止在途请求，迟到的结果不写回。`onBranchLoadStart` / `onBranchLoad` / `onBranchLoadError` 公开有效请求的生命周期，`api.branchLoadState(value)` 读取状态。
 - 支持空状态、整浮层加载状态与原生表单提交。
 - 浮层锚在字段盒上、与盒起始缘对齐，宽度按内容定：每一列按条目的自然宽度，不随字段盒拉伸，长选项撑到条目上限为止、余下的在条目里截断；搜索框不参与定宽，铺满列撑出的宽度；面板随列数伸展，宽过可用区时收成可用宽度并在面内横滚。
 - 面板含多列，取不透景的实体浮起面，与时间选择同一档。
-- content 里的各列与搜索框缺省常驻、收起只隐藏。`lazyMount` 让它们第一次展开时才挂载、之后常驻：表格每行一个级联选择时省下收起态的整份列；`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载。触发器里的选中文字与标签按 `collection` 算，不受这两项影响；positioner、content 与空态、在途两个占位一向常驻。Web Components 生成的内容照同一规则增删；手写的内容写进 content 里一个 `<template>`，按同一规则克隆或撤走。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是盒（触发钮，`clearable` 时带清空钮）与浮层。触发钮里是值串、多选的标签行（只作展示，摆不下的折进 +N）与展开箭头；浮层里开了 `searchable` 时先是搜索框与候选列表，再是当前展开的各列（懒分支那一列末尾带在途、失败与重试三块），末尾是空态与在途占位。分组、条目行尾与底部操作区不在其中，要用时手写结构。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+- 表格每行一个级联选择时，用 `lazyMount` 推迟、`unmountOnExit` 收回各列与搜索框的挂载；触发器里的选中文字与标签按 `collection` 算，不受这两项影响。Web Components 生成的内容照同一规则增删；手写的内容写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- 占位态照[集合的占位规则](../design/patterns#占位态)；每列定高，空态与在途占位撑到一列的高度、居中落在面板里，开合之间面板不跳高。
 
 ## 组合
 
@@ -42,8 +45,8 @@
 - 层级建议控制在三层以内。
 - 回显完整路径，避免同名末级选项产生歧义。
 - 自定义条目时保留 `item-text` 与 `item-indicator`。
+- 多选时明确约定 `checkedStrategy`。
 
 ## 反模式
 
 - 不要在异步加载时隐藏已有列。
-- 多选时明确约定 `checkedStrategy`。

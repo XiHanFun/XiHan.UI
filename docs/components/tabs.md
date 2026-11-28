@@ -22,6 +22,12 @@
 
 `data-scope="tabs"`：`root` · **`list`** · **`trigger`** · `close-trigger` · `indicator` · `separator` · `prev-trigger` · `next-trigger` · `overflow-trigger` · `add-trigger` · **`content`** · `tab-drag-trigger` · `live-region`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+标签带里每条一个标签（文字取 `label`，给了 `icon` 时图标排在文字之前），能关的标签后面紧跟它的关闭钮，`addable` 时标签带之后是新增钮，再是每条一块面板；没有条目时什么都不铺。面板内容由 Vue 的 `panel` 插槽、React 的 `renderPanel` 或 Web Components 宿主直接子节点 `slot="panel:<值>"` 接管。
+
+标准结构不铺的部件：`indicator` · `separator` · `prev-trigger` · `next-trigger` · `overflow-trigger` · `tab-drag-trigger` · `live-region`。
+
 ## 示例
 
 ### 垂直布局
@@ -99,31 +105,20 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 
 ### 特性
 
-- 默认 `line` 形态使用透明标签带与底部指示线，当前页由品牌字色与指示线表达：不放 `indicator` 部件时选中标签自带一条静态线（横向贴底、纵向贴行向末端），放了部件则由部件滑动；`segmented` 提供浅色标签带，选中项为带描边的白色抬起面。
-- `card` 用于文档式标签。
-- 支持水平、垂直、禁用与手动激活模式。
-- `placement` 决定标签带落在面板的哪一侧：缺省 `start` 在前，`end` 在后；轴向仍由 `orientation` 定，横排时是上 / 下，竖排时是行首侧 / 行尾侧（随书写方向镜像）。`end` 时 `line` 档的基线与指示线换到标签带朝向面板的那一边，`card` 档的顶边条换到底边。它只换版面，不改 DOM 序：标签带在读屏与 Tab 序里照旧排在面板之前，从标签带往后按 Tab 仍先到面板。
-- `fullWidth` 让横排的标签按标签带的宽度平分；缺省时标签只占自己的字宽，标签带右侧留白。`segmented` 本就平分，竖排不受影响。
-- 面板常驻并通过 `hidden` 切换，内部状态不会丢失。面板内容开销大时用 `lazyMount` 推迟到第一次选中才渲染，用 `unmountOnExit` 在选走时卸掉；两者只管面板里的内容，面板节点本身常在，标签的 `aria-controls` 始终指得到它。
-- `closable` 让标签可关闭：点 `close-trigger`，或焦点在标签上按 Delete / Backspace，发出同一个 `tab-close`。库不持有标签序，只交出被关的标签与剩下的标签序，由数据源删掉；关掉的是选中标签时，选中改到哪一个也由数据源决定。`closable` 是整组的缺省，`collection` 里的条目可以逐条覆盖：整组可关时写 `closable: false` 把某一条固定住（它的关闭钮收起，Delete / Backspace 也不发），整组不可关时写 `closable: true` 单独放开某一条。
-- `addable` 让标签带之后露出一颗新增钮（`add-trigger`），点按或在钮上按 Enter / Space 发出 `tab-add`。库不建标签，只发意图：新标签由数据源追加、写回 `collection`，要选中它就一并写回 `value`。焦点留在新增钮上，可以连着新建；新标签被写回为选中值时，它接过整组的 Tab 停靠点，Shift+Tab 回到它、Tab 进到它的面板。要让焦点直接落到新标签上，由作者在写回之后自己聚焦。
-- 标签带放不下时不折行：标签整体沿主轴位移露出被裁掉的那截，两端的 `prev-trigger` / `next-trigger` 按页翻，横向滚轮（触控板两指横划、Shift + 滚轮）按滚了多少挪多少，触屏手指按在标签带上沿主轴拖即跟手平移（交叉轴仍让给页面滚动，抬手后紧跟的那次 click 不算点选），选中或聚焦的标签被裁在外面时自动挪进视野；放得下时两只翻页钮收起，`api.overflow` 为 `null`。
-- 放了 `overflow-trigger` 时，标签带放不下就在它之后露出一颗「更多」按钮，点开是一张菜单，列出此刻没有整个露在可见区里的标签；选中其中一项即选中那个标签并把它挪进可见区。宽度够时按钮收起。
-- 「更多」与收纳式的工具条不同：标签不会被收起。标签始终留在标签带与 tablist 里，方向键、读屏与翻页钮照样走得到；菜单只是可见区外标签的一份索引。可见区是标签带此刻露出的那一段，两端显示着的翻页钮盖住的那一截不算，半露的标签也列进菜单。所以菜单里的项随位移而换：往后翻一页，前面的标签进了菜单、后面的出来；按钮的有无只取决于全部标签放不放得下，与翻页钮同进同退。
-- `reorderable` 支持指针拖动与 Alt + 方向键换位。
-- 只给 `collection` 时照标准结构铺：标签带里每条一个标签（文字取 `label`，给了 `icon` 时图标排在文字之前），能关的标签后面紧跟它的关闭钮，`addable` 时标签带之后是新增钮，再是每条一块面板；没有条目时什么都不铺。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 `root`）时生成的节点出自同一个结构函数。面板内容由 Vue 的 `panel` 插槽、React 的 `renderPanel` 或 Web Components 宿主直接子节点 `slot="panel:<值>"` 接管；滑条、翻页钮、「更多」钮与拖拽把手要手写结构时自己摆。
+- 默认 `line` 形态是透明标签带，当前页由品牌字色与指示线表达；`segmented` 是浅色标签带，选中项为带描边的白色抬起面；`card` 用于文档式标签。
+- `placement="end"` 时 `line` 档的基线与指示线换到标签带朝向面板的那一边，`card` 档的顶边条换到底边。
+- 关掉的是选中标签时，选中改到哪一个由数据源决定。
+- 标签带放不下时不折行：标签整体沿主轴位移露出被裁掉的那截，两端的翻页钮按页翻，横向滚轮（触控板两指横划、Shift + 滚轮）按滚了多少挪多少，触屏手指按在标签带上沿主轴拖即跟手平移（交叉轴仍让给页面滚动，抬手后紧跟的那次 click 不算点选），选中或聚焦的标签被裁在外面时自动挪进视野；放得下时两只翻页钮收起，`api.overflow` 为 `null`。
+- 放了「更多」钮（`overflow-trigger`）时，标签带放不下就露出它，点开是一张菜单，列出此刻没有整个露在可见区里的标签（半露的也算，翻页钮盖住的那一截不算可见），选中一项即选中那个标签并把它挪进可见区。标签不会被收起，始终留在 tablist 里，菜单只是可见区外标签的一份索引，所以菜单里的项随位移而换；按钮的有无只取决于全部标签放不放得下，与翻页钮同进同退。
 
 ### 组合
 
-- `indicator` 是滑动的当前标记：`line` 形态下是一条指示线，不放它时选中标签自画静态线，放了它静态线收起、不重复画；`segmented` 形态下是那块白色抬起面，放了它选中标签自己透空、面跟着滑，不放则面长在选中标签身上；`card` 形态不用它。
+- `indicator` 是滑动的当前标记：`line` 形态下是一条指示线，不放它时选中标签自画静态线（横向贴底、纵向贴行向末端），放了它静态线收起、不重复画；`segmented` 形态下是那块白色抬起面，放了它选中标签自己透空、面跟着滑，不放则面长在选中标签身上；`card` 形态不用它。
 - `separator` 在相邻标签之间增加分隔线。
-- `close-trigger` 紧跟在所属 `trigger` 之后、与它平级（不嵌进标签按钮里），写同一个 `value`；皮肤把它收进标签面的行尾。禁用随 `collection`；不给 `collection` 时，禁用的标签在关闭钮上同样写 `disabled`。它是鼠标与触屏的入口，对读屏隐藏、不占 Tab 位，键盘用标签上的 Delete / Backspace。不写内容时由皮肤画一枚叉。
+- `close-trigger` 紧跟在所属 `trigger` 之后、与它平级（不嵌进标签按钮里），写同一个 `value`；皮肤把它收进标签面的行尾。禁用随 `collection`；不给 `collection` 时，禁用的标签在关闭钮上同样写 `disabled`。不写内容时由皮肤画一枚叉。
+- `prev-trigger` / `next-trigger` 放在 `list` 里、与标签平级（通常一头一尾）；不放它们时滚轮与焦点跟随照常工作。不写内容时由皮肤画一枚 chevron，盖底缺省取 surface，标签页坐在别的面上时改 `--xh-tabs-scroll-trigger-bg`。
+- `overflow-trigger` 与 `add-trigger` 放在 `root` 里、排在 `list` 之后，按 DOM 序在标签带的行尾（竖排是列尾）依次排开，一般新增钮在后；不写内容时由皮肤分别画横排三点与加号。「更多」钮可以与翻页钮同时使用，也可以单独使用；Web Components 只写一颗空的 `<button data-xh-part="overflow-trigger">`，菜单的浮层与条目由元素自己建。
 - Web Components 的面板内容由作者直接写在 DOM 里，本就已渲染；要 `lazy-mount` / `unmount-on-exit` 生效，把面板内容包进面板里的 `<template>`，元素在该渲染时把模板克隆进面板、该卸掉时移除克隆出来的节点。
-- `prev-trigger` / `next-trigger` 放在 `list` 里、与标签平级（通常一头一尾），是标签带放不下时的翻页钮：鼠标专用的辅助入口，对读屏隐藏、不占 Tab 位——键盘用方向键在标签间移动，标签带自己跟着焦点挪；不放它们时滚轮与焦点跟随照常工作。不写内容时由皮肤画一枚 chevron，盖底缺省取 surface，标签页坐在别的面上时改 `--xh-tabs-scroll-trigger-bg`。
-- `overflow-trigger` 放在 `root` 里、紧跟 `list` 之后，不放进 `list`：tablist 只收标签。它排在标签带的行尾（竖排是列尾），可以与翻页钮同时使用，也可以单独使用。它自占一个 Tab 位，不是方向键走位的一站：从标签带往后按 Tab 先到它、再到面板，方向键只在标签之间走。Enter、Space 或下方向键展开菜单并落到首项，上方向键落到末项；Escape 收起菜单，焦点回到按钮；选中一项后菜单收起，焦点同样回到按钮。菜单里的文字取标签的 `aria-label`，没有时取标签文字；禁用的标签在菜单里同样禁用。不写内容时由皮肤画一枚横排三点，可及名缺省为 `More tabs`，用 `translations.overflowTrigger` 换成本地文案。
-- Web Components 只写一颗空的 `<button data-xh-part="overflow-trigger">`，菜单的浮层与条目由元素自己建。
-- `add-trigger` 同样放在 `root` 里、排在 `list` 之后，不放进 `list`；与 `overflow-trigger` 同时使用时一般排在它之后，画面上按 DOM 序在标签带的行尾（竖排是列尾）依次排开。它自占一个 Tab 位，不是方向键走位的一站。不写内容时由皮肤画一枚加号，可及名缺省为 `Add tab`，用 `translations.addTrigger` 换成本地文案；`addable` 关闭时它收起。
-- 数据里的 `icon` 只在标准结构里生效；手写结构时把图标直接放进 `trigger`，与文字并排。
 
 ### 最佳实践
 
@@ -165,7 +160,7 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 | `dir` | `Direction` |  | 文字方向，默认 ltr；只影响水平轴上 ArrowLeft / ArrowRight 的前后语义。 |
 | `activationMode` | `TabsActivationMode` |  | 方向键移动焦点时是否同时切换选中，默认 automatic。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
-| `variant` | `TabsVariant` |  | 形态：line / card / segment，决定选中态的绘制方式。默认 line。 |
+| `variant` | `TabsVariant` |  | 形态：line / card / segmented，决定选中态的绘制方式。默认 line。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `reorderable` | `boolean` |  | 标签可以拖动换位。整个标签都是拖动源，不另设把手。 顺序不进入状态机：collection 是 prop，库没有自己的标签序可写，只发 onTabMove。 |
@@ -312,6 +307,10 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 | `live-region` | `aria-atomic` | 'true' |
 | `live-region` | `aria-live` | 'polite' |
 | `live-region` | `role` | 'status' |
+
+- 关闭钮与翻页钮是指针的辅助入口，对读屏隐藏、不占 Tab 位。
+- 「更多」钮与新增钮的可及名缺省为 `More tabs` 与 `Add tab`，分别用 `translations.overflowTrigger` 与 `translations.addTrigger` 换成本地文案；「更多」菜单里的文字取标签的 `aria-label`，没有时取标签文字，禁用的标签在菜单里同样禁用。
+- 面板节点常在，`lazyMount` / `unmountOnExit` 只管面板里的内容，标签的 `aria-controls` 始终指得到它。
 
 ## 样式参考
 

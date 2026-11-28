@@ -692,7 +692,22 @@ function scriptedMotion(id) {
 // ── 人工文案：与组件源码同放，本脚本只负责搬运 ────────────────────────────────
 
 // 允许的小节名。写错的名字直接报错，不会静默丢掉一整段
-const PROSE_SECTIONS = ['何时使用', '何时不用', '特性', '无障碍', '响应式', 'RTL', '组合', '接路由', '最佳实践', '反模式']
+const PROSE_SECTIONS = ['何时使用', '何时不用', '标准结构', '特性', '无障碍', '响应式', 'RTL', '组合', '接路由', '最佳实践', '反模式']
+
+/**
+ * <id>.structure.ts 在时返回 anatomy 里不进标准结构的部件（`_STRUCTURE_OMITS`），没有标准结构返回 null。
+ * 「三端出自同一个结构函数」与「标准结构不铺哪些部件」由这里统一写出，doc.md 的「标准结构」只写这个组件铺些什么、
+ * 不铺的部件里哪些由组件自己补。
+ */
+function structureOmits(id) {
+  const file = path.join(headlessSrc, id, `${id}.structure.ts`)
+  if (!fs.existsSync(file))
+    return null
+  const omits = fs.readFileSync(file, 'utf8').match(/export const [A-Z0-9_]+_STRUCTURE_OMITS = \[([\s\S]*?)\]/)
+  if (!omits)
+    throw new Error(`${id}.structure.ts 没有登记 _STRUCTURE_OMITS`)
+  return [...omits[1].matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1])
+}
 
 /**
  * 读 <id>/<id>.doc.md：首个 ## 之前是概述，其后按小节名切开。
@@ -1409,7 +1424,18 @@ function renderComponent(entry, category) {
         rt.parts.map(x => (required.has(x) ? `**${code(x)}**` : code(x))).join(' · ')}`,
       '',
     )
+    const omits = structureOmits(id)
+    if (omits) {
+      const rootOnly = rt.parts.includes('root') ? `（Web Components 只写 ${code('root')} 时也照铺）` : ''
+      push(`**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件${rootOnly}。`, '')
+      if (authored('标准结构'))
+        push(authored('标准结构'), '')
+      if (omits.length)
+        push(`标准结构不铺的部件：${omits.map(code).join(' · ')}。`, '')
+    }
   }
+  if (authored('标准结构') && !structureOmits(id))
+    throw new Error(`${id}.doc.md 写了「标准结构」，但没有 ${id}.structure.ts`)
 
   const examples = ex.slice(1)
   if (examples.length) {

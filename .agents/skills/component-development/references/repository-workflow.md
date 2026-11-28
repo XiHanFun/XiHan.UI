@@ -35,7 +35,7 @@ git log -5 --oneline
 | 设计令牌 | `ui/packages/design/tokens` |
 | 共享皮肤 | `ui/packages/design/styles/css/<component>.css` |
 | 三端一致性套件 | `ui/tooling/testing/src/suites` |
-| 组件文档文案 | Headless 的 `<component>.doc.md` |
+| 组件文档文案 | Headless 的 `<component>.doc.md`（小节名以 `gen-component-docs.mjs` 的 `PROSE_SECTIONS` 为准；有 `<component>.structure.ts` 的写「标准结构」，只写铺些什么，三端同源与不铺的部件由生成器写出） |
 | 示例 | `docs/.vitepress/demos/<component>` |
 | 总览示意图 | `docs/.vitepress/catalog/<component>.vue`（内联 SVG，写法见设计真源 §15.2） |
 | 文档清单 | `ui/scripts/component-docs.manifest.json` |

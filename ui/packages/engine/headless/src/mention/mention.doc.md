@@ -13,11 +13,15 @@
 - 整个输入框的值就是选中项时，使用[组合框](./combobox)。
 - 只补全普通词汇时，使用[组合框](./combobox)或原生自动补全。
 
+## 标准结构
+
+`label` 给标题文字（原生 `<label>`），接着是输入框（缺省单行，开了 `multiline` 是 textarea）与浮层，浮层里是 `collection` 的候选（文字、有副文本时的副文本）、空态与在途占位（文字取 `translations.empty`、`translations.loading`，按状态收放）。Web Components 里标题、空态、候选文字与行首行尾可以写在宿主的直接子节点 `slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 上接管。
+
 ## 特性
 
 - 输入框缺省单行，与其他输入控件使用同一档行高与内衬；`input` 部件写 `as="textarea"`（不写结构时开 `multiline`）即多行形态，正文可以换行，候选浮层锚在这条提及的前缀处、随前缀所在的行与列落位，单行时贴着整个输入框。
 - 多种前缀各自映射一份候选。
-- 插入后的引用是一个整体：光标紧贴它时 Backspace（在它之后）或 Delete（在它之前）整条删掉，不逐字退格；在它内部改字即退回普通文字。光标停在一条插完的引用里不再弹候选。
+- 插入后的引用是一个整体：在它内部改字即退回普通文字；光标停在一条插完的引用里不再弹候选。
 - `api.mentions` 列出正文里仍然完整的引用（值、文本、前缀与起止下标），宿主据此取出被 @ 到的是哪几条。
 - 候选可逐条声明语气，已停用或需要留意的那条自带该族字色与高亮底。
 - 候选可写副文本，第 2 行放职位、handle 一类的补充信息。
@@ -26,15 +30,16 @@
 - `onQueryChange` 给出当前查询串，异步候选据此拉取。
 - 正文可受控，选中时另有回调。
 - 收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`；点在候选外、焦点离开输入框报 `interact-outside`；Tab 报 `tab`；没有可提交的候选时按 Enter 报 `close-trigger`；选中候选报 `selection`。候选随正文与光标自动收起（打了空格、删掉触发符、光标挪出、改写正文）不是一次关闭手势，与 `close()` 一样报 `programmatic`。展开时不带。
-- `label` 部件为输入框提供可点击的标题；提供 `translations.input` 时仍使用 `aria-label`。
-- 提供 `collection` 但没有任何候选时显示 `empty` 部件。
-- `content` 是候选、空态与加载态共用的唯一浮层表面；`empty` / `loading` 是 listbox 之外的同级 `role=status`，只在零可见候选时把文字覆盖到该表面。自动结构保留 `No results`，手写结构没有状态文案时不绘制空框。
-- 候选仍在加载且当前没有可见项时由 `loading` 显示，空态让位；已有候选时列表保持可见可操作，只通过 `aria-busy` 报告后台刷新。
+- `content` 是候选、空态与加载态共用的唯一浮层表面，空态与加载态只在零可见候选时把文字覆盖到该表面；手写结构没有状态文案时不绘制空框。
 - 带 `hidden` 的候选不参与计数、高亮、方向键或 Enter；全部隐藏后清除 `aria-activedescendant`，不提交不可见的旧项。
-- `name` 让整段正文随表单提交，表单重置回落到 `defaultValue`；`required` 让输入框带原生 `required` 与 `aria-required`，空着时拦下表单提交，放进[表单字段](./field)时从字段继承。
+- 表单重置时正文回落到 `defaultValue`；放进[表单字段](./field)时 `required` 从字段继承。
 - 输入框投影 Field Chrome，描边式静息无影，唯一候选面使用实体弹出面（描边加投影）；空态和加载文字位于材质之上，不另绘框。浮层走弹层那一套进出场：从锚点一侧短移、淡入放大；增强对比度时切为实体，减弱动效时取消位移与缩放、只留淡变。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字（原生 `<label>`），接着是输入框（缺省单行，开了 `multiline` 是 textarea）与浮层，浮层里是 `collection` 的候选（文字、有副文本时的副文本）、空态与在途占位（文字取 `translations.empty`、`translations.loading`，按状态收放）；过滤仍由宿主改 `collection`。Web Components 里标题、空态、候选文字与行首行尾可以写在宿主的直接子节点 `slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 上接管。
+- 占位态照[集合的占位规则](../design/patterns#占位态)。
+
+## 无障碍
+
+- `label` 部件为输入框提供可点击的标题；提供 `translations.input` 时输入框改用 `aria-label`。
+- `empty` / `loading` 是列表框之外的同级 `role=status`。
 
 ## 组合
 
@@ -49,5 +54,4 @@
 
 ## 反模式
 
-- 候选异步且没有在途反馈，用户会以为没有可 @ 的对象。
 - 前缀字符在正文中本就常用（如代码中的 `#`）却不提供退出方式。

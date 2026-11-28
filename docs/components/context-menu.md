@@ -22,6 +22,12 @@
 
 `data-scope="context-menu"`：`root` · **`trigger`** · `positioner` · **`content`** · **`item`** · `item-icon` · `item-text` · `item-description` · `item-shortcut` · `item-suffix` · `item-indicator` · `separator` · `group` · `group-label` · `arrow`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+铺出触发区（内容归作者）与定位层里的条目、分组与分隔线；条目的 `item` 插槽只接管条目文字，带 `children` 的条目是一个嵌套的子菜单，入口与普通条目一样铺图标（`icon`）与文字。Web Components 里触发区的内容与条目文字可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出，子菜单生成嵌套的 `<xh-menu submenu>`。
+
+标准结构不铺的部件：`arrow`。
+
 ## 示例
 
 ### 分组
@@ -62,18 +68,11 @@
 
 ### 特性
 
-- 菜单默认贴近指针位置。
-- 不写结构时照标准结构铺：触发区（内容归作者），定位层里的条目、分组与分隔线；条目的 `item` 插槽只接管条目文字，带 `children` 的条目是一个嵌套的子菜单，入口与普通条目一样铺图标（`icon`）与文字。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 root）时生成的节点出自同一个结构函数；Web Components 里触发区的内容与条目文字可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出，子菜单生成嵌套的 `<xh-menu submenu>`。指向锚点的箭头要手写结构时自己摆。
-- 支持分组、分隔线、勾选与单选条目和子菜单。数据驱动时节点写 `children`（一组菜单条目）即为子菜单入口，默认树按 `children` 递归铺出下一层，深度不限；子层条目按数据铺，不经本层的插槽。子菜单那一层的勾选值与单选值写在带 `children` 的条目上（`checkboxValue` / `radioValue`），与子菜单自己的同名属性同义，写了即受控；按数据铺时子层的勾选改动不另外上报，勾选条目写 `closeOnSelect`，由根上的 `item-select` 得知。
-- 条目可逐条声明语气，删除一类命令自带该族字色与高亮底。
-- 说明与快捷键提示都可写进 `collection`；快捷键贴行尾，与说明同档同色。快捷键提示只是看的，读屏不念；要读屏念出快捷键，条目再写 `keyshortcuts`，落成条目的 `aria-keyshortcuts`。勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列，图标与普通条目左缘对齐；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
-- `typeahead` 控制首字符检索，`longPressDelay` 设置长按时间。
-- content 里的条目缺省常驻、收起只隐藏。`lazyMount` 让它们第一次展开时才挂载、之后常驻：列表每行一个上下文菜单时省下收起态的整份条目；`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载。子菜单随父层的条目一起挂卸；positioner 与 content 节点一向常驻。Web Components 按数据铺的条目照同一规则增删；手写的条目写进 content 里一个 `<template>`，按同一规则克隆或撤走。
-- 条目可组合图标、文字、说明和快捷键提示。同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。
-- `CheckboxItem` 与 `RadioGroup / RadioItem` 可直接修改视图开关和互斥选项，默认切换后保持上下文菜单展开。
-- 选中任意层级的命令后发出根级 `item-select` 并关闭菜单链。
-- 触发区里的内容自带 Tab 位时（可聚焦的画布、列表），触发区不再另占一个：菜单键与 Shift+F10 在那个元素上照常展开，关闭后焦点回到打开前的持有者。判据只看 DOM：原生可聚焦或 `tabindex` ≥ 0 的元素，禁用的、`hidden` 或 `inert` 子树里的与菜单自己的浮层不算；内容里没有 Tab 位时触发区自己占一个。
-- `disabled` 让整张菜单失效：右键、长按、菜单键与 Shift+F10 都不再展开，浏览器自己的右键菜单照常出现；触发区退出 Tab 序列，展开途中转为禁用即收起。
+- 按数据铺的子菜单条目不经本层的插槽；选中任意层级的命令后发出根级 `item-select` 并关闭菜单链。
+- 勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
+- 同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。
+- `lazyMount` 与 `unmountOnExit` 下子菜单随父层的条目一起挂卸。Web Components 按数据铺的条目照同一规则增删；手写的条目写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- `CheckboxItem` 与 `RadioGroup / RadioItem` 可直接修改视图开关和互斥选项，切换后缺省保持菜单展开。
 
 ### 组合
 
@@ -81,7 +80,6 @@
 
 ### 最佳实践
 
-- 上下文菜单只作为快捷入口，不替代页面上的主要操作。
 - 条目较多时按功能分组。
 - 仅为有意义的命令添加图标或快捷键提示。
 - 持久设置使用勾选或单选条目，对号由库画在行尾，不在普通条目里另画装饰性的勾。
@@ -317,6 +315,8 @@
 | `arrow` | `aria-hidden` | 'true' |
 | `radio-group` | `aria-labelledby` | `group-label` 部件的 id |
 | `radio-group` | `role` | 'group' |
+
+- 触发区里的内容自带 Tab 位时（可聚焦的画布、列表），触发区不再另占一个，菜单键与 Shift+F10 在那个元素上照常展开。判据只看 DOM：原生可聚焦或 `tabindex` ≥ 0 的元素，禁用的、`hidden` 或 `inert` 子树里的与菜单自己的浮层不算；内容里没有 Tab 位时触发区自己占一个。
 
 ## 样式参考
 

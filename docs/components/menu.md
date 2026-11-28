@@ -22,6 +22,12 @@
 
 `data-scope="menu"`：`trigger` · `positioner` · **`content`** · **`item`** · `item-icon` · `item-text` · `item-description` · `item-shortcut` · `item-suffix` · `item-indicator` · `separator` · `group` · `group-label` · `arrow`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件。
+
+铺出触发按钮（内容归作者，没写时取 `label`）与定位层里的条目、分组与分隔线；带 `children` 的条目是一个嵌套的子菜单，它的触发条目与普通条目一样铺：图标取 `icon`（铺进 `item-icon`），文字取 `label`（铺进 `item-text`）。Web Components 的部件直接长在 `<xh-menu>` 里，触发按钮的内容与条目可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"` 等接管（只到根菜单这一层），子菜单生成嵌套的 `<xh-menu submenu>`，触发条目写着它的 `value`。
+
+标准结构不铺的部件：`arrow`。
+
 ## 示例
 
 ### 图标、说明与快捷键
@@ -68,20 +74,12 @@ CheckboxItem 与 RadioGroup 修改持久设置，切换后菜单保持展开
 
 ### 特性
 
-- `collection` 可直接生成条目、分组、图标、说明、快捷键提示和分隔线。条目的 `icon` 是图标记录，铺进文字之前的 `item-icon`（装饰态，读屏从条目文字取意），`item-prefix` 插槽也落在这一格、压过 `icon`。同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。勾选与单选条目的勾在 `item-indicator`，两者各占一格。勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列，图标与普通条目左缘对齐；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
-- 只给 `collection` 时照标准结构铺：触发按钮（内容归作者，没写时取 `label`），定位层里的条目、分组与分隔线；带 `children` 的条目是一个嵌套的子菜单，它的触发条目与普通条目一样铺：图标取 `icon`（铺进 `item-icon`），文字取 `label`（铺进 `item-text`）。Vue / React 不写默认插槽与 Web Components 不写部件时生成的节点出自同一个结构函数；Web Components 的部件直接长在 `<xh-menu>` 里，触发按钮的内容与条目可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"` 等接管（只到根菜单这一层），子菜单生成嵌套的 `<xh-menu submenu>`，触发条目写着它的 `value`。指向锚点的箭头要手写结构时自己摆。
-- `anchor` 换成外部锚点：由别处的按钮（工具栏命令等）受控打开时，把那颗按钮交给 `anchor`，菜单就贴着它定位、收起时焦点归还给它；按数据铺设时不再铺触发按钮。展开期间这颗按钮带 `aria-haspopup`、`aria-expanded` 与 `aria-controls`，收起或换锚点时还原；点它算菜单内的交互，开合交给打开它的那条命令。没有触发器替菜单命名，名字写在 `translations.content` 上。
-- 触发按钮里只放图标（皮肤画的字形，没有文字）时，名字写在 `translations.trigger` 上，落成按钮的 `aria-label`；菜单容器经 `aria-labelledby` 指回触发器，跟着取到同一个名字。表格数据驱动模式下列头里的筛选钮就是这样一颗菜单。
-- 条目可逐条声明语气，删除一类命令自带该族字色与高亮底。
-- 快捷键提示贴行尾，与说明同档同色；它是纯装饰，读屏从命令文字取意。要读屏念出快捷键，条目再写 `keyshortcuts`，落成条目的 `aria-keyshortcuts`。
-- 支持方向键、首字符检索、禁用条目和多级子菜单。数据驱动时节点写 `children` 即为子菜单入口，Vue / React 的默认树按 `children` 递归铺出下一层，深度不限，路由菜单这类按数据生成的多级菜单不必手写 `Sub` 部件；子层与本层同用 `item` / `item-prefix` / `item-suffix` 插槽，叶子的选中汇到根级 `item-select`。入口只能是普通条目，勾选与单选条目带 `children` 直接报错。子菜单那一层的勾选值与单选值写在带 `children` 的条目上（`checkboxValue` / `radioValue`），与子菜单自己的同名属性同义，写了即受控；按数据铺时子层的勾选改动不另外上报，勾选条目写 `closeOnSelect`，由根上的 `item-select` 得知。
-- 子菜单使用安全三角避免指针斜向移动时误关闭。
-- 内容高度缺省以 20rem 一档封顶，`--xh-menu-max-h` 可改；写 `fitAvailableHeight` 则只按落定那一侧的可用高度封顶，菜单栏的子菜单由菜单栏自动带上。
-- content 里的条目缺省常驻、收起只隐藏。`lazyMount` 让它们第一次展开时才挂载、之后常驻：表格每行一个操作菜单时，收起态每个实例背着的整份条目是挂载开销的大头；`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载。两项只写在根菜单上，子菜单随父层的条目一起挂卸。positioner 与 content 节点一向常驻。Web Components 按数据铺的条目照同一规则增删；手写的条目写进 content 里一个 `<template>`，按同一规则克隆或撤走。
-- 条目可组合图标、文字、说明和快捷键提示。
-- `CheckboxItem` 与 `RadioGroup / RadioItem` 表达菜单内的持久选项，值分别由 `checkboxValue` 与 `radioValue` 控制；默认切换后保持展开，逐条可用 `closeOnSelect` 改为收起。
-- 行首与行尾两格各有逐条钩子，只想加个图标不必把整条重搭；`item` 插槽仍是整条的接管口。
-- 选中命令后发出根级 `item-select` 并关闭菜单链。
+- 同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。`item-prefix` 插槽也落在这一格、压过 `icon`。
+- 勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
+- `anchor` 用于由别处的按钮（工具栏命令等）受控打开菜单：点那颗按钮算菜单内的交互，开合交给打开它的那条命令。
+- 按数据铺的多级菜单（路由菜单这类）不必手写 `Sub` 部件：子层与本层同用 `item` / `item-prefix` / `item-suffix` 插槽，只想加个图标不必把整条重搭；叶子的选中汇到根级 `item-select` 并关闭整条菜单链。勾选与单选条目带 `children` 直接报错。
+- `lazyMount` 与 `unmountOnExit` 只写在根菜单上，子菜单随父层的条目一起挂卸。Web Components 按数据铺的条目照同一规则增删；手写的条目写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- `CheckboxItem` 与 `RadioGroup / RadioItem` 表达菜单内的持久选项，切换后缺省保持展开。
 
 ### 组合
 
@@ -96,7 +94,6 @@ CheckboxItem 与 RadioGroup 修改持久设置，切换后菜单保持展开
 
 ### 反模式
 
-- 不要用命令菜单代替持久选择控件。
 - 不要在菜单中放置长段说明或复杂表单。
 
 ## API 参考
@@ -337,6 +334,8 @@ CheckboxItem 与 RadioGroup 修改持久设置，切换后菜单保持展开
 | `radio-group` | `aria-labelledby` | `group-label` 部件的 id |
 | `submenu-trigger` | `role` | 'menuitem' |
 | `radio-group` | `role` | 'group' |
+
+- 触发按钮里只放图标（皮肤画的字形，没有文字）时，名字写在 `translations.trigger` 上，落成按钮的 `aria-label`；菜单容器经 `aria-labelledby` 指回触发器，跟着取到同一个名字。
 
 ## 样式参考
 

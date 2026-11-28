@@ -22,6 +22,12 @@ Header 放标题与说明，Content 放主体
 
 `data-scope="card"`：**`root`** · `header` · `title` · `trigger` · `description` · `content` · `footer`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了标题或说明才铺页头（标题在前），给了正文、页脚才铺对应一段，内容都归作者。Vue 是 `title`、`description`、`content`、`footer` 四个具名插槽，React 是同名的四个属性，Web Components 是宿主直接子节点上的同名 `slot`。
+
+标准结构不铺的部件：`trigger`。
+
 ## 示例
 
 ### 形态
@@ -64,13 +70,11 @@ interactive 加标题里的 trigger：整张卡片都是点击区，读屏只读
 
 - root 必需；header、title、description、content、footer 按内容组合。
 - `outline` 是默认卡面，`subtle` 用淡底嵌在别的面里，`ghost` 用于嵌套内容不再画面。
-- 根取 surface 圆角、1px 装饰边、无影，自己不留内衬：放在根下的 header 是一条头部条（一行标题时高 46px、紧凑密度 40px，横向内距 16px，底边一道 1px 内部分隔线），标题取区块标题档、正文色；content 四边内距 16px（紧凑密度纵向 12px）、14px 次级色；footer 与正文同起点、底边留同档内距。直接放进根的媒体贴边铺满；横向布局与媒体比例由使用场景决定。
-- 整卡可点用 `interactive` 加标题里的 `trigger`：trigger 是原生链接（给了 `href`）或 `<button type="button">`，路由链接等作者自己的节点用 `asChild`。它的点击区由伪元素铺满整张卡片，卡片里任一处点下去都是在点它；可及名只取 trigger 自己的文字，Tab 位也只有它这一个。不把整张卡片包进 `<a>`：那样读屏会把标题、说明、正文连成一整串链接名逐字念完，卡片里也不能再放按钮（交互元素不能嵌套）。
+- 根取 surface 圆角、1px 装饰边，自己不留内衬：放在根下的 header 是一条头部条（一行标题时高 46px、紧凑密度 40px，横向内距 16px，底边一道 1px 内部分隔线），标题取区块标题档、正文色；content 四边内距 16px（紧凑密度纵向 12px）、14px 次级色；footer 与正文同起点、底边留同档内距。直接放进根的媒体贴边铺满；横向布局与媒体比例由使用场景决定。
+- 整卡可点用 `interactive` 加标题里的 `trigger`：trigger 是原生链接（给了 `href`）或 `<button type="button">`，路由链接等作者自己的节点用 `asChild`。卡片里任一处点下去都是在点它，Tab 位也只有它这一个。不把整张卡片包进 `<a>`：那样读屏会把标题、说明、正文连成一整串链接名逐字念完，卡片里也不能再放按钮（交互元素不能嵌套）。
 - 可交互卡片的反馈按根面分：`outline` 是抬起面，悬停抬高一档海拔（raised → lifted），按下落回 raised 并换到白底阶梯第一档；`subtle` 悬停淡底 200、按下 300；`ghost` 悬停 100、按下 200。抬起只走影、不走位移，减弱动效下仍是淡变。按下只认 trigger 自己的按下，脚部按钮按下时整卡不跟着换面。
-- 键盘聚焦 trigger 时焦点环画在整张卡片外沿，与点击区是同一块轮廓；trigger 自己不再画环。
 - 脚部叠在点击区之上：里面另放的按钮照常可点、不触发整卡，脚部的空白处也不触发。其余部件都在点击区之下。
-- `data-material="liquid"` 下，可交互卡片在细指针悬停时描边扫过一道交互光，只播一遍，与 Button 实心钮同一配方；standard 档、粗指针与强制色下不画。时长槽 `--xh-card-glint-duration`。
-- 不写结构时按标准结构铺（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：给了标题或说明才铺页头（标题在前），给了正文、页脚才铺对应一段，内容都归作者。Vue 是 `title`、`description`、`content`、`footer` 四个具名插槽，React 是同名的四个属性，Web Components 是宿主直接子节点上的同名 `slot`。整卡可交互的 trigger 要用时手写结构。
+- `data-material="liquid"` 下，可交互卡片在细指针悬停时描边扫过一道交互光，只播一遍，与[按钮](./button)实心钮的那道光相同；粗指针与强制色下不画。时长槽 `--xh-card-glint-duration`。
 
 ### 组合
 
@@ -154,6 +158,7 @@ interactive 加标题里的 trigger：整张卡片都是点击区，读屏只读
 | `Enter` / `Space` | focus on trigger | 原生激活：链接只认 Enter 并跳转，按钮 Enter 与 Space 都认；整张卡片只有 trigger 这一个 Tab 位 |
 
 - 可交互卡片的语义就是一个链接或按钮加一段普通内容：根不写 role、不拿焦点，读屏按文档序读到标题里的链接，再读说明与正文。
+- 键盘聚焦 trigger 时焦点环画在整张卡片外沿，与点击区是同一块轮廓；trigger 自己不再画环。
 - trigger 必须有可见文字，它就是可及名；只放图标时补 `aria-label`。
 - 点击区盖在内容之上，内容里的文字不能再拖选；需要复制的内容（编号、地址）不要放进可交互卡片，或放进脚部。
 

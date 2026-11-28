@@ -18,20 +18,17 @@
 - 一组互斥选项需要用户选一个时，使用[单选组](./radio-group)，一行短选项可用它的 `variant="segmented"`。
 - 只是把一排标签排开、不接键盘时，用[弹性布局](./flex)包一层即可。
 
+## 标准结构
+
+`label` 给标题文字，接着是标签列表，`collection` 的每条数据一枚标签，格子里依次是文字、选中标记与移除按钮；没给 `collection` 时列表是空的，移除标签由宿主改 `collection`。给了 `name` 才在列表之后铺表单出口。Web Components 里标题与标签文字可以写在宿主的直接子节点 `slot="label"`、`slot="item:<值>"` 上接管。
+
 ## 特性
 
-- roving tabindex：整组一个 Tab 停靠点，组内使用方向键移动；`Home` / `End` 到端点。
-- `selectionMode` 三档：`none` 只是标记、`single` 单选、`multiple` 可多选（`Ctrl` / `Cmd` + `A` 全选）。
+- `selectionMode` 三档：`none` 只是标记、`single` 单选、`multiple` 可多选。
 - 每一个标签就是库内的[标签](./tag)：标签本体是它的 `root`，文字是它的 `label`，移除按钮是它的 `close-trigger`；组只在其上叠加行角色、Tab 停靠点、选中与锚点。
 - 选中的标签不换面、不换字色，只在文字后展示 `item-indicator` 选中标记（默认绘制对号，也可放入图标）；未选中时该部件收起，不接选中时不出现。
-- `deletable` 显示移除按钮，键盘路径使用 `Delete` / `Backspace`。
 - 选择与移除是两个互斥动作：点击标签本体才选择，点击移除按钮只从选中集合移除并发出 `item-delete`，不会让同一次冒泡 click 把待删值重新选中。
-- 移除一个之后焦点交给前一个；前面没有则交给后一个，没有剩余时交给列表容器。
-- `collection` 是文本、禁用与可移除的事实源；也可以逐个编写。
-- 连续输入按首字母跳转，只移动焦点、不改变选中值。
-- `invalid` 时标签列表报 `aria-invalid`，根与列表带 `data-invalid`；`required` 在根与列表上带 `data-required`。`grid` 角色不收 `aria-required`，放进[表单字段](./field)时必填由字段标题的星号与错误文案告知。
-- `name` 让选中值随表单提交：表单出口是 `hidden-input` 部件，一份视觉隐藏的文本输入，值是按逗号拼起的选中值，一枚都没选时是空串；同时给了 `required` 时它带原生 `required`，没选就拦下表单提交。值本身含逗号时拼出来的串分不开，这类值换成不带逗号的键。所在表单重置时选中集合回到 `defaultValue`。不写结构时给了 `name` 才在列表之后铺这份表单出口。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是标签列表，`collection` 的每条数据一枚标签，格子里依次是文字、选中标记与移除按钮；没给 `collection` 时列表是空的，移除标签由宿主改 `collection`。Web Components 里标题与标签文字可以写在宿主的直接子节点 `slot="label"`、`slot="item:<值>"` 上接管。
+- `name` 的表单出口是 `hidden-input` 部件，一份视觉隐藏的文本输入；所在表单重置时选中集合回到 `defaultValue`。
 
 ## 无障碍
 
@@ -53,5 +50,4 @@
 ## 反模式
 
 - 把整排标签铺成十个 Tab 停靠点：这正是本组件要解决的问题，不再逐个编写[标签](./tag)。
-- 移除后不处理焦点：被移除的标签带着焦点一起消失，焦点会回到页面开头。
 - 只用颜色表达含义：色觉障碍的用户无法分辨，文字本身要说明。

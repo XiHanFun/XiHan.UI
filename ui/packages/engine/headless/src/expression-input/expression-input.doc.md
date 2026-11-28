@@ -14,19 +14,25 @@
 - 只是普通文本，不需要检查与补全：用[文本字段](./text-field)。
 - 在正文里 @ 人或插入引用：用[提及](./mention)。
 
+## 标准结构
+
+写了 `label` 才铺标题；补全条目、镜像层的分段与问题行都随数据生成，Web Components 里没有可以单独接管的部件。
+
 ## 特性
 
-- 检查由宿主给的 `check` 完成：值变化后去抖（`checkDelay`，缺省 150 毫秒）调用，失焦时立即调用；值为空时不检查。`@xihan-ui/expression` 的 `createExpressionCheck(engine, { identifiers })` 返回的函数可以直接交给它。
-- 问题在两处呈现：镜像层把问题区间画成波浪下划线（error 危险色、warning 警告色），框下的问题列表逐行写「第 3 列：未知的名字 amont」，多行时写「第 2 行第 5 列」。问题列表是 `role=status` 的活区，并进输入框的描述链。
-- 有 error 即 `aria-invalid`；作者给的 `invalid` 与之取或。warning 只提示，不让输入框无效。
-- 补全按光标前的名字给出：输入名字字符且有匹配才打开；名字前紧挨着点时（如 `$row.`）只列宿主给的成员。Ctrl+Space 主动打开，光标前没有名字也列出全部，没有匹配时显示空态。光标在字符串或数字里时不弹补全。
-- 补全来源两处：宿主的 `completions`（静态列表按前缀过滤；函数形式由宿主按查询自己给出），以及 `functions` 函数表（缺省全部内置函数，传空表即不补函数）。函数条目显示签名，如 `IF(条件, 真值[, 假值])`、`SUM(值…)`，下一行是一句话说明。
-- 接受补全时只替换光标处的名字：函数插入 `NAME()` 且光标落在括号里，变量插入名字；`insert(text)` 在选区处插入一段文本，供宿主的「插入字段」按钮使用。
-- 单行时输入框是 `role=combobox`；`multiline` 时是 textarea，保持 textbox 角色、不写 `aria-expanded`，补全浮层锚在光标处。
+- 检查由宿主给的 `check` 完成，按 `checkDelay` 去抖；值为空时不检查。`@xihan-ui/expression` 的 `createExpressionCheck(engine, { identifiers })` 返回的函数可以直接交给它。
+- 问题在两处呈现：镜像层把问题区间画成波浪下划线（error 危险色、warning 警告色），框下的问题列表逐行写「第 3 列：未知的名字 amont」，多行时写「第 2 行第 5 列」。
+- 补全来源是宿主的 `completions`（静态列表按前缀过滤；函数形式由宿主按查询自己给出）与 `functions` 函数表。函数条目显示签名，如 `IF(条件, 真值[, 假值])`、`SUM(值…)`，下一行是一句话说明。
+- `insert(text)` 在选区处插入一段文本，供宿主的「插入字段」按钮使用。
 - 收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`；点在补全列表外、焦点离开输入框报 `interact-outside`；Tab 与 Shift+Tab 报 `tab`；没有高亮的补全时按 Enter 报 `close-trigger`；Enter 或 Tab 接受补全报 `selection`。补全随正文与光标自动收起（光标挪出名字、没有匹配、开始输入法组合、改写正文）不是一次关闭手势，与 `close()` 一样报 `programmatic`。展开时不带。
 - 输入法组合期间不取词、不检查，落定后再按新值处理。
-- 结构由标准结构函数一份给出：Web Components 只写 root 或什么都不写，Vue / React 不写默认插槽时，三端铺出同一棵树；写了 `label` 才铺标题，放进[表单字段](./field)时名字、说明与校验状态由字段接到输入框上。
-- 字段外框与输入框走 Field Chrome 家族，与文本字段同一档高度、内衬与形态三轴；补全列表走浮层面与集合条目家族。
+- 字段外框与输入框按 Field Chrome 画，与文本字段同一档高度、内衬与形态；补全列表与其它候选浮层同一种面与条目。
+
+## 无障碍
+
+- 单行时输入框是 `role=combobox`；`multiline` 时是 textarea，保持 textbox 角色、不写 `aria-expanded`。
+- 问题列表是 `role=status` 的活区，并进输入框的描述链。
+- 有 error 即 `aria-invalid`，与作者给的 `invalid` 取或；warning 只提示，不让输入框无效。
 
 ## 组合
 

@@ -22,6 +22,13 @@ collection 是条目全集的唯一事实源，value 只承载落在右侧的一
 
 `data-scope="transfer"`：`root` · `hidden-input` · **`source-panel`** · **`target-panel`** · `panel-header` · `panel-title` · `panel-count` · `search` · **`list`** · `group` · `group-label` · `item` · `item-text` · `item-description` · `item-suffix` · `item-checkbox` · `empty` · `loading` · **`to-target-trigger`** · `to-source-trigger` · `select-all-trigger`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+- 次序是左侧面板、移到右侧、移回左侧（`oneWay` 时不铺）、右侧面板。每侧依次是头部（标题、计数、全选）、搜索框（`searchable` 时才有）、本侧当前可见的条目（勾选标记、文字与副文本）、空态与在途占位；标题、全选、空态与在途的字取 translations 的 `sourceTitle`、`targetTitle`、`selectAll`、`empty`、`loading`。
+- 表单影子不进标准结构，由组件按目标侧的值自己装配，无需手写节点。
+
+标准结构不铺的部件：`hidden-input` · `group` · `group-label` · `item-suffix`。
+
 ## 示例
 
 ### 搜索过滤
@@ -111,14 +118,12 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 - 条目可写副文本，第 2 行放一句解释，搬到另一侧一并带着。
 - 条目行尾留一格给作者（计数、徽标）；行首那一格归勾选框。
 - 万级条目时只渲染可视区。
-- `pageSize` 给了即分页：两侧各翻各的，只渲染当前这一页，方向键只在这一页里走；全选、三态、计数与搬运仍按整侧（分侧 + 搜索之后）算。搜索串一变该侧回到第 1 页，条目搬走后页数变少时页码夹回最后一页。翻页器用[分页](./pagination)拼进面板，页码、页数与条数取自面板插槽（`page` / `pageCount` / `total` / `setPage`）。
-- 每一侧的空（`empty`）与在途（`loading`）各有部件；`loading` 为真时两侧列表报 `aria-busy`，空态让位。
-- 设置 `name` 后，目标侧每个值以一个同名原生字段提交；源侧勾选 `selection` 不参与提交。三端自动装配隐藏出口，无需手写节点。
+- `pageSize` 给了即分页，页码、页数与条数取自面板插槽（`page` / `pageCount` / `total` / `setPage`）。
+- 设置 `name` 后目标侧的值随表单提交，源侧勾选 `selection` 不参与提交。
 - 值内逗号保留原样，使用 `new FormData(form).getAll(name)` 读取数组；目标为空时没有该字段，显式选中的空字符串则是一个有效字段值。
 - `form` 可指定同一文档或影子树内的原生表单 ID；指定无效 ID 时不关联其他表单。整体 `disabled` 不提交，只读和禁用条目已经存在的目标值仍提交。
 - 原生 `form.reset()` 恢复 `defaultValue` 与 `defaultSelection`，清理搜索与导航状态。受控值没有声明默认值时保持业务数据；声明默认值时只通知重置意图，由业务回写受控值。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：左侧面板、移到右侧、移回左侧（`oneWay` 时不铺）、右侧面板。每侧依次是头部（标题、计数、全选）、搜索框（`searchable` 时才有）、本侧当前可见的条目（勾选标记、文字与副文本）、空态与在途占位；标题、全选、空态与在途的字取 translations 的 `sourceTitle`、`targetTitle`、`selectAll`、`empty`、`loading`。分组与条目行尾不在其中，要用时手写结构。
+- 占位态照[集合的占位规则](../design/patterns#占位态)。
 
 ### 组合
 

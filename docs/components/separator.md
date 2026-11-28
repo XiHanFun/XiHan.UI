@@ -22,6 +22,10 @@
 
 `data-scope="separator"`：**`root`** · `line` · `content`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了分节文字时排成线、文字、线三段，没给时 root 自己就是那条线。Vue / React 的 `XhSeparator` 经插槽给分节文字；Web Components 在宿主直接子节点上写 `slot="content"`。
+
 ## 示例
 
 ### 垂直分隔线
@@ -57,10 +61,8 @@
 ### 特性
 
 - 支持水平和垂直方向。
-- 支持默认、弱化、强调和虚线样式。
-- 支持居中或靠边的分组标题。
-- `decorative` 可将纯视觉分隔线移出无障碍树。
-- 分节文字照标准结构排成线、文字、线三段，三端出自同一个结构函数：Vue / React 的 `XhSeparator` 给了插槽内容即是这样；Web Components 不写部件（或只写 `root`）时，宿主直接子节点写 `slot="content"` 就生成这三段，什么都不给即是一条线。
+- 支持默认、弱化、强调（`variant`）和虚线（`dashed`）样式。
+- 分组标题可以居中或靠边（`align`）。
 
 ### 组合
 

@@ -16,14 +16,12 @@
 ## 特性
 
 - 支持四个视口角与安全区偏移。
-- `draggable` 打开后可按住触发器拖到别处：移动过激活距离才跟手，不到这个距离仍是一次点按；起拖时展开的动作组先收起，拖完补派的点击不开合。
-- 松手按 `snap` 贴边：`inline`（缺省）贴左右两边里近的那条，`block` 贴上下两边，`nearest` 贴四条边里最近的，`none` 停在放手处；甩一下就贴到甩去的那一边。贴过去由弹簧带着松手速度落定，减弱动效下直接到位。
-- 位置由 `position` / `defaultPosition` 给出：贴边写 `{ edge, ratio }`（如 `{ edge: 'inline-end', ratio: 0.75 }` 贴行尾一侧、中心在视口 75% 高处），停在一点写像素坐标 `{ x, y }`；不给时停在 `placement` 那一角。贴边位置按比例记，视口尺寸变了仍贴在同一侧、同一比例上；离两端不足 `offset` 时收回，并与安全区取大的一头。展开组恒朝页面中间长。
-- 拖动落定后才发一次 `onPositionChange`（Vue 为 `position-change` / `v-model:position`）；要记住位置，就在这里存，下次作为 `defaultPosition` 传回。Web Components 的开关是 `button-draggable`：`draggable` 是 HTML 全局属性，写上会让宿主变成原生拖放源。
-- 支持点击或悬停展开；键盘与触控始终使用点击。
-- Escape、层外点击和再次触发均可收起。
-- 收起后动作项退出 Tab 序列。
-- 触发器是圆形图标钮：`size` 取 sm / md / lg（28 / 40 / 44px），默认 md 40px 圆形、图标 16px，按下换底；默认（outline）使用浮层面（实体底加描边与投影），solid / subtle / ghost 使用对应语义表面。
+- `draggable` 打开后可按住触发器拖到别处：起拖时展开的动作组先收起，拖完补派的点击不开合。
+- 松手按 `snap` 贴边：`inline`（缺省）贴左右两边里近的那条，`block` 贴上下两边，`nearest` 贴四条边里最近的，`none` 停在放手处；甩一下就贴到甩去的那一边。贴过去由弹簧带着松手速度落定，减弱动效下直接到位。拖动与贴边都离视口四边留出 `offset`。
+- 位置由 `position` / `defaultPosition` 给出：贴边写 `{ edge, ratio }`，停在一点写像素坐标 `{ x, y }`；不给时停在 `placement` 那一角。贴边位置按比例记，视口尺寸变了仍贴在同一侧、同一比例上；离两端不足 `offset` 时收回，并与安全区取大的一头。展开组恒朝页面中间长。
+- 要记住拖到的位置，就在 `onPositionChange`（Vue 为 `position-change` / `v-model:position`）里存，下次作为 `defaultPosition` 传回。Web Components 的开关是 `button-draggable`：`draggable` 是 HTML 全局属性，写上会让宿主变成原生拖放源。
+- 层外点击与再次触发也能收起。
+- 触发器是圆形图标钮，图标 16px，按下换底；默认（outline）使用浮层面（实体底加描边与投影），solid / subtle / ghost 使用对应语义表面。
 - 原生按钮动作项自动继承触发器的尺寸与外观。
 - 应用设为 `data-material="liquid"` 时，默认（outline）的触发器换成液态面，按住时液面随手指形变，减弱动效下不形变；展开组里的动作仍是浮层面。
 
@@ -36,7 +34,7 @@
 
 - 为每个图标按钮提供可访问名称。
 - 将操作数量控制在 2 至 5 个。
-- 使用 `offset` 避开系统手势区；拖动与贴边同样离视口四边留出这段距离。
+- 使用 `offset` 避开系统手势区。
 - 位置只是外观上的偏好，拖动不承载功能：键盘与读屏用户不需要移动它也能用全部动作。
 
 ## 反模式

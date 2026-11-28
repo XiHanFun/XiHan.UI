@@ -22,6 +22,12 @@
 
 `data-scope="rating"`：**`root`** · `label` · **`control`** · `value-text` · **`item`** · `hidden-input`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `label` 才铺标题；星星带里每档一颗星；给了 `name` 再带表单影子。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
+标准结构不铺的部件：`value-text`。
+
 ## 示例
 
 ### 半星与悬停预览
@@ -73,10 +79,7 @@ clearable 默认开启：点击当前档位清回未评分，键盘在最低档�
 
 ### 特性
 
-- `allowHalf` 支持半档，`clearable` 允许再次点击清空。
-- 悬停预览与实际值分开，`onHoverChange` 单独回调。
 - 条目留空时使用库内置的星形图标；也可传入自定义图标与颜色。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，星星带里每档一颗星，给了 `name` 再带表单影子。星星带旁的分值文本不在其中，要用时手写结构。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
 
 ### 组合
 
@@ -85,7 +88,7 @@ clearable 默认开启：点击当前档位清回未评分，键盘在最低档�
 ### 最佳实践
 
 - 档数固定为五档，更多档用户无法分辨差别。
-- 只读展示时同时写出数值（4.2 / 5），图案本身读不出精确值。
+- 只读展示时同时写出数值（4.2 / 5），可放进手写的分值文本（`value-text`）：图案本身读不出精确值。
 
 ### 反模式
 

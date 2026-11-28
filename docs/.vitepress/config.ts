@@ -108,6 +108,7 @@ const guideGroups: [group: string, chapters: [text: string, name: string][]][] =
     ["无障碍与键盘规格", "a11y"],
     ["诊断通道", "diagnostics"],
     ["框架元数据", "metadata"],
+    ["图表共用约定", "charts"],
   ]],
   ["可选能力包", [
     ["AI 对话内核", "ai"],

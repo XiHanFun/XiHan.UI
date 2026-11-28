@@ -22,6 +22,12 @@
 
 `data-scope="filter-builder"`：**`root`** · `label` · **`group`** · `group-header` · `logic` · `group-delete-trigger` · `group-items` · `group-footer` · **`add-condition-trigger`** · `add-group-trigger` · `condition` · `condition-field` · `condition-operator` · `condition-source` · `condition-operand` · `range-separator` · `condition-ignore-case` · `condition-extra` · `condition-delete-trigger` · `condition-error` · `empty` · `live-region`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+铺出根组（组头、条目、组尾）、空态与播报区，条件行里的控件随字段与运算符生成。带 `id` 的条件行尾可以放宿主自己的控件：Vue 用 `condition-extra` 作用域插槽、React 用 `renderConditionExtra`，参数带上条件与路径；Web Components 在宿主的直接子节点上写 `slot="condition-extra:<条件 id>"`。没给内容或没有 `id` 的条件不铺扩展位。
+
+标准结构不铺的部件：`label`。
+
 ## 示例
 
 ### 引用参数
@@ -66,9 +72,7 @@
 - 换运算符时能保留的值保留（单值进数组作第一项，数组取第一项作单值），换字段而类型变了时清空。
 - 给了 `parameters` 时每个条件可以切换「值 / 参数」，参数只列类型相同、且多值与运算符相容的那些；值写成 `{ parameter: name }`。
 - 组与条件上不认识的键原样保留；给了 `createId` 时新建的条件与组带上 `id`。
-- 带 `id` 的条件行尾可以放宿主自己的控件：Vue 用 `condition-extra` 作用域插槽、React 用 `renderConditionExtra`，参数带上条件与路径；Web Components 在宿主的直接子节点上写 `slot="condition-extra:<条件 id>"`。没给内容或没有 `id` 的条件不铺扩展位。
-- 不完整的条件照常保留在值里，行上带 `aria-invalid` 与行内说明；增删与挪动后由播报区读出「已添加条件 3」这类说明。
-- 行内的每个控件都有名字：「条件 2 的字段」「条件 2 的运算符」「条件 2 的值」，区间两端分「起始值」「结束值」。
+- 不完整的条件照常保留在值里，行上带行内说明。
 
 ### 最佳实践
 
@@ -232,6 +236,9 @@
 | `condition-delete-trigger` | `aria-label` | t.removeCondition(view.number)（条件成立时才出现） |
 | `live-region` | `aria-live` | 'polite' |
 | `live-region` | `role` | 'status' |
+
+- 不完整的条件行带 `aria-invalid`；增删与挪动后由播报区读出「已添加条件 3」这类说明。
+- 行内的每个控件都有名字：「条件 2 的字段」「条件 2 的运算符」「条件 2 的值」，区间两端分「起始值」「结束值」。
 
 ## 样式参考
 

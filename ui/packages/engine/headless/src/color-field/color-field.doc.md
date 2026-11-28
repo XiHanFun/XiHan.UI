@@ -14,15 +14,17 @@
 - 只从几个固定颜色中选一个时，使用[颜色色块选择器](./color-swatch-picker)。
 - 只展示不编辑时，使用[颜色色块](./color-swatch)。
 
+## 标准结构
+
+次序是标题、盒、表单影子：给了 `label` 才铺标题；盒里依次是色块、输入框，开了 `clearable` 再铺清空按钮；给了 `name` 才带表单影子。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
 ## 特性
 
-- 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()` 与 `oklch()`，不支持颜色关键字；提交后按 `format`（hex / rgba / hsla / oklch）重写，`alpha` 决定是否带透明度。
-- 输入过程只保留草稿：值、色块与 `onValueChange` 都不变化，`data-editing` 标记正在编辑；回车或失焦提交，Escape 放弃草稿并回到规范文本。
+- 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()` 与 `oklch()`，不支持颜色关键字；`format` 可取 hex / rgba / hsla / oklch。
+- 输入过程只保留草稿：值、色块与 `onValueChange` 都不变化，`data-editing` 标记正在编辑；失焦与回车一样提交草稿。
 - 无法提交的草稿留在框内并标记为无效（`aria-invalid`、`data-invalid`），用户可以看到自己的输入；再次修改时移除标记。
-- 空串是合法的“无颜色”：`clearable` 开启清空按钮与 Escape 清空，空值时色块只绘制棋盘格。
-- 表单出口经 `hidden-input`：提交的是已确认的值，框内未提交的草稿不会随表单提交；提供 `name` 后才参与提交。
-- 视觉盒使用 Field Chrome，色块使用 Swatch 家族，清空按钮使用 Action Control 的 field-inset 档，与文本字段外观一致。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，盒里依次是色块、输入框与清空按钮（开了 `clearable` 才铺），给了 `name` 再带表单影子。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+- 空值时色块只绘制棋盘格。
+- 视觉盒与清空按钮与[文本字段](./text-field)外观一致，色块与[颜色色块](./color-swatch)同一副画法。
 
 ## 组合
 

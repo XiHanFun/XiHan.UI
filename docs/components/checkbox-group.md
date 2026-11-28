@@ -22,6 +22,12 @@
 
 `data-scope="checkbox-group"`：**`root`** · `label` · `item` · `indicator` · `item-text` · `item-description` · `hidden-input` · `select-all-trigger`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+`label` 给标题文字，每个条目带表单影子、方框、文字与说明。Web Components 里标题与条目文字可以写在宿主的直接子节点上接管：`slot="label"`、`slot="item:<值>"`。
+
+标准结构不铺的部件：`select-all-trigger`。
+
 ## 示例
 
 ### 全选与半选
@@ -68,16 +74,12 @@ minSelected / maxSelected 约束选中数：选满时没选的项置灰，降到
 
 ### 特性
 
-- `collection` 提供选项文本与禁用状态。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，每个条目带表单影子、方框、文字与说明；全选格要用时手写结构。Web Components 里标题与条目文字可以写在宿主的直接子节点上接管：`slot="label"`、`slot="item:<值>"`。
 - 全选触发器自动计算全选与半选状态。
-- `minSelected` / `maxSelected` 约束选中数：选满 `maxSelected` 时没选的条目报 `aria-disabled` 并置灰、点不动，降到 `min` 时已选的条目摘不掉；全选只补到 `max` 为止，已满时再按是全不选（仍保住 `min`）。被下限锁住的已选项照常随表单提交。约束只落在用户的点选与全选上，程序化的 `setValue` 与初值原样落地；`min` 大于 `max` 或不是非负整数时立即报错。插槽载荷与元素上的 `atMax` / `atMin` 报此刻是否顶到了上下限。
-- `orientation` 设置横向或纵向排列。
-- 方框是字段家族的控制盒：不填底、描边与无影，勾中后以语气色填充；整行接 Action Control row 档，悬停 / 按下换面不缩放，方框随行换到承载面阶梯的下一档。
-- `variant` 是结构形态：缺省 `list` 是一列「方框 + 文案」的行；`card` 把每个条目画成一张可点的描边卡（surface 圆角，白底承载阶梯悬停 100 → 按下 200），方框在卡的行首，整张卡是命中区。勾中的卡换品牌淡底（写了 `tone` 换语气淡底），与表格选中行、穿梭框选中项同一种标记，描边不换；只读时卡片不给悬停与按下面。竖排时卡片撑满一列，横排时各卡等分一行、放不下就折行。全选触发器在两种形态里都是一行。
-- `item-description` 是文案下方的说明行（13 / `--xh-fg-muted`），与文案一起构成条目的可及名；`collection` 里的 `description` 会自动铺出这一行。
-- 根是 `role=group`，`label` 部件真渲染了时才经 `aria-labelledby` 给组命名；不写标题时给根节点写 `aria-label`。Vue / React 的 `label` 属性不论手写选项还是数据驱动都会铺出标题。
-- 值可以是任意类型：`value`、`defaultValue`、`itemValues` 与 `collection` 里交进来数字、对象都行，`onValueChange`、`v-model`、插槽与 `renderItem` 拿到的是原值；Vue 与 React 按 `value` 或 `collection` 推断值的类型，几处对不上、`valueKey` 写错字段编译即报错。数字转成字符串当键，对象值给 `valueKey`（字段名或取值函数），同一个选项每次都是新对象（接口刚取回来）也认得出来，不给按对象身份认；键也是条目的 `data-value`与随表单提交的值。Vue 的 `h()` 推断不了泛型，那里按宽松的类型检查；Web Components 经 property 交值，写 `querySelector<XhCheckboxGroupElement<number>>("xh-checkbox-group")` 收窄。
+- `minSelected` / `maxSelected` 约束选中数：顶到上下限的条目置灰、点不动；全选已满时再按是全不选（仍保住 `min`），被下限锁住的已选项照常随表单提交；两者不是非负整数时立即报错。插槽载荷与元素上的 `atMax` / `atMin` 报此刻是否顶到了上下限。
+- 方框不填底、只有描边、不带投影，勾中后以语气色填充；整行悬停 / 按下只换面、不缩放，方框随行换到承载面阶梯的下一档。
+- 缺省的 `list` 形态是一列「方框 + 文案」的行；`card` 把每个条目画成一张可点的描边卡（surface 圆角，白底承载阶梯悬停 100 → 按下 200），方框在卡的行首，整张卡是命中区。勾中的卡换品牌淡底（写了 `tone` 换语气淡底），与表格选中行、穿梭框选中项同一种标记，描边不换；只读时卡片不给悬停与按下面。竖排时卡片撑满一列，横排时各卡等分一行、放不下就折行。全选触发器在两种形态里都是一行。
+- `item-description` 是文案下方的说明行（13 / `--xh-fg-muted`）；`collection` 里的 `description` 会自动铺出这一行。
+- 值可以是数字、对象等任意类型，规则同[选择器](./select#特性)：选中值是数组，`itemValues` 同样交原值，对象值经 `valueKey` 取出的键随表单提交。
 
 ### 组合
 
@@ -94,7 +96,6 @@ minSelected / maxSelected 约束选中数：选满时没选的项置灰，降到
 
 ### 反模式
 
-- 用复选框组表达互斥选项。
 - 将全选项放在列表末尾。
 
 ## API 参考
@@ -256,6 +257,9 @@ minSelected / maxSelected 约束选中数：选满时没选的项置灰，降到
 | `select-all-trigger` | `aria-labelledby` | `label` 部件的 id `select-all-trigger` 部件的 id \| `select-all-trigger` 部件的 id |
 | `select-all-trigger` | `aria-readonly` | 'true' \| 'false' |
 | `select-all-trigger` | `role` | 'checkbox' |
+
+- 根是 `role=group`，`label` 部件真渲染了时才经 `aria-labelledby` 给组命名；不写标题时给根节点写 `aria-label`。Vue / React 的 `label` 属性不论手写选项还是数据驱动都会铺出标题。
+- 说明行与文案一起构成条目的可及名。
 
 ## 样式参考
 

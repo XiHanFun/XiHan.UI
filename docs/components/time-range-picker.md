@@ -22,6 +22,10 @@
 
 `data-scope="time-range-picker"`：**`root`** · `label` · **`control`** · **`segment-group`** · **`segment`** · `range-separator` · **`trigger`** · `clear-trigger` · `positioner` · **`content`** · `preset-group` · `preset` · **`column-group`** · `column-group-label` · `column` · `item` · `hidden-input`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、盒、两份表单影子、浮层：给了 `label` 才铺标题（原生 `label`）；盒里是起止两组段位（时、分、秒之间是冒号，挨着上下午段的是空格）、分隔符、清空钮（开着 `clearable` 才铺）与时钟钮；起止各一份表单影子；浮层里依次是快捷选项列（给了 `presets` 才铺）与起止两组时间列（小标题取 `translations.startTime` / `endTime`）。精度、小时制与选中变化时结构随之重铺。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
+
 ## 示例
 
 ### 可选时段
@@ -64,17 +68,14 @@ hourCycle 决定两组段位与时列的写法，上下午各成一段一列
 ### 特性
 
 - 值始终为区间两端 `[start, end]`，按位存放：只填了终点时是 `['', 终点]`，受控回写按同一下标对应。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：标题（`label` 给文字，是原生 `label`），盒里的起止两组段位（时、分、秒之间是冒号，挨着上下午段的是空格）、分隔符、清空钮与触发钮，起止两份表单影子，浮层里依次是快捷选项列与起止两组时间列（小标题取 `translations.startTime` / `endTime`）。精度、小时制与选中变化时结构随之重铺。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
-- `clearable` 缺省开启；写 false 即关掉清空能力：有值也不露清空按钮、标准结构不再铺它，盒上只留时钟钮，`api.clear()` 也被拦下；段位上按退格逐段清值照旧。必选的字段用它去掉清空钮。
-- 起止各一组段位，`range-separator` 隔在中间；方向键换段不跨组，`name` 与 `endName` 各自决定两份隐藏输入是否参与提交。
-- 浮层内起止两组时间列并排，左右键跨组换列；选中一格只改对应端的段，浮层不收起。
+- 起止各一组段位，`range-separator` 隔在中间。
+- 浮层内起止两组时间列并排；选中一格只改对应端的段，浮层不收起。
 - 终点组以起点为下界、起点组以终点为上界：另一端填满后，界外的格留在原位并标为禁用，列高、滚动位置与焦点节点不跳。
-- `timeStep` 按单位设定时、分、秒各列的步长；`min` / `max` 与 `isTimeUnavailable` 只改变格子的可选性，判定的第三个参数带这一端已选的时分与端号。
-- `presets` 提供“上午”“全天”等整段快捷项，值使用 ISO 8601 的区间写法拼接两端，点击后两端整份写入值并收起。
-- 终点早于起点、任一端越界时整个字段标为不合法，也可以用 `invalid` 显式声明。
+- 两组之间只隔一道竖线、不另留空当，小标题那一带的下沿画一道线；每列 64px 宽、七格整行高，列底留白让末尾几格也能滚到列顶。
+- 快捷选项的值使用 ISO 8601 的区间写法拼接两端。
 - 触发器打开空值时焦点直接落到起点组的第一项；从输入段打开时继续保留键入焦点，展开后落到正在编辑一端的时间列。
 - 浮层收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`；再点一次时钟钮或输入行、在段位上按 Enter 报 `close-trigger`；点快捷选项随之收起报 `selection`（在列里挑时分秒不收起）；`setOpen(false)` 报 `programmatic`。展开时不带。
-- content 里的面板（快捷选项、起止两套时间列与底栏）缺省常驻、收起只隐藏。`lazyMount` 让它们第一次展开时才挂载、之后常驻：表格每行一个时间范围选择器时省下收起态的两套时间列；`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载。聚焦的格与选中值都记在机器里，不随面板挂卸丢掉；输入行、positioner 与 content 节点一向常驻。Web Components 生成的面板照同一规则增删；手写的面板写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- content 里的面板（快捷选项与起止两套时间列）缺省常驻、收起只隐藏。`lazyMount` / `unmountOnExit` 挂卸面板时，聚焦的格与选中值都记在机器里，不随面板丢掉；输入行、positioner 与 content 节点一向常驻。Web Components 生成的面板照同一规则增删；手写的面板写进 content 里一个 `<template>`，按同一规则克隆或撤走。
 
 ### 组合
 
@@ -87,7 +88,7 @@ hourCycle 决定两组段位与时列的写法，上下午各成一段一列
 - 使用明确的字段标签，两组段位各自报告“开始时间”“结束时间”。
 - 起止段组之间必须渲染 `range-separator`，不依赖空白区分两端。
 - 浮层内两组时间列各带一个小标题（`column-group-label`），便于分辨起点与终点。
-- 两组之间只隔一道竖线、不另留空当，小标题那一带的下沿画一道线；每列 64px 宽、七格整行高，列底留白让末尾几格也能滚到列顶。
+- 必选的字段关掉 `clearable`，去掉清空钮。
 - 常用时段优先提供快捷项，时刻在 computed / memo 中计算后再传入。
 
 ### 反模式
@@ -139,7 +140,7 @@ hourCycle 决定两组段位与时列的写法，上下午各成一段一列
 | `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 |
 | `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
-| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的面板（快捷选项、起止两套时间列与底栏），默认 false。页面上时间范围选择器很多（表格每行一个）时， 收起态每个实例背着的起止两套时间列是挂载开销的大头。positioner 与 content 节点照旧常驻；聚焦的格与选中值归机器，不随面板挂卸丢掉。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的面板（快捷选项与起止两套时间列），默认 false。页面上时间范围选择器很多（表格每行一个）时， 收起态每个实例背着的起止两套时间列是挂载开销的大头。positioner 与 content 节点照旧常驻；聚焦的格与选中值归机器，不随面板挂卸丢掉。 |
 | `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的面板，默认 false；下次展开重新挂载。 |
 | `isTimeUnavailable` | `TimeUnavailablePredicate` |  | 逐值可选性。value 是两位补零的格值，时列恒按 24 小时制给出（12 小时制下也换算成真实的时）； unit 区分同一个 '30' 属于哪一列；context 带这一端已选的时（24 小时制）与分，以及是哪一端（index）， 起点与终点可以各有规则；date 在本组件恒为 null。 与 min / max 的界外值同等处理：判定为真的格子仍可聚焦，只是不可选中。 |
 | `translations` | `Partial<TimeRangePickerTranslations>` |  | 段位与两端读屏名的覆盖；未提供时取英文语言包里的语义名。 |
