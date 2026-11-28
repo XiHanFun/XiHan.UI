@@ -5,15 +5,15 @@
 
 // 提供 select 相关实现。
 
-import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
-import type { SelectApi, SelectItemProps, SelectNodeMeta, SelectSchema } from './select.types'
-import { contains, createPressTracker, dataAttr, focusItem, focusSafely, indexOfValue, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
+import type { CollectionVirtualizer } from '../virtualizer'
+import type { SelectApi, SelectItemProps, SelectSchema } from './select.types'
+import { contains, dataAttr, focusItem, focusSafely, indexOfValue, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { SELECT_EN_US } from '../locale/en-US'
-import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { createListPickerFrame } from '../shared/collection/list-picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { decodeMetas, decodeValues, encodeSelection, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
-import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
-import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { virtualCollectionAria, virtualCollectionMatch } from '../shared/collection/virtual-collection'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { selectAnatomy, selectItemQuery, selectItemText } from './select.anatomy'
@@ -51,40 +51,47 @@ function connectSelectKeys<T extends PropTypes>(
   service: Service<SelectSchema>,
   normalize: NormalizeProps<T>,
 ): SelectApi<T> {
-  const { state, prop, send, context, refs, scope } = service
+  const { prop, send, context, refs, scope } = service
   const translations = resolveTranslations(SELECT_EN_US, prop('translations'))
-  const open = state.get() === 'open'
   const ids = scope.ids('select', 'label', 'trigger', 'content', 'value-text')
-  // 分组标题的 id：group 与 group-label 靠这一个值互相认领
-  const groupLabelId = (group: string): string => scope.partId(selectAnatomy.name, `group-label:${group}`)
 
   // 带 Ctrl/Meta/Alt 的组合不归连打检索管，否则 Ctrl+A / Cmd+R 会被 preventDefault 吞掉；
   // Shift+字母是大写字母，仍参与检索。
   const isTypeaheadEvent = (event: KeyboardEvent): boolean =>
     !event.ctrlKey && !event.metaKey && !event.altKey
-  const stateAttr = open ? 'open' : 'closed'
-  // 位置由引擎写进 context，这里只读结果，不量 DOM、不调引擎
-  const position = context.get('position')
-  const placement = position?.placement ?? prop('placement') ?? SELECT_DEFAULT_PLACEMENT
-  const multiple = !!prop('multiple')
-  const value = context.get('value')
 
-  // collection 推出的条目元信息：显示文本与禁用都在这里定案，条目部件只报 value
-  const collection: SelectNodeMeta[] = (prop('collection') ?? []).map(node => ({
-    value: node.value,
-    key: node.value,
-    label: node.label ?? node.value,
-    disabled: !!node.disabled,
-    tone: node.tone ?? null,
-    description: node.description ?? null,
-  }))
-  const metaOf = new Map(collection.map(meta => [meta.value, meta]))
-  const indexOf = new Map(collection.map((meta, index) => [meta.value, index]))
-  const virtualizer = prop('virtualizer')
+  // 非虚拟列表的落点：焦点连同高亮一起搬过去（roving tabindex）
+  const highlightEl = (el: HTMLElement | null): void => {
+    const next = itemValue(el)
+    if (next == null)
+      return
+    focusItem(el)
+    send({ type: 'ITEM.HIGHLIGHT', value: next })
+  }
+
+  /** 虚拟列表的落点：把第 index 条带进窗口，挂上之后焦点交接过去。 */
+  const focusVirtualIndex = (virtualizer: CollectionVirtualizer, index: number): void =>
+    virtualizer.focusIndex(index, { align: 'auto', selector: itemQuerySelector(selectItemQuery) })
+
+  const frame = createListPickerFrame(service, {
+    component: 'Select',
+    scopeName: selectAnatomy.name,
+    itemQuery: selectItemQuery,
+    defaultPlacement: SELECT_DEFAULT_PLACEMENT,
+    highlightEl,
+    revealIndex: focusVirtualIndex,
+  })
+  const { open, stateAttr, placement, position, multiple, value, disabled, readOnly, variant, loading, invalid, loop } = frame
+  const { collection, metaOf, indexOf, virtualizer, maxSelected, blockedByLimit, itemDisabled, itemTone } = frame
+  const { pressedPart, pressedValue, press, items, highlightedItem, highlightBy, groupLabelId } = frame
+  // roving tabindex 与方向键起点共用这一个锚点；收起时为 null（条目此刻不可达）
+  const { highlighted } = frame
+  // 只读与禁用都改不了选中值，区别在于禁用连浮层都展不开
+  const { interactive } = frame
+
   // lazyMount 第一次展开之前、unmountOnExit 收起之后，列表内容不在 DOM 里：收起态连打与选中文字都只能按 collection 算。
   // unmountOnExit 收起后一律按数据算，不看退场动画播没播完，同一下按键不因时机不同落到两条路上
   const listDetached = (!!prop('lazyMount') && !context.get('opened')) || (!!prop('unmountOnExit') && !open)
-  assertCollectionVirtualizer('Select', virtualizer, collection.length, prop('collection') != null)
 
   // 给了 collection 就当场按数据算，首帧即准；没给才读机器现查 DOM 后回填的那一份。
   // 两条路都保证与 value 逐项等长对齐，查不到的那一项退回值本身。
@@ -94,12 +101,6 @@ function connectSelectKeys<T extends PropTypes>(
   const placeholder = prop('placeholder') ?? null
   // 多选把各项文本连起来显示；分隔符固定，作者要别的排版就自己渲染 valueText
   const displayText = valueText.length > 0 ? valueText.join(', ') : placeholder ?? ''
-  // roving tabindex 与方向键起点共用这一个锚点；收起时为 null（条目此刻不可达）
-  const highlighted = context.get('highlightedValue') ?? null
-  const disabled = !!prop('disabled')
-  const readOnly = !!prop('readOnly')
-  // 形态默认落 outline：不写时 root 与 positioner 如实投影，皮肤不再依赖缺省档；标签的形态也从这个常量派
-  const variant = prop('variant') ?? 'outline'
   // 标签形态：与 value/valueText 同序，maxTagCount 只截可见的、余数进 overflowCount 并合成 overflow-tag 那一枚。
   // 删除钮摘值回到机器：只读时 VALUE.SET 被 isReadOnly 守卫挡下
   const selectionTags = connectSelectionTags({
@@ -112,51 +113,16 @@ function connectSelectKeys<T extends PropTypes>(
     size: prop('size'),
     disabled,
     readOnly,
-    onDelete: v => send({ type: 'VALUE.SET', value: value.filter(x => x !== v) }),
+    onDelete: frame.deselect,
   }, normalize)
   const tags = selectionTags.visible.map(tag => ({ value: tag.key, key: tag.key, label: tag.label }))
   const { overflowCount, overflowText } = selectionTags
-  const loading = !!prop('loading')
   // 整表取数失败：在途优先，失败提示只在不在途时露出
   const failed = !!prop('error') && !loading
   // 集合交给库时相位由库判；条目手写时库数不出有几条
   const counted = prop('collection') != null
-  const invalid = !!prop('invalid')
-  // 只读与禁用都改不了选中值，区别在于禁用连浮层都展不开
-  const interactive = !disabled && !readOnly
   const canClear = interactive && value.length > 0
-  const loop = prop('loop') ?? true
   const dir = prop('dir')
-
-  /** 条目自身的禁用：部件上写的优先，没写就回 collection 里查。 */
-  const ownDisabled = (item: SelectItemProps): boolean =>
-    item.disabled ?? metaOf.get(item.value)?.disabled ?? false
-
-  const maxSelected = multiple ? resolveMaxSelected(prop('maxSelected')) : null
-  /** 多选已到上限：没选中的条目加不进去，已选的仍能点掉。 */
-  const full = maxSelected != null && value.length >= maxSelected
-  const blockedByLimit = (v: string): boolean => full && !value.includes(v)
-
-  /** 这一条此刻按下去能不能改值：自身禁用，或选满后加不进去。条目的禁用面、导航、点击与确认键都按它。 */
-  const itemDisabled = (item: SelectItemProps): boolean => ownDisabled(item) || blockedByLimit(item.value)
-
-  /**
-   * 条目语气：只认 collection 里这一条自己写的那族色，根上的 tone 不下发。
-   * 没有 collection 时返回 undefined，作者直接写在部件上的 data-tone 原样留着
-   * （连接层发 undefined 表示「这一条我不给」，不撤作者写过的属性）。
-   */
-  const itemTone = (item: SelectItemProps): string | undefined =>
-    metaOf.get(item.value)?.tone ?? undefined
-
-  // 按压通道：真源是机器 context 里「正被按住的那一个」（条目按 value 记，清空按钮只记 part），各自合成一份跟踪器；
-  // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，家族配方两者同一档。
-  // 条目自身的禁用只有 connect 知道（部件声明或 collection），随 PRESS.START 带给机器的 canPress 守卫
-  const pressedPart = context.get('pressedPart')
-  const pressedValue = context.get('pressedValue')
-  const press = (part: 'item' | 'clear-trigger', value?: string, disabled?: boolean): PressHandlers => createPressTracker({
-    isPressed: () => context.get('pressedPart') === part && context.get('pressedValue') === (value ?? null),
-    onChange: down => send(down ? { type: 'PRESS.START', part, value, disabled } : { type: 'PRESS.END', part, value }),
-  })
 
   // item / item-text / item-indicator 共用同一份状态标记，样式层各处一致
   const itemStateAttrs = (item: SelectItemProps): Record<string, string | undefined> => ({
@@ -165,12 +131,9 @@ function connectSelectKeys<T extends PropTypes>(
   })
 
   /**
-   * 条目集合只在事件那一刻读活 DOM，顺序即文档序。
+   * 连打检索落点：从当前起点的下一个绕一圈找，禁用条目跳过；未命中返回 null。
    * 收起态条目虽 hidden 但仍在文档里，查询照样命中，收起态连打靠这一点。
    */
-  const items = (): HTMLElement[] => queryItems(refs.get('getContentEl')(), selectItemQuery)
-
-  /** 连打检索落点：从当前起点的下一个绕一圈找，禁用条目跳过；未命中返回 null。 */
   const match = (query: string, from: string | null): HTMLElement | null => {
     const list = items()
     return matchTypeahead(list, indexOfValue(list, from), query, {
@@ -189,31 +152,6 @@ function connectSelectKeys<T extends PropTypes>(
     })
   }
 
-  const highlightEl = (el: HTMLElement | null): void => {
-    const next = itemValue(el)
-    if (next == null)
-      return
-    focusItem(el)
-    send({ type: 'ITEM.HIGHLIGHT', value: next })
-  }
-
-  /** 方向键落点：起点用锚点，终点用活 DOM 算，禁用条目自动跳过。 */
-  const highlightBy = (intent: NavIntent): void => {
-    if (virtualizer) {
-      const target = virtualCollectionTarget(collection, highlighted, intent, {
-        value: item => item.value,
-        disabled: item => item.disabled || blockedByLimit(item.value),
-        loop,
-      })
-      if (target) {
-        send({ type: 'ITEM.HIGHLIGHT', value: target.value })
-        virtualizer.focusIndex(target.index, { align: 'auto', selector: itemQuerySelector(selectItemQuery) })
-      }
-      return
-    }
-    highlightEl(navigateItems(items(), highlighted, intent, { loop }))
-  }
-
   /** 确认键：认高亮所在的条目，自报禁用的不认。 */
   const activate = (event: KeyboardEvent): void => {
     if (highlighted == null || !interactive)
@@ -223,7 +161,7 @@ function connectSelectKeys<T extends PropTypes>(
         return
     }
     else {
-      const el = items().find(item => itemValue(item) === highlighted)
+      const el = highlightedItem()
       if (!el || isItemDisabled(el))
         return
     }
@@ -249,13 +187,10 @@ function connectSelectKeys<T extends PropTypes>(
     maxSelected,
     overflowText,
     highlightedValue: highlighted,
-    setOpen: (next) => {
-      if (next !== open)
-        send(next ? { type: 'OPEN', focus: 'selected' } : { type: 'CLOSE' })
-    },
+    setOpen: frame.setOpen,
     setValue: next => send({ type: 'VALUE.SET', value: next }),
-    clear: () => send({ type: 'VALUE.CLEAR' }),
-    deselect: v => send({ type: 'VALUE.SET', value: value.filter(x => x !== v) }),
+    clear: frame.clear,
+    deselect: frame.deselect,
     // 三个视觉轴打在根与 positioner 上：触发器与条目各从就近的那一处继承私有槽，其余子部件不重复标注
     getRootProps: () => normalize.element({
       ...parts.root.attrs,
@@ -464,7 +399,7 @@ function connectSelectKeys<T extends PropTypes>(
     // 浮层的外壳：描边、底色、阴影画在它身上，键盘也在它上面收口（条目只管声明自己）。
     // 列表框语义与滚动都归 list——底部操作区要留在滚动之外，且 listbox 里不能塞按钮。
     // Escape 归消解层管，只有栈顶层响应。
-    isContentMounted: overlayContentMounted(prop, context.get('opened'), open),
+    isContentMounted: frame.isContentMounted,
     getContentProps: () => normalize.element({
       ...parts.content.attrs,
       // 锚定瞬态浮层的内容面：皮肤按材质家族配方画 frosted 四件套与 1px 顶光
@@ -514,7 +449,7 @@ function connectSelectKeys<T extends PropTypes>(
             const target = matchCollection(query, highlighted)
             if (target) {
               send({ type: 'ITEM.HIGHLIGHT', value: target.value })
-              virtualizer.focusIndex(target.index, { align: 'auto', selector: itemQuerySelector(selectItemQuery) })
+              focusVirtualIndex(virtualizer, target.index)
             }
           }
           else {

@@ -5,15 +5,14 @@
 
 // 提供 combobox 相关实现。
 
-import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
-import type { ComboboxApi, ComboboxInputEl, ComboboxInputProps, ComboboxItemProps, ComboboxNode, ComboboxNodeMeta, ComboboxPressedPart, ComboboxSchema } from './combobox.types'
-import { contains, createPressTracker, dataAttr, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
+import type { ComboboxApi, ComboboxInputEl, ComboboxInputProps, ComboboxItemProps, ComboboxSchema } from './combobox.types'
+import { contains, dataAttr, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { COMBOBOX_EN_US } from '../locale/en-US'
-import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { createListPickerFrame } from '../shared/collection/list-picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
-import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
-import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { virtualCollectionAria } from '../shared/collection/virtual-collection'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { comboboxAnatomy, comboboxItemQuery, comboboxItemText } from './combobox.anatomy'
@@ -65,59 +64,53 @@ function connectComboboxKeys<T extends PropTypes>(
   service: Service<ComboboxSchema>,
   normalize: NormalizeProps<T>,
 ): ComboboxApi<T> {
-  const { state, prop, send, context, refs, scope } = service
+  const { prop, send, context, refs, scope } = service
   const translations = resolveTranslations(COMBOBOX_EN_US, prop('translations'))
-  const open = state.get() === 'open'
   const ids = scope.ids('combobox', 'label', 'input', 'content')
 
-  const value = context.get('value')
   const inputValue = context.get('inputValue')
 
-  // collection 推出的候选元信息：显示文本与禁用都在这里定案，条目部件只报 value。
-  // 按值查文字与禁用用全集（已选项常常不在当下候选里）；api.collection、位置与条数用筛过的那份，与机器经同一个函数算
+  // 候选按值查文字与禁用用全集（已选项常常不在当下候选里）；api.collection、位置与条数用筛过的那份，与机器经同一个函数算
   const nodes = prop('collection')
-  const toMeta = (node: ComboboxNode): ComboboxNodeMeta => ({
-    value: node.value,
-    key: node.value,
-    label: node.label ?? node.value,
-    disabled: !!node.disabled,
-    tone: node.tone ?? null,
-    description: node.description ?? null,
-  })
-  const metaOf = new Map((nodes ?? []).map(node => [node.value, toMeta(node)]))
   const visible = nodes ? filterComboboxNodes(nodes, comboboxFilterQuery(inputValue, context.get('filterQuery')), prop('filter')) : []
-  const collection: ComboboxNodeMeta[] = visible.map(node => metaOf.get(node.value) ?? toMeta(node))
-  const indexOf = new Map(collection.map((meta, index) => [meta.value, index]))
-  const virtualizer = prop('virtualizer')
-  assertCollectionVirtualizer('Combobox', virtualizer, collection.length, nodes != null)
+
+  /** 移高亮。焦点不动，但列表要跟着滚，否则长列表里高亮会跑出可视区。 */
+  const highlightEl = (el: HTMLElement | null): void => {
+    const next = itemValue(el)
+    if (next == null)
+      return
+    send({ type: 'ITEM.HIGHLIGHT', value: next })
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }
+
+  const frame = createListPickerFrame(service, {
+    component: 'Combobox',
+    scopeName: comboboxAnatomy.name,
+    itemQuery: comboboxItemQuery,
+    defaultPlacement: COMBOBOX_DEFAULT_PLACEMENT,
+    visible,
+    highlightEl,
+    revealIndex: (virtualizer, index) => virtualizer.scrollToIndex(index, { align: 'auto' }),
+  })
+  const { open, stateAttr, placement, position, multiple, value, disabled, readOnly, variant, loading, invalid } = frame
+  const { collection, metaOf, indexOf, virtualizer, maxSelected, blockedByLimit, itemDisabled, itemTone } = frame
+  const { pressedPart, pressedValue, press, highlightedItem, highlightBy, groupLabelId } = frame
+  // 高亮不承载焦点，只经 aria-activedescendant 上报；收起时为 null
+  const { highlighted } = frame
+  // 只读与禁用都不改值也不展开；两者的区别只在输入框可不可聚焦、文字能不能选
+  const { interactive } = frame
 
   // 给了 collection 就当场按数据算，首帧即准；选中项已被宿主筛出候选时退回机器算好的那一份
   const onlySelected = value.length === 1 ? value[0] : undefined
   const valueText = nodes && onlySelected != null
     ? metaOf.get(onlySelected)?.label ?? context.get('valueText')
     : context.get('valueText')
-  // 高亮不承载焦点，只经 aria-activedescendant 上报；收起时为 null
-  const highlighted = context.get('highlightedValue') ?? null
   const itemCount = context.get('itemCount')
-  const multiple = !!prop('multiple')
-  const disabled = !!prop('disabled')
-  const readOnly = !!prop('readOnly')
-  const invalid = !!prop('invalid')
   const required = !!prop('required')
-  const loading = !!prop('loading')
-  const loop = prop('loop') ?? true
   const inputBehavior = prop('inputBehavior') ?? 'none'
-  // 只读与禁用都不改值也不展开；两者的区别只在输入框可不可聚焦、文字能不能选
-  const interactive = !disabled && !readOnly
   // itemCount 为 null 表示还没结算过，此时不判空，否则空态会闪一下
   const empty = open && itemCount === 0
   const canClear = interactive && (inputValue !== '' || value.length > 0)
-  const stateAttr = open ? 'open' : 'closed'
-  // 形态默认落 outline：不写时 root 与 positioner 如实投影同一常量，皮肤不再依赖缺省档
-  const variant = prop('variant') ?? 'outline'
-  // 位置由引擎写进 context，这里只读结果，不量 DOM、不调引擎
-  const position = context.get('position')
-  const placement = position?.placement ?? prop('placement') ?? COMBOBOX_DEFAULT_PLACEMENT
 
   const isSelected = (v: string): boolean => value.includes(v)
 
@@ -136,7 +129,7 @@ function connectComboboxKeys<T extends PropTypes>(
     disabled,
     readOnly,
     onDelete: (v) => {
-      send({ type: 'VALUE.SET', value: value.filter(x => x !== v) })
+      frame.deselect(v)
       refs.get('getInputEl')()?.focus()
     },
   }, normalize)
@@ -145,27 +138,6 @@ function connectComboboxKeys<T extends PropTypes>(
 
   /** 条目 id。aria-activedescendant 只认单个 IDREF，值里带空格会把它劈成两截，所以先编码再拼。 */
   const itemId = (v: string): string => scope.partId(comboboxAnatomy.name, `item:${encodeURIComponent(v)}`)
-  const groupLabelId = (group: string): string => scope.partId(comboboxAnatomy.name, `group-label:${group}`)
-
-  /** 候选自身的禁用：部件上写的优先，没写就回 collection 里查。 */
-  const ownDisabled = (item: ComboboxItemProps): boolean =>
-    item.disabled ?? metaOf.get(item.value)?.disabled ?? false
-
-  const maxSelected = multiple ? resolveMaxSelected(prop('maxSelected')) : null
-  /** 多选已到上限：没选中的候选加不进去，已选的仍能点掉。 */
-  const full = maxSelected != null && value.length >= maxSelected
-  const blockedByLimit = (v: string): boolean => full && !value.includes(v)
-
-  /** 这一条此刻按下去能不能改值：自身禁用，或选满后加不进去。候选的禁用面、导航、点击与确认键都按它。 */
-  const itemDisabled = (item: ComboboxItemProps): boolean => ownDisabled(item) || blockedByLimit(item.value)
-
-  /**
-   * 候选语气：只认 collection 里这一条自己写的那族色，根上的 tone 不下发。
-   * 没有 collection 时返回 undefined，作者直接写在部件上的 data-tone 原样留着
-   * （连接层发 undefined 表示「这一条我不给」，不撤作者写过的属性）。
-   */
-  const itemTone = (item: ComboboxItemProps): string | undefined =>
-    metaOf.get(item.value)?.tone ?? undefined
 
   // item / item-text / item-indicator 共用同一份状态标记，样式层各处一致
   const itemStateAttrs = (item: ComboboxItemProps): Record<string, string | undefined> => ({
@@ -175,21 +147,6 @@ function connectComboboxKeys<T extends PropTypes>(
     'data-highlighted': dataAttr(highlighted === item.value),
   })
 
-  /**
-   * 候选集合只在事件那一刻读，顺序即文档序。
-   * 渲染期不得调用：那里 Vue 读到上一帧、WC 读到本帧。
-   */
-  const items = (): HTMLElement[] => queryItems(refs.get('getContentEl')(), comboboxItemQuery)
-
-  // 按压通道：真源是机器 context 里「正被按住的那一个」（候选按 value 记，两个按钮只记部件），各自合成一份跟踪器；
-  // 触屏按住投影 data-pressed，指针按住由 :active 表出，家族配方两者同一档。
-  // 候选自身的禁用只有 connect 知道（部件声明或 collection），随 PRESS.START 带给机器的 canPress 守卫
-  const pressedPart = context.get('pressedPart')
-  const pressedValue = context.get('pressedValue')
-  const press = (part: ComboboxPressedPart, value?: string, disabled?: boolean): PressHandlers => createPressTracker({
-    isPressed: () => context.get('pressedPart') === part && context.get('pressedValue') === (value ?? null),
-    onChange: down => send(down ? { type: 'PRESS.START', part, value, disabled } : { type: 'PRESS.END', part, value }),
-  })
   // 焦点恒在输入框，候选自己收不到按键：Enter 在输入框里按住时，由输入框替高亮候选进按压通道；
   // 松开按 context 里记着的那一条，高亮在按住期间挪走也松得掉
   const pressHighlighted = (): void => {
@@ -199,39 +156,13 @@ function connectComboboxKeys<T extends PropTypes>(
       send({ type: 'PRESS.START', part: 'item', value: highlighted, disabled: (metaOf.get(highlighted)?.disabled ?? true) || blockedByLimit(highlighted) })
       return
     }
-    const el = items().find(item => itemValue(item) === highlighted)
+    const el = highlightedItem()
     send({ type: 'PRESS.START', part: 'item', value: highlighted, disabled: !el || isItemDisabled(el) })
   }
   const releaseHighlighted = (): void => {
     const value = context.get('pressedValue')
     if (context.get('pressedPart') === 'item' && value != null)
       send({ type: 'PRESS.END', part: 'item', value })
-  }
-
-  /** 移高亮。焦点不动，但列表要跟着滚，否则长列表里高亮会跑出可视区。 */
-  const highlightEl = (el: HTMLElement | null): void => {
-    const next = itemValue(el)
-    if (next == null)
-      return
-    send({ type: 'ITEM.HIGHLIGHT', value: next })
-    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-  }
-
-  /** 方向键落点：起点用当前高亮，终点用活 DOM 算，禁用候选自动跳过。 */
-  const highlightBy = (intent: NavIntent): void => {
-    if (virtualizer) {
-      const target = virtualCollectionTarget(collection, highlighted, intent, {
-        value: item => item.value,
-        disabled: item => item.disabled || blockedByLimit(item.value),
-        loop,
-      })
-      if (target) {
-        send({ type: 'ITEM.HIGHLIGHT', value: target.value })
-        virtualizer.scrollToIndex(target.index, { align: 'auto' })
-      }
-      return
-    }
-    highlightEl(navigateItems(items(), highlighted, intent, { loop }))
   }
 
   /** 确认键：认高亮所在的候选，自报禁用的不认。返回是否真提交了。 */
@@ -245,7 +176,7 @@ function connectComboboxKeys<T extends PropTypes>(
       send({ type: 'ITEM.SELECT', value: highlighted, label: meta.label })
       return true
     }
-    const el = items().find(item => itemValue(item) === highlighted)
+    const el = highlightedItem()
     if (!el || isItemDisabled(el))
       return false
     // 文本在事件这一刻取好带给机器，选中后条目可能立刻被过滤掉
@@ -267,7 +198,7 @@ function connectComboboxKeys<T extends PropTypes>(
     translations,
     collection,
     // 挂卸只管 content 里的候选：positioner、content 与两个占位常驻，aria-controls 始终指得到它
-    isContentMounted: overlayContentMounted(prop, context.get('opened'), open),
+    isContentMounted: frame.isContentMounted,
     value,
     valueKeys: value,
     inputValue,
@@ -285,14 +216,11 @@ function connectComboboxKeys<T extends PropTypes>(
     maxSelected,
     overflowText,
     isSelected,
-    setOpen: (next) => {
-      if (next !== open)
-        send(next ? { type: 'OPEN', focus: 'selected' } : { type: 'CLOSE' })
-    },
+    setOpen: frame.setOpen,
     setValue: next => send({ type: 'VALUE.SET', value: next }),
     setInputValue: next => send({ type: 'INPUT.SET', value: next }),
-    clear: () => send({ type: 'VALUE.CLEAR' }),
-    deselect: v => send({ type: 'VALUE.SET', value: value.filter(x => x !== v) }),
+    clear: frame.clear,
+    deselect: frame.deselect,
 
     // 三个视觉轴打在根与 positioner 上：输入行与候选各从就近的那一处继承私有槽，其余子部件不重复标注
     getRootProps: () => normalize.element({
