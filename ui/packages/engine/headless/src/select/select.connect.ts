@@ -298,6 +298,7 @@ function connectSelectKeys<T extends PropTypes>(
     }),
     getIndicatorProps: () => normalize.element({
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       // 有值时清空钮顶上来，箭头让位：两个图标并排堆在框里，用户分不清点哪个
       'data-clearable': dataAttr(canClear),
@@ -334,6 +335,7 @@ function connectSelectKeys<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',
@@ -648,6 +650,7 @@ function connectSelectKeys<T extends PropTypes>(
     }),
     getItemIndicatorProps: item => normalize.element({
       ...parts['item-indicator'].attrs,
+      'data-xh-glyph': '',
       ...itemStateAttrs(item),
       'data-xh-collection-slot': 'indicator',
       'aria-hidden': true,

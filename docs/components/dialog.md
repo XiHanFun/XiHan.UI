@@ -336,6 +336,7 @@ fullscreen 让面板铺满视口：头尾定在原处，正文吃掉剩下的高
 | `header` | `data-draggable` | ''（条件成立时才出现） |
 | `drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `drag-trigger` | `data-dragging` | ''（条件成立时才出现） |
+| `indicator` | `data-xh-glyph` | '' |
 | `title` | `data-draggable` | ''（条件成立时才出现） |
 | `confirm-trigger` | `data-loading` | ''（条件成立时才出现） |
 | `confirm-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -358,6 +359,7 @@ fullscreen 让面板铺满视口：头尾定在原处，正文吃掉剩下的高
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

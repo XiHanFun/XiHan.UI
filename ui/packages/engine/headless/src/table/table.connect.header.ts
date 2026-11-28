@@ -178,6 +178,7 @@ export function tableHeaderGetters<T extends PropTypes>(
       const pressing = press(`sort:${column.value}`, !sortable)
       return normalize.element({
         ...parts['sort-trigger'].attrs,
+        'data-xh-glyph': '',
         ...sortState(column.value),
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
         ...pressing,

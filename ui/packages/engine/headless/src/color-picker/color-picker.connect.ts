@@ -321,6 +321,7 @@ export function connectColorPicker<T extends PropTypes>(
     // 走 Action Control 的 field-inset ghost 档，按 has-value 显隐，与下拉、日期选择器的清空钮同一套
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
+      'data-xh-glyph': '',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'field-inset',
       'data-xh-action-variant': 'ghost',

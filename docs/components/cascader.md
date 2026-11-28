@@ -463,6 +463,7 @@ filter 接管匹配规则：候选是一条完整路径，这里把路径上各�
 | `indicator` | `data-clearable` | ''（条件成立时才出现） |
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -470,6 +471,7 @@ filter 接管匹配规则：候选是一条完整路径，这里把路径上各�
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |

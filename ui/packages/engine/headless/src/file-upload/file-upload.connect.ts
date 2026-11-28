@@ -356,6 +356,7 @@ export function connectFileUpload<T extends PropTypes>(
 
     getItemPreviewProps: ({ file }) => normalize.element({
       ...parts['item-preview'].attrs,
+      'data-xh-glyph': '',
       // 纯装饰，对读屏隐藏
       'aria-hidden': true,
       // 系统给不出 MIME 时写 unknown，留空串会让未知类型与属性没写在选择器里分不开
@@ -388,6 +389,7 @@ export function connectFileUpload<T extends PropTypes>(
 
     getItemDeleteTriggerProps: ({ file }) => normalize.button({
       ...parts['item-delete-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       // 名字带上文件名，否则多条删除按钮的可访问名完全相同
       'aria-label': label.deleteItem(file),
@@ -419,6 +421,7 @@ export function connectFileUpload<T extends PropTypes>(
 
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': label.clearTrigger,
       // 空列表时按钮照常在位、可聚焦，只打 data-empty 由皮肤压淡；点击是空操作

@@ -295,6 +295,7 @@ anchor 交一个只给得出矩形的虚拟锚点，浮层就固定在刚点击�
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `arrow` | `data-placement` | 定位引擎算出的实际落位 |
 
 <!-- xh-component-tokens:start -->

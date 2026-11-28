@@ -173,6 +173,7 @@ export function connectPagination<T extends PropTypes>(
     // 悬停 / 按下 / 禁用面、按压缩放与几何由家族配方给，皮肤只映射使用者槽
     getFirstTriggerProps: () => normalize.button({
       ...parts['first-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': label.firstTrigger,
       'data-xh-action-control': '',
@@ -188,6 +189,7 @@ export function connectPagination<T extends PropTypes>(
 
     getPrevTriggerProps: () => normalize.button({
       ...parts['prev-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': label.prevTrigger,
       'data-xh-action-control': '',
@@ -204,6 +206,7 @@ export function connectPagination<T extends PropTypes>(
 
     getNextTriggerProps: () => normalize.button({
       ...parts['next-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': label.nextTrigger,
       'data-xh-action-control': '',
@@ -219,6 +222,7 @@ export function connectPagination<T extends PropTypes>(
 
     getLastTriggerProps: () => normalize.button({
       ...parts['last-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': label.lastTrigger,
       'data-xh-action-control': '',
@@ -270,6 +274,7 @@ export function connectPagination<T extends PropTypes>(
      */
     getEllipsisTriggerProps: props => normalize.button({
       ...parts['ellipsis-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'data-side': props.side,
       'data-xh-action-control': '',

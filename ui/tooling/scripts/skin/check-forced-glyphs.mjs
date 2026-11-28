@@ -13,6 +13,10 @@
 //      同一份皮肤的 forced-colors 块里要有一条规则接住它：选到同一个伪元素（主体复合体的属性是字形那条的子集）、
 //      特指度不低于它、排在它之后（同特指度靠源序取胜），并且同时写了 forced-color-adjust: none
 //      与一个系统色关键字的底色。状态分支（悬停、按下、禁用）另写的规则不强求，由浏览器用例核。
+//      交给兜底字形配方（family/glyph.css）画的字形，皮肤只在伪元素上写 content 与私有槽 --xh-_glyph-mark，
+//      底色（currentColor）与遮罩都由配方给：同时写了这两样的规则同样是字形规则，照上面的判据查；
+//      只换槽的规则（换一枚字形）与只换 mask-image 的规则一样，跟着开出字形的那一条走。
+//      配方自己那条读的是这支槽，画哪一枚、在哪个面上由写槽的皮肤决定，不单查。
 //   ② 补救块里退出强制换色的伪元素，底色只许系统色关键字——写 currentColor 或 var() 等于把作者色原样放回来。
 //
 // 只填透明度、不取底色的 mask（跑马灯与滚动区的渐隐带、进度条的分段缝）不是字形：
@@ -42,6 +46,10 @@ const FORCED_ACTIVE = /forced-colors\s*:\s*active/
 const FORCED_ANY = /forced-colors\s*:/
 const MASK_PROP = /^(?:-webkit-)?mask(?:-image)?$/
 const FILL_PROP = /^background(?:-color)?$/
+/** 兜底字形配方的私有槽：皮肤写它，配方读它画字形。 */
+const GLYPH_SLOT = '--xh-_glyph-mark'
+/** 配方那条规则的遮罩：读私有槽，画什么由写槽的皮肤给。 */
+const RECIPE_MASK = /^var\(\s*--xh-_glyph-mark\b/
 
 /** 规则里某个属性最后一次的取值；没写返回 null。 */
 function valueOf(rule, test) {
@@ -223,11 +231,17 @@ for (const dir of [SKINS_DIR, FAMILY_DIR]) {
     let fileHasGlyph = false
     // —— 判据①：逐条字形规则要有补救规则接住 ——
     for (const rule of normal) {
-      const fill = valueOf(rule, FILL_PROP)
+      const mask = valueOf(rule, MASK_PROP)
+      if (mask != null && RECIPE_MASK.test(mask.trim()))
+        continue
+      // 写了配方私有槽、又写了 content 开出这一态字形的规则：底色没写时就是配方给的 currentColor。
+      // 只换槽的规则（排序方向一类）跟着开它的那一条走，与只换 mask-image 的规则一样不单查
+      const slotted = rule.decls.some(decl => decl.prop === GLYPH_SLOT)
+      const opens = slotted && rule.decls.some(decl => decl.prop === 'content')
+      const fill = valueOf(rule, FILL_PROP) ?? (opens ? 'currentColor' : null)
       if (!isFill(fill))
         continue
-      const mask = valueOf(rule, MASK_PROP)
-      const masked = mask != null && mask.trim() !== 'none'
+      const masked = slotted || (mask != null && mask.trim() !== 'none')
       if (!masked && !/^currentColor$/i.test(fill.trim()))
         continue
       for (const branch of splitSelectors(rule.selector)) {

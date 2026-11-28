@@ -439,6 +439,7 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 | `to-target-trigger` | `data-xh-action-profile` | 'icon' |
 | `to-target-trigger` | `data-xh-action-size` | 'sm' |
 | `to-target-trigger` | `data-xh-action-variant` | 'subtle' |
+| `to-target-trigger` | `data-xh-glyph` | '' |
 | `to-source-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `to-source-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `to-source-trigger` | `data-xh-action-control` | '' |
@@ -446,6 +447,7 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 | `to-source-trigger` | `data-xh-action-profile` | 'icon' |
 | `to-source-trigger` | `data-xh-action-size` | 'sm' |
 | `to-source-trigger` | `data-xh-action-variant` | 'subtle' |
+| `to-source-trigger` | `data-xh-glyph` | '' |
 | `select-all-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `select-all-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `select-all-trigger` | `data-side` | 'source' \| 'target' |

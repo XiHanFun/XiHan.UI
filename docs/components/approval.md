@@ -325,6 +325,7 @@ requireReason 让用户拒绝时必须写明理由：备注空着就按拒绝或
 | `item` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `item` | `data-xh-action-variant` | 'ghost' |
 | `item-indicator` | `data-state` | 'checked' \| 'unchecked' |
+| `item-indicator` | `data-xh-glyph` | '' |
 | `item-text` | `data-value` | item.value |
 | `note` | `data-invalid` | ''（条件成立时才出现） |
 | `note` | `data-state` | 'pending' \| 'approved' \| 'denied' \| 'expired' |

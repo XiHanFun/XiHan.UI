@@ -457,6 +457,7 @@ export function connectTagsInput<T extends PropTypes>(
     // 清空钮走 Action Control 的 field-inset ghost 档：字段底是 canvas，透明 → 悬停 100 → 按下 200
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
+      'data-xh-glyph': '',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'field-inset',
       'data-xh-action-variant': 'ghost',

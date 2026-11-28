@@ -11,6 +11,7 @@
 @import '../family/loading-ring.css';
 @import '../family/placeholder.css';
 @import '../family/motion.css';
+@import '../family/glyph.css';
 @import './visually-hidden.css';
 
 @layer xihan.components {
@@ -803,13 +804,8 @@
   /* 漏斗字形同排序箭头：尺寸读钮自己改接过的 --xh-icon-size，:empty 守卫让作者塞的图标整个顶掉兜底 */
   [data-scope='table'][data-part='column-header'] [data-scope='menu'][data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
     flex: none;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-filter) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-filter) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-filter);
   }
 
   /* 数据驱动模式的分页排在 root 之后（root 是 grid 系角色，分页只能是它的兄弟）：与表格隔开一段、靠行尾侧。
@@ -1062,31 +1058,19 @@
      与同一表头里的勾选框方盒、列拖拽把手同走 --xh-control-indicator-size，按图标档取的 18px 会比
      16px 的方盒与列头文字都大一圈。:empty 守卫同展开箭头：作者塞了自己的图标就整个顶掉兜底；
      flex: none 是因为 ghost 那圈透明描边仍占位，不钉住的话与盒同边长的箭头会被挤窄一个描边。
-     三态各写一遍尺寸：字形门禁逐条规则查兜底盒有没有按 --xh-icon-size 量 */
+     盒与画法由兜底字形配方给，三态只换字形 */
   [data-scope='table'][data-part='sort-trigger']:empty::before {
     content: '';
-    display: inline-block;
     flex: none;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-sort) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-sort) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-sort);
   }
 
   [data-scope='table'][data-part='sort-trigger'][data-sort='asc']:empty::before {
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    -webkit-mask: var(--xh-glyph-mark-sort-asc) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-sort-asc) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-sort-asc);
   }
 
   [data-scope='table'][data-part='sort-trigger'][data-sort='desc']:empty::before {
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    -webkit-mask: var(--xh-glyph-mark-sort-desc) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-sort-desc) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-sort-desc);
   }
 
   /* 多字段排序的优先级角标：链里第几环就显几，只在参与排序时才有 data-sort-index。
@@ -1191,14 +1175,8 @@
      flex: none：方盒是 ghost 形态，家族那圈透明描边仍占位，不钉住的话与盒同边长的 chevron 会被挤窄一个描边 */
   [data-scope='table'][data-part='expand-trigger']:empty::before {
     content: '';
-    display: inline-block;
     flex: none;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   @media print {

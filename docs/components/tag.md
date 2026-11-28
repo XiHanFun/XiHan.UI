@@ -192,6 +192,7 @@ closable 提供关闭按钮；open 受控时去留由宿主决定，可访问名
 | `root` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `close-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `close-trigger` | `data-pressed` | ''（条件成立时才出现） |
+| `close-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

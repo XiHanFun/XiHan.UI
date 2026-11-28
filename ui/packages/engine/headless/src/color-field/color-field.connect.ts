@@ -181,6 +181,7 @@ export function connectColorField<T extends PropTypes>(
 
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
+      'data-xh-glyph': '',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'field-inset',
       // 字段底是 canvas，清空钮走 ghost 档：透明 → 悬停 100 → 按下 200

@@ -420,6 +420,7 @@ multiple 时浮层里调出的颜色是草稿，按「添加」收进值、浮�
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `value-text` | `data-disabled` | ''（条件成立时才出现） |
 | `value-text` | `data-invalid` | ''（条件成立时才出现） |
 | `value-text` | `data-placeholder` | ''（条件成立时才出现） |

@@ -202,6 +202,7 @@
 | `trigger` | `data-xh-action-profile` | 'floating' |
 | `trigger` | `data-xh-action-size` | props.size |
 | `trigger` | `data-xh-action-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
+| `trigger` | `data-xh-glyph` | '' |
 | `trigger` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `trigger` | `data-xh-liquid` | '' |
 | `trigger` | `data-xh-material` | 'frosted'（条件成立时才出现） |

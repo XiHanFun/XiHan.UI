@@ -15,6 +15,7 @@
 @import '../family/motion.css';
 @import '../family/material.css';
 @import '../family/tag-list.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -761,13 +762,7 @@
      读部件自己改接过的盒尺、与盒同边长（见上面两块） */
   [data-scope='tree-select'][data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 勾与半选杠叠成两层遮罩，按状态只换两层的尺寸：离开半选淡出的那一段里横杠留着，
@@ -799,24 +794,12 @@
   [data-scope='tree-select'][data-part='branch-trigger']:empty::before,
   [data-scope='tree-select'][data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   [data-scope='tree-select'][data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media print {

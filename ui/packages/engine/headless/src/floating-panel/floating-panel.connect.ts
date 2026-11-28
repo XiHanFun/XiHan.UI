@@ -299,6 +299,7 @@ export function connectFloatingPanel<T extends PropTypes>(
       const active = windowState === item.windowState
       return normalize.button({
         ...parts['window-state-trigger'].attrs,
+        'data-xh-glyph': '',
         'type': 'button',
         'aria-label': label.windowStateTrigger(item.windowState),
         // 按下即处于该形态，读屏据此念"已按下"
@@ -327,6 +328,7 @@ export function connectFloatingPanel<T extends PropTypes>(
 
     getCloseTriggerProps: () => normalize.button({
       ...parts['close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': label.close,
       // 标题栏角落的叉：icon 档 sm、ghost 面，与形态钮同一副几何

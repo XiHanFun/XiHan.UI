@@ -10,6 +10,7 @@
 @import '../family/loading-ring.css';
 /* 清空钮露面的淡入、加载环的转圈关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 @import '../family/motion.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   [data-scope='text-field'] {
@@ -152,13 +153,7 @@
 
   [data-scope='text-field'][data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 在途指示：盒里输入框之后的一枚加载环，直径取控件内图标档（16 / 18 / 20），不接指针。

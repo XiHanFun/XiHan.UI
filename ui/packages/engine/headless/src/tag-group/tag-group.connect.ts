@@ -331,6 +331,7 @@ export function connectTagGroup<T extends PropTypes>(
     // 读屏不用它——选中态由标签上的 aria-selected 报
     getItemIndicatorProps: item => normalize.element({
       ...parts['item-indicator'].attrs,
+      'data-xh-glyph': '',
       ...stateAttrs(item),
       'aria-hidden': true,
       'hidden': !isSelected(item.value) || undefined,

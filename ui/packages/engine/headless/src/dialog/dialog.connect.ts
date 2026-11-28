@@ -220,6 +220,7 @@ export function connectDialog<T extends PropTypes>(
     // 语气徽记：纯装饰，读屏内容由标题与说明承担。画什么图形由节点自己那份 data-tone 决定
     getIndicatorProps: () => normalize.element({
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
     }),
     // 没写 header 的面板，标题就是标题栏：同样是拖动区
@@ -265,6 +266,7 @@ export function connectDialog<T extends PropTypes>(
     }),
     getCloseTriggerProps: () => normalize.button({
       ...parts['close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.close,
       // 面板角落的叉：icon 档 sm、ghost 面，白面上走画布承载阶梯（hover 100 → pressed 200）

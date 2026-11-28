@@ -207,6 +207,7 @@ export function connectToolbar<T extends PropTypes>(
     // 在这里先接住走位并 preventDefault，菜单触发器随后见到已处理过的键就不再展开
     getOverflowTriggerProps: () => normalize.button({
       ...parts['overflow-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': overflowTriggerLabel,
       'data-xh-action-control': '',

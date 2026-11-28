@@ -328,6 +328,7 @@ precision 决定保留几位小数：步进、取端点与失焦写回的值四�
 | `increment-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `increment-trigger` | `data-xh-action-size` | props.size |
 | `increment-trigger` | `data-xh-action-variant` | 'ghost' |
+| `increment-trigger` | `data-xh-glyph` | '' |
 | `decrement-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `decrement-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `decrement-trigger` | `data-xh-action-control` | '' |
@@ -335,6 +336,7 @@ precision 决定保留几位小数：步进、取端点与失焦写回的值四�
 | `decrement-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `decrement-trigger` | `data-xh-action-size` | props.size |
 | `decrement-trigger` | `data-xh-action-variant` | 'ghost' |
+| `decrement-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

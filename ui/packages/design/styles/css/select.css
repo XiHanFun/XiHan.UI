@@ -12,6 +12,7 @@
 @import '../family/motion.css';
 @import '../family/material.css';
 @import '../family/tag-list.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -301,13 +302,7 @@
   /* 没写内容就由皮肤画箭头；作者往部件里塞了自己的图形，这条规则即不命中 */
   [data-scope='select'][data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   [data-scope='select'][data-part='indicator'][data-state='open'] {
@@ -545,13 +540,7 @@
   /* 同上：没写内容就由皮肤画勾。尺寸读标记盒自己改接过的 --xh-icon-size：与盒同边长，随指示符档换档 */
   [data-scope='select'][data-part='item-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   /* 表单影子：视觉隐藏但留在布局与表单里，原生校验提示需要一个可定位的框 */
@@ -562,13 +551,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   [data-scope='select'][data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media print {

@@ -243,6 +243,7 @@ export function connectNavigationMenu<T extends PropTypes>(
     // 入口里的方向标记是纯装饰，开合状态由 trigger 的 aria-expanded 念出来
     getTriggerIndicatorProps: item => normalize.element({
       ...parts['trigger-indicator'].attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': stateAttr(item.value === value),
       'data-orientation': orientation,
@@ -321,6 +322,7 @@ export function connectNavigationMenu<T extends PropTypes>(
     // 开关里的展开方向标记是纯装饰，开合由开关的 aria-expanded 念出来
     getBranchIndicatorProps: item => normalize.element({
       ...parts['branch-indicator'].attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': stateAttr(item.value === branchValue),
     }),

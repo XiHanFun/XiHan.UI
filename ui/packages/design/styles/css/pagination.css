@@ -9,6 +9,7 @@
 @import '../family/motion.css';
 @import '../family/action-control.css';
 @import '../family/field-chrome.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -292,13 +293,7 @@
   [data-scope='pagination'][data-part='first-trigger']:empty::before,
   [data-scope='pagination'][data-part='last-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-left);
   }
 
   [data-scope='pagination'][data-part='last-trigger']:empty::before {
@@ -308,36 +303,18 @@
 
   [data-scope='pagination'][data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   [data-scope='pagination'][data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 省略位不写内容时画三点：折进去那几页的入口，空着就是一格看不出能点的空白 */
   [data-scope='pagination'][data-part='ellipsis-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-ellipsis);
   }
 
   /* rtl 下页序从右往左走，箭头跟着指向行进方向 */

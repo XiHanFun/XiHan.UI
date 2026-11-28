@@ -94,6 +94,7 @@ function buildTagApi<T extends PropTypes>(
 
     getCloseTriggerProps: () => normalize.button({
       ...parts['close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       // 摘掉一枚标签这个动作在 select 与 tags-input 里念的是 Delete，三处用同一个词
       'aria-label': translations.close,

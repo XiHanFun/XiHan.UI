@@ -46,6 +46,7 @@ export function connectBackTop<T extends PropTypes>(
 
     getTriggerProps: () => normalize.button({
       ...parts.trigger.attrs,
+      'data-xh-glyph': '',
       // 机器按 id 找到它：等它的退场动画、给它接液态面
       'id': scope.partId('back-top', 'trigger'),
       // 写死 button：不写的话放在表单里会当成提交按钮

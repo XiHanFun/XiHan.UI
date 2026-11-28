@@ -226,9 +226,11 @@
 | `link` | `data-xh-collection-item` | '' |
 | `link` | `data-xh-collection-size` | props.size |
 | `link` | `data-xh-collection-terminal` | ''（条件成立时才出现） |
+| `separator` | `data-xh-glyph` | '' |
 | `ellipsis-trigger` | `data-xh-collection-context` | 'nav' |
 | `ellipsis-trigger` | `data-xh-collection-item` | '' |
 | `ellipsis-trigger` | `data-xh-collection-size` | props.size |
+| `ellipsis-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

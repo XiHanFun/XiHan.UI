@@ -8,6 +8,7 @@
 @import '../family/action-control.css';
 /* 字形换身份时的淡入由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 @import '../family/motion.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -192,16 +193,11 @@
      作者往部件里塞了自己的图形或文案，这两条即不命中 */
   [data-scope='prompt-input'][data-part='submit-trigger'][data-mode='send']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-arrow-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-arrow-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-arrow-up);
   }
 
-  /* 停止身份画一枚实心圆角方块：它不是「反过来的发送」，用一个不指向任何方向的形状 */
+  /* 停止身份画一枚实心圆角方块：它不是「反过来的发送」，用一个不指向任何方向的形状。
+     方块不经遮罩裁形，这一态把兜底字形配方的遮罩撤掉，否则缺省的全透明遮罩会把方块整个藏起来 */
   [data-scope='prompt-input'][data-part='submit-trigger'][data-mode='stop']:empty::before {
     content: '';
     display: inline-block;
@@ -210,6 +206,8 @@
     vertical-align: var(--xh-glyph-baseline-shift);
     border-radius: var(--xh-prompt-input-stop-mark-radius, var(--xh-shape-inset));
     background-color: currentColor;
+    -webkit-mask: none;
+    mask: none;
   }
 
   /* 身份切换时换上来的那一枚字形淡入，与按钮换面同一拍：停止的方块从略小处浮出，发送的箭头只淡入。

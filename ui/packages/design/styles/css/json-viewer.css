@@ -5,6 +5,7 @@
 
 /* 定义 json viewer 样式。 */
 
+@import '../family/glyph.css';
 @import './visually-hidden.css';
 
 @layer xihan.components {
@@ -256,13 +257,9 @@
      尺寸读把手改接过的 --xh-icon-size：chevron 与盒同边长（见 branch-trigger 块） */
   [data-scope='json-viewer'][data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 收起时朝向行首、展开时转向下方，与逻辑书写方向一致：

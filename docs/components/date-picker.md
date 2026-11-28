@@ -456,6 +456,7 @@ multiple 时选中的日期在输入行里排成标签，点标签上的叉或�
 | `trigger` | `data-xh-action-profile` | 'field-inset' |
 | `trigger` | `data-xh-action-size` | props.size |
 | `trigger` | `data-xh-action-variant` | 'ghost' |
+| `trigger` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -463,6 +464,7 @@ multiple 时选中的日期在输入行里排成标签，点标签上的叉或�
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |

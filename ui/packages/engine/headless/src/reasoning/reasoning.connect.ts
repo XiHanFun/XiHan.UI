@@ -145,6 +145,7 @@ export function connectReasoning<T extends PropTypes>(
 
     getIndicatorProps: () => normalize.element({
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': stateAttr,
       'data-instant': instant,

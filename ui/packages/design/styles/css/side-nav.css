@@ -11,6 +11,7 @@
 @import '../family/collection-item.css';
 @import '../family/placeholder.css';
 @import '../family/motion.css';
+@import '../family/glyph.css';
 
 /* 图标栏的名称提示就是库内的 Tooltip（data-scope="tooltip" 的 positioner 与 content），
    浮层面、进退场与各环境档都由它的皮肤给；本皮肤 @import 它，单独引入仍成立 */
@@ -422,13 +423,7 @@
      尺寸读部件自己改接过的 --xh-icon-size：chevron 与盒同边长（见上面那块） */
   [data-scope='side-nav'][data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   @media (forced-colors: active) {

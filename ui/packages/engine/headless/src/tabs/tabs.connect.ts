@@ -431,6 +431,7 @@ export function connectTabs<T extends PropTypes>(
       const canClose = closableOf(item.value)
       return normalize.button({
         ...parts['close-trigger'].attrs,
+        'data-xh-glyph': '',
         'type': 'button',
         'tabIndex': -1,
         'aria-hidden': true,
@@ -457,6 +458,7 @@ export function connectTabs<T extends PropTypes>(
     // 接 Action Control icon 档 ghost 面、与「更多」钮同档，字形由皮肤兜底
     getAddTriggerProps: () => normalize.button({
       ...parts['add-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.addTrigger,
       'hidden': !addable || undefined,
@@ -522,6 +524,7 @@ export function connectTabs<T extends PropTypes>(
     // 接 Action Control icon 档 ghost 面，字形由皮肤兜底
     getPrevTriggerProps: () => normalize.button({
       ...parts['prev-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'tabIndex': -1,
       'aria-hidden': true,
@@ -539,6 +542,7 @@ export function connectTabs<T extends PropTypes>(
 
     getNextTriggerProps: () => normalize.button({
       ...parts['next-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'tabIndex': -1,
       'aria-hidden': true,
@@ -560,6 +564,7 @@ export function connectTabs<T extends PropTypes>(
     // 接 Action Control icon 档 ghost 面、与翻页钮同档，字形由皮肤兜底
     getOverflowTriggerProps: () => normalize.button({
       ...parts['overflow-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.overflowTrigger,
       'hidden': overflowItems.length === 0 || undefined,

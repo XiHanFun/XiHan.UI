@@ -783,6 +783,7 @@ columns 是列号与列宽的唯一事实源，rows 是行序与行号的唯一�
 | `sort-trigger` | `data-xh-action-profile` | 'icon' |
 | `sort-trigger` | `data-xh-action-size` | props.size |
 | `sort-trigger` | `data-xh-action-variant` | 'ghost' |
+| `sort-trigger` | `data-xh-glyph` | '' |
 | `column-resize-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `column-resize-trigger` | `data-resizing` | ''（条件成立时才出现） |
 | `column-drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -799,6 +800,7 @@ columns 是列号与列宽的唯一事实源，rows 是行序与行号的唯一�
 | `expand-trigger` | `data-xh-action-profile` | 'icon' |
 | `expand-trigger` | `data-xh-action-size` | props.size |
 | `expand-trigger` | `data-xh-action-variant` | 'ghost' |
+| `expand-trigger` | `data-xh-glyph` | '' |
 | `expanded-row` | `data-dragging` | ''（条件成立时才出现） |
 | `expanded-row` | `data-state` | 'open' \| 'closed' |
 | `empty` | `data-xh-placeholder` | 'empty' |

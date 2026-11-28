@@ -216,6 +216,7 @@ lazyMount 让内容第一次展开时才挂载，之后收起只隐藏；再加 
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

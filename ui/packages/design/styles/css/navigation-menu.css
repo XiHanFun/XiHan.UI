@@ -9,6 +9,7 @@
    2px 指示线由本皮肤画两种：list 上的滑动 indicator 部件指的是「哪张面板开着」，指向当前页面的链接自画一条静态线 */
 @import '../family/collection-item.css';
 @import '../family/motion.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -272,13 +273,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条规则即不命中 */
   [data-scope='navigation-menu'][data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 子级紧跟在开关之后，靠缩进表出层级、行距同面板；密集披露，不动高度、刻意瞬时 */
@@ -302,13 +297,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条规则即不命中 */
   [data-scope='navigation-menu'][data-part='trigger-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   [data-scope='navigation-menu'][data-part='trigger-indicator'][data-state='open'] {

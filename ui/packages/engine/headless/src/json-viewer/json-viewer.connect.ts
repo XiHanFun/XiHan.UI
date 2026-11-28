@@ -496,6 +496,7 @@ export function connectJsonViewer<T extends PropTypes>(
 
     getBranchIndicatorProps: props => normalize.element({
       ...parts['branch-indicator'].attrs,
+      'data-xh-glyph': '',
       ...branchState(nodeOf(props.value), props.value),
       'aria-hidden': true,
     }),

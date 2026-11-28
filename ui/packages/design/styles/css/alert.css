@@ -9,6 +9,7 @@
 @import '../family/action-control.css';
 /* 淡出的关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 @import '../family/motion.css';
+@import '../family/glyph.css';
 
 @layer xihan.motion {
   /* 关闭时收起占位：从连接层量下的整块高度收到 0，内缩与描边一起收掉 */
@@ -170,13 +171,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   [data-scope='alert'][data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /*

@@ -334,14 +334,37 @@ for (const file of (await readdir(STYLES_DIR)).filter(f => f.endsWith('.css')).s
   }
 }
 
+/** 摘掉 :not(…) 的参数：排除条件里点到的角色是「不是它」，组件不必投影它，规则照样选得中。 */
+function withoutNegations(selector) {
+  let out = ''
+  for (let i = 0; i < selector.length; i++) {
+    if (!selector.startsWith(':not(', i)) {
+      out += selector[i]
+      continue
+    }
+    let depth = 0
+    let j = i + ':not'.length
+    for (; j < selector.length; j++) {
+      if (selector[j] === '(')
+        depth++
+      else if (selector[j] === ')' && --depth === 0)
+        break
+    }
+    i = j
+  }
+  return out
+}
+
 /* Family Recipe 选择器按 data-xh-* 角色跨组件生效。只把规则归给确实投影了该组角色的组件；
-   若把其中的 data-loading 当成全局消费，会错误宣称所有组件的 loading 都有视觉。 */
+   若把其中的 data-loading 当成全局消费，会错误宣称所有组件的 loading 都有视觉。
+   角色只认选择器里肯定的那几位：兜底字形配方排除另有配方画 ::before 的节点（:not([data-xh-check-mark], …)），
+   投影 data-xh-glyph 的组件不必同时投影这些被排除的角色。 */
 for (const file of (await readdir(FAMILY_STYLES_DIR).catch(() => [])).filter(f => f.endsWith('.css')).sort()) {
   const css = stripForcedColors(stripComments(await readFile(join(FAMILY_STYLES_DIR, file), 'utf8')))
   for (const list of selectorLists(css)) {
     for (const selector of splitTop(list, ',')) {
       const attrs = [...selector.matchAll(RE_ATTR_IN_SELECTOR)].map(match => match[1]).filter(attr => attr !== 'data-scope')
-      const roles = attrs.filter(attr => attr.startsWith('data-xh-'))
+      const roles = [...withoutNegations(selector).matchAll(RE_ATTR_IN_SELECTOR)].map(match => match[1]).filter(attr => attr.startsWith('data-xh-'))
       if (roles.length === 0)
         continue
       for (const [component, componentAttrs] of emitted) {

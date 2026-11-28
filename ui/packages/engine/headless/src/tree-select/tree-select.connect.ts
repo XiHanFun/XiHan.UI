@@ -516,6 +516,7 @@ export function connectTreeSelect<T extends PropTypes>(
       // 有值时清空钮顶上来，箭头让位：两个图标并排堆在框里，用户分不清点哪个
       'data-clearable': dataAttr(canClear),
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': stateAttr,
       'data-disabled': dataAttr(disabled),
@@ -526,6 +527,7 @@ export function connectTreeSelect<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',
@@ -958,6 +960,7 @@ export function connectTreeSelect<T extends PropTypes>(
     // 展开箭头落在家族网格的首列（prefix），叶子行用占位对齐
     getBranchTriggerProps: node => normalize.element({
       ...parts['branch-trigger'].attrs,
+      'data-xh-glyph': '',
       ...branchState(node.value),
       'data-xh-collection-slot': 'prefix',
       // 箭头与 branch 的左右方向键语义重复，退出可及树与 Tab 序列
@@ -979,6 +982,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
     getBranchIndicatorProps: node => normalize.element({
       ...parts['branch-indicator'].attrs,
+      'data-xh-glyph': '',
       ...branchState(node.value),
       'data-xh-collection-slot': 'prefix',
       'aria-hidden': true,

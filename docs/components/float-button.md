@@ -234,6 +234,7 @@ variant 设置浮动按钮的表面，size 取小、中、大三档
 | `trigger` | `data-xh-action-profile` | 'floating' |
 | `trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `trigger` | `data-xh-action-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid'（条件成立时才出现） |
+| `trigger` | `data-xh-glyph` | '' |
 | `trigger` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `trigger` | `data-xh-liquid` | '' |
 | `trigger` | `data-xh-material` | 'frosted'（条件成立时才出现） |

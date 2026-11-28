@@ -164,6 +164,7 @@ export function connectCalendarPicker<T extends PropTypes>(
     // 快速翻年：与上下一页同一副长相，只是步子大。两个都是可选部件，不写即不渲染
     getPrevYearTriggerProps: () => normalize.button({
       ...parts['prev-year-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.prevYearTrigger(view),
       // 定尺的图标钮（日期翻页按钮）：接 Action Control icon 档、ghost 形态、xs 档正方盒（--xh-control-action-size），
@@ -181,6 +182,7 @@ export function connectCalendarPicker<T extends PropTypes>(
 
     getPrevTriggerProps: () => normalize.button({
       ...parts['prev-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.prevTrigger(view),
       // 定尺的图标钮（日期翻页按钮）：接 Action Control icon 档、ghost 形态、xs 档正方盒（--xh-control-action-size），
@@ -198,6 +200,7 @@ export function connectCalendarPicker<T extends PropTypes>(
 
     getNextTriggerProps: () => normalize.button({
       ...parts['next-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.nextTrigger(view),
       // 定尺的图标钮（日期翻页按钮）：接 Action Control icon 档、ghost 形态、xs 档正方盒（--xh-control-action-size），
@@ -215,6 +218,7 @@ export function connectCalendarPicker<T extends PropTypes>(
 
     getNextYearTriggerProps: () => normalize.button({
       ...parts['next-year-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.nextYearTrigger(view),
       // 定尺的图标钮（日期翻页按钮）：接 Action Control icon 档、ghost 形态、xs 档正方盒（--xh-control-action-size），

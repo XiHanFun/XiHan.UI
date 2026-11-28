@@ -216,6 +216,7 @@ export function connectDrawer<T extends PropTypes>(
     }),
     getCloseTriggerProps: () => normalize.button({
       ...parts['close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.close,
       // 面板角落的叉：icon 档 sm、ghost 面，白面上走画布承载阶梯（hover 100 → pressed 200）

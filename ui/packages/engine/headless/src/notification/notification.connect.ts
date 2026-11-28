@@ -290,6 +290,7 @@ export function connectNotificationItem<T extends PropTypes>(
 
     getItemCloseTriggerProps: () => normalize.button({
       ...parts['item-close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.close,
       // 只有字形的离散动作钮：盒、悬停 / 按下与按压、粗指针热区、焦点环、禁用面由 Action Control 家族按这几位给。

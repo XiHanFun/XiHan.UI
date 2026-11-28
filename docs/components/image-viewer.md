@@ -307,47 +307,56 @@ open 与 index 双受控；translations 更换工具条的可及名与计数文�
 | `zoom-in-trigger` | `data-xh-action-display` | 'always' |
 | `zoom-in-trigger` | `data-xh-action-profile` | 'icon' |
 | `zoom-in-trigger` | `data-xh-action-size` | 'xs' |
+| `zoom-in-trigger` | `data-xh-glyph` | '' |
 | `zoom-out-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `zoom-out-trigger` | `data-xh-action-control` | '' |
 | `zoom-out-trigger` | `data-xh-action-display` | 'always' |
 | `zoom-out-trigger` | `data-xh-action-profile` | 'icon' |
 | `zoom-out-trigger` | `data-xh-action-size` | 'xs' |
+| `zoom-out-trigger` | `data-xh-glyph` | '' |
 | `rotate-left-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `rotate-left-trigger` | `data-xh-action-control` | '' |
 | `rotate-left-trigger` | `data-xh-action-display` | 'always' |
 | `rotate-left-trigger` | `data-xh-action-profile` | 'icon' |
 | `rotate-left-trigger` | `data-xh-action-size` | 'xs' |
+| `rotate-left-trigger` | `data-xh-glyph` | '' |
 | `rotate-right-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `rotate-right-trigger` | `data-xh-action-control` | '' |
 | `rotate-right-trigger` | `data-xh-action-display` | 'always' |
 | `rotate-right-trigger` | `data-xh-action-profile` | 'icon' |
 | `rotate-right-trigger` | `data-xh-action-size` | 'xs' |
+| `rotate-right-trigger` | `data-xh-glyph` | '' |
 | `flip-horizontal-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `flip-horizontal-trigger` | `data-xh-action-control` | '' |
 | `flip-horizontal-trigger` | `data-xh-action-display` | 'always' |
 | `flip-horizontal-trigger` | `data-xh-action-profile` | 'icon' |
 | `flip-horizontal-trigger` | `data-xh-action-size` | 'xs' |
+| `flip-horizontal-trigger` | `data-xh-glyph` | '' |
 | `flip-vertical-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `flip-vertical-trigger` | `data-xh-action-control` | '' |
 | `flip-vertical-trigger` | `data-xh-action-display` | 'always' |
 | `flip-vertical-trigger` | `data-xh-action-profile` | 'icon' |
 | `flip-vertical-trigger` | `data-xh-action-size` | 'xs' |
+| `flip-vertical-trigger` | `data-xh-glyph` | '' |
 | `reset-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `reset-trigger` | `data-xh-action-control` | '' |
 | `reset-trigger` | `data-xh-action-display` | 'always' |
 | `reset-trigger` | `data-xh-action-profile` | 'icon' |
 | `reset-trigger` | `data-xh-action-size` | 'xs' |
+| `reset-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-xh-action-control` | '' |
 | `prev-trigger` | `data-xh-action-display` | 'always' |
 | `prev-trigger` | `data-xh-action-profile` | 'floating' |
 | `prev-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-xh-liquid` | '' |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
 | `next-trigger` | `data-xh-action-display` | 'always' |
 | `next-trigger` | `data-xh-action-profile` | 'floating' |
 | `next-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-xh-liquid` | '' |
 | `counter` | `data-count` | 数值 |
 | `counter` | `data-index` | 数值 |
@@ -358,6 +367,7 @@ open 与 index 双受控；translations 更换工具条的可及名与计数文�
 | `close-trigger` | `data-xh-action-display` | 'always' |
 | `close-trigger` | `data-xh-action-profile` | 'floating' |
 | `close-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `close-trigger` | `data-xh-liquid` | '' |
 
 <!-- xh-component-tokens:start -->

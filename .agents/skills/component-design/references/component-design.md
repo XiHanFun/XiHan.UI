@@ -374,6 +374,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 - 控件内图标随 size 档：sm 16 / md 18 / lg 20（`--xh-glyph-size-sm/md/lg`；14px 字的 md 控件配 18px 图标，与 naive / vean 的 17.5–18 对齐，24 格 2px 线的图标在 20px 下比同行文字重一圈）；Action Control、Field Chrome、Collection Item 三份配方按档下发，皮肤缺省值只能是 `var(--xh-<comp>-icon-size, var(--xh-glyph-size-md))` 并随 `data-size` 换档。
 - `--xh-glyph-size-text`（随文 1em）只允许在纯行内文字组件（Tag、Kbd、Breadcrumb、Typography、Highlight）里使用。
 - Feedback 指示符（Alert、Notification）统一 `--xh-glyph-size-md`；Notification 卡片预设左列那枚类型字形是例外，与面板标题的一行同高（heading-3 的行框 24px），不随控件内图标档。
+- 兜底字形（作者没往部件里放内容时皮肤在 `:empty::before` 上画的那一枚：叉、箭头、对号……）由 `family/glyph.css` 统一画，皮肤只给 `--xh-_glyph-mark` 并在要画的那一态写 `content: ''`；连接层在这些部件上投影 `data-xh-glyph`，盒按 `--xh-icon-size` 量，与作者塞进来的图标同一把尺。
 - 配方内不写 24px / 12px / 14px 等字面尺寸：xs 视觉盒（含 field-inset sm）走 `--xh-control-action-size`；field-inset 字形 xs / sm / md 走 `--xh-control-indicator-sm`、lg 走 `--xh-control-indicator-md`，随密度换档（字段里的钮是辅助动作，字形比控件内图标小一圈）。
 - 组件自绘的状态字形（排序方向、勾、半选杠、展开方向、抓手等）是指示符，不是控件内图标：按指示符档 `--xh-control-indicator-*` 取尺、与它所在的方盒 / 把手同一支令牌（勾选格里的勾与半选杠按方盒边长 × 0.75，与 Checkbox 同比例；方向字形与盒同边长），随密度一起换档（comfortable 16 / compact 14）。`--xh-<comp>-icon-size` / `--xh-icon-size` 只管作者放进单元格、把手与插槽里的图标，状态字形不得读它——按图标档取的 18px 会比 16px 的方盒与同行文字都大一圈。
 

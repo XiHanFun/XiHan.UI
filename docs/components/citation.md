@@ -293,6 +293,9 @@ preview-mode="hover" 把预览放进 positioner，锚定在引用编号旁：指
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'xs' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
+| `prev-trigger` | `data-xh-glyph` | '' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `list` | `data-disabled` | ''（条件成立时才出现） |
 | `source` | `data-disabled` | ''（条件成立时才出现） |
 | `source` | `data-state` | 'active' \| 'inactive' |

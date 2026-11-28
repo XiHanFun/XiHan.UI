@@ -539,6 +539,7 @@ export function connectCascader<T extends PropTypes>(
       // 有值时清空钮顶上来，箭头让位：两个图标并排堆在框里，用户分不清点哪个
       'data-clearable': dataAttr(canClear),
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': stateAttr,
       'data-disabled': dataAttr(disabled),
@@ -549,6 +550,7 @@ export function connectCascader<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',

@@ -405,6 +405,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       const triggerPress = press('trigger', disabled)
       return normalize.button({
         ...parts.trigger.attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',
@@ -448,6 +449,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       const clearPress = press('clear', !canClear)
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',

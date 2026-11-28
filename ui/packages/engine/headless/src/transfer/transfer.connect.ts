@@ -639,6 +639,7 @@ export function connectTransfer<T extends PropTypes>(
     // 盒、悬停 / 按下与按压、粗指针热区、禁用面由家族按这几位给；正方盒固定取 sm 档一个控件高
     getToTargetTriggerProps: () => normalize.button({
       ...parts['to-target-trigger'].attrs,
+      'data-xh-glyph': '',
       // Space / Enter 与触屏按住投影 data-pressed；没有勾中的条目时原生 disabled，机器守卫同步不进
       ...press('to-target', !canMove('target')),
       'data-xh-action-control': '',
@@ -662,6 +663,7 @@ export function connectTransfer<T extends PropTypes>(
 
     getToSourceTriggerProps: () => normalize.button({
       ...parts['to-source-trigger'].attrs,
+      'data-xh-glyph': '',
       ...press('to-source', !canMove('source')),
       'data-xh-action-control': '',
       'data-xh-action-profile': 'icon',

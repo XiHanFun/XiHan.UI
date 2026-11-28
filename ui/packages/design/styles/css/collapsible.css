@@ -9,6 +9,7 @@
    独立皮肤同时传递引入触发器的动作控件配方，full bundle 递归去重。 */
 @import '../family/motion.css';
 @import '../family/action-control.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -144,13 +145,9 @@
   /* 没写内容就由皮肤画；作者往部件里塞了自己的图形，这条规则即不命中 */
   [data-scope='collapsible'][data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   [data-scope='collapsible'][data-part='indicator'][data-state='open'] {

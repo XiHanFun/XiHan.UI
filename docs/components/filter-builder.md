@@ -264,11 +264,13 @@
 | `group` | `data-depth` | 数值（条件成立时才出现） |
 | `group` | `data-logic` | 'and' \| 'or'（条件成立时才出现） |
 | `group-delete-trigger` | `data-disabled` | ''（条件成立时才出现） |
+| `group-delete-trigger` | `data-xh-glyph` | '' |
 | `add-condition-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `add-group-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `condition` | `data-invalid` | ''（条件成立时才出现） |
 | `condition-operand` | `data-operand` | 'list' \| 'none' \| 'single' \| 'range'（条件成立时才出现） |
 | `condition-delete-trigger` | `data-disabled` | ''（条件成立时才出现） |
+| `condition-delete-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

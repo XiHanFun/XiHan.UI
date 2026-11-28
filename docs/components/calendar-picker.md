@@ -268,6 +268,7 @@ max-selected=3：选满后其余日子不可再加选，点掉一个即腾出名
 | `prev-year-trigger` | `data-xh-action-profile` | 'icon' |
 | `prev-year-trigger` | `data-xh-action-size` | 'xs' |
 | `prev-year-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-year-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-xh-action-control` | '' |
@@ -275,6 +276,7 @@ max-selected=3：选满后其余日子不可再加选，点掉一个即腾出名
 | `prev-trigger` | `data-xh-action-profile` | 'icon' |
 | `prev-trigger` | `data-xh-action-size` | 'xs' |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
@@ -282,6 +284,7 @@ max-selected=3：选满后其余日子不可再加选，点掉一个即腾出名
 | `next-trigger` | `data-xh-action-profile` | 'icon' |
 | `next-trigger` | `data-xh-action-size` | 'xs' |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `next-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-year-trigger` | `data-xh-action-control` | '' |
@@ -289,6 +292,7 @@ max-selected=3：选满后其余日子不可再加选，点掉一个即腾出名
 | `next-year-trigger` | `data-xh-action-profile` | 'icon' |
 | `next-year-trigger` | `data-xh-action-size` | 'xs' |
 | `next-year-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-year-trigger` | `data-xh-glyph` | '' |
 | `heading` | `data-index` | 数值 |
 | `heading` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `heading-year-trigger` | `data-disabled` | ''（条件成立时才出现） |

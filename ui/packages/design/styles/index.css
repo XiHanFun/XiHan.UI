@@ -2361,6 +2361,36 @@
   }
 }
 
+/* family/glyph.css */
+/*
+ * 兜底字形：部件里没写内容时，皮肤在它的 :empty::before 上画的那一枚字形（关闭钮的叉、翻页与展开箭头、
+ * 选中对号……）。几十份皮肤原本各抄一遍同一段画法，现在收在这里，只有一份。
+ *
+ * 连接层在画兜底字形的部件上投影 data-xh-glyph；皮肤只做两件事——
+ *   在要画字形的那一态写 content: ''：它是「这一态画不画」的开关，配方不写 content，
+ *     皮肤没开的态不会凭空多出一个伪元素挤动排布；
+ *   把字形令牌交给私有槽 --xh-_glyph-mark: var(--xh-glyph-mark-<名字>)。
+ * 配方给字形的盒与画法：行内块、宽高读节点上的 --xh-icon-size（没接线时随文 1em）、基线微调、
+ * currentColor 填色，按私有槽里的字形令牌整枚居中裁出。皮肤开了 content 却没给字形时遮罩取全透明，
+ * 什么也不画，不会露出一块实心方块。
+ *
+ * 另有配方画 ::before 的节点不在此列：勾选格的对号、加载环、菜单的勾选与单选标记、占位态。
+ * 选择器只让 [data-xh-glyph] 与 :empty 计入特指度，排除条件包在 :where() 里，特指度 (0,2,1)，
+ * 低于皮肤按部件写的 (0,3,1)：绝对定位、过渡、换档的尺寸与非整枚居中的遮罩由皮肤照写即可压过。
+ * 高对比档的换色仍由各皮肤的 forced-colors 块逐个部件接住。
+ */
+@layer xihan.components {
+  [data-xh-glyph]:where(:not([data-xh-check-mark], [data-xh-loading-ring], [data-xh-menu-choice-indicator], [data-xh-placeholder])):empty::before {
+    display: inline-block;
+    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
+    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
+    vertical-align: var(--xh-glyph-baseline-shift);
+    background-color: currentColor;
+    -webkit-mask: var(--xh-_glyph-mark, linear-gradient(transparent, transparent)) center / contain no-repeat;
+    mask: var(--xh-_glyph-mark, linear-gradient(transparent, transparent)) center / contain no-repeat;
+  }
+}
+
 /* family/choice-card.css */
 /*
  * 选择卡片家族配方：RadioGroup 与 CheckboxGroup 的 card 档条目共用一副卡面——一张可点的描边卡，
@@ -3992,13 +4022,7 @@
      粗指针的 44px 命中区由配方的 ::after 给，字形占的是 ::before */
   .xh-scope-back-top[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-up);
   }
 
   /* 过线露面时弹出；退回线内时先播完退场、连接层才给根写 hidden 收起。退场途中不再接指针 */
@@ -5392,24 +5416,12 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-field-array[data-part='move-up-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-up);
   }
 
   .xh-scope-field-array[data-part='move-down-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 抓手是两条竖线：盒子取边框盒，两侧描边就是那两条线，宽高与线宽都走令牌；画在 ::before，
@@ -5425,13 +5437,7 @@
 
   .xh-scope-field-array[data-part='item-delete-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* —— 表格排布 ——
@@ -6649,13 +6655,7 @@
      粗指针的 44px 命中区由配方的 ::after 给，字形占的是 ::before */
   .xh-scope-float-button[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-plus) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-plus) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-plus);
     /* 原地的小幅转动：展开后「+」转 45° 成「×」，读得出再按一下就收起；减弱动效下即刻到位 */
     transition: rotate var(--xh-motion-duration-nudge) var(--xh-motion-ease-enter-strong);
   }
@@ -7029,13 +7029,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-floating-panel[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 形态钮是同一个部件的三副面孔，字形按它「按下去切到哪一档」分：
@@ -7048,13 +7042,7 @@
      字形跟着按下态改就与念出来的名字对不上了 */
   .xh-scope-floating-panel[data-part='window-state-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-restore) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-restore) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-restore);
   }
 
   .xh-scope-floating-panel[data-part='window-state-trigger'][data-target-window-state='maximized']:empty::before {
@@ -10065,13 +10053,9 @@
      尺寸读把手改接过的 --xh-icon-size：chevron 与盒同边长（见 branch-trigger 块） */
   .xh-scope-json-viewer[data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 收起时朝向行首、展开时转向下方，与逻辑书写方向一致：
@@ -11027,13 +11011,9 @@
      不画的话这颗按钮就是一枚空盒，看不出它是干什么的——名字只在 aria-label 上 */
   .xh-scope-log[data-part='scroll-to-end-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 尺寸档只改行文字号与内衬 */
@@ -11456,13 +11436,9 @@
   /* 不给内容时画图标：在走画暂停，停住画播放；图标随动作，与可及名同一口径 */
   .xh-scope-marquee[data-part='autoplay-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-pause) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-pause) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-pause);
   }
 
   .xh-scope-marquee[data-part='autoplay-trigger'][data-state='paused']:empty::before {
@@ -13086,16 +13062,11 @@
      作者往部件里塞了自己的图形或文案，这两条即不命中 */
   .xh-scope-prompt-input[data-part='submit-trigger'][data-mode='send']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-arrow-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-arrow-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-arrow-up);
   }
 
-  /* 停止身份画一枚实心圆角方块：它不是「反过来的发送」，用一个不指向任何方向的形状 */
+  /* 停止身份画一枚实心圆角方块：它不是「反过来的发送」，用一个不指向任何方向的形状。
+     方块不经遮罩裁形，这一态把兜底字形配方的遮罩撤掉，否则缺省的全透明遮罩会把方块整个藏起来 */
   .xh-scope-prompt-input[data-part='submit-trigger'][data-mode='stop']:empty::before {
     content: '';
     display: inline-block;
@@ -13104,6 +13075,8 @@
     vertical-align: var(--xh-glyph-baseline-shift);
     border-radius: var(--xh-prompt-input-stop-mark-radius, var(--xh-shape-inset));
     background-color: currentColor;
+    -webkit-mask: none;
+    mask: none;
   }
 
   /* 身份切换时换上来的那一枚字形淡入，与按钮换面同一拍：停止的方块从略小处浮出，发送的箭头只淡入。
@@ -13267,13 +13240,9 @@
   /* 没写内容就由皮肤画；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-reasoning[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   .xh-scope-reasoning[data-part='indicator'][data-state='open'] {
@@ -14278,13 +14247,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-tag[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /*
@@ -16016,13 +15979,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-alert[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /*
@@ -16927,13 +16884,9 @@
   /* 没写内容就由皮肤画；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-accordion[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   .xh-scope-accordion[data-part='indicator'][data-state='open'] {
@@ -17433,13 +17386,9 @@
   /* 没写内容就由皮肤画勾；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-approval[data-part='item-indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   .xh-scope-approval[data-part='item-indicator'][data-state='checked'] {
@@ -18377,25 +18326,13 @@
 
   .xh-scope-breadcrumb[data-part='ellipsis-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-ellipsis);
   }
 
   /* 没写内容就由皮肤画兜底字形（一条斜线）；作者写了自己的字符或图形，这条即不命中 */
   .xh-scope-breadcrumb[data-part='separator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-slash) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-slash) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-slash);
   }
 
   @media (forced-colors: active) {
@@ -19205,47 +19142,23 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-calendar-picker[data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   .xh-scope-calendar-picker[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 大步翻那对画双箭头，与单步的单箭头同一把尺、同一副着色 */
   .xh-scope-calendar-picker[data-part='prev-year-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-left);
   }
 
   .xh-scope-calendar-picker[data-part='next-year-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-right);
   }
 
   /* rtl 下月份从右往左排，四支箭头跟着指向行进方向 */
@@ -19794,47 +19707,23 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-calendar-range-picker[data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   .xh-scope-calendar-range-picker[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 大步翻那对画双箭头，与单步的单箭头同一把尺、同一副着色 */
   .xh-scope-calendar-range-picker[data-part='prev-year-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-left);
   }
 
   .xh-scope-calendar-range-picker[data-part='next-year-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-right);
   }
 
   /* rtl 下月份从右往左排，四支箭头跟着指向行进方向 */
@@ -20623,47 +20512,23 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-carousel[data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   .xh-scope-carousel[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 播放开关的字形随状态换：正在播画暂停、停着画播放，与按钮名字指的是同一个动作 */
   .xh-scope-carousel[data-part='autoplay-trigger'][data-state='running']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-pause) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-pause) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-pause);
   }
 
   .xh-scope-carousel[data-part='autoplay-trigger'][data-state='paused']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-play) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-play) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-play);
   }
 
   /* 手指落点：三颗钮的 44px 命中区由配方的 ::after 给（floating 档）。
@@ -21875,13 +21740,7 @@
   /* 没写内容就由皮肤画箭头；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-cascader[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   .xh-scope-cascader[data-part='indicator'][data-state='open'] {
@@ -22531,13 +22390,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-cascader[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -23398,12 +23251,9 @@
   .xh-scope-citation[data-part='prev-trigger']:empty::before,
   .xh-scope-citation[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
     /* 上一个指向行首、下一个指向行尾：RTL 下水平翻过来 */
     scale: var(--xh-direction-sign) 1;
   }
@@ -23472,12 +23322,9 @@
 
   .xh-scope-citation[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   .xh-scope-citation[data-part='preview-link'] {
@@ -24394,13 +24241,9 @@
   /* 没写内容就由皮肤画；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-collapsible[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   .xh-scope-collapsible[data-part='indicator'][data-state='open'] {
@@ -24604,13 +24447,7 @@
 
   .xh-scope-color-field[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -24850,13 +24687,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条即不命中 */
   .xh-scope-color-picker[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -26122,25 +25953,13 @@
   /* 没写内容就由皮肤画箭头；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-combobox[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 同上：没写内容就由皮肤画叉 */
   .xh-scope-combobox[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 打开中与悬停同档：展开钮不另上底，方向由箭头转向承担 */
@@ -26308,13 +26127,7 @@
   /* 同上：没写内容就由皮肤画勾。尺寸读标记盒自己改接过的 --xh-icon-size：与盒同边长，随指示符档换档 */
   .xh-scope-combobox[data-part='item-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   /* 占位（空、在途）：listbox 的同级 role=status，只承载状态文字，同一副排版由占位态家族配方画
@@ -27561,13 +27374,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条即不命中 */
   .xh-scope-date-field[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -28436,24 +28243,12 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-date-picker[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   .xh-scope-date-picker[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-calendar) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-calendar) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-calendar);
   }
 
   @media (forced-colors: active) {
@@ -29360,24 +29155,12 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-date-range-picker[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   .xh-scope-date-range-picker[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-calendar) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-calendar) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-calendar);
   }
 
   @media (forced-colors: active) {
@@ -29734,12 +29517,7 @@
 
   .xh-scope-dialog[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-info) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-info) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-info);
   }
 
   /* 画哪枚字形跟着语气走，与命令式服务弹出来的那一枚同一套映射 */
@@ -29868,13 +29646,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-dialog[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 光学效果只在常规档存在：高对比、显式/系统减少透明度与强制色均把 blur 的遮罩原位实体化。 */
@@ -30384,13 +30156,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-drawer[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* —— 改尺 ——
@@ -31595,9 +31361,7 @@
     content: '';
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-file) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-file) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-file);
   }
 
   /* data-file-type 是完整 MIME，按前缀分档即可；系统给不出类型时是 unknown，落回上面的中性底。
@@ -31705,13 +31469,7 @@
   .xh-scope-file-upload[data-part='item-delete-trigger']:empty::before,
   .xh-scope-file-upload[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -31957,13 +31715,7 @@
   .xh-scope-filter-builder[data-part='condition-delete-trigger']:empty::before,
   .xh-scope-filter-builder[data-part='group-delete-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -34343,113 +34095,53 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-image-viewer[data-part='zoom-in-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-zoom-in) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-zoom-in) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-zoom-in);
   }
 
   .xh-scope-image-viewer[data-part='zoom-out-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-zoom-out) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-zoom-out) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-zoom-out);
   }
 
   .xh-scope-image-viewer[data-part='rotate-left-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-rotate-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-rotate-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-rotate-left);
   }
 
   .xh-scope-image-viewer[data-part='rotate-right-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-rotate-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-rotate-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-rotate-right);
   }
 
   .xh-scope-image-viewer[data-part='flip-horizontal-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-flip-horizontal) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-flip-horizontal) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-flip-horizontal);
   }
 
   .xh-scope-image-viewer[data-part='flip-vertical-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-flip-vertical) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-flip-vertical) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-flip-vertical);
   }
 
   /* 复原：回转箭头，与旋转的整圈箭头区分开；与其余工具钮一样不写内容时由皮肤画 */
   .xh-scope-image-viewer[data-part='reset-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-undo) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-undo) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-undo);
   }
 
   .xh-scope-image-viewer[data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   .xh-scope-image-viewer[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   .xh-scope-image-viewer[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media print {
@@ -34812,13 +34504,7 @@
      尺寸读标记盒自己改接过的 --xh-icon-size：与盒同边长，随指示符档换档（见上面标记盒那块） */
   .xh-scope-listbox[data-part='item-indicator']:not([data-xh-check-mark]):empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   @media print {
@@ -36428,13 +36114,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-navigation-menu[data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 子级紧跟在开关之后，靠缩进表出层级、行距同面板；密集披露，不动高度、刻意瞬时 */
@@ -36458,13 +36138,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-navigation-menu[data-part='trigger-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   .xh-scope-navigation-menu[data-part='trigger-indicator'][data-state='open'] {
@@ -37418,13 +37092,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-notification[data-part='item-close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media print {
@@ -37624,24 +37292,12 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-number-field[data-part='control'] [data-part='increment-trigger']:where(.xh-scope-number-field):empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-plus) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-plus) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-plus);
   }
 
   .xh-scope-number-field[data-part='control'] [data-part='decrement-trigger']:where(.xh-scope-number-field):empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-minus) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-minus) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-minus);
   }
 
   /* 可悬停的精细指针：两颗钮上下叠在盒的逻辑末端，各占盒高一半（四周内收一截），宽取指示符大档；
@@ -38005,13 +37661,7 @@
   .xh-scope-pagination[data-part='first-trigger']:empty::before,
   .xh-scope-pagination[data-part='last-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-left);
   }
 
   .xh-scope-pagination[data-part='last-trigger']:empty::before {
@@ -38021,36 +37671,18 @@
 
   .xh-scope-pagination[data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   .xh-scope-pagination[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 省略位不写内容时画三点：折进去那几页的入口，空着就是一格看不出能点的空白 */
   .xh-scope-pagination[data-part='ellipsis-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-ellipsis);
   }
 
   /* rtl 下页序从右往左走，箭头跟着指向行进方向 */
@@ -38732,13 +38364,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-popover[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -39670,24 +39296,16 @@
   /* 没写内容就由皮肤画箭头；作者往按钮里塞了自己的图形，这两条即不命中 */
   .xh-scope-question-flow[data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-up);
   }
 
   .xh-scope-question-flow[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 给眼睛看的 N / M：等宽数字，换题时不左右晃 */
@@ -41678,13 +41296,7 @@
   /* 没写内容就由皮肤画箭头；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-select[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   .xh-scope-select[data-part='indicator'][data-state='open'] {
@@ -41922,13 +41534,7 @@
   /* 同上：没写内容就由皮肤画勾。尺寸读标记盒自己改接过的 --xh-icon-size：与盒同边长，随指示符档换档 */
   .xh-scope-select[data-part='item-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   /* 表单影子：视觉隐藏但留在布局与表单里，原生校验提示需要一个可定位的框 */
@@ -41939,13 +41545,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-select[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media print {
@@ -42790,13 +42390,7 @@
      尺寸读部件自己改接过的 --xh-icon-size：chevron 与盒同边长（见上面那块） */
   .xh-scope-side-nav[data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   @media (forced-colors: active) {
@@ -44273,13 +43867,9 @@
      点状形态不盛内容，走过的点本身就是标记，不画对号 */
   .xh-scope-steps[data-part='indicator'][data-state='completed']:not([data-variant='dot']):empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   /* 走过这一步那一刻：序号撤下、对号淡入，与圆点的换面同一段淡变；首帧就走过的（data-instant）直接呈现 */
@@ -45520,13 +45110,8 @@
   /* 漏斗字形同排序箭头：尺寸读钮自己改接过的 --xh-icon-size，:empty 守卫让作者塞的图标整个顶掉兜底 */
   .xh-scope-table[data-part='column-header'] .xh-scope-menu[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
     flex: none;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-filter) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-filter) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-filter);
   }
 
   /* 数据驱动模式的分页排在 root 之后（root 是 grid 系角色，分页只能是它的兄弟）：与表格隔开一段、靠行尾侧。
@@ -45779,31 +45364,19 @@
      与同一表头里的勾选框方盒、列拖拽把手同走 --xh-control-indicator-size，按图标档取的 18px 会比
      16px 的方盒与列头文字都大一圈。:empty 守卫同展开箭头：作者塞了自己的图标就整个顶掉兜底；
      flex: none 是因为 ghost 那圈透明描边仍占位，不钉住的话与盒同边长的箭头会被挤窄一个描边。
-     三态各写一遍尺寸：字形门禁逐条规则查兜底盒有没有按 --xh-icon-size 量 */
+     盒与画法由兜底字形配方给，三态只换字形 */
   .xh-scope-table[data-part='sort-trigger']:empty::before {
     content: '';
-    display: inline-block;
     flex: none;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-sort) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-sort) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-sort);
   }
 
   .xh-scope-table[data-part='sort-trigger'][data-sort='asc']:empty::before {
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    -webkit-mask: var(--xh-glyph-mark-sort-asc) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-sort-asc) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-sort-asc);
   }
 
   .xh-scope-table[data-part='sort-trigger'][data-sort='desc']:empty::before {
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    -webkit-mask: var(--xh-glyph-mark-sort-desc) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-sort-desc) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-sort-desc);
   }
 
   /* 多字段排序的优先级角标：链里第几环就显几，只在参与排序时才有 data-sort-index。
@@ -45908,14 +45481,8 @@
      flex: none：方盒是 ghost 形态，家族那圈透明描边仍占位，不钉住的话与盒同边长的 chevron 会被挤窄一个描边 */
   .xh-scope-table[data-part='expand-trigger']:empty::before {
     content: '';
-    display: inline-block;
     flex: none;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   @media print {
@@ -46735,13 +46302,7 @@
   .xh-scope-tabs[data-part='prev-trigger']:empty::before,
   .xh-scope-tabs[data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   .xh-scope-tabs[data-part='next-trigger']:empty::before {
@@ -46883,12 +46444,7 @@
   .xh-scope-tabs[data-part='overflow-trigger']:empty::before,
   .xh-scope-tabs[data-part='add-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-ellipsis);
   }
 
   .xh-scope-tabs[data-part='add-trigger']:empty::before {
@@ -46937,13 +46493,7 @@
   /* 没写内容就由皮肤画一枚叉；作者塞了自己的图形这一条即不命中 */
   .xh-scope-tabs[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 手指落点：命中区由伪元素向块轴两侧外扩，标签的盒与标签带的高度一点不动——
@@ -47230,12 +46780,7 @@
   /* 没写内容就由皮肤画兜底对号；作者往部件里塞了自己的图形，这条即不命中 */
   .xh-scope-tag-group[data-part='item-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   @media (forced-colors: active) {
@@ -47537,13 +47082,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-tags-input[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 计数：排在控件行下面靠尾端的一行小字，与标题分列 root 的两端。它是次级标注，取说明档字号，不随控件档 */
@@ -47738,13 +47277,7 @@
 
   .xh-scope-text-field[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 在途指示：盒里输入框之后的一枚加载环，直径取控件内图标档（16 / 18 / 20），不接指针。
@@ -48018,13 +47551,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条即不命中 */
   .xh-scope-time-field[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {
@@ -48804,24 +48331,12 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-time-picker[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   .xh-scope-time-picker[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-clock) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-clock) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-clock);
   }
 
   @media (forced-colors: active) {
@@ -49577,24 +49092,12 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-time-range-picker[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   .xh-scope-time-range-picker[data-part='trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-clock) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-clock) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-clock);
   }
 
   @media (forced-colors: active) {
@@ -50290,13 +49793,9 @@
   /* 没写内容就由皮肤画；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-tool-call[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 收起时朝向行首、展开时转向下方，与逻辑书写方向一致：
@@ -50907,12 +50406,7 @@
      字形与条目里的图标同一把尺（根按尺寸档下发的 --xh-icon-size） */
   .xh-scope-toolbar[data-part='overflow-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-ellipsis);
   }
 
   @media print {
@@ -51303,13 +50797,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   .xh-scope-tour[data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 }
 
@@ -51979,24 +51467,12 @@
      堆叠时目标面板在下方，箭头因此朝下与朝上，指的是条目真正要去的方向 */
   .xh-scope-transfer[data-part='to-source-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-up);
   }
 
   .xh-scope-transfer[data-part='to-target-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 宽档：视口放得下两块面板，回到并排——两侧面板各占一栏、跨两行，
@@ -52034,28 +51510,15 @@
     }
 
     /* 并排时目标面板在行尾侧，箭头改回朝行尾与朝行首。
-       盒的量法与窄档那两条逐字相同：兜底字形的盒必须按 --xh-icon-size 量，
-       作者换成自己的图标才和皮肤画的一样大 */
+       盒与画法同窄档那两条，由兜底字形配方按 --xh-icon-size 量，这里只换字形 */
     .xh-scope-transfer[data-part='to-source-trigger']:empty::before {
       content: '';
-      display: inline-block;
-      inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      vertical-align: var(--xh-glyph-baseline-shift);
-      background-color: currentColor;
-      -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-      mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+      --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
     }
 
     .xh-scope-transfer[data-part='to-target-trigger']:empty::before {
       content: '';
-      display: inline-block;
-      inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      vertical-align: var(--xh-glyph-baseline-shift);
-      background-color: currentColor;
-      -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-      mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+      --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
     }
   }
 
@@ -53641,13 +53104,7 @@
      读部件自己改接过的盒尺、与盒同边长（见上面两块） */
   .xh-scope-tree-select[data-part='indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 勾与半选杠叠成两层遮罩，按状态只换两层的尺寸：离开半选淡出的那一段里横杠留着，
@@ -53679,24 +53136,12 @@
   .xh-scope-tree-select[data-part='branch-trigger']:empty::before,
   .xh-scope-tree-select[data-part='branch-indicator']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   .xh-scope-tree-select[data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media print {

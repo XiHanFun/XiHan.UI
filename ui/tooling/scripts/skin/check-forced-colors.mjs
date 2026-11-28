@@ -238,8 +238,9 @@ for (const file of files) {
     if (/(?:^|[\s;])(?:border|outline)[\w-]*\s*:/.test(body))
       continue
     // 字形节点：底色是拿来填 mask 图形的，不是一块表达状态的底。它在这一档里同样会被换成 Canvas，
-    // 那一半由 check-forced-glyphs 管（要求补救块里退出强制换色、写系统色）
-    if (/(?:^|[\s;])(?:-webkit-)?mask[\w-]*\s*:/.test(body))
+    // 那一半由 check-forced-glyphs 管（要求补救块里退出强制换色、写系统色）。
+    // 交给兜底字形配方画的字形只写私有槽 --xh-_glyph-mark，mask 由配方写，同样是字形节点
+    if (/(?:^|[\s;])(?:(?:-webkit-)?mask[\w-]*|--xh-_glyph-mark)\s*:/.test(body))
       continue
     const hooks = hooksIn(selector)
     if (hooks.size === 0)

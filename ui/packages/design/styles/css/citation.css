@@ -9,6 +9,7 @@
 /* hover 档的卡片：共享关键帧与 frosted 材质配方 */
 @import '../family/motion.css';
 @import '../family/material.css';
+@import '../family/glyph.css';
 
 @layer xihan.motion {
   /* 预览的披露：内容区高度从 0 长到连接层量下的那一版，内缩与描边一起长回来，
@@ -215,12 +216,9 @@
   [data-scope='citation'][data-part='prev-trigger']:empty::before,
   [data-scope='citation'][data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
     /* 上一个指向行首、下一个指向行尾：RTL 下水平翻过来 */
     scale: var(--xh-direction-sign) 1;
   }
@@ -289,12 +287,9 @@
 
   [data-scope='citation'][data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   [data-scope='citation'][data-part='preview-link'] {

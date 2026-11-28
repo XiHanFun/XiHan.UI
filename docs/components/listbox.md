@@ -348,6 +348,7 @@ collection 保留完整语义，Virtualizer 只决定当前挂载哪些 option
 | `item-indicator` | `data-xh-check-mark` | 'checked' \| 'unchecked'（条件成立时才出现） |
 | `item-indicator` | `data-xh-check-mark-profile` | 'box'（条件成立时才出现） |
 | `item-indicator` | `data-xh-collection-slot` | 'check-lead' \| 'indicator' |
+| `item-indicator` | `data-xh-glyph` | '' |
 | `group` | `data-disabled` | ''（条件成立时才出现） |
 | `group-label` | `data-disabled` | ''（条件成立时才出现） |
 | `empty` | `data-disabled` | ''（条件成立时才出现） |

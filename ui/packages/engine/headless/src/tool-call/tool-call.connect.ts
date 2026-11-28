@@ -141,6 +141,7 @@ export function connectToolCall<T extends PropTypes>(
     // 纯视觉，不进可访问名
     getIndicatorProps: () => normalize.element({
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': stateAttr,
       'data-instant': instant,

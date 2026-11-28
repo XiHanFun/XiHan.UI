@@ -181,11 +181,13 @@ export function connectCitation<T extends PropTypes>(
   // hover 档卡片在场：有一份预览露面，或收起的那一份退场还没播完
   const cardRendered = hover && (shownSourceId != null || leavingSourceId != null)
 
-  const pager = (item: CitationPreviewProps, delta: 1 | -1): T['button'] => {
+  // 两颗翻页钮只差方向；兜底字形标记由各自的 getter 经 attrs 写在自己身上（门禁按 getter 切片认投影）
+  const pager = (item: CitationPreviewProps, delta: 1 | -1, attrs: Record<string, unknown>): T['button'] => {
     const at = positionOf(item)
     const edge = at !== null && !loop && (delta < 0 ? at.index === 1 : at.index === at.total)
     return normalize.button({
       ...parts[delta < 0 ? 'prev-trigger' : 'next-trigger'].attrs,
+      ...attrs,
       'type': 'button',
       'hidden': at === null || undefined,
       'disabled': edge || undefined,
@@ -376,6 +378,7 @@ export function connectCitation<T extends PropTypes>(
     },
     getCloseTriggerProps: _item => normalize.button({
       ...parts['close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': labels.closePreview,
       'data-xh-action-control': '',
@@ -390,8 +393,8 @@ export function connectCitation<T extends PropTypes>(
           restoreFocus(root)
       },
     }),
-    getPrevTriggerProps: item => pager(item, -1),
-    getNextTriggerProps: item => pager(item, 1),
+    getPrevTriggerProps: item => pager(item, -1, { 'data-xh-glyph': '' }),
+    getNextTriggerProps: item => pager(item, 1, { 'data-xh-glyph': '' }),
     getPreviewIndexProps: item => normalize.element({
       ...parts['preview-index'].attrs,
       // 位置是给眼睛看的；换来源后预览的可及名跟着换，读屏由此知道换到了哪一个

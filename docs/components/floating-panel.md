@@ -328,12 +328,14 @@ open 与 position 都由外部持有：面板只报告意图，值写回后才�
 | `window-state-trigger` | `data-xh-action-profile` | 'icon' |
 | `window-state-trigger` | `data-xh-action-size` | 'sm' |
 | `window-state-trigger` | `data-xh-action-variant` | 'ghost' |
+| `window-state-trigger` | `data-xh-glyph` | '' |
 | `close-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `close-trigger` | `data-xh-action-control` | '' |
 | `close-trigger` | `data-xh-action-display` | 'always' |
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `body` | `data-window-state` | 'default' \| 'maximized' \| 'minimized' |
 
 <!-- xh-component-tokens:start -->

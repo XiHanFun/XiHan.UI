@@ -123,6 +123,7 @@ export function connectPromptInput<T extends PropTypes>(
     // 生成中换成停止身份，降到中性淡底（subtle）。text 档而不是 icon 档：作者可以放文案，不钉成正方
     getSubmitTriggerProps: () => normalize.button({
       ...parts['submit-trigger'].attrs,
+      'data-xh-glyph': '',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'text',
       'data-xh-action-variant': loading ? 'subtle' : 'solid',

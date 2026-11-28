@@ -359,6 +359,7 @@ layout="table" 时表头与各行共用一套列宽；columns 定列序与列宽
 | `item-delete-trigger` | `data-xh-action-profile` | 'icon' |
 | `item-delete-trigger` | `data-xh-action-size` | 'xs' |
 | `item-delete-trigger` | `data-xh-action-variant` | 'ghost' |
+| `item-delete-trigger` | `data-xh-glyph` | '' |
 | `item-drag-trigger` | `data-at-max` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-at-min` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -379,12 +380,14 @@ layout="table" 时表头与各行共用一套列宽；columns 定列序与列宽
 | `move-up-trigger` | `data-xh-action-profile` | 'icon' |
 | `move-up-trigger` | `data-xh-action-size` | 'xs' |
 | `move-up-trigger` | `data-xh-action-variant` | 'ghost' |
+| `move-up-trigger` | `data-xh-glyph` | '' |
 | `move-down-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `move-down-trigger` | `data-xh-action-control` | '' |
 | `move-down-trigger` | `data-xh-action-display` | 'always' |
 | `move-down-trigger` | `data-xh-action-profile` | 'icon' |
 | `move-down-trigger` | `data-xh-action-size` | 'xs' |
 | `move-down-trigger` | `data-xh-action-variant` | 'ghost' |
+| `move-down-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

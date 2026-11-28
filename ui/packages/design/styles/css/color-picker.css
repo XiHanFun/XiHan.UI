@@ -10,6 +10,7 @@
 @import '../family/swatch.css';
 @import '../family/motion.css';
 @import '../family/tag-list.css';
+@import '../family/glyph.css';
 @import './visually-hidden.css';
 
 @layer xihan.components {
@@ -226,13 +227,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条即不命中 */
   [data-scope='color-picker'][data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {

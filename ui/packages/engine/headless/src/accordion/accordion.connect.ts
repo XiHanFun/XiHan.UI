@@ -162,6 +162,7 @@ export function connectAccordion<T extends PropTypes>(
     }),
     getIndicatorProps: item => normalize.element({
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': stateAttr(item),
       'data-instant': instant(item),

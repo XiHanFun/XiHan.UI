@@ -112,6 +112,7 @@ export function connectLog<T extends PropTypes>(
     // 比日志的尺寸低一档、最低 sm（缺省 32px），材质由皮肤按角落浮钮族给 frosted
     getScrollToEndTriggerProps: () => normalize.button({
       ...parts['scroll-to-end-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'floating',

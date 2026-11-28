@@ -447,6 +447,7 @@ function connectComboboxKeys<T extends PropTypes>(
       const handlers = press('trigger')
       return normalize.button({
         ...parts.trigger.attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',
@@ -489,6 +490,7 @@ function connectComboboxKeys<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',
@@ -679,6 +681,7 @@ function connectComboboxKeys<T extends PropTypes>(
     // 对号落在家族网格的 indicator 列，显隐由家族按 item 的 aria-selected / data-state=checked 给
     getItemIndicatorProps: item => normalize.element({
       ...parts['item-indicator'].attrs,
+      'data-xh-glyph': '',
       ...itemStateAttrs(item),
       'data-xh-collection-slot': 'indicator',
       'aria-hidden': true,

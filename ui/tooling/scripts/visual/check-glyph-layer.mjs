@@ -17,8 +17,11 @@ const STYLES_DIR = 'packages/design/styles/css'
 /** 盒：同时写了描边或底色、又写了自己的宽度。 */
 const RE_BOX_EDGE = /(?:^|;|\s)(?:border|background)\s*:/
 const RE_BOX_SIZE = /(?:^|;|\s)inline-size\s*:/
-/** 字形：用令牌里的图标当 mask。 */
-const RE_GLYPH = /mask\s*:\s*var\(--xh-glyph-mark-/
+/**
+ * 字形：用令牌里的图标当 mask，或把令牌交给兜底字形配方的私有槽 --xh-_glyph-mark——
+ * 配方在同一个伪元素上按这支槽写 mask，与皮肤直接写 mask 是同一回事。
+ */
+const RE_GLYPH = /mask\s*:\s*var\(--xh-glyph-mark-|--xh-_glyph-mark\s*:/
 /** 只看落在伪元素上的选择器——真实节点当方框时天然是两层，不在此列。 */
 const RE_PSEUDO = /::(?:before|after)\s*$/
 /** 状态限定：同一个伪元素在不同状态下的规则，归一后算同一个目标。 */

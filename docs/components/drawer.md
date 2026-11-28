@@ -359,6 +359,7 @@ resizable 在朝向页面的那条边上放一根把手：拖动或用方向键�
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `resize-trigger` | `data-placement` | 'top' \| 'right' \| 'bottom' \| 'left' |
 | `resize-trigger` | `data-resizing` | ''（条件成立时才出现） |
 

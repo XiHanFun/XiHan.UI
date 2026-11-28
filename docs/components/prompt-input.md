@@ -278,6 +278,7 @@ tone 切换聚焦描边与发送按钮使用哪族颜色，输入与提交链路
 | `submit-trigger` | `data-xh-action-profile` | 'text' |
 | `submit-trigger` | `data-xh-action-size` | props.size |
 | `submit-trigger` | `data-xh-action-variant` | 'subtle' \| 'solid' |
+| `submit-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

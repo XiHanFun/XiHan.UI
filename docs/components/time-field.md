@@ -282,6 +282,7 @@ variant 只改变分段框的底色与描边用法，tone 与 variant 正交，s
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->

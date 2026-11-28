@@ -133,6 +133,7 @@ export function connectPopover<T extends PropTypes>(
     getDescriptionProps: () => normalize.element({ ...parts.description.attrs, id: ids.description }),
     getCloseTriggerProps: () => normalize.button({
       ...parts['close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': translations.close,
       // 浮层角落的叉：icon 档 sm、ghost 面，磨砂白面上走画布承载阶梯（hover 100 → pressed 200）

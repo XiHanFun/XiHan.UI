@@ -92,6 +92,7 @@ export const MODULES = [
       'pnpm gate:family',
       'node tooling/scripts/visual/check-glyph-slots.mjs',
       'node tooling/scripts/visual/check-glyph-layer.mjs',
+      'node tooling/scripts/visual/check-glyph-recipe.mjs',
       'node tooling/scripts/visual/check-icon-size.mjs',
       'node tooling/scripts/visual/check-press-feedback.mjs',
       'node tooling/scripts/visual/check-clear-trigger.mjs',

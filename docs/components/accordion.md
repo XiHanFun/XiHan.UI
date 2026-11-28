@@ -293,6 +293,7 @@ indicator 是可选部件，不渲染它就没有默认字形；标记由作者�
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | '' |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

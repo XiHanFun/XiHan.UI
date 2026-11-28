@@ -310,6 +310,7 @@ export function connectSteps<T extends PropTypes>(
       const s = getItemState(item)
       const base = {
         ...parts.indicator.attrs,
+        'data-xh-glyph': '',
         'data-variant': variant,
         'data-state': s.status,
         // 首帧就走过、此后没被回退到的步：对号直接呈现；此后才走过的步对号淡入

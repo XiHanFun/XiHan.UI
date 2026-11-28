@@ -311,6 +311,7 @@ export function connectTour<T extends PropTypes>(
     // 上一步/跳过都带可见文案，不写 aria-label
     getCloseTriggerProps: () => normalize.button({
       ...parts['close-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': closeLabel,
       // 气泡角落的叉：icon 档 sm、ghost 面，白面上走画布承载阶梯（hover 100 → pressed 200）

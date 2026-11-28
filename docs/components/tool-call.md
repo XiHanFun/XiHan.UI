@@ -260,6 +260,7 @@
 | `trigger` | `data-xh-action-variant` | 'ghost' |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `label` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
 | `summary` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
 | `status` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |

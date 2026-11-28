@@ -86,6 +86,7 @@ export function connectMarquee<T extends PropTypes>(
      */
     getAutoplayTriggerProps: () => normalize.button({
       ...parts['autoplay-trigger'].attrs,
+      'data-xh-glyph': '',
       // 写死 button：不写的话放在表单里会当成提交按钮
       'type': 'button',
       'aria-label': paused ? label.autoplayTriggerPlay : label.autoplayTriggerPause,

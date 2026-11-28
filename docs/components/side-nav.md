@@ -405,6 +405,7 @@ size 适配不同密度的应用侧栏；禁用的入口保留位置与说明，
 | `branch-text` | `data-xh-collection-slot` | 'text' |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
 | `branch-indicator` | `data-xh-collection-slot` | 'suffix' |
+| `branch-indicator` | `data-xh-glyph` | '' |
 | `branch-content` | `data-popout` | '' |
 | `branch-content` | `data-state` | 'open' \| 'closed' |
 | `link` | `data-current` | ''（条件成立时才出现） |

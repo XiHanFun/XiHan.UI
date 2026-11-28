@@ -7,6 +7,7 @@
 
 /* 暂停开关走动作控件配方；独立皮肤同时传递引入，full bundle 递归去重。 */
 @import '../family/action-control.css';
+@import '../family/glyph.css';
 
 @layer xihan.motion {
   /*
@@ -236,13 +237,9 @@
   /* 不给内容时画图标：在走画暂停，停住画播放；图标随动作，与可及名同一口径 */
   [data-scope='marquee'][data-part='autoplay-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-pause) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-pause) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-pause);
   }
 
   [data-scope='marquee'][data-part='autoplay-trigger'][data-state='paused']:empty::before {

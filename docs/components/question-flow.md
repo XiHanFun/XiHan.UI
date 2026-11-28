@@ -361,6 +361,7 @@ size 改变问句、选项行与页脚按钮的几何档，三档共用同一份
 | `prev-trigger` | `data-xh-action-profile` | 'icon' |
 | `prev-trigger` | `data-xh-action-size` | 'xs' |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
@@ -368,6 +369,7 @@ size 改变问句、选项行与页脚按钮的几何档，三档共用同一份
 | `next-trigger` | `data-xh-action-profile` | 'icon' |
 | `next-trigger` | `data-xh-action-size` | 'xs' |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `skip-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `skip-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `skip-trigger` | `data-xh-action-control` | '' |

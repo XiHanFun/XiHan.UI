@@ -10,6 +10,7 @@
 /* Notification 独立皮肤同时传递引入操作 / 关闭钮的动作控件配方与加载环配方；full bundle 递归去重。 */
 @import '../family/action-control.css';
 @import '../family/loading-ring.css';
+@import '../family/glyph.css';
 
 @layer xihan.motion {
   /* 叠放的一摞：新卡片从叠放外沿推进来一小段（--xh-motion-distance-lg），同时淡入、落到自己的折叠层级。
@@ -782,13 +783,7 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   [data-scope='notification'][data-part='item-close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media print {

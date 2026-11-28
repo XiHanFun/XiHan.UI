@@ -376,6 +376,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `item-size-text` | `data-file-size` | 数值（条件成立时才出现） |
 | `item-preview` | `data-disabled` | ''（条件成立时才出现） |
 | `item-preview` | `data-file-type` | (isRemote(file) ? file.type ?? '' : file.type) \|\| 'un… |
+| `item-preview` | `data-xh-glyph` | '' |
 | `item-progress` | `data-disabled` | ''（条件成立时才出现） |
 | `item-progress` | `data-state` | 'idle' \| 'canceled' \| 'error' \| 'done' \| 'queued' \| 'uploading'（条件成立时才出现） |
 | `item-delete-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -386,6 +387,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `item-delete-trigger` | `data-xh-action-profile` | 'icon' |
 | `item-delete-trigger` | `data-xh-action-size` | 'xs' |
 | `item-delete-trigger` | `data-xh-action-variant` | 'ghost' |
+| `item-delete-trigger` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-empty` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -395,6 +397,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `clear-trigger` | `data-xh-action-profile` | 'text' |
 | `clear-trigger` | `data-xh-action-size` | 'sm' |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

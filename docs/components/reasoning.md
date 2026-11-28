@@ -225,6 +225,7 @@ open 交给宿主：外部一个按钮统一开合几段思考，自动开合让
 | `icon` | `data-streaming` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `label` | `data-instant` | ''（条件成立时才出现） |
 | `label` | `data-streaming` | ''（条件成立时才出现） |
 | `duration` | `data-instant` | ''（条件成立时才出现） |

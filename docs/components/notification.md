@@ -315,6 +315,7 @@ item-action-trigger 按下时先发 action 事件，再使该条进入退场；�
 | `item-close-trigger` | `data-xh-action-profile` | 'icon' |
 | `item-close-trigger` | `data-xh-action-size` | 'xs' \| 'sm' |
 | `item-close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `item-close-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

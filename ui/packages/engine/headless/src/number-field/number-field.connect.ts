@@ -226,6 +226,7 @@ export function connectNumberField<T extends PropTypes>(
     // （键盘靠 ↑↓ 步进，钮不占 Tab 位，收起不丢功能）；粗指针与不能悬停的设备上常显
     getIncrementTriggerProps: () => normalize.button({
       ...parts['increment-trigger'].attrs,
+      'data-xh-glyph': '',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'field-inset',
       'data-xh-action-variant': 'ghost',
@@ -241,6 +242,7 @@ export function connectNumberField<T extends PropTypes>(
 
     getDecrementTriggerProps: () => normalize.button({
       ...parts['decrement-trigger'].attrs,
+      'data-xh-glyph': '',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'field-inset',
       'data-xh-action-variant': 'ghost',

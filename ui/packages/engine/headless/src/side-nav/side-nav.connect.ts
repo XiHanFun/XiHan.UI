@@ -545,6 +545,7 @@ export function connectSideNav<T extends PropTypes>(
     // 展开箭头落在行尾：家族网格的 suffix 列
     getBranchIndicatorProps: ({ value: v }) => normalize.element({
       ...parts['branch-indicator'].attrs,
+      'data-xh-glyph': '',
       'data-xh-collection-slot': 'suffix',
       'aria-hidden': true,
       'data-state': (popoutEnabled && !isTopLevel(v)) || isExpanded(v) ? 'open' : 'closed',

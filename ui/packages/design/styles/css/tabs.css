@@ -11,6 +11,7 @@
 @import '../family/collection-item.css';
 /* 露面进场的关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 @import '../family/motion.css';
+@import '../family/glyph.css';
 @import './visually-hidden.css';
 
 @layer xihan.components {
@@ -773,13 +774,7 @@
   [data-scope='tabs'][data-part='prev-trigger']:empty::before,
   [data-scope='tabs'][data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   [data-scope='tabs'][data-part='next-trigger']:empty::before {
@@ -921,12 +916,7 @@
   [data-scope='tabs'][data-part='overflow-trigger']:empty::before,
   [data-scope='tabs'][data-part='add-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-ellipsis);
   }
 
   [data-scope='tabs'][data-part='add-trigger']:empty::before {
@@ -975,13 +965,7 @@
   /* 没写内容就由皮肤画一枚叉；作者塞了自己的图形这一条即不命中 */
   [data-scope='tabs'][data-part='close-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   /* 手指落点：命中区由伪元素向块轴两侧外扩，标签的盒与标签带的高度一点不动——

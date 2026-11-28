@@ -340,6 +340,7 @@ export function connectDateRangePicker<T extends PropTypes>(
     // 常驻在场，有值时由皮肤按「清空钮在场」收起；打开中与悬停同档、不另上底，方向由浮层承担
     getTriggerProps: () => normalize.button({
       ...parts.trigger.attrs,
+      'data-xh-glyph': '',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'field-inset',
       'data-xh-action-variant': 'ghost',
@@ -367,6 +368,7 @@ export function connectDateRangePicker<T extends PropTypes>(
       const clearPress = press('clear', !canClear)
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        'data-xh-glyph': '',
         'data-xh-action-control': '',
         'data-xh-action-profile': 'field-inset',
         'data-xh-action-variant': 'ghost',

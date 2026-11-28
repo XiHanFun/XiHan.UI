@@ -10,6 +10,7 @@
 /* 独立皮肤同时传递引入回底钮的动作控件配方；full bundle 递归去重。 */
 @import '../family/action-control.css';
 @import '../family/material.css';
+@import '../family/glyph.css';
 @import './visually-hidden.css';
 
 @layer xihan.components {
@@ -222,13 +223,9 @@
      不画的话这颗按钮就是一枚空盒，看不出它是干什么的——名字只在 aria-label 上 */
   [data-scope='log'][data-part='scroll-to-end-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 尺寸档只改行文字号与内衬 */

@@ -5,10 +5,17 @@
 // XhIcon 的尺寸读 --xh-icon-size（icon.css），没接线时落到 glyph-size-md = 20px，
 // 而兜底字形是 1em（14px 上下）——作者一替换图标就跳 6px，还撑破 16px 的指示符盒。
 // 接线后两者读同一把尺：皮肤 root（浮层族是 content）声明 --xh-icon-size，兜底盒也按它量。
+// 交给兜底字形配方（family/glyph.css）画的字形，皮肤只写私有槽 --xh-_glyph-mark，盒由配方按 --xh-icon-size 量：
+// 写了这支槽、自己不写宽的规则照样算兜底字形，盒的量法到配方里核一次。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const STYLES_DIR = 'packages/design/styles/css'
+const RECIPE_FILE = 'packages/design/styles/family/glyph.css'
+/** 皮肤直接用令牌当 mask 画的字形。 */
+const RE_GLYPH_MASK = /mask: var\(--xh-glyph-mark-/
+/** 皮肤把令牌交给兜底字形配方的私有槽，由配方画。 */
+const RE_GLYPH_SLOT = /--xh-_glyph-mark:\s*var\(--xh-glyph-mark-/
 
 /**
  * 浮层族里「这把尺只挂在 root 上」的正当理由。
@@ -59,7 +66,7 @@ let portaled = 0
 for (const file of files) {
   const src = (await readFile(join(STYLES_DIR, file), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
   // 只看 mask 形态的字形（真图标）；必填星号那种文字 content 不在此列
-  if (!/mask: var\(--xh-glyph-mark-/.test(src))
+  if (!RE_GLYPH_MASK.test(src) && !RE_GLYPH_SLOT.test(src))
     continue
   if (!/--xh-icon-size\s*:/.test(src)) {
     problems.push(`${file}  画了兜底字形却没声明 --xh-icon-size，作者塞进来的 XhIcon 会落到 20px`)
@@ -83,7 +90,8 @@ for (const file of files) {
 
   // 兜底盒必须按 --xh-icon-size 量
   for (const rule of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!/mask: var\(--xh-glyph-mark-/.test(rule[2]))
+    const slotted = RE_GLYPH_SLOT.test(rule[2])
+    if (!RE_GLYPH_MASK.test(rule[2]) && !slotted)
       continue
     const size = rule[2].match(/inline-size:([^;]+);/)?.[1]?.trim()
     const selector = rule[1].replace(/\s+/g, ' ').trim()
@@ -98,10 +106,27 @@ for (const file of files) {
         problems.push(`${file} ${part} 的状态标记必须用 ${STATUS_MARKS[mark]} 同时控制宽高`)
       continue
     }
+    // 只写私有槽、不写宽的规则，盒由配方量（配方的量法在下面核）
+    if (slotted && size == null)
+      continue
     if (!size || !/--xh-icon-size/.test(size))
       problems.push(`${file}  ${rule[1].replace(/\s+/g, ' ').trim().slice(0, 70)}  兜底字形的盒没按 --xh-icon-size 量（现在是 ${size ?? '没写'}）`)
   }
   wired++
+}
+
+// 配方的盒：宽高都按 --xh-icon-size 量，皮肤只写私有槽的那些规则才与作者图标同一把尺
+const recipe = (await readFile(RECIPE_FILE, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
+const recipeBox = [...recipe.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(rule => /mask:\s*var\(--xh-_glyph-mark\b/.test(rule[2]))
+if (!recipeBox) {
+  problems.push(`${RECIPE_FILE}  找不到读 --xh-_glyph-mark 画字形的规则`)
+}
+else {
+  for (const prop of ['inline-size', 'block-size']) {
+    const value = new RegExp(`(?:^|[\\s;])${prop}:([^;]+);`).exec(recipeBox[2])?.[1]?.trim()
+    if (!value || !/--xh-icon-size/.test(value))
+      problems.push(`${RECIPE_FILE}  兜底字形的盒没按 --xh-icon-size 量 ${prop}（现在是 ${value ?? '没写'}）`)
+  }
 }
 
 for (const mark of Object.keys(STATUS_MARKS)) {

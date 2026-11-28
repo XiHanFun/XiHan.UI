@@ -12,6 +12,7 @@
 @import '../family/loading-ring.css';
 @import '../family/placeholder.css';
 @import '../family/motion.css';
+@import '../family/glyph.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -515,24 +516,12 @@
      堆叠时目标面板在下方，箭头因此朝下与朝上，指的是条目真正要去的方向 */
   [data-scope='transfer'][data-part='to-source-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-up);
   }
 
   [data-scope='transfer'][data-part='to-target-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 宽档：视口放得下两块面板，回到并排——两侧面板各占一栏、跨两行，
@@ -570,28 +559,15 @@
     }
 
     /* 并排时目标面板在行尾侧，箭头改回朝行尾与朝行首。
-       盒的量法与窄档那两条逐字相同：兜底字形的盒必须按 --xh-icon-size 量，
-       作者换成自己的图标才和皮肤画的一样大 */
+       盒与画法同窄档那两条，由兜底字形配方按 --xh-icon-size 量，这里只换字形 */
     [data-scope='transfer'][data-part='to-source-trigger']:empty::before {
       content: '';
-      display: inline-block;
-      inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      vertical-align: var(--xh-glyph-baseline-shift);
-      background-color: currentColor;
-      -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-      mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+      --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
     }
 
     [data-scope='transfer'][data-part='to-target-trigger']:empty::before {
       content: '';
-      display: inline-block;
-      inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-      vertical-align: var(--xh-glyph-baseline-shift);
-      background-color: currentColor;
-      -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-      mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+      --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
     }
   }
 

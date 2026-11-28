@@ -527,6 +527,7 @@ function connectListboxKeys<T extends PropTypes>(
     // 一眼看得出点一下是勾上这一项、而不是换掉已选的那一项。方框里的勾由勾选标记配方画
     getItemIndicatorProps: item => normalize.element({
       ...parts['item-indicator'].attrs,
+      'data-xh-glyph': '',
       ...stateAttrs(item),
       'data-xh-collection-slot': mode === 'multiple' ? 'check-lead' : 'indicator',
       'data-xh-check-mark': mode === 'multiple' ? (isSelected(item.value) ? 'checked' : 'unchecked') : undefined,

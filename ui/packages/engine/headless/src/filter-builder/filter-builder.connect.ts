@@ -368,6 +368,7 @@ export function connectFilterBuilder<T extends PropTypes>(
     getLogicProps: () => normalize.element({ ...parts.logic.attrs }),
     getGroupDeleteTriggerProps: path => normalize.button({
       ...parts['group-delete-trigger'].attrs,
+      'data-xh-glyph': '',
       ...deleteAction,
       'type': 'button',
       'aria-label': t.removeGroup,
@@ -442,6 +443,7 @@ export function connectFilterBuilder<T extends PropTypes>(
       const view = conditionAt(path)
       return normalize.button({
         ...parts['condition-delete-trigger'].attrs,
+        'data-xh-glyph': '',
         ...deleteAction,
         'type': 'button',
         'aria-label': view ? t.removeCondition(view.number) : undefined,

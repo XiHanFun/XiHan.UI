@@ -109,6 +109,7 @@ export function connectBreadcrumb<T extends PropTypes>(
     // 分隔符纯视觉，不进读屏
     getSeparatorProps: () => normalize.element({
       ...parts.separator.attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
     }),
 
@@ -122,6 +123,7 @@ export function connectBreadcrumb<T extends PropTypes>(
     // 按下即展开完整路径，焦点落到第一条展开出来的链接上——触发器之前有几条链接，它就是第几条
     getEllipsisTriggerProps: () => normalize.button({
       ...parts['ellipsis-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'aria-label': ellipsisLabel,
       'data-xh-collection-item': '',

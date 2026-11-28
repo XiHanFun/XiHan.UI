@@ -197,6 +197,7 @@ fade 让内容从窗口一端淡入、从另一端淡出，边缘不再生硬地
 | `autoplay-trigger` | `data-xh-action-profile` | 'icon' |
 | `autoplay-trigger` | `data-xh-action-size` | 'md' |
 | `autoplay-trigger` | `data-xh-action-variant` | 'outline' |
+| `autoplay-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

@@ -322,6 +322,7 @@
 | `indicator` | `data-progress` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
 | `indicator` | `data-variant` | 'number' \| 'dot' |
+| `indicator` | `data-xh-glyph` | '' |
 | `title` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
 | `description` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
 | `separator` | `data-orientation` | 'horizontal' \| 'vertical' |

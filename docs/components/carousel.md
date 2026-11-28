@@ -300,6 +300,7 @@ effect="fade" 把各张叠放在同一格：翻页时新一张淡入、旧一张
 | `prev-trigger` | `data-xh-action-display` | 'always' |
 | `prev-trigger` | `data-xh-action-profile` | 'floating' |
 | `prev-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-xh-liquid` | '' |
 | `prev-trigger` | `data-xh-material` | 'frosted' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -309,6 +310,7 @@ effect="fade" 把各张叠放在同一格：翻页时新一张淡入、旧一张
 | `next-trigger` | `data-xh-action-display` | 'always' |
 | `next-trigger` | `data-xh-action-profile` | 'floating' |
 | `next-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-xh-liquid` | '' |
 | `next-trigger` | `data-xh-material` | 'frosted' |
 | `autoplay-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -318,6 +320,7 @@ effect="fade" 把各张叠放在同一格：翻页时新一张淡入、旧一张
 | `autoplay-trigger` | `data-xh-action-display` | 'always' |
 | `autoplay-trigger` | `data-xh-action-profile` | 'floating' |
 | `autoplay-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `autoplay-trigger` | `data-xh-glyph` | '' |
 | `autoplay-trigger` | `data-xh-liquid` | '' |
 | `autoplay-trigger` | `data-xh-material` | 'frosted' |
 | `indicator-group` | `data-orientation` | 'horizontal' \| 'vertical' |

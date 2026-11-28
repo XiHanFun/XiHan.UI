@@ -100,6 +100,7 @@ export function connectCollapsible<T extends PropTypes>(
     }),
     getIndicatorProps: () => normalize.element({
       ...parts.indicator.attrs,
+      'data-xh-glyph': '',
       // 开合状态由 trigger 的 aria-expanded 念出来，这枚标记只是同一件事的图形版
       'aria-hidden': true,
       'data-state': stateAttr,

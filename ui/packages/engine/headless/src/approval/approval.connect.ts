@@ -202,6 +202,7 @@ export function connectApproval<T extends PropTypes>(
 
     getItemIndicatorProps: item => normalize.element({
       ...parts['item-indicator'].attrs,
+      'data-xh-glyph': '',
       'aria-hidden': true,
       'data-state': isScopeGranted(item.value) ? 'checked' : 'unchecked',
     }),

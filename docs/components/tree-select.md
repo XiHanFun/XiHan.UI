@@ -502,6 +502,7 @@ searchable 在浮层顶部放一个搜索框，展开即落焦；输入即把树
 | `indicator` | `data-clearable` | ''（条件成立时才出现） |
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -509,6 +510,7 @@ searchable 在浮层顶部放一个搜索框，展开即落焦；输入即把树
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
@@ -588,6 +590,7 @@ searchable 在浮层顶部放一个搜索框，展开即落焦；输入即把树
 | `branch-trigger` | `data-selected` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-state` | 'open' \| 'closed' |
 | `branch-trigger` | `data-xh-collection-slot` | 'prefix' |
+| `branch-trigger` | `data-xh-glyph` | '' |
 | `branch-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-empty` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-error` | ''（条件成立时才出现） |
@@ -598,6 +601,7 @@ searchable 在浮层顶部放一个搜索框，展开即落焦；输入即把树
 | `branch-indicator` | `data-selected` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
 | `branch-indicator` | `data-xh-collection-slot` | 'prefix' |
+| `branch-indicator` | `data-xh-glyph` | '' |
 | `branch-text` | `data-disabled` | ''（条件成立时才出现） |
 | `branch-text` | `data-empty` | ''（条件成立时才出现） |
 | `branch-text` | `data-error` | ''（条件成立时才出现） |

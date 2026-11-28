@@ -300,6 +300,7 @@
 | `trigger-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger-indicator` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `trigger-indicator` | `data-state` | 'open' \| 'closed' |
+| `trigger-indicator` | `data-xh-glyph` | '' |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `content` | `data-state` | 'open' \| 'closed' |
@@ -311,6 +312,7 @@
 | `branch-trigger` | `data-xh-collection-item` | '' |
 | `branch-trigger` | `data-xh-collection-size` | props.size |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
+| `branch-indicator` | `data-xh-glyph` | '' |
 | `branch-content` | `data-state` | 'open' \| 'closed' |
 | `link` | `data-current` | ''（条件成立时才出现） |
 | `link` | `data-pressed` | ''（条件成立时才出现） |

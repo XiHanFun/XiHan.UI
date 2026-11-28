@@ -336,6 +336,7 @@ export function connectFieldArray<T extends PropTypes>(
     // ghost 档静息透明，白底承载 hover 100 → pressed 200
     getItemDeleteTriggerProps: item => normalize.button({
       ...parts['item-delete-trigger'].attrs,
+      'data-xh-glyph': '',
       ...itemAttrs(item),
       'data-xh-action-control': '',
       'data-xh-action-profile': 'icon',
@@ -401,6 +402,7 @@ export function connectFieldArray<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press(`move-up:${rowKey(item.index)}`, !canMoveUp(item.index)),
     }),
     getMoveDownTriggerProps: item => moveTriggerProps(item, 1, {
@@ -409,6 +411,7 @@ export function connectFieldArray<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press(`move-down:${rowKey(item.index)}`, !canMoveDown(item.index)),
     }),
   }

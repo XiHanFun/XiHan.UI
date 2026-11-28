@@ -10,6 +10,7 @@
 @import '../family/motion.css';
 @import '../family/action-control.css';
 @import '../family/check-mark.css';
+@import '../family/glyph.css';
 @import './visually-hidden.css';
 
 @layer xihan.components {
@@ -363,24 +364,16 @@
   /* 没写内容就由皮肤画箭头；作者往按钮里塞了自己的图形，这两条即不命中 */
   [data-scope='question-flow'][data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-up) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-up);
   }
 
   [data-scope='question-flow'][data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-md));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-md));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-down) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-down);
   }
 
   /* 给眼睛看的 N / M：等宽数字，换题时不左右晃 */

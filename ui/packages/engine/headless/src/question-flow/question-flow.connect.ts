@@ -375,6 +375,7 @@ export function connectQuestionFlow<T extends PropTypes>(
     // 家族按 data-disabled 给禁用面
     getPrevTriggerProps: () => normalize.button({
       ...parts['prev-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'icon',
@@ -397,6 +398,7 @@ export function connectQuestionFlow<T extends PropTypes>(
 
     getNextTriggerProps: () => normalize.button({
       ...parts['next-trigger'].attrs,
+      'data-xh-glyph': '',
       'type': 'button',
       'data-xh-action-control': '',
       'data-xh-action-profile': 'icon',

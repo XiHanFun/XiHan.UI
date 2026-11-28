@@ -290,6 +290,7 @@ size 写在组上逐个落到每个标签上，使用 tag 的三档，标签自�
 | `item-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
 | `item-indicator` | `data-selected` | ''（条件成立时才出现） |
+| `item-indicator` | `data-xh-glyph` | '' |
 | `item` | `data-deletable` | ''（条件成立时才出现） |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-highlighted` | ''（条件成立时才出现） |

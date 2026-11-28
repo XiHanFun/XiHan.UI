@@ -350,6 +350,7 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'xs' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `indicator` | `data-placement` | 'start' \| 'end' |
@@ -363,6 +364,7 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 | `prev-trigger` | `data-xh-action-profile` | 'icon' |
 | `prev-trigger` | `data-xh-action-size` | props.size |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-trigger` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `next-trigger` | `data-xh-action-control` | '' |
@@ -370,12 +372,14 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 | `next-trigger` | `data-xh-action-profile` | 'icon' |
 | `next-trigger` | `data-xh-action-size` | props.size |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `overflow-trigger` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `overflow-trigger` | `data-xh-action-control` | '' |
 | `overflow-trigger` | `data-xh-action-display` | 'always' |
 | `overflow-trigger` | `data-xh-action-profile` | 'icon' |
 | `overflow-trigger` | `data-xh-action-size` | props.size |
 | `overflow-trigger` | `data-xh-action-variant` | 'ghost' |
+| `overflow-trigger` | `data-xh-glyph` | '' |
 | `add-trigger` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `add-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `add-trigger` | `data-xh-action-control` | '' |
@@ -383,6 +387,7 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 | `add-trigger` | `data-xh-action-profile` | 'icon' |
 | `add-trigger` | `data-xh-action-size` | props.size |
 | `add-trigger` | `data-xh-action-variant` | 'ghost' |
+| `add-trigger` | `data-xh-glyph` | '' |
 | `content` | `data-state` | 'active' \| 'inactive' |
 | `tab-drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `tab-drag-trigger` | `data-dragging` | ''（条件成立时才出现） |

@@ -6,6 +6,7 @@
 /* 定义 calendar picker 样式。 */
 
 @import '../family/action-control.css';
+@import '../family/glyph.css';
 @import './scrollbar.css';
 
 @layer xihan.components {
@@ -399,47 +400,23 @@
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   [data-scope='calendar-picker'][data-part='prev-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-left);
   }
 
   [data-scope='calendar-picker'][data-part='next-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
   /* 大步翻那对画双箭头，与单步的单箭头同一把尺、同一副着色 */
   [data-scope='calendar-picker'][data-part='prev-year-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-left) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-left);
   }
 
   [data-scope='calendar-picker'][data-part='next-year-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-chevrons-right) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-chevrons-right) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-chevrons-right);
   }
 
   /* rtl 下月份从右往左排，四支箭头跟着指向行进方向 */

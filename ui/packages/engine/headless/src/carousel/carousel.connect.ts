@@ -285,6 +285,7 @@ export function connectCarousel<T extends PropTypes>(
     // 单体控件用原生 disabled（集合条目才用 aria-disabled）
     getPrevTriggerProps: () => normalize.button({
       ...parts['prev-trigger'].attrs,
+      'data-xh-glyph': '',
       'id': scope.partId('carousel', 'prev-trigger'),
       'type': 'button',
       'aria-label': label.prevTrigger,
@@ -309,6 +310,7 @@ export function connectCarousel<T extends PropTypes>(
 
     getNextTriggerProps: () => normalize.button({
       ...parts['next-trigger'].attrs,
+      'data-xh-glyph': '',
       'id': scope.partId('carousel', 'next-trigger'),
       'type': 'button',
       'aria-label': label.nextTrigger,
@@ -339,6 +341,7 @@ export function connectCarousel<T extends PropTypes>(
      */
     getAutoplayTriggerProps: () => normalize.button({
       ...parts['autoplay-trigger'].attrs,
+      'data-xh-glyph': '',
       'id': scope.partId('carousel', 'autoplay-trigger'),
       'type': 'button',
       'aria-label': autoplayStopped ? label.autoplayTriggerPlay : label.autoplayTriggerPause,

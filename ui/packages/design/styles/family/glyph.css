@@ -1,0 +1,33 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
+/*
+ * 兜底字形：部件里没写内容时，皮肤在它的 :empty::before 上画的那一枚字形（关闭钮的叉、翻页与展开箭头、
+ * 选中对号……）。几十份皮肤原本各抄一遍同一段画法，现在收在这里，只有一份。
+ *
+ * 连接层在画兜底字形的部件上投影 data-xh-glyph；皮肤只做两件事——
+ *   在要画字形的那一态写 content: ''：它是「这一态画不画」的开关，配方不写 content，
+ *     皮肤没开的态不会凭空多出一个伪元素挤动排布；
+ *   把字形令牌交给私有槽 --xh-_glyph-mark: var(--xh-glyph-mark-<名字>)。
+ * 配方给字形的盒与画法：行内块、宽高读节点上的 --xh-icon-size（没接线时随文 1em）、基线微调、
+ * currentColor 填色，按私有槽里的字形令牌整枚居中裁出。皮肤开了 content 却没给字形时遮罩取全透明，
+ * 什么也不画，不会露出一块实心方块。
+ *
+ * 另有配方画 ::before 的节点不在此列：勾选格的对号、加载环、菜单的勾选与单选标记、占位态。
+ * 选择器只让 [data-xh-glyph] 与 :empty 计入特指度，排除条件包在 :where() 里，特指度 (0,2,1)，
+ * 低于皮肤按部件写的 (0,3,1)：绝对定位、过渡、换档的尺寸与非整枚居中的遮罩由皮肤照写即可压过。
+ * 高对比档的换色仍由各皮肤的 forced-colors 块逐个部件接住。
+ */
+@layer xihan.components {
+  [data-xh-glyph]:where(:not([data-xh-check-mark], [data-xh-loading-ring], [data-xh-menu-choice-indicator], [data-xh-placeholder])):empty::before {
+    display: inline-block;
+    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
+    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
+    vertical-align: var(--xh-glyph-baseline-shift);
+    background-color: currentColor;
+    -webkit-mask: var(--xh-_glyph-mark, linear-gradient(transparent, transparent)) center / contain no-repeat;
+    mask: var(--xh-_glyph-mark, linear-gradient(transparent, transparent)) center / contain no-repeat;
+  }
+}

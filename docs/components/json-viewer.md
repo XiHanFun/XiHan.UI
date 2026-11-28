@@ -412,6 +412,7 @@ tools 打开内建工具条：树档有展开全部 / 收起全部，原文档�
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
 | `branch-indicator` | `data-truncated` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-value-type` | 'string' \| 'number' \| 'boolean' \| 'object' \| 'null' \| 'array'（条件成立时才出现） |
+| `branch-indicator` | `data-xh-glyph` | '' |
 | `branch-text` | `data-circular` | ''（条件成立时才出现） |
 | `branch-text` | `data-current` | ''（条件成立时才出现） |
 | `branch-text` | `data-highlighted` | ''（条件成立时才出现） |

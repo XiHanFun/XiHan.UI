@@ -81,7 +81,7 @@ export function connectImageViewer<T extends PropTypes>(
 
   /**
    * 工具条按钮共用的骨架：type / 禁用与关闭态一次给齐。
-   * Action Control 的档位（data-xh-action-*）与按压通道的展开由各 getter 自己写：门禁按 getter 切片认家族归属与投影。
+   * Action Control 的档位（data-xh-action-*）、兜底字形标记（data-xh-glyph）与按压通道的展开由各 getter 自己写：门禁按 getter 切片认家族归属与投影。
    */
   const toolButton = (part: keyof typeof parts, aria: string, onClick: () => void, disabled: boolean, action: Record<string, unknown>): T['button'] =>
     normalize.button({
@@ -286,6 +286,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press('zoom-in-trigger', transform.scale >= maxScale),
     }),
     getZoomOutTriggerProps: () => toolButton('zoom-out-trigger', label.zoomOut, () => send({ type: 'ZOOM.BY', delta: -1 }), transform.scale <= minScale, {
@@ -294,6 +295,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press('zoom-out-trigger', transform.scale <= minScale),
     }),
     getRotateLeftTriggerProps: () => toolButton('rotate-left-trigger', label.rotateLeft, () => send({ type: 'ROTATE.BY', delta: -90 }), false, {
@@ -302,6 +304,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press('rotate-left-trigger'),
     }),
     getRotateRightTriggerProps: () => toolButton('rotate-right-trigger', label.rotateRight, () => send({ type: 'ROTATE.BY', delta: 90 }), false, {
@@ -310,6 +313,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press('rotate-right-trigger'),
     }),
     getFlipHorizontalTriggerProps: () => toolButton('flip-horizontal-trigger', label.flipHorizontal, () => send({ type: 'FLIP', axis: 'x' }), false, {
@@ -318,6 +322,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press('flip-horizontal-trigger'),
     }),
     getFlipVerticalTriggerProps: () => toolButton('flip-vertical-trigger', label.flipVertical, () => send({ type: 'FLIP', axis: 'y' }), false, {
@@ -326,6 +331,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press('flip-vertical-trigger'),
     }),
     getResetTriggerProps: () => toolButton('reset-trigger', label.reset, () => send({ type: 'TRANSFORM.RESET' }), false, {
@@ -334,6 +340,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'xs',
+      'data-xh-glyph': '',
       ...press('reset-trigger'),
     }),
     getPrevTriggerProps: () => toolButton('prev-trigger', label.prev, () => send({ type: 'INDEX.PREV' }), !canPrev, {
@@ -343,6 +350,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-display': 'always',
       'data-xh-action-size': size,
       'data-xh-liquid': '',
+      'data-xh-glyph': '',
       ...press('prev-trigger', !canPrev),
     }),
     getNextTriggerProps: () => toolButton('next-trigger', label.next, () => send({ type: 'INDEX.NEXT' }), !canNext, {
@@ -352,6 +360,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-display': 'always',
       'data-xh-action-size': size,
       'data-xh-liquid': '',
+      'data-xh-glyph': '',
       ...press('next-trigger', !canNext),
     }),
 
@@ -374,6 +383,7 @@ export function connectImageViewer<T extends PropTypes>(
       'data-xh-action-display': 'always',
       'data-xh-action-size': size,
       'data-xh-liquid': '',
+      'data-xh-glyph': '',
       ...press('close-trigger'),
     }),
   }

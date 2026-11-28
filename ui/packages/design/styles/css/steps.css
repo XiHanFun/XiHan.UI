@@ -8,6 +8,7 @@
 @import '../family/action-control.css';
 /* 走过那一步时对号的淡入取共享关键帧。 */
 @import '../family/motion.css';
+@import '../family/glyph.css';
 
 /* 当前步的完成比例（0–1）由连接层写进圆点的内联样式。登记成数值，进度环的弧才能沿过渡走到新比例；
    要继承：画弧的是圆点的 ::after。不认 @property 的引擎把它当普通自定义属性，弧照旧落到新比例，只是没有过渡 */
@@ -529,13 +530,9 @@
      点状形态不盛内容，走过的点本身就是标记，不画对号 */
   [data-scope='steps'][data-part='indicator'][data-state='completed']:not([data-variant='dot']):empty::before {
     content: '';
-    display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-check) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-check);
   }
 
   /* 走过这一步那一刻：序号撤下、对号淡入，与圆点的换面同一段淡变；首帧就走过的（data-instant）直接呈现 */

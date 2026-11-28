@@ -117,6 +117,7 @@ export function connectFloatButton<T extends PropTypes>(
 
     getTriggerProps: () => normalize.button({
       ...parts.trigger.attrs,
+      'data-xh-glyph': '',
       'id': ids.trigger,
       // 写死 button：不写的话放在表单里会当成提交按钮
       'type': 'button',

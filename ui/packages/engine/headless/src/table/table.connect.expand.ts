@@ -35,6 +35,7 @@ export function tableExpandGetters<T extends PropTypes>(
   return {
     getExpandTriggerProps: row => normalize.element({
       ...parts['expand-trigger'].attrs,
+      'data-xh-glyph': '',
       ...rowState(row.value),
       // 把手不占 Tab 位，按压面主要为触屏而设；不可展开或行禁用时不进
       ...press(`expand:${row.value}`, !metaOf(row.value)?.expandable || isRowDisabled(row.value)),

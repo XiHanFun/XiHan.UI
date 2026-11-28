@@ -8,6 +8,7 @@
 /* 文件行的进场、退场与完成对号的淡入取共享关键帧。 */
 @import '../family/motion.css';
 @import '../family/action-control.css';
+@import '../family/glyph.css';
 @import './visually-hidden.css';
 
 @layer xihan.components {
@@ -288,9 +289,7 @@
     content: '';
     inline-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
     block-size: var(--xh-icon-size, var(--xh-glyph-size-sm));
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-file) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-file) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-file);
   }
 
   /* data-file-type 是完整 MIME，按前缀分档即可；系统给不出类型时是 unknown，落回上面的中性底。
@@ -398,13 +397,7 @@
   [data-scope='file-upload'][data-part='item-delete-trigger']:empty::before,
   [data-scope='file-upload'][data-part='clear-trigger']:empty::before {
     content: '';
-    display: inline-block;
-    inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-    vertical-align: var(--xh-glyph-baseline-shift);
-    background-color: currentColor;
-    -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-    mask: var(--xh-glyph-mark-close) center / contain no-repeat;
+    --xh-_glyph-mark: var(--xh-glyph-mark-close);
   }
 
   @media (forced-colors: active) {

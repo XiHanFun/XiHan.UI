@@ -231,6 +231,7 @@
 | `overflow-trigger` | `data-xh-action-profile` | 'icon' |
 | `overflow-trigger` | `data-xh-action-size` | props.size |
 | `overflow-trigger` | `data-xh-action-variant` | 'ghost' |
+| `overflow-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
