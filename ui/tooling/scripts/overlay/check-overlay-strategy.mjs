@@ -9,6 +9,8 @@ import {
   NO_SKIN_RULE,
   NOT_ENGINE_POSITIONED,
   read,
+  readConnect,
+  readConnectFiles,
   readSkinWithFamilies,
   SKIN_POSITIONED,
   verifySkinPositioned,
@@ -53,7 +55,7 @@ for (const name of Object.keys(SKIN_POSITIONED)) {
 for (const name of FAMILIES) {
   const machineOwner = COMPOSED[name] ?? name
   const machine = await read(`${HEADLESS}/${machineOwner}/${machineOwner}.machine.ts`)
-  const connect = await read(`${HEADLESS}/${name}/${name}.connect.ts`)
+  const connect = await readConnect(name)
   const css = await readSkinWithFamilies(name)
 
   if (machine == null)
@@ -91,15 +93,17 @@ for (const name of FAMILIES) {
 // connect 在某个部件上发了 data-contained，皮肤就得给那个部件换坐标系。
 // 只换一半是最坏的情形：遮罩缩进了容器、面板照旧贴视口边，而两头单看都像是对的。
 for (const name of discovered) {
-  const connect = await read(`${HEADLESS}/${name}/${name}.connect.ts`)
+  const files = await readConnectFiles(name)
   const skin = await read(`packages/design/styles/css/${name}.css`)
-  if (!connect?.includes('\'data-contained\''))
+  if (!files?.some(source => source.includes('\'data-contained\'')))
     continue
   const sent = new Set()
-  // 逐个 getXxxProps 块看它有没有发这个属性，块名即部件名
-  for (const [, part, body] of connect.matchAll(/get([A-Z][A-Za-z]*)Props\s*:[\s\S]*?(?=\n\s{4}get[A-Z][A-Za-z]*Props\s*:|\n\s{2}\}\s*$)/g).map(m => [m[0], m[1], m[0]])) {
-    if (body.includes('\'data-contained\''))
-      sent.add(part.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase())
+  // 逐个 getXxxProps 块看它有没有发这个属性，块名即部件名；connect 拆成几份时逐份切，块不越过文件边界
+  for (const source of files) {
+    for (const [, part, body] of source.matchAll(/get([A-Z][A-Za-z]*)Props\s*:[\s\S]*?(?=\n\s{4}get[A-Z][A-Za-z]*Props\s*:|\n\s{2}\}\s*$)/g).map(m => [m[0], m[1], m[0]])) {
+      if (body.includes('\'data-contained\''))
+        sent.add(part.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase())
+    }
   }
   for (const part of sent) {
     if (part === 'root')

@@ -26,6 +26,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 
 import { VUE_COMPONENTS_DIR } from '../lib/adapters.mjs'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 import { declarations, stripComments } from '../lib/css-declarations.mjs'
 
 /**
@@ -339,17 +340,23 @@ const INPUT_OUTSIDE_CHROME = {
   'tree-select': '搜索框排在浮层面里、不在 control 盒内，铺的底取浮起面',
 }
 
-/** getInputProps 这一段 getter 自己投影了 data-xh-field-chrome（input 即视觉盒），且全文件没投影 data-xh-field-input。 */
-function inputGetterProjectsChrome(connect) {
-  if (/['"]data-xh-field-input['"]\s*:/.test(connect))
+/**
+ * getInputProps 这一段 getter 自己投影了 data-xh-field-chrome（input 即视觉盒），且全文件没投影 data-xh-field-input。
+ * connect 按部件组拆成几份时逐份找 getInputProps，切片不越过文件边界；「全文件」指拼起来的整份。
+ */
+function inputGetterProjectsChrome(files) {
+  if (/['"]data-xh-field-input['"]\s*:/.test(files.join('\n')))
     return false
-  const start = connect.search(/(?<![A-Za-z])getInputProps\s*[:=]/)
-  if (start < 0)
-    return false
-  const rest = connect.slice(start + 'getInputProps'.length)
-  const next = rest.search(/\bget[A-Z][A-Za-z0-9]*Props\s*[:=]/)
-  const body = next < 0 ? rest : rest.slice(0, next)
-  return /['"]data-xh-field-chrome['"]\s*:/.test(body)
+  for (const connect of files) {
+    const start = connect.search(/(?<![A-Za-z])getInputProps\s*[:=]/)
+    if (start < 0)
+      continue
+    const rest = connect.slice(start + 'getInputProps'.length)
+    const next = rest.search(/\bget[A-Z][A-Za-z0-9]*Props\s*[:=]/)
+    const body = next < 0 ? rest : rest.slice(0, next)
+    return /['"]data-xh-field-chrome['"]\s*:/.test(body)
+  }
+  return false
 }
 
 /** 公开 autofill 槽的第二参必须仍是一支 var；返回它指向的语义/私有槽。 */
@@ -638,16 +645,18 @@ for (const comp of native.sort()) {
   let css
   try {
     const componentCss = await readFile(join(SKIN_DIR, `${comp}.css`), 'utf8')
-    const connect = /@import\s+['"]\.\.\/family\/field-chrome\.css['"]/.test(componentCss)
-      ? await readFile(join(ANATOMY_DIR, comp, `${comp}.connect.ts`), 'utf8')
-      : ''
+    // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 一并读
+    const connectFiles = /@import\s+['"]\.\.\/family\/field-chrome\.css['"]/.test(componentCss)
+      ? (await readConnectSources(comp, ANATOMY_DIR)).map(({ source }) => source)
+      : []
+    const connect = connectFiles.join('\n')
     // input 部件自身就是 chrome 节点（pin-input 的每一格）时不投影 data-xh-field-input——
     // 投了家族会把格子的边框重置掉；家族的 autofill 规则因此命不中，皮肤必须自写两条，走下面的普通判据；
     // input 在盒外（INPUT_OUTSIDE_CHROME 登记）同理
     const outsideChrome = comp in INPUT_OUTSIDE_CHROME
     if (outsideChrome && (connect === '' || !/['"]data-xh-field-input['"]\s*:/.test(connect)))
       problems.push(`${comp} 登在 INPUT_OUTSIDE_CHROME 里，却没引入字段家族或没投影 data-xh-field-input——登记过期`)
-    if (connect !== '' && !outsideChrome && !inputGetterProjectsChrome(connect)) {
+    if (connect !== '' && !outsideChrome && !inputGetterProjectsChrome(connectFiles)) {
       if (!/['"]data-xh-field-input['"]\s*:/.test(connect))
         problems.push(`${comp}.connect.ts 没有投影 data-xh-field-input，Field Chrome 的 autofill 规则落不到 input 部件`)
       for (const role of ['bg', 'fg']) {

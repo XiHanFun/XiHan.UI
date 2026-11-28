@@ -16,6 +16,7 @@ import {
   discoverFamilies,
   HEADLESS,
   read,
+  readConnect,
   SIZE_NOT_ENGINE_POSITIONED,
   SKIN_POSITIONED,
   SKINS,
@@ -66,7 +67,7 @@ function connectProjectsSlot(connect, name, axis) {
 async function wiringOf(name, axis = 'h') {
   const machineOwner = COMPOSED[name] ?? name
   const machine = await read(`${HEADLESS}/${machineOwner}/${machineOwner}.machine.ts`)
-  const connect = await read(`${HEADLESS}/${name}/${name}.connect.ts`)
+  const connect = await readConnect(name)
   const css = await read(`${SKINS}/${name}.css`)
   const slot = `--xh-_${name}-available-${axis}`
   return {
@@ -192,7 +193,7 @@ for (const family of families) {
       problems.push(`${name} 不是列表型浮层，却消费了 ${anchorSlot}——菜单与面板型浮层按自然宽度，不跟随触发器拉伸`)
     continue
   }
-  const connect = await read(`${HEADLESS}/${name}/${name}.connect.ts`)
+  const connect = await readConnect(name)
   const missing = []
   if (!connect?.includes(`overlayAnchorWidthVar('${name}'`) && !connect?.includes(`'${anchorSlot}'`))
     missing.push(`${name}.connect.ts 没发 ${anchorSlot}（面板量不到字段盒多宽）`)

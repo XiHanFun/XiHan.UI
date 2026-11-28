@@ -7,9 +7,9 @@
 //
 // 判据：一个 onKeyDown 块里出现了切换类的事件名，块里就必须出现 event.repeat。
 // 守卫一律加在 preventDefault 之后：键照样吞掉（不让默认行为漏出去），只是不重复执行。
-import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readdir } from 'node:fs/promises'
 import process from 'node:process'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 
 const SRC = 'packages/engine/headless/src'
 
@@ -77,15 +77,16 @@ const stale = new Set(Object.keys(ALLOWED))
 let guarded = 0
 
 for (const name of await componentDirs()) {
-  let src
+  let sources
   try {
-    src = await readFile(join(SRC, name, `${name}.connect.ts`), 'utf8')
+    sources = await readConnectSources(name, SRC)
   }
   catch {
     continue
   }
 
-  for (const block of keydownBlocks(src)) {
+  // connect 按部件组拆成几份时逐份取块：花括号配平不越过文件边界
+  for (const block of sources.flatMap(({ source }) => keydownBlocks(source))) {
     const events = [...block.matchAll(/type: '([A-Z][A-Z_.]*)'/g)].map(m => m[1])
     const toggles = [...new Set(events.filter(e => TOGGLE.test(e)))]
     if (!toggles.length)

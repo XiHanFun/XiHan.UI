@@ -11,6 +11,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ADAPTERS, reactCovered, reactProgress } from '../lib/adapters.mjs'
+import { readConnectSource } from '../lib/connect-getters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
 const VUE = ADAPTERS.vue.components
@@ -92,7 +93,8 @@ for (const entry of entries) {
     continue
   const comp = entry.name
   const anatomy = await read(join(HEADLESS, comp, `${comp}.anatomy.ts`))
-  const connect = await read(join(HEADLESS, comp, `${comp}.connect.ts`))
+  // 主文件与按部件组拆出去的几份一并读：getter 可能落在任一份里
+  const connect = await readConnectSource(comp, HEADLESS).catch(() => null)
   if (!anatomy || !connect)
     continue
   componentTotal++

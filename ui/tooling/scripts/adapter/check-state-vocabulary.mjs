@@ -30,6 +30,7 @@
 // 大面积假阳性，要落地得先解析并内联同文件顶部的助手字面量。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { isConnectFile } from '../lib/connect-getters.mjs'
 
 const HEADLESS_SRC = 'packages/engine/headless/src'
 const STYLES_DIR = 'packages/design/styles/css'
@@ -190,7 +191,8 @@ for (const entry of entries) {
     continue
   }
   for (const name of names) {
-    if (!name.endsWith('.connect.ts'))
+    // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 都算这个组件的 connect
+    if (!isConnectFile(name))
       continue
     const path = join(HEADLESS_SRC, entry.name, name)
     const source = await readFile(path, 'utf8')

@@ -16,6 +16,7 @@
 // ③ 投影了 data-xh-visually-hidden 的组件，皮肤头上 @import './visually-hidden.css'，反之亦然。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { componentOfConnectFile, isConnectFile } from '../lib/connect-getters.mjs'
 
 const STYLES_DIR = 'packages/design/styles/css'
 const SOURCE_CSS = join(STYLES_DIR, 'visually-hidden.css')
@@ -66,14 +67,14 @@ function kebab(key) {
   return key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)
 }
 
-/** 递归列出 headless 源码里的 connect 文件。 */
+/** 递归列出 headless 源码里的 connect 文件：主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 都在内。 */
 async function walk(dir) {
   const out = []
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name)
     if (entry.isDirectory())
       out.push(...await walk(path))
-    else if (entry.name.endsWith('.connect.ts'))
+    else if (isConnectFile(entry.name))
       out.push(path)
   }
   return out
@@ -163,7 +164,7 @@ for (const scope of Object.keys(CONDITIONAL_COPIES)) {
 const projectors = new Set()
 for (const path of await walk(HEADLESS_SRC)) {
   if (/['"]data-xh-visually-hidden['"]\s*:/.test(await readFile(path, 'utf8')))
-    projectors.add(path.replaceAll('\\', '/').split('/').at(-1).replace(/\.connect\.ts$/, ''))
+    projectors.add(componentOfConnectFile(path.replaceAll('\\', '/').split('/').at(-1)))
 }
 for (const file of files) {
   const scope = file.replace(/\.css$/, '')

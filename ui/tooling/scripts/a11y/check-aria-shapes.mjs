@@ -14,6 +14,7 @@
 //    键盘用户却得一个个 Tab 过去，名实不符。当不了工具条就报 role='group'。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
 const STYLES_DIR = 'packages/design/styles/css'
@@ -78,6 +79,16 @@ function getterNames(src) {
   return [...src.matchAll(/\n\s{4}(get[A-Z][A-Za-z]*Props)\s*[:(]/g)].map(m => m[1])
 }
 
+/** connect 按部件组拆成几份时，逐份找某个 getter 的函数体：切片不越过文件边界。 */
+function getterIn(files, name) {
+  for (const src of files) {
+    const body = getter(src, name)
+    if (body != null)
+      return body
+  }
+  return null
+}
+
 const TOOLBAR_ROLE = /['"]role['"]\s*:\s*['"]toolbar['"]/
 const ROVING_TABINDEX = /['"]tabindex['"]\s*:[^\n,?]*\?[^\n,]*\b0\s*:\s*-1/
 
@@ -89,16 +100,17 @@ for (const dir of await readdir(HEADLESS, { withFileTypes: true })) {
   if (!dir.isDirectory())
     continue
   const name = dir.name
-  const file = join(HEADLESS, name, `${name}.connect.ts`)
-  let raw
+  let raws
   try {
-    raw = await readFile(file, 'utf8')
+    raws = (await readConnectSources(name, HEADLESS)).map(({ source }) => source)
   }
   catch {
     continue
   }
   connects += 1
-  const src = stripComments(raw)
+  // 主文件与按部件组拆出去的几份逐份剥注释：整份查找用拼起来的那一份，按 getter 切片逐份切
+  const files = raws.map(stripComments)
+  const src = files.join('\n')
   busySources.push([name, src])
 
   // ① aria-hidden 的形状
@@ -109,7 +121,7 @@ for (const dir of await readdir(HEADLESS, { withFileTypes: true })) {
   }
 
   // ② 触发器的 combobox 角色
-  const trigger = getter(src, 'getTriggerProps')
+  const trigger = getterIn(files, 'getTriggerProps')
   if (trigger && /['"]aria-haspopup['"]\s*:\s*['"]listbox['"]/.test(trigger)) {
     listboxTriggers += 1
     const combobox = /['"]role['"]\s*:\s*['"]combobox['"]/.test(trigger)
@@ -124,11 +136,12 @@ for (const dir of await readdir(HEADLESS, { withFileTypes: true })) {
   //
   // roving 那一位要在**条目**的取属性函数里找，不能在整份文件里找：发角色的那个容器
   // 自己也写 tabindex（焦点在条外时兜底进 Tab 序列），拿它顶数，条目的 roving 拆没了也照样绿
-  const withToolbarRole = getterNames(src).filter(g => TOOLBAR_ROLE.test(getter(src, g) ?? ''))
+  const getters = files.flatMap(getterNames)
+  const withToolbarRole = getters.filter(g => TOOLBAR_ROLE.test(getterIn(files, g) ?? ''))
   if (withToolbarRole.length) {
     toolbarRoles += 1
     const arrows = src.includes('navigateItems')
-    const roving = getterNames(src).some(g => !withToolbarRole.includes(g) && ROVING_TABINDEX.test(getter(src, g) ?? ''))
+    const roving = getters.some(g => !withToolbarRole.includes(g) && ROVING_TABINDEX.test(getterIn(files, g) ?? ''))
     if (!arrows || !roving) {
       const missing = [!arrows && '条内方向键导航（navigateItems）', !roving && 'roving tabindex（条目的取属性函数里 tabindex 在 0 / -1 之间切）'].filter(Boolean)
       problems.push(`${name}.connect.ts：${withToolbarRole.join(' / ')} 发了 role='toolbar' 却缺 ${missing.join(' 与 ')}——读屏念成工具条、键盘却得一个个 Tab 过去。做不到那套走位就报 role='group'`)

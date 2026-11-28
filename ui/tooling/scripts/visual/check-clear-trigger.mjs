@@ -15,6 +15,7 @@
 //    库里只有 tag 画这颗钮：select / tags-input / tag-group 里的标签就是 tag，删除钮是它的 close-trigger。
 // 四类都要有 :active 按压反馈（走 --xh-motion-scale-press）与 [hidden]{display:none}。
 import { readFile } from 'node:fs/promises'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 
 const SKINS = 'packages/design/styles/css'
 const HEADLESS = 'packages/engine/headless/src'
@@ -74,9 +75,11 @@ async function skin(name) {
   }
 }
 
+/** 读某组件的 connect 并剥掉注释；按部件组拆成几份时逐份剥，返回各份源码（主文件在前）。 */
 async function connect(name) {
   try {
-    return (await readFile(`${HEADLESS}/${name}/${name}.connect.ts`, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+    return (await readConnectSources(name, HEADLESS))
+      .map(({ source }) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1'))
   }
   catch {
     problems.push(`${name}.connect.ts 读不到`)
@@ -84,14 +87,17 @@ async function connect(name) {
   }
 }
 
-/** 抠出 getXxxProps 的函数体（到下一个 getXxxProps 或对象末尾）。 */
-function getter(src, name) {
-  const i = src.indexOf(`${name}:`)
-  if (i < 0)
-    return null
-  const rest = src.slice(i + name.length + 1)
-  const next = rest.search(/\n\s{4}get[A-Z][A-Za-z]*Props\s*[:(]/)
-  return next < 0 ? rest : rest.slice(0, next)
+/** 抠出 getXxxProps 的函数体（到下一个 getXxxProps 或对象末尾）；connect 拆成几份时逐份找，切片不越过文件边界。 */
+function getter(files, name) {
+  for (const src of files) {
+    const i = src.indexOf(`${name}:`)
+    if (i < 0)
+      continue
+    const rest = src.slice(i + name.length + 1)
+    const next = rest.search(/\n\s{4}get[A-Z][A-Za-z]*Props\s*[:(]/)
+    return next < 0 ? rest : rest.slice(0, next)
+  }
+  return null
 }
 
 function checkButtonSkin(c, part, { sizeSlot, sizeToken, radiusSlot, radiusToken, press = true }) {

@@ -8,7 +8,7 @@
 //
 // 连接层忘了发这个属性，浮层就永远不显示。这比闪一帧好——响亮失败——但不该等到
 // 有人打开页面才发现，这里提前到构建前。
-import { discoverFamilies, HEADLESS, read, SKIN_POSITIONED, verifySkinPositioned } from '../lib/overlay-families.mjs'
+import { discoverFamilies, read, readConnect, SKIN_POSITIONED, verifySkinPositioned } from '../lib/overlay-families.mjs'
 
 const families = await discoverFamilies()
 const problems = []
@@ -19,7 +19,7 @@ for (const name of Object.keys(SKIN_POSITIONED)) {
 }
 
 for (const name of families) {
-  const connect = await read(`${HEADLESS}/${name}/${name}.connect.ts`)
+  const connect = await readConnect(name)
   if (!connect?.includes('\'data-positioned\'')) {
     problems.push(
       `${name} 的解剖里有 positioner，connect 却不发 data-positioned——`

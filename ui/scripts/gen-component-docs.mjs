@@ -22,6 +22,7 @@ import {
   componentTokensByComponent,
   renderComponentTokenDocs,
 } from '../tooling/scripts/lib/component-token-manifest.mjs'
+import { componentOfConnectFile, isConnectFile } from '../tooling/scripts/lib/connect-getters.mjs'
 import { SHARED_RELATION } from '../tooling/scripts/lib/keyframe-relations.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -140,9 +141,12 @@ function localBindings(sf) {
   return map
 }
 
-/** 字符串字面量联合类型 → `'a' | 'b'`；不是这种类型返回 null。 */
+/**
+ * 字符串字面量联合类型 → `'a' | 'b'`；不是这种类型返回 null。
+ * 类型节点按它自己所在的文件读：connect 拆成几份时，声明可能落在另一份里。
+ */
 function literalUnionText(typeNode, sf) {
-  const members = unionMembers(typeNode, sf)
+  const members = unionMembers(typeNode, typeNode?.getSourceFile() ?? sf)
   return members ? members.map(m => `'${m}'`).join(' | ') : null
 }
 
@@ -163,6 +167,21 @@ const connectProgram = ts.createProgram(connectFiles, {
   noEmit: true,
 })
 const connectChecker = connectProgram.getTypeChecker()
+
+/**
+ * 某组件 connect 的全部源码文件：主文件 `<名>.connect.ts` 在前，按部件组拆出去的 `<名>.connect.<组>.ts`
+ * 按文件名排在后（各组由主文件引入，已在上面的类型程序里）；没有主文件时为空表。
+ */
+function connectFilesOf(id) {
+  const dir = path.join(headlessSrc, id)
+  const main = `${id}.connect.ts`
+  if (!fs.existsSync(path.join(dir, main)))
+    return []
+  const groups = fs.readdirSync(dir)
+    .filter(name => name !== main && isConnectFile(name) && componentOfConnectFile(name) === id)
+    .sort()
+  return [main, ...groups].map(name => path.join(dir, name))
+}
 
 /**
  * 按表达式的类型写取值：字符串与布尔字面量落成 `'a' | 'b'`，数值写「数值」（数字字面量照写），
@@ -225,10 +244,15 @@ function tidyAttrUnion(text) {
   return `${kept.join(' | ')}（条件成立时才出现）`
 }
 
-/** 把属性值表达式压成一句人读得懂的话；认不出就原样截断。 */
-function readAttrValue(node, sf, locals, seen = new Set()) {
+/**
+ * 把属性值表达式压成一句人读得懂的话；认不出就原样截断。
+ * 节点按它自己所在的文件读（读不到所在文件时才用 fallbackSf）：connect 按部件组拆成几份时，
+ * 顺着本地绑定解到的声明可能落在另一份里。
+ */
+function readAttrValue(node, fallbackSf, locals, seen = new Set()) {
   if (!node)
     return ''
+  const sf = node.getSourceFile() ?? fallbackSf
 
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
     return `'${node.text}'`
@@ -413,37 +437,42 @@ function literalAttrs(node, locals, expanding) {
  * 只认字面量键，动态拼出来的键抓不到——那类目前一个都没有。
  * getter 里 `...press(part)` 这样展开的本地辅助顺着解进去：按压通道的 data-pressed 多写在辅助里，
  * 不解的话表里就缺这一行，与门禁 ⑧ 的口径对不上。
+ *
+ * connect 按部件组拆成几份时（主文件建共享上下文，各组的 getter 落在 `<名>.connect.<组>.ts`），
+ * 几份逐个读，本地绑定并成一张表：部件组从共享上下文解构出来的辅助与派生值，声明在主文件里。
  */
 function attrSurface(id, parts, states) {
-  const file = path.join(headlessSrc, id, `${id}.connect.ts`)
-  if (!fs.existsSync(file))
+  const files = connectFilesOf(id)
+  if (files.length === 0)
     return { data: [], aria: [] }
   // 取类型程序里的那一份语法树：兜底要问类型检查器，节点得出自同一个程序
-  const sf = connectProgram.getSourceFile(file)
-    ?? ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
-  const locals = localBindings(sf)
+  const sources = files.map(file => connectProgram.getSourceFile(file)
+    ?? ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true))
+  const locals = new Map(sources.flatMap(sf => [...localBindings(sf)]))
   const buckets = { data: [], aria: [] }
   const seen = new Set()
 
-  const visit = (node) => {
-    // 返回对象里的 getXxxProps 一支就是一个部件的属性面
-    if ((ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) && node.name) {
-      const name = node.name.getText(sf)
-      if (/^get[A-Z]\w*Props$/.test(name)) {
-        const part = getterPart(name)
-        for (const [key, init] of literalAttrs(node, locals, new Set())) {
-          const dedupe = `${part} ${key}`
-          if (seen.has(dedupe))
-            continue
-          seen.add(dedupe)
-          buckets[attrBucket(key)].push({ part, attr: key, value: readAttrValue(init, sf, locals) })
+  for (const sf of sources) {
+    const visit = (node) => {
+      // 返回对象里的 getXxxProps 一支就是一个部件的属性面
+      if ((ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) && node.name) {
+        const name = node.name.getText(sf)
+        if (/^get[A-Z]\w*Props$/.test(name)) {
+          const part = getterPart(name)
+          for (const [key, init] of literalAttrs(node, locals, new Set())) {
+            const dedupe = `${part} ${key}`
+            if (seen.has(dedupe))
+              continue
+            seen.add(dedupe)
+            buckets[attrBucket(key)].push({ part, attr: key, value: readAttrValue(init, sf, locals) })
+          }
+          return
         }
-        return
       }
+      ts.forEachChild(node, visit)
     }
-    ts.forEachChild(node, visit)
+    visit(sf)
   }
-  visit(sf)
   const { data, aria } = buckets
 
   const order = new Map(parts.map((x, i) => [x, i]))

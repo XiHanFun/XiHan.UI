@@ -24,6 +24,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { readConnectSource } from '../lib/connect-getters.mjs'
 
 const cssDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -205,8 +206,8 @@ for (const [scope, part] of Object.entries(PSEUDO)) {
   const componentCss = fs.readFileSync(path.join(cssDir, `${scope}.css`), 'utf8')
   if (!/@import\s+['"]\.\.\/family\/field-chrome\.css['"]/.test(componentCss))
     continue
-  const connectPath = path.join(headlessDir, scope, `${scope}.connect.ts`)
-  const connect = fs.readFileSync(connectPath, 'utf8')
+  // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 一并读
+  const connect = await readConnectSource(scope, headlessDir)
   if (!/['"]data-xh-field-input['"]\s*:/.test(connect)) {
     problems.push(`${scope}.connect.ts 没有投影 data-xh-field-input，Field Chrome 的占位规则落不到 [${part}]`)
     continue

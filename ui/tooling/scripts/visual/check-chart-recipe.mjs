@@ -5,6 +5,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { CHART_CONTRACT_FIELDS, CHART_CONTRACT_PARTS, CHART_LINE_CONTRACT_FIELDS, emitChartRecipe } from '../../../packages/design/styles/build/chart-recipe.mjs'
+import { readConnectSource } from '../lib/connect-getters.mjs'
 
 const STYLES_DIR = 'packages/design/styles/css'
 const HEADLESS = 'packages/engine/headless/src'
@@ -28,7 +29,8 @@ try {
     const component = file.replace(/\.css$/, '')
     let connect = ''
     try {
-      connect = await readFile(join(HEADLESS, component, `${component}.connect.ts`), 'utf8')
+      // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 一并读
+      connect = await readConnectSource(component, HEADLESS)
     }
     catch {
       problems.push(`css/${file} 引入了配方，但找不到 ${HEADLESS}/${component}/${component}.connect.ts 核它投影了哪些家族部件`)

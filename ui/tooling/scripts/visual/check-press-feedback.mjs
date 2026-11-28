@@ -51,7 +51,7 @@
 // 没投影 data-pressed 的 getter 与只认 :active 的家族按压选择器直接判红。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getterBody, getterProjectsOrSpreads } from '../lib/connect-getters.mjs'
+import { getterBody, getterProjects, getterProjectsOrSpreads } from '../lib/connect-getters.mjs'
 import { openBacklog } from '../lib/family-backlog.mjs'
 import { splitSelectors } from '../lib/skin-rules.mjs'
 
@@ -398,28 +398,17 @@ for (const [label, recipe] of [['action-control.css', actionRecipe], ['collectio
   }
 }
 
-/** Headless getter 明确投影 data-xh-action-control 时，按压反馈可以由 Family Recipe 提供。 */
+/**
+ * Headless getter 明确投影 data-xh-action-control 时，按压反馈可以由 Family Recipe 提供。
+ * getter 的切法与 lib/connect-getters 同一套，connect 拆成几份时逐份切。
+ */
 async function isActionControlPart(name, part) {
-  const source = await readFile(`${HEADLESS}/${name}/${name}.connect.ts`, 'utf8').catch(() => '')
-  const getter = `get${part.split('-').map(value => value[0].toUpperCase() + value.slice(1)).join('')}Props`
-  const start = source.search(new RegExp(`${getter}\\s*[:=]`))
-  if (start < 0)
-    return false
-  const next = source.slice(start + getter.length).search(/\bget[A-Z][A-Za-z0-9]*Props\s*[:=]/)
-  const body = source.slice(start, next < 0 ? source.length : start + getter.length + next)
-  return body.includes('\'data-xh-action-control\':')
+  return getterProjects(name, part, 'data-xh-action-control', HEADLESS)
 }
 
 /** Headless getter投影 Collection Item 时，换面过渡可以由共享家族提供。 */
 async function isCollectionItemPart(name, part) {
-  const source = await readFile(`${HEADLESS}/${name}/${name}.connect.ts`, 'utf8').catch(() => '')
-  const getter = `get${part.split('-').map(value => value[0].toUpperCase() + value.slice(1)).join('')}Props`
-  const start = source.search(new RegExp(`${getter}\\s*[:=]`))
-  if (start < 0)
-    return false
-  const next = source.slice(start + getter.length).search(/\bget[A-Z][A-Za-z0-9]*Props\s*[:=]/)
-  const body = source.slice(start, next < 0 ? source.length : start + getter.length + next)
-  return body.includes('\'data-xh-collection-item\':')
+  return getterProjects(name, part, 'data-xh-collection-item', HEADLESS)
 }
 
 /**

@@ -8,6 +8,7 @@
 // 带定位层的族在 machine / connect 里只能引它们。context-menu 与 tour 各有自己的
 // offset 常量（0 与 12），它们不是兜底字面量，这里不管。
 import { readdir, readFile } from 'node:fs/promises'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
 const SHARED = `${HEADLESS}/shared/overlay/overlay.ts`
@@ -97,9 +98,11 @@ for (const family of families) {
   const machinePath = `${HEADLESS}/${family}/${family}.machine.ts`
   const connectPath = `${HEADLESS}/${family}/${family}.connect.ts`
   const machine = await read(machinePath)
-  const connect = await read(connectPath)
+  // connect 按部件组拆成几份时逐份扫字面量兜底（报的行号落在各自那一份上），其余判据看拼起来的整份
+  const connectFiles = await readConnectSources(family, HEADLESS).catch(() => [])
+  const connect = connectFiles.length > 0 ? connectFiles.map(({ source }) => source).join('\n') : null
 
-  for (const [path, source] of [[machinePath, machine], [connectPath, connect]]) {
+  for (const [path, source] of [[machinePath, machine], ...connectFiles.map(({ file, source }) => [file, source])]) {
     if (!source)
       continue
     for (const match of source.matchAll(RE_LITERAL_FALLBACK))

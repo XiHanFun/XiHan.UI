@@ -8,6 +8,7 @@
 // 液态面不嵌液态面（两次折射放大失真、层级不清）是运行时结构，由浏览器用例逐个消费者断言。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
 const STYLES_DIR = 'packages/design/styles/css'
@@ -39,26 +40,30 @@ const used = new Set()
 
 for (const entry of (await readdir(HEADLESS, { withFileTypes: true })).filter(d => d.isDirectory())) {
   const component = entry.name
-  let src
+  let sources
   try {
-    src = await readFile(join(HEADLESS, component, `${component}.connect.ts`), 'utf8')
+    sources = await readConnectSources(component, HEADLESS)
   }
   catch {
     continue
   }
-  for (let at = src.indexOf(MARK); at !== -1; at = src.indexOf(MARK, at + MARK.length)) {
-    let part = null
-    for (const match of src.slice(0, at).matchAll(OWNER))
-      part = match[1] ?? match[2] ?? match[3]
-    const line = src.slice(0, at).split('\n').length
-    if (!part) {
-      problems.push(`${component}.connect.ts:${line}  认不出 data-xh-liquid 投影在哪个部件上`)
-      continue
+  // connect 按部件组拆成几份时逐份找：标记只认同一份文件里排在它前面的部件属性展开，行号报在各自那一份上
+  for (const { file, source: src } of sources) {
+    const name = file.replaceAll('\\', '/').split('/').at(-1)
+    for (let at = src.indexOf(MARK); at !== -1; at = src.indexOf(MARK, at + MARK.length)) {
+      let part = null
+      for (const match of src.slice(0, at).matchAll(OWNER))
+        part = match[1] ?? match[2] ?? match[3]
+      const line = src.slice(0, at).split('\n').length
+      if (!part) {
+        problems.push(`${name}:${line}  认不出 data-xh-liquid 投影在哪个部件上`)
+        continue
+      }
+      const key = `${component}:${part}`
+      if (key in REGISTRY)
+        used.add(key)
+      else problems.push(`${name}:${line}  ${key} 投影了 data-xh-liquid 却没登记——它是浮在内容之上的导航层吗？是就在 REGISTRY 写明浮在什么之上`)
     }
-    const key = `${component}:${part}`
-    if (key in REGISTRY)
-      used.add(key)
-    else problems.push(`${component}.connect.ts:${line}  ${key} 投影了 data-xh-liquid 却没登记——它是浮在内容之上的导航层吗？是就在 REGISTRY 写明浮在什么之上`)
   }
 }
 

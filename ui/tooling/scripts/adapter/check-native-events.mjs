@@ -16,6 +16,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { readConnectSource } from '../lib/connect-getters.mjs'
 
 const uiRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const HEADLESS = join(uiRoot, 'packages/engine/headless/src')
@@ -111,7 +112,7 @@ let handlers = 0
 for (const name of covered) {
   let connect
   try {
-    connect = await readFile(join(HEADLESS, name, `${name}.connect.ts`), 'utf8')
+    connect = await readConnectSource(name, HEADLESS)
   }
   catch {
     continue
@@ -122,7 +123,7 @@ for (const name of covered) {
   for (const inner of embeddedConnects(connect)) {
     let source
     try {
-      source = await readFile(join(HEADLESS, inner, `${inner}.connect.ts`), 'utf8')
+      source = await readConnectSource(inner, HEADLESS)
     }
     catch {
       continue

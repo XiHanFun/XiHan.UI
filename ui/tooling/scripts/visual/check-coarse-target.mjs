@@ -27,6 +27,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 import { declarations, lineCounter, stripComments } from '../lib/css-declarations.mjs'
 
 const SKINS = 'packages/design/styles/css'
@@ -81,30 +82,33 @@ async function collectFocusableParts() {
   const action = new Map()
   const dirs = (await readdir(HEADLESS, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name).sort()
   for (const comp of dirs) {
-    let src
+    let sources
     try {
-      src = await readFile(join(HEADLESS, comp, `${comp}.connect.ts`), 'utf8')
+      sources = await readConnectSources(comp, HEADLESS)
     }
     catch {
       continue
     }
-    src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
-    const marks = [...src.matchAll(/get([A-Z][A-Za-z0-9]*)Props\s*[:=]/g)]
-    for (let i = 0; i < marks.length; i++) {
-      const body = src.slice(marks[i].index, i + 1 < marks.length ? marks[i + 1].index : src.length)
-      const kind = body.match(/normalize\.([a-z]+)\s*\(/)?.[1]
-      const focusable = kind === 'button' || kind === 'input' || kind === 'textarea' || kind === 'select' || /'tabindex'\s*:/.test(body)
-      if (!focusable)
-        continue
-      for (const ref of body.matchAll(/parts(?:\.([\w-]+)|\[\s*'([^']+)'\s*\])\.attrs/g)) {
-        const part = ref[1] ?? ref[2]
-        if (!found.has(comp))
-          found.set(comp, new Set())
-        found.get(comp).add(part)
-        if (/['"]data-xh-action-control['"]\s*:/.test(body)) {
-          if (!action.has(comp))
-            action.set(comp, new Set())
-          action.get(comp).add(part)
+    // connect 按部件组拆成几份时逐份切 getter：切片不越过文件边界
+    for (const { source } of sources) {
+      const src = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+      const marks = [...src.matchAll(/get([A-Z][A-Za-z0-9]*)Props\s*[:=]/g)]
+      for (let i = 0; i < marks.length; i++) {
+        const body = src.slice(marks[i].index, i + 1 < marks.length ? marks[i + 1].index : src.length)
+        const kind = body.match(/normalize\.([a-z]+)\s*\(/)?.[1]
+        const focusable = kind === 'button' || kind === 'input' || kind === 'textarea' || kind === 'select' || /'tabindex'\s*:/.test(body)
+        if (!focusable)
+          continue
+        for (const ref of body.matchAll(/parts(?:\.([\w-]+)|\[\s*'([^']+)'\s*\])\.attrs/g)) {
+          const part = ref[1] ?? ref[2]
+          if (!found.has(comp))
+            found.set(comp, new Set())
+          found.get(comp).add(part)
+          if (/['"]data-xh-action-control['"]\s*:/.test(body)) {
+            if (!action.has(comp))
+              action.set(comp, new Set())
+            action.get(comp).add(part)
+          }
         }
       }
     }

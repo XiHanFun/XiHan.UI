@@ -19,6 +19,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 import { ADAPTERS, reactCovered, reactProgress } from '../lib/adapters.mjs'
+import { readConnectSources } from '../lib/connect-getters.mjs'
 
 const uiRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const HEADLESS = join(uiRoot, 'packages/engine/headless/src')
@@ -112,7 +113,8 @@ for (const name of discovered) {
   }
 
   const types = await read(join(HEADLESS, name, `${name}.types.ts`))
-  const connect = await read(join(HEADLESS, name, `${name}.connect.ts`))
+  // connect 按部件组拆成几份时逐份找 getBackdropProps：切片不越过文件边界
+  const connectFiles = await readConnectSources(name, HEADLESS).catch(() => null)
   const css = await read(join(SKINS, `${name}.css`))
   const vue = await read(join(VUE_COMPONENTS, name, `${name}.ts`))
   const wc = await read(join(WC_ELEMENTS, `${name}.ts`))
@@ -120,7 +122,7 @@ for (const name of discovered) {
   if (!types?.includes('variant?: OverlayBackdropVariant'))
     problems.push(`${name}：${name}.types.ts 没声明 variant?: OverlayBackdropVariant`)
 
-  const body = connect == null ? null : backdropPropsBody(connect)
+  const body = connectFiles?.map(({ source }) => backdropPropsBody(source)).find(found => found != null) ?? null
   if (body == null)
     problems.push(`${name}：${name}.connect.ts 里找不到 getBackdropProps`)
   else if (!body.includes('\'data-variant\''))

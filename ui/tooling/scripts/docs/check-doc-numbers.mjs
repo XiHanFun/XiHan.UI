@@ -10,6 +10,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { readConnectSource } from '../lib/connect-getters.mjs'
 import { declarations, stripComments } from '../lib/css-declarations.mjs'
 
 const uiRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -909,7 +910,8 @@ async function connectDataAttrs() {
   const names = new Set()
   const pairs = new Set()
   for (const dir of (await readdir(HEADLESS, { withFileTypes: true })).filter(d => d.isDirectory())) {
-    const src = await readFile(join(HEADLESS, dir.name, `${dir.name}.connect.ts`), 'utf8').catch(() => null)
+    // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 一并读
+    const src = await readConnectSource(dir.name, HEADLESS).catch(() => null)
     if (src == null)
       continue
     for (const [, name] of src.matchAll(/'(data-[\w-]+)'\s*:/g)) {

@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path'
 import ts from 'typescript'
 import { ADAPTERS, reactCovered, reactProgress } from './lib/adapters.mjs'
 import { readComponentTokenManifest } from './lib/component-token-manifest.mjs'
+import { readConnectSource } from './lib/connect-getters.mjs'
 
 const PACKAGES = 'packages'
 const HEADLESS = 'packages/engine/headless/src'
@@ -205,10 +206,10 @@ const dataAttrs = new Set()
 for (const entry of await readdir(HEADLESS, { withFileTypes: true })) {
   if (!entry.isDirectory())
     continue
-  const file = join(HEADLESS, entry.name, `${entry.name}.connect.ts`)
+  // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 一并读
   let src
   try {
-    src = await readFile(file, 'utf8')
+    src = await readConnectSource(entry.name, HEADLESS)
   }
   catch {
     continue

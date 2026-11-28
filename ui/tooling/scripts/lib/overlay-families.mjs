@@ -2,6 +2,7 @@
 // 供 check-overlay-strategy / check-overlay-size / check-overlay-positioned 三道门禁引用，
 // 每道只取自己需要的那份名单，覆盖范围由各脚本显式挑选。
 import { readdir, readFile } from 'node:fs/promises'
+import { readConnectSource, readConnectSources } from './connect-getters.mjs'
 
 export const HEADLESS = 'packages/engine/headless/src'
 export const SKINS = 'packages/design/styles/css'
@@ -66,6 +67,17 @@ export async function read(path) {
   }
 }
 
+/** 某组件的 connect 源码，按部件组拆出去的 `<名>.connect.<组>.ts` 一并拼进来；没有 connect 返回 null。 */
+export async function readConnect(name) {
+  return readConnectSource(name, HEADLESS).catch(() => null)
+}
+
+/** 某组件 connect 的各份源码（主文件在前），按 getter 切片时逐份切、不越过文件边界；没有 connect 返回 null。 */
+export async function readConnectFiles(name) {
+  const files = await readConnectSources(name, HEADLESS).catch(() => null)
+  return files && files.map(({ source }) => source)
+}
+
 /** 组件皮肤连同它传递引入的 Family Recipe；门禁不能把家族声明误判成组件缺失。 */
 export async function readSkinWithFamilies(name) {
   const skin = await read(`${SKINS}/${name}.css`)
@@ -86,7 +98,7 @@ export function contentRule(css, name) {
 /** 登记为皮肤排布的浮层，三处事实都对得上才算成立。 */
 export async function verifySkinPositioned(name) {
   const anatomy = await read(`${HEADLESS}/${name}/${name}.anatomy.ts`)
-  const connect = await read(`${HEADLESS}/${name}/${name}.connect.ts`)
+  const connect = await readConnect(name)
   const css = await read(`${SKINS}/${name}.css`)
   const errs = []
   if (anatomy == null)

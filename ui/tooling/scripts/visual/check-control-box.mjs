@@ -7,6 +7,7 @@
 // 宽有的随内容走有的钉死。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readConnectSource } from '../lib/connect-getters.mjs'
 
 const STYLES_DIR = 'packages/design/styles/css'
 const FAMILY_DIR = 'packages/design/styles/family'
@@ -305,8 +306,9 @@ for (const comp of COMPONENTS) {
   const family = SHARED_FAMILY[comp]
   const usesFieldChrome = family != null
   const rules = [...parseRules(src), ...(usesFieldChrome ? fieldChromeRules : [])]
+  // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 一并读
   const connectSource = usesFieldChrome
-    ? await readFile(join(HEADLESS_DIR, comp, `${comp}.connect.ts`), 'utf8')
+    ? await readConnectSource(comp, HEADLESS_DIR)
     : ''
 
   if (usesFieldChrome) {

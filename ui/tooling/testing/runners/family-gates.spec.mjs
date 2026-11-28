@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
+import { componentOfConnectFile, isConnectFile } from '../../scripts/lib/connect-getters.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const SCRIPTS = join(ROOT, 'tooling/scripts')
@@ -32,7 +33,9 @@ function createFixture() {
   cpSync(join(ROOT, 'packages/design/styles/recipes'), join(root, 'packages/design/styles/recipes'), { recursive: true })
   const headless = join(ROOT, 'packages/engine/headless/src')
   for (const comp of readdirSync(headless, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name)) {
-    for (const file of [`${comp}.connect.ts`, `${comp}.anatomy.ts`]) {
+    // connect 按部件组拆成几份时，主文件与 `<名>.connect.<组>.ts` 一起复制，门禁读到的才是整份 connect
+    const connects = readdirSync(join(headless, comp)).filter(file => isConnectFile(file) && componentOfConnectFile(file) === comp)
+    for (const file of [...connects, `${comp}.anatomy.ts`]) {
       try {
         const source = readFileSync(join(headless, comp, file), 'utf8')
         mkdirSync(join(root, 'packages/engine/headless/src', comp), { recursive: true })
