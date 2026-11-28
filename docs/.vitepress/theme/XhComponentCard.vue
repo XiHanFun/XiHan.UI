@@ -178,11 +178,7 @@ const preview = load
     --xh-chart-grid: var(--xh-border-subtle);
     --xh-chart-axis: var(--xh-border-default);
 
-    /* 有序与顺序色阶令牌层取品牌深档，这里换成同一条曲线 */
-    --xh-chart-ordinal-1: var(--xh-doc-catalog-hue);
-    --xh-chart-ordinal-2: var(--xh-doc-catalog-ink-1);
-    --xh-chart-ordinal-3: var(--xh-doc-catalog-ink-2);
-    --xh-chart-ordinal-4: var(--xh-doc-catalog-ink-3);
+    /* 顺序色阶令牌层取品牌深档，这里换成同一条曲线 */
     --xh-chart-sequential-start: var(--xh-bg-subtle-hover-opaque);
     --xh-chart-sequential-mid: var(--xh-doc-catalog-ink-2);
     --xh-chart-sequential-end: var(--xh-doc-catalog-hue);

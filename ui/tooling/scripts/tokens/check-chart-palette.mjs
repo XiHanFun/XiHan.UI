@@ -8,7 +8,6 @@
 //                     色相分散、离开 danger 语气各档
 //   亮暗顺序          同一色槽同一色相，色槽 1 为品牌色相
 //   色块内文字        on-categorical-N 对 categorical-N ≥ 4.5
-//   有序 1…6          单色相、明度单调、由强到弱、最弱一档 ≥ 2
 //   顺序 start…end    单色相、明度单调、小值贴近表面、终点 ≥ 3
 //   发散              两臂等档、两端 ≥ 3 且色觉障碍下可分、两端离开 danger 各档、中点中性且贴近表面
 //   涨跌              对比度、色觉障碍与正常视觉 ΔE、涨为成功色相、跌为危险色相
@@ -25,7 +24,6 @@ import {
   checkNeutrals,
   checkOnColors,
   checkOrder,
-  checkOrdinal,
   checkRiseFall,
   checkScheme,
   checkSequential,
@@ -40,7 +38,6 @@ import {
 } from '../../../packages/design/tokens/build/emit-chart-palette.mjs'
 
 const TOKENS = 'packages/design/tokens/tokens.css'
-const ORDINAL = 6
 
 /** 摘掉 @media 块：强制色、减少透明、减弱动效、打印都是条件档，不是主题的缺省取值。 */
 function withoutMedia(css) {
@@ -147,7 +144,6 @@ for (const mode of MODES) {
   const checks = [
     ...checkCategorical(categorical, { mode, surface, danger }),
     ...checkOnColors(categorical, on),
-    ...checkOrdinal(Array.from({ length: ORDINAL }, (_, i) => color(`--xh-chart-ordinal-${i + 1}`)), { surface }),
     ...checkSequential(['start', 'mid', 'end'].map(step => color(`--xh-chart-sequential-${step}`)), { surface }),
     ...checkDiverging(['negative', 'center', 'positive'].map(step => color(`--xh-chart-diverging-${step}`)), { surface, danger }),
     ...checkRiseFall(color('--xh-chart-rise'), color('--xh-chart-fall'), {
@@ -209,4 +205,4 @@ if (failures.length > 0) {
   process.exit(1)
 }
 
-console.log(`[check-chart-palette] 通过：亮暗两套 × 分类 ${SLOTS} 色、有序 ${ORDINAL} 档、顺序、发散、涨跌、中性色与 ${SCHEMES.length} 套配色方案全部达标（--verbose 打印度量）`)
+console.log(`[check-chart-palette] 通过：亮暗两套 × 分类 ${SLOTS} 色、顺序、发散、涨跌、中性色与 ${SCHEMES.length} 套配色方案全部达标（--verbose 打印度量）`)

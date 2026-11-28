@@ -76,7 +76,6 @@ export function checkMonochrome(colors: Rgb[], options: { surface: Rgb, brand: R
 export function checkScheme(scheme: ChartScheme, colors: Rgb[], options: { mode: 'light' | 'dark', surface: Rgb, danger?: Rgb[], brand: Rgb }): PaletteCheck[]
 export function checkOrder(light: Rgb[], dark: Rgb[], brand: Rgb): PaletteCheck[]
 export function checkOnColors(fills: Rgb[], texts: Rgb[]): PaletteCheck[]
-export function checkOrdinal(colors: Rgb[], options: { surface: Rgb }): PaletteCheck[]
 export function checkSequential(colors: Rgb[], options: { surface: Rgb }): PaletteCheck[]
 export function checkDiverging(colors: [Rgb, Rgb, Rgb], options: { surface: Rgb, danger?: Rgb[] }): PaletteCheck[]
 export function checkRiseFall(rise: Rgb, fall: Rgb, options: { surface: Rgb, success: Rgb, danger: Rgb }): PaletteCheck[]

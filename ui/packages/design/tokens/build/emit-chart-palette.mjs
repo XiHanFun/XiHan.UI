@@ -77,8 +77,6 @@ export const RULES = {
   /** 与 danger 语气每一档的正常视觉 ΔE 下限：图里的红色会被读成告警，不随浅色调放宽。 */
   danger: 10,
   onContrast: 4.5,
-  /** 有序色阶里对比度最低的一档对承载面的下限。 */
-  rampContrast: 1.5,
   /** 同一色阶各档之间、两套同一色槽之间允许的色相偏差（度）。 */
   hueTolerance: 30,
   /** 彩度低于它算中性色，色相不参与比较。 */
@@ -399,20 +397,6 @@ function singleHue(colors) {
 function monotonic(values) {
   const sign = Math.sign(values[1] - values[0])
   return sign !== 0 && values.every((v, i) => i === 0 || Math.sign(v - values[i - 1]) === sign)
-}
-
-/** 有序色阶：单色相、明度单调、对承载面由强到弱，最弱一档 ≥ 1.5:1（浅色调）。 */
-export function checkOrdinal(colors, { surface }) {
-  const hue = singleHue(colors)
-  const ratios = colors.map(c => contrastRatio(c, surface))
-  const weakest = Math.min(...ratios)
-  const descending = ratios.every((r, i) => i === 0 || r < ratios[i - 1])
-  return [
-    item('有序 · 单色相', hue, `≤ ${RULES.hueTolerance}°`, hue <= RULES.hueTolerance),
-    item('有序 · 明度单调', null, '单调', monotonic(colors.map(c => toOklch(c).l))),
-    item('有序 · 由强到弱', null, '逐档递减', descending),
-    item('有序 · 最弱一档对比度', weakest, `≥ ${RULES.rampContrast}`, weakest >= RULES.rampContrast, `${ratios.indexOf(weakest) + 1}`),
-  ]
 }
 
 /** 顺序色阶 start → mid → end：单色相、明度单调，小值贴近表面（对比度逐档递增），终点 ≥ 3:1。 */

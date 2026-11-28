@@ -341,33 +341,6 @@
         "$value": "{fg.default}"
       }
     },
-    "ordinal": {
-      "1": {
-        "$type": "color",
-        "$value": "{color.brand.500}"
-      },
-      "2": {
-        "$type": "color",
-        "$value": "color-mix(in oklab, {color.brand.500} 50%, {color.brand.400})"
-      },
-      "3": {
-        "$type": "color",
-        "$value": "{color.brand.400}"
-      },
-      "4": {
-        "$type": "color",
-        "$value": "color-mix(in oklab, {color.brand.400} 50%, {color.brand.300})"
-      },
-      "5": {
-        "$type": "color",
-        "$value": "{color.brand.300}"
-      },
-      "6": {
-        "$type": "color",
-        "$value": "color-mix(in oklab, {color.brand.300} 50%, {color.brand.200})"
-      },
-      "$description": "有序色阶（漏斗阶段、档位）：浅色调，单色相，1 对承载面最强、逐档减弱，相邻两档之间补半档（相邻两档在 oklab 里各半混合），最弱一档仍 ≥ 1.5:1。"
-    },
     "diverging": {
       "$description": "发散色阶（高于 / 低于基线）：冷暖两臂等档，中点是贴近承载面的中性色。插值用 oklab：中点没有色相，oklch 插值会绕着色相环走出一段杂色。",
       "negative": {

@@ -121,32 +121,6 @@
         "$value": "{chart.surface}"
       }
     },
-    "ordinal": {
-      "1": {
-        "$type": "color",
-        "$value": "{color.brand.300}"
-      },
-      "2": {
-        "$type": "color",
-        "$value": "color-mix(in oklab, {color.brand.300} 50%, {color.brand.400})"
-      },
-      "3": {
-        "$type": "color",
-        "$value": "{color.brand.400}"
-      },
-      "4": {
-        "$type": "color",
-        "$value": "color-mix(in oklab, {color.brand.400} 50%, {color.brand.500})"
-      },
-      "5": {
-        "$type": "color",
-        "$value": "{color.brand.500}"
-      },
-      "6": {
-        "$type": "color",
-        "$value": "color-mix(in oklab, {color.brand.500} 50%, {color.brand.600})"
-      }
-    },
     "diverging": {
       "negative": {
         "$type": "color",
