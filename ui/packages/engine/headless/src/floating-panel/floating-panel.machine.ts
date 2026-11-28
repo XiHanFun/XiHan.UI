@@ -8,9 +8,9 @@
 import type { FloatingPanelPressedPart, FloatingPanelSchema, FloatingPanelWindowState } from './floating-panel.types'
 import { getWindowStack, setup, tweenBlockSize } from '@xihan-ui/core'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { attachDisclosureMotion } from '../shared/disclosure-motion'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { floatingPanelAnatomy } from './floating-panel.anatomy'
 import {
   clampFloatingPanelSize,

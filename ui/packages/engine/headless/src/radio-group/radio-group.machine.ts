@@ -7,8 +7,8 @@
 
 import type { RadioGroupNode, RadioGroupSchema, RadioGroupThumbRect } from './radio-group.types'
 import { itemValue, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
+import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 import { createLiquidIndicator, measureIndicatorBox, sameIndicatorBox, trackIndicatorLayout } from '../shared/indicator'
-import { encodeSelectionProps, valueCodecOf } from '../shared/value-codec'
 import { radioGroupItemQuery } from './radio-group.anatomy'
 import { resolveRadioGroupOrientation } from './radio-group.orientation'
 

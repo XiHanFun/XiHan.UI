@@ -7,7 +7,7 @@
 
 import type { AccordionSchema } from './accordion.types'
 import { isSSR, setup } from '@xihan-ui/core'
-import { retainDisclosureHandoff } from '../shared/disclosure-handoff'
+import { retainDisclosureHandoff } from '../shared/disclosure/disclosure-handoff'
 
 const { createMachine } = setup<AccordionSchema>()
 

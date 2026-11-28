@@ -1,5 +1,5 @@
 // 描述列表的标准结构：按 collection 一组一格，dt / dd 成对，取值可由作者插槽接管。
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import { normalizeProps } from '@xihan-ui/core'
 import { describe, expect, it } from 'vitest'
 import { connectDescriptions, descriptionsStructure } from '../src/descriptions'

@@ -2,7 +2,7 @@
 
 import { createTypeahead, ITEM_VALUE_ATTR } from '@xihan-ui/core'
 import { describe, expect, it, vi } from 'vitest'
-import { createGridCollection, fromInlineControl, normalizeGridSelection, readGridKey, toggleGridSelection } from '../src/shared/grid-collection'
+import { createGridCollection, fromInlineControl, normalizeGridSelection, readGridKey, toggleGridSelection } from '../src/shared/collection/grid-collection'
 
 function key(init: Partial<KeyboardEvent> & { key: string }): KeyboardEvent {
   return { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...init } as KeyboardEvent

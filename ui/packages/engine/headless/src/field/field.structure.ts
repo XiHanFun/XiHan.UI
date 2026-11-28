@@ -6,7 +6,7 @@
 // 字段的标准结构：标题、作者给的控件、说明、错误文案。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { fieldAnatomy } from './field.anatomy'
 
 type FieldPart = (typeof fieldAnatomy)['parts'][number]

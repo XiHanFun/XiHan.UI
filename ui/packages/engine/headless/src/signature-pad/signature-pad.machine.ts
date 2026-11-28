@@ -17,7 +17,7 @@ import type {
 } from './signature-pad.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
-import { sameArray } from '../shared/array'
+import { sameArray } from '../shared/collection/array'
 import { lastStrokePath, pointDistance, SIGNATURE_PAD_MIN_DISTANCE, signaturePadSvg, simulatedPressure, strokesToPaths } from './signature-pad.geometry'
 
 const { createMachine } = setup<SignaturePadSchema>()

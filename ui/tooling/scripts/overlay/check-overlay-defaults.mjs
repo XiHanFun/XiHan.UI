@@ -3,14 +3,14 @@
 //
 // 定位引擎收不到 placement / offset 时会用自己的缺省兜底，各族机器再各写一份
 // 'bottom' / 'bottom-start' / 8，三处就会各自漂移：改一处另两处不跟，
-// 使用者看到的「默认」取决于那一族恰好怎么写。headless/src/shared/overlay.ts 的
+// 使用者看到的「默认」取决于那一族恰好怎么写。headless/src/shared/overlay/overlay.ts 的
 // OVERLAY_PLACEMENT_ANCHORED / OVERLAY_PLACEMENT_LIST / OVERLAY_OFFSET 是唯一真源，
 // 带定位层的族在 machine / connect 里只能引它们。context-menu 与 tour 各有自己的
 // offset 常量（0 与 12），它们不是兜底字面量，这里不管。
 import { readdir, readFile } from 'node:fs/promises'
 
 const HEADLESS = 'packages/engine/headless/src'
-const SHARED = `${HEADLESS}/shared/overlay.ts`
+const SHARED = `${HEADLESS}/shared/overlay/overlay.ts`
 
 /** 没有 positioner 部件、但把定位交给别的族的组合族：跟着宿主一起受管。 */
 const COMPOSED = ['popconfirm']
@@ -44,7 +44,7 @@ function lineOf(source, index) {
 
 /** 文件是否从共享模块引了至少一个默认值常量。 */
 function importsShared(source) {
-  const match = source.match(/import\s*\{([^}]*)\}\s*from\s*'\.\.\/shared\/overlay'/)
+  const match = source.match(/import\s*\{([^}]*)\}\s*from\s*'\.\.\/shared\/overlay\/overlay'/)
   if (!match)
     return false
   return match[1].split(',').some(raw => SHARED_NAMES.includes(raw.trim()))
@@ -103,7 +103,7 @@ for (const family of families) {
     if (!source)
       continue
     for (const match of source.matchAll(RE_LITERAL_FALLBACK))
-      problems.push(`${path}:${lineOf(source, match.index)} 用字面量兜底 \`${match[0]}\`——改引 shared/overlay 的共享常量`)
+      problems.push(`${path}:${lineOf(source, match.index)} 用字面量兜底 \`${match[0]}\`——改引 shared/overlay/overlay 的共享常量`)
   }
 
   // 兜底的那一处要引共享常量：有 machine 的族看 machine；组合族看 connect
@@ -117,12 +117,12 @@ for (const family of families) {
     wired++
   }
   else {
-    problems.push(`${fallbackFile} 没有从 ../shared/overlay 引 ${SHARED_NAMES.join(' / ')} 之一`)
+    problems.push(`${fallbackFile} 没有从 ../shared/overlay/overlay 引 ${SHARED_NAMES.join(' / ')} 之一`)
   }
   // connect 写 data-placement 的兜底要么引共享常量，要么引同族 machine 派生的默认值
   if (machine && connect && /\?\?\s*[A-Z_]+_DEFAULT_PLACEMENT\b/.test(connect)
     && !importsShared(connect) && !importsFamilyDefault(connect, family)) {
-    problems.push(`${connectPath} 兜底用的 _DEFAULT_PLACEMENT 既不来自 ../shared/overlay 也不来自 ./${family}.machine`)
+    problems.push(`${connectPath} 兜底用的 _DEFAULT_PLACEMENT 既不来自 ../shared/overlay/overlay 也不来自 ./${family}.machine`)
   }
 }
 

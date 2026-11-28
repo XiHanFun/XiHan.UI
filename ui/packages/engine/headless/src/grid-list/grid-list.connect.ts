@@ -9,8 +9,8 @@ import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-u
 import type { GridListApi, GridListNodeMeta, GridListRowProps, GridListSchema } from './grid-list.types'
 import { createPressTracker, dataAttr, isComposingEvent, ITEM_VALUE_ATTR, queryItems } from '@xihan-ui/core'
 import { GRID_LIST_EN_US } from '../locale/en-US'
-import { isEditableTarget } from '../shared/editable-target'
-import { createGridCollection, fromInlineControl, readGridKey } from '../shared/grid-collection'
+import { createGridCollection, fromInlineControl, readGridKey } from '../shared/collection/grid-collection'
+import { isEditableTarget } from '../shared/dom/editable-target'
 import { resolveTranslations } from '../shared/translations'
 import { gridListAnatomy, gridListRowQuery, gridListRowText } from './grid-list.anatomy'
 

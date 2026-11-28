@@ -1,7 +1,7 @@
-import type { StructureChild, StructureNode } from '../src/shared/structure'
+import type { StructureChild, StructureNode } from '../src/shared/structure/structure'
 import type { TreeNode } from '../src/tree'
 import { describe, expect, it } from 'vitest'
-import { resolveLazyCollection } from '../src/shared/lazy-branch'
+import { resolveLazyCollection } from '../src/shared/collection/lazy-branch'
 import { treeStructure } from '../src/tree'
 
 // 结构只取有效树（collection 补上懒分支已取回的子项）：这里核铺出来的部件、次序、key 与身份属性。

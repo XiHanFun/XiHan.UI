@@ -6,7 +6,7 @@
 // 图标的标准结构：<svg> 根里一个 glyph 空壳，图元铺在空壳中。
 // Web Components 不写部件时元素生成的节点、Vue / React 的 XhIcon 不给插槽内容时铺的 glyph 都照这一份渲。
 
-import type { StructureNode } from '../shared/structure'
+import type { StructureNode } from '../shared/structure/structure'
 import type { iconAnatomy } from './icon.anatomy'
 
 type IconPart = (typeof iconAnatomy)['parts'][number]

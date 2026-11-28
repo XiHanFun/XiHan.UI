@@ -10,11 +10,11 @@ import type { TimeGranularity, TimeHourCycle, TimeSegmentType } from '../time-fi
 import type { TimePickerApi, TimePickerColumnUnit, TimePickerPresetState, TimePickerPressedKey, TimePickerSchema, TimePickerTagMeta } from './time-picker.types'
 import { createPressTracker, dataAttr, focusItem, focusSafely, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
 import { TIME_PICKER_EN_US } from '../locale/en-US'
-import { overlayContentMounted } from '../shared/disclosure-mount'
-import { resolveMaxSelected } from '../shared/max-selected'
-import { overlayFixedStyle, overlayPositioned } from '../shared/overlay'
-import { connectSelectionTags } from '../shared/selection-tags'
-import { isTimeItemUnavailable, resolveTimeStep, timeColumnsFor, timeItemValue } from '../shared/time-constraint'
+import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { connectSelectionTags } from '../shared/collection/selection-tags'
+import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
+import { isTimeItemUnavailable, resolveTimeStep, timeColumnsFor, timeItemValue } from '../shared/time/time-constraint'
 import { resolveTranslations } from '../shared/translations'
 import {
   appendSegmentDigit,

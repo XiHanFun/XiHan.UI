@@ -6,7 +6,7 @@
 // 热力图的标准结构：按当前形态的网格模型铺出整棵部件树。
 // Vue / React 不写默认插槽时的缺省树、Web Components 只写 root 时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureTakeoverPosition } from '../shared/structure'
+import type { StructureNode, StructureTakeoverPosition } from '../shared/structure/structure'
 import type { heatmapAnatomy } from './heatmap.anatomy'
 import type { HeatmapApi } from './heatmap.types'
 import { heatmapMatrixKey } from './heatmap.grid'

@@ -5,9 +5,9 @@
 
 // 侧栏搜索：按检索词把导航树裁成只剩命中的那几枝。裁剪是与 TreeSelect 共用的树形检索，这里只接上侧栏的节点类型与暂停条件。
 
-import type { TreeSearchView } from '../shared/tree-search'
+import type { TreeSearchView } from '../shared/collection/tree-search'
 import type { SideNavFilter, SideNavNode } from './side-nav.types'
-import { matchTreeNodeLabel, resolveTreeSearch } from '../shared/tree-search'
+import { matchTreeNodeLabel, resolveTreeSearch } from '../shared/collection/tree-search'
 
 /** 缺省匹配规则：标签（缺省退回 value）大小写不敏感包含。 */
 const defaultSideNavFilter: SideNavFilter = matchTreeNodeLabel

@@ -7,8 +7,8 @@
 
 import type { TimestampProps, TimestampSchema } from './timestamp.types'
 import { setup } from '@xihan-ui/core'
-import { watchInView, watchPageVisibility } from '../shared/view-watch'
 import { isTimestampTimeZone, timestampRefreshDelay, toTimeDate } from './timestamp.format'
+import { watchInView, watchPageVisibility } from './timestamp.view-watch'
 
 const { createMachine } = setup<TimestampSchema>()
 
@@ -44,7 +44,7 @@ export function timestampNextRefresh(prop: PropReader, now: number): number | nu
  * 两段状态：idle 不刷新，live 挂一个计时器到文字下一次会变的那一刻。到点只做一件事——
  * 取一次当前时刻写进 context，再重入 live 按新的距离重新定时。
  * 页面隐藏或元素离开视口时撤掉计时器，回来时立即取一次当前时刻：隐藏期间过去的时间一步补上。
- * 可见性监听与视口观察器全页共用（见 shared/view-watch）：表格里几百个相对时间不再各挂一份。
+ * 可见性监听与视口观察器全页共用（见 timestamp.view-watch）：表格里几百个相对时间不再各挂一份。
  */
 export const timestampMachine = createMachine({
   name: 'timestamp',

@@ -6,7 +6,7 @@
 // 单选组的标准结构：三端不写结构时按它铺出整套部件，Web Components 不写部件时元素按它生成节点。
 
 import type { PropTypes } from '@xihan-ui/core'
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { radioGroupAnatomy } from './radio-group.anatomy'
 import type { RadioGroupApi, RadioGroupNodeMeta } from './radio-group.types'
 

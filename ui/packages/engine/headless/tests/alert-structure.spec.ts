@@ -1,7 +1,7 @@
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import { describe, expect, it } from 'vitest'
 import { alertStructure } from '../src/alert'
-import { isStructureInstance, isStructureLiteral, isStructureOutlet } from '../src/shared/structure'
+import { isStructureInstance, isStructureLiteral, isStructureOutlet } from '../src/shared/structure/structure'
 
 /** 结构树摊平成「标签|部件|内容来源」，子节点缩进一层。 */
 function outline(nodes: readonly StructureChild[], depth = 0): string[] {

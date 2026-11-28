@@ -12,7 +12,7 @@ import type { DateFieldSchema, DateSegmentPlaceholders, DateSegmentSet } from '.
 import type { DatePickerTimeGranularity } from '../date-picker/date-picker.time'
 import type { DatePickerFieldApi, DatePickerPreset, DatePickerPresetProps, DatePickerPresetState, DatePickerTimeUnit } from '../date-picker/date-picker.types'
 import type { CalendarGranularity, CalendarPeriodValue, CalendarView, CalendarViewChangeDetails } from '../shared/calendar'
-import type { ResolvedTimeStep, TimeStep, TimeUnavailablePredicate } from '../shared/time-constraint'
+import type { ResolvedTimeStep, TimeStep, TimeUnavailablePredicate } from '../shared/time/time-constraint'
 import type { TimeHourCycle } from '../time-field/time-field.types'
 import type { TimePickerColumn } from '../time-picker/time-picker.types'
 

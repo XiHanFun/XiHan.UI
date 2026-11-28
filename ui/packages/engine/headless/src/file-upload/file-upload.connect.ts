@@ -7,11 +7,10 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { FileUploadApi, FileUploadFile, FileUploadPressedKey, FileUploadSchema, FileUploadSnapshot } from './file-upload.types'
-import { contains, createPressTracker, dataAttr, isHTMLElement } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, isHTMLElement, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { toSafeLinkHref } from '@xihan-ui/core/url'
 import { FILE_UPLOAD_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { fileUploadAnatomy, fileUploadHiddenInputId, fileUploadListId, fileUploadProgressId } from './file-upload.anatomy'
 import { acceptAttr, fileUploadFileKey, fileUploadPressKey, formatFileSize, normalizeMaxFiles } from './file-upload.machine'
 

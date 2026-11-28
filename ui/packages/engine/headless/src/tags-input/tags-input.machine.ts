@@ -8,7 +8,7 @@
 import type { Params } from '@xihan-ui/core'
 import type { TagsInputRejectCode, TagsInputRejection, TagsInputSchema, TagsInputValidateContext } from './tags-input.types'
 import { resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
-import { sameArray } from '../shared/array'
+import { sameArray } from '../shared/collection/array'
 import { tagsInputEditInputId } from './tags-input.anatomy'
 
 const { createMachine } = setup<TagsInputSchema>()

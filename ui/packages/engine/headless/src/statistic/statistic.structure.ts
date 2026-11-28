@@ -6,7 +6,7 @@
 // 统计数值的标准结构：标签、前缀、数值、后缀、涨跌，给了哪段内容才铺哪段。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { statisticAnatomy } from './statistic.anatomy'
 import type { StatisticTrend } from './statistic.types'
 

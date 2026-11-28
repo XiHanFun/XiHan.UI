@@ -8,7 +8,7 @@
 import type { ContextFacade, Params, PropFn } from '@xihan-ui/core'
 import type { TransferItem, TransferPressedKey, TransferSchema, TransferSide } from './transfer.types'
 import { applySelection, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
-import { sameArray as sameValues, uniqueArray as unique } from '../shared/array'
+import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
 import {
   transferCheckedValues,
   transferClampPage,

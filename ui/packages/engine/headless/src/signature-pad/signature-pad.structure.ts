@@ -6,7 +6,7 @@
 // 签名板的标准结构：标题、画布（基准线与笔迹）、清空按钮、状态与表单影子。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { signaturePadAnatomy } from './signature-pad.anatomy'
 import type { SignaturePadApi } from './signature-pad.types'
 

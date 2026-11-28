@@ -10,7 +10,7 @@
 // 只在挂载后的效应与事件处理器里读 DOM，渲染期不得调用 overflowItemLabel。
 
 import type { Direction, IconRecord, Orientation, Placement, Size, Tone } from '@xihan-ui/core'
-import type { MenuNode, MenuSchema } from '../menu/menu.types'
+import type { MenuNode, MenuSchema } from '../../menu/menu.types'
 
 /** 空白折成一个空格再去掉两端：条目里的图标与换行不该把菜单文字撑出空洞。 */
 function tidy(text: string | null | undefined): string {

@@ -6,7 +6,7 @@
 // 日期输入框的标准结构：标题，盒里按段序铺的段与段间分隔符、清空按钮，表单影子。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { dateFieldAnatomy } from './date-field.anatomy'
 import type { DateFieldApi, DateSegmentType } from './date-field.types'
 

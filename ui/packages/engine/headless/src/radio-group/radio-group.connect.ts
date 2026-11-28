@@ -7,9 +7,8 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { RadioGroupApi, RadioGroupItemProps, RadioGroupNodeMeta, RadioGroupSchema } from './radio-group.types'
-import { anchorItem, contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
-import { decodeMetas, keyedGetters, valueCodecOf } from '../shared/value-codec'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
+import { anchorItem, contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { decodeMetas, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { radioGroupAnatomy, radioGroupItemQuery } from './radio-group.anatomy'
 import { resolveRadioGroupOrientation } from './radio-group.orientation'
 

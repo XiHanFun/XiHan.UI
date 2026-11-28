@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 步骤条的标准结构：按 collection 一步一个条目，次序、标签、身份与序号圆点里的字都照手写全套部件。
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import type { StepsSchema } from '../src/steps'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'

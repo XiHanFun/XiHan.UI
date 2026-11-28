@@ -7,7 +7,7 @@
 // 「标题 + 说明」这样最常见的一条不用再拼四五个部件：几个 props 或插槽给出内容，其余照这一份铺。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { alertAnatomy } from './alert.anatomy'
 
 type AlertPart = (typeof alertAnatomy)['parts'][number]

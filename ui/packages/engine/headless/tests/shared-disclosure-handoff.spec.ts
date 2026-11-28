@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { retainDisclosureHandoff } from '../src/shared/disclosure-handoff'
+import { retainDisclosureHandoff } from '../src/shared/disclosure/disclosure-handoff'
 
 function content(): HTMLElement {
   const el = document.createElement('div')

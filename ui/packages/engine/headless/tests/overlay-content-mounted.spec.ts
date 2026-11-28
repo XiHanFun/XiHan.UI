@@ -1,6 +1,6 @@
 // 锚定浮层共用的内容挂卸判定：展开中一律算在场，不等适配器的退场闸门跟上。
 import { describe, expect, it } from 'vitest'
-import { overlayContentMounted } from '../src/shared/disclosure-mount'
+import { overlayContentMounted } from '../src/shared/disclosure/disclosure-mount'
 
 type Key = 'lazyMount' | 'unmountOnExit'
 function props(on: Partial<Record<Key, boolean>>): (key: Key) => boolean | undefined {

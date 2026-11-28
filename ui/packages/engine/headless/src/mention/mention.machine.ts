@@ -6,12 +6,12 @@
 // 提供 mention 相关实现。
 
 import type { PositionResult } from '@xihan-ui/core'
-import type { CloseEventLike } from '../shared/close-reason'
+import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { MentionRange, MentionSchema, MentionTrigger } from './mention.types'
 import { caretClientRect, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { closeReasonOf } from '../shared/close-reason'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay'
-import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
+import { closeReasonOf } from '../shared/overlay/close-reason'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { mentionItemQuery } from './mention.anatomy'
 import { findMentionTrigger, insertMention, normalizeMentionPrefixes, remapMentionRanges } from './mention.trigger'
 

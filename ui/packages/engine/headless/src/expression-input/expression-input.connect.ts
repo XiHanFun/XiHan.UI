@@ -8,7 +8,7 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { ExpressionInputApi, ExpressionInputEl, ExpressionInputInputProps, ExpressionInputItemProps, ExpressionInputSchema } from './expression-input.types'
 import { contains, createPressTracker, dataAttr, isComposingEvent } from '@xihan-ui/core'
-import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay'
+import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { expressionInputAnatomy } from './expression-input.anatomy'
 import { EXPRESSION_INPUT_DEFAULT_PLACEMENT, expressionInputItems, expressionInputTranslations } from './expression-input.machine'
 import { expressionSegments, viewExpressionIssues } from './expression-input.text'

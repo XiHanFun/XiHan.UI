@@ -22,9 +22,9 @@ import {
   queryItems,
 } from '@xihan-ui/core'
 import { CONTEXT_MENU_EN_US } from '../locale/en-US'
-import { overlayContentMounted } from '../shared/disclosure-mount'
-import { menuChoiceCloses } from '../shared/menu-choice'
-import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay'
+import { menuChoiceCloses } from '../shared/collection/menu-choice'
+import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { contextMenuAnatomy, contextMenuItemQuery, contextMenuItemText } from './context-menu.anatomy'
 import { CONTEXT_MENU_DEFAULT_PLACEMENT } from './context-menu.machine'

@@ -7,9 +7,8 @@
 
 import type { ItemQuery, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { ToggleGroupApi, ToggleGroupItemProps, ToggleGroupNodeMeta, ToggleGroupSchema } from './toggle-group.types'
-import { contains, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
-import { decodeMetas, decodeValues, encodeSelection, keyedGetters, valueCodecOf } from '../shared/value-codec'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
+import { contains, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { decodeMetas, decodeValues, encodeSelection, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { toggleGroupAnatomy } from './toggle-group.anatomy'
 
 const parts = toggleGroupAnatomy.build()

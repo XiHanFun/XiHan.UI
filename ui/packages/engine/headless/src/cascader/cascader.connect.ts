@@ -7,14 +7,13 @@
 
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CascaderApi, CascaderBranchLoadSnapshot, CascaderColumnProps, CascaderLevel, CascaderNodeMeta, CascaderPressedPart, CascaderSchema, CascaderSearchResult, CascaderTranslations } from './cascader.types'
-import { cascadeState, createPressTracker, dataAttr, focusItem, isComposingEvent, ITEM_VALUE_ATTR, navIntentFromKey } from '@xihan-ui/core'
+import { cascadeState, createPressTracker, dataAttr, focusItem, isComposingEvent, ITEM_VALUE_ATTR, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { CASCADER_EN_US } from '../locale/en-US'
-import { overlayContentMounted } from '../shared/disclosure-mount'
-import { resolveMaxSelected } from '../shared/max-selected'
-import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay'
-import { connectSelectionTags } from '../shared/selection-tags'
+import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { connectSelectionTags } from '../shared/collection/selection-tags'
+import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { cascaderAnatomy } from './cascader.anatomy'
 import {
   cascaderBuildColumns,

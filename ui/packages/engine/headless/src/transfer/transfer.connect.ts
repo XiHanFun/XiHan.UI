@@ -15,11 +15,10 @@ import type {
   TransferSchema,
   TransferSide,
 } from './transfer.types'
-import { contains, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TRANSFER_EN_US } from '../locale/en-US'
+import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { resolveTranslations } from '../shared/translations'
-import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/virtual-collection'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { transferAnatomy, transferItemQuery } from './transfer.anatomy'
 import { transferFocusKey, transferOppositeSide, transferPageKey, transferQueryKey } from './transfer.machine'
 import {

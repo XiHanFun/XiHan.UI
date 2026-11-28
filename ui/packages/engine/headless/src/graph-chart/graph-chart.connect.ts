@@ -11,11 +11,10 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { GraphActive, GraphNavIntent } from './graph-chart.logic'
 import type { GraphChartApi, GraphChartSchema } from './graph-chart.schema'
 import type { GraphLegendItem, GraphMarkTag, GraphTooltipRow, GraphView } from './graph-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { graphChartAnatomy } from './graph-chart.anatomy'
 import {
   graphActive,

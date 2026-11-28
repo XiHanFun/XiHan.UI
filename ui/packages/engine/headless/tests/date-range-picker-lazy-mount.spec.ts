@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 日期范围选择器的 lazyMount / unmountOnExit：content 里的面板第一次展开时才挂、退场播完按 unmountOnExit 卸；标准结构按判定铺不铺面板。
 import type { DateRangePickerSchema, DateRangePickerServices } from '../src/date-range-picker'
-import type { StructureChild, StructureNode } from '../src/shared/structure'
+import type { StructureChild, StructureNode } from '../src/shared/structure/structure'
 import { createCounterIdGenerator, createScope, createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { describe, expect, it } from 'vitest'

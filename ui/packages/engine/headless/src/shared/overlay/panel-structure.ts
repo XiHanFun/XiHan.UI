@@ -6,7 +6,7 @@
 // 浮层面板（对话框、抽屉）的标准结构：触发器、遮罩、定位层，content 里依次是页头（标题与说明）、正文、
 // 页脚（取消与确定）与关闭钮。两个组件的部件名与标签一一相同，结构只有这一份。
 
-import type { StructureChild, StructureNode, StructureSlotted } from './structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../structure/structure'
 
 /** 页脚铺哪几颗钮：confirm 是取消 + 确定（缺省），alert 只有确定，none 不铺。 */
 export type PanelStructureActions = 'confirm' | 'alert' | 'none'

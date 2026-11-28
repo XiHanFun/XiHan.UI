@@ -9,7 +9,7 @@ import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-u
 import type { TourApi, TourBoundaryRect, TourPressedPart, TourSchema, TourSpotlightRect } from './tour.types'
 import { createPressTracker, dataAttr } from '@xihan-ui/core'
 import { TOUR_EN_US } from '../locale/en-US'
-import { overlayArrowVars, overlayAvailableSpaceVars, overlayPositioned } from '../shared/overlay'
+import { overlayArrowVars, overlayAvailableSpaceVars, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { tourAnatomy } from './tour.anatomy'
 import { clampTourStep, currentTourStep, isTourLastStep, TOUR_DEFAULT_PLACEMENT, TOUR_MIN_SIDE_SPACE, tourStepCount } from './tour.machine'

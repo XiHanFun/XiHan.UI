@@ -2,7 +2,7 @@
 import type { RuntimeConfig } from '@xihan-ui/core'
 import type { ExitLease, PresenceHandle } from '@xihan-ui/core/presence'
 import type { VanillaRuntime } from '@xihan-ui/core/vanilla'
-import type { StructureChild, StructureNode } from '../src/shared/structure'
+import type { StructureChild, StructureNode } from '../src/shared/structure/structure'
 import type { TimeSegmentType } from '../src/time-field'
 import type { TimePickerColumnUnit } from '../src/time-picker'
 import type { TimeRangePickerApi, TimeRangePickerEndIndex, TimeRangePickerSchema } from '../src/time-range-picker'
@@ -10,7 +10,7 @@ import { createCounterIdGenerator, createRuntimeConfig, createScope, createServi
 import { createPresence } from '@xihan-ui/core/presence'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { timeColumns } from '../src/shared/time-constraint'
+import { timeColumns } from '../src/shared/time/time-constraint'
 import {
   connectTimeRangePicker,
   resolveTimeRangePickerEndIndex,

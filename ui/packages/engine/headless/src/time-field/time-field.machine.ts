@@ -16,8 +16,8 @@ import type {
 } from './time-field.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { PlainTime } from '@xihan-ui/core/date'
-import { dayPeriodLabel } from '../shared/day-period'
-import { parseTimeValue, TIME_FIELD_GRANULARITY, TIME_FIELD_HOUR_CYCLE, to12Hour, to24Hour } from '../shared/time-value'
+import { dayPeriodLabel } from '../shared/time/day-period'
+import { parseTimeValue, TIME_FIELD_GRANULARITY, TIME_FIELD_HOUR_CYCLE, to12Hour, to24Hour } from '../shared/time/time-value'
 
 const { createMachine } = setup<TimeFieldSchema>()
 

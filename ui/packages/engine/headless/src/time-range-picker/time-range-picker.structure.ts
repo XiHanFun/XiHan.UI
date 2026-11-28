@@ -7,7 +7,7 @@
 // 浮层里的快捷选项与起止两组时间列。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { timeRangePickerAnatomy } from './time-range-picker.anatomy'
 import type { TimeRangePickerApi, TimeRangePickerColumnGroup } from './time-range-picker.types'
 import { timeSegmentGroupChildren } from '../time-picker/time-picker.structure'

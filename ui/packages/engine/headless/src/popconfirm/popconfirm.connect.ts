@@ -9,9 +9,9 @@ import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-u
 import type { PopoverPressedPart, PopoverSchema } from '../popover'
 import type { PopconfirmApi, PopconfirmIntents } from './popconfirm.types'
 import { createPressTracker, dataAttr } from '@xihan-ui/core'
-import { createConfirmGate } from '../shared/confirm-gate'
-import { overlayContentMounted } from '../shared/disclosure-mount'
-import { OVERLAY_PLACEMENT_ANCHORED, overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay'
+import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { createConfirmGate } from '../shared/overlay/confirm-gate'
+import { OVERLAY_PLACEMENT_ANCHORED, overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { popconfirmAnatomy } from './popconfirm.anatomy'
 
 /** 没传 placement 时浮层交给定位引擎的落点。 */

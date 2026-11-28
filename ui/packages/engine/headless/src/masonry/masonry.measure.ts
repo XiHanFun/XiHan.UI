@@ -6,7 +6,7 @@
 // 提供 masonry.measure 相关实现。
 
 import { queryItems } from '@xihan-ui/core'
-import { sameArray } from '../shared/array'
+import { sameArray } from '../shared/collection/array'
 import { masonryItemQuery } from './masonry.anatomy'
 
 /** 框架 Masonry 根的一次 DOM 测量；items 保持当前 DOM 列序，heights 已投影回作者下标。 */

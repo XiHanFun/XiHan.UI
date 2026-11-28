@@ -6,7 +6,7 @@
 // 锚点目录的标准结构：按 collection 一条一个链接铺出目录。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode } from '../shared/structure'
+import type { StructureNode } from '../shared/structure/structure'
 import type { anchorAnatomy } from './anchor.anatomy'
 import type { AnchorApi, AnchorNodeMeta } from './anchor.types'
 

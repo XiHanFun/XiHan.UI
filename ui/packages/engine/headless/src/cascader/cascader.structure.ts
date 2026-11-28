@@ -6,7 +6,7 @@
 // 级联选择的标准结构：标题、盒（触发钮与可选的清空钮）、浮层里的搜索框、候选与当前展开的各列。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { cascaderAnatomy } from './cascader.anatomy'
 import type { CascaderApi, CascaderColumn, CascaderNodeMeta } from './cascader.types'
 

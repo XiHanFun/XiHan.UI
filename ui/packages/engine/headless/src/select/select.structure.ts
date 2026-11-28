@@ -7,11 +7,11 @@
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
 import type { PropTypes } from '@xihan-ui/core'
-import type { StructureNode, StructureSlotted } from '../shared/structure'
-import type { StructureVirtualItem, VirtualStructurePart } from '../shared/virtual-structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
+import type { StructureVirtualItem, VirtualStructurePart } from '../shared/structure/virtual-structure'
 import type { selectAnatomy } from './select.anatomy'
 import type { SelectApi, SelectNodeMeta } from './select.types'
-import { virtualListStructure } from '../shared/virtual-structure'
+import { virtualListStructure } from '../shared/structure/virtual-structure'
 
 type SelectPart = (typeof selectAnatomy)['parts'][number]
 

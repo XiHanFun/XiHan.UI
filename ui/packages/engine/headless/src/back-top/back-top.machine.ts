@@ -8,8 +8,8 @@
 import type { ScrollTrackerHandle } from '@xihan-ui/core'
 import type { BackTopSchema } from './back-top.types'
 import { createScrollTracker, scrollBlockTo, setup } from '@xihan-ui/core'
+import { trackPartPresence } from '../shared/dom/part-presence'
 import { trackLiquidPart } from '../shared/liquid'
-import { trackPartPresence } from '../shared/part-presence'
 
 const { createMachine } = setup<BackTopSchema>()
 

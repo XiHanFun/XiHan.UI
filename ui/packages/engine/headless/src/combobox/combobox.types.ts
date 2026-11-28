@@ -7,7 +7,7 @@
 
 import type { Cleanup, ControlVariant, Direction, Layer, MachineSchema, OverlayCloseReason, Placement, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
-import type { SelectionValueKey } from '../shared/value-codec'
+import type { SelectionValueKey } from '../shared/collection/value-codec'
 import type { CollectionVirtualizer } from '../virtualizer'
 
 /**

@@ -8,7 +8,7 @@
 import type { Params } from '@xihan-ui/core'
 import type { TruncateMetrics, TruncateSchema } from './truncate.types'
 import { setup, tweenBlockSize } from '@xihan-ui/core'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 
 const { createMachine } = setup<TruncateSchema>()
 

@@ -8,9 +8,9 @@
 import type { Cleanup, Direction, IconRecord, Layer, MachineSchema, OverlayCloseReason, Placement, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, Tone, Typeahead } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
 import type { MenuNode } from '../menu/menu.types'
-import type { MenuCheckboxValueChangeDetails, MenuChoiceGroupProps, MenuChoiceKind, MenuRadioValue, MenuRadioValueChangeDetails, MenuCheckboxItemProps as SharedMenuCheckboxItemProps, MenuRadioItemProps as SharedMenuRadioItemProps } from '../shared/menu-choice'
+import type { MenuCheckboxValueChangeDetails, MenuChoiceGroupProps, MenuChoiceKind, MenuRadioValue, MenuRadioValueChangeDetails, MenuCheckboxItemProps as SharedMenuCheckboxItemProps, MenuRadioItemProps as SharedMenuRadioItemProps } from '../shared/collection/menu-choice'
 
-export type { MenuCheckboxValueChangeDetails as ContextMenuCheckboxValueChangeDetails, MenuRadioValue as ContextMenuRadioValue, MenuRadioValueChangeDetails as ContextMenuRadioValueChangeDetails } from '../shared/menu-choice'
+export type { MenuCheckboxValueChangeDetails as ContextMenuCheckboxValueChangeDetails, MenuRadioValue as ContextMenuRadioValue, MenuRadioValueChangeDetails as ContextMenuRadioValueChangeDetails } from '../shared/collection/menu-choice'
 
 /**
  * 展开时焦点落在集合的哪一端：ArrowUp 这类反向入口从末尾进入，键盘入口从首个可用条目进入。

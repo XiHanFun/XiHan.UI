@@ -8,8 +8,8 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { HoverCardApi, HoverCardSchema } from './hover-card.types'
 import { contains, dataAttr } from '@xihan-ui/core'
-import { overlayContentMounted } from '../shared/disclosure-mount'
-import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay'
+import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { hoverCardAnatomy } from './hover-card.anatomy'
 import { HOVER_CARD_DEFAULT_PLACEMENT } from './hover-card.machine'
 

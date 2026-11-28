@@ -3,7 +3,7 @@ import type { Anchor, PositionEnginePort, PositionOptions, PositionResult, Runti
 import type { ExitLease, PresenceHandle } from '@xihan-ui/core/presence'
 import type { VanillaRuntime } from '@xihan-ui/core/vanilla'
 import type { DatePickerApi, DatePickerSchema, DatePickerServices, DatePickerTimeUnit } from '../src/date-picker'
-import type { StructureChild, StructureNode } from '../src/shared/structure'
+import type { StructureChild, StructureNode } from '../src/shared/structure/structure'
 import { createCounterIdGenerator, createRuntimeConfig, createScope, createService, normalizeProps } from '@xihan-ui/core'
 import { createPresence } from '@xihan-ui/core/presence'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'

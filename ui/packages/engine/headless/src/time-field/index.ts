@@ -5,8 +5,8 @@
 
 // 导出 time field 模块的公共接口。
 
-export { dayPeriodLabel } from '../shared/day-period'
-export { parseTimeValue, TIME_FIELD_GRANULARITY, TIME_FIELD_HOUR_CYCLE, to12Hour, to24Hour } from '../shared/time-value'
+export { dayPeriodLabel } from '../shared/time/day-period'
+export { parseTimeValue, TIME_FIELD_GRANULARITY, TIME_FIELD_HOUR_CYCLE, to12Hour, to24Hour } from '../shared/time/time-value'
 export { timeFieldAnatomy } from './time-field.anatomy'
 export { connectTimeField } from './time-field.connect'
 export { timeFieldKeyboard } from './time-field.keyboard'

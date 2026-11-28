@@ -15,7 +15,7 @@ import {
   overlayAvailableSpaceVars,
   overlayFixedStyle,
   overlayPositioned,
-} from '../src/shared/overlay'
+} from '../src/shared/overlay/overlay'
 
 describe('落位判据', () => {
   it('还没有结果时不算落位——展开那几帧就是这个状态', () => {

@@ -15,10 +15,10 @@ import {
   queryItems,
   setup,
 } from '@xihan-ui/core'
-import { clearOpenedAtMount, openedAtMountCell } from '../shared/first-frame'
-import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from '../shared/menu-choice'
-import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
+import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from '../shared/collection/menu-choice'
+import { clearOpenedAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { menubarItemQuery, menubarTriggerQuery } from './menubar.anatomy'
 
 const { createMachine } = setup<MenubarSchema>()

@@ -5,7 +5,7 @@
 
 // 日历面板的标准结构：一个面板里的标题栏与网格。内嵌日历的选择器照它铺日历那一块，部件按 component 委派给日历。
 
-import type { StructureNode } from '../structure'
+import type { StructureNode } from '../structure/structure'
 import type { CalendarWeekDay } from './grid'
 import type { CalendarPanel } from './types'
 

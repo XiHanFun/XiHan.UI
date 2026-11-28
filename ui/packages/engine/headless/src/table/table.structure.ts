@@ -7,12 +7,12 @@
 // Vue / React 不写默认插槽时的缺省树、Web Components 只写 root 时元素生成的节点，都照这一份渲。
 // root 是 grid 系角色，子节点只能是行与行组：数据驱动模式的分页排在 root 之后，由 tablePaginationStructure 另给。
 
-import type { StructureChild, StructureInstanceNode, StructureNode, StructureSlotted } from '../shared/structure'
-import type { StructureVirtualItem, VirtualStructurePart } from '../shared/virtual-structure'
+import type { StructureChild, StructureInstanceNode, StructureNode, StructureSlotted } from '../shared/structure/structure'
+import type { StructureVirtualItem, VirtualStructurePart } from '../shared/structure/virtual-structure'
 import type { tableAnatomy } from './table.anatomy'
 import type { TableApi, TableColumn, TableField, TableFieldValue, TableHeaderCell, TableRecord, TableRecordOf, TableVisibleRow } from './table.types'
-import { structureInstance } from '../shared/structure-instance'
-import { virtualWindowStructure } from '../shared/virtual-structure'
+import { structureInstance } from '../shared/structure/structure-instance'
+import { virtualWindowStructure } from '../shared/structure/virtual-structure'
 import { tableColumnField } from './table.pipeline'
 
 type TablePart = (typeof tableAnatomy)['parts'][number]

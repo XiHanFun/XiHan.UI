@@ -1,5 +1,5 @@
 // 时间线的标准结构：按 collection 一条一个 li，给了哪一项才铺哪一块，次序照手写全套部件。
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import { normalizeProps } from '@xihan-ui/core'
 import { describe, expect, it } from 'vitest'
 import { connectTimeline, timelineStructure } from '../src/timeline'

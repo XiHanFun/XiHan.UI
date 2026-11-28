@@ -8,7 +8,7 @@
 import type { Scope } from '@xihan-ui/core'
 import type { LoadingBarSchema } from './loading-bar.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
-import { waitForTransition } from '../shared/part-presence'
+import { waitForTransition } from '../shared/dom/part-presence'
 import {
   clampLoadingBarValue,
   isLoadingBarDeterminate,

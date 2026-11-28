@@ -7,7 +7,7 @@
 // 「一颗按钮 + 一句提示」这样最常见的一条不用再拼四五个部件：几个 props 或插槽给出内容，其余照这一份铺。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { tooltipAnatomy } from './tooltip.anatomy'
 
 type TooltipPart = (typeof tooltipAnatomy)['parts'][number]

@@ -6,14 +6,14 @@
 // 提供 expression input 相关实现。
 
 import type { ExpressionInputIssue, PositionResult, PropFn } from '@xihan-ui/core'
-import type { CloseEventLike } from '../shared/close-reason'
+import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { ExpressionInputItem, ExpressionInputSchema, ExpressionInputTranslations, ExpressionInputWord } from './expression-input.types'
 import { caretClientRect, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { DEFAULT_FUNCTION_TABLE } from '@xihan-ui/expression'
 import { EXPRESSION_INPUT_EN_US } from '../locale/en-US'
-import { closeReasonOf } from '../shared/close-reason'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay'
-import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
+import { closeReasonOf } from '../shared/overlay/close-reason'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { resolveTranslations } from '../shared/translations'
 import { autoSizeTextarea } from '../text-field/text-field.autosize'
 import { expressionInputAnatomy } from './expression-input.anatomy'

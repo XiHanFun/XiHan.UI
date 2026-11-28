@@ -8,7 +8,7 @@ import {
   timeColumnsFor,
   timeItemValue,
   timeUnavailableValue,
-} from '../src/shared/time-constraint'
+} from '../src/shared/time/time-constraint'
 
 describe('可选值列表（纯函数）', () => {
   it('默认排时分两列：时 0-23、分逐分钟，全部两位补零', () => {

@@ -7,7 +7,7 @@
 // 「删除这条？+ 一句后果 + 取消 / 删除」这样最常见的一条不用再拼八九个部件：几个 props 或插槽给出内容，其余照这一份铺。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { popconfirmAnatomy } from './popconfirm.anatomy'
 import type { PopconfirmTranslations } from './popconfirm.types'
 import { POPCONFIRM_EN_US } from '../locale/en-US'

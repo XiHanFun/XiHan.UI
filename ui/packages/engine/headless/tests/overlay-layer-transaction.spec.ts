@@ -4,7 +4,7 @@ import type { DiagnosticRecord, Layer, LayerKind, LayerRegistry, RuntimeConfig }
 import type { PresenceHandle } from '@xihan-ui/core/presence'
 import { createCounterIdGenerator, createLayerRegistry, createRuntimeConfig, createScope, DIAGNOSTIC_CODES, onDiagnostic } from '@xihan-ui/core'
 import { describe, expect, it, vi } from 'vitest'
-import { createLayerReleaseGate, createModalLayerResources, setupLayerTransaction, trackOverlayLayer, trackPresenceResources } from '../src/shared/overlay-shell'
+import { createLayerReleaseGate, createModalLayerResources, setupLayerTransaction, trackOverlayLayer, trackPresenceResources } from '../src/shared/overlay/overlay-shell'
 
 /** 背景是否被藏起：模态只给背景写 aria-hidden，不打 inert。 */
 const hidden = (el: Element): boolean => el.getAttribute('aria-hidden') === 'true'

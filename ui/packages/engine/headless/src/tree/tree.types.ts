@@ -7,8 +7,8 @@
 
 import type { CascadeStrategy, ControlVariant, Direction, MachineSchema, Orientation, PropTypes, Size, Tone, Typeahead } from '@xihan-ui/core'
 import type { MultiPointerSession } from '@xihan-ui/pointer'
-import type { DragRect, DragTranslations, DropTarget } from '../shared/drag'
-import type { BranchLoadChildren, BranchLoadDetails, BranchLoadErrorDetails, BranchLoadRequest, BranchLoadRuntime, BranchLoadSnapshot, BranchLoadStartDetails, BranchLoadStatus } from '../shared/lazy-branch'
+import type { BranchLoadChildren, BranchLoadDetails, BranchLoadErrorDetails, BranchLoadRequest, BranchLoadRuntime, BranchLoadSnapshot, BranchLoadStartDetails, BranchLoadStatus } from '../shared/collection/lazy-branch'
+import type { DragRect, DragTranslations, DropTarget } from '../shared/drag/drag'
 import type { CollectionVirtualizer } from '../virtualizer'
 
 /** 懒分支的取数相位。 */

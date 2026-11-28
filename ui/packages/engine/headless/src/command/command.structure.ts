@@ -6,7 +6,7 @@
 // 命令面板的标准结构：触发按钮（给了内容才铺），遮罩，定位层里的面板依次是检索框、结果列表、空态与在途占位、页脚。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { commandAnatomy } from './command.anatomy'
 import type { CommandGroupMeta, CommandNodeMeta } from './command.types'
 import { COMMAND_UNGROUPED } from './command.filter'

@@ -5,9 +5,9 @@
 
 // 列拖拽的纯算法：谁能拖、落点折算成列偏好里的下标。
 // 不碰 DOM、不认识状态机——连接层在 render 期就要用到它们，此时 DOM 尚不存在。
-import type { DragRect, DropTarget } from '../shared/drag'
+import type { DragRect, DropTarget } from '../shared/drag/drag'
 import type { TableColumn, TableRowDef, TableRowReorderReason, TableVisibleRow } from './table.types'
-import { insertionIndex } from '../shared/drag'
+import { insertionIndex } from '../shared/drag/drag'
 import { orderColumnIds } from './table.columns'
 
 /**

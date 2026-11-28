@@ -17,8 +17,7 @@ import type {
   FilterOperandControl,
   FilterOperandSource,
 } from './filter-builder.types'
-import { dataAttr } from '@xihan-ui/core'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
+import { dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { filterBuilderAnatomy } from './filter-builder.anatomy'
 import {
   FILTER_BUILDER_MAX_DEPTH,

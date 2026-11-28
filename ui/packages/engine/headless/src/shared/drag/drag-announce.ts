@@ -5,7 +5,7 @@
 
 // 拖拽重排的读屏播报：按落点与文案拼一句话，缺的句子取英文语言包。
 import type { DragAnnounceInput, DragAnnounceKind } from './drag'
-import { DRAG_EN_US } from '../locale/en-US'
+import { DRAG_EN_US } from '../../locale/en-US'
 
 /**
  * 拼一句播报。

@@ -3,16 +3,16 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 抽屉的标准结构：与对话框同一份面板结构（shared/panel-structure），开了改尺时 content 末尾补一条改尺把手。
+// 抽屉的标准结构：与对话框同一份面板结构（shared/overlay/panel-structure），开了改尺时 content 末尾补一条改尺把手。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲；
 // Vue / React 的 content 部件自己装配遮罩与定位层，渲缺省树时经 withoutPanelShell 摘掉这两层。
 
-import type { PanelStructureActions, PanelStructureOptions } from '../shared/panel-structure'
-import type { StructureNode } from '../shared/structure'
+import type { PanelStructureActions, PanelStructureOptions } from '../shared/overlay/panel-structure'
+import type { StructureNode } from '../shared/structure/structure'
 import type { drawerAnatomy } from './drawer.anatomy'
 import type { DrawerTranslations } from './drawer.types'
 import { DRAWER_EN_US } from '../locale/en-US'
-import { panelStructure } from '../shared/panel-structure'
+import { panelStructure } from '../shared/overlay/panel-structure'
 import { resolveTranslations } from '../shared/translations'
 
 type DrawerPart = (typeof drawerAnatomy)['parts'][number]

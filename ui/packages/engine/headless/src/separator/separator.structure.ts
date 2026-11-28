@@ -6,7 +6,7 @@
 // 分隔的标准结构：给了分节文字时是线、文字、线三段，没给时 root 自己就是那条线。
 // Vue / React 的 XhSeparator、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { separatorAnatomy } from './separator.anatomy'
 
 type SeparatorPart = (typeof separatorAnatomy)['parts'][number]

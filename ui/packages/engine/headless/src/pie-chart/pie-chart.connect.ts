@@ -11,10 +11,9 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { PieActive } from './pie-chart.logic'
 import type { PieChartApi, PieChartSchema } from './pie-chart.schema'
 import type { PieLegendItem, PieMarkTag, PieTooltipRow } from './pie-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { pieChartAnatomy } from './pie-chart.anatomy'
 import {
   pieActive,

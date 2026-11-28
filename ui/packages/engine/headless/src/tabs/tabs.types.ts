@@ -8,7 +8,7 @@
 import type { Direction, IconRecord, MachineSchema, Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type { EasingFunction } from '@xihan-ui/motion'
 import type { MultiPointerSession } from '@xihan-ui/pointer'
-import type { DragRect, DragTranslations, DropTarget } from '../shared/drag'
+import type { DragRect, DragTranslations, DropTarget } from '../shared/drag/drag'
 import type { LiquidIndicator } from '../shared/indicator'
 
 /** 形态。line 是默认档，segmented 用于需要浮起选中面的主导航。 */

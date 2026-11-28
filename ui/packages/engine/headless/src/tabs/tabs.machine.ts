@@ -6,14 +6,14 @@
 // 提供 tabs 相关实现。
 
 import type { ItemQuery, Params } from '@xihan-ui/core'
-import type { DragAnnounceKind, DropTarget } from '../shared/drag'
+import type { DragAnnounceKind, DropTarget } from '../shared/drag/drag'
 import type { TabsIndicatorRect, TabsOverflowItem, TabsSchema } from './tabs.types'
 import { isItemDisabled, itemQuerySelector, itemValue, overflowOutsideWindow, queryItems, setup, trackListMotion, trackOverflowLayout } from '@xihan-ui/core'
 import { frameLoop, frameNow, isTweenDone, readMotion, resolveMotionPreference, tweenValueAt } from '@xihan-ui/motion'
 import { createMultiPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
-import { hitAlong, reorderFlat } from '../shared/drag'
-import { dragAnnouncement } from '../shared/drag-announce'
-import { snapshotDrift } from '../shared/drag-drift'
+import { hitAlong, reorderFlat } from '../shared/drag/drag'
+import { dragAnnouncement } from '../shared/drag/drag-announce'
+import { snapshotDrift } from '../shared/drag/drag-drift'
 import { createLiquidIndicator, measureIndicatorBox, sameIndicatorBox } from '../shared/indicator'
 import { tabsAnatomy, tabsOverflowTriggerQuery, tabsTriggerQuery } from './tabs.anatomy'
 import { describeOverflowTab, sameTabsOverflowItems } from './tabs.overflow'

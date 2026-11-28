@@ -37,7 +37,7 @@ function positionerRule(css) {
 const problems = []
 const discovered = await discoverFamilies()
 const FAMILIES = discovered.filter(name => !(name in NOT_ENGINE_POSITIONED))
-const overlayProjection = await read(`${HEADLESS}/shared/overlay.ts`)
+const overlayProjection = await read(`${HEADLESS}/shared/overlay/overlay.ts`)
 const helperProjectsFixed = /function overlayFixedStyle[\s\S]*?position:\s*'fixed'/.test(overlayProjection ?? '')
 
 for (const name of Object.keys(NOT_ENGINE_POSITIONED)) {

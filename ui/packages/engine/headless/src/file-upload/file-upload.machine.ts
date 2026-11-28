@@ -18,8 +18,8 @@ import type {
   FileUploadValidationResult,
 } from './file-upload.types'
 import { resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
-import { sameArray } from '../shared/array'
-import { waitForTransition } from '../shared/part-presence'
+import { sameArray } from '../shared/collection/array'
+import { waitForTransition } from '../shared/dom/part-presence'
 import { fileUploadHiddenInputId, fileUploadListId, fileUploadProgressId } from './file-upload.anatomy'
 
 /**

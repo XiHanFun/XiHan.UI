@@ -1,6 +1,6 @@
 // 多选上限的归一规则：日历、时间、颜色选择器与选择器、组合框共用这一条。
 import { describe, expect, it } from 'vitest'
-import { resolveMaxSelected } from '../src/shared/max-selected'
+import { resolveMaxSelected } from '../src/shared/collection/max-selected'
 
 describe('resolveMaxSelected', () => {
   it('正整数原样作上限，小数向下取整', () => {

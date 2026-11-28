@@ -9,7 +9,7 @@ import type { FocusableElement, NavIntent, NormalizeProps, PropTypes, Service } 
 import type { MessageFeedApi, MessageFeedSchema, MessageFeedStatus } from './message-feed.types'
 import { contains, dataAttr, focusItem, getTabbables, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { MESSAGE_FEED_EN_US } from '../locale/en-US'
-import { floatingSizeBelow } from '../shared/floating-size'
+import { floatingSizeBelow } from '../shared/action-float-size'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { messageFeedAnatomy, messageFeedItemQuery } from './message-feed.anatomy'

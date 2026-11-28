@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { FilterCondition, FilterField, FilterGroup, FilterParameter } from '@xihan-ui/viz'
 import type { FilterBuilderSchema, FilterBuilderValueChangeDetails } from '../src/filter-builder'
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { describe, expect, it } from 'vitest'

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 树的关键词过滤：裁剪算法与树选择、侧边导航共用（shared/tree-search），这里核树这一侧的接线——
+// 树的关键词过滤：裁剪算法与树选择、侧边导航共用（shared/collection/tree-search），这里核树这一侧的接线——
 // 搜索视图的可见行、它自己那份展开集合、视图之外的节点收起、层级按视图重算、拖动让位。
 import type { TreeNode, TreeSchema } from '../src/tree'
 import { createService, normalizeProps } from '@xihan-ui/core'

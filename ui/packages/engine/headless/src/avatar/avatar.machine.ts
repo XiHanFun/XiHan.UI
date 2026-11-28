@@ -7,8 +7,8 @@
 
 import type { AvatarSchema } from './avatar.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
-import { beginImageSwap, endImageSwap } from '../shared/image-swap'
-import { trackPartPresence } from '../shared/part-presence'
+import { beginImageSwap, endImageSwap } from '../shared/dom/image-swap'
+import { trackPartPresence } from '../shared/dom/part-presence'
 
 const { createMachine } = setup<AvatarSchema>()
 

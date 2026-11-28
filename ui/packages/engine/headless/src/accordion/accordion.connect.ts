@@ -8,7 +8,7 @@
 import type { ItemQuery, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { AccordionApi, AccordionItemProps, AccordionNodeMeta, AccordionSchema } from './accordion.types'
 import { createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
-import { disclosureContentMounted } from '../shared/disclosure-mount'
+import { disclosureContentMounted } from '../shared/disclosure/disclosure-mount'
 import { accordionAnatomy } from './accordion.anatomy'
 
 const parts = accordionAnatomy.build()

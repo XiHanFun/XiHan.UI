@@ -7,7 +7,7 @@
 // 浮层里的快捷选项、各时间列，多选时再加底栏的添加钮。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { TimeSegmentType } from '../time-field/time-field.types'
 import type { timePickerAnatomy } from './time-picker.anatomy'
 import type { TimePickerApi } from './time-picker.types'

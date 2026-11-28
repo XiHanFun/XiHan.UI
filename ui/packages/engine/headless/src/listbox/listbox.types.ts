@@ -6,7 +6,7 @@
 // 定义 listbox 类型契约。
 
 import type { Direction, MachineSchema, Orientation, PropTypes, Size, Tone, Typeahead } from '@xihan-ui/core'
-import type { SelectionValueKey } from '../shared/value-codec'
+import type { SelectionValueKey } from '../shared/collection/value-codec'
 import type { CollectionVirtualizer } from '../virtualizer'
 
 /**

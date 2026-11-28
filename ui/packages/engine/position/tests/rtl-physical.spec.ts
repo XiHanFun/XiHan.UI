@@ -48,10 +48,10 @@ function connectSource(name: string): string {
 
 /** 共享投影 overlayFixedStyle 的源码段：从声明到函数体收口为止。 */
 function sharedProjectionSource(): string {
-  const source = readFileSync(join(HEADLESS, 'shared', 'overlay.ts'), 'utf8')
+  const source = readFileSync(join(HEADLESS, 'shared', 'overlay', 'overlay.ts'), 'utf8')
   const match = source.match(/export function overlayFixedStyle\([\s\S]*?\n\}\n/)
   if (!match)
-    throw new Error('shared/overlay.ts 里找不到 overlayFixedStyle')
+    throw new Error('shared/overlay/overlay.ts 里找不到 overlayFixedStyle')
   return match[0]
 }
 

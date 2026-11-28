@@ -20,11 +20,10 @@ import type {
   CartesianWindow,
   CartesianWindowRatio,
 } from './cartesian-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { clampWindow, createScene, domainToWindow, indexRangeToWindow, isFullWindow, pan, windowToDomain, windowToIndexRange, zoomAt } from '@xihan-ui/viz'
 import { chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, chartSequentialStop, placeChartTooltip, retainChartTooltip } from '../shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { cartesianChartAnatomy } from './cartesian-chart.anatomy'
 import {
   cartesianActive,

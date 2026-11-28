@@ -6,7 +6,7 @@ import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { connectTree, treeMachine } from '../src/tree'
 
-// 懒分支：取数核心与树选择共用（shared/lazy-branch），这里核树这一侧的接线——
+// 懒分支：取数核心与树选择共用（shared/collection/lazy-branch），这里核树这一侧的接线——
 // 有效树、展开即取、收起即中止、重试、受控展开与 collection 换代，以及四种反馈部件的收放。
 
 type Props = TreeSchema['props']

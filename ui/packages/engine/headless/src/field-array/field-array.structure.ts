@@ -7,7 +7,7 @@
 // 最后是新增把手。行号、换序与删除把手、表头由结构铺，每行（表格排布下每格）的控件归作者。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode } from '../shared/structure'
+import type { StructureNode } from '../shared/structure/structure'
 import type { fieldArrayAnatomy } from './field-array.anatomy'
 import type { FieldArrayApi, FieldArrayColumn, FieldArrayItem } from './field-array.types'
 

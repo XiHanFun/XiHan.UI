@@ -5,13 +5,13 @@
 
 // 提供 dialog 相关实现。
 
-import type { OverlayRelease } from '../shared/overlay-shell'
+import type { OverlayRelease } from '../shared/overlay/overlay-shell'
 import type { DialogGesture, DialogOffset, DialogPressedPart, DialogSchema } from './dialog.types'
 import { getTabbables, removeLinks, requireOverlayKit, setup, warn } from '@xihan-ui/core'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure-mount'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
-import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackPresenceResources } from '../shared/overlay-shell'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { clampDialogOffset, dialogDragBounds, startGesturePointer } from './dialog.gesture'
 
 const { createMachine } = setup<DialogSchema>()

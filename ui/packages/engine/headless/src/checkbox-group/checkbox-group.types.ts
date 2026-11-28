@@ -6,7 +6,7 @@
 // 定义 checkbox group 类型契约。
 
 import type { MachineSchema, Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
-import type { SelectionValueKey } from '../shared/value-codec'
+import type { SelectionValueKey } from '../shared/collection/value-codec'
 
 /**
  * 结构形态：list 是一列「方框 + 文案」的行（缺省）；card 是一组可点的描边卡，

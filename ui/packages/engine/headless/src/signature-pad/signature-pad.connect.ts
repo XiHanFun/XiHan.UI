@@ -7,10 +7,9 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { SignaturePadApi, SignaturePadSchema, SignaturePadTrigger } from './signature-pad.types'
-import { createPressTracker, dataAttr } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { SIGNATURE_PAD_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { signaturePadAnatomy } from './signature-pad.anatomy'
 import { signaturePadSvg, strokesToPaths } from './signature-pad.geometry'
 

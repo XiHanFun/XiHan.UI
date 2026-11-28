@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 一段内容能不能给节点提供名字或描述：文字与带名字的后代算，对读屏隐藏的子树不算，节点自身的属性不参与。
 import { describe, expect, it } from 'vitest'
-import { hasNamingContent } from '../src/shared/naming-content'
+import { hasNamingContent } from '../src/shared/dom/naming-content'
 
 function node(html: string, attrs: Record<string, string> = {}): HTMLElement {
   const el = document.createElement('span')

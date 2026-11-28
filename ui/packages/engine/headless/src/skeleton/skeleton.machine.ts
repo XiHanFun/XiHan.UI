@@ -7,7 +7,7 @@
 
 import type { SkeletonSchema } from './skeleton.types'
 import { setup } from '@xihan-ui/core'
-import { trackPartPresence } from '../shared/part-presence'
+import { trackPartPresence } from '../shared/dom/part-presence'
 
 const { createMachine } = setup<SkeletonSchema>()
 

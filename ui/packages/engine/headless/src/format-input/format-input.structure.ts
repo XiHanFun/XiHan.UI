@@ -6,10 +6,10 @@
 // 格式输入的标准结构：种类控件、当前种类的参数行、样例与行内说明。里面的控件是组合节点，结构由它们自己生成。
 // Vue / React 不写默认插槽时的缺省树、Web Components 只写 root 时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode } from '../shared/structure'
+import type { StructureChild, StructureNode } from '../shared/structure/structure'
 import type { formatInputAnatomy } from './format-input.anatomy'
 import type { FormatInputApi, FormatInputOption, FormatInputTranslations } from './format-input.types'
-import { structureInstance } from '../shared/structure-instance'
+import { structureInstance } from '../shared/structure/structure-instance'
 import { formatInputItemLabelTag, formatInputItemTag, formatInputOptionLabelKey } from './format-input.connect'
 
 type FormatInputPart = (typeof formatInputAnatomy)['parts'][number]

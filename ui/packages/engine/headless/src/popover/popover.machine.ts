@@ -6,15 +6,15 @@
 // 提供 popover 相关实现。
 
 import type { PositionResult } from '@xihan-ui/core'
-import type { OverlayRelease } from '../shared/overlay-shell'
+import type { OverlayRelease } from '../shared/overlay/overlay-shell'
 import type { PopoverPressedPart, PopoverSchema } from './popover.types'
 import { DIAGNOSTIC_CODES, reportDiagnostic, requireOverlayKit, setup, warn } from '@xihan-ui/core'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure-mount'
-import { trackExternalAnchorAria } from '../shared/external-anchor'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
-import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, overlayAnchorElement, overlayPositioningOptions } from '../shared/overlay'
-import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { trackExternalAnchorAria } from '../shared/overlay/external-anchor'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, overlayAnchorElement, overlayPositioningOptions } from '../shared/overlay/overlay'
+import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { popoverAnatomy } from './popover.anatomy'
 
 /** 没传 placement 时浮层交给定位引擎的落点。 */

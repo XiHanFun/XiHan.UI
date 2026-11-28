@@ -6,8 +6,8 @@
 // 定义 radio group 类型契约。
 
 import type { Direction, MachineSchema, Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
+import type { SelectionValueKey } from '../shared/collection/value-codec'
 import type { LiquidIndicator } from '../shared/indicator'
-import type { SelectionValueKey } from '../shared/value-codec'
 
 /**
  * 结构形态：list 是一列「圆圈 + 文案」的行（缺省）；card 是一组可点的描边卡，

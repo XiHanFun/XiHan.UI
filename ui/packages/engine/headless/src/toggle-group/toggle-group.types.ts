@@ -6,7 +6,7 @@
 // 定义 toggle group 类型契约。
 
 import type { ActionVariant, Direction, MachineSchema, Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
-import type { SelectionValueKey } from '../shared/value-codec'
+import type { SelectionValueKey } from '../shared/collection/value-codec'
 
 /**
  * 作者侧的值形态：单个值、值集合，或 null（无选中）。V 是值的类型，缺省 string。

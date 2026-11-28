@@ -4,8 +4,8 @@ import type { TimestampProps } from '../src/timestamp'
 import { createService } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { watchInView, watchPageVisibility } from '../src/shared/view-watch'
 import { timestampMachine } from '../src/timestamp'
+import { watchInView, watchPageVisibility } from '../src/timestamp/timestamp.view-watch'
 
 class FakeObserver {
   static instances: FakeObserver[] = []

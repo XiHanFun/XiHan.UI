@@ -6,7 +6,7 @@
 // 定义 approval 类型契约。
 
 import type { ControlVariant, MachineSchema, PropTypes, Size, Tone } from '@xihan-ui/core'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 export type ApprovalStatus = 'pending' | 'approved' | 'denied' | 'expired'
 

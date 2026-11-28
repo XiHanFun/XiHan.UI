@@ -2,10 +2,10 @@
 // 退场途中又打开：资源原样复用，失活的焦点域由 trackPresenceResources 在提交之后的下一帧重新激活。
 // 那一帧之前又关上、或者卸载了，就不再激活；第一次打开本来就是新建的焦点域，不用激活。
 import type { ExitLease } from '@xihan-ui/core/presence'
-import type { OverlayRelease } from '../src/shared/overlay-shell'
+import type { OverlayRelease } from '../src/shared/overlay/overlay-shell'
 import { createPresence } from '@xihan-ui/core/presence'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { trackPresenceResources } from '../src/shared/overlay-shell'
+import { trackPresenceResources } from '../src/shared/overlay/overlay-shell'
 
 const cleanups: Array<() => void> = []
 

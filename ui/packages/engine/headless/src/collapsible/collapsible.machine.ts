@@ -7,10 +7,10 @@
 
 import type { CollapsibleSchema } from './collapsible.types'
 import { isSSR, setup } from '@xihan-ui/core'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { retainDisclosureHandoff } from '../shared/disclosure-handoff'
-import { markOpened, openedCell } from '../shared/disclosure-mount'
-import { openAtMount } from '../shared/first-frame'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { retainDisclosureHandoff } from '../shared/disclosure/disclosure-handoff'
+import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { openAtMount } from '../shared/overlay/opened-at-mount'
 
 const { createMachine } = setup<CollapsibleSchema>()
 

@@ -6,7 +6,7 @@
 // 取色器的标准结构：标题、盒（多选的标签行与触发钮）、浮层里的取色面，常驻形态把取色面直接铺在 root 里。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { colorPickerAnatomy } from './color-picker.anatomy'
 import type { ColorPickerApi } from './color-picker.types'
 

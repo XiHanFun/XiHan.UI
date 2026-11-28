@@ -7,7 +7,7 @@
 
 import type { Cleanup, ControlVariant, Direction, Layer, MachineSchema, OverlayCloseReason, Placement, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
-import type { ResolvedTimeStep, TimeColumn, TimeColumnUnit, TimeStep, TimeUnavailablePredicate } from '../shared/time-constraint'
+import type { ResolvedTimeStep, TimeColumn, TimeColumnUnit, TimeStep, TimeUnavailablePredicate } from '../shared/time/time-constraint'
 import type { TimeDayPeriod, TimeDraft, TimeGranularity, TimeHourCycle, TimeSegmentType } from '../time-field/time-field.types'
 
 /**

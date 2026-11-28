@@ -7,7 +7,7 @@
 
 import type { Cleanup, Direction, Layer, MachineSchema, OverlayCloseReason, Placement, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 /**
  * 一步引导的高亮目标：CSS 选择器、元素，或返回元素的函数（每次取目标时现调，适合路由切换后才挂上的节点）。

@@ -6,7 +6,7 @@
 // 分格输入的标准结构：标题、一段装下全部格子的分段，以及给了 name 时的表单影子。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { pinInputAnatomy } from './pin-input.anatomy'
 import type { PinInputApi } from './pin-input.types'
 

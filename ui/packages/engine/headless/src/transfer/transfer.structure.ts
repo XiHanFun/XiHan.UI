@@ -6,7 +6,7 @@
 // 穿梭框的标准结构：左右两个面板，中间是两颗搬运按钮。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode } from '../shared/structure'
+import type { StructureNode } from '../shared/structure/structure'
 import type { transferAnatomy } from './transfer.anatomy'
 import type { TransferApi, TransferItem, TransferSide } from './transfer.types'
 

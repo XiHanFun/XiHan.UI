@@ -6,7 +6,7 @@
 // 复选框的标准结构：方框（root）里的勾选标记，给了 name 时再带一份表单影子。
 // Vue / React 的 XhCheckbox 渲方框里面这一段、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { checkboxAnatomy } from './checkbox.anatomy'
 
 type CheckboxPart = (typeof checkboxAnatomy)['parts'][number]

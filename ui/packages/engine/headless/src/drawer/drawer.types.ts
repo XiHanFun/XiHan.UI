@@ -7,8 +7,8 @@
 
 import type { OverlayBackdropVariant, OverlayCloseReason, PropTypes, Size } from '@xihan-ui/core'
 import type { DialogPoint, DialogRefs, DialogSchema } from '../dialog/dialog.types'
-import type { ConfirmErrorDetails, ConfirmIntents } from '../shared/confirm-gate'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { ConfirmErrorDetails, ConfirmIntents } from '../shared/overlay/confirm-gate'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 /** 抽屉贴靠的视口边，也是滑入方向的来源。 */
 export type DrawerPlacement = 'top' | 'right' | 'bottom' | 'left'

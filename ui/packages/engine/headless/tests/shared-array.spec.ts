@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sameArray, toArray, uniqueArray } from '../src/shared/array'
+import { sameArray, toArray, uniqueArray } from '../src/shared/collection/array'
 
 describe('shared array helpers', () => {
   it('逐位严格比较，不把新引用误判为变化', () => {

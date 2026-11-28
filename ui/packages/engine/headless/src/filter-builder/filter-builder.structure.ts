@@ -6,10 +6,10 @@
 // 条件树编辑器的标准结构：根组（组头、条目、组尾）、空态与播报。条件行里的控件是组合节点，结构由它们自己生成；
 // 行尾的扩展位内容归宿主。Vue / React 不写默认插槽时的缺省树、Web Components 只写 root 时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { filterBuilderAnatomy } from './filter-builder.anatomy'
 import type { FilterBuilderApi, FilterBuilderConditionView, FilterBuilderGroupView, FilterBuilderTranslations, FilterOperandControl } from './filter-builder.types'
-import { structureInstance } from '../shared/structure-instance'
+import { structureInstance } from '../shared/structure/structure-instance'
 
 type FilterBuilderPart = (typeof filterBuilderAnatomy)['parts'][number]
 

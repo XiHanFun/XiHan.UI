@@ -7,11 +7,11 @@
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件时元素生成的节点，都照这一份渲。
 
 import type { IconRecord } from '@xihan-ui/core'
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { menuAnatomy } from './menu.anatomy'
 import type { MenuApi, MenuNodeMeta, MenuStructureOptions } from './menu.types'
 import { groupAdjacentRuns } from '@xihan-ui/core'
-import { structureInstance } from '../shared/structure-instance'
+import { structureInstance } from '../shared/structure/structure-instance'
 
 type MenuPart = (typeof menuAnatomy)['parts'][number]
 

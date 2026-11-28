@@ -7,7 +7,7 @@
 
 import type { CheckboxGroupPressedPart, CheckboxGroupSchema } from './checkbox-group.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
-import { encodeSelectionProps, valueCodecOf } from '../shared/value-codec'
+import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 
 const { createMachine } = setup<CheckboxGroupSchema>()
 

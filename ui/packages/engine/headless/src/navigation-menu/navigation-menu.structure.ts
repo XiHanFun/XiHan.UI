@@ -6,7 +6,7 @@
 // 导航菜单的标准结构：列表里一项一个 li，带 href 的入口是直达链接，其余是入口按钮加面板；列表末尾是指示条。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { navigationMenuAnatomy } from './navigation-menu.anatomy'
 import type { NavigationMenuApi, NavigationMenuNodeMeta } from './navigation-menu.types'
 

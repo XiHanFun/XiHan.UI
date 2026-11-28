@@ -1,4 +1,4 @@
-// 对话框与抽屉的标准结构（shared/panel-structure）与页脚两颗钮的确认门。
+// 对话框与抽屉的标准结构（shared/overlay/panel-structure）与页脚两颗钮的确认门。
 //
 // 结构：给了哪段内容才铺哪段；页脚按 actions 铺取消与确定，footer 插槽整段接管；按钮文字缺省取语言包；
 // withoutPanelShell 摘掉遮罩与定位层、把 content 提到原处。

@@ -11,10 +11,9 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { SankeyActive, SankeyNavIntent } from './sankey-chart.logic'
 import type { SankeyChartApi, SankeyChartSchema } from './sankey-chart.schema'
 import type { SankeyGradient, SankeyLegendItem, SankeyMarkTag, SankeyTooltipRow } from './sankey-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { sankeyChartAnatomy } from './sankey-chart.anatomy'
 import {
   sankeyActive,

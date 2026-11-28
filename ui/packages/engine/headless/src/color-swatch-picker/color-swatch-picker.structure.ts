@@ -6,7 +6,7 @@
 // 色板的标准结构：标题与按 swatches 铺的格子。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { colorSwatchPickerAnatomy } from './color-swatch-picker.anatomy'
 import type { ColorSwatchPickerApi, ColorSwatchPickerNodeMeta } from './color-swatch-picker.types'
 

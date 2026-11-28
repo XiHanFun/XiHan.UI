@@ -1,6 +1,6 @@
 // 粗指针探测共用一个 MediaQueryList：订阅方再多，窗口里也只有一个媒体查询与一个 change 监听。
 import { describe, expect, it, vi } from 'vitest'
-import { watchCoarsePointer } from '../src/shared/coarse-pointer'
+import { watchCoarsePointer } from '../src/scrollbar/scrollbar.coarse-pointer'
 
 function fakeWindow(matches = false) {
   const listeners = new Set<() => void>()

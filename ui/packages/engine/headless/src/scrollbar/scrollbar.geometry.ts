@@ -6,7 +6,7 @@
 // 提供 scroll geometry 相关实现。
 
 import type { Direction, Orientation } from '@xihan-ui/core'
-import { clamp } from './number'
+import { clamp } from '../shared/number'
 
 /**
  * 滚动量 ↔ 滑块几何的换算，纯函数：尺寸由调用方在事件发生那一刻量好传入，不碰 DOM。

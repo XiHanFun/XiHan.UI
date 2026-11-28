@@ -3,7 +3,7 @@
 // inline 常驻形态恒挂载；标准结构按判定铺不铺面板。
 import type { ColorPickerChannel, ColorPickerSchema, ColorPickerServices } from '../src/color-picker'
 import type { ColorSliderSchema, ColorSliderServices } from '../src/color-slider'
-import type { StructureChild, StructureNode } from '../src/shared/structure'
+import type { StructureChild, StructureNode } from '../src/shared/structure/structure'
 import type { SliderSchema } from '../src/slider'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'

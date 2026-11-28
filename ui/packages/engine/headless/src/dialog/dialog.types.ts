@@ -7,8 +7,8 @@
 
 import type { Cleanup, Layer, MachineSchema, OverlayBackdropVariant, OverlayCloseReason, PropTypes, RuntimeConfig, Size } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
-import type { ConfirmErrorDetails, ConfirmIntents } from '../shared/confirm-gate'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { ConfirmErrorDetails, ConfirmIntents } from '../shared/overlay/confirm-gate'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 export interface DialogTranslations {
   close: string

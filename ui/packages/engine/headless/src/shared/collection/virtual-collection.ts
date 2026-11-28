@@ -6,7 +6,7 @@
 // 集合组件与 Virtualizer 的共享数据导航协议：语义按完整集合计算，DOM 只负责承载当前窗口。
 
 import type { NavIntent } from '@xihan-ui/core'
-import type { CollectionVirtualizer } from '../virtualizer'
+import type { CollectionVirtualizer } from '../../virtualizer/index'
 import { stepIndex } from '@xihan-ui/core'
 
 export interface VirtualCollectionOptions<T> {

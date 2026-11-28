@@ -8,7 +8,7 @@
 // 三个部件委派给 virtualizer：作者名带 virtual- 前缀，避开宿主自己的 content / item；接线后 data-scope 是 virtualizer，
 // data-part 是 viewport / content / item。视口是滚动面，列表只是视口里的一层（皮肤据此让列表不再自己滚）。
 
-import type { CollectionVirtualizer } from '../virtualizer/virtualizer.types'
+import type { CollectionVirtualizer } from '../../virtualizer/virtualizer.types'
 import type { StructureChild, StructureNode } from './structure'
 
 /** 委派给 virtualizer 的三个部件的作者名。 */

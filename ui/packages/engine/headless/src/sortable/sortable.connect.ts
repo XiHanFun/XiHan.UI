@@ -8,11 +8,10 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DndDelta } from '@xihan-ui/pointer'
 import type { SortableApi, SortableItemState, SortableSchema } from './sortable.types'
-import { createPressTracker, dataAttr, ITEM_VALUE_ATTR } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, ITEM_VALUE_ATTR, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { insertionOffsets, insertionSlot, sortableOffsets } from '@xihan-ui/pointer'
 import { SORTABLE_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { sortableAnatomy } from './sortable.anatomy'
 import { assertSortableGroupProps } from './sortable.group'
 

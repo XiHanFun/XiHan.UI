@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { StructureChild, StructureInstanceNode, StructureNode, StructureOutletNode } from '../src/shared/structure'
+import type { StructureChild, StructureInstanceNode, StructureNode, StructureOutletNode } from '../src/shared/structure/structure'
 import type { TableColumnDef, TableFilterSlotData, TableRecord, TableSchema } from '../src/table'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'

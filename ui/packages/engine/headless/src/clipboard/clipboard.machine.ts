@@ -8,7 +8,7 @@
 import type { ClipboardSchema } from './clipboard.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { writeToClipboard } from '@xihan-ui/core/clipboard'
-import { resolveClipboardTimeout } from '../shared/clipboard-write'
+import { resolveClipboardTimeout } from '../shared/clipboard-timeout'
 
 const { createMachine } = setup<ClipboardSchema>()
 

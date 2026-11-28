@@ -6,7 +6,7 @@
 // 定义 table 类型契约。
 
 import type { CascadeStrategy, ControlVariant, Direction, MachineSchema, PropTypes, Size } from '@xihan-ui/core'
-import type { DragRect, DragTranslations, DropTarget } from '../shared/drag'
+import type { DragRect, DragTranslations, DropTarget } from '../shared/drag/drag'
 import type { CollectionVirtualizer } from '../virtualizer'
 import type { CellWidgetLock } from './table.cell-widgets'
 

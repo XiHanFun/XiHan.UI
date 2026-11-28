@@ -11,7 +11,7 @@ import type { CalendarBaseAction, CalendarBaseContext, CalendarBaseEvent, Calend
 import { focusItem, itemValue, queryItems } from '@xihan-ui/core'
 import { getLocalTimeZone, PlainDate, startOfMonth, today } from '@xihan-ui/core/date'
 import { animate, readMotion } from '@xihan-ui/motion'
-import { sameArray as sameValues, toArray as toValues } from '../array'
+import { sameArray as sameValues, toArray as toValues } from '../collection/array'
 import { calendarPageMonths, calendarPeriodOf, calendarPeriodStart, calendarWeekListedIn, parseCalendarDate, visibleCountOf } from './grid'
 
 /**

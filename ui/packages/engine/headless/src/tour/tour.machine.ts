@@ -6,14 +6,14 @@
 // 提供 tour 相关实现。
 
 import type { PositionResult, PropFn, Scope } from '@xihan-ui/core'
-import type { OverlayRelease } from '../shared/overlay-shell'
+import type { OverlayRelease } from '../shared/overlay/overlay-shell'
 import type { TourBoundaryRect, TourPressedPart, TourSchema, TourSpotlightRect, TourStep, TourTarget } from './tour.types'
 import { canTakeFocus, requireOverlayKit, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { animate, readMotion } from '@xihan-ui/motion'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
-import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_PLACEMENT_ANCHORED } from '../shared/overlay'
-import { setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_PLACEMENT_ANCHORED } from '../shared/overlay/overlay'
+import { setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { sameTourSpotlight, tourSpotlightBox } from './tour.spotlight'
 
 const { createMachine } = setup<TourSchema>()

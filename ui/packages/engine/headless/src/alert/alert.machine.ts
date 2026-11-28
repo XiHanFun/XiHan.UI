@@ -7,8 +7,8 @@
 
 import type { AlertSchema } from './alert.types'
 import { expandIn, setup } from '@xihan-ui/core'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { trackPartPresence } from '../shared/part-presence'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { trackPartPresence } from '../shared/dom/part-presence'
 
 const { createMachine } = setup<AlertSchema>()
 

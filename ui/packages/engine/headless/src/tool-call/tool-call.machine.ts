@@ -7,9 +7,9 @@
 
 import type { ToolCallSchema } from './tool-call.types'
 import { isSSR, setIntervalEffect, setup } from '@xihan-ui/core'
-import { controlledOpenGuards, controlledOpenSync } from '../shared/controlled-open'
-import { retainDisclosureHandoff } from '../shared/disclosure-handoff'
-import { attachDisclosureMotion } from '../shared/disclosure-motion'
+import { controlledOpenGuards, controlledOpenSync } from '../shared/disclosure/controlled-open'
+import { retainDisclosureHandoff } from '../shared/disclosure/disclosure-handoff'
+import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
 
 const { createMachine, guards } = setup<ToolCallSchema>()
 

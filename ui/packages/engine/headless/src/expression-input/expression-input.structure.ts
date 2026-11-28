@@ -6,7 +6,7 @@
 // 表达式输入框的标准结构：字段外框里的输入框与镜像层、补全浮层与问题列表。
 // 补全条目、镜像层的分段与问题行随数据生成；Vue / React 不写默认插槽时的缺省树、Web Components 只写 root 时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureTakeoverPosition } from '../shared/structure'
+import type { StructureNode, StructureTakeoverPosition } from '../shared/structure/structure'
 import type { expressionInputAnatomy } from './expression-input.anatomy'
 import type { ExpressionInputApi, ExpressionInputItem } from './expression-input.types'
 

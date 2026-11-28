@@ -7,8 +7,8 @@
 
 import type { ListboxSchema, ListboxSelectionMode } from './listbox.types'
 import { createTypeahead, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toArray as toValues } from '../shared/array'
-import { encodeSelectionProps, valueCodecOf } from '../shared/value-codec'
+import { sameArray as sameValues, toArray as toValues } from '../shared/collection/array'
+import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 
 const { createMachine } = setup<ListboxSchema>()
 

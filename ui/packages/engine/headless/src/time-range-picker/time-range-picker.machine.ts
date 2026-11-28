@@ -6,18 +6,18 @@
 // 提供 time range picker 相关实现。
 
 import type { Params, PositionResult } from '@xihan-ui/core'
-import type { ColumnScrollTarget } from '../shared/column-scroll'
+import type { ColumnScrollTarget } from '../shared/time/column-scroll'
 import type { TimeDraft, TimeGranularity, TimeHourCycle } from '../time-field'
 import type { TimePickerColumn, TimePickerFocusIntent } from '../time-picker'
 import type { TimeRangePickerColumnRef, TimeRangePickerEndIndex, TimeRangePickerPressedKey, TimeRangePickerSchema, TimeRangePickerSegmentRef } from './time-range-picker.types'
 import { canTakeFocus, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { alignColumnsOnOpen, followColumnSelection } from '../shared/column-scroll'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure-mount'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
-import { timeColumnsFor, timeItemValue } from '../shared/time-constraint'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { alignColumnsOnOpen, followColumnSelection } from '../shared/time/column-scroll'
+import { timeColumnsFor, timeItemValue } from '../shared/time/time-constraint'
 import {
   appendSegmentDigit,
   clearTimeSegment,

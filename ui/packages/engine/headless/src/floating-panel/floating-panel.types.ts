@@ -6,7 +6,7 @@
 // 定义 floating panel 类型契约。
 
 import type { MachineSchema, OverlayCloseReason, PropTypes } from '@xihan-ui/core'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 /**
  * 面板的三种形态：常规（作者设置的位置与尺寸）、收拢（只保留标题栏）、铺满（占满视口）。

@@ -48,7 +48,7 @@ const WIDTH_EXEMPT = {
   'floating-panel': '几何由 headless 的 geometry 层给，不经定位引擎的可用区通道。它确实会越界（默认右缘 384 > 375 视口），修法在几何层不在这条通道上',
 }
 
-const overlayProjection = await read(`${HEADLESS}/shared/overlay.ts`)
+const overlayProjection = await read(`${HEADLESS}/shared/overlay/overlay.ts`)
 const helperProjectsAvailableSpace = overlayProjection?.includes('availableWidth')
   && overlayProjection.includes('availableHeight')
   && /const prefix = `--xh-_\$\{scope\}-available-`/.test(overlayProjection)

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 标签拖拽：激活阈值、轴向跟随、键盘命令与播报。
-// 一维重排的算术归 shared/drag 的 reorderFlat / flatMoveCommand，那边另有单测。
+// 一维重排的算术归 shared/drag/drag 的 reorderFlat / flatMoveCommand，那边另有单测。
 import type { TabsNode, TabsSchema } from '../src/tabs'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'

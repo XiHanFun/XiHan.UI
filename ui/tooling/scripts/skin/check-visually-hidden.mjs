@@ -2,7 +2,7 @@
 // 门禁：视觉隐藏配方只有一份真源。
 //
 // 皮肤侧的真源是 visually-hidden.css 的 .xh-visually-hidden 块；
-// 脚本侧的真源是 core 的 kernel/capability/a11y/visually-hidden.ts 的 VISUALLY_HIDDEN_STYLE（headless 从 core 转出）。
+// 脚本侧的真源是 core 的 kernel/capability/a11y/visually-hidden.ts 的 VISUALLY_HIDDEN_STYLE（headless 的 connect 直接从 core 引）。
 // 两边的配方逐条同值，各皮肤为自己的隐藏输入 / 活动区域带一份时，也必须与真源逐条一致：
 // 少一条（比如漏 white-space: nowrap）1px 宽的盒会把文本挤成竖排，撑高布局；
 // 值不同（比如 clip 改 clip-path 以外的写法）在某些引擎上会露出一角。
@@ -145,11 +145,11 @@ for (const path of await walk(HEADLESS_SRC)) {
   const src = await readFile(path, 'utf8')
   const file = path.replaceAll('\\', '/')
   if (INLINE_MARKER.test(src))
-    errors.push(`${file} 内联了 clipPath: 'inset(50%)' 配方，改为 import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'`)
+    errors.push(`${file} 内联了 clipPath: 'inset(50%)' 配方，改为 import { VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'`)
   if (/VISUALLY_HIDDEN_STYLE/.test(src)) {
     importers++
-    if (!/import\s*\{[^}]*\bVISUALLY_HIDDEN_STYLE\b[^}]*\}\s*from\s*['"][^'"]*shared\/visually-hidden['"]/.test(src))
-      errors.push(`${file} 用了 VISUALLY_HIDDEN_STYLE 却没有从 shared/visually-hidden 导入`)
+    if (!/import\s*\{[^}]*\bVISUALLY_HIDDEN_STYLE\b[^}]*\}\s*from\s*['"]@xihan-ui\/core['"]/.test(src))
+      errors.push(`${file} 用了 VISUALLY_HIDDEN_STYLE 却没有从 @xihan-ui/core 导入`)
   }
 }
 

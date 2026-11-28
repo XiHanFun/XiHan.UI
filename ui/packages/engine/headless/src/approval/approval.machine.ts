@@ -8,7 +8,7 @@
 import type { ApprovalPressedKey, ApprovalSchema } from './approval.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { toggleItemValue } from '../checkbox-group'
-import { trackPartPresence } from '../shared/part-presence'
+import { trackPartPresence } from '../shared/dom/part-presence'
 import { canApproveScopes } from './approval.types'
 
 const { createMachine, guards } = setup<ApprovalSchema>()

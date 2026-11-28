@@ -9,9 +9,9 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ScrollbarApi, ScrollbarSchema } from './scrollbar.types'
 import { dataAttr } from '@xihan-ui/core'
 import { SCROLLBAR_EN_US } from '../locale/en-US'
-import { maxScrollOffset, SCROLL_MIN_THUMB_SIZE, scrollbarGeometry } from '../shared/scroll-geometry'
 import { resolveTranslations } from '../shared/translations'
 import { scrollbarAnatomy } from './scrollbar.anatomy'
+import { maxScrollOffset, SCROLL_MIN_THUMB_SIZE, scrollbarGeometry } from './scrollbar.geometry'
 import { SCROLLBAR_DEFAULT_REVEAL_MODE, SCROLLBAR_STEP } from './scrollbar.machine'
 
 const parts = scrollbarAnatomy.build()

@@ -6,8 +6,8 @@
 // 提供 time picker 相关实现。
 
 import type { Params, PositionResult } from '@xihan-ui/core'
-import type { ColumnScrollTarget } from '../shared/column-scroll'
-import type { TimeColumn } from '../shared/time-constraint'
+import type { ColumnScrollTarget } from '../shared/time/column-scroll'
+import type { TimeColumn } from '../shared/time/time-constraint'
 import type { TimeDraft, TimeGranularity, TimeHourCycle, TimeSegmentType } from '../time-field'
 import type {
   TimePickerColumnUnit,
@@ -16,16 +16,16 @@ import type {
   TimePickerSchema,
 } from './time-picker.types'
 import { canTakeFocus, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray } from '../shared/array'
-import { alignColumnsOnOpen, followColumnSelection } from '../shared/column-scroll'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure-mount'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
-import { resolveMaxSelected } from '../shared/max-selected'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
-import { trackSelectionTagMotion } from '../shared/selection-tags'
-import { timeColumnsFor, timeItemValue } from '../shared/time-constraint'
+import { sameArray } from '../shared/collection/array'
+import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { alignColumnsOnOpen, followColumnSelection } from '../shared/time/column-scroll'
+import { timeColumnsFor, timeItemValue } from '../shared/time/time-constraint'
 import {
   appendSegmentDigit,
   clearTimeSegment,

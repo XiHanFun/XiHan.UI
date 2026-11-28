@@ -8,8 +8,8 @@
 import type { StickToBottomHandle } from '@xihan-ui/core'
 import type { MessageFeedSchema } from './message-feed.types'
 import { createStickToBottom, setup, trackArrivals } from '@xihan-ui/core'
+import { trackPartPresence } from '../shared/dom/part-presence'
 import { trackLiquidPart } from '../shared/liquid'
-import { trackPartPresence } from '../shared/part-presence'
 
 const { createMachine } = setup<MessageFeedSchema>()
 

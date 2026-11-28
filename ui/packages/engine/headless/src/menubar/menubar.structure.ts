@@ -7,7 +7,7 @@
 // 带 children 的条目是一个嵌套的子菜单。Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时
 // 元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { menubarAnatomy } from './menubar.anatomy'
 import type { MenubarApi } from './menubar.types'
 import { menuNodesStructure } from '../menu/menu.structure'

@@ -6,12 +6,12 @@
 // 提供 citation 相关实现。
 
 import type { OverlayCloseReason, Params, PositionResult, Scope } from '@xihan-ui/core'
-import type { CloseEventLike, CloseReasonExtra } from '../shared/close-reason'
+import type { CloseEventLike, CloseReasonExtra } from '../shared/overlay/close-reason'
 import type { CitationSchema, CitationTriggerTarget } from './citation.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
-import { closeReasonOf } from '../shared/close-reason'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED } from '../shared/overlay'
-import { dismissCloseSrc, trackOverlayLayer, trackPresenceResources } from '../shared/overlay-shell'
+import { closeReasonOf } from '../shared/overlay/close-reason'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED } from '../shared/overlay/overlay'
+import { dismissCloseSrc, trackOverlayLayer, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { citationAnatomy } from './citation.anatomy'
 
 const { createMachine } = setup<CitationSchema>()

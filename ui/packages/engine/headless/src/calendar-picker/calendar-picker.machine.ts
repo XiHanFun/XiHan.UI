@@ -16,7 +16,7 @@ import {
   trackLiveness,
   trackPageFade,
 } from '../shared/calendar'
-import { resolveMaxSelected } from '../shared/max-selected'
+import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { calendarPickerCellTriggerQuery } from './calendar-picker.anatomy'
 
 const { createMachine } = setup<CalendarPickerSchema>()

@@ -8,12 +8,12 @@
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件时元素生成的节点，都照这一份渲；
 // Vue / React 的 content 部件自己装配遮罩与定位层，渲缺省树时经 withoutPanelShell 摘掉这两层。
 
-import type { PanelStructureActions, PanelStructureOptions } from '../shared/panel-structure'
-import type { StructureNode } from '../shared/structure'
+import type { PanelStructureActions, PanelStructureOptions } from '../shared/overlay/panel-structure'
+import type { StructureNode } from '../shared/structure/structure'
 import type { dialogAnatomy } from './dialog.anatomy'
 import type { DialogTranslations } from './dialog.types'
 import { DIALOG_EN_US } from '../locale/en-US'
-import { panelStructure } from '../shared/panel-structure'
+import { panelStructure } from '../shared/overlay/panel-structure'
 import { resolveTranslations } from '../shared/translations'
 
 type DialogPart = (typeof dialogAnatomy)['parts'][number]

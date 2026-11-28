@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { FieldArraySchema } from '../src/field-array'
 import type { FormRule, FormSchema } from '../src/form'
-import type { StructureChild, StructureNode } from '../src/shared/structure'
+import type { StructureChild, StructureNode } from '../src/shared/structure/structure'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { afterEach, describe, expect, it, vi } from 'vitest'

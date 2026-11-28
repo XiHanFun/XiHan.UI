@@ -6,7 +6,7 @@
 // 定义 alert 类型契约。
 
 import type { MachineSchema, PropTypes, Tone } from '@xihan-ui/core'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 export interface AlertOpenChangeDetails {
   open: boolean

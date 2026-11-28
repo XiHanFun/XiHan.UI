@@ -8,15 +8,15 @@
 import type { ContextFacade, PropFn, RefsFacade } from '@xihan-ui/core'
 import type { SpringPhysical, SpringPresetName, SpringValue } from '@xihan-ui/motion'
 import type { PinchSnapshot, TrackedPoint } from '@xihan-ui/pointer'
-import type { OverlayRelease } from '../shared/overlay-shell'
+import type { OverlayRelease } from '../shared/overlay/overlay-shell'
 import type { ImageViewerImageStatus, ImageViewerItem, ImageViewerPressedPart, ImageViewerRefs, ImageViewerSchema, ImageViewerTransform } from './image-viewer.types'
 import { requireOverlayKit, setup } from '@xihan-ui/core'
 import { createSpringValue, glideSpring, projectRelease, rubberClamp } from '@xihan-ui/motion'
 import { createMultiPointerSession, pinchChange, pinchSnapshot, resolveSessionDoc } from '@xihan-ui/pointer'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { trackLiquidPart } from '../shared/liquid'
-import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackPresenceResources } from '../shared/overlay-shell'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackPresenceResources } from '../shared/overlay/overlay-shell'
 
 const { createMachine } = setup<ImageViewerSchema>()
 

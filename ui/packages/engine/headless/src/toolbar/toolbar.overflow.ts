@@ -13,7 +13,7 @@ import type { Orientation, Service, Tone } from '@xihan-ui/core'
 import type { MenuSchema } from '../menu/menu.types'
 import type { ToolbarOverflowItem, ToolbarSchema } from './toolbar.types'
 import { fitOverflowCount, isItemDisabled, itemQuerySelector, itemValue, measureOverflowLayout, queryItems } from '@xihan-ui/core'
-import { overflowItemLabel, overflowMenuProps } from '../shared/overflow-menu'
+import { overflowItemLabel, overflowMenuProps } from '../shared/collection/overflow-menu'
 import { toolbarAnatomy, toolbarItemQuery, toolbarOverflowTriggerQuery } from './toolbar.anatomy'
 
 const GROUP_SELECTOR = itemQuerySelector({ scope: toolbarAnatomy.name, part: 'group' })

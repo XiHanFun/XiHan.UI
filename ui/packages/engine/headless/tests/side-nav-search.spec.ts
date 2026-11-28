@@ -5,7 +5,7 @@ import type { SideNavNode, SideNavSchema } from '../src/side-nav'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { describe, expect, it, vi } from 'vitest'
-import { filterTreeNodes, matchTreeNodeLabel } from '../src/shared/tree-search'
+import { filterTreeNodes, matchTreeNodeLabel } from '../src/shared/collection/tree-search'
 import { connectSideNav, sideNavMachine } from '../src/side-nav'
 
 type Props = SideNavSchema['props']

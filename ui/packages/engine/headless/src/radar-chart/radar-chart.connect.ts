@@ -11,10 +11,9 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { RadarActive } from './radar-chart.logic'
 import type { RadarChartApi, RadarChartSchema } from './radar-chart.schema'
 import type { RadarLegendItem, RadarMarkTag, RadarTooltipRow } from './radar-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { radarChartAnatomy } from './radar-chart.anatomy'
 import {
   radarActive,

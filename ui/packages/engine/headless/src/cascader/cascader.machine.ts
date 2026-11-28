@@ -6,22 +6,22 @@
 // 提供 cascader 相关实现。
 
 import type { ActionFn, ContextFacade, PositionResult } from '@xihan-ui/core'
-import type { BranchLoadPort } from '../shared/lazy-branch'
+import type { BranchLoadPort } from '../shared/collection/lazy-branch'
 import type { CascaderBranchLoadSnapshot, CascaderFocusIntent, CascaderNode, CascaderNodeMeta, CascaderPressedPart, CascaderSchema, CascaderValue } from './cascader.types'
 import { cascadeToggle, collapseChecked, itemValue, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure-mount'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
 import {
   abortBranchLoads,
   beginBranchLoad as beginLazyBranchLoad,
   cancelBranchLoads as cancelLazyBranchLoads,
   syncBranchLoads as syncLazyBranchLoads,
-} from '../shared/lazy-branch'
-import { resolveMaxSelected } from '../shared/max-selected'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay'
-import { dismissCloseSrc, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
-import { trackSelectionTagMotion } from '../shared/selection-tags'
+} from '../shared/collection/lazy-branch'
+import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { dismissCloseSrc, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { CASCADER_TAG_LIST_SELECTOR, cascaderAnatomy, cascaderItemQuery } from './cascader.anatomy'
 import {
   cascaderBuildColumns,

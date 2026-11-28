@@ -6,14 +6,13 @@
 // 提供 tabs 相关实现。
 
 import type { ItemQuery, NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
-import type { DragRect } from '../shared/drag'
+import type { DragRect } from '../shared/drag/drag'
 import type { TabsApi, TabsNodeMeta, TabsOverflow, TabsSchema, TabsTriggerProps } from './tabs.types'
-import { anchorItem, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
+import { anchorItem, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { TABS_EN_US } from '../locale/en-US'
-import { flatMoveCommand, flatMoveIntentFromKey } from '../shared/drag'
+import { flatMoveCommand, flatMoveIntentFromKey } from '../shared/drag/drag'
 import { resolveTranslations } from '../shared/translations'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { tabsAnatomy } from './tabs.anatomy'
 
 const parts = tabsAnatomy.build()

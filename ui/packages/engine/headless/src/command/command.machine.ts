@@ -7,9 +7,9 @@
 
 import type { CommandNodeMeta, CommandSchema } from './command.types'
 import { requireOverlayKit, setup, trackArrivals } from '@xihan-ui/core'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
-import { createModalLayerResources, dismissCloseSrc, setupLayerTransaction, trackPresenceResources } from '../shared/overlay-shell'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { createModalLayerResources, dismissCloseSrc, setupLayerTransaction, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { flattenCommandGroups, navigateCommandResults, resolveCommandGroups } from './command.filter'
 import { hiddenCommandValues } from './command.visibility'
 

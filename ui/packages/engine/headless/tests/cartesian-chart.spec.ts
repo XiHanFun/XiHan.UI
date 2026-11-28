@@ -4,12 +4,11 @@ import type { DiagnosticRecord, Service } from '@xihan-ui/core'
 import type { LineMark, Mark, RectMark, TextMark } from '@xihan-ui/viz'
 import type { CartesianChartApi, CartesianChartSchema } from '../src/cartesian-chart'
 import type { ChartDatumDetails } from '../src/shared/chart'
-import { createService, DIAGNOSTIC_CODES, normalizeProps, onDiagnostic } from '@xihan-ui/core'
+import { createService, DIAGNOSTIC_CODES, normalizeProps, onDiagnostic, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cartesianChartMachine, connectCartesianChart } from '../src/cartesian-chart'
 import { CHART_ANIMATION_MARK_LIMIT } from '../src/shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../src/shared/visually-hidden'
 
 type Dict = Record<string, any>
 type Props = Partial<CartesianChartSchema['props']>

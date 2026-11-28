@@ -18,7 +18,7 @@ import type {
 import { resetDeclaredValue, resolveLocale, setup } from '@xihan-ui/core'
 import { daysInMonth as daysInCalendarMonth, getLocalTimeZone, PlainDate, PlainDateTime, PlainTime, today } from '@xihan-ui/core/date'
 import { DATE_FIELD_EN_US } from '../locale/en-US'
-import { dayPeriodLabel } from '../shared/day-period'
+import { dayPeriodLabel } from '../shared/time/day-period'
 import {
   blockRange,
   blocksReference,

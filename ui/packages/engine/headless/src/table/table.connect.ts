@@ -25,15 +25,15 @@ import {
   navigateItems,
   navIntentFromKey,
   queryItems,
+  VISUALLY_HIDDEN_STYLE,
   warn,
 } from '@xihan-ui/core'
 import { TABLE_EN_US } from '../locale/en-US'
 import { pageForResize } from '../pagination/pagination.range'
-import { flatMoveIntentFromKey } from '../shared/drag'
-import { isEditableTarget } from '../shared/editable-target'
+import { assertCollectionVirtualizer, virtualCollectionTarget } from '../shared/collection/virtual-collection'
+import { isEditableTarget } from '../shared/dom/editable-target'
+import { flatMoveIntentFromKey } from '../shared/drag/drag'
 import { resolveTranslations } from '../shared/translations'
-import { assertCollectionVirtualizer, virtualCollectionTarget } from '../shared/virtual-collection'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { tableAnatomy, tableRowQuery } from './table.anatomy'
 import { buildTableHeaderRows, orderColumnIds, resolveTableColumns, tableColumnAncestors, tableLeafColumns } from './table.columns'
 import { columnDragRects, columnMoveCommand, columnMoveIntentFromKey, draggableColumnIds, rowGroupRects, rowReorderReason, tableRowMoveCommand, treeRowIntentFromKey } from './table.drag'

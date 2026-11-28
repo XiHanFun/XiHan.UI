@@ -7,8 +7,8 @@
 // 这一套判定与回调在每个带 open 的机器里逐字相同，收在这里；各机器的转移表照旧自己写。
 
 import type { ActionFn, GuardFn, MachineSchema, OverlayCloseReason } from '@xihan-ui/core'
-import type { CloseEventLike, CloseReasonExtra } from './close-reason'
-import { closeReasonOf } from './close-reason'
+import type { CloseEventLike, CloseReasonExtra } from '../overlay/close-reason'
+import { closeReasonOf } from '../overlay/close-reason'
 
 /** 有受控位 open 的机器：判定与回写用得上。 */
 export interface ControlledOpenStateSchema extends MachineSchema {

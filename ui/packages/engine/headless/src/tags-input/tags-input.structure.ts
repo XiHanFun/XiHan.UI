@@ -6,7 +6,7 @@
 // 标签输入框的标准结构：标题，盒里按当前值铺的标签、输入框与清空按钮，计数，表单影子。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { tagsInputAnatomy } from './tags-input.anatomy'
 import type { TagsInputApi } from './tags-input.types'
 

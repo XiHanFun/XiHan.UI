@@ -6,7 +6,7 @@
 // 卡片的标准结构：页头里的标题与说明、正文、页脚，给了哪段内容才铺哪段。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { cardAnatomy } from './card.anatomy'
 
 type CardPart = (typeof cardAnatomy)['parts'][number]

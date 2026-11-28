@@ -7,9 +7,9 @@
 // 这里只算值、给 tag 的连接层；data-value / data-count 这类身份属性由各组件在自己的 connect 里写。
 
 import type { ControlVariant, NormalizeProps, PropTypes, Size, Tone } from '@xihan-ui/core'
-import type { TagApi } from '../tag'
+import type { TagApi } from '../../tag/index'
 import { whenOverlayKit } from '@xihan-ui/core'
-import { connectStaticTag, tagVariantForControl } from '../tag'
+import { connectStaticTag, tagVariantForControl } from '../../tag/index'
 
 /** 未指定 maxTagCount 时最多摆几枚标签，其余折进 +N 那一枚。 */
 export const SELECTION_TAG_DEFAULT_MAX = 3

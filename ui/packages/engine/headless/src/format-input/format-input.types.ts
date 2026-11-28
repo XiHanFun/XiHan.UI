@@ -7,7 +7,7 @@
 
 import type { ControlVariant, MachineSchema, PropTypes, Size } from '@xihan-ui/core'
 import type { FormatRounding, FormatSpec, NumeralStyle } from '@xihan-ui/expression'
-import type { StructureInstanceProps } from '../shared/structure-instance'
+import type { StructureInstanceProps } from '../shared/structure/structure-instance'
 import type { FormatInputDecimalsMode, FormatInputDraft, FormatInputIssueCode, FormatInputKind } from './format-input.model'
 
 export interface FormatInputValueChangeDetails {

@@ -22,8 +22,8 @@ import {
   queryItems,
 } from '@xihan-ui/core'
 import { MENUBAR_EN_US } from '../locale/en-US'
-import { menuChoiceCloses } from '../shared/menu-choice'
-import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay'
+import { menuChoiceCloses } from '../shared/collection/menu-choice'
+import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import {
   menubarAnatomy,

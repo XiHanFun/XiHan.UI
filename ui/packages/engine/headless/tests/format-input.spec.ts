@@ -1,5 +1,5 @@
 import type { FormatInputSchema, FormatInputValueChangeDetails } from '../src/format-input'
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { checkFormatSpec } from '@xihan-ui/expression'

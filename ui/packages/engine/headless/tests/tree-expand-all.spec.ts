@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// 默认全部展开与全部展开 / 收起：树与树选择共用一套判据（shared/expand-all），这里把两侧的接线一并核掉。
+// 默认全部展开与全部展开 / 收起：树与树选择共用一套判据（shared/collection/expand-all），这里把两侧的接线一并核掉。
 import type { TreeNode, TreeSchema } from '../src/tree'
 import type { TreeSelectNode, TreeSelectSchema } from '../src/tree-select'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { expandableBranches } from '../src/shared/expand-all'
+import { expandableBranches } from '../src/shared/collection/expand-all'
 import { connectTree, treeMachine } from '../src/tree'
 import { connectTreeSelect, treeSelectMachine } from '../src/tree-select'
 

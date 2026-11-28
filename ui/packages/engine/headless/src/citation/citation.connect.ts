@@ -27,7 +27,7 @@ import {
   queryItems,
 } from '@xihan-ui/core'
 import { CITATION_EN_US } from '../locale/en-US'
-import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay'
+import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { citationAnatomy, citationSourceQuery } from './citation.anatomy'
 import { CITATION_DEFAULT_PLACEMENT, citationPreviewId, citationSourceLinkId } from './citation.machine'

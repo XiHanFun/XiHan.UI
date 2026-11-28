@@ -6,10 +6,10 @@
 // 侧栏导航的标准结构：按 collection 铺出整棵导航树。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode } from '../shared/structure'
+import type { StructureChild, StructureNode } from '../shared/structure/structure'
 import type { sideNavAnatomy } from './side-nav.anatomy'
 import type { SideNavApi, SideNavNode } from './side-nav.types'
-import { structureInstance } from '../shared/structure-instance'
+import { structureInstance } from '../shared/structure/structure-instance'
 
 type SideNavPart = (typeof sideNavAnatomy)['parts'][number]
 

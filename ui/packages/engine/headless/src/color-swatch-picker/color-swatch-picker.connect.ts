@@ -7,11 +7,10 @@
 
 import type { ItemQuery, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { ColorSwatchPickerApi, ColorSwatchPickerItemProps, ColorSwatchPickerNodeMeta, ColorSwatchPickerSchema } from './color-swatch-picker.types'
-import { anchorItem, contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
+import { anchorItem, contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { COLOR_SWATCH_PICKER_EN_US } from '../locale/en-US'
 import { colorCss, colorParse, colorSameColor } from '../shared/color'
 import { resolveTranslations } from '../shared/translations'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { colorSwatchPickerAnatomy } from './color-swatch-picker.anatomy'
 
 const parts = colorSwatchPickerAnatomy.build()

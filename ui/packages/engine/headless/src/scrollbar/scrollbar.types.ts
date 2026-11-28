@@ -6,7 +6,7 @@
 // 定义 scrollbar 类型契约。
 
 import type { Direction, MachineSchema, Orientation, PropTypes, Size } from '@xihan-ui/core'
-import type { ScrollAxisMetrics } from '../shared/scroll-geometry'
+import type { ScrollAxisMetrics } from './scrollbar.geometry'
 
 /**
  * 滚动条的显示时机：

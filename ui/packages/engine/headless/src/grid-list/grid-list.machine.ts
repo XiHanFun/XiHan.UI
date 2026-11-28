@@ -7,8 +7,8 @@
 
 import type { GridListSchema } from './grid-list.types'
 import { applySelection, createTypeahead, setup, trackListMotion } from '@xihan-ui/core'
-import { sameArray, toArray } from '../shared/array'
-import { normalizeGridSelection, toggleGridSelection } from '../shared/grid-collection'
+import { sameArray, toArray } from '../shared/collection/array'
+import { normalizeGridSelection, toggleGridSelection } from '../shared/collection/grid-collection'
 import { GRID_LIST_ROW_SELECTOR } from './grid-list.anatomy'
 
 const { createMachine } = setup<GridListSchema>()

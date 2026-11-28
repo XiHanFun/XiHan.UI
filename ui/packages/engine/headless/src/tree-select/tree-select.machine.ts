@@ -6,16 +6,12 @@
 // 提供 tree select 相关实现。
 
 import type { ActionFn, PositionResult } from '@xihan-ui/core'
-import type { BranchLoadPort } from '../shared/lazy-branch'
+import type { BranchLoadPort } from '../shared/collection/lazy-branch'
 import type { TreeVisibleNode } from '../tree'
 import type { TreeSelectFocusIntent, TreeSelectNode, TreeSelectPressedPart, TreeSelectSchema } from './tree-select.types'
 import { cascadeToggle, collapseChecked, createTypeahead, isItemDisabled, itemQuerySelector, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toArray as toValues, uniqueArray as unique } from '../shared/array'
-import { controlledOpenActions, controlledOpenGuards } from '../shared/controlled-open'
-import { attachDisclosureMotion } from '../shared/disclosure-motion'
-import { markOpened, openedCell } from '../shared/disclosure-mount'
-import { awaitsExpandAll, expandableBranches, seedExpandedValue } from '../shared/expand-all'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/first-frame'
+import { sameArray as sameValues, toArray as toValues, uniqueArray as unique } from '../shared/collection/array'
+import { awaitsExpandAll, expandableBranches, seedExpandedValue } from '../shared/collection/expand-all'
 import {
   abortBranchLoads,
   beginBranchLoad as beginLazyBranchLoad,
@@ -25,12 +21,16 @@ import {
   isLazyBranch,
   resolveLazyCollection,
   syncBranchLoads as syncLazyBranchLoads,
-} from '../shared/lazy-branch'
-import { resolveMaxSelected } from '../shared/max-selected'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay'
-import { dismissCloseSrc, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay-shell'
-import { trackSelectionTagMotion } from '../shared/selection-tags'
-import { virtualCollectionTarget } from '../shared/virtual-collection'
+} from '../shared/collection/lazy-branch'
+import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
+import { virtualCollectionTarget } from '../shared/collection/virtual-collection'
+import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
+import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { dismissCloseSrc, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { flattenTree } from '../tree'
 import { TREE_SELECT_TAG_LIST_SELECTOR, treeSelectAnatomy, treeSelectBranchQuery, treeSelectItemQuery } from './tree-select.anatomy'
 import { resolveTreeSelectSearch } from './tree-select.search'

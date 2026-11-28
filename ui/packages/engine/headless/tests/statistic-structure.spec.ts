@@ -1,4 +1,4 @@
-import type { StructureNode } from '../src/shared/structure'
+import type { StructureNode } from '../src/shared/structure/structure'
 import { describe, expect, it } from 'vitest'
 import { statisticStructure } from '../src/statistic'
 

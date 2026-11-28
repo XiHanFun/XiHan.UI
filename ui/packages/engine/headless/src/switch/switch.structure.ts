@@ -6,7 +6,7 @@
 // 开关的标准结构：按钮（root）里的滑块，给了 name 时再带一份表单影子。
 // Vue / React 的 XhSwitch 渲按钮里面这一段、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode } from '../shared/structure'
+import type { StructureNode } from '../shared/structure/structure'
 import type { switchAnatomy } from './switch.anatomy'
 
 type SwitchPart = (typeof switchAnatomy)['parts'][number]

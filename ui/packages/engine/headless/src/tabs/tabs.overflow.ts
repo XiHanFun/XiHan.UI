@@ -5,7 +5,7 @@
 
 // 标签页的「更多」下拉：标签带放不下时，行尾一颗钮弹出一张 Menu，列出此刻没有整个露在可见区里的标签。
 //
-// 与 Toolbar 的「更多」菜单是同一套：菜单的机器 props 与条目取名走 shared/overflow-menu，
+// 与 Toolbar 的「更多」菜单是同一套：菜单的机器 props 与条目取名走 shared/collection/overflow-menu，
 // 窗口判定走 core 的 overflowOutsideWindow。不同在于标签不收起——标签带整条沿主轴位移，
 // 可见区随位移走，下拉里的那几项也随之换；标签始终留在标签带与 tablist 里。
 // 只在挂载后的效应与事件处理器里读 DOM，渲染期不得调用。
@@ -14,7 +14,7 @@ import type { IconRecord, Service } from '@xihan-ui/core'
 import type { MenuSchema } from '../menu/menu.types'
 import type { TabsOverflowItem, TabsSchema } from './tabs.types'
 import { isItemDisabled, itemValue } from '@xihan-ui/core'
-import { overflowItemLabel, overflowMenuProps } from '../shared/overflow-menu'
+import { overflowItemLabel, overflowMenuProps } from '../shared/collection/overflow-menu'
 
 /** 标签在下拉里的样子：文字、禁用一律从标签当下的 DOM 读；可及名都没有时取数据里的文字，再没有取身份值。 */
 export function describeOverflowTab(el: HTMLElement, collectionLabel: (value: string) => string | undefined): TabsOverflowItem {

@@ -9,7 +9,7 @@ import type { Params } from '@xihan-ui/core'
 import type { BadgeGlyph, BadgeProps, BadgeRoll, BadgeSchema } from './badge.types'
 import { setup } from '@xihan-ui/core'
 import { resolveMotionPreference } from '@xihan-ui/motion'
-import { trackPartPresence } from '../shared/part-presence'
+import { trackPartPresence } from '../shared/dom/part-presence'
 
 const { createMachine } = setup<BadgeSchema>()
 

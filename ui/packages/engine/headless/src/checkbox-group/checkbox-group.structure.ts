@@ -6,7 +6,7 @@
 // 复选组的标准结构：三端不写结构时按它铺出整套部件，Web Components 不写部件时元素按它生成节点。
 
 import type { PropTypes } from '@xihan-ui/core'
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { checkboxGroupAnatomy } from './checkbox-group.anatomy'
 import type { CheckboxGroupApi, CheckboxGroupNodeMeta } from './checkbox-group.types'
 

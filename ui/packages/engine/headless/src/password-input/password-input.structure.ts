@@ -6,7 +6,7 @@
 // 密码框的标准结构：标题、盒里的输入框、大写锁定提示与明暗切换钮、强度条。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { passwordInputAnatomy } from './password-input.anatomy'
 import type { PasswordInputApi } from './password-input.types'
 

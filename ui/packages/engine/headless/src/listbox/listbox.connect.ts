@@ -9,9 +9,9 @@ import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, SelectionOrde
 import type { ListboxApi, ListboxItemProps, ListboxNodeMeta, ListboxSchema } from './listbox.types'
 import { applySelection, contains, createPressTracker, dataAttr, focusItem, indexOfValue, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems, toggleSelectAll } from '@xihan-ui/core'
 import { LISTBOX_EN_US } from '../locale/en-US'
+import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
+import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { resolveTranslations } from '../shared/translations'
-import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/value-codec'
-import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionMatch, virtualCollectionTarget } from '../shared/virtual-collection'
 import { listboxAnatomy, listboxItemQuery, listboxItemText } from './listbox.anatomy'
 
 const parts = listboxAnatomy.build()

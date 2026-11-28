@@ -5,10 +5,10 @@
 
 // 提供 focus trap 相关实现。
 
-import type { OverlayRelease } from '../shared/overlay-shell'
+import type { OverlayRelease } from '../shared/overlay/overlay-shell'
 import type { FocusTrapSchema } from './focus-trap.types'
 import { requireOverlayKit, setup } from '@xihan-ui/core'
-import { createOverlayKitGate, setupLayerTransaction } from '../shared/overlay-shell'
+import { createOverlayKitGate, setupLayerTransaction } from '../shared/overlay/overlay-shell'
 
 const { createMachine } = setup<FocusTrapSchema>()
 

@@ -7,8 +7,8 @@
 
 import type { ToggleGroupSchema, ToggleGroupValue } from './toggle-group.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray } from '../shared/array'
-import { encodeSelectionProps, valueCodecOf } from '../shared/value-codec'
+import { sameArray } from '../shared/collection/array'
+import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 
 const { createMachine } = setup<ToggleGroupSchema>()
 

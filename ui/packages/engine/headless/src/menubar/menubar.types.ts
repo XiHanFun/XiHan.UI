@@ -8,9 +8,9 @@
 import type { Cleanup, Direction, IconRecord, Layer, MachineSchema, Orientation, Placement, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, Tone, Typeahead } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
 import type { MenuNode } from '../menu/menu.types'
-import type { MenuCheckboxValueChangeDetails, MenuChoiceGroupProps, MenuChoiceKind, MenuRadioValue, MenuRadioValueChangeDetails, MenuCheckboxItemProps as SharedMenuCheckboxItemProps, MenuRadioItemProps as SharedMenuRadioItemProps } from '../shared/menu-choice'
+import type { MenuCheckboxValueChangeDetails, MenuChoiceGroupProps, MenuChoiceKind, MenuRadioValue, MenuRadioValueChangeDetails, MenuCheckboxItemProps as SharedMenuCheckboxItemProps, MenuRadioItemProps as SharedMenuRadioItemProps } from '../shared/collection/menu-choice'
 
-export type { MenuCheckboxValueChangeDetails as MenubarCheckboxValueChangeDetails, MenuRadioValue as MenubarRadioValue, MenuRadioValueChangeDetails as MenubarRadioValueChangeDetails } from '../shared/menu-choice'
+export type { MenuCheckboxValueChangeDetails as MenubarCheckboxValueChangeDetails, MenuRadioValue as MenubarRadioValue, MenuRadioValueChangeDetails as MenubarRadioValueChangeDetails } from '../shared/collection/menu-choice'
 
 /** 展开菜单时的落焦端：'first'/'last' 从集合两端进入，'none' 焦点留在 trigger 上。 */
 export type MenubarFocusIntent = 'first' | 'last' | 'none'

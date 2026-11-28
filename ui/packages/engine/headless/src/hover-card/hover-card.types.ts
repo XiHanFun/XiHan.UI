@@ -7,7 +7,7 @@
 
 import type { Cleanup, Direction, Layer, MachineSchema, OverlayCloseReason, Placement, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, VirtualAnchor } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 export interface HoverCardOpenChangeDetails {
   open: boolean

@@ -6,7 +6,7 @@
 // 提供 table 相关实现。
 
 import type { ContextFacade, RefsFacade } from '@xihan-ui/core'
-import type { DragAnnounceKind } from '../shared/drag'
+import type { DragAnnounceKind } from '../shared/drag/drag'
 import type { TableRowMove } from './table.drag'
 import type { TableLayoutNeeds } from './table.layout'
 import type {
@@ -26,10 +26,10 @@ import type {
 } from './table.types'
 import { applySelection, cascadeState, cascadeToggle, collapseChecked, focusItem, ITEM_VALUE_ATTR, setup, trackDisclosureMotion, trackListMotion, trackReorder } from '@xihan-ui/core'
 import { clampSize, createPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
-import { sameArray as sameValues, uniqueArray as unique } from '../shared/array'
-import { hitAlong, hitAlongNested, insertionIndex } from '../shared/drag'
-import { dragAnnouncement } from '../shared/drag-announce'
-import { snapshotDrift } from '../shared/drag-drift'
+import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
+import { hitAlong, hitAlongNested, insertionIndex } from '../shared/drag/drag'
+import { dragAnnouncement } from '../shared/drag/drag-announce'
+import { snapshotDrift } from '../shared/drag/drag-drift'
 import { TABLE_BODY_ROW_SELECTOR, TABLE_BODY_SELECTOR, TABLE_CELL_SELECTOR, TABLE_EXPANDED_ROW_SELECTOR, TABLE_MOTION_ROW_SELECTOR, TABLE_ROW_SELECTOR } from './table.anatomy'
 import { createCellWidgetLock } from './table.cell-widgets'
 import { orderColumnIds, resolveTableColumns, tableLeafColumns } from './table.columns'

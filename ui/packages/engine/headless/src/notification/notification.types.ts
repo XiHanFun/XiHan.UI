@@ -7,7 +7,7 @@
 
 import type { MachineSchema, PropTypes } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
-import type { TitleDescriptionParts } from '../shared/title-description'
+import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 
 /** 语气：与全库语气轴使用同一套词，决定行首字形与实时区级别。加载中不是语气，另有 loading 一位。 */
 export type NotificationTone = 'info' | 'success' | 'warning' | 'danger'

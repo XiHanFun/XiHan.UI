@@ -8,7 +8,7 @@
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
 import type { CalendarStructurePart } from '../shared/calendar/structure'
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { dateRangePickerAnatomy } from './date-range-picker.anatomy'
 import type { DateRangePickerApi, DateRangePickerTimeColumnGroup } from './date-range-picker.types'
 import { dateSegmentGroupChildren } from '../date-field/date-field.structure'

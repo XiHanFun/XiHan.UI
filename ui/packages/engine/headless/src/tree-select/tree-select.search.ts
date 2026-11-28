@@ -5,9 +5,9 @@
 
 // 浮层内搜索：按检索词把树裁成只剩命中的那几枝。裁剪本身是与 SideNav 共用的树形检索，这里只接上本组件的节点类型与开关。
 
-import type { TreeSearchView } from '../shared/tree-search'
+import type { TreeSearchView } from '../shared/collection/tree-search'
 import type { TreeSelectFilter, TreeSelectNode } from './tree-select.types'
-import { filterTreeNodes, matchTreeNodeLabel, resolveTreeSearch } from '../shared/tree-search'
+import { filterTreeNodes, matchTreeNodeLabel, resolveTreeSearch } from '../shared/collection/tree-search'
 
 /** 缺省匹配规则：标签（缺省退回值）大小写不敏感包含。 */
 export const defaultTreeSelectFilter: TreeSelectFilter = matchTreeNodeLabel

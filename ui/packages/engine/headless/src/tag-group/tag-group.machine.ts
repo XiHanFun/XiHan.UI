@@ -8,8 +8,8 @@
 import type { TagPressedPart } from '../tag/tag.types'
 import type { TagGroupSchema, TagGroupSelectionMode } from './tag-group.types'
 import { createTypeahead, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
-import { sameArray as sameValues, toArray as toValues } from '../shared/array'
-import { normalizeGridSelection, toggleGridSelection } from '../shared/grid-collection'
+import { sameArray as sameValues, toArray as toValues } from '../shared/collection/array'
+import { normalizeGridSelection, toggleGridSelection } from '../shared/collection/grid-collection'
 import { TAG_GROUP_ITEM_SELECTOR } from './tag-group.anatomy'
 
 const { createMachine } = setup<TagGroupSchema>()

@@ -7,7 +7,7 @@
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 // 翻页钮与省略位不放文字：字形由皮肤在空按钮上画，可及名由 translations 给。
 
-import type { StructureChild, StructureNode } from '../shared/structure'
+import type { StructureChild, StructureNode } from '../shared/structure/structure'
 import type { paginationAnatomy } from './pagination.anatomy'
 import type { PaginationApi } from './pagination.types'
 

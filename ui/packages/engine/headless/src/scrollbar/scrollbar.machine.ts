@@ -6,12 +6,12 @@
 // 提供 scrollbar 相关实现。
 
 import type { Direction, Orientation, Params, Transition } from '@xihan-ui/core'
-import type { ScrollAxisMetrics } from '../shared/scroll-geometry'
+import type { ScrollAxisMetrics } from './scrollbar.geometry'
 import type { ScrollbarLayerBox, ScrollbarRevealMode, ScrollbarSchema } from './scrollbar.types'
 import { DIAGNOSTIC_CODES, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
-import { watchCoarsePointer } from '../shared/coarse-pointer'
 import { clamp } from '../shared/number'
+import { watchCoarsePointer } from './scrollbar.coarse-pointer'
 import {
   maxScrollOffset,
   pointerDelta,
@@ -21,7 +21,7 @@ import {
   toDomScroll,
   toLogicalScroll,
   trackOffset,
-} from '../shared/scroll-geometry'
+} from './scrollbar.geometry'
 
 const { createMachine } = setup<ScrollbarSchema>()
 

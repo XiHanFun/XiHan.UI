@@ -5,7 +5,7 @@
 
 // 导出 clipboard 模块的公共接口。
 
-export { CLIPBOARD_TIMEOUT, resolveClipboardTimeout } from '../shared/clipboard-write'
+export { CLIPBOARD_TIMEOUT, resolveClipboardTimeout } from '../shared/clipboard-timeout'
 export { clipboardAnatomy } from './clipboard.anatomy'
 export { connectClipboard } from './clipboard.connect'
 export { clipboardKeyboard } from './clipboard.keyboard'

@@ -6,7 +6,7 @@
 // 数字输入框的标准结构：标题，盒里减号、输入框、加号。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { numberFieldAnatomy } from './number-field.anatomy'
 
 type NumberFieldPart = (typeof numberFieldAnatomy)['parts'][number]

@@ -6,7 +6,7 @@
 // 字段组的标准结构：组标题、说明、字段区、错误文案、按钮行，组标题恒在、其余给了内容才铺。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { fieldsetAnatomy } from './fieldset.anatomy'
 
 type FieldsetPart = (typeof fieldsetAnatomy)['parts'][number]

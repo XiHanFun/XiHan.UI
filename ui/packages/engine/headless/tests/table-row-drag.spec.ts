@@ -4,7 +4,7 @@ import type { TableRowDef, TableSchema } from '../src/table'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flatMoveCommand, flatMoveIntentFromKey, reorderFlat } from '../src/shared/drag'
+import { flatMoveCommand, flatMoveIntentFromKey, reorderFlat } from '../src/shared/drag/drag'
 import {
   connectTable,
   flattenTableRows,

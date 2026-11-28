@@ -7,7 +7,7 @@
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 // 懒分支的取数反馈不在结构里：组件或元素在分支里自己补，手写结构时也一样。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { treeAnatomy } from './tree.anatomy'
 import type { TreeApi, TreeNode } from './tree.types'
 

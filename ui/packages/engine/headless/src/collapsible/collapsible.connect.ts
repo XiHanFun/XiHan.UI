@@ -8,7 +8,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { CollapsibleApi, CollapsibleSchema } from './collapsible.types'
 import { dataAttr } from '@xihan-ui/core'
-import { disclosureContentMounted } from '../shared/disclosure-mount'
+import { disclosureContentMounted } from '../shared/disclosure/disclosure-mount'
 import { pressHandlers } from '../shared/press'
 import { collapsibleAnatomy } from './collapsible.anatomy'
 

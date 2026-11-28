@@ -6,7 +6,7 @@
 // 描述列表的标准结构：按 collection 一组一格铺出「标签 + 取值」。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { descriptionsAnatomy } from './descriptions.anatomy'
 import type { DescriptionsApi, DescriptionsNodeMeta } from './descriptions.types'
 

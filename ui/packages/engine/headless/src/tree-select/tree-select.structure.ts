@@ -6,7 +6,7 @@
 // 树选择的标准结构：按 collection 铺出标题、盒（触发器与可选的清空钮）与浮层里的树。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { treeSelectAnatomy } from './tree-select.anatomy'
 import type { TreeSelectApi, TreeSelectNode } from './tree-select.types'
 

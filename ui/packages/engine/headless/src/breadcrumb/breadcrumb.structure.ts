@@ -6,7 +6,7 @@
 // 面包屑的标准结构：一个有序列表，层与层之间铺分隔符，被折叠的一段铺为一个折叠位。
 // Vue / React 不写默认插槽时的缺省树、Web Components 不写部件（或只写 root）时元素生成的节点，都照这一份渲。
 
-import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure'
+import type { StructureChild, StructureNode, StructureSlotted } from '../shared/structure/structure'
 import type { breadcrumbAnatomy } from './breadcrumb.anatomy'
 import type { BreadcrumbApi, BreadcrumbNodeMeta } from './breadcrumb.types'
 

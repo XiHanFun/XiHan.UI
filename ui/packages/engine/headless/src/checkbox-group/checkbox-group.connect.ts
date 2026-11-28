@@ -14,9 +14,8 @@ import type {
   CheckboxGroupPressedPart,
   CheckboxGroupSchema,
 } from './checkbox-group.types'
-import { createPressTracker, dataAttr, isItemDisabled, ITEM_VALUE_ATTR, itemValue, queryItems } from '@xihan-ui/core'
-import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/value-codec'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
+import { createPressTracker, dataAttr, isItemDisabled, ITEM_VALUE_ATTR, itemValue, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { checkboxGroupAnatomy } from './checkbox-group.anatomy'
 import { resolveCheckboxGroupLimits } from './checkbox-group.machine'
 

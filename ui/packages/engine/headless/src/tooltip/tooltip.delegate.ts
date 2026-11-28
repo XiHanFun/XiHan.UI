@@ -9,7 +9,7 @@
 import type { KbdPlatform } from '@xihan-ui/core/hotkey'
 import type { TooltipAnchor } from './tooltip.types'
 import { detectKbdPlatform, parseAriaKeyshortcuts, resolveKbdPlatform } from '@xihan-ui/core/hotkey'
-import { overflowItemLabel } from '../shared/overflow-menu'
+import { overflowItemLabel } from '../shared/collection/overflow-menu'
 
 /** 空白归一：连续空白并成一个空格，首尾去掉。 */
 function tidy(text: string | null): string {

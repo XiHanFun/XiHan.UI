@@ -11,10 +11,9 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { FunnelActive } from './funnel-chart.logic'
 import type { FunnelChartApi, FunnelChartSchema } from './funnel-chart.schema'
 import type { FunnelMarkTag, FunnelTooltipRow } from './funnel-chart.types'
-import { contains, dataAttr } from '@xihan-ui/core'
+import { contains, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartNavIntentFromKey, chartPlotNameAttrs, chartSequentialStop, placeChartTooltip, retainChartTooltip } from '../shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { funnelChartAnatomy } from './funnel-chart.anatomy'
 import {
   funnelActive,

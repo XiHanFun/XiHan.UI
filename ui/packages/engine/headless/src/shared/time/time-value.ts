@@ -6,7 +6,7 @@
 // 时间值的共用纯函数：ISO 串的解析、12 / 24 小时换算与两条缺省。
 // 时间输入、时间选择器、日期选择器的时间段与时间约束都用这一份，不经任何一个组件的状态机。
 
-import type { TimeDayPeriod, TimeGranularity, TimeHourCycle } from '../time-field/time-field.types'
+import type { TimeDayPeriod, TimeGranularity, TimeHourCycle } from '../../time-field/time-field.types'
 import { PlainTime } from '@xihan-ui/core/date'
 
 /** 未显式给 hourCycle、也没有 locale 可推断时的小时制。 */

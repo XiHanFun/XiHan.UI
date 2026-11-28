@@ -1,7 +1,7 @@
 // 浮层首帧标记的共享原语：挂载时开没开的判据、记首帧的那一格与收起时的清除。
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { describe, expect, it } from 'vitest'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../src/shared/first-frame'
+import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../src/shared/overlay/opened-at-mount'
 
 interface OpenProps { open?: boolean, defaultOpen?: boolean }
 

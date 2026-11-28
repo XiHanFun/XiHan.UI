@@ -6,17 +6,13 @@
 // 提供 tree 相关实现。
 
 import type { ActionFn, Scope } from '@xihan-ui/core'
-import type { DragAnnounceKind, DropTarget } from '../shared/drag'
-import type { BranchLoadPort } from '../shared/lazy-branch'
+import type { BranchLoadPort } from '../shared/collection/lazy-branch'
+import type { DragAnnounceKind, DropTarget } from '../shared/drag/drag'
 import type { TreeNode, TreeNodeMeta, TreeNodeMoveDetails, TreePressedPart, TreeSchema, TreeSelectionMode, TreeVisibleNode } from './tree.types'
 import { applySelection, cascadeToggle, collapseChecked, createTypeahead, ITEM_VALUE_ATTR, setup, trackReorder } from '@xihan-ui/core'
 import { createMultiPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
-import { sameArray as sameValues, uniqueArray as unique } from '../shared/array'
-import { attachDisclosureMotion } from '../shared/disclosure-motion'
-import { hitAlongNested } from '../shared/drag'
-import { dragAnnouncement } from '../shared/drag-announce'
-import { snapshotDrift } from '../shared/drag-drift'
-import { awaitsExpandAll, expandableBranches, seedExpandedValue } from '../shared/expand-all'
+import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
+import { awaitsExpandAll, expandableBranches, seedExpandedValue } from '../shared/collection/expand-all'
 import {
   abortBranchLoads,
   beginBranchLoad,
@@ -24,8 +20,12 @@ import {
   cancelBranchLoads,
   resolveLazyCollection,
   syncBranchLoads,
-} from '../shared/lazy-branch'
-import { matchTreeNodeLabel, resolveTreeSearch } from '../shared/tree-search'
+} from '../shared/collection/lazy-branch'
+import { matchTreeNodeLabel, resolveTreeSearch } from '../shared/collection/tree-search'
+import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
+import { hitAlongNested } from '../shared/drag/drag'
+import { dragAnnouncement } from '../shared/drag/drag-announce'
+import { snapshotDrift } from '../shared/drag/drag-drift'
 import { TREE_ROW_SELECTOR } from './tree.anatomy'
 import { isTreeDropAllowed, treeMoveOf } from './tree.drag'
 

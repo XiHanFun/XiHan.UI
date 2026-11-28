@@ -12,10 +12,9 @@ import type { HierarchyActive } from './hierarchy-chart.logic'
 import type { HierarchyTreeNode } from './hierarchy-chart.model'
 import type { HierarchyChartApi, HierarchyChartSchema } from './hierarchy-chart.schema'
 import type { HierarchyLegendScale, HierarchyMarkTag, HierarchyPathItem, HierarchyTooltipRow } from './hierarchy-chart.types'
-import { contains, createPressTracker, dataAttr } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartPlotNameAttrs, chartSequentialStop, placeChartTooltip, retainChartTooltip } from '../shared/chart'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { hierarchyChartAnatomy } from './hierarchy-chart.anatomy'
 import {
   hierarchyActive,

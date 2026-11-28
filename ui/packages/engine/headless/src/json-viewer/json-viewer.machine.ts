@@ -18,9 +18,9 @@ import type {
 } from './json-viewer.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { writeToClipboard } from '@xihan-ui/core/clipboard'
-import { uniqueArray as unique } from '../shared/array'
-import { resolveClipboardTimeout } from '../shared/clipboard-write'
-import { attachDisclosureMotion } from '../shared/disclosure-motion'
+import { resolveClipboardTimeout } from '../shared/clipboard-timeout'
+import { uniqueArray as unique } from '../shared/collection/array'
+import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
 
 const { createMachine } = setup<JsonViewerSchema>()
 

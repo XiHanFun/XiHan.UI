@@ -274,7 +274,7 @@ for (const c of STANDALONE) {
 /** ③ 尺寸基准与 Action Control 档位的对应：接了家族的叉由连接层投 data-xh-action-size，档位得与基准同高。 */
 const CLOSE_ACTION_SIZE = { '--xh-control-h-sm': 'sm', '--xh-control-action-size': 'xs', '--xh-control-h-md': 'md', '--xh-control-h-lg': 'lg', '--xh-control-box-sm': 'sm', '--xh-control-box-md': 'md' }
 
-/** 共用取档函数投出的档位：表达式里没有字面量可读，按函数的取值范围登记（shared/floating-size.ts）。 */
+/** 共用取档函数投出的档位：表达式里没有字面量可读，按函数的取值范围登记（shared/action-float-size.ts）。 */
 const SIZE_HELPERS = { floatingSizeBelow: ['md', 'sm'] }
 
 /** 把组件 size 原样投出的变量名：三档都可能。 */

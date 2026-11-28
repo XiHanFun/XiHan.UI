@@ -5,14 +5,14 @@ import { describe, expect, it, vi } from 'vitest'
 // 单测公共准备（tests/setup.ts）已经把 core 的浮层按需块取齐；这里每条用例都换一份新加载的 core 与浮层外壳，
 // 量的是第一次打开时按需块还没到的那条路径。
 type Core = typeof import('@xihan-ui/core')
-type Shell = typeof import('../src/shared/overlay-shell')
-type Tags = typeof import('../src/shared/selection-tags')
+type Shell = typeof import('../src/shared/overlay/overlay-shell')
+type Tags = typeof import('../src/shared/collection/selection-tags')
 
 async function fresh(): Promise<{ core: Core, shell: Shell, tags: Tags }> {
   vi.resetModules()
   const core = await import('@xihan-ui/core')
-  const shell = await import('../src/shared/overlay-shell')
-  const tags = await import('../src/shared/selection-tags')
+  const shell = await import('../src/shared/overlay/overlay-shell')
+  const tags = await import('../src/shared/collection/selection-tags')
   return { core, shell, tags }
 }
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 锚点目录的标准结构：按 collection 一条一个链接，末尾是指示条；没写 label 的条目文字就是 id。
 import type { AnchorSchema } from '../src/anchor'
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { describe, expect, it } from 'vitest'

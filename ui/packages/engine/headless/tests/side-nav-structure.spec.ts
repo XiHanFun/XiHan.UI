@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 侧栏导航的标准结构：按 collection 铺整棵树，图标是一枚组合进来的 Icon；
 // 落成图标栏后顶层分支的子层外面套一层定位层，嵌套的子层不套。
-import type { StructureChild } from '../src/shared/structure'
+import type { StructureChild } from '../src/shared/structure/structure'
 import type { SideNavNode, SideNavSchema } from '../src/side-nav'
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'

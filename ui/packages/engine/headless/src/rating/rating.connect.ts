@@ -7,10 +7,9 @@
 
 import type { Direction, ItemQuery, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { RatingApi, RatingItemProps, RatingItemState, RatingSchema } from './rating.types'
-import { contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, queryItems } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { RATING_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
-import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden'
 import { ratingAnatomy } from './rating.anatomy'
 import { clampRating, ratingMax } from './rating.machine'
 

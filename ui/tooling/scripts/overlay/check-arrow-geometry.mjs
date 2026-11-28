@@ -20,7 +20,7 @@ const SHARED = 'overlay-arrow.css'
 const ARROW_SCOPES = ['context-menu', 'hover-card', 'menu', 'menubar', 'popconfirm', 'popover', 'tour', 'tooltip']
 const ARROW_SELECTOR = `:where(${ARROW_SCOPES.map(scope => `[data-scope='${scope}']`).join(', ')})[data-part='arrow']`
 const TOKENS = 'packages/design/tokens/tokens.json'
-const OVERLAY_TS = 'packages/engine/headless/src/shared/overlay.ts'
+const OVERLAY_TS = 'packages/engine/headless/src/shared/overlay/overlay.ts'
 
 /** 顺着 var() 引用把令牌解到字面量像素数，解不到像素就返回 null。 */
 function resolvePx(tokens, name, depth = 0) {
