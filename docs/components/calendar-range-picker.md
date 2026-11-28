@@ -236,7 +236,7 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `cell-trigger` | `aria-description` | translations.finishRangeSelectionPrompt \| translations.startRangeSelectionPrompt（条件成立时才出现） |
 | `cell-trigger` | `aria-disabled` | 'true' \| 'false' |
 | `cell-trigger` | `aria-invalid` | 'true'（条件成立时才出现） |
-| `cell-trigger` | `aria-label` | frame.dateLabel(state.date, period) |
+| `cell-trigger` | `aria-label` | cellLabelFormatter.format(date) \| fallback?.label |
 | `cell-trigger` | `role` | 'button' |
 
 ## 样式参考

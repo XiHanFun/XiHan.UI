@@ -130,11 +130,24 @@ const headlessSrc = path.join(uiRoot, 'packages/engine/headless/src')
 function localBindings(sf) {
   const map = new Map()
   const visit = (node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer)
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       map.set(node.name.text, node)
+    }
+    // `const { placement, itemTone } = frame`：成员落在连接层基座的工厂里，顺着工厂找到它在那边的写法
+    else if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer && ts.isIdentifier(node.initializer)) {
+      for (const element of node.name.elements) {
+        if (!ts.isIdentifier(element.name))
+          continue
+        const key = element.propertyName && ts.isIdentifier(element.propertyName) ? element.propertyName.text : element.name.text
+        const member = frameMember(node.initializer, key)
+        if (member)
+          map.set(element.name.text, member)
+      }
+    }
     // function 声明的本地辅助也收：spreadHelper 顺着 `...name(…)` 找到它的函数体
-    else if (ts.isFunctionDeclaration(node) && node.name && node.body)
+    else if (ts.isFunctionDeclaration(node) && node.name && node.body) {
       map.set(node.name.text, node)
+    }
     ts.forEachChild(node, visit)
   }
   visit(sf)
@@ -217,6 +230,45 @@ function literalUnionOfType(node, sf) {
 }
 
 /** 标识符在这份 connect 里绑到的变量声明（按作用域，不按名字）；不是变量或不在本文件返回 null。 */
+/**
+ * 连接层基座（shared 下的 createXxxFrame）的成员：`const frame = createXxxFrame(…)` 之后，
+ * `const { a } = frame` 与 `frame.a` 都指向工厂返回对象里的同名成员。在工厂函数体里找到它：
+ * 简写成员取函数体里的同名声明，带值的成员包成一份只有 initializer 的声明。不是这种写法返回 null。
+ */
+function frameMember(frameIdent, name) {
+  const holder = connectChecker.getSymbolAtLocation(frameIdent)?.valueDeclaration
+  if (!holder || !ts.isVariableDeclaration(holder) || !holder.initializer || !ts.isCallExpression(holder.initializer))
+    return null
+  let factory = connectChecker.getSymbolAtLocation(holder.initializer.expression)
+  if (factory && (factory.flags & ts.SymbolFlags.Alias))
+    factory = connectChecker.getAliasedSymbol(factory)
+  const fn = factory?.valueDeclaration
+  // 只认基座工厂（createXxxFrame）：别的函数按分支返回不同的字面量，取哪一支都会把取值写死
+  if (!fn || !ts.isFunctionDeclaration(fn) || !fn.body || !/^create\w*Frame$/.test(fn.name?.text ?? ''))
+    return null
+  const result = fn.body.statements.findLast(s => ts.isReturnStatement(s) && s.expression && ts.isObjectLiteralExpression(s.expression))
+  if (!result)
+    return null
+  const fsf = fn.getSourceFile()
+  for (const prop of result.expression.properties) {
+    if (!prop.name || prop.name.getText(fsf) !== name)
+      continue
+    if (ts.isPropertyAssignment(prop))
+      return { initializer: prop.initializer, type: undefined, getSourceFile: () => fsf }
+    if (ts.isShorthandPropertyAssignment(prop)) {
+      for (const statement of fn.body.statements) {
+        if (!ts.isVariableStatement(statement))
+          continue
+        const local = statement.declarationList.declarations.find(d => ts.isIdentifier(d.name) && d.name.text === name && d.initializer)
+        if (local)
+          return local
+      }
+    }
+    return null
+  }
+  return null
+}
+
 function declarationOf(node, sf) {
   if (connectProgram.getSourceFile(sf.fileName) !== sf)
     return null
@@ -289,6 +341,10 @@ function readAttrValue(node, fallbackSf, locals, seen = new Set()) {
     // position?.placement：落位是定位引擎按可用空间算出来的，不是 props 里那个首选值
     if (owner === 'position' && node.name.text === 'placement')
       return '定位引擎算出的实际落位'
+    // frame.x：连接层基座的成员，按它在工厂里的写法读
+    const member = ts.isIdentifier(node.expression) && !seen.has(`frame:${node.name.text}`) ? frameMember(node.expression, node.name.text) : null
+    if (member)
+      return readAttrValue(member.initializer, sf, locals, new Set(seen).add(`frame:${node.name.text}`))
   }
   if (ts.isElementAccessExpression(node)
     && node.expression.getText(sf) === 'ids'
@@ -309,8 +365,13 @@ function readAttrValue(node, fallbackSf, locals, seen = new Set()) {
     const idHelper = /^(\w+)Id$/.exec(fn)
     if (idHelper)
       return `\`${idHelper[1].replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}\` 部件的 id`
-    // stateAttr(item) 这类本地小函数：查到声明，优先读它的返回类型，其次读函数体
-    const decl = ts.isIdentifier(node.expression) ? locals.get(fn) : null
+    // stateAttr(item) 这类本地小函数：查到声明，优先读它的返回类型，其次读函数体；
+    // frame.segmentText(…) 是连接层基座的成员函数，到工厂里取它的写法
+    const callee = node.expression
+    const frameFn = ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression)
+      ? frameMember(callee.expression, callee.name.text)
+      : null
+    const decl = frameFn ?? (ts.isIdentifier(node.expression) ? locals.get(fn) : null)
     const fnNode = decl?.initializer
     if (fnNode && (ts.isArrowFunction(fnNode) || ts.isFunctionExpression(fnNode)) && !seen.has(fn)) {
       const next = new Set(seen).add(fn)

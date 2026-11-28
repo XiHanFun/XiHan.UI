@@ -335,7 +335,7 @@ hourCycle 决定两组段位与时列的写法，上下午各成一段一列
 | `segment` | `aria-valuemax` | 数值 |
 | `segment` | `aria-valuemin` | 数值 |
 | `segment` | `aria-valuenow` | 数值（条件成立时才出现） |
-| `segment` | `aria-valuetext` | timeSegmentText(drafts[index], segment, { hourCycle, … |
+| `segment` | `aria-valuetext` | timeSegmentText(draft, segment, { hourCycle, locale }) |
 | `segment` | `role` | 'spinbutton' |
 | `range-separator` | `aria-hidden` | 'true' |
 | `trigger` | `aria-controls` | `content` 部件的 id |

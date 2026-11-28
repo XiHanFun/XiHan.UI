@@ -241,7 +241,7 @@ max-selected=3：选满后其余日子不可再加选，点掉一个即腾出名
 | `cell` | `aria-selected` | 'true' \| 'false' |
 | `cell` | `role` | 'gridcell' |
 | `cell-trigger` | `aria-disabled` | 'true' \| 'false' |
-| `cell-trigger` | `aria-label` | frame.dateLabel(state.date, state.period) |
+| `cell-trigger` | `aria-label` | cellLabelFormatter.format(date) \| fallback?.label |
 | `cell-trigger` | `role` | 'button' |
 
 ## 样式参考

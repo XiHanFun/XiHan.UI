@@ -463,13 +463,13 @@ showTime 让起止都带上时刻，defaultTime 在只点日期时补 00:00:00 �
 | `column-group-label` | `data-editing` | ''（条件成立时才出现） |
 | `column-group-label` | `data-index` | 0 \| 1 |
 | `time-column` | `data-index` | 0 \| 1 |
-| `time-column` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod'（条件成立时才出现） |
+| `time-column` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod' |
 | `time-item` | `data-disabled` | ''（条件成立时才出现） |
 | `time-item` | `data-index` | 0 \| 1 |
 | `time-item` | `data-pressed` | ''（条件成立时才出现） |
 | `time-item` | `data-state` | 'checked' \| 'unchecked' |
-| `time-item` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod'（条件成立时才出现） |
-| `time-item` | `data-value` | current.getAttribute('data-value') |
+| `time-item` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod' |
+| `time-item` | `data-value` | option |
 | `time-item` | `data-xh-collection-context` | 'overlay' |
 | `time-item` | `data-xh-collection-item` | '' |
 | `time-item` | `data-xh-collection-size` | props.size |

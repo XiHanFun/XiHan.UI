@@ -483,11 +483,11 @@ multiple 时选中的日期在输入行里排成标签，点标签上的叉或�
 | `calendar` | `data-disabled` | ''（条件成立时才出现） |
 | `calendar` | `data-readonly` | ''（条件成立时才出现） |
 | `calendar` | `data-state` | 'open' \| 'closed' |
-| `time-column` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod'（条件成立时才出现） |
+| `time-column` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod' |
 | `time-item` | `data-disabled` | ''（条件成立时才出现） |
 | `time-item` | `data-pressed` | ''（条件成立时才出现） |
 | `time-item` | `data-state` | 'checked' \| 'unchecked' |
-| `time-item` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod'（条件成立时才出现） |
+| `time-item` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod' |
 | `time-item` | `data-value` | v |
 | `time-item` | `data-xh-collection-context` | 'overlay' |
 | `time-item` | `data-xh-collection-item` | '' |

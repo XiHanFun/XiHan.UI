@@ -616,7 +616,7 @@ data 写成 createColumnStore 建的列式数据：一百万个采样点按像�
 | `legend-item` | `data-xh-chart-pattern` | patternOf(item.id) |
 | `legend-item` | `data-xh-chart-scale` | 'sequential'（条件成立时才出现） |
 | `legend-item` | `data-xh-chart-slot` | 数值（条件成立时才出现） |
-| `legend-swatch` | `data-mark` | 'line' \| 'bar' \| 'point' |
+| `legend-swatch` | `data-mark` | 'point' \| 'line' \| 'bar' |
 | `legend-swatch` | `data-symbol` | 'circle' \| 'square' \| 'diamond' \| 'triangle' \| 'triangleDown' \| 'cross' \| 'star' \| 'wye'（条件成立时才出现） |
 | `legend-swatch` | `data-xh-chart-part` | 'legend-swatch' |
 | `legend-scale-value` | `data-edge` | 'min' \| 'max' |
@@ -643,7 +643,7 @@ data 写成 createColumnStore 建的列式数据：一百万个采样点按像�
 | `tooltip-row` | `data-xh-chart-pattern` | patternOf(row.seriesId) |
 | `tooltip-row` | `data-xh-chart-scale` | 'sequential'（条件成立时才出现） |
 | `tooltip-row` | `data-xh-chart-slot` | 数值（条件成立时才出现） |
-| `tooltip-swatch` | `data-mark` | 'line' \| 'bar' \| 'point' |
+| `tooltip-swatch` | `data-mark` | 'point' \| 'line' \| 'bar' |
 | `tooltip-swatch` | `data-stop` | 'low' \| 'high'（条件成立时才出现） |
 | `tooltip-swatch` | `data-symbol` | 'circle' \| 'square' \| 'diamond' \| 'triangle' \| 'triangleDown' \| 'cross' \| 'star' \| 'wye'（条件成立时才出现） |
 | `tooltip-swatch` | `data-xh-chart-part` | 'tooltip-swatch' |
@@ -658,7 +658,7 @@ data 写成 createColumnStore 建的列式数据：一百万个采样点按像�
 | `mark` | `data-axis` | mark.key.slice('axis:'.length)（条件成立时才出现） |
 | `mark` | `data-dimmed` | ''（条件成立时才出现） |
 | `mark` | `data-drawing` | ''（条件成立时才出现） |
-| `mark` | `data-kind` | 'line' \| 'point' \| 'band' \| 'average' \| 'trend'（条件成立时才出现） |
+| `mark` | `data-kind` | 'point' \| 'line' \| 'band' \| 'average' \| 'trend'（条件成立时才出现） |
 | `mark` | `data-mark` | 'line' \| 'bar' \| 'scatter' \| 'candlestick' \| 'boxplot'（条件成立时才出现） |
 | `mark` | `data-placement` | 'end' \| 'inside'（条件成立时才出现） |
 | `mark` | `data-series-id` | mark.key.slice('series:'.length) |
