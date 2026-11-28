@@ -120,7 +120,7 @@ border-top-width: 1px
 border-right-width: 0px
 border-bottom-width: 0px
 border-left-width: 0px
-border-top-color: oklab(0 0 0 / 0.102)
+border-top-color: oklab(0 0 0 / 0.047)
 border-right-color: oklch(0.461 0.018 258)
 border-bottom-color: oklch(0.461 0.018 258)
 border-left-color: oklch(0.461 0.018 258)
@@ -227,7 +227,7 @@ border-bottom-width: 1px
 border-left-width: 0px
 border-top-color: oklch(0.208 0.006 258)
 border-right-color: oklch(0.208 0.006 258)
-border-bottom-color: oklab(0 0 0 / 0.102)
+border-bottom-color: oklab(0 0 0 / 0.047)
 border-left-color: oklch(0.208 0.006 258)
 min-height: 0px
 font-size: 14px
