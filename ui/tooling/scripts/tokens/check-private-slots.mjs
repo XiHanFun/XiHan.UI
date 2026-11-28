@@ -81,7 +81,7 @@ const RUNTIME_PRIVATE_SLOTS = new Map([
 // 皮肤声明、由运行时从计算样式读出的私有槽：取值链在皮肤里，消费方是 JS，皮肤里不必有 var() 消费点
 // 图表的几何度量：机器挂载后从根的计算样式读取，作者覆盖组件槽即改变几何
 const RUNTIME_READ_SLOTS = new Map(
-  ['bar-max', 'gap', 'line-width', 'point-size', 'hit-min', 'tick-length', 'label-gap', 'radius', 'font-size', 'leading']
+  ['bar-max', 'gap', 'line-width', 'point-size', 'hit-min', 'hit-coarse', 'tick-length', 'label-gap', 'radius', 'font-size', 'leading']
     .map(name => [`--xh-_chart-metric-${name}`, 'packages/engine/headless/src/shared/chart/metrics.ts']),
 )
 
