@@ -1311,6 +1311,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 
 - 作用域：`data-motion="reduce" | "default"` 可以写在任意元素上，最近的祖先生效；CSS 与 JS 读同一个作用域，应用级覆盖同时写到文档根。
 - 无限循环必须同时有 `@media (prefers-reduced-motion: reduce)` 与 `:where([data-motion='reduce'])` 两道停止。
+- `data-motion="default"` 只恢复令牌：皮肤里循环的停止与静态替代按系统偏好与祖先上的 `reduce` 判定，`default` 子树里不恢复。选择器表达不了「最近的一层生效」，令牌靠继承才做得到；要换静态替代的循环写不成一支令牌，所以两道停止留在皮肤里。
 - 几何类时长减弱为 1ms 而不是 0，保证 `animationend` 仍会触发。
 - 保留颜色、边界、图标或文案反馈。
 - 不通过 0.01ms 动画规避生命周期逻辑。

@@ -238,6 +238,8 @@ transition 列表写长名：`background-color`、`border-color`、`outline-colo
 
 `data-motion="default"` 恢复完整动效：系统要求减弱、而产品设置或某个局部容器选择完整动效时，该子树的令牌回到基线取值。两者可以嵌套，最近的一层生效。JS 侧经 `resolveMotionPreference(el)` 按元素读同一个答案——Presence、贴底滚动、平滑滚动、数字动画、轮播起播、背景层全部走这一条通道；产品自己的「减弱动效」设置用 `setMotionOverride` 一处设置、处处生效。
 
+`data-motion="default"` 恢复的只是令牌，不恢复皮肤里停掉的循环：转圈、呼吸、微光、闪烁的光标、跑马灯这些无限循环的停止与静态替代写在各自皮肤里，按系统偏好与祖先上的 `data-motion="reduce"` 判定。系统要求减弱，或外层容器写了 `reduce` 时，`default` 子树里这些循环仍停着、显示静态替代；时长、位移、缩放与 JS 通道照常回到完整动效。
+
 提示延迟、自动播放间隔、轻提示停留这类等待不是动效，不受减弱动效影响，见 [停留时长](/design/dwell)；自动播放是例外，减弱动效下不自动起播。
 
 ## 相关
