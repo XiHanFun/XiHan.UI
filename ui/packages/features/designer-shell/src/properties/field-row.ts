@@ -8,7 +8,7 @@
 
 import type { IdGenerator } from '@xihan-ui/core'
 import { createAuthoredElement, setAttributes, setText } from '@xihan-ui/web-components/authoring'
-import { PROPERTIES_SCOPE } from './editors'
+import { PROPERTIES_SCOPE } from './editors/shared'
 
 /** 一行属性的各部件；控件放进字段后 field 是那个 <xh-field>，label 换成字段的标题部件。 */
 export interface FieldRow {
