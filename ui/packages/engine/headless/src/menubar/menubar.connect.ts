@@ -6,23 +6,22 @@
 // 提供 menubar 相关实现。
 
 import type { NavIntent, NormalizeProps, Orientation, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
-import type { MenubarAnyItemProps, MenubarApi, MenubarCheckboxItemProps, MenubarItemProps, MenubarNode, MenubarNodeMeta, MenubarRadioItemProps, MenubarSchema, MenubarTriggerProps } from './menubar.types'
+import type { MenubarAnyItemProps, MenubarApi, MenubarCheckboxItemProps, MenubarNode, MenubarNodeMeta, MenubarRadioItemProps, MenubarSchema, MenubarTriggerProps } from './menubar.types'
 import {
   contains,
   createPressTracker,
   dataAttr,
   focusItem,
-  indexOfValue,
   isItemDisabled,
   ITEM_VALUE_ATTR,
   itemValue,
-  matchTypeahead,
   navigateItems,
   navIntentFromKey,
   queryItems,
 } from '@xihan-ui/core'
 import { MENUBAR_EN_US } from '../locale/en-US'
 import { menuChoiceCloses } from '../shared/collection/menu-choice'
+import { createMenuFrame, menuNodeKind } from '../shared/collection/menu-frame'
 import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import {
@@ -54,20 +53,15 @@ export function connectMenubar<T extends PropTypes>(
   const focusedItem = context.get('focusedItem') ?? null
   const orientation = prop('orientation') ?? 'horizontal'
   const dir = prop('dir')
-  const loop = prop('loop') ?? true
   const menubarDisabled = !!prop('disabled')
-  const typeaheadOn = prop('typeahead') ?? true
 
   /** 交叉轴：主轴用于 trigger 之间移动，交叉轴用于进入菜单。 */
   const crossAxis: Orientation = orientation === 'horizontal' ? 'vertical' : 'horizontal'
 
-  // collection 推出的节点元信息：显示文本与禁用都在这里定案，部件只报 value
+  // collection 推出的节点元信息：显示文本与禁用都在这里定案，部件只报 value。
+  // 入口恒为普通条目，条目的语义照菜单族同一套规则归一并校验
   const toMeta = (node: MenubarNode, item: boolean): MenubarNodeMeta => {
-    const kind = item ? (node.kind ?? 'item') : 'item'
-    if (kind === 'radio' && !node.group)
-      throw new RangeError(`[xh] menubar radio item ${JSON.stringify(node.value)} 必须声明非空 group`)
-    if (item && node.children?.length && kind !== 'item')
-      throw new RangeError(`[xh] menubar ${kind} item ${JSON.stringify(node.value)} 不能带 children：子菜单的入口只能是普通条目`)
+    const kind = item ? menuNodeKind(node, menubarAnatomy.name) : 'item'
     return {
       value: node.value,
       kind,
@@ -102,21 +96,30 @@ export function connectMenubar<T extends PropTypes>(
   const triggerDisabled = (item: MenubarTriggerProps): boolean =>
     item.disabled ?? menuMetaOf.get(item.value)?.disabled ?? false
 
-  /** 条目禁用：部件上写的优先，没写就回 collection 里查。 */
-  const itemDisabled = (item: MenubarItemProps): boolean =>
-    item.disabled ?? itemMetaOf.get(item.value)?.disabled ?? false
-
-  /**
-   * 条目语气：只认 collection 里这一条自己写的那族色，菜单栏级的 tone 不下发。
-   * 入口不接语气——nav 语境表达的是位置不是动作，所以这里只给条目。
-   * 没有 collection 时返回 undefined，作者直接写在部件上的 data-tone 原样留着。
-   */
-  const itemTone = (item: MenubarItemProps): string | undefined =>
-    itemMetaOf.get(item.value)?.tone ?? undefined
-
-  /** 条目在数据里写的 aria-keyshortcuts；手写部件时作者直接写在节点上，这里不给。 */
-  const itemKeyshortcuts = (item: MenubarItemProps): string | undefined =>
-    itemMetaOf.get(item.value)?.keyshortcuts ?? undefined
+  // 条目的禁用、语气与选择都只回查条目那张表：入口不接语气——nav 语境表达的是位置不是动作。
+  // 条目的禁用不并入整条菜单栏的禁用，只看条目自己的声明与 collection
+  const {
+    loop,
+    checkboxValue,
+    radioValue,
+    itemDisabled,
+    itemTone,
+    itemKeyshortcuts,
+    itemCloseOnSelect,
+    choiceChecked,
+    itemChoice,
+    indicatorState,
+    groupLabelId,
+    itemClick,
+    contentKeyDown,
+  } = createMenuFrame(service, {
+    name: menubarAnatomy.name,
+    parts,
+    itemQuery: menubarItemQuery,
+    itemText: menubarItemText,
+    metaOf: itemMetaOf,
+    focusedItem,
+  })
 
   // 按压通道：真源是机器 context 里「正被按住的那颗」（trigger / item 按 value 记），每颗各自合成一份跟踪器；
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，家族配方两者同一档。
@@ -131,7 +134,6 @@ export function connectMenubar<T extends PropTypes>(
 
   const triggerId = (target: string): string => scope.partId(menubarAnatomy.name, `trigger:${target}`)
   const contentId = (target: string): string => scope.partId(menubarAnatomy.name, `content:${target}`)
-  const groupLabelId = (group: string): string => scope.partId(menubarAnatomy.name, `group-label:${group}`)
   const stateAttr = (isOpen: boolean): 'open' | 'closed' => (isOpen ? 'open' : 'closed')
 
   // item / item-text / item-indicator / item-description 共用同一份状态标记
@@ -140,16 +142,6 @@ export function connectMenubar<T extends PropTypes>(
     // 子部件够不着条目自身的 :focus 伪类，只能读这个标记
     'data-highlighted': dataAttr(focusedItem === item.value),
   })
-
-  const checkboxValue = context.get('checkboxValue')
-  const radioValue = context.get('radioValue')
-  const itemCloseOnSelect = (item: MenubarAnyItemProps, kind: 'item' | 'checkbox' | 'radio'): boolean =>
-    ('closeOnSelect' in item ? item.closeOnSelect : undefined)
-    ?? itemMetaOf.get(item.value)?.closeOnSelect
-    ?? menuChoiceCloses(kind, undefined)
-  const selectItem = (item: MenubarAnyItemProps, kind: 'item' | 'checkbox' | 'radio', group?: string): void => {
-    send({ type: 'ITEM.SELECT', value: item.value, kind, group, close: itemCloseOnSelect(item, kind) })
-  }
 
   /**
    * 这个节点算不算还在这套菜单栏里。
@@ -222,60 +214,6 @@ export function connectMenubar<T extends PropTypes>(
     send({ type: 'ITEM.FOCUS', value: next })
   }
 
-  /** 菜单内方向键落点：以条目锚点为起点在活 DOM 上求解，禁用条目跳过。 */
-  const navigateItem = (content: HTMLElement, intent: NavIntent): void => {
-    const target = navigateItems(queryItems(content, menubarItemQuery), focusedItem, intent, { loop })
-    const next = itemValue(target)
-    if (next == null)
-      return
-    focusItem(target)
-    send({ type: 'ITEM.FOCUS', value: next })
-  }
-
-  /** 连打检索落点：从当前锚点的下一个绕一圈查找，未命中保持原状。 */
-  const focusMatch = (content: HTMLElement, query: string): void => {
-    const items = queryItems(content, menubarItemQuery)
-    const target = matchTypeahead(items, indexOfValue(items, focusedItem), query, {
-      text: menubarItemText,
-      skip: isItemDisabled,
-    })
-    const next = itemValue(target)
-    if (next == null)
-      return
-    focusItem(target)
-    send({ type: 'ITEM.FOCUS', value: next })
-  }
-
-  /** 确认键：选中焦点所在的非禁用条目。 */
-  const activate = (event: KeyboardEvent): void => {
-    const item = (event.target as HTMLElement).closest<HTMLElement>(parts.item.selector)
-    const next = itemValue(item)
-    // 带 aria-haspopup 的是子菜单入口：它自己管展开，父层不把它当可选中的条目
-    if (!item || next == null || isItemDisabled(item) || item.hasAttribute('aria-haspopup'))
-      return
-    event.preventDefault()
-    const role = item.getAttribute('role')
-    const kind = role === 'menuitemcheckbox' ? 'checkbox' : role === 'menuitemradio' ? 'radio' : 'item'
-    send({
-      type: 'ITEM.SELECT',
-      value: next,
-      kind,
-      group: kind === 'radio' ? item.closest<HTMLElement>(parts.group.selector)?.getAttribute('data-value') ?? undefined : undefined,
-      close: item.getAttribute('data-xh-menu-close-on-select') === 'true',
-    })
-  }
-
-  const choiceChecked = (item: MenubarAnyItemProps, kind: 'item' | 'checkbox' | 'radio', group?: string): boolean => {
-    if (kind === 'checkbox')
-      return checkboxValue.includes(item.value)
-    if (kind === 'radio') {
-      if (!group)
-        throw new RangeError(`[xh] menubar radio item ${JSON.stringify(item.value)} 必须声明非空 group`)
-      return radioValue[group] === item.value
-    }
-    return false
-  }
-
   const getChoiceItemProps = (item: MenubarAnyItemProps, kind: 'item' | 'checkbox' | 'radio', group?: string): T['element'] => {
     const handlers = press('item', item.value, itemDisabled(item))
     const checked = choiceChecked(item, kind, group)
@@ -297,12 +235,7 @@ export function connectMenubar<T extends PropTypes>(
       'data-state': choiceState,
       'data-xh-menu-close-on-select': closeOnSelect ? 'true' : 'false',
       'tabindex': focusedItem === item.value ? 0 : -1,
-      'onClick': (event: MouseEvent) => {
-        if ((event.currentTarget as HTMLElement).hasAttribute('aria-haspopup'))
-          return
-        if (!itemDisabled(item))
-          selectItem(item, kind, group)
-      },
+      'onClick': (event: MouseEvent) => itemClick(event, item, kind, group),
       'onFocus': () => send({ type: 'ITEM.FOCUS', value: item.value }),
       'onKeyDown': handlers.onKeyDown,
       'onKeyUp': handlers.onKeyUp,
@@ -508,42 +441,17 @@ export function connectMenubar<T extends PropTypes>(
           const content = event.currentTarget as HTMLElement
           leaveIfOutside(event, target => contains(content, target))
         },
-        'onKeyDown': (event: KeyboardEvent) => {
-          if (event.defaultPrevented)
-            return
-          // 子菜单已经处理掉的键不再由本层接管：子层的收回键与 Escape 都会冒泡上来
-          const content = event.currentTarget as HTMLElement
-          // 条目导航恒走纵轴，Home/End 跳本张菜单的首/末个可用条目
-          const intent = navIntentFromKey(event, { axis: 'vertical' })
-          if (intent) {
-            event.preventDefault()
-            navigateItem(content, intent)
-            return
-          }
+        'onKeyDown': (event: KeyboardEvent) => contentKeyDown(event, {
           // 左右键把焦点移到相邻 trigger，展开项随之切换
-          const across = navIntentFromKey(event, { axis: 'horizontal', dir, home: false })
-          if (across) {
-            event.preventDefault()
+          crossKey: (key) => {
+            const across = navIntentFromKey(key, { axis: 'horizontal', dir, home: false })
+            if (!across)
+              return false
+            key.preventDefault()
             focusTrigger(item.value, across)
-            return
-          }
-          // 不拦默认行为，焦点按 Tab 序列自然离开
-          if (event.key === 'Tab') {
-            send({ type: 'CLOSE', src: 'tab' })
-            return
-          }
-          // 连打检索只搬焦点；带 Ctrl/Meta/Alt 的组合不参与检索。缓冲区空时 push(' ') 返回 null，空格才落到下面当确认键
-          const query = typeaheadOn && !event.ctrlKey && !event.metaKey && !event.altKey
-            ? refs.get('typeahead').push(event.key)
-            : null
-          if (query != null) {
-            event.preventDefault()
-            focusMatch(content, query)
-            return
-          }
-          if (event.key === 'Enter' || event.key === ' ')
-            activate(event)
-        },
+            return true
+          },
+        }),
       })
     },
 
@@ -551,12 +459,8 @@ export function connectMenubar<T extends PropTypes>(
     // （aria-disabled）由家族给；菜单没有持久选中，浮层选中面永不命中。子菜单触发项由子层的 menu 机器
     // 合并同一批标记并按开合报 data-in-path
     getItemProps: (item) => {
-      const meta = itemMetaOf.get(item.value)
-      const choice = getChoiceItemProps(
-        meta?.kind === 'checkbox' ? { ...item, kind: 'checkbox' } : meta?.kind === 'radio' ? { ...item, kind: 'radio', group: meta.group ?? '' } : { ...item, kind: 'item' },
-        meta?.kind ?? 'item',
-        meta?.kind === 'radio' ? (meta.group ?? '') : undefined,
-      )
+      const declared = itemChoice(item)
+      const choice = getChoiceItemProps(declared.item, declared.kind, declared.group)
       return normalize.element({
         'data-xh-collection-item': '',
         'data-xh-collection-context': 'overlay',
@@ -573,22 +477,15 @@ export function connectMenubar<T extends PropTypes>(
     }),
 
     // 对号：只在勾选与单选条目上，落家族的 indicator 列（行尾，按选中态显隐）；行首内容归 item-icon
-    getItemIndicatorProps: (item) => {
-      const choiceState = item.kind === 'checkbox'
-        ? (checkboxValue.includes(item.value) ? 'checked' : 'unchecked')
-        : item.kind === 'radio'
-          ? (radioValue[item.group] === item.value ? 'checked' : 'unchecked')
-          : undefined
-      return normalize.element({
-        ...parts['item-indicator'].attrs,
-        ...itemStateAttrs(item),
-        'data-xh-collection-slot': 'indicator',
-        'data-state': choiceState,
-        'data-xh-menu-choice-indicator': item.kind === 'checkbox' || item.kind === 'radio' ? item.kind : undefined,
-        // 标记位是纯装饰
-        'aria-hidden': true,
-      })
-    },
+    getItemIndicatorProps: item => normalize.element({
+      ...parts['item-indicator'].attrs,
+      ...itemStateAttrs(item),
+      'data-xh-collection-slot': 'indicator',
+      'data-state': indicatorState(item),
+      'data-xh-menu-choice-indicator': item.kind === 'checkbox' || item.kind === 'radio' ? item.kind : undefined,
+      // 标记位是纯装饰
+      'aria-hidden': true,
+    }),
 
     getItemDescriptionProps: item => normalize.element({
       ...parts['item-description'].attrs,
