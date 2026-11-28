@@ -46,11 +46,6 @@
     line-height: var(--xh-leading-tight);
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='code-view'][data-part='header'][hidden] {
-    display: none;
-  }
-
   /* 文件名占满剩余宽度并单行截断：长路径不该把语言角标挤出去 */
   [data-scope='code-view'][data-part='file-name'] {
     display: block;
@@ -62,10 +57,6 @@
     white-space: nowrap;
   }
 
-  [data-scope='code-view'][data-part='file-name'][hidden] {
-    display: none;
-  }
-
   /* user-select: none 让它不被框选带走 */
   [data-scope='code-view'][data-part='lang-label'] {
     display: block;
@@ -74,10 +65,6 @@
     font-size: var(--xh-code-view-label-font-size, var(--xh-text-caption-size));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='code-view'][data-part='lang-label'][hidden] {
-    display: none;
   }
 
   /* margin: 0 去掉 UA 给 <pre> 的默认外边距。
@@ -102,10 +89,6 @@
     font-family: var(--xh-code-view-font, var(--xh-font-family-mono));
   }
 
-  [data-scope='code-view'][data-part='code'][hidden] {
-    display: none;
-  }
-
   /* 一行是一个块：行号槽与正文并排，空行也要占满一行高 */
   [data-scope='code-view'][data-part='line'] {
     display: flex;
@@ -115,10 +98,6 @@
     transition:
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       box-shadow var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='code-view'][data-part='line'][hidden] {
-    display: none;
   }
 
   /* 点开折叠块露出来的那几行播一次入场（与差异视图点开折叠格同一副）：行从收起变回露出、重新得到盒时起播；
@@ -154,19 +133,11 @@
     content: attr(data-line-number);
   }
 
-  [data-scope='code-view'][data-part='line-number'][hidden] {
-    display: none;
-  }
-
   /* white-space: pre 保留缩进不自动换行，长行改为横向滚动 */
   [data-scope='code-view'][data-part='line-content'] {
     display: block;
     flex: 1 1 auto;
     white-space: pre;
-  }
-
-  [data-scope='code-view'][data-part='line-content'][hidden] {
-    display: none;
   }
 
   /* 开了换行：pre-wrap 仍保留缩进与连续空白，只是允许行尾折下来；
@@ -231,10 +202,6 @@
     border-block-start-width: var(--xh-stroke-thin);
   }
 
-  [data-scope='code-view'][data-part='fold-trigger'][hidden] {
-    display: none;
-  }
-
   /* 按块折叠：每行正文都让出一列（一行高的正方格），块头的折叠钮定位在这一列里；
      没有钮的行也让，缩进才对得齐 */
   [data-scope='code-view'][data-part='root'][data-block-folding] {
@@ -268,10 +235,6 @@
 
   [data-scope='code-view'][data-part='root'][data-block-folding]:not([data-line-numbers]) [data-part='line-fold-trigger']:where([data-scope='code-view']) {
     inset-inline-start: var(--xh-code-view-px, var(--xh-space-3));
-  }
-
-  [data-scope='code-view'][data-part='line-fold-trigger'][hidden] {
-    display: none;
   }
 
   /* 展开时朝下；收起时转向行尾那一侧（RTL 跟着换向） */

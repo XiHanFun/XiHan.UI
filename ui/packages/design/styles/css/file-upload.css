@@ -27,11 +27,6 @@
     gap: var(--xh-file-upload-gap, var(--xh-space-3));
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='file-upload'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='file-upload'][data-part='label'] {
     /* 竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-file-upload-label-gap 给多少最终就是多少 */
     margin-block-end: calc(var(--xh-file-upload-label-gap, var(--xh-space-2)) - var(--xh-file-upload-gap, var(--xh-space-3)));
@@ -67,10 +62,6 @@
     transition:
       border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='file-upload'][data-part='dropzone'][hidden] {
-    display: none;
   }
 
   /* hover 只在中性态命中：invalid 与 dragging 正拿边框颜色说事，被 hover 盖掉那条信息就没了。
@@ -133,10 +124,6 @@
     font-weight: var(--xh-file-upload-trigger-font-weight, var(--xh-text-label-weight));
   }
 
-  [data-scope='file-upload'][data-part='trigger'][hidden] {
-    display: none;
-  }
-
   /* 文件条数由用户一次选进来多少给，行数没有尽头：
      列表到这个高度就不再长，剩下的行在列表内滚出来，投放区与触发钮不会被推出视野。
      定位是给列表动效放离场替身用的：删掉的那一行在原排布位上播完退场 */
@@ -147,10 +134,6 @@
     overflow-y: auto;
     flex-direction: column;
     gap: var(--xh-file-upload-item-gap, var(--xh-space-3));
-  }
-
-  [data-scope='file-upload'][data-part='list'][hidden] {
-    display: none;
   }
 
   /* 私有槽一个：传输进度的 0..1 比例，由连接层写进进度条的内联样式，
@@ -195,10 +178,6 @@
      失败与传完那一行退场时仍带着行首标记与失败配色，文件名不会在淡出途中往行首一跳 */
   [data-scope='file-upload'][data-part='item'][data-state='closed'] {
     animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
-  }
-
-  [data-scope='file-upload'][data-part='item'][hidden] {
-    display: none;
   }
 
   [data-scope='file-upload'][data-part='item'][data-disabled] {
@@ -288,10 +267,6 @@
     transition: translate var(--xh-motion-duration-move) var(--xh-motion-ease-continuous);
   }
 
-  [data-scope='file-upload'][data-part='item-progress'][hidden] {
-    display: none;
-  }
-
   /* 缩略图位：缺省是 16px 的品牌色图标位、不带底，作者往里塞图标或真缩略图（要大图把尺寸槽调大），
      尺寸由这里定死，一行行的图标才对得齐；放进来的图标与空着时画的那枚文件字形同一把尺 */
   [data-scope='file-upload'][data-part='item-preview'] {
@@ -316,10 +291,6 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-glyph-mark-file) center / contain no-repeat;
     mask: var(--xh-glyph-mark-file) center / contain no-repeat;
-  }
-
-  [data-scope='file-upload'][data-part='item-preview'][hidden] {
-    display: none;
   }
 
   /* data-file-type 是完整 MIME，按前缀分档即可；系统给不出类型时是 unknown，落回上面的中性底。
@@ -398,10 +369,6 @@
     flex: none;
   }
 
-  [data-scope='file-upload'][data-part='item-delete-trigger'][hidden] {
-    display: none;
-  }
-
   /* 清空是收尾动作，画成不带底的文字钮：Action Control text 档 ghost、sm，比「选择文件」小一档 */
   [data-scope='file-upload'][data-part='clear-trigger'] {
     --xh-action-bg-hover: var(--xh-file-upload-clear-bg-hover, var(--xh-_action-variant-bg-hover));
@@ -418,10 +385,6 @@
 
     flex: none;
     align-self: flex-start;
-  }
-
-  [data-scope='file-upload'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 空列表时按钮照常可按（收起它会让焦点掉回 body），只把前景压淡一档；三态一起压，家族的悬停规则更特定 */

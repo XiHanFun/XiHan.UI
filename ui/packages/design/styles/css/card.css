@@ -240,12 +240,4 @@
       border-color: Highlight;
     }
   }
-
-  /* 声明过 display 就盖掉 UA 的 [hidden]{display:none}，各部件在文件末尾统一还原。 */
-  [data-scope='card'][data-part='root'][hidden],
-  [data-scope='card'][data-part='header'][hidden],
-  [data-scope='card'][data-part='content'][hidden],
-  [data-scope='card'][data-part='footer'][hidden] {
-    display: none;
-  }
 }

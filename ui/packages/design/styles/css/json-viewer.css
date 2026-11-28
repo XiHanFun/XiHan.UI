@@ -32,11 +32,6 @@
     line-height: var(--xh-leading-normal);
   }
 
-  /* 写了 display 就会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='json-viewer'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 面画在两档容器与空态格上，root 只是壳。三档按边界三选一：outline 即基础规则
      （--xh-border-default 描边 + surface 底 + 无影）；淡底档描边透明、底换 subtle；
      无框档边框留着但透明——去掉外框不会让行的位置跳一格 */
@@ -108,13 +103,6 @@
     overflow-wrap: anywhere;
   }
 
-  [data-scope='json-viewer'][data-part='text'][hidden] {
-    display: none;
-  }
-  [data-scope='json-viewer'][data-part='tree'][hidden] {
-    display: none;
-  }
-
   /* 焦点在树外时容器自己进 Tab 序列兜底，落焦不画环：环永远长在行上 */
   [data-scope='json-viewer'][data-part='tree']:focus-visible {
     outline: none;
@@ -142,11 +130,6 @@
     border-radius: var(--xh-json-viewer-row-radius, var(--xh-shape-inset));
     white-space: nowrap;
     transition: background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='json-viewer'][data-part='item'][hidden],
-  [data-scope='json-viewer'][data-part='branch-control'][hidden] {
-    display: none;
   }
 
   /* 悬停与键盘锚点共用中性灰轻档：data-highlighted 跟的是连接层记的焦点行，
@@ -262,19 +245,11 @@
     color: var(--xh-json-viewer-indicator-fg, var(--xh-fg-subtle));
   }
 
-  [data-scope='json-viewer'][data-part='branch-trigger'][hidden] {
-    display: none;
-  }
-
   [data-scope='json-viewer'][data-part='branch-indicator'] {
     display: inline-block;
     line-height: var(--xh-leading-none);
     /* 与子层同时长、同曲线转向：收起取 collapse 档，展开（打开态）取 expand 档 */
     transition: rotate var(--xh-motion-duration-collapse) var(--xh-motion-ease-disclosure);
-  }
-
-  [data-scope='json-viewer'][data-part='branch-indicator'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画；作者往部件里塞了自己的图形，这条规则即不命中。
@@ -321,10 +296,6 @@
     padding-inline-start: var(--xh-json-viewer-indent, var(--xh-_json-viewer-indent));
   }
 
-  [data-scope='json-viewer'][data-part='branch-content'][hidden] {
-    display: none;
-  }
-
   /* —— 空态 —— */
   /* 一行也摊不出来时占位的那一格：与两档容器共用同一套边框与高度令牌，空与不空盒子不跳 */
   [data-scope='json-viewer'][data-part='empty'] {
@@ -341,10 +312,6 @@
     box-shadow: var(--xh-json-viewer-shadow, none);
     color: var(--xh-json-viewer-empty-fg, var(--xh-fg-muted));
     text-align: center;
-  }
-
-  [data-scope='json-viewer'][data-part='empty'][hidden] {
-    display: none;
   }
 
   /*
@@ -454,7 +421,6 @@
   }
 
   /* 随形态出没的钮（展开 / 收起只在树档、换行只在原文档）由连接层打 hidden；家族配方写了 display，这里补回 */
-  [data-scope='json-viewer'][data-part='toolbar'][hidden],
   [data-scope='json-viewer'][data-part='toolbar'] > [hidden] {
     display: none;
   }

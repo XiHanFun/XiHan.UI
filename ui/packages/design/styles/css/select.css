@@ -220,11 +220,6 @@
     border-width: 0;
   }
 
-  /* 没值时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='select'][data-part='clear-trigger'][hidden] {
-    display: none;
-  }
-
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
   [data-scope='select'][data-part='clear-trigger']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
@@ -397,11 +392,6 @@
     font-size: var(--xh-select-footer-font-size, var(--xh-text-secondary-size));
   }
 
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='select'][data-part='footer'][hidden] {
-    display: none;
-  }
-
   /* 这里刻意没有 [data-part='content'][hidden] { display: none }，与 dialog 一致：
      收起态连接层会给 content 打 hidden，而上面那条 display 正是要盖掉 UA 的
      [hidden]{display:none}——退场动画得先能播。presence 读的是 content 的 animationName，
@@ -453,18 +443,10 @@
     align-self: center;
   }
 
-  [data-scope='select'][data-part='retry-trigger'][hidden] {
-    display: none;
-  }
-
   [data-scope='select'][data-part='group'] {
     display: flex;
     flex-direction: column;
     gap: var(--xh-select-group-gap, var(--xh-list-option-gap));
-  }
-
-  [data-scope='select'][data-part='group'][hidden] {
-    display: none;
   }
 
   /* 浮层里的候选面板，后继分组用一道面内分隔线分段，spacing 槽管线下的内距（Combobox、Cascader 同一副）。 */
@@ -485,10 +467,6 @@
     font-weight: var(--xh-select-group-label-font-weight, var(--xh-font-weight-medium));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='select'][data-part='group-label'][hidden] {
-    display: none;
   }
 
   [data-scope='select'][data-part='item'] {
@@ -593,18 +571,6 @@
     mask: var(--xh-glyph-mark-close) center / contain no-repeat;
   }
 
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='select'][data-part='root'][hidden],
-  [data-scope='select'][data-part='control'][hidden],
-  [data-scope='select'][data-part='trigger'][hidden],
-  [data-scope='select'][data-part='indicator'][hidden],
-  [data-scope='select'][data-part='list'][hidden],
-  [data-scope='select'][data-part='item'][hidden],
-  [data-scope='select'][data-part='item-indicator'][hidden] {
-    display: none;
-  }
-
   @media print {
     /* 打印：定位层与遮罩是交互期才存在的东西，落到纸上只会盖住底下的正文。
        收起写在这份皮肤里而不是 reset：reset 层排在组件层之前，组件层里任何一条 display 都压得住它。 */
@@ -658,10 +624,6 @@
     align-items: center;
     justify-content: center;
     min-inline-size: var(--xh-_select-lead-min, auto);
-  }
-
-  [data-scope='select'][data-part='item-prefix'][hidden] {
-    display: none;
   }
 
   [data-scope='select'][data-part='item']::before {

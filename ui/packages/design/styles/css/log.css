@@ -42,11 +42,6 @@
     color: var(--xh-log-fg, var(--xh-fg-default));
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='log'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 滚动容器，粘底读的是它的 scrollTop / clientHeight / scrollHeight。
      flex-basis 取 auto，连接层写的按行数高度才算数，同时外层给了高度时还能撑满；
      min-block-size: 0 让它在弹性父级里能被压缩从而真的溢出；
@@ -78,10 +73,6 @@
     font-size: var(--xh-log-font-size, var(--xh-_log-font-size));
   }
 
-  [data-scope='log'][data-part='viewport'][hidden] {
-    display: none;
-  }
-
   [data-scope='log'][data-part='viewport'][data-xh-virtualized] [data-scope='log'][data-part='line'] {
     padding-inline: var(--xh-log-line-px, var(--xh-log-content-px, var(--xh-_log-content-px)));
   }
@@ -97,10 +88,6 @@
     padding-inline: var(--xh-log-content-px, var(--xh-_log-content-px));
     font-family: var(--xh-log-font, var(--xh-font-family-mono));
     font-size: var(--xh-log-font-size, var(--xh-_log-font-size));
-  }
-
-  [data-scope='log'][data-part='content'][hidden] {
-    display: none;
   }
 
   /* 一行不折行，超出的部分由视口横向滚动；行高与定高基准同源 */
@@ -218,11 +205,6 @@
     position: absolute;
     inset-block-end: var(--xh-log-scroll-to-end-trigger-inset, var(--xh-space-3));
     inset-inline-end: var(--xh-log-scroll-to-end-trigger-inset, var(--xh-space-3));
-  }
-
-  /* 连接层收起按钮时写 hidden 属性，上面的 display 会盖掉 UA 规则，这里补回 */
-  [data-scope='log'][data-part='scroll-to-end-trigger'][hidden] {
-    display: none;
   }
 
   /* 收起不卸载：离底时冒出来播进场，回底时先播完退场、连接层才写 hidden 藏起。

@@ -65,10 +65,6 @@
     max-inline-size: 100%;
   }
 
-  [data-scope='expression-input'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='expression-input'][data-part='label'] {
     margin-block-end: calc(var(--xh-expression-input-label-gap, var(--xh-space-2)) - var(--xh-expression-input-gap, var(--xh-space-1)));
     color: var(--xh-expression-input-label-fg, var(--xh-fg-muted));
@@ -147,10 +143,6 @@
     overflow-wrap: break-word;
   }
 
-  [data-scope='expression-input'][data-part='highlight'][hidden] {
-    display: none;
-  }
-
   /* 问题区间：error 画危险色波浪线，warning 画警告色 */
   [data-scope='expression-input'][data-part='highlight-segment'][data-issue] {
     text-decoration-line: underline;
@@ -171,10 +163,6 @@
     flex-direction: column;
     gap: var(--xh-expression-input-issues-gap, var(--xh-space-0_5));
     margin: 0;
-  }
-
-  [data-scope='expression-input'][data-part='issues'][hidden] {
-    display: none;
   }
 
   [data-scope='expression-input'][data-part='issue'] {
@@ -213,10 +201,6 @@
 
   [data-scope='expression-input'][data-part='positioner'][data-hidden] {
     visibility: hidden;
-  }
-
-  [data-scope='expression-input'][data-part='positioner'][hidden] {
-    display: none;
   }
 
   [data-scope='expression-input'][data-part='positioner'][data-placement^='top'] {

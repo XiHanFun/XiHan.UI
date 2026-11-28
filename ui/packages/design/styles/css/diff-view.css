@@ -37,11 +37,6 @@
     box-shadow: var(--xh-diff-view-shadow, none);
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='diff-view'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='diff-view'][data-part='header'] {
     display: flex;
     align-items: center;
@@ -52,10 +47,6 @@
     color: var(--xh-diff-view-header-fg, var(--xh-fg-muted));
     font-family: var(--xh-diff-view-font, var(--xh-font-family-mono));
     font-size: var(--xh-diff-view-header-font-size, var(--xh-text-secondary-size));
-  }
-
-  [data-scope='diff-view'][data-part='header'][hidden] {
-    display: none;
   }
 
   /* 增删统计整组顶到右侧：头部是 flex，自动外边距吃掉中间的空当。
@@ -90,20 +81,11 @@
     min-inline-size: max-content;
   }
 
-  [data-scope='diff-view'][data-part='body'][hidden] {
-    display: none;
-  }
-
   /* 一行：行号与内容并排 */
   [data-scope='diff-view'][data-part='row'],
   [data-scope='diff-view'][data-part='gap'] {
     display: flex;
     min-block-size: var(--xh-diff-view-leading, var(--xh-text-code-leading));
-  }
-
-  [data-scope='diff-view'][data-part='row'][hidden],
-  [data-scope='diff-view'][data-part='gap'][hidden] {
-    display: none;
   }
 
   /* 变更类型不只靠颜色：新增行画一条实心色条 */
@@ -149,10 +131,6 @@
     content: attr(data-line-number);
   }
 
-  [data-scope='diff-view'][data-part='line-number'][hidden] {
-    display: none;
-  }
-
   /* 行号跟着行的变更类型走：一眼扫下来数字本身就分出了增删 */
   [data-scope='diff-view'][data-part='line-number'][data-change='added'] {
     color: var(--xh-diff-view-added-fg, var(--xh-diff-added-fg));
@@ -177,10 +155,6 @@
     min-inline-size: 0;
     padding-inline-end: var(--xh-diff-view-px, var(--xh-_diff-view-px));
     white-space: pre;
-  }
-
-  [data-scope='diff-view'][data-part='line-content'][hidden] {
-    display: none;
   }
 
   [data-scope='diff-view'][data-part='line-content'][data-change='added'] {
@@ -260,10 +234,6 @@
     flex: 1 1 auto;
   }
 
-  [data-scope='diff-view'][data-part='gap-cell'][hidden] {
-    display: none;
-  }
-
   /* 展开按钮铺满折叠格，盒型、悬停与按下面由 Action Control 的 disclosure-trigger 档给（ghost 形态，
      按下只换面不缩放）；这里只把使用者槽映射到桥接槽：圆角归零贴住格边、纵向内衬归零、
      高度锚在代码行高上让折叠格与相邻代码行同高，字号跟着正文走 */
@@ -279,20 +249,12 @@
     border-width: 0;
   }
 
-  [data-scope='diff-view'][data-part='gap-trigger'][hidden] {
-    display: none;
-  }
-
   [data-scope='diff-view'][data-part='empty'] {
     display: block;
     padding-inline: var(--xh-diff-view-px, var(--xh-_diff-view-px));
     padding-block: var(--xh-diff-view-py, var(--xh-_diff-view-py));
     color: var(--xh-diff-view-empty-fg, var(--xh-fg-muted));
     font-size: var(--xh-diff-view-header-font-size, var(--xh-text-secondary-size));
-  }
-
-  [data-scope='diff-view'][data-part='empty'][hidden] {
-    display: none;
   }
 
   /* 截断提示条：这份差异不完整。它比 empty 显眼一档——空差异只是没东西可看，
@@ -310,10 +272,6 @@
     color: var(--xh-diff-view-truncation-fg,
       color-mix(in oklab, var(--xh-fg-warning) 60%, var(--xh-fg-default)));
     font-size: var(--xh-diff-view-header-font-size, var(--xh-text-secondary-size));
-  }
-
-  [data-scope='diff-view'][data-part='truncation'][hidden] {
-    display: none;
   }
 
   /* 提示条的文字由适配器填，所以字形不走 :empty 那条兜底路径，恒画一枚；
@@ -354,10 +312,6 @@
     block-size: var(--xh-_diff-view-comment-col);
   }
 
-  [data-scope='diff-view'][data-part='comment-trigger'][hidden] {
-    display: none;
-  }
-
   [data-scope='diff-view'][data-part='comment-trigger']::before {
     content: '';
     display: block;
@@ -392,10 +346,6 @@
     background: var(--xh-diff-view-comment-thread-bg, var(--xh-bg-surface));
     color: var(--xh-diff-view-comment-thread-fg, var(--xh-fg-default));
     white-space: normal;
-  }
-
-  [data-scope='diff-view'][data-part='comment-thread'][hidden] {
-    display: none;
   }
 
   /* 评论串露面时进场 */

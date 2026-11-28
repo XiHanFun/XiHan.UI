@@ -1,0 +1,23 @@
+/*
+ * Copyright (c) 2021-Present XiHanFun and contributors.
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
+
+/*
+ * 收起态的公共层：库的部件（带 data-scope 与 data-part 的节点）写着 hidden 就不显示。
+ *
+ * 皮肤给部件声明 display 就盖掉了浏览器的 [hidden] { display: none }，于是每份皮肤原先都要自己补一条
+ * 还回去。收起态是全库同一条契约——带退场的部件，适配器把 hidden 推到退场播完才落；hidden 在场就该
+ * 不显示——所以只在这里写一次。
+ *
+ * 排在全部组件皮肤之后，特异度 (0,5,0)：皮肤里给部件写 display 的规则最高到 (0,5,0)，同档靠源序取胜，
+ * 有层与无层两份产物都成立。皮肤不许写高过这一档的部件 display，check-hidden-override 守着。
+ *
+ * 带着 hidden 仍要显示的部件（字段与字段集的错误文案：没报错时留着那一行、原位淡入淡出）由连接层投影
+ * data-xh-hidden-visible 退出这一条，样子归 description.css。
+ */
+@layer xihan.components {
+  [data-scope][data-part][hidden][hidden]:not([data-xh-hidden-visible]) {
+    display: none;
+  }
+}

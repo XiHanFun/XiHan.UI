@@ -76,10 +76,6 @@
     font-size: var(--xh-hierarchy-chart-path-font-size, var(--xh-control-font-sm));
   }
 
-  [data-scope='hierarchy-chart'][data-part='path'][hidden] {
-    display: none;
-  }
-
   /* 下钻路径条露面时进场 */
   [data-scope='hierarchy-chart'][data-part='path']:not([hidden]) {
     animation: xh-rise-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
@@ -122,10 +118,6 @@
     -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
     mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
     pointer-events: none;
-  }
-
-  [data-scope='hierarchy-chart'][data-part='path-item'][hidden] {
-    display: none;
   }
 
   /* 从右往左排版时「向前」在左边 */
@@ -295,10 +287,5 @@
       border: var(--xh-stroke-thin) solid CanvasText;
       background: Canvas;
     }
-  }
-
-  /* 色阶声明了 display：作者写 hidden 时照样收起 */
-  [data-scope='hierarchy-chart'][data-part='legend-scale'][hidden] {
-    display: none;
   }
 }

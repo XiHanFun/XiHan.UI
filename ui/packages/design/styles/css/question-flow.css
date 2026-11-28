@@ -46,11 +46,6 @@
     animation: xh-item-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong);
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='question-flow'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 形态 —— */
   /* 描边式是缺省档，写在上面那条基础规则里 */
   /* 填充式：底色顶替描边表达边界。描边只退成透明而不去掉，
@@ -113,10 +108,6 @@
     transition: block-size var(--xh-motion-duration-move) var(--xh-motion-ease-continuous);
   }
 
-  [data-scope='question-flow'][data-part='viewport'][hidden] {
-    display: none;
-  }
-
   /* 轨道把全部题目纵向排开，靠位移把当前题推进视口 */
   [data-scope='question-flow'][data-part='track'] {
     --xh-_question-flow-track-y: 0;
@@ -128,10 +119,6 @@
     transition: translate var(--xh-motion-duration-move) var(--xh-motion-ease-continuous);
   }
 
-  [data-scope='question-flow'][data-part='track'][hidden] {
-    display: none;
-  }
-
   /* 一题的整块。非当前题淡出并让开指针：它仍留在轨道上，高度才有得可量 */
   [data-scope='question-flow'][data-part='question'] {
     display: flex;
@@ -140,10 +127,6 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong);
-  }
-
-  [data-scope='question-flow'][data-part='question'][hidden] {
-    display: none;
   }
 
   [data-scope='question-flow'][data-part='question'][data-current] {
@@ -161,18 +144,10 @@
     line-height: var(--xh-leading-tight);
   }
 
-  [data-scope='question-flow'][data-part='prompt'][hidden] {
-    display: none;
-  }
-
   [data-scope='question-flow'][data-part='group'] {
     display: flex;
     flex-direction: column;
     gap: var(--xh-question-flow-group-gap, var(--xh-space-1));
-  }
-
-  [data-scope='question-flow'][data-part='group'][hidden] {
-    display: none;
   }
 
   /* 一个选项：整行可点、可聚焦，记号在左。盒型、悬停 / 按下 / 禁用面由 Action Control 的 row 档给
@@ -192,10 +167,6 @@
     --xh-action-fg-pressed: var(--xh-question-flow-item-fg, var(--xh-fg-muted));
 
     line-height: var(--xh-leading-normal);
-  }
-
-  [data-scope='question-flow'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 当前题的选项按位次错开开幕，换题时随 data-current 重跑：一道题的选项总是同一批一起露面，
@@ -256,10 +227,6 @@
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  [data-scope='question-flow'][data-part='item-indicator'][hidden] {
-    display: none;
-  }
-
   /* 单选那一档把方格收成圆：正方盒取 circle */
   [data-scope='question-flow'][data-part='item-indicator'][data-select-mode='single'] {
     border-radius: var(--xh-question-flow-indicator-radius-single, var(--xh-shape-circle));
@@ -300,10 +267,6 @@
     flex: 1 1 auto;
   }
 
-  [data-scope='question-flow'][data-part='item-text'][hidden] {
-    display: none;
-  }
-
   /* 选项带一行说明：说明另起一行、与文字左缘对齐，两行之间不留行距；字色取次级、字号小一档 */
   [data-scope='question-flow'][data-part='item']:has(> [data-part='item-description']) {
     flex-wrap: wrap;
@@ -319,10 +282,6 @@
     text-align: start;
   }
 
-  [data-scope='question-flow'][data-part='item-description'][hidden] {
-    display: none;
-  }
-
   /* 题目说明（含多选的数量要求）：题干下一行的次级文字 */
   [data-scope='question-flow'][data-part='description'] {
     display: block;
@@ -330,10 +289,6 @@
     color: var(--xh-question-flow-description-fg, var(--xh-fg-muted));
     font-size: var(--xh-question-flow-description-font-size, var(--xh-text-secondary-size));
     line-height: var(--xh-leading-normal);
-  }
-
-  [data-scope='question-flow'][data-part='description'][hidden] {
-    display: none;
   }
 
   /* 自由文本：与选项同等算数的一条答案，占满整行。框照字段外壳：字段淡底 + 控件描边，悬停描边升一档 */
@@ -351,10 +306,6 @@
     transition:
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='question-flow'][data-part='note'][hidden] {
-    display: none;
   }
 
   [data-scope='question-flow'][data-part='note']::placeholder {
@@ -394,10 +345,6 @@
     gap: var(--xh-question-flow-footer-gap, var(--xh-space-3));
   }
 
-  [data-scope='question-flow'][data-part='footer'][hidden] {
-    display: none;
-  }
-
   /* 两颗翻页钮是方形图标钮，中间夹着计数：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由
      Action Control 的 icon 档 xs 位给（24px = --xh-control-action-size；ghost 形态，白底 100 → 200），
      组件只映射既有使用者槽：尺寸、内衬、圆角（inset）、底与字色 */
@@ -411,12 +358,6 @@
     --xh-action-fg-rest: var(--xh-question-flow-step-fg, var(--xh-fg-subtle));
     --xh-action-fg-hover: var(--xh-question-flow-step-fg-hover, var(--xh-fg-default));
     --xh-action-fg-pressed: var(--xh-question-flow-step-fg-hover, var(--xh-fg-default));
-  }
-
-  /* 家族那条 display 会把 UA 的 [hidden]{display:none} 盖掉 */
-  [data-scope='question-flow'][data-part='prev-trigger'][hidden],
-  [data-scope='question-flow'][data-part='next-trigger'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画箭头；作者往按钮里塞了自己的图形，这两条即不命中 */
@@ -451,10 +392,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  [data-scope='question-flow'][data-part='counter'][hidden] {
-    display: none;
-  }
-
   /* 两颗动作钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用面全由 Action Control 的 text 档给，
      组件只映射既有使用者槽。跳过走 ghost 档：安静的文字钮（白底 100 → 200）；提交走 solid 档：这一组里的主要动作，
      与 Button 缺省同为品牌实心。两颗共用的几何与字号写在一起 */
@@ -467,12 +404,6 @@
     --xh-action-font-size: var(--xh-question-flow-action-font-size, var(--xh-text-label-size));
 
     font-weight: var(--xh-question-flow-action-font-weight, var(--xh-text-label-weight));
-  }
-
-  /* 家族那条 display 会把 UA 的 [hidden]{display:none} 盖掉 */
-  [data-scope='question-flow'][data-part='skip-trigger'][hidden],
-  [data-scope='question-flow'][data-part='submit-trigger'][hidden] {
-    display: none;
   }
 
   /* 跳过钮：底与字色映到 ghost 档的桥接槽，悬停时字色提到正文档 */
@@ -522,10 +453,6 @@
   /* 落定结果弹出；落在首帧就在的列表条目里（历史消息）时直接呈现，不跟着整屏一起入场 */
   [data-scope='question-flow'][data-part='result']:not([data-scope][data-part='item'][data-instant] :where([data-scope='question-flow'])) {
     animation: xh-pop-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong);
-  }
-
-  [data-scope='question-flow'][data-part='result'][hidden] {
-    display: none;
   }
 
   @media (forced-colors: active) {

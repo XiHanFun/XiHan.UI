@@ -33,11 +33,6 @@
     max-inline-size: 100%;
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='pin-input'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   [data-scope='pin-input'][data-part='root'][data-size='sm'] {
     --xh-_pin-input-box-size: var(--xh-control-h-sm);
@@ -67,10 +62,6 @@
     align-items: center;
   }
 
-  [data-scope='pin-input'][data-part='group'][hidden] {
-    display: none;
-  }
-
   /* 段间分隔：两段之间的一道短横或圆点，两侧各留一格间距 */
   [data-scope='pin-input'][data-part='separator'] {
     display: inline-flex;
@@ -82,10 +73,6 @@
     font-size: var(--xh-pin-input-separator-font-size, var(--xh-_pin-input-box-font-size));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='pin-input'][data-part='separator'][hidden] {
-    display: none;
   }
 
   [data-scope='pin-input'][data-part='separator'][data-disabled] {
@@ -174,5 +161,4 @@
     box-shadow: inset 0 0 0 100vmax var(--xh-pin-input-box-autofill-bg, var(--xh-bg-canvas));
     -webkit-text-fill-color: var(--xh-pin-input-box-autofill-fg, var(--xh-fg-default));
   }
-
 }

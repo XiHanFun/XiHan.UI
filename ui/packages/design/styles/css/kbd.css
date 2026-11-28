@@ -59,11 +59,6 @@
     color: var(--xh-kbd-fg-disabled, var(--xh-fg-disabled));
   }
 
-  [data-scope='kbd'][data-part='root'][hidden],
-  [data-scope='kbd'][data-part='key'][hidden] {
-    display: none;
-  }
-
   @media (forced-colors: active) {
     [data-scope='kbd'][data-part='root']:not([data-variant='light']) {
       border-color: ButtonText;

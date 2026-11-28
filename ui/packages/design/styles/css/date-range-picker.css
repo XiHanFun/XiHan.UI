@@ -132,21 +132,12 @@
     --xh-_date-range-picker-font-size: var(--xh-control-font-lg);
   }
 
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='date-range-picker'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='date-range-picker'][data-part='label'] {
     /* 竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-date-range-picker-label-gap 给多少最终就是多少 */
     margin-block-end: calc(var(--xh-date-range-picker-label-gap, var(--xh-space-2)) - var(--xh-date-range-picker-gap, var(--xh-space-1)));
     color: var(--xh-date-range-picker-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-date-range-picker-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-date-range-picker-label-font-weight, var(--xh-text-label-weight));
-  }
-
-  [data-scope='date-range-picker'][data-part='label'][hidden] {
-    display: none;
   }
 
   [data-scope='date-range-picker'][data-part='label'][data-disabled] {
@@ -179,10 +170,6 @@
     --xh-field-glyph-size: var(--xh-date-range-picker-icon-size, var(--xh-_field-size-glyph-size));
   }
 
-  [data-scope='date-range-picker'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 段位与作者写在段间的分隔符都在这一层里：段位自己那身皮由 date-field 那份样式负责
      （它们戴的是那一份解剖的标记），这里只管把一排段位横过来、占满输入行剩下的宽度。
      框比两组段位窄时（缺省宽里放按日带时刻的区间），两组按各自内容宽的比例一起收、各在组内裁掉放不下的段位：
@@ -202,10 +189,6 @@
     /* 占位文字常驻在 ::before 上，定位上下文跟着常驻；分隔符是文本节点，随组的字色淡出淡回 */
     position: relative;
     transition: color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='date-range-picker'][data-part='segment-group'][hidden] {
-    display: none;
   }
 
   /* 起点那组只占自己的宽度，分隔符紧跟在起点后面；剩下的宽度全给终点那组。
@@ -229,11 +212,6 @@
     line-height: var(--xh-leading-none);
     pointer-events: none;
     user-select: none;
-  }
-
-  /* 作者自己给分隔符加 hidden 时也真的收起：上面那条 display 会盖掉 UA 的兜底 */
-  [data-scope='date-range-picker'][data-part='range-separator'][hidden] {
-    display: none;
   }
 
   [data-scope='date-range-picker'][data-part='segment-group'] > :not([data-scope]) {
@@ -323,12 +301,6 @@
   [data-scope='date-range-picker'][data-part='clear-trigger'] {
     --xh-action-radius: var(--xh-date-range-picker-action-radius, var(--xh-shape-circle));
     --xh-action-fg-rest: var(--xh-date-range-picker-action-fg, var(--xh-fg-field-clear));
-  }
-
-  /* 没值时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='date-range-picker'][data-part='trigger'][hidden],
-  [data-scope='date-range-picker'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
@@ -466,10 +438,6 @@
     font-weight: var(--xh-date-range-picker-heading-font-weight, var(--xh-font-weight-regular));
   }
 
-  [data-scope='date-range-picker'][data-part='calendar'][hidden] {
-    display: none;
-  }
-
   /* —— 快捷选项：一条按钮式条目 —— */
   /* 手机档：整条压在面板顶部占满一行，条目横着排，放不下就这一条自己横滚 */
   [data-scope='date-range-picker'][data-part='preset-group'] {
@@ -500,10 +468,6 @@
       border-block-end: none;
       border-inline-end: var(--xh-stroke-thin) solid var(--xh-date-range-picker-column-divider, var(--xh-material-solid-border));
     }
-  }
-
-  [data-scope='date-range-picker'][data-part='preset-group'][hidden] {
-    display: none;
   }
 
   /* 快捷选项：每一项是一颗 24 高的淡底小钮——静息 100、悬停 / 高亮 200、按下 300（淡底承载阶梯），
@@ -565,11 +529,6 @@
     transition: none;
   }
 
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='date-range-picker'][data-part='preset'][hidden] {
-    display: none;
-  }
-
   [data-scope='date-range-picker'][data-part='preset']::after {
     content: '';
     position: absolute;
@@ -628,10 +587,6 @@
     border-inline-start: var(--xh-stroke-thin) solid var(--xh-date-range-picker-column-divider, var(--xh-material-solid-border));
   }
 
-  [data-scope='date-range-picker'][data-part='column-group'][hidden] {
-    display: none;
-  }
-
   [data-scope='date-range-picker'][data-part='column-group'] + [data-scope='date-range-picker'][data-part='column-group'] {
     margin-inline-start: var(--xh-date-range-picker-column-group-gap, var(--xh-space-0));
   }
@@ -655,10 +610,6 @@
     user-select: none;
   }
 
-  [data-scope='date-range-picker'][data-part='column-group-label'][hidden] {
-    display: none;
-  }
-
   /* 时间列：列高与日历网格同高（再加列顶那道线），列底与网格底边对齐；列与列之间不画线 */
   [data-scope='date-range-picker'][data-part='time-column'] {
     --xh-_date-range-picker-time-column-h: var(--xh-date-range-picker-time-column-h, var(--xh-overlay-calendar-column-h));
@@ -680,10 +631,6 @@
     /* 浮层滚动面：滚到头不把页面一起带走 */
     overscroll-behavior: contain;
     border-block-start: var(--xh-stroke-thin) solid var(--xh-date-range-picker-column-divider, var(--xh-material-solid-border));
-  }
-
-  [data-scope='date-range-picker'][data-part='time-column'][hidden] {
-    display: none;
   }
 
   /* 粗指针下日历格长到 44 见方（行距从 36 加到 44），网格多出六行的那截；列高跟着加，列底仍与网格底边对齐 */
@@ -746,10 +693,6 @@
     position: absolute;
     inset-block: calc(-0.5 * var(--xh-date-range-picker-time-column-gap, var(--xh-space-2)));
     inset-inline: 0;
-  }
-
-  [data-scope='date-range-picker'][data-part='time-item'][hidden] {
-    display: none;
   }
 
   /* 键盘焦点出现时环才接回并立即到位，不压在背景过渡的中间帧上 */
@@ -854,11 +797,6 @@
     border-width: 0;
   }
 
-  /* 收起时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='date-range-picker'][data-part='confirm-trigger'][hidden] {
-    display: none;
-  }
-
   /* 底栏：面板底部通栏的一条操作区，上沿一道 border-default 线与日历、时间组隔开，四周 8 的内衬；
      面板换行排布（并排两张日历、快捷选项列、起止两组时间列）时独占一整行，落在它们下面。
      首个子节点落在撑满余宽的那条轨道上，其后的各自按内容宽排在行尾：作者另放的文字与链接排在行首，
@@ -884,16 +822,6 @@
     border-block-start: var(--xh-stroke-thin) solid var(--xh-date-range-picker-footer-border, var(--xh-material-solid-border));
     color: var(--xh-date-range-picker-footer-fg, var(--xh-fg-muted));
     font-size: var(--xh-date-range-picker-footer-font-size, var(--xh-text-caption-size));
-  }
-
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='date-range-picker'][data-part='footer'][hidden] {
-    display: none;
-  }
-
-  /* 底栏里只放了确认钮、而确认钮按状态收起（没开 showTime）时，底栏一并让位，不留一条空栏 */
-  [data-scope='date-range-picker'][data-part='footer']:has(> [data-scope='date-range-picker'][data-part='confirm-trigger'][hidden]:only-child) {
-    display: none;
   }
 
   [data-scope='date-range-picker'][data-part='footer'] > [data-scope='date-range-picker'][data-part='confirm-trigger'] {

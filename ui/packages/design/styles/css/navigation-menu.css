@@ -86,10 +86,6 @@
     list-style: none;
   }
 
-  [data-scope='navigation-menu'][data-part='list'][hidden] {
-    display: none;
-  }
-
   [data-scope='navigation-menu'][data-part='list'][data-orientation='vertical'] {
     flex-direction: column;
     align-items: stretch;
@@ -102,10 +98,6 @@
     display: flex;
     /* 库里没有全局 preflight，列表项的外边距在这里自己抹平 */
     margin: 0;
-  }
-
-  [data-scope='navigation-menu'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 入口归 Collection Item 展开路径 / 打开中（nav 语境）：几何、字号、面与字重全经家族桥接槽。静息 muted /
@@ -133,10 +125,6 @@
     /* 行高压回 none：家族基础块给条目写了 leading-normal，入口的高度只由 block-size 定 */
     line-height: var(--xh-leading-none);
     white-space: nowrap;
-  }
-
-  [data-scope='navigation-menu'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   /* 竖排：入口占满整项的宽度，面板才从入口右缘长出来 */
@@ -238,10 +226,6 @@
     text-decoration: none;
   }
 
-  [data-scope='navigation-menu'][data-part='link'][hidden] {
-    display: none;
-  }
-
   /* 面板里一枝子级的开关与链接同一种行，读链接那一组槽，两种行才等高、左缘才齐。
      展开不换面、不算打开中：由转向的箭头与露出的子级说明；按下只换面不缩放 */
   [data-scope='navigation-menu'][data-part='branch-trigger'] {
@@ -313,10 +297,6 @@
     justify-content: center;
     line-height: var(--xh-leading-none);
     transition: rotate var(--xh-motion-duration-nudge) var(--xh-motion-ease-enter-strong);
-  }
-
-  [data-scope='navigation-menu'][data-part='trigger-indicator'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条规则即不命中 */
@@ -402,10 +382,6 @@
     translate: calc(-1 * var(--xh-_navigation-menu-indicator-x)) 0;
   }
 
-  [data-scope='navigation-menu'][data-part='indicator'][hidden] {
-    display: none;
-  }
-
   /* 竖排：指示条改贴在起始缘，交叉轴换成内联轴 */
   [data-scope='navigation-menu'][data-part='indicator'][data-orientation='vertical'] {
     inset-block-start: 0;
@@ -458,10 +434,6 @@
     box-shadow: var(--xh-navigation-menu-content-shadow, var(--xh-elevation-floating));
   }
 
-  [data-scope='navigation-menu'][data-part='viewport'][hidden] {
-    display: none;
-  }
-
   /* 共享外壳是面板那一面：首开弹出、末收收回，换张时外壳留在原处、尺寸补到新的一张（tweenBoxSize，move 档）。
      挂载时就展开着的那一段（data-instant）属于首帧，直接呈现 */
   [data-scope='navigation-menu'][data-part='viewport'][data-state='open']:not([data-instant]) {
@@ -476,13 +448,6 @@
   [data-scope='navigation-menu'][data-part='viewport'][data-orientation='vertical'] {
     inset-block-start: 0;
     inset-inline-start: calc(100% + var(--xh-navigation-menu-content-offset, var(--xh-space-1)));
-  }
-
-  /* 声明过 display 就盖掉了 UA 的 [hidden]{display:none}，兜底排在这几个部件所有 display 声明之后 */
-  [data-scope='navigation-menu'][data-part='branch-trigger'][hidden],
-  [data-scope='navigation-menu'][data-part='branch-indicator'][hidden],
-  [data-scope='navigation-menu'][data-part='branch-content'][hidden] {
-    display: none;
   }
 
   @media (forced-colors: active) {

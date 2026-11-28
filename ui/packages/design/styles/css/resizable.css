@@ -36,10 +36,6 @@
     cursor: inherit;
   }
 
-  [data-scope='resizable'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 把手命中区留在容器内部并覆盖对应边；视觉指示条贴住容器边框，由伪元素绘制。 */
   [data-scope='resizable'][data-part='handle'] {
     --xh-_resizable-indicator-color: var(
@@ -80,10 +76,6 @@
     --xh-_resizable-indicator-color: var(--xh-ring-focus);
 
     outline: none;
-  }
-
-  [data-scope='resizable'][data-part='handle'][hidden] {
-    display: none;
   }
 
   /* 四条边：各占一整条，厚度是可抓的余量 */

@@ -234,14 +234,6 @@
     transition: color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='checkbox'][data-part='root'][hidden],
-  [data-scope='checkbox'][data-part='indicator'][hidden],
-  [data-scope='checkbox'][data-part='label'][hidden] {
-    display: none;
-  }
-
   @media (forced-colors: active) {
     /* 真实 border 保住盒，勾与半选横杠的系统前景由配方给；禁用写在 root 上，指示器自己不带，这里补置灰。
        盒就是 root 本身：悬停与按下时家族把它涂成 Highlight，勾跟着换 HighlightText */

@@ -44,11 +44,6 @@
     stroke-width: var(--xh-icon-stroke, var(--xh-glyph-stroke-regular));
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='icon'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 八档直径，缺省档 md 写在上面的基础规则里。
      每一档都把 --xh-icon-size 排在自己的档值前面：这个槽是外层统一图元直径的通道，
      档值直接写终值的话，写了 data-size 的那一枚就脱离外层控制，作者在祖先上的覆盖也改不动它 */

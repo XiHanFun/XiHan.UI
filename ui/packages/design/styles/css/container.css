@@ -61,10 +61,4 @@
       --xh-_container-px: var(--xh-space-6);
     }
   }
-
-  /* 上面声明了 display，会盖掉 UA 的 [hidden]{display:none}，收起态要在这里接回来。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='container'][data-part='root'][hidden] {
-    display: none;
-  }
 }

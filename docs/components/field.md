@@ -208,6 +208,7 @@
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | 'md' |
 | `description` | `data-disabled` | ''（条件成立时才出现） |
+| `error-text` | `data-xh-hidden-visible` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

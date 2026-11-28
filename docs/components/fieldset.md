@@ -203,6 +203,7 @@ required 写为 data-required，皮肤据此为组标题加星号；星号只是
 | `description` | `data-disabled` | ''（条件成立时才出现） |
 | `field-group` | `data-disabled` | ''（条件成立时才出现） |
 | `actions` | `data-disabled` | ''（条件成立时才出现） |
+| `error-text` | `data-xh-hidden-visible` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

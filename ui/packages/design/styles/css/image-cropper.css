@@ -441,13 +441,4 @@
 
   /* hidden-input 是 type=hidden 的原生输入，浏览器本就不渲染它，
      这里一条声明都不给：给了 display / 尺寸反而会把它拽回布局里撑出一块空白。 */
-
-  /* display 会盖掉 UA 的 [hidden]{display:none}，凡是被赋了 display 的角色节点都要显式让位。
-     这条必须排在全部 display 声明之后。 */
-  [data-scope='image-cropper'][data-part='root'][hidden],
-  [data-scope='image-cropper'][data-part='viewport'][hidden],
-  [data-scope='image-cropper'][data-part='image'][hidden],
-  [data-scope='image-cropper'][data-part='crop-handle'][hidden] {
-    display: none;
-  }
 }

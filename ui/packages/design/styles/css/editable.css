@@ -60,11 +60,6 @@
     --xh-_editable-font-size: var(--xh-control-font-lg);
   }
 
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='editable'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='editable'][data-part='label'] {
     /* 竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-editable-label-gap 给多少最终就是多少 */
     margin-block-end: calc(var(--xh-editable-label-gap, var(--xh-space-2)) - var(--xh-editable-gap, var(--xh-space-1)));
@@ -100,11 +95,6 @@
     /* 值里的换行与连续空格照原样显示，过长的行断开而不撑破弹性行 */
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-  }
-
-  /* 编辑态由连接层给 hidden；上面那条 display 会盖掉 UA 规则，少了这条就收不起来 */
-  [data-scope='editable'][data-part='preview'][hidden] {
-    display: none;
   }
 
   /* 退出编辑态时预览淡入，不与输入框硬换 */
@@ -146,12 +136,6 @@
     padding-inline: var(--xh-editable-input-px, var(--xh-_editable-px));
   }
 
-  /* 预览态由连接层给 hidden；家族给了 display 以外的盒声明但没给 display，
-     UA 的 [hidden]{display:none} 仍然管用——这里补一条是防作者层另给 display */
-  [data-scope='editable'][data-part='input'][hidden] {
-    display: none;
-  }
-
   /* 进入编辑态时输入框淡入，不与预览硬换 */
   [data-scope='editable'][data-part='input']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
@@ -188,10 +172,6 @@
 
     position: relative;
     inline-size: 100%;
-  }
-
-  [data-scope='editable'][data-part='control'][hidden] {
-    display: none;
   }
 
   /* 三颗动作是 control 内部的分段：inset 圆角、按承载面取的悬停 / 按下阶梯、粗指针热区、
@@ -256,14 +236,6 @@
 
   [data-scope='editable'][data-part='cancel-trigger'] {
     --xh-_editable-trigger-glyph: var(--xh-glyph-mark-close);
-  }
-
-  /* 三颗按钮按形态轮流收起，连接层给的是 hidden 属性；
-     家族那条 display 已把 UA 规则盖掉，少了这里三条按钮就一直杵着 */
-  [data-scope='editable'][data-part='edit-trigger'][hidden],
-  [data-scope='editable'][data-part='submit-trigger'][hidden],
-  [data-scope='editable'][data-part='cancel-trigger'][hidden] {
-    display: none;
   }
 
   /* 取消钮露面时淡入 */

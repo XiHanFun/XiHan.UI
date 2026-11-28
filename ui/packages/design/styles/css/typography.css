@@ -48,11 +48,6 @@
     line-height: var(--xh-typography-leading, var(--xh-text-body-leading));
   }
 
-  /* 上面声明了 display，会盖掉 UA 的 [hidden] 规则，收起态要在这里接回来 */
-  [data-scope='typography'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 中间没有断点的长串——网址、令牌、无空格的标识——排到行尾就断开，不把整块正文顶宽。
      属性由后代继承，这里逐个部件写一遍，是为了任一部件单独用时也盖得到 */
   [data-scope='typography']:is([data-part='root'], [data-part='heading'], [data-part='paragraph'], [data-part='prose']) {

@@ -66,11 +66,6 @@
     --xh-icon-size: var(--xh-popover-icon-size, var(--xh-_action-profile-glyph-size));
   }
 
-  /* 家族配方给了 display，作者手写 hidden 时得把 UA 的 [hidden]{display:none} 还回去 */
-  [data-scope='popover'][data-part='trigger'][hidden] {
-    display: none;
-  }
-
   [data-scope='popover'][data-part='content'] {
     /* 材质由家族配方画（family/material.css 的 frosted 面：描边、底、1px 顶光、前景、投影与背景滤镜），
        这里只把使用者槽接进来 */
@@ -191,10 +186,6 @@
     position: absolute;
     inset-block-start: var(--xh-space-2);
     inset-inline-end: var(--xh-space-2);
-  }
-
-  [data-scope='popover'][data-part='close-trigger'][hidden] {
-    display: none;
   }
 
   /* 箭头的底色与描边色，几何在 overlay-arrow.css。

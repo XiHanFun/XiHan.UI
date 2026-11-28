@@ -164,8 +164,4 @@
       stroke: Canvas;
     }
   }
-
-  [data-scope='sparkline'][data-part='root'][hidden] {
-    display: none;
-  }
 }

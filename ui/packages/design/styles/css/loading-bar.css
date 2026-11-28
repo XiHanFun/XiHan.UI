@@ -33,13 +33,6 @@
     transition: opacity var(--xh-loading-bar-fade, var(--xh-motion-duration-exit)) var(--xh-motion-ease-exit);
   }
 
-  /* 只要声明过任何 display，就盖掉了 UA 的 [hidden]{display:none}；
-     这里虽然没声明，作者层随手给一条 display 也会盖掉，所以补齐这条兜住收起态。
-     连接层只会给 root 写 hidden，track / range 不需要同样的兜底 */
-  [data-scope='loading-bar'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 走满之后才淡出：complete 期间根节点保持不透明，进度段冲到头的平移播完，机器才进 finishing。
      满格先停一拍（延迟一个 micro）再淡：用户要看清「走完了」，一到头就开始淡读起来像中途断掉。
      机器等的是浏览器实际起播的这段过渡（含延迟），不按毫秒猜 */
@@ -108,10 +101,6 @@
   /* 条子还没起步时亮边一起收着：进度为 0 的末端不该先亮出一道边 */
   [data-scope='loading-bar'][data-part='peg'][data-state='idle'] {
     opacity: 0;
-  }
-
-  [data-scope='loading-bar'][data-part='peg'][hidden] {
-    display: none;
   }
 
   /* 减少动效：作者写进两个时长槽的值不作数，退回令牌——进度段的平移随几何时长立刻到位，

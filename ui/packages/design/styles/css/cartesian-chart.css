@@ -177,11 +177,6 @@
     transition-timing-function: var(--xh-motion-ease-exit);
   }
 
-  [data-scope='cartesian-chart'][data-part='underlay'][hidden],
-  [data-scope='cartesian-chart'][data-part='canvas'][hidden] {
-    display: none;
-  }
-
   /* —— 缩放与刷选：能缩放或刷选的方向上触屏的拖动与捏合归绘图区，另一个方向照常滚动页面；
      放大后指针是可拖动的手，拖着时是抓住的手；开了刷选时指针是十字，拖动即框选 —— */
   [data-scope='cartesian-chart'][data-part='plot'][data-touch-axis='horizontal'] {
@@ -817,10 +812,5 @@
       stroke-width: var(--xh-stroke-thick);
       paint-order: stroke;
     }
-  }
-
-  /* 色阶图例随按值着色显隐：声明了 display 的部件在这里让 hidden 生效 */
-  [data-scope='cartesian-chart'][data-part='legend-scale'][hidden] {
-    display: none;
   }
 }

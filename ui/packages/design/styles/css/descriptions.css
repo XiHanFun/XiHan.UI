@@ -39,11 +39,6 @@
     line-height: var(--xh-text-body-leading);
   }
 
-  /* 上面声明了 display，会盖掉 UA 的 [hidden] 规则，收起态要在这里接回来 */
-  [data-scope='descriptions'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 列数 —— */
   [data-scope='descriptions'][data-part='root'][data-columns='2'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -339,13 +334,5 @@
         grid-column: span calc(2 * var(--xh-_descriptions-item-span));
       }
     }
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='descriptions'][data-part='header'][hidden],
-  [data-scope='descriptions'][data-part='extra'][hidden],
-  [data-scope='descriptions'][data-part='item'][hidden] {
-    display: none;
   }
 }

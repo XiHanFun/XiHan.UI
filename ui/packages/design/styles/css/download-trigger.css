@@ -66,11 +66,6 @@
     touch-action: manipulation;
   }
 
-  /* 上面声明了 display，会盖掉 UA 的 [hidden] 规则，收起态要在这里接回来 */
-  [data-scope='download-trigger'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 没写内容就由皮肤画兜底字形；作者往按钮里塞了文字或自己的图形，这几条即不命中。
      字形另起一颗 ::after：::before 是加载环，mask 会把描边裁成字形轮廓、环就此消失。
      字形取前景色：取数在途时随前景一起淡到透明，把位置让给环 */

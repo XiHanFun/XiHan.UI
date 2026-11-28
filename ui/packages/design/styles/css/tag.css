@@ -57,12 +57,6 @@
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  /* 收起态连接层给的是 hidden 属性，而上面声明了 display——
-     漏掉这条，摘掉的标签还会一直摊在页面上 */
-  [data-scope='tag'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 关掉的标签先原地淡出，播完连接层才写 hidden。
      标签组与选择框的标签行里删掉的那一枚，由列表动效放回原处的替身也是 closed，同一段淡出 */
   [data-scope='tag'][data-part='root'][data-state='closed'] {
@@ -110,11 +104,6 @@
       (var(--xh-control-action-size) - var(--xh-tag-close-size, var(--xh-control-indicator-size))) / -2
     );
     content: '';
-  }
-
-  /* closable=false 时连接层同时给了 hidden 与 disabled，这条是它真正收起的那一半 */
-  [data-scope='tag'][data-part='close-trigger'][hidden] {
-    display: none;
   }
 
   [data-scope='tag'][data-part='close-trigger']:hover:not(:disabled) {

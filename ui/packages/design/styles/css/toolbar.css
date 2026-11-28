@@ -119,12 +119,6 @@
     color: var(--xh-fg-disabled);
   }
 
-  /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
-     不补的话作者给节点加 hidden 后它照样显示 */
-  [data-scope='toolbar'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 分组只负责把相关操作连成一条，表面与交互状态由每个分段自己绘制。 */
   [data-scope='toolbar'][data-part='group'] {
     display: inline-flex;
@@ -138,10 +132,6 @@
     flex-direction: column;
     align-items: stretch;
     flex-wrap: nowrap;
-  }
-
-  [data-scope='toolbar'][data-part='group'][hidden] {
-    display: none;
   }
 
   /* 默认条目是一枚无描边工具按钮：盒型、三档几何、悬停 / 按下 / 禁用面与按压缩放由 Action Control 的
@@ -205,10 +195,6 @@
     --xh-action-border-pressed: var(--xh-toolbar-item-bg-on, var(--xh-bg-brand));
     --xh-action-border-focus-visible: var(--xh-toolbar-item-bg-on, var(--xh-bg-brand));
     --xh-action-border-disabled: var(--xh-toolbar-item-bg-on, var(--xh-bg-brand));
-  }
-
-  [data-scope='toolbar'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 组内分段使用同一块中性操作面（淡底承载：hover 200 → pressed 300 由 host 槽下发）；
@@ -361,11 +347,6 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
     mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-  }
-
-  /* 全部放得下时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='toolbar'][data-part='overflow-trigger'][hidden] {
-    display: none;
   }
 
   @media print {

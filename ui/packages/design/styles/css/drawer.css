@@ -31,11 +31,6 @@
     --xh-icon-size: var(--xh-drawer-icon-size, var(--xh-glyph-size-md));
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，作者手写 hidden 时得还回去 */
-  [data-scope='drawer'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /*
    * 触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、按压换底与粗指针命中区
    * 由家族配方按连接层投影的 data-xh-action-variant / -size 给出（此前自写描边盒型，hover 落 200 / active 落 300）。
@@ -64,10 +59,6 @@
 
     /* 触发器的文字与 Button 同一字重（家族配方不管字重） */
     font-weight: var(--xh-drawer-trigger-font-weight, var(--xh-text-label-weight));
-  }
-
-  [data-scope='drawer'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   /* 抽屉展开期间触发按钮压住不弹起：面板贴在视口边上，它和按钮往往离得很远，
@@ -401,15 +392,6 @@
     border-block-start: var(--xh-stroke-thin) solid var(--xh-drawer-separator, var(--xh-material-elevated-separator));
   }
 
-  /* 声明过 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='drawer'][data-part='header'][hidden],
-  [data-scope='drawer'][data-part='body'][hidden],
-  [data-scope='drawer'][data-part='footer'][hidden],
-  [data-scope='drawer'][data-part='confirm-trigger'][hidden],
-  [data-scope='drawer'][data-part='cancel-trigger'][hidden] {
-    display: none;
-  }
-
   /* 页脚两颗动作钮（confirm-trigger / cancel-trigger）：盒型、四态面与按压由家族配方按连接层给的档位画
      （text 档 md，确定 solid、取消 outline），与命令式服务的按钮同一档。这里只接异步确认的在途：
      环由加载环配方压在确定钮正中（连接层投影 data-xh-loading-ring="overlay"），起始边取钮的真实前景；
@@ -476,10 +458,6 @@
     /* 行向先让出安全区再距边 16px：绝对定位从面板的内边距盒量起，横屏刘海压住的那一段不让，叉就落进去；
        局部容器里的抽屉安全区槽归零，仍是 16px */
     inset-inline-end: calc(var(--xh-_drawer-safe-inline) + var(--xh-space-4));
-  }
-
-  [data-scope='drawer'][data-part='close-trigger'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
@@ -579,10 +557,6 @@
   [data-scope='drawer'][data-part='resize-trigger']:is([data-placement='top'], [data-placement='bottom'])::after {
     inline-size: var(--xh-drawer-resize-indicator-length, var(--xh-space-8));
     block-size: var(--xh-drawer-resize-indicator-thickness, var(--xh-stroke-strong));
-  }
-
-  [data-scope='drawer'][data-part='resize-trigger'][hidden] {
-    display: none;
   }
 
   /* 强制色下指示条的底色会被系统色吃掉：改画成正文色，调整中与聚焦时取高亮色 */

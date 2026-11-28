@@ -607,16 +607,6 @@
     }
   }
 
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='radio-group'][data-part='root'][hidden],
-  [data-scope='radio-group'][data-part='thumb'][hidden],
-  [data-scope='radio-group'][data-part='item'][hidden],
-  [data-scope='radio-group'][data-part='item-icon'][hidden],
-  [data-scope='radio-group'][data-part='indicator'][hidden] {
-    display: none;
-  }
-
   @media (forced-colors: active) {
     /* 按下：常态靠圆圈换底表出，这一档里底色被统一换成 Canvas；按住那一下把圈的描边换成系统高亮色 */
     [data-scope='radio-group'][data-part='item']:not([data-disabled]):not([data-readonly]):is(:active, [data-pressed])
@@ -641,7 +631,6 @@
     [data-scope='radio-group'][data-part='root'][data-variant='segmented'] > [data-scope='radio-group'][data-part='thumb'] {
       border-color: ButtonText;
     }
-
   }
 
   @media print {

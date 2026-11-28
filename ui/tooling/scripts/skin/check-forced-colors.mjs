@@ -14,7 +14,8 @@
 //   ③ 靠 background-image 承载信息的皮肤必须自带 forced-colors 块——那一层在这一档里整个丢弃。
 //   ④ 补救块里的颜色只许 system color keyword：令牌在这一档已经不生效，写了是误导。
 //      判法是把 var() 顺着解到最终值，解出来是颜色的就判红；宽度、时长那些照旧可以引令牌。
-//   ⑤ 公共补救层排在最后一条皮肤 @import 上——它与组件皮肤同层同特指度，谁赢全看源序。
+//   ⑤ 公共补救层排在全部组件皮肤之后——它与组件皮肤同层同特指度，谁赢全看源序。之后只许跟别的「排在全部皮肤之后」的
+//      公共层（收起态 hidden.css），它们改的不是同一批属性，互不相争。
 //      挪到前面去的话有层版与无层版一起失效，而且常态渲染完全看不出来。
 //
 // 两份登记名单（EXEMPT / DECORATIVE）都做过期反查：登了却没被用来放行过即判失败，
@@ -168,12 +169,16 @@ for (const rule of sharedForced.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
 if (covered.size === 0)
   problems.push(`${SHARED} 的补救块里一个状态钩子都没选到——那两档状态环没写`)
 
-// —— 判据⑤：公共补救层排在最后 ——
+// —— 判据⑤：公共补救层排在全部组件皮肤之后 ——
+/** 同样排在全部皮肤之后、可以跟在补救层后面的公共层：改的不是 outline，与补救层互不相争。 */
+const AFTER_SKINS = new Set(['hidden.css'])
 const entryCss = await readFile(ENTRY, 'utf8')
 const imports = [...entryCss.matchAll(/@import\s+'\.\/css\/([a-z0-9-]+\.css)'/g)].map(hit => hit[1])
-if (imports.at(-1) !== SHARED) {
+const sharedIndex = imports.indexOf(SHARED)
+const trailing = sharedIndex < 0 ? [] : imports.slice(sharedIndex + 1).filter(file => !AFTER_SKINS.has(file))
+if (sharedIndex < 0 || trailing.length > 0) {
   problems.push(
-    `${ENTRY} 里最后一条皮肤 @import 是 ${imports.at(-1) ?? '（一条都没有）'}，不是 ${SHARED}——`
+    `${ENTRY} 里 ${SHARED} 之后还有组件皮肤 @import（${trailing.join('、') || '它根本没被引入'}）——`
     + '公共补救层与组件皮肤同层同特指度，谁赢全看源序；排到前面去，组件皮肤里同特指度的 '
     + 'outline 声明就会把状态环压掉',
   )

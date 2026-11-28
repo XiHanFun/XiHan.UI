@@ -31,11 +31,6 @@
     color: var(--xh-statistic-fg, var(--xh-fg-default));
   }
 
-  /* 上面声明了 display，会盖掉 UA 的 [hidden] 规则，收起态要在这里接回来 */
-  [data-scope='statistic'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   [data-scope='statistic'][data-part='root'][data-size='sm'] {
     --xh-_statistic-label-size: var(--xh-control-font-sm);
@@ -123,12 +118,6 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-_statistic-trend-mark) center / contain no-repeat;
     mask: var(--xh-_statistic-trend-mark) center / contain no-repeat;
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='statistic'][data-part='trend'][hidden] {
-    display: none;
   }
 
   @media (forced-colors: active) {

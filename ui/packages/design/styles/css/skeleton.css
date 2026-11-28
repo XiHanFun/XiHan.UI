@@ -30,11 +30,6 @@
     gap: var(--xh-skeleton-gap, var(--xh-space-4));
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，补这条兜住加载结束后的收起态 */
-  [data-scope='skeleton'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 又开始加载（刷新、翻页）：骨架从 hidden 露面时淡入；挂载时就在加载的直接呈现（data-instant） */
   [data-scope='skeleton'][data-part='root'][data-state='loading']:not([data-instant], [hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);

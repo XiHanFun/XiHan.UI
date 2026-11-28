@@ -27,11 +27,6 @@
     background: var(--xh-image-bg, var(--xh-bg-subtle));
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='image'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 开了预览：整张图是一颗打开预览层的按钮，指针换成放大镜 */
   [data-scope='image'][data-part='root'][data-interactive] {
     cursor: zoom-in;
@@ -128,11 +123,6 @@
     animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
   }
 
-  /* display 会盖掉 hidden 属性的 UA 规则：淡出播完之后靠这条收起 */
-  [data-scope='image'][data-part='placeholder'][hidden] {
-    display: none;
-  }
-
   /* 回退内容：图标在上、说明在下竖排居中。自带不透明淡底，说明字的对比只看这一层，
      不透出页底（次要字色压在半透明淡底上透出页底时到不了 4.5:1） */
   [data-scope='image'][data-part='fallback'] {
@@ -162,10 +152,5 @@
     position: absolute;
     inset: 0;
     animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
-  }
-
-  /* display 会盖掉 hidden 属性的 UA 规则：延迟窗口内与淡出播完之后靠这条收起 */
-  [data-scope='image'][data-part='fallback'][hidden] {
-    display: none;
   }
 }

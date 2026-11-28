@@ -72,10 +72,4 @@
     justify-content: center;
     text-align: center;
   }
-
-  /* 声明过 display 就盖掉了 UA 的 [hidden]{display:none}，作者要藏哨兵时得自己补回来 */
-  [data-scope='infinite-scroll'][data-part='sentinel'][hidden],
-  [data-scope='infinite-scroll'][data-part='load-more-trigger'][hidden] {
-    display: none;
-  }
 }

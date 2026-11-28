@@ -414,13 +414,6 @@
     border-end-end-radius: var(--xh-toggle-group-item-radius, var(--xh-shape-control));
   }
 
-  /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
-     不补的话作者给节点加 hidden 后它照样显示 */
-  [data-scope='toggle-group'][data-part='root'][hidden],
-  [data-scope='toggle-group'][data-part='item'][hidden] {
-    display: none;
-  }
-
   /* 手指落点由家族给：text 档的 ::after 只在块轴外扩到 44px、行内轴按段的盒不动——
      条目在行内轴上靠负外边距共边相接，往两侧扩会与相邻条目的命中区叠上 */
 
@@ -439,6 +432,5 @@
     [data-scope='toggle-group'][data-part='root'][data-invalid]::after {
       border-color: ButtonText;
     }
-
   }
 }

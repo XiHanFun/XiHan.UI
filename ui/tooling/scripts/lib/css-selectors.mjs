@@ -228,3 +228,93 @@ export function skipString(css, start) {
   }
   return css.length
 }
+
+/**
+ * 一条选择器的特异度 [id, 类·属性·伪类, 类型·伪元素]。
+ * `:where()` 记零；`:is()` / `:not()` / `:has()` 取参数里最高的那一条；其余带括号的伪类记一个伪类。
+ */
+export function specificity(selector) {
+  let a = 0
+  let b = 0
+  let c = 0
+  const s = selector.trim()
+  for (let i = 0; i < s.length;) {
+    const ch = s[i]
+    if (ch === '"' || ch === '\'') {
+      i = skipString(s, i) + 1
+    }
+    else if (ch === '[') {
+      b++
+      i = closing(s, i, '[', ']') + 1
+    }
+    else if (ch === ':' && s[i + 1] === ':') {
+      c++
+      i += 2
+      while (i < s.length && /[\w-]/.test(s[i])) i++
+      if (s[i] === '(')
+        i = closing(s, i, '(', ')') + 1
+    }
+    else if (ch === ':') {
+      let j = i + 1
+      while (j < s.length && /[\w-]/.test(s[j])) j++
+      const name = s.slice(i + 1, j)
+      if (s[j] === '(') {
+        const end = closing(s, j, '(', ')')
+        if (['is', 'not', 'has', 'matches'].includes(name)) {
+          const best = splitTop(s.slice(j + 1, end), ',').map(x => x.trim()).filter(Boolean).map(specificity).sort(compareSpecificity).at(-1)
+          if (best) {
+            a += best[0]
+            b += best[1]
+            c += best[2]
+          }
+        }
+        else if (name !== 'where') {
+          b++
+        }
+        i = end + 1
+      }
+      else {
+        b++
+        i = j
+      }
+    }
+    else if (ch === '.' || ch === '#') {
+      if (ch === '.')
+        b++
+      else
+        a++
+      i++
+      while (i < s.length && /[\w-]/.test(s[i])) i++
+    }
+    else if (/[a-z*]/i.test(ch)) {
+      if (ch !== '*')
+        c++
+      i++
+      while (i < s.length && /[\w-]/.test(s[i])) i++
+    }
+    else {
+      i++
+    }
+  }
+  return [a, b, c]
+}
+
+/** 特异度比较：负数表示 x 低于 y。 */
+export function compareSpecificity(x, y) {
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
+}
+
+function closing(s, start, open, close) {
+  let depth = 0
+  for (let i = start; i < s.length; i++) {
+    if (s[i] === '"' || s[i] === '\'') {
+      i = skipString(s, i)
+      continue
+    }
+    if (s[i] === open)
+      depth++
+    else if (s[i] === close && --depth === 0)
+      return i
+  }
+  return s.length
+}

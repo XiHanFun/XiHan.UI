@@ -296,10 +296,6 @@
     transition: opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  [data-scope='slider'][data-part='value-text'][hidden] {
-    display: none;
-  }
-
   /* 只有手真正推着的那一个拇指带 data-dragging，多拇指时气泡不会全组一起冒出来 */
   [data-scope='slider'][data-part='value-text'][data-dragging] {
     opacity: 1;
@@ -399,12 +395,6 @@
     margin-block-start: 0;
     margin-inline-start: var(--xh-slider-tick-label-gap, var(--xh-space-1));
     translate: 0 50%;
-  }
-
-  /* display 会盖掉 UA 的 [hidden]{display:none}，凡是被赋了 display 的角色节点都要显式让位 */
-  [data-scope='slider'][data-part='root'][hidden],
-  [data-scope='slider'][data-part='control'][hidden] {
-    display: none;
   }
 
   /* hidden-input 是 type=hidden 的原生输入，浏览器本就不渲染它，

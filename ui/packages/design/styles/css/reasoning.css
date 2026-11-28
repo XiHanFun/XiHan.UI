@@ -44,11 +44,6 @@
     box-shadow: var(--xh-reasoning-shadow, none);
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='reasoning'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 形态 —— */
   /* 缺省档即 outline；显式写 outline 时与缺省同形 */
   [data-scope='reasoning'][data-part='root'][data-variant='outline'] {
@@ -100,10 +95,6 @@
     border-width: 0;
   }
 
-  [data-scope='reasoning'][data-part='trigger'][hidden] {
-    display: none;
-  }
-
   /* 状态图形位：在想的时候实一档，想完退回弱一档 */
   [data-scope='reasoning'][data-part='icon'] {
     display: inline-flex;
@@ -116,10 +107,6 @@
 
   [data-scope='reasoning'][data-part='icon'][data-streaming] {
     color: var(--xh-reasoning-icon-streaming-fg, var(--xh-fg-muted));
-  }
-
-  [data-scope='reasoning'][data-part='icon'][hidden] {
-    display: none;
   }
 
   /* 指示随开合转向，纯装饰。转向与正文开合取同一档时长，两件事一起收尾：收起取 collapse 档，展开取 expand 档 */
@@ -160,10 +147,6 @@
     transition: rotate var(--xh-motion-duration-expand) var(--xh-motion-ease-disclosure);
   }
 
-  [data-scope='reasoning'][data-part='indicator'][hidden] {
-    display: none;
-  }
-
   /* 状态文案排成一行，长了截断：换行会把开关的高度顶开，时长位跟着跳 */
   [data-scope='reasoning'][data-part='label'] {
     display: block;
@@ -172,10 +155,6 @@
     font-weight: var(--xh-reasoning-label-font-weight, var(--xh-text-label-weight));
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-
-  [data-scope='reasoning'][data-part='label'][hidden] {
-    display: none;
   }
 
   /* 还在想：一道亮带在文字上从右往左扫，字色由这层渐变裁出来 */
@@ -223,10 +202,6 @@
     color: var(--xh-reasoning-duration-fg, var(--xh-fg-subtle));
     font-size: var(--xh-reasoning-duration-font-size, var(--xh-text-caption-size));
     font-variant-numeric: tabular-nums;
-  }
-
-  [data-scope='reasoning'][data-part='duration'][hidden] {
-    display: none;
   }
 
   /* 想完那一下两句文案整句换掉，淡入接住这次替换；首帧就已想完的直接呈现（data-instant） */

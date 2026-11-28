@@ -25,11 +25,6 @@
     --xh-icon-size: var(--xh-dialog-icon-size, var(--xh-_action-profile-glyph-size));
   }
 
-  /* 家族配方给了 display，作者手写 hidden 时得把 UA 的 [hidden]{display:none} 还回去 */
-  [data-scope='dialog'][data-part='trigger'][hidden] {
-    display: none;
-  }
-
   [data-scope='dialog'][data-part='backdrop'] {
     position: fixed;
     inset: 0;
@@ -242,10 +237,6 @@
     cursor: default;
   }
 
-  [data-scope='dialog'][data-part='drag-trigger'][hidden] {
-    display: none;
-  }
-
   /* —— 面板三段 —— */
   /* header / body / footer 把面板切成「头尾定在原处、正文自己滚」三段，
      与抽屉、浮动面板同一套角色划分：头尾不参与压缩，正文吃掉剩下的高度并自己滚。
@@ -367,15 +358,6 @@
     padding-inline: var(--xh-dialog-footer-px, var(--xh-overlay-sheet-px));
   }
 
-  /* 声明过 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='dialog'][data-part='header'][hidden],
-  [data-scope='dialog'][data-part='body'][hidden],
-  [data-scope='dialog'][data-part='footer'][hidden],
-  [data-scope='dialog'][data-part='confirm-trigger'][hidden],
-  [data-scope='dialog'][data-part='cancel-trigger'][hidden] {
-    display: none;
-  }
-
   /* 页脚两颗动作钮（confirm-trigger / cancel-trigger）：盒型、四态面与按压由家族配方按连接层给的档位画
      （text 档 md，确定 solid、取消 outline），与命令式服务的按钮同一档。这里只接异步确认的在途：
      环由加载环配方压在确定钮正中（连接层投影 data-xh-loading-ring="overlay"），起始边取钮的真实前景；
@@ -442,10 +424,6 @@
     inset-inline-end: calc(var(--xh-_dialog-safe-inline) + var(--xh-space-4));
   }
 
-  [data-scope='dialog'][data-part='close-trigger'][hidden] {
-    display: none;
-  }
-
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
   [data-scope='dialog'][data-part='close-trigger']:empty::before {
     content: '';
@@ -456,13 +434,6 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-glyph-mark-close) center / contain no-repeat;
     mask: var(--xh-glyph-mark-close) center / contain no-repeat;
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='dialog'][data-part='positioner'][hidden],
-  [data-scope='dialog'][data-part='indicator'][hidden] {
-    display: none;
   }
 
   /* 光学效果只在常规档存在：高对比、显式/系统减少透明度与强制色均把 blur 的遮罩原位实体化。 */

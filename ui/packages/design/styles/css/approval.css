@@ -53,11 +53,6 @@
     animation: xh-item-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong);
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='approval'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 待决的呼吸点：钉在右上角（RTL 下左上），不占作者排的版面；颜色取图形色，写了语气取语气层给图形的那一支，
      没写语气时与 warning 语气的那一支同档：浅色 warning-700，深色 warning-600。
      呼吸只表达「正在进行、需要被察觉」：明暗与缩放的起伏持续到判定落定，外扩光环同周期播 3 轮后停下；
@@ -108,10 +103,6 @@
     animation: none;
   }
 
-  [data-scope='approval'][data-part='pending-indicator'][hidden] {
-    display: none;
-  }
-
   /* 语气只染描边：作者定的强调，待决时把这块面从正文里提出来。描边是面的边界，取按主题兜到 3:1 的控件描边档 */
   [data-scope='approval'][data-part='root'][data-tone] {
     border-color: var(--xh-approval-border, var(--xh-_tone-border-control, var(--xh-border-default)));
@@ -153,10 +144,6 @@
     line-height: var(--xh-leading-tight);
   }
 
-  [data-scope='approval'][data-part='title'][hidden] {
-    display: none;
-  }
-
   [data-scope='approval'][data-part='description'] {
     display: block;
     margin: 0;
@@ -165,18 +152,10 @@
     line-height: var(--xh-leading-normal);
   }
 
-  [data-scope='approval'][data-part='description'][hidden] {
-    display: none;
-  }
-
   [data-scope='approval'][data-part='group'] {
     display: flex;
     flex-direction: column;
     gap: var(--xh-approval-group-gap, var(--xh-space-1));
-  }
-
-  [data-scope='approval'][data-part='group'][hidden] {
-    display: none;
   }
 
   /* 一项授权：整行可点、可聚焦，勾选记号在左。盒型、悬停 / 按下 / 禁用面由 Action Control 的 row 档给
@@ -192,10 +171,6 @@
     --xh-action-bg-hover: var(--xh-approval-item-bg-hover, var(--xh-_action-variant-bg-hover));
 
     line-height: var(--xh-leading-normal);
-  }
-
-  [data-scope='approval'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 勾选记号：方框 + 选中态填色，纯装饰不进可访问名。
@@ -217,10 +192,6 @@
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='approval'][data-part='item-indicator'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画勾；作者往部件里塞了自己的图形，这条规则即不命中 */
@@ -263,10 +234,6 @@
     color: var(--xh-fg-disabled);
   }
 
-  [data-scope='approval'][data-part='item-text'][hidden] {
-    display: none;
-  }
-
   /* 备注：附在判定上的一句自由文本，占满整行。框照字段外壳：字段淡底 + 控件描边，悬停描边升一档 */
   [data-scope='approval'][data-part='note'] {
     display: block;
@@ -282,10 +249,6 @@
     transition:
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='approval'][data-part='note'][hidden] {
-    display: none;
   }
 
   [data-scope='approval'][data-part='note']:hover:not(:disabled, :focus, [data-invalid]) {
@@ -324,10 +287,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  [data-scope='approval'][data-part='timer'][hidden] {
-    display: none;
-  }
-
   /* 判定结果条：判过了才露出，语气随判定走。与 Tag 的 sm 档同一副方签——control 圆角、块尺寸取 chip 档、竖向内衬为 0 */
   [data-scope='approval'][data-part='result'] {
     display: inline-flex;
@@ -352,10 +311,6 @@
     animation: xh-pop-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong);
   }
 
-  [data-scope='approval'][data-part='result'][hidden] {
-    display: none;
-  }
-
   /* 超时按拒绝收口，两者同档（连接层同投 danger 语气）：视觉上不该看着像第三种结果 */
   [data-scope='approval'][data-part='result']:is([data-state='denied'], [data-state='expired']) {
     background: var(--xh-approval-result-bg-denied, var(--xh-_tone-subtle));
@@ -373,10 +328,6 @@
     gap: var(--xh-approval-footer-gap, var(--xh-space-2));
   }
 
-  [data-scope='approval'][data-part='footer'][hidden] {
-    display: none;
-  }
-
   /* 两颗按钮是离散动作控件：盒几何、悬停 / 按下与按压反馈、焦点环、禁用与在途面全由 Action Control 的
      text 档给，组件只映射既有使用者槽。批准走 solid 档：判定闸门里的主要动作，与 Button 缺省同为品牌实心；
      拒绝走 outline 档：非 Button 的触发器缺省中性描边。
@@ -391,12 +342,6 @@
     --xh-action-font-size: var(--xh-approval-action-font-size, var(--xh-text-label-size));
 
     font-weight: var(--xh-approval-action-font-weight, var(--xh-text-label-weight));
-  }
-
-  /* 家族那条 display 会把 UA 的 [hidden]{display:none} 盖掉 */
-  [data-scope='approval'][data-part='approve-trigger'][hidden],
-  [data-scope='approval'][data-part='deny-trigger'][hidden] {
-    display: none;
   }
 
   /* 批准钮：品牌实心，内顶高光把实心块顶出一道边，与拒绝那颗的描边同一档厚度（三态与在途同一支，

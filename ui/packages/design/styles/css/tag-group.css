@@ -20,10 +20,6 @@
     gap: var(--xh-tag-group-gap, var(--xh-space-2));
   }
 
-  [data-scope='tag-group'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='tag-group'][data-part='label'] {
     color: var(--xh-tag-group-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-tag-group-label-font-size, var(--xh-text-label-size));
@@ -41,10 +37,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--xh-tag-group-list-gap, var(--xh-space-2));
-  }
-
-  [data-scope='tag-group'][data-part='list'][hidden] {
-    display: none;
   }
 
   /* 竖排时一枚一行，标签各自贴左，不跟着行宽拉长 */
@@ -175,10 +167,6 @@
     gap: inherit;
   }
 
-  [data-scope='tag-group'][data-part='cell'][hidden] {
-    display: none;
-  }
-
   /* 选中标记：跟在文字后面的一枚对号，与摘除钮的叉同一把随文尺（标签是纯行内文字组件）；
      作者写在格里哪儿都排到文字与作者内容之后、摘除钮之前。
      作者塞进来的图标读同一支 --xh-icon-size。连接层没选中时给 hidden，UA 的 display:none 被上面的 display 盖住，
@@ -195,10 +183,6 @@
     block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
     /* 与树选择的行尾对号同色：标了语气的组取语气字色，没写语气取品牌前景 */
     color: var(--xh-tag-group-item-indicator-fg, var(--xh-_tone-fg, var(--xh-fg-brand)));
-  }
-
-  [data-scope='tag-group'][data-part='item-indicator'][hidden] {
-    display: none;
   }
 
   /* 选中对号露面时弹入，与标签的弹入同一档 */

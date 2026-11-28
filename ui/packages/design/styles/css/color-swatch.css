@@ -28,8 +28,4 @@
   [data-scope='color-swatch'][data-part='root'][data-invalid] {
     --xh-swatch-border: var(--xh-color-swatch-border-invalid, var(--xh-border-invalid));
   }
-
-  [data-scope='color-swatch'][data-part='root'][hidden] {
-    display: none;
-  }
 }

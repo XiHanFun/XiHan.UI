@@ -123,7 +123,6 @@ const FAMILIES = [
       { part: 'title', state: '', props: '*' },
       { part: 'description', state: '', props: '*' },
       { part: 'close-trigger', state: '', props: '*' },
-      { part: 'close-trigger', state: '[hidden]', props: '*' },
     ],
   },
   {
@@ -180,7 +179,6 @@ const FAMILIES = [
     parts: [
       { part: 'trigger', state: '', props: '*' },
       { part: 'trigger', state: '[data-disabled]', props: '*' },
-      { part: 'trigger', state: '[hidden]', props: '*' },
     ],
   },
   {

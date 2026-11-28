@@ -37,11 +37,6 @@
       box-shadow var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='matrix-code'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 码眼那条 path 恒在（与形状无关），没单独指定就退回 currentColor，跟码点同色 */
   [data-scope='matrix-code'][data-part='root'] > [data-xh-geom='eyes'] {
     fill: var(--xh-matrix-code-eye-fg, currentColor);

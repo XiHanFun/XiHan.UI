@@ -48,10 +48,4 @@
   }
 
   /* 强制色档不需要补救：这份皮肤只动不透明度，不靠颜色、底色或投影表达任何状态 */
-
-  /* 皮肤没声明 display，作者给根声明了 display 也会盖掉 UA 的 [hidden]{display:none}，这条兜住不在场时的收起。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='presence'][data-part='root'][hidden] {
-    display: none;
-  }
 }

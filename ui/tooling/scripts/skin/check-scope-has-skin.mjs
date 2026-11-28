@@ -21,6 +21,7 @@ const SHARED = {
   'description': '字段族说明文字的公共层，按 [data-part=\'description\'] 匹配逐个列出的 scope',
   'focus': '聚焦环的公共层，按 [data-scope][data-part] 匹配全部库节点，不挑具体哪一个',
   'forced-colors': '高对比档的公共补救层，按状态词汇表匹配全部库节点，不挑具体哪一个',
+  'hidden': '收起态的公共层，按 [data-scope][data-part][hidden] 匹配全部库节点，不挑具体哪一个',
   'label': '字段族标签的公共层，按 [data-part=\'label\'] 匹配逐个列出的 scope',
   'layers': '层序单一真源，整份只有一行 @layer 次序声明',
   'liquid': '液态材质层，按 [data-xh-liquid] 匹配连接层投影了这一标记的导航层部件，与组件无关',

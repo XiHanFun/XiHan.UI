@@ -207,12 +207,4 @@
       background: Highlight;
     }
   }
-
-  /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
-     不补的话作者给节点加 hidden 后它照样显示 */
-  [data-scope='sortable'][data-part='root'][hidden],
-  [data-scope='sortable'][data-part='item-drag-trigger'][hidden],
-  [data-scope='sortable'][data-part='drop-indicator'][hidden] {
-    display: none;
-  }
 }

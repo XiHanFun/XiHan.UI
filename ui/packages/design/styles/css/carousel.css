@@ -29,10 +29,6 @@
     inline-size: 100%;
   }
 
-  [data-scope='carousel'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 纵轨：从下沿整条裁掉，进度条从上往下长 */
   [data-scope='carousel'][data-part='root'][data-orientation='vertical'] {
     --xh-_carousel-progress-cut: 0 0 100% 0;
@@ -48,10 +44,6 @@
     border-radius: var(--xh-carousel-viewport-radius, var(--xh-shape-surface));
   }
 
-  [data-scope='carousel'][data-part='viewport'][hidden] {
-    display: none;
-  }
-
   /* 被位移的那条轨道。
      translate 归连接层：整页位移与拖拽中的像素偏移都写在它的内联 style 上，
      样式层再碰这条轴就会把两个位移互相覆盖，画面当场错位。
@@ -62,10 +54,6 @@
     block-size: 100%;
     transition: translate var(--xh-carousel-duration, var(--xh-motion-duration-slide))
       var(--xh-carousel-ease, var(--xh-motion-ease-slide));
-  }
-
-  [data-scope='carousel'][data-part='list'][hidden] {
-    display: none;
   }
 
   [data-scope='carousel'][data-part='list'][data-orientation='vertical'] {
@@ -125,10 +113,6 @@
     flex-grow: 0;
     flex-shrink: 0;
     min-inline-size: 0;
-  }
-
-  [data-scope='carousel'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 两端按钮与播放开关：浮在媒体之上的单图标圆钮，接 Action Control floating 档：
@@ -211,12 +195,6 @@
     inset-inline-end: var(--xh-carousel-control-inset, var(--xh-space-3));
   }
 
-  [data-scope='carousel'][data-part='prev-trigger'][hidden],
-  [data-scope='carousel'][data-part='next-trigger'][hidden],
-  [data-scope='carousel'][data-part='autoplay-trigger'][hidden] {
-    display: none;
-  }
-
   /* 两端到头 / 没配自动播放时按钮是原生 disabled（不可聚焦、进不了 Tab 序列），连接层同时给 data-disabled：
      到头即隐藏是刻意行为，配方 disabled 列给的面被 opacity 0 盖住，两者不冲突 */
   [data-scope='carousel'][data-part='prev-trigger'][data-disabled],
@@ -241,10 +219,6 @@
     align-items: center;
     justify-content: center;
     gap: var(--xh-carousel-indicator-gap, var(--xh-space-2));
-  }
-
-  [data-scope='carousel'][data-part='indicator-group'][hidden] {
-    display: none;
   }
 
   [data-scope='carousel'][data-part='indicator-group'][data-orientation='vertical'] {
@@ -309,10 +283,6 @@
       block-size var(--xh-motion-duration-move) var(--xh-motion-ease-continuous),
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       scale var(--xh-motion-duration-release) var(--xh-motion-ease-release);
-  }
-
-  [data-scope='carousel'][data-part='indicator'][hidden] {
-    display: none;
   }
 
   /* 点是一小块实色（中性灰、悬停与按下的前景色、当前页的品牌色），环画在点自己的盒内、内侧紧挨着这块色，

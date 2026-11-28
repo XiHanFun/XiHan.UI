@@ -43,10 +43,6 @@
     max-inline-size: 100%;
   }
 
-  [data-scope='text-field'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='text-field'][data-part='root'][data-size='sm'] {
     --xh-_text-field-h: var(--xh-control-h-sm);
     --xh-_text-field-px: var(--xh-control-px-sm);
@@ -113,10 +109,6 @@
     --xh-field-textarea-padding-block: var(--xh-text-field-textarea-py, var(--xh-space-1));
   }
 
-  [data-scope='text-field'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 没给 maxRows 时 autoSize 的高度上限。只落在 textarea 上：Headless 量高时读它封顶，超出的行在
      textarea 里滚；给了 maxRows 或 minRows 换算得更高时以行数为准。外壳只包住 textarea，不设上限也不滚，
      否则两层滚动叠在一起，行数界限也会被外壳截掉。槽按本部件取名（input-max-h） */
@@ -153,10 +145,6 @@
     border-width: 0;
   }
 
-  [data-scope='text-field'][data-part='clear-trigger'][hidden] {
-    display: none;
-  }
-
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
   [data-scope='text-field'][data-part='clear-trigger']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
@@ -186,10 +174,6 @@
     pointer-events: none;
   }
 
-  [data-scope='text-field'][data-part='loading'][hidden] {
-    display: none;
-  }
-
   /* 进入在途时整枚淡入（节点重新得到盒时起播），不当帧蹦出来 */
   [data-scope='text-field'][data-part='loading']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
@@ -209,10 +193,6 @@
     line-height: var(--xh-leading-normal);
     /* 计数到上限、禁用时换色淡变 */
     transition: color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='text-field'][data-part='count'][hidden] {
-    display: none;
   }
 
   [data-scope='text-field'][data-part='count'][data-at-max] {

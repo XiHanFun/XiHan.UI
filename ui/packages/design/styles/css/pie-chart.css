@@ -172,10 +172,6 @@
     translate: -50% -100%;
   }
 
-  [data-scope='pie-chart'][data-part='center'][hidden] {
-    display: none;
-  }
-
   [data-scope='pie-chart'][data-part='center-value'] {
     color: var(--xh-fg-default);
     font-size: var(--xh-pie-chart-center-value-font-size, var(--xh-text-heading-3-size));

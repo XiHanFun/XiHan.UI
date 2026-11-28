@@ -307,10 +307,6 @@
     gap: var(--xh-transfer-group-gap, var(--xh-list-option-gap));
   }
 
-  [data-scope='transfer'][data-part='group'][hidden] {
-    display: none;
-  }
-
   /* 组内条目搬到对面、或被搜索筛掉时都只是打 hidden，一条不剩的分组连标题一起撤下，
      免得列表里留着一排够不着的标题 */
   [data-scope='transfer'][data-part='group']:not(:has([data-part='item']:not([hidden]))) {
@@ -333,10 +329,6 @@
     font-weight: var(--xh-transfer-group-label-font-weight, var(--xh-font-weight-medium));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='transfer'][data-part='group-label'][hidden] {
-    display: none;
   }
 
   [data-scope='transfer'][data-part='group-label'][data-disabled] {
@@ -517,24 +509,6 @@
     /* 作者塞进钮里的图标与皮肤画的兜底箭头同一把尺：按 icon 档取字形尺寸。
        配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 icon 档逐钮取值 */
     --xh-icon-size: var(--xh-transfer-icon-size, var(--xh-_action-profile-glyph-size));
-  }
-
-  /* 上面凡是给了 display 的角色节点都要补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
-     不补的话收起态整个失效。连接层真正会写 hidden 的是 search（searchable 关掉时）、
-     item（不属于本侧、或被搜索筛掉）、item-checkbox（oneWay 下的右侧），
-     其余几个是作者自己收起时的兜底 */
-  [data-scope='transfer'][data-part='root'][hidden],
-  [data-scope='transfer'][data-part='source-panel'][hidden],
-  [data-scope='transfer'][data-part='target-panel'][hidden],
-  [data-scope='transfer'][data-part='panel-header'][hidden],
-  [data-scope='transfer'][data-part='search'][hidden],
-  [data-scope='transfer'][data-part='list'][hidden],
-  [data-scope='transfer'][data-part='item'][hidden],
-  [data-scope='transfer'][data-part='item-checkbox'][hidden],
-  [data-scope='transfer'][data-part='select-all-trigger'][hidden],
-  [data-scope='transfer'][data-part='to-target-trigger'][hidden],
-  [data-scope='transfer'][data-part='to-source-trigger'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中。

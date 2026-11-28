@@ -107,6 +107,7 @@
     "./floating-panel.css": "./dist/css/floating-panel.css",
     "./focus-trap.css": "./dist/css/focus-trap.css",
     "./forced-colors.css": "./dist/css/forced-colors.css",
+    "./hidden.css": "./dist/css/hidden.css",
     "./form.css": "./dist/css/form.css",
     "./format-input.css": "./dist/css/format-input.css",
     "./funnel-chart.css": "./dist/css/funnel-chart.css",

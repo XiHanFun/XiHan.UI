@@ -305,15 +305,6 @@
     --xh-_switch-thumb-press-stretch: var(--xh-motion-distance-sm);
   }
 
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='switch'][data-part='root'][hidden],
-  [data-scope='switch'][data-part='thumb'][hidden],
-  [data-scope='switch'][data-part='label'][hidden] {
-    display: none;
-  }
-
   @media (forced-colors: active) {
     /* 系统会丢弃 box-shadow：轨道改用内收 outline，滑块用真实边框保住两层几何。 */
     [data-scope='switch'][data-part='root'] {
@@ -359,6 +350,5 @@
       border: var(--xh-stroke-thin) solid currentColor;
       box-shadow: none;
     }
-
   }
 }

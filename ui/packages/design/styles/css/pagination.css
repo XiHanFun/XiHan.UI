@@ -70,10 +70,6 @@
     --xh-_pagination-font-size: var(--xh-control-font-lg);
   }
 
-  [data-scope='pagination'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 各类格子接 Action Control 的 text 档（连接层投影 ghost 形态）：盒型、三档几何、禁用面、按压与过渡都由家族给。
      分页把每一格画成描边方块：静息一道装饰边、透明底，悬停边加深一档、字转正文色，底走家族的承载面阶梯；
      省略位也占同样一格，几种格子内容盒等高，一行里对得齐。这里把使用者槽映射到桥接槽并保留分页自己的排版。
@@ -107,15 +103,6 @@
     font-weight: var(--xh-pagination-item-font-weight, var(--xh-text-label-weight));
     /* 等宽数字：1 与 7 的字形宽度在比例字体里并不相同，不定住会让同位数页码抖一格 */
     font-variant-numeric: tabular-nums;
-  }
-
-  [data-scope='pagination'][data-part='first-trigger'][hidden],
-  [data-scope='pagination'][data-part='prev-trigger'][hidden],
-  [data-scope='pagination'][data-part='next-trigger'][hidden],
-  [data-scope='pagination'][data-part='last-trigger'][hidden],
-  [data-scope='pagination'][data-part='item'][hidden],
-  [data-scope='pagination'][data-part='ellipsis-trigger'][hidden] {
-    display: none;
   }
 
   /* 到头那一侧的翻页钮是原生 disabled（不可聚焦、进不了 Tab 序列），连接层同时给 data-disabled，
@@ -170,10 +157,6 @@
     align-items: center;
   }
 
-  [data-scope='pagination'][data-part='page-size-select'][hidden] {
-    display: none;
-  }
-
   /* 信息区：一段次要文字，与页码格子同一条基线 */
   [data-scope='pagination'][data-part='summary'] {
     display: inline-flex;
@@ -184,10 +167,6 @@
     font-size: var(--xh-pagination-font-size, var(--xh-_pagination-font-size));
     line-height: var(--xh-leading-none);
     white-space: nowrap;
-  }
-
-  [data-scope='pagination'][data-part='summary'][hidden] {
-    display: none;
   }
 
   /* 跳页输入框自身就是字段外壳（连接层投影 data-xh-field-chrome）：静息描边、悬停升控件悬停边、
@@ -215,10 +194,6 @@
     font-size: var(--xh-pagination-font-size, var(--xh-_pagination-font-size));
     line-height: var(--xh-leading-none);
     appearance: none;
-  }
-
-  [data-scope='pagination'][data-part='jumper'][hidden] {
-    display: none;
   }
 
   /* 越界的页码（超出 1 到总页数）：浏览器的约束校验在用户动过之后判失败，与字段家族的校验失败同一副边。

@@ -31,10 +31,6 @@
     flex-direction: column;
   }
 
-  [data-scope='message-feed'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 滚动容器：粘底视口，走 reset 层的原生细条。overscroll-behavior 挡住滚到头之后把整页一起带走 */
   [data-scope='message-feed'][data-part='viewport'] {
     overflow-y: auto;
@@ -54,10 +50,6 @@
     flex-direction: column;
     gap: var(--xh-message-feed-gap, var(--xh-_message-feed-gap));
     padding: var(--xh-message-feed-p, var(--xh-_message-feed-p));
-  }
-
-  [data-scope='message-feed'][data-part='list'][hidden] {
-    display: none;
   }
 
   /* 已发送、等首个片段：列表之后一颗呼吸的圆点，行首与消息内容对齐。
@@ -99,10 +91,6 @@
     animation: none;
   }
 
-  [data-scope='message-feed'][data-part='pending-indicator'][hidden] {
-    display: none;
-  }
-
   /* 一条消息。默认整行铺开，左右分侧由使用者按 data-role 自己写 */
   [data-scope='message-feed'][data-part='item'] {
     display: flex;
@@ -118,19 +106,11 @@
     animation-delay: calc(var(--xh-_stagger-index, 0) * var(--xh-motion-stagger-step));
   }
 
-  [data-scope='message-feed'][data-part='item'][hidden] {
-    display: none;
-  }
-
   [data-scope='message-feed'][data-part='item-label'] {
     display: block;
     color: var(--xh-message-feed-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-message-feed-label-font-size, var(--xh-text-caption-size));
     line-height: var(--xh-leading-tight);
-  }
-
-  [data-scope='message-feed'][data-part='item-label'][hidden] {
-    display: none;
   }
 
   /* 回到底部：浮在滚动区右下角，收起时不卸载只隐藏。盒型、悬停 / 按下面与缩放由 Action Control 的
@@ -171,11 +151,6 @@
     position: absolute;
     inset-block-end: var(--xh-message-feed-scroll-to-end-trigger-inset, var(--xh-space-4));
     inset-inline-end: var(--xh-message-feed-scroll-to-end-trigger-inset, var(--xh-space-4));
-  }
-
-  /* 连接层收起按钮时写 hidden 属性，家族那条 display 会盖掉 UA 规则，这里补回 */
-  [data-scope='message-feed'][data-part='scroll-to-end-trigger'][hidden] {
-    display: none;
   }
 
   /* 收起不卸载：离底时冒出来播进场，回底时先播完退场、连接层才写 hidden 藏起。
@@ -234,10 +209,6 @@
     content: '';
   }
 
-  [data-scope='message-feed'][data-part='separator'][hidden] {
-    display: none;
-  }
-
   /* 回到底部上的未读数：钉在按钮行尾上角外侧，不改按钮盒。它就是一枚计数角标，与 Badge 的 sm 档同一副——
      14px 盒（12 + 2 的半阶补偿）、1px 承载面色描边把它从按钮上剥出来、12px 中等字重、等宽数字，不另画一套 */
   [data-scope='message-feed'][data-part='unread-count'] {
@@ -261,10 +232,6 @@
     line-height: var(--xh-leading-none);
     white-space: nowrap;
     pointer-events: none;
-  }
-
-  [data-scope='message-feed'][data-part='unread-count'][hidden] {
-    display: none;
   }
 
   /* 未读数角标露面时弹入，与徽标计数同一档 */

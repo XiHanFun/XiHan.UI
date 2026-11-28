@@ -192,14 +192,6 @@
     animation: none;
   }
 
-  [data-scope='button'][data-part='root'][hidden],
-  [data-scope='button'][data-part='label'][hidden],
-  [data-scope='button'][data-part='prefix'][hidden],
-  [data-scope='button'][data-part='suffix'][hidden],
-  [data-scope='button'][data-part='indicator'][hidden] {
-    display: none;
-  }
-
   @media print {
     [data-scope='button'][data-part='root'] {
       box-shadow: none;

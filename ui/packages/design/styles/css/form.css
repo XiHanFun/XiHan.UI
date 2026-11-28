@@ -52,11 +52,6 @@
     --xh-_form-columns: 1;
   }
 
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='form'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 横排一行流：字段并肩排，放不下自动折行 */
   [data-scope='form'][data-part='root'][data-layout='inline'] {
     --xh-_form-item-gap: var(--xh-form-inline-row-gap, var(--xh-space-2));
@@ -171,10 +166,6 @@
     gap: var(--xh-form-field-gap, var(--xh-space-1));
   }
 
-  [data-scope='form'][data-part='field-group'][hidden] {
-    display: none;
-  }
-
   /* 网格排布下这一格占多宽，不写就占一列 */
   [data-scope='form'][data-part='root'][data-layout='grid'] [data-scope='form'][data-part='field-group'] {
     grid-column: var(--xh-_form-span, auto);
@@ -215,11 +206,6 @@
     box-shadow: var(--xh-form-summary-shadow, none);
   }
 
-  /* 漏了这条，摘要一旦出现过就再也撤不下去（上面那条 display 盖掉了 UA 的 [hidden] 规则） */
-  [data-scope='form'][data-part='error-summary'][hidden] {
-    display: none;
-  }
-
   /* 摘要不承载焦点（焦点直接送去出错的字段），它只是一段播报，落焦时不画环 */
   [data-scope='form'][data-part='error-summary']:focus-visible {
     outline: none;
@@ -251,11 +237,6 @@
     transition:
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  /* 没有对应错误的条目由连接层给 hidden；上面那条 display 已把 UA 规则盖掉 */
-  [data-scope='form'][data-part='error-summary-item'][hidden] {
-    display: none;
   }
 
   /* 摘要显出时条目逐条入场，越靠后起步越晚。
@@ -342,12 +323,6 @@
 
     /* 按钮不参与弹性伸缩 */
     flex: none;
-  }
-
-  /* 家族那条 display 会把 UA 的 [hidden]{display:none} 盖掉 */
-  [data-scope='form'][data-part='submit-trigger'][hidden],
-  [data-scope='form'][data-part='reset-trigger'][hidden] {
-    display: none;
   }
 
   /* 重置钮：中性描边，底 / 边 / 字与禁用面映到 outline 档的桥接槽（透明底 → 100 → 200） */

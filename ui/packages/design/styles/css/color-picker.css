@@ -39,7 +39,6 @@
     --xh-_color-picker-px: var(--xh-control-px-md);
     --xh-_color-picker-gap: var(--xh-control-gap-md);
 
-
     display: inline-flex;
     flex-direction: column;
     gap: var(--xh-color-picker-gap, var(--xh-space-1));
@@ -99,10 +98,6 @@
     --xh-field-cursor-rest: pointer;
   }
 
-  [data-scope='color-picker'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 多选的标签行：选中的颜色在盒里排成标签，超过 maxTagCount 的折进 +N。
      行里每一枚都是 tag（data-scope="tag"），样子归 tag.css；行怎么排、标签怎么进出归标签行家族配方。
      基准取 0：只吃触发钮剩下的宽度、在自己里面折行；按内容宽算基准的话，盒子会先在钮前面折行，把钮挤到最后一行 */
@@ -159,10 +154,6 @@
     line-height: var(--xh-leading-none);
     text-align: start;
     cursor: pointer;
-  }
-
-  [data-scope='color-picker'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   /* 单体控件用原生 disabled */
@@ -623,11 +614,6 @@
     border-width: 0;
   }
 
-  /* 单选时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='color-picker'][data-part='confirm-trigger'][hidden] {
-    display: none;
-  }
-
   /* 预设色板的挂载点，同时充当色板的根节点：color-swatch-picker 那份皮的 root 规则落在
      [data-scope='color-swatch-picker'][data-part='root'] 上，而这里没有那个节点，所以根上挂的那几个私有槽
      （格子边长、间距、徽标尺寸、语气色、图标尺）与排布得在这儿照抄一遍；格子的皮仍归色板那一份。
@@ -666,22 +652,6 @@
     padding-block-start: var(--xh-_color-picker-content-py);
     padding-inline: var(--xh-_color-picker-content-px);
     border-block-start: var(--xh-stroke-thin) solid var(--xh-color-picker-separator, var(--xh-material-solid-border));
-  }
-
-  /* 任何 display 都会盖掉 UA 的 [hidden]{display:none}：
-     凡是被赋了 display 的角色节点都要显式让位，漏一处收起态就失效。
-     content 的收起交给 presence：退场结束后由适配器写内联 display:none，避免截断动画。 */
-  [data-scope='color-picker'][data-part='root'][hidden],
-  [data-scope='color-picker'][data-part='trigger'][hidden],
-  [data-scope='color-picker'][data-part='clear-trigger'][hidden],
-  [data-scope='color-picker'][data-part='saturation-area'][hidden],
-  [data-scope='color-picker'][data-part='area-thumb'][hidden],
-  [data-scope='color-picker'][data-part='hue-slider'][hidden],
-  [data-scope='color-picker'][data-part='alpha-slider'][hidden],
-  [data-scope='color-picker'][data-part='eye-dropper-trigger'][hidden],
-  [data-scope='color-picker'][data-part='swatch-picker'][hidden],
-  [data-scope='color-picker'][data-part='recent-swatch-picker'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */

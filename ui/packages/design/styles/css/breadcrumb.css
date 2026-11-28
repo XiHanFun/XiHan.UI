@@ -63,10 +63,6 @@
     list-style: none;
   }
 
-  [data-scope='breadcrumb'][data-part='list'][hidden] {
-    display: none;
-  }
-
   [data-scope='breadcrumb'][data-part='item'] {
     display: inline-flex;
     align-items: center;
@@ -74,10 +70,6 @@
     margin: 0;
     /* 允许被压缩，链接内部的省略号才有生效的余地 */
     min-inline-size: 0;
-  }
-
-  [data-scope='breadcrumb'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 层级、分隔符与省略位：换路径时留下来的从旧位置滑到新位置 */
@@ -130,10 +122,6 @@
     text-overflow: ellipsis;
   }
 
-  [data-scope='breadcrumb'][data-part='link'][hidden] {
-    display: none;
-  }
-
   /* 图标位跟着字号走，与文字并排；不参与省略，压缩时先压文字 */
   [data-scope='breadcrumb'][data-part='link-icon'] {
     display: inline-flex;
@@ -142,10 +130,6 @@
     justify-content: center;
     inline-size: var(--xh-breadcrumb-link-icon-size, var(--xh-glyph-size-text));
     block-size: var(--xh-breadcrumb-link-icon-size, var(--xh-glyph-size-text));
-  }
-
-  [data-scope='breadcrumb'][data-part='link-icon'][hidden] {
-    display: none;
   }
 
   /* 分隔符是纯视觉占位，读屏那边已被 aria-hidden 摘掉；折叠位是一个列表项，只给里面的触发器排位 */
@@ -160,11 +144,6 @@
     /* 分隔符是 aria-hidden 的纯装饰，取最弱一档前景，不与可点的链接抢层级 */
     color: var(--xh-breadcrumb-separator-fg, var(--xh-fg-disabled));
     user-select: none;
-  }
-
-  [data-scope='breadcrumb'][data-part='separator'][hidden],
-  [data-scope='breadcrumb'][data-part='ellipsis'][hidden] {
-    display: none;
   }
 
   /* 分隔符常常是个图标：给一个跟着字号走的方框，斜杠与图标混用时基线才不跳 */
@@ -211,10 +190,6 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
     mask: var(--xh-glyph-mark-ellipsis) center / contain no-repeat;
-  }
-
-  [data-scope='breadcrumb'][data-part='ellipsis-trigger'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形（一条斜线）；作者写了自己的字符或图形，这条即不命中 */

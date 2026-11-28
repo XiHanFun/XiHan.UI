@@ -60,11 +60,6 @@
     visibility: hidden;
   }
 
-  /* 作者显式收起整层时让位；连接层自己的退场只操作 content，不会命中这条。 */
-  [data-scope='combobox'][data-part='positioner'][hidden] {
-    display: none;
-  }
-
   /* placement 与位移同为物理方向，不随书写方向翻转。 */
   [data-scope='combobox'][data-part='positioner'][data-placement^='top'] {
     --xh-_overlay-enter-down: 1;
@@ -113,11 +108,6 @@
     inline-size: var(--xh-combobox-control-w, var(--xh-control-w));
     min-inline-size: min(var(--xh-combobox-control-w, var(--xh-control-w)), var(--xh-combobox-control-min-w, var(--xh-control-min-w)), 100%);
     max-inline-size: 100%;
-  }
-
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='combobox'][data-part='root'][hidden] {
-    display: none;
   }
 
   /* —— 尺寸 —— */
@@ -182,10 +172,6 @@
     --xh-field-glyph-size: var(--xh-combobox-icon-size, var(--xh-_field-size-glyph-size));
   }
 
-  [data-scope='combobox'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* input 是单体表单控件，禁用走原生 disabled（候选那边一律 aria-disabled）。
      它自己不画框也不画环，两者都归 control；边框 / 底 / 内距的重置、占位色与自动填充回铺由家族按
      data-xh-field-input 给（含撑满剩余宽度的 flex:1），多行宿主的 block-size:auto 与只许纵向拉伸同由家族的 textarea 布局给 */
@@ -204,10 +190,6 @@
      样子归 tag.css；行怎么排、标签怎么进出归标签行家族配方（family/tag-list.css），这里只把使用者的间距槽接进去 */
   [data-scope='combobox'][data-part='tag-list'] {
     --xh-tag-list-gap: var(--xh-combobox-tag-list-gap, var(--xh-space-1));
-  }
-
-  [data-scope='combobox'][data-part='input'][hidden] {
-    display: none;
   }
 
   /* 两个按钮同一副长相：贴在框内末端的小方钮，不占宽度也不撑高 control。正方视觉盒、inset 圆角、
@@ -245,12 +227,6 @@
   [data-scope='combobox'][data-part='clear-trigger'] {
     --xh-action-radius: var(--xh-combobox-action-radius, var(--xh-shape-circle));
     --xh-action-fg-rest: var(--xh-combobox-action-fg, var(--xh-fg-field-clear));
-  }
-
-  /* 没值时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='combobox'][data-part='trigger'][hidden],
-  [data-scope='combobox'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
@@ -389,10 +365,6 @@
     gap: var(--xh-combobox-group-gap, var(--xh-list-option-gap));
   }
 
-  [data-scope='combobox'][data-part='group'][hidden] {
-    display: none;
-  }
-
   /* 浮层里的候选面板，后继分组用一道面内分隔线分段，spacing 槽管线下的内距（与 Select 同一副）；
      首组顶上已经有 content 的内边距，不再加 */
   [data-scope='combobox'][data-part='group'] + [data-scope='combobox'][data-part='group'] {
@@ -415,10 +387,6 @@
 
   /* 刷新（已有候选、后台在取）只报 aria-busy，内容原样留着、不淡化：候选此刻仍可操作，
      淡到禁用透明度会把文字压到 4.5:1 以下，WCAG 1.4.3 只豁免失效控件；在途占位此时照旧让位 */
-
-  [data-scope='combobox'][data-part='group-label'][hidden] {
-    display: none;
-  }
 
   /* 候选行：网格、尺寸档、悬停 / 高亮 100、按下 200、禁用面与选中标记由 Collection Item 家族按 overlay
      语境给（选中 = 透明底 + 行尾对号，正文保持 rest 色与常规字重），公开 Combobox 槽只映射到家族合同 */
@@ -463,21 +431,12 @@
     user-select: none;
   }
 
-  /* 候选按需收起（作者自己藏掉某几条）时要让位，家族给了 display 就得补这条 */
-  [data-scope='combobox'][data-part='item'][hidden] {
-    display: none;
-  }
-
   /* 正文落在家族网格的 text 列；网格项默认最小尺寸是内容尺寸，不归零则长文本把行撑破、省略号轮不上 */
   [data-scope='combobox'][data-part='item-text'] {
     min-inline-size: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-
-  [data-scope='combobox'][data-part='item-text'][hidden] {
-    display: none;
   }
 
   /* 勾选标记落在家族网格的 indicator 列，只在选中项上显形（家族按 aria-selected / data-state=checked 给）；
@@ -494,10 +453,6 @@
     justify-content: center;
     inline-size: var(--xh-combobox-item-indicator-size, var(--xh-control-indicator-size));
     block-size: var(--xh-combobox-item-indicator-size, var(--xh-control-indicator-size));
-  }
-
-  [data-scope='combobox'][data-part='item-indicator'][hidden] {
-    display: none;
   }
 
   /* 同上：没写内容就由皮肤画勾。尺寸读标记盒自己改接过的 --xh-icon-size：与盒同边长，随指示符档换档 */
@@ -601,10 +556,6 @@
     align-items: center;
     justify-content: center;
     min-inline-size: var(--xh-_combobox-lead-min, auto);
-  }
-
-  [data-scope='combobox'][data-part='item-prefix'][hidden] {
-    display: none;
   }
 
   [data-scope='combobox'][data-part='item']::before {

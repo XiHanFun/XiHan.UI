@@ -55,10 +55,6 @@
     visibility: hidden;
   }
 
-  [data-scope='mention'][data-part='positioner'][hidden] {
-    display: none;
-  }
-
   /* 进退场按实际落位的物理方向移动，不随书写方向翻转。 */
   [data-scope='mention'][data-part='positioner'][data-placement^='top'] {
     --xh-_overlay-enter-down: 1;
@@ -98,11 +94,6 @@
     max-inline-size: 100%;
   }
 
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='mention'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 标题：与输入框上下排，行距不留额外空白 */
   [data-scope='mention'][data-part='label'] {
     display: block;
@@ -110,10 +101,6 @@
     color: var(--xh-mention-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-mention-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-mention-label-font-weight, var(--xh-text-label-weight));
-  }
-
-  [data-scope='mention'][data-part='label'][hidden] {
-    display: none;
   }
 
   [data-scope='mention'][data-part='label'][data-disabled] {
@@ -168,10 +155,6 @@
     font-family: inherit;
     font-size: var(--xh-mention-input-font-size, var(--xh-_mention-font-size));
     line-height: var(--xh-leading-normal);
-  }
-
-  [data-scope='mention'][data-part='input'][hidden] {
-    display: none;
   }
 
   /* 多行形态：正文可以换行，框随 rows 定起始高度、不钉单行控件高（家族的多行布局给）；
@@ -293,11 +276,6 @@
     user-select: none;
   }
 
-  /* 家族给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='mention'][data-part='item'][hidden] {
-    display: none;
-  }
-
   /* 只读时正文插不进东西，候选也就不该再摆出可点的样子。
      标记读定位层那一份：候选被搬到 portal 落点，根上的只读标记够不着它们。
      排掉禁用条目是因为这条选择器权重高过上面那条，不排就会把 not-allowed 覆盖回 default */
@@ -313,12 +291,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-
-  [data-scope='mention'][data-part='item-text'][hidden] {
-    display: none;
-  }
-
-
 
   /* 占位（空、在途）：同一副排版由占位态家族配方画（连接层投影 data-xh-placeholder），不重复绘制表面。
      与磨砂 content 叠在同一格里，同级定位保证状态文字画在表面之上，不需要额外层号 */
@@ -385,10 +357,6 @@
     align-items: center;
     justify-content: center;
     min-inline-size: var(--xh-_mention-lead-min, auto);
-  }
-
-  [data-scope='mention'][data-part='item-prefix'][hidden] {
-    display: none;
   }
 
   [data-scope='mention'][data-part='item']::before {

@@ -135,12 +135,6 @@
     animation: xh-pop-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
   }
 
-  /* 配方声明过 display，会盖掉 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='back-top'][data-part='trigger'][hidden] {
-    display: none;
-  }
-
   @media print {
     /* 打印：回到顶部这颗钮只有在能滚的地方才成立，落到纸上是一颗按不动的按钮。 */
     [data-scope='back-top'][data-part='root'] {

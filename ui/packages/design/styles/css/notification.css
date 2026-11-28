@@ -59,11 +59,6 @@
     display: contents;
   }
 
-  /* 只要声明过 display，就盖掉了 UA 的 [hidden]{display:none}，收起态得自己补回来 */
-  [data-scope='notification'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /*
    * 逐条排开的一摞 = 一整面视口大小的定位面：贴边靠 padding，九个位靠 justify/align 表达。
    * 不用四角 inset 逐个摆，是因为 column flex 的 align-items 走的是行内轴，
@@ -108,10 +103,6 @@
       env(safe-area-inset-left),
       env(safe-area-inset-right)
     );
-  }
-
-  [data-scope='notification'][data-part='group'][hidden] {
-    display: none;
   }
 
   /* 空摞直接撤掉：九个位同时挂九张全屏定位面，白白多九个合成层 */
@@ -280,12 +271,6 @@
   /* 卡片：除指示符外一律落第二列，作者往卡片里塞的任何东西都跟着正文走 */
   [data-scope='notification'][data-part='item'][data-preset='card'] > *:not([data-part='item-indicator']) {
     grid-column: 2;
-  }
-
-  /* 退场动画播完连接层给的是 hidden 属性，而上面声明了 display——
-     漏掉这条，已经"卸载"的通知会一直杵在屏幕上，且再也没人来收 */
-  [data-scope='notification'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 生命周期只有三段，unmounted 那段由上面的 [hidden] 收走，这里只管前两段。
@@ -518,10 +503,6 @@
     padding: var(--xh-notification-indicator-p, var(--xh-space-1));
   }
 
-  [data-scope='notification'][data-part='item-indicator'][hidden] {
-    display: none;
-  }
-
   /* 作者没往指示符里写内容就由皮肤画兜底的环与字形，塞了自己的图形这几条即不命中。
      两层叠在同一格：::before 是加载环（加载环配方画成与 Spinner 环档同一副环，随 data-loading 淡入淡出、
      转与停，起始边取指示符的语气色），::after 是按语气各画一枚的字形，加载中淡出让位——
@@ -585,10 +566,6 @@
     row-gap: 0;
   }
 
-  [data-scope='notification'][data-part='item-content'][hidden] {
-    display: none;
-  }
-
   /* 卡片标题：面板标题档、正文色，一行 24px 与左列字形同高 */
   [data-scope='notification'][data-part='item-title'] {
     /* 作者可能把它写成 h2/p，外边距得先归零，否则卡片内的行距对不上 */
@@ -648,11 +625,6 @@
     display: none;
   }
 
-  [data-scope='notification'][data-part='item-title'][hidden],
-  [data-scope='notification'][data-part='item-description'][hidden] {
-    display: none;
-  }
-
   /*
    * 倒计时条。总时长由连接层写进 --xh-notification-progress-duration（不自动消失的那些
    * 整条收起），计时被按住时动画一并停住——停表这件事此前没有任何可画的地方。
@@ -701,10 +673,6 @@
     animation-play-state: paused;
   }
 
-  [data-scope='notification'][data-part='item-progress'][hidden] {
-    display: none;
-  }
-
   /* 操作钮是带文案的离散动作钮：盒几何、悬停 / 按下与按压反馈、粗指针热区、焦点环、禁用面全由 Action Control
      的 text outline 档给（连接层投 sm；非 Button 的触发器缺省中性描边、透明底），组件只映射既有使用者槽。
      语气只落到字形与轻提示的标题：这颗钮坐在带 data-tone 的卡片里，底 / 边 / 字钉在中性语义面上，不随语气；
@@ -738,11 +706,6 @@
   [data-scope='notification'][data-part='item'][data-preset='toast'] [data-part='item-action-trigger']:where([data-scope='notification']) {
     flex: none;
     align-self: center;
-  }
-
-  /* 家族那条 display 会把 UA 的 [hidden]{display:none} 盖掉 */
-  [data-scope='notification'][data-part='item-action-trigger'][hidden] {
-    display: none;
   }
 
   /* 关闭钮是只有字形的离散动作钮：盒几何、悬停 / 按下与按压、粗指针热区、焦点环、禁用面全由 Action Control
@@ -814,12 +777,6 @@
   [data-part='item-close-trigger']:where([data-scope='notification']) {
     opacity: 0;
     pointer-events: none;
-  }
-
-  /* closable=false 时连接层同时给了 hidden 与 disabled，这条是它真正收起的那一半：
-     家族那条 display 会把 UA 的 [hidden]{display:none} 盖掉，不补回来就会留下一个按不动的叉 */
-  [data-scope='notification'][data-part='item-close-trigger'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */

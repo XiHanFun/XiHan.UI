@@ -240,13 +240,6 @@
     --xh-placeholder-font-size: var(--xh-grid-list-state-font-size, var(--xh-_grid-list-state-font-size));
   }
 
-  [data-scope='grid-list'][data-part='row-selection-indicator'][hidden],
-  [data-scope='grid-list'][data-part='row-content'][hidden],
-  [data-scope='grid-list'][data-part='row-actions'][hidden],
-  [data-scope='grid-list'][data-part='root'][hidden] {
-    display: none;
-  }
-
   @media print {
     [data-scope='grid-list'][data-part='row-actions'] {
       display: none;

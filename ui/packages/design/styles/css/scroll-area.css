@@ -232,9 +232,4 @@
   [data-scope='scroll-area'][data-part='scrollbar']:focus-visible {
     outline: none;
   }
-
-  /* display 会盖掉 UA 的 [hidden]{display:none}，凡是被赋了 display 的角色节点都要显式让位 */
-  [data-scope='scroll-area'][data-part='scrollbar'][hidden] {
-    display: none;
-  }
 }

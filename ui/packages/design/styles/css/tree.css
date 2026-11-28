@@ -58,10 +58,6 @@
     --xh-icon-size: var(--xh-tree-icon-size, var(--xh-glyph-size-lg));
   }
 
-  [data-scope='tree'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 淡底档：描边透明、底换成 subtle；outline 即基础规则。
      形态由 root 的 data-variant 向容器下发，容器基础规则直接写 border-default / bg-surface，
      与 list / descriptions 的 outline 面同源（列表容器族） */
@@ -104,11 +100,6 @@
     overflow: auto;
   }
 
-  /* display 会盖掉 hidden 属性的 UA 规则，作者手动收起时要显式让位 */
-  [data-scope='tree'][data-part='tree'][hidden] {
-    display: none;
-  }
-
   /* 占位（空、在途）：同一个位置、同一副排版，由占位态家族配方画（连接层投影 data-xh-placeholder）；
      盒与阴影归宿主，这里只把使用者槽桥到配方 */
   [data-scope='tree'][data-part='empty'] {
@@ -138,10 +129,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--xh-tree-branch-gap, var(--xh-space-0));
-  }
-
-  [data-scope='tree'][data-part='branch'][hidden] {
-    display: none;
   }
 
   /* 焦点落在 branch 上（它才是 treeitem），但环画在它自己那一行上：
@@ -255,12 +242,6 @@
     );
   }
 
-  /* 家族给了 display，UA 的 [hidden]{display:none} 已被盖掉 */
-  [data-scope='tree'][data-part='item'][hidden],
-  [data-scope='tree'][data-part='branch-control'][hidden] {
-    display: none;
-  }
-
   /* 键盘焦点出现时环才接回并立即到位，不压在背景过渡的中间帧上：叶子自己承载焦点；
      分支的焦点在 branch 上、环画在它那一行（见上面 branch:focus-visible 那条） */
   [data-scope='tree'][data-part='item']:focus-visible:not(:hover) {
@@ -345,10 +326,6 @@
     inline-size: var(--xh-_tree-indicator-size);
   }
 
-  [data-scope='tree'][data-part='item-indicator'][hidden] {
-    display: none;
-  }
-
   /* 家族只按行的 aria-selected 显示对号：分支行的 aria-selected 在 branch 上、半选没有选中语义，
      这两档按标记自身的 data-selected / data-indeterminate 显形 */
   [data-scope='tree'][data-part='item-indicator']:is([data-selected], [data-indeterminate]) {
@@ -420,11 +397,6 @@
     color: var(--xh-tree-branch-indicator-fg, var(--xh-fg-muted));
     /* 与子层同时长、同曲线转向：收起取 collapse 档，展开（打开态）取 expand 档 */
     transition: rotate var(--xh-motion-duration-collapse) var(--xh-motion-ease-disclosure);
-  }
-
-  [data-scope='tree'][data-part='branch-trigger'][hidden],
-  [data-scope='tree'][data-part='branch-indicator'][hidden] {
-    display: none;
   }
 
   /* 收起时指向行尾、展开时转向下方，与逻辑书写方向一致：rtl 下行尾在左侧，收起的箭头转半圈；
@@ -512,11 +484,6 @@
   [data-scope='tree'][data-part='branch-retry-trigger']:disabled {
     color: var(--xh-fg-disabled);
     cursor: not-allowed;
-  }
-
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='tree']:is([data-part='branch-loading'], [data-part='branch-empty'], [data-part='branch-error'], [data-part='branch-retry-trigger'])[hidden] {
-    display: none;
   }
 
   /*
@@ -621,7 +588,6 @@
 
   /* 收起态的唯一开关：display 会盖掉 hidden 属性的 UA 规则，漏了这条整棵子树就收不起来。
      作者写的 hidden 与连接层发的 data-state=closed 都收在这里 */
-  [data-scope='tree'][data-part='branch-content'][hidden],
   [data-scope='tree'][data-part='branch-content'][data-state='closed'] {
     display: none;
   }
@@ -717,10 +683,6 @@
     border-radius: var(--xh-tree-drag-radius, var(--xh-shape-control));
     color: var(--xh-tree-drag-fg, var(--xh-fg-subtle));
     cursor: grab;
-  }
-
-  [data-scope='tree'][data-part='node-drag-trigger'][hidden] {
-    display: none;
   }
 
   /* 抓手是两条横线：盒子取边框盒，块向两侧的描边就是那两条线，宽高与线宽都走令牌。

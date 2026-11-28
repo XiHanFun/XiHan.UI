@@ -66,11 +66,6 @@
     --xh-_time-field-font-size: var(--xh-control-font-lg);
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='time-field'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='time-field'][data-part='label'] {
     /* 竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-time-field-label-gap 给多少最终就是多少 */
     margin-block-end: calc(var(--xh-time-field-label-gap, var(--xh-space-2)) - var(--xh-time-field-gap, var(--xh-space-1)));
@@ -113,10 +108,6 @@
     line-height: var(--xh-leading-normal);
   }
 
-  [data-scope='time-field'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 段位与作者写在段间的分隔符都在这一层里：它占满盒里剩下的宽度，
      清空钮因此靠在框内末端 */
   [data-scope='time-field'][data-part='segment-group'] {
@@ -124,10 +115,6 @@
     flex: 1 1 auto;
     align-items: center;
     min-inline-size: 0;
-  }
-
-  [data-scope='time-field'][data-part='segment-group'][hidden] {
-    display: none;
   }
 
   [data-scope='time-field'][data-part='segment-group'] > :not([data-scope]) {
@@ -150,12 +137,6 @@
     transition:
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  /* granularity / hourCycle 关掉的段由连接层打 hidden；上面那条 display 会把 UA 规则盖掉，
-     少了这条，收起的段会一直杵在那儿 */
-  [data-scope='time-field'][data-part='segment'][hidden] {
-    display: none;
   }
 
   /* 还没填的段压成弱色：一行里哪几段是占位符，一眼要看得出来 */
@@ -224,11 +205,6 @@
     --xh-icon-size: var(--xh-_action-profile-glyph-size);
 
     border-width: 0;
-  }
-
-  /* 没值时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='time-field'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */

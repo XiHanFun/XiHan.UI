@@ -42,10 +42,6 @@
     max-inline-size: 100%;
   }
 
-  [data-scope='color-field'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='color-field'][data-part='root'][data-size='sm'] {
     --xh-_color-field-h: var(--xh-control-h-sm);
     --xh-_color-field-px: var(--xh-control-px-sm);
@@ -108,21 +104,12 @@
     opacity: var(--xh-state-disabled-opacity);
   }
 
-  [data-scope='color-field'][data-part='swatch'][hidden] {
-    display: none;
-  }
-
   [data-scope='color-field'][data-part='input'] {
     --xh-field-input-fg: var(--xh-color-field-input-fg, var(--xh-fg-default));
     --xh-field-input-font-size: var(--xh-color-field-input-font-size, var(--xh-_color-field-font-size));
     --xh-field-placeholder-fg: var(--xh-color-field-placeholder-fg, var(--xh-fg-subtle));
     --xh-field-autofill-bg: var(--xh-color-field-input-autofill-bg, var(--xh-bg-canvas));
     --xh-field-autofill-fg: var(--xh-color-field-input-autofill-fg, var(--xh-fg-default));
-
-  }
-
-  [data-scope='color-field'][data-part='control'][hidden] {
-    display: none;
   }
 
   /* clear 的视觉、悬停/按压阶梯与粗指针热区来自 field-inset ghost 档，组件只映射既有覆盖槽。 */
@@ -147,10 +134,6 @@
     --xh-icon-size: var(--xh-_action-profile-glyph-size);
 
     border-width: 0;
-  }
-
-  [data-scope='color-field'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */

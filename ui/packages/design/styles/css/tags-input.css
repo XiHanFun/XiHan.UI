@@ -56,11 +56,6 @@
     max-inline-size: 100%;
   }
 
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='tags-input'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   [data-scope='tags-input'][data-part='root'][data-size='sm'] {
     --xh-icon-size: var(--xh-tags-input-icon-size, var(--xh-glyph-size-sm));
@@ -126,10 +121,6 @@
     position: relative;
   }
 
-  [data-scope='tags-input'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 盒里有标签时起始内衬收到 --xh-space-1，标签之间、标签与输入框之间隔 --xh-space-1（盒的 gap 缺省就是它）：
      标签自带内距，行首再留一整段控件内衬就显得空。标签自己的面（没聚焦时白底 + 描边）写在 tag.css 的字段宿主档 */
   [data-scope='tags-input'][data-part='control']:has(> [data-scope='tags-input'][data-part='item']) {
@@ -182,10 +173,6 @@
   /* 删掉的标签：替身留在原处淡出，播完即移除 */
   [data-scope='tags-input'][data-part='item'][data-state='closed'] {
     animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
-  }
-
-  [data-scope='tags-input'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 双击标签是进就地编辑，不是选字：选区一闪再换成编辑框，看起来像点错了 */
@@ -273,11 +260,6 @@
     border-width: 0;
   }
 
-  /* 没值可清时连接层只打 hidden；家族那条 display 会盖掉 UA 规则，少了这条按钮就一直杵着 */
-  [data-scope='tags-input'][data-part='clear-trigger'][hidden] {
-    display: none;
-  }
-
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
   [data-scope='tags-input'][data-part='clear-trigger']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
@@ -304,12 +286,6 @@
     line-height: var(--xh-leading-normal);
     /* 计数到上限、禁用时换色淡变 */
     transition: color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  /* 没开 showCount 时连接层给的是 hidden 属性；上面那条 align-self 不影响显隐，
-     但作者层给这个 part 声明任何一条 display 都会盖掉 UA 规则，这条把它还回去 */
-  [data-scope='tags-input'][data-part='count'][hidden] {
-    display: none;
   }
 
   /* 顶到上限：数字先于框被看见，与越界那一档同族颜色 */

@@ -36,11 +36,6 @@
       box-shadow var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='bar-code'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /*
    * 人读文字：字号由 connect 按 X 尺寸写在节点上（规范里数字高约 8X），这里只定字体。
    * 等宽字体让每位数字一样宽，EAN 逐位居中落格才整齐；规范要的 OCR-B 一般机器上没有，退到系统等宽。

@@ -211,10 +211,6 @@
     transition: opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  [data-scope='color-slider'][data-part='value-text'][hidden] {
-    display: none;
-  }
-
   [data-scope='color-slider'][data-part='value-text'][data-dragging] {
     opacity: 1;
   }
@@ -239,12 +235,6 @@
   [data-scope='color-slider'][data-part='root'][data-size='lg'] {
     --xh-_thumb-size: var(--xh-color-slider-thumb-size, var(--xh-space-6));
     --xh-_track-thickness: var(--xh-color-slider-track-thickness, var(--xh-space-4));
-  }
-
-  /* display 会盖掉 UA 的 [hidden]{display:none}，凡是被赋了 display 的角色节点都要显式让位 */
-  [data-scope='color-slider'][data-part='root'][hidden],
-  [data-scope='color-slider'][data-part='control'][hidden] {
-    display: none;
   }
 
   /* hidden-input 是 type=hidden 的原生输入，浏览器本就不渲染它，这里一条声明都不给。 */

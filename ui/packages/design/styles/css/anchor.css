@@ -62,10 +62,6 @@
     list-style: none;
   }
 
-  [data-scope='anchor'][data-part='list'][hidden] {
-    display: none;
-  }
-
   /* 横排：轨道从起始缘挪到底边，条目改成一行 */
   [data-scope='anchor'][data-part='list'][data-orientation='horizontal'] {
     flex-direction: row;
@@ -81,10 +77,6 @@
     margin: 0;
     /* 允许被压缩，链接内部的省略号才有生效的余地 */
     min-inline-size: 0;
-  }
-
-  [data-scope='anchor'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 链接的几何、字号与面全经家族桥接槽：静息 muted / regular，悬停走白底承载 hover 100 + default 字，
@@ -115,10 +107,6 @@
     text-decoration: none;
     text-overflow: ellipsis;
     overflow: hidden;
-  }
-
-  [data-scope='anchor'][data-part='link'][hidden] {
-    display: none;
   }
 
   /* 链接里另有图标时，省略号只裁这一段文字 */
@@ -155,11 +143,6 @@
     transition:
       translate var(--xh-motion-duration-move) var(--xh-motion-ease-continuous),
       block-size var(--xh-motion-duration-move) var(--xh-motion-ease-continuous);
-  }
-
-  /* display 会盖掉 hidden 属性的 UA 规则，无激活项时显式让位 */
-  [data-scope='anchor'][data-part='indicator'][hidden] {
-    display: none;
   }
 
   /* 横排：指示条改躺在底边的轨道上，交叉轴换成块轴 */

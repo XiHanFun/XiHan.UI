@@ -335,15 +335,6 @@
     pointer-events: none;
   }
 
-  /* 上面凡是给了 display 的角色节点都要补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
-     不补的话作者给节点加 hidden 后它照样显示 */
-  [data-scope='checkbox-group'][data-part='root'][hidden],
-  [data-scope='checkbox-group'][data-part='item'][hidden],
-  [data-scope='checkbox-group'][data-part='indicator'][hidden],
-  [data-scope='checkbox-group'][data-part='select-all-trigger'][hidden] {
-    display: none;
-  }
-
   /* 强制色：真实描边保留方框，状态字形的系统前景由勾选标记配方给 */
 
   @media print {

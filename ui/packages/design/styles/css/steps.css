@@ -67,10 +67,6 @@
     gap: var(--xh-steps-gap, var(--xh-stack-gap-md));
   }
 
-  [data-scope='steps'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 纵向：步骤列与面板并排；两栏一起放不下时面板换到下一行，步骤列因此拿得回整行宽度 */
   [data-scope='steps'][data-part='root'][data-orientation='vertical'] {
     flex-direction: row;
@@ -126,10 +122,6 @@
     gap: var(--xh-steps-list-gap, var(--xh-space-0));
   }
 
-  [data-scope='steps'][data-part='list'][hidden] {
-    display: none;
-  }
-
   /* 竖排时列被拉到与面板同高，那是一个确定的块向尺寸；折行在这里会把步骤摊成两列，
      所以这一档明确关掉 */
   [data-scope='steps'][data-part='list'][data-orientation='vertical'] {
@@ -146,10 +138,6 @@
     align-items: center;
     gap: var(--xh-steps-item-gap, var(--xh-space-2));
     min-inline-size: 0;
-  }
-
-  [data-scope='steps'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 末步后面没有"下一步"，那截连接线不该占地方；作者不写它也一样，写了就替他收掉。
@@ -224,10 +212,6 @@
     padding-inline: var(--xh-steps-trigger-p, var(--xh-control-px-sm));
   }
 
-  [data-scope='steps'][data-part='trigger'][hidden] {
-    display: none;
-  }
-
   [data-scope='steps'][data-part='item'][data-disabled] [data-scope='steps'][data-part='title'],
   [data-scope='steps'][data-part='item'][data-disabled] [data-scope='steps'][data-part='description'] {
     color: var(--xh-fg-disabled);
@@ -263,10 +247,6 @@
       border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       box-shadow var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='steps'][data-part='indicator'][hidden] {
-    display: none;
   }
 
   /* 圆点是格状当前的标记，但不是激活宿主：宿主是投影了 row 档的触发器；圆点在宿主的
@@ -505,10 +485,6 @@
     background: var(--xh-steps-separator-bg-completed, var(--xh-_steps-accent));
     clip-path: inset(0 calc(50% + 50% * var(--xh-direction-sign)) 0 calc(50% - 50% * var(--xh-direction-sign)));
     transition: clip-path var(--xh-motion-duration-move) var(--xh-motion-ease-continuous);
-  }
-
-  [data-scope='steps'][data-part='separator'][hidden] {
-    display: none;
   }
 
   [data-scope='steps'][data-part='separator'][data-state='completed']::after {

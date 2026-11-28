@@ -61,11 +61,6 @@
     padding: var(--xh-prompt-input-p, var(--xh-_prompt-input-px));
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='prompt-input'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 写了输入行，root 就翻成竖排：输入框与按钮收进那一行，上下两侧腾给附件条与动作行。
      不写就是单行，输入框与按钮并排——两种写法的皮肤是同一份 */
   [data-scope='prompt-input'][data-part='root']:has(> [data-scope='prompt-input'][data-part='control']) {
@@ -107,10 +102,6 @@
     display: flex;
     align-items: flex-end;
     gap: var(--xh-prompt-input-row-gap, var(--xh-_prompt-input-gap));
-  }
-
-  [data-scope='prompt-input'][data-part='control'][hidden] {
-    display: none;
   }
 
   /* 输入段透明、底由外框承担：重置、字色、占位符与自动填充由 Field Chrome 家族的 [data-xh-field-input] 给，
@@ -181,11 +172,6 @@
   [data-scope='prompt-input'][data-part='submit-trigger'][data-xh-action-variant='solid']:not([data-disabled]) {
     --xh-_ring-gap: var(--xh-ring-gap);
     --xh-_ring-border: 0px;
-  }
-
-  /* 家族那条 display 会把 UA 的 [hidden]{display:none} 盖掉 */
-  [data-scope='prompt-input'][data-part='submit-trigger'][hidden] {
-    display: none;
   }
 
   /* 停止身份只换配色，从主色降到中性淡底（连接层同时把家族档切成 subtle）；文案与可访问名由连接层切换。

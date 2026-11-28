@@ -25,11 +25,6 @@
     position: relative;
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='field-array'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 内容在左、把手在右，把手那一列不随内容伸缩 */
   [data-scope='field-array'][data-part='item'] {
     display: flex;
@@ -50,10 +45,6 @@
   /* 删掉的行：替身留在原处淡出，播完即移除 */
   [data-scope='field-array'][data-part='item'][data-state='closed'] {
     animation: xh-fade-out var(--xh-motion-duration-exit) var(--xh-motion-ease-exit) forwards;
-  }
-
-  [data-scope='field-array'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 拖动换序：每一行的位移由连接层每帧写进内联 translate（让位与跟手都在那儿算），皮肤只管观感。
@@ -89,10 +80,6 @@
     font-size: var(--xh-field-array-item-label-font-size, var(--xh-text-secondary-size));
     line-height: var(--xh-leading-none);
     white-space: nowrap;
-  }
-
-  [data-scope='field-array'][data-part='item-label'][hidden] {
-    display: none;
   }
 
   /* 行里放什么控件归作者，这里只给它一条能撑开也能收窄的轨道。
@@ -146,15 +133,6 @@
     border-width: 0;
   }
 
-  /* 不换序时连接层给换序把手写 hidden；家族那条 display 会把 UA 的 [hidden]{display:none}
-     盖掉，少了这条把手还留在原地。删除把手同样声明了 display，作者自己收起它时要的是同一条 */
-  [data-scope='field-array'][data-part='item-delete-trigger'][hidden],
-  [data-scope='field-array'][data-part='item-drag-trigger'][hidden],
-  [data-scope='field-array'][data-part='move-up-trigger'][hidden],
-  [data-scope='field-array'][data-part='move-down-trigger'][hidden] {
-    display: none;
-  }
-
   /* 拖动把手：抓起来拖的东西给 grab，按住拖动中给 grabbing；家族的手型槽逐态映射 */
   [data-scope='field-array'][data-part='item-drag-trigger'] {
     --xh-action-cursor-rest: grab;
@@ -202,10 +180,6 @@
 
     align-self: flex-start;
     border-style: dashed;
-  }
-
-  [data-scope='field-array'][data-part='add-trigger'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
@@ -470,19 +444,6 @@
     [data-scope='field-array'][data-part='item'][data-layout='table'][data-state='closed'] {
       grid-template-columns: var(--xh-_field-array-tracks);
     }
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='field-array'][data-part='item-content'][hidden],
-  [data-scope='field-array'][data-part='item-action'][hidden] {
-    display: none;
-  }
-  [data-scope='field-array'][data-part='table'][hidden],
-  [data-scope='field-array'][data-part='header'][hidden],
-  [data-scope='field-array'][data-part='column-header'][hidden],
-  [data-scope='field-array'][data-part='item-cell'][hidden] {
-    display: none;
   }
 
   @media (forced-colors: active) {

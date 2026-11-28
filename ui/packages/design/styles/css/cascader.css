@@ -105,11 +105,6 @@
     max-inline-size: 100%;
   }
 
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，作者手动收起时要自己还回去 */
-  [data-scope='cascader'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   /* 缺省档写在上面的基础规则里 */
   [data-scope='cascader']:is([data-part='root'], [data-part='positioner'])[data-size='sm'] {
@@ -171,10 +166,6 @@
     --xh-field-glyph-size: var(--xh-cascader-icon-size, var(--xh-_field-size-glyph-size));
   }
 
-  [data-scope='cascader'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 盒内那颗可聚焦的按钮：不画描边不铺底也不自带高度，只占满剩余宽度、排布回显与箭头 */
   [data-scope='cascader'][data-part='trigger'] {
     display: inline-flex;
@@ -192,10 +183,6 @@
     line-height: var(--xh-leading-none);
     text-align: start;
     cursor: pointer;
-  }
-
-  [data-scope='cascader'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   /* trigger 是单体控件，用原生 disabled（列里的集合条目一律 aria-disabled，写 :disabled 永不命中） */
@@ -265,10 +252,6 @@
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  [data-scope='cascader'][data-part='indicator'][hidden] {
-    display: none;
-  }
-
   /* 没写内容就由皮肤画箭头；作者往部件里塞了自己的图形，这条规则即不命中 */
   [data-scope='cascader'][data-part='indicator']:empty::before {
     content: '';
@@ -313,11 +296,6 @@
     --xh-icon-size: var(--xh-_action-profile-glyph-size);
 
     border-width: 0;
-  }
-
-  /* 没值时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='cascader'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
@@ -396,12 +374,6 @@
   /* 刷新（已有候选、后台在取）只报 aria-busy，内容原样留着、不淡化：候选此刻仍可操作，
      淡到禁用透明度会把文字压到 4.5:1 以下，WCAG 1.4.3 只豁免失效控件；在途占位此时照旧让位 */
 
-  /* 展开路径砍短了这一列就收起来。display 盖掉了 UA 的 [hidden]{display:none}，
-     漏了这条「选了靠左的一列就把右边的列砍掉」在视觉上根本不会发生 */
-  [data-scope='cascader'][data-part='column'][hidden] {
-    display: none;
-  }
-
   /* 分隔线画在列的起始缘，且第一列不画：这样列数增减时线永远只出现在列与列之间。
      用逻辑属性，rtl 下自动跑到另一侧。每列后面紧跟着它自己的竖条节点，相邻选择器接不到下一列，
      按「前面有过列」取后续的列 */
@@ -418,10 +390,6 @@
     flex: none;
     flex-direction: column;
     gap: var(--xh-cascader-group-gap, var(--xh-list-option-gap));
-  }
-
-  [data-scope='cascader'][data-part='group'][hidden] {
-    display: none;
   }
 
   /* 浮层里的候选面板，后继分组用一道面内分隔线分段，spacing 槽管线下的内距（与 Select 同一副）；
@@ -443,10 +411,6 @@
     font-weight: var(--xh-cascader-group-label-font-weight, var(--xh-font-weight-medium));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='cascader'][data-part='group-label'][hidden] {
-    display: none;
   }
 
   [data-scope='cascader'][data-part='group-label'][data-disabled] {
@@ -501,12 +465,6 @@
     line-height: var(--xh-cascader-item-leading, var(--xh-leading-normal));
     white-space: nowrap;
     user-select: none;
-  }
-
-  /* 条目常挂不卸载：不属于当前这一列的那些靠 hidden 收起。
-     display 盖掉了 UA 的 [hidden]{display:none}，漏了这条列换了内容旧条目还留在那儿 */
-  [data-scope='cascader'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 懒分支取数失败不预设错误面：失败由那一列里的提示与重试钮说明，父条目仍是一条可激活的普通条目，
@@ -617,10 +575,6 @@
     justify-content: center;
     inline-size: var(--xh-cascader-item-indicator-size, var(--xh-control-indicator-size));
     block-size: var(--xh-cascader-item-indicator-size, var(--xh-control-indicator-size));
-  }
-
-  [data-scope='cascader'][data-part='item-indicator'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画勾；作者往部件里塞了自己的图形，这条规则即不命中。
@@ -736,10 +690,6 @@
     outline: none;
   }
 
-  [data-scope='cascader'][data-part='input'][hidden] {
-    display: none;
-  }
-
   /* 自动填充：引擎给填过的框强加一套系统色（多数是黄底黑字），盖得过 background 与 color，
      深色档下就剩一条不跟主题走的黄带。底改用 inset 阴影铺回来，扩散量 100vmax 填满内容盒；
      字改用 -webkit-text-fill-color 接回来，那是这个态下唯一还听样式表的前景通道。
@@ -767,10 +717,6 @@
     overflow-y: auto;
     /* 浮层滚动面：滚到头不把页面一起带走 */
     overscroll-behavior: contain;
-  }
-
-  [data-scope='cascader'][data-part='search-list'][hidden] {
-    display: none;
   }
 
   /* 键入检索词换成搜索视图时列表淡入（从 hidden 露面，节点重新得到盒时起播），与列视图互换不硬切 */
@@ -878,10 +824,6 @@
     background-color: var(--xh-fg-disabled);
   }
 
-  [data-scope='cascader'][data-part='search-item'][hidden] {
-    display: none;
-  }
-
   /* —— 空态：当前视图没有条目时由 empty 部件出面，文案由适配器或作者供给，皮肤只管排版 —— */
   /* 根列没有条目时那条空列让位，占位面接管整个浮层 */
   [data-scope='cascader'][data-part='content'][data-empty] [data-part='column']:where([data-scope='cascader']) {
@@ -935,12 +877,6 @@
     align-self: center;
   }
 
-  [data-scope='cascader'][data-part='branch-loading'][hidden],
-  [data-scope='cascader'][data-part='branch-error'][hidden],
-  [data-scope='cascader'][data-part='branch-retry-trigger'][hidden] {
-    display: none;
-  }
-
   /* 占位从 hidden 露出时淡入（节点重新得到盒时起播）：与列表互换时不当帧弹出 */
   [data-scope='cascader'][data-part='branch-loading']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
@@ -970,11 +906,6 @@
     color: var(--xh-cascader-footer-fg, var(--xh-fg-muted));
     /* 底栏是一行次级说明：说明档 13px，不随尺寸档与条目一样大 */
     font-size: var(--xh-cascader-footer-font-size, var(--xh-text-secondary-size));
-  }
-
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='cascader'][data-part='footer'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */

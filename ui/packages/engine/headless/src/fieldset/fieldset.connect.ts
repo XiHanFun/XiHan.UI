@@ -70,6 +70,8 @@ export function connectFieldset<T extends PropTypes>(
     getErrorTextProps: () => normalize.element({
       ...parts['error-text'].attrs,
       'id': ids['error-text'],
+      // 收起时仍留着那一行、原位淡入淡出：退出收起态的公共规则，样子归 description.css
+      'data-xh-hidden-visible': '',
       // invalid 翻转时排队播报，不打断当前朗读：一次提交失败会有多组同时翻转，
       // 打断式活区只留给表单那一处错误摘要。这段文案同时挂在 root 的描述链上，
       // 焦点进组时读屏会再念一遍。

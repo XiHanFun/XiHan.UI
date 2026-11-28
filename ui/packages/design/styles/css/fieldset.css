@@ -40,10 +40,6 @@
     margin-block-end: 0;
   }
 
-  [data-scope='fieldset'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='fieldset'][data-part='legend'] {
     padding: 0;
     margin-block-end: var(--xh-fieldset-legend-gap, var(--xh-space-4));
@@ -95,10 +91,6 @@
     align-items: start;
   }
 
-  [data-scope='fieldset'][data-part='field-group'][hidden] {
-    display: none;
-  }
-
   /* 组末尾那一行按钮：靠尾端排，窄屏换行 */
   [data-scope='fieldset'][data-part='actions'] {
     display: flex;
@@ -106,10 +98,6 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--xh-fieldset-actions-gap, var(--xh-space-2));
-  }
-
-  [data-scope='fieldset'][data-part='actions'][hidden] {
-    display: none;
   }
 
   [data-scope='fieldset'][data-part='error-text'] {

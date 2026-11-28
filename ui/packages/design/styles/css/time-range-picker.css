@@ -119,11 +119,6 @@
     --xh-_time-range-picker-font-size: var(--xh-control-font-lg);
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='time-range-picker'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='time-range-picker'][data-part='label'] {
     /* 竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-time-range-picker-label-gap 给多少最终就是多少 */
     margin-block-end: calc(var(--xh-time-range-picker-label-gap, var(--xh-space-2)) - var(--xh-time-range-picker-gap, var(--xh-space-1)));
@@ -169,10 +164,6 @@
     line-height: var(--xh-leading-normal);
   }
 
-  [data-scope='time-range-picker'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 起止各一组段位与作者写在段间的分隔符都在各自这一层里：起点那组只占自己的宽度，
      分隔符紧跟在它后面，剩下的宽度全给终点那组，尾部按钮因此靠在框内末端 */
   [data-scope='time-range-picker'][data-part='segment-group'] {
@@ -184,10 +175,6 @@
 
   [data-scope='time-range-picker'][data-part='segment-group'][data-index='0']:has(+ [data-part='range-separator']) {
     flex: 0 0 auto;
-  }
-
-  [data-scope='time-range-picker'][data-part='segment-group'][hidden] {
-    display: none;
   }
 
   /* 整条占位：这一端一段都没填、焦点也不在这一端的段上时，段位与分隔符让位给一句占位文字，焦点一进来就换回段位。
@@ -237,11 +224,6 @@
     user-select: none;
   }
 
-  /* 作者自己给分隔符加 hidden 时也真的收起：上面那条 display 会盖掉 UA 的兜底 */
-  [data-scope='time-range-picker'][data-part='range-separator'][hidden] {
-    display: none;
-  }
-
   [data-scope='time-range-picker'][data-part='segment-group'] > :not([data-scope]) {
     color: var(--xh-time-range-picker-literal-fg, var(--xh-fg-subtle));
   }
@@ -260,12 +242,6 @@
     transition:
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  /* granularity / hourCycle 关掉的段由连接层打 hidden；上面那条 display 会把 UA 规则盖掉，
-     少了这条，收起的段会一直杵在那儿 */
-  [data-scope='time-range-picker'][data-part='segment'][hidden] {
-    display: none;
   }
 
   /* 还没填的段压成弱色：一行里哪几段是占位符，一眼要看得出来 */
@@ -344,12 +320,6 @@
   [data-scope='time-range-picker'][data-part='clear-trigger'] {
     --xh-action-radius: var(--xh-time-range-picker-action-radius, var(--xh-shape-circle));
     --xh-action-fg-rest: var(--xh-time-range-picker-action-fg, var(--xh-fg-field-clear));
-  }
-
-  /* 没值时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='time-range-picker'][data-part='trigger'][hidden],
-  [data-scope='time-range-picker'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
@@ -457,10 +427,6 @@
     border-inline-end: var(--xh-stroke-thin) solid var(--xh-time-range-picker-column-divider, var(--xh-material-solid-border));
   }
 
-  [data-scope='time-range-picker'][data-part='preset-group'][hidden] {
-    display: none;
-  }
-
   /* 快捷选项：每一项是一颗 24 高的淡底小钮——静息 100、悬停 / 高亮 200、按下 300（淡底承载阶梯），
      字取说明档 12px、次级前景；禁用面由 Collection Item 家族按 overlay 语境给。headless 把它投成 listbox 的
      option、当前值落在哪一项就报 aria-selected，选中仍画行尾对号（面与字不变），对号是这条状态唯一的视觉通道。
@@ -541,11 +507,6 @@
     opacity: 1;
   }
 
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='time-range-picker'][data-part='preset'][hidden] {
-    display: none;
-  }
-
   [data-scope='time-range-picker'][data-part='preset'][data-disabled]::after {
     background-color: var(--xh-time-range-picker-preset-fg-disabled, var(--xh-fg-disabled));
   }
@@ -574,10 +535,6 @@
     line-height: var(--xh-leading-normal);
   }
 
-  [data-scope='time-range-picker'][data-part='column-group'][hidden] {
-    display: none;
-  }
-
   [data-scope='time-range-picker'][data-part='column-group'] + [data-scope='time-range-picker'][data-part='column-group'] {
     margin-inline-start: var(--xh-time-range-picker-column-group-gap, var(--xh-space-0));
     padding-inline-start: var(--xh-time-range-picker-column-group-gap, var(--xh-space-0));
@@ -601,10 +558,6 @@
     line-height: var(--xh-leading-normal);
     text-align: center;
     user-select: none;
-  }
-
-  [data-scope='time-range-picker'][data-part='column-group-label'][hidden] {
-    display: none;
   }
 
   /* 一列一个滚动区：列与列之间用细分隔线，视觉上"时 | 分 | 秒"三栏分明。列宽取时间列档（两位数字加两侧对号轨），
@@ -632,11 +585,6 @@
   /* 组里的列顶画一道线：组顶小标题那一带与列分开，起止两组的线在组边接上 */
   [data-scope='time-range-picker'][data-part='column-group'] > [data-scope='time-range-picker'][data-part='column'] {
     border-block-start: var(--xh-stroke-thin) solid var(--xh-time-range-picker-column-divider, var(--xh-material-solid-border));
-  }
-
-  /* granularity 关掉的列（精度不到秒时的秒列）由连接层打 hidden */
-  [data-scope='time-range-picker'][data-part='column'][hidden] {
-    display: none;
   }
 
   /* 每列后面紧跟着它自己的贴层条子节点，相邻选择器接不到下一列，按「前面有过列」取第二列起 */
@@ -719,10 +667,6 @@
     position: absolute;
     inset-block: calc(-0.5 * var(--xh-time-range-picker-column-gap, var(--xh-space-2)));
     inset-inline: 0;
-  }
-
-  [data-scope='time-range-picker'][data-part='item'][hidden] {
-    display: none;
   }
 
   [data-scope='time-range-picker'][data-part='item']::after {

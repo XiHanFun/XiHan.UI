@@ -254,13 +254,6 @@
     pointer-events: none;
   }
 
-  /* display 会盖掉 UA 的 [hidden]{display:none}，凡是被赋了 display 的角色节点都要显式让位 */
-  [data-scope='rating'][data-part='root'][hidden],
-  [data-scope='rating'][data-part='control'][hidden],
-  [data-scope='rating'][data-part='item'][hidden] {
-    display: none;
-  }
-
   /*
    * 高对比档：点亮与没点亮只差一档字色，这一档里两档一起被换成同一个系统前景色，
    * 整条星带看上去全是亮的。改用系统自己的两个角色分开：亮的取高亮色、没亮的取不可用色。

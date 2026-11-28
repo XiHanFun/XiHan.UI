@@ -36,11 +36,6 @@
     color: var(--xh-page-header-fg, var(--xh-fg-default));
   }
 
-  /* 上面声明了 display，会盖掉 UA 的 [hidden] 规则，收起态要在这里接回来 */
-  [data-scope='page-header'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   [data-scope='page-header'][data-part='root'][data-size='sm'] {
     --xh-_page-header-py: var(--xh-space-3);
@@ -208,14 +203,5 @@
       forced-color-adjust: none;
       background: CanvasText;
     }
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='page-header'][data-part='back-trigger'][hidden],
-  [data-scope='page-header'][data-part='media'][hidden],
-  [data-scope='page-header'][data-part='description'][hidden],
-  [data-scope='page-header'][data-part='extra'][hidden] {
-    display: none;
   }
 }

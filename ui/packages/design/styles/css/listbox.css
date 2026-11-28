@@ -42,10 +42,6 @@
     gap: var(--xh-listbox-gap, var(--xh-space-2));
   }
 
-  [data-scope='listbox'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   /* 缺省档写在上面的基础规则里 */
   [data-scope='listbox'][data-part='root'][data-size='sm'] {
@@ -115,11 +111,6 @@
     transition: border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  /* display 会盖掉 hidden 属性的 UA 规则，作者手动收起时要显式让位 */
-  [data-scope='listbox'][data-part='content'][hidden] {
-    display: none;
-  }
-
   /* 手写结构按真正的条目判断，空白文本与分组标题都不算候选。
      只排除 content 内部的 hidden 祖先；外层浮层退场时不改变本列表的几何。
      禁用条目仍是有效内容，不参与此处排除。 */
@@ -150,10 +141,6 @@
     gap: var(--xh-listbox-group-gap, var(--xh-list-option-gap));
   }
 
-  [data-scope='listbox'][data-part='group'][hidden] {
-    display: none;
-  }
-
   /* 只在两个有可见条目的分组之间留白；已收起的空组不能把首组额外向下推。 */
   [data-scope='listbox'][data-part='group']:has(
     [data-scope='listbox'][data-part='item']:not([hidden]):not([data-scope='listbox'][data-part='content'] [hidden] *)
@@ -179,10 +166,6 @@
 
   /* 刷新（已有选项、后台在取）只报 aria-busy，内容原样留着、不淡化：选项此刻仍可操作，
      淡到禁用透明度会把文字压到 4.5:1 以下，WCAG 1.4.3 只豁免失效控件；在途占位此时照旧让位 */
-
-  [data-scope='listbox'][data-part='group-label'][hidden] {
-    display: none;
-  }
 
   [data-scope='listbox'][data-part='group-label'][data-disabled] {
     color: var(--xh-fg-disabled);
@@ -229,10 +212,6 @@
   [data-scope='listbox'][data-part='load-more-trigger'][data-xh-action-profile='row'] {
     justify-content: center;
     text-align: center;
-  }
-
-  [data-scope='listbox'][data-part='load-more-trigger'][hidden] {
-    display: none;
   }
 
   /* 条目走 Collection Item 的 overlay 语境，与树选择同一种选中读法：网格、尺寸档、悬停 / 高亮 / 按下面
@@ -283,11 +262,6 @@
     user-select: none;
   }
 
-  /* 家族给了 display，UA 的 [hidden]{display:none} 已被盖掉：条目可以按需收起（过滤掉的选项） */
-  [data-scope='listbox'][data-part='item'][hidden] {
-    display: none;
-  }
-
   /* 键盘焦点出现时环才接回并立即到位，不压在背景过渡的中间帧上 */
   [data-scope='listbox'][data-part='item']:focus-visible:not(:hover) {
     --xh-collection-outline-keyboard-highlight: var(--xh-ring-focus);
@@ -317,10 +291,6 @@
     justify-content: center;
     inline-size: var(--xh-listbox-item-indicator-size, var(--xh-control-indicator-size));
     block-size: var(--xh-listbox-item-indicator-size, var(--xh-control-indicator-size));
-  }
-
-  [data-scope='listbox'][data-part='item-indicator'][hidden] {
-    display: none;
   }
 
   /* 多选的勾选框：同一个 item-indicator 换成行首方框，落在家族网格的 check-lead 列（行首内容之前），
@@ -414,10 +384,6 @@
     align-items: center;
     justify-content: center;
     min-inline-size: var(--xh-_listbox-lead-min, auto);
-  }
-
-  [data-scope='listbox'][data-part='item-prefix'][hidden] {
-    display: none;
   }
 
   [data-scope='listbox'][data-part='item']::before {

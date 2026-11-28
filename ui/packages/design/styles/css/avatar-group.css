@@ -34,12 +34,6 @@
     align-items: center;
   }
 
-  /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
-     不补的话作者给节点加 hidden 后它照样显示 */
-  [data-scope='avatar-group'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   /* 三档对齐控件档位，缺省档写在上面的基础规则里；字号由直径算出，只换直径 */
   [data-scope='avatar-group'][data-part='root'][data-size='sm'] {
@@ -88,9 +82,5 @@
     font-weight: var(--xh-avatar-group-font-weight, var(--xh-font-weight-medium));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='avatar-group'][data-part='overflow-item'][hidden] {
-    display: none;
   }
 }

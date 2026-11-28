@@ -65,11 +65,6 @@
     cursor: not-allowed;
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='clipboard'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 带输入框的用法是一件单行字段，标签与其余字段同一副字段标签排版：次要文字色、标签字号字重。
      竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-clipboard-label-gap 给多少最终就是多少 */
   [data-scope='clipboard'][data-part='label'] {
@@ -79,19 +74,11 @@
     font-weight: var(--xh-clipboard-label-font-weight, var(--xh-text-label-weight));
   }
 
-  [data-scope='clipboard'][data-part='label'][hidden] {
-    display: none;
-  }
-
   /* 输入框与复制按钮共享一条连续轮廓。 */
   [data-scope='clipboard'][data-part='control'] {
     display: inline-flex;
     align-items: center;
     gap: var(--xh-clipboard-control-gap, 0);
-  }
-
-  [data-scope='clipboard'][data-part='control'][hidden] {
-    display: none;
   }
 
   [data-scope='clipboard'][data-part='input'] {
@@ -220,11 +207,6 @@
     z-index: var(--xh-clipboard-control-layer-focus, 1);
   }
 
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='clipboard'][data-part='copy-trigger'][hidden] {
-    display: none;
-  }
-
   /* 写入在途：环由加载环配方压在钮正中（连接层投影 data-xh-loading-ring="overlay"），直径取钮的图标档，
      起始边取钮的真实前景、转速认使用者槽。进入在途等一个 micro 才起淡，快速写入什么都不闪；
      钮里原有的文字与字形随前景淡到透明留位，同样等这一个 micro，退出在途不等、按 micro 淡回 */
@@ -275,11 +257,6 @@
     transition:
       opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       visibility 0s var(--xh-motion-ease-exit) var(--xh-motion-duration-micro);
-  }
-
-  /* 作者仍可用原生 hidden 收起整个指示器。 */
-  [data-scope='clipboard'][data-part='indicator'][hidden] {
-    display: none;
   }
 
   [data-scope='clipboard'][data-part='indicator']:not([data-copied]),

@@ -29,7 +29,6 @@
     --xh-spinner-skin: 1;
   }
 
-
   /* 圆环画在伪元素上，root 自身不转：转的只是图形，同一行里的文案要留在原地读得动 */
   [data-scope='spinner'][data-part='root'] {
     display: inline-flex;
@@ -256,13 +255,6 @@
 
   :where([data-motion='reduce']) [data-scope='spinner'][data-part='root'][data-tone]::before {
     border-color: var(--xh-spinner-fg, var(--xh-_tone-soft));
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='spinner'][data-part='root'][hidden],
-  [data-scope='spinner'][data-part='mask'][hidden] {
-    display: none;
   }
 
   @media print {

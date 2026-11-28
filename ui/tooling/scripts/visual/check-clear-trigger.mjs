@@ -13,7 +13,7 @@
 //    字形颜色也得留使用者槽——常态一个、悬停换色的再一个，写死语义令牌等于这颗叉的颜色改不动。
 // ④ 标签内移除钮：尺寸基准 --xh-control-indicator-size，圆角 --xh-shape-inset；行级删除钮同 ①的尺寸基准。
 //    库里只有 tag 画这颗钮：select / tags-input / tag-group 里的标签就是 tag，删除钮是它的 close-trigger。
-// 四类都要有 :active 按压反馈（走 --xh-motion-scale-press）与 [hidden]{display:none}。
+// 四类都要有 :active 按压反馈（走 --xh-motion-scale-press）；收起态由公共层 css/hidden.css 统一给，皮肤不再各写一条。
 import { readFile } from 'node:fs/promises'
 import { readConnectSources } from '../lib/connect-getters.mjs'
 
@@ -113,8 +113,6 @@ function checkButtonSkin(c, part, { sizeSlot, sizeToken, radiusSlot, radiusToken
     const radiusRe = new RegExp(`border-radius:\\s*var\\(${esc(radiusSlot)},\\s*var\\(${esc(radiusToken)}\\)\\)`)
     if (!has(rules, (t, b) => t.trim() === '' && radiusRe.test(b)))
       problems.push(`${c}.css [${part}] 圆角该写 var(${radiusSlot}, var(${radiusToken}))`)
-    if (!has(rules, (t, b) => t.trim().startsWith('[hidden]') && /display:\s*none/.test(b)))
-      problems.push(`${c}.css [${part}] 缺 [hidden] { display: none }`)
     if (press) {
       if (!has(rules, (t, b) => /:active/.test(t) && /--xh-motion-scale-press/.test(b)))
         problems.push(`${c}.css [${part}] 缺 :active 按压反馈（scale: var(--xh-motion-scale-press)）`)
@@ -181,8 +179,6 @@ for (const c of EMBEDDED) {
       const radiusRe = new RegExp(`--xh-action-radius:\\s*var\\(--xh-${esc(c)}-action-radius,\\s*var\\(--xh-shape-circle\\)\\)`)
       if (!has(rules, (t, b) => t.trim() === '' && radiusRe.test(b)))
         problems.push(`${c}.css [clear-trigger] 没把 --xh-${c}-action-radius 映到圆形 --xh-shape-circle`)
-      if (!has(rules, (t, b) => t.trim().startsWith('[hidden]') && /display:\s*none/.test(b)))
-        problems.push(`${c}.css [clear-trigger] 缺 [hidden] { display: none }`)
       // 家族的按压面同时认指针 :active 与 Headless 投影的 data-pressed
       if (!/\[data-xh-action-control\]:not\(\[data-disabled\]\):not\(\[data-loading\]\):is\(:active, \[data-pressed\]\)[\s\S]*--xh-motion-scale-press/.test(family))
         problems.push('family/action-control.css 缺 field-inset 共用的 :is(:active, [data-pressed]) 按压反馈')
@@ -245,8 +241,6 @@ for (const c of STANDALONE) {
       const sizeRe = new RegExp(`--xh-action-visual-size:\\s*var\\(--xh-${esc(c)}-clear-h,\\s*var\\(--xh-_action-profile-visual-size\\)\\)`)
       if (!has(rules, (t, b) => t.trim() === '' && sizeRe.test(b)))
         problems.push(`${c}.css [clear-trigger] 没把 --xh-${c}-clear-h 映到家族视觉盒（--xh-action-visual-size）`)
-      if (!has(rules, (t, b) => t.trim().startsWith('[hidden]') && /display:\s*none/.test(b)))
-        problems.push(`${c}.css [clear-trigger] 缺 [hidden] { display: none }`)
       if (!/\[data-xh-action-control\]:not\(\[data-disabled\]\):not\(\[data-loading\]\):is\(:active, \[data-pressed\]\)[\s\S]*--xh-motion-scale-press/.test(family))
         problems.push('family/action-control.css 缺共用的 :is(:active, [data-pressed]) 按压反馈')
       const size = /['"]data-xh-action-size['"]\s*:\s*['"]([a-z]+)['"]/.exec(g ?? '')?.[1]
@@ -335,8 +329,6 @@ for (const [c, sizeException] of Object.entries(CLOSE)) {
     const radiusRe = new RegExp(`--xh-action-radius:\\s*var\\(--xh-${esc(c)}-close-radius,\\s*var\\(${shape}\\)\\)`)
     if (!has(rules, (t, b) => t.trim() === '' && radiusRe.test(b)))
       problems.push(`${c}.css [${part}] 圆角该映到 ${shape}（--xh-action-radius: var(--xh-${c}-close-radius, var(${shape}))）`)
-    if (!has(rules, (t, b) => t.trim().startsWith('[hidden]') && /display:\s*none/.test(b)))
-      problems.push(`${c}.css [${part}] 缺 [hidden] { display: none }`)
     if (!/\[data-xh-action-control\]:not\(\[data-disabled\]\):not\(\[data-loading\]\):is\(:active, \[data-pressed\]\)[\s\S]*--xh-motion-scale-press/.test(family))
       problems.push('family/action-control.css 缺共用的 :is(:active, [data-pressed]) 按压反馈')
     // 按预设分档的叉登记一组尺寸基准，连接层投的那个表达式里出现的档位要与它们一一对上
@@ -395,8 +387,6 @@ for (const [c, part] of Object.entries(ROW_DELETE)) {
     const radiusRe = /--xh-action-radius:\s*var\(--xh-[a-z-]+-radius,\s*var\(--xh-shape-control\)\)/
     if (!has(rules, (t, b) => base(t) && radiusRe.test(b)))
       problems.push(`${c}.css [${part}] 行级删除钮圆角该映到 --xh-shape-control（带使用者槽）`)
-    if (!has(rules, (t, b) => t.trim().startsWith('[hidden]') && /display:\s*none/.test(b)))
-      problems.push(`${c}.css [${part}] 缺 [hidden] { display: none }`)
     if (!/\[data-xh-action-control\]:not\(\[data-disabled\]\):not\(\[data-loading\]\):is\(:active, \[data-pressed\]\)[\s\S]*--xh-motion-scale-press/.test(family))
       problems.push('family/action-control.css 缺共用的 :is(:active, [data-pressed]) 按压反馈')
     continue

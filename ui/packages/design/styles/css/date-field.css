@@ -66,21 +66,12 @@
     --xh-_date-field-font-size: var(--xh-control-font-lg);
   }
 
-  /* 声明了 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去 */
-  [data-scope='date-field'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='date-field'][data-part='label'] {
     /* 竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-date-field-label-gap 给多少最终就是多少 */
     margin-block-end: calc(var(--xh-date-field-label-gap, var(--xh-space-2)) - var(--xh-date-field-gap, var(--xh-space-1)));
     color: var(--xh-date-field-label-fg, var(--xh-fg-muted));
     font-size: var(--xh-date-field-label-font-size, var(--xh-text-label-size));
     font-weight: var(--xh-date-field-label-font-weight, var(--xh-text-label-weight));
-  }
-
-  [data-scope='date-field'][data-part='label'][hidden] {
-    display: none;
   }
 
   [data-scope='date-field'][data-part='label'][data-disabled] {
@@ -115,10 +106,6 @@
     line-height: var(--xh-leading-none);
   }
 
-  [data-scope='date-field'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 段位与作者写在段间的分隔符（'/'、'年'）都在这一层里：它占满盒里剩下的宽度，
      清空钮因此靠在框内末端 */
   [data-scope='date-field'][data-part='segment-group'] {
@@ -129,10 +116,6 @@
     /* 占位文字常驻在 ::before 上，定位上下文跟着常驻；分隔符是文本节点，随组的字色淡出淡回 */
     position: relative;
     transition: color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='date-field'][data-part='segment-group'][hidden] {
-    display: none;
   }
 
   /* 整条占位：一段都没填、焦点也不在段上时，段位与分隔符让位给一句占位文字，焦点一进到段上就换回段位。
@@ -204,12 +187,6 @@
       opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  /* granularity 用不上的段带 hidden 留在文档里（不卸载作者节点）。
-     上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='date-field'][data-part='segment'][hidden] {
-    display: none;
-  }
-
   /* 未填的段用弱色显示占位串，和填好的数字拉开差别 */
   [data-scope='date-field'][data-part='segment'][data-placeholder] {
     color: var(--xh-date-field-placeholder-fg, var(--xh-fg-subtle));
@@ -271,11 +248,6 @@
     --xh-icon-size: var(--xh-_action-profile-glyph-size);
 
     border-width: 0;
-  }
-
-  /* 家族给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='date-field'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */

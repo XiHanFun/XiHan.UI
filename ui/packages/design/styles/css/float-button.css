@@ -316,11 +316,6 @@
     flex-direction: column-reverse;
   }
 
-  /* 声明过 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己补回来 */
-  [data-scope='float-button'][data-part='list'][hidden] {
-    display: none;
-  }
-
   /* 展开的每一条动作与触发器同一副身量：它们是一排里的同类，作者只管往里放按钮 */
   [data-scope='float-button'][data-part='list'] > * {
     flex: none;
@@ -459,13 +454,6 @@
 
   [data-scope='float-button'][data-part='trigger'][data-state='open']:empty::before {
     rotate: 45deg;
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='float-button'][data-part='root'][hidden],
-  [data-scope='float-button'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   @media print {

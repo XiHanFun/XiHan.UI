@@ -23,10 +23,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  [data-scope='calendar-range-picker'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* 标题栏：上下 8、左右 16 的内衬里放一排 24 高的钮与标题，下沿一道通栏分隔线。
      翻页钮里的字形取 xs 图标钮的字形档（--xh-glyph-size-sm），作者塞进钮里的图标与皮肤画的兜底字形同一把尺；
      这一档写在标题栏上而不是日历根上：日期范围选择器里的日历没有根节点，标题栏两边都有 */
@@ -41,10 +37,6 @@
     padding-block: var(--xh-calendar-range-picker-header-py, var(--xh-space-2));
     padding-inline: var(--xh-calendar-range-picker-header-px, var(--xh-space-4));
     border-block-end: var(--xh-stroke-thin) solid var(--xh-calendar-range-picker-header-border, var(--xh-material-solid-border));
-  }
-
-  [data-scope='calendar-range-picker'][data-part='header'][hidden] {
-    display: none;
   }
 
   [data-scope='calendar-range-picker'][data-part='heading'] {
@@ -78,11 +70,6 @@
     font-weight: var(--xh-calendar-range-picker-heading-font-weight, var(--xh-font-weight-medium));
   }
 
-  [data-scope='calendar-range-picker'][data-part='heading-year-trigger'][hidden],
-  [data-scope='calendar-range-picker'][data-part='heading-month-trigger'][hidden] {
-    display: none;
-  }
-
   /* 四颗方向钮接 Action Control icon 档 xs（24 见方）、ghost 形态：悬停 / 按下 / 禁用面、粗指针热区、焦点环与过渡
      由家族配方给，这里只把使用者槽映射到桥接槽。钮是正方的单图标动作，取圆；坐在日历的白底上，悬停 100 → 按下 200 */
   [data-scope='calendar-range-picker'][data-part='prev-year-trigger'],
@@ -100,13 +87,6 @@
     --xh-action-fg-hover: var(--xh-calendar-range-picker-nav-fg-hover, var(--xh-fg-default));
     --xh-action-fg-pressed: var(--xh-calendar-range-picker-nav-fg-hover, var(--xh-fg-default));
     --xh-action-fg-focus-visible: var(--xh-calendar-range-picker-nav-fg, var(--xh-fg-muted));
-  }
-
-  [data-scope='calendar-range-picker'][data-part='prev-year-trigger'][hidden],
-  [data-scope='calendar-range-picker'][data-part='prev-trigger'][hidden],
-  [data-scope='calendar-range-picker'][data-part='next-year-trigger'][hidden],
-  [data-scope='calendar-range-picker'][data-part='next-trigger'][hidden] {
-    display: none;
   }
 
   /* 网格：上下 12、左右 16 的内衬；星期行与第一行日期之间不留空当 */
@@ -135,10 +115,6 @@
     overflow-y: auto;
   }
 
-  [data-scope='calendar-range-picker'][data-part='grid'][hidden] {
-    display: none;
-  }
-
   /* 网格自己不落焦（焦点永远在某一格上），这里不画环 */
   [data-scope='calendar-range-picker'][data-part='grid']:focus-visible {
     outline: none;
@@ -154,11 +130,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--xh-calendar-range-picker-row-gap, var(--xh-space-0));
-  }
-
-  [data-scope='calendar-range-picker'][data-part='grid-head'][hidden],
-  [data-scope='calendar-range-picker'][data-part='grid-body'][hidden] {
-    display: none;
   }
 
   /* 七等分：表头行与日期行共用同一条轨道定义，列才对得齐。每列不窄于中号控件高，
@@ -185,13 +156,6 @@
     font-size: var(--xh-calendar-range-picker-week-number-font-size, var(--xh-text-caption-size));
     font-variant-numeric: tabular-nums;
     user-select: none;
-  }
-
-  [data-scope='calendar-range-picker'][data-part='week-number'][hidden] {
-    display: none;
-  }
-  [data-scope='calendar-range-picker'][data-part='week-row'][hidden] {
-    display: none;
   }
 
   /* 周期视图的一行：几格与 headless 的 CALENDAR_PERIOD_COLUMNS 同一套档位，周一行一整周、月与年一行三格、季度一行四格；
@@ -222,10 +186,6 @@
     font-weight: var(--xh-calendar-range-picker-week-day-font-weight, var(--xh-font-weight-regular));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='calendar-range-picker'][data-part='week-day'][hidden] {
-    display: none;
   }
 
   /* 格子是等分轨道里的一格，也是格内几样东西的定位盒：区间轨道或禁用横条画在 ::before、今天的圆点画在 ::after，
@@ -266,10 +226,6 @@
       );
 
     padding-inline: var(--xh-calendar-range-picker-period-px, var(--xh-space-1));
-  }
-
-  [data-scope='calendar-range-picker'][data-part='cell'][hidden] {
-    display: none;
   }
 
   /* 不可用的日子：整格一条淡底横条，上下各收 2，相邻几天的横条连成一条带；落在区间里时让位给区间轨道 */
@@ -397,10 +353,6 @@
     --xh-action-padding-inline: var(--xh-calendar-range-picker-week-cell-px, var(--xh-space-3));
 
     justify-content: flex-start;
-  }
-
-  [data-scope='calendar-range-picker'][data-part='cell-trigger'][hidden] {
-    display: none;
   }
 
   /* 命中区铺满整格：格子上下那截内衬也归它，指尖落在两行之间的空隙不会落空 */

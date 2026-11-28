@@ -107,10 +107,6 @@
     inline-size: 100%;
   }
 
-  [data-scope='toggle'][data-part='root'][hidden] {
-    display: none;
-  }
-
   @media print {
     /* 实心面印不出来：按下态改画一圈实边、字加粗，字换回常规字色（反白字落在纸上就是空白） */
     [data-scope='toggle'][data-part='root'][data-state='on'] {

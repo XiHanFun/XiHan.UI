@@ -197,3 +197,6 @@
 
 /* 排在全部组件皮肤之后：高对比档的状态环靠源序压过组件里同特指度的 outline 声明。 */
 @import './css/forced-colors.css';
+
+/* 排在最后：收起态的公共规则靠源序压过皮肤里同特异度的部件 display。 */
+@import './css/hidden.css';

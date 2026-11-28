@@ -122,13 +122,4 @@
   [data-scope='format-input'][data-part='error-text']:not([hidden]) {
     animation: xh-fade-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
   }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='format-input'][data-part='root'][hidden],
-  [data-scope='format-input'][data-part='kind'][hidden],
-  [data-scope='format-input'][data-part='field-group'][hidden],
-  [data-scope='format-input'][data-part='item'][hidden] {
-    display: none;
-  }
 }

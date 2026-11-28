@@ -151,10 +151,6 @@
     visibility: hidden;
   }
 
-  [data-scope='citation'][data-part='positioner'][hidden] {
-    display: none;
-  }
-
   /* 进场位移按落定的那一侧给，槽由预览继承；缩放原点归定位层公共层 overlay-origin.css。
      placement 是物理方向，translate 也是物理量，不随书写方向翻 */
   [data-scope='citation'][data-part='positioner'][data-placement^='top'] {
@@ -242,16 +238,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  [data-scope='citation'][data-part='prev-trigger'][hidden],
-  [data-scope='citation'][data-part='next-trigger'][hidden],
-  [data-scope='citation'][data-part='preview-index'][hidden] {
-    display: none;
-  }
-
-  [data-scope='citation'][data-part='preview'][hidden] {
-    display: none;
-  }
-
   [data-scope='citation'][data-part='preview-header'] {
     display: flex;
     align-items: flex-start;
@@ -292,10 +278,6 @@
     color: var(--xh-citation-quote-fg, var(--xh-fg-muted));
     font-size: var(--xh-citation-quote-font-size, var(--xh-text-secondary-size));
     line-height: var(--xh-text-prose-leading);
-  }
-
-  [data-scope='citation'][data-part='quote'][hidden] {
-    display: none;
   }
 
   /* 预览面里的收起钮与其它面板内的关闭钮同一身份：控件圆角 */
@@ -439,16 +421,6 @@
     [data-scope='citation'][data-part='preview-link'] {
       color: currentColor;
     }
-  }
-
-  [data-scope='citation'][data-part='root'][hidden],
-  [data-scope='citation'][data-part='text'][hidden],
-  [data-scope='citation'][data-part='preview-header'][hidden],
-  [data-scope='citation'][data-part='list'][hidden],
-  [data-scope='citation'][data-part='source'][hidden],
-  [data-scope='citation'][data-part='source-link'][hidden],
-  [data-scope='citation'][data-part='source-index'][hidden] {
-    display: none;
   }
 
   @media (forced-colors: active) {

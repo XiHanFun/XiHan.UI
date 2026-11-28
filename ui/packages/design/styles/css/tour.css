@@ -66,10 +66,6 @@
     background: var(--xh-tour-backdrop-bg, var(--xh-bg-overlay));
   }
 
-  [data-scope='tour'][data-part='backdrop'][hidden] {
-    display: none;
-  }
-
   [data-scope='tour'][data-part='backdrop'][data-state='open']:not([data-instant]) {
     animation: xh-fade-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter);
   }
@@ -123,10 +119,6 @@
     --xh-_tour-spotlight-ring: transparent;
   }
 
-  [data-scope='tour'][data-part='spotlight'][hidden] {
-    display: none;
-  }
-
   [data-scope='tour'][data-part='spotlight'][data-state='open']:not([data-instant]) {
     animation: xh-tour-spotlight-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong);
   }
@@ -163,12 +155,6 @@
     align-items: center;
     justify-content: center;
     padding: var(--xh-tour-positioner-p, var(--xh-space-4));
-  }
-
-  /* 必须排在 data-position='center' 之后：两条选择器的特指度相同（都是三个属性），
-     写在前面会被那条 display:flex 盖掉，收起态的居中步就一直摊在屏幕上 */
-  [data-scope='tour'][data-part='positioner'][hidden] {
-    display: none;
   }
 
   /* 缩放原点与进场位移按落定的那一侧给：气泡从贴着锚点的那条边涨开、沿主轴退让一小段。
@@ -277,10 +263,6 @@
     gap: var(--xh-tour-progress-indicator-gap, var(--xh-space-2));
   }
 
-  [data-scope='tour'][data-part='progress-indicator'][hidden] {
-    display: none;
-  }
-
   /* 圆点：6px 正圆取 circle（与走马灯分页点同一种语言），未走到的一档取中性描边色。
      宽度与底色都随状态换，换步那一下能看出进度在推进 */
   [data-scope='tour'][data-part='progress-dot'] {
@@ -320,12 +302,6 @@
     --xh-icon-size: var(--xh-tour-icon-size, var(--xh-_action-profile-glyph-size));
   }
 
-  [data-scope='tour'][data-part='prev-trigger'][hidden],
-  [data-scope='tour'][data-part='next-trigger'][hidden],
-  [data-scope='tour'][data-part='skip-trigger'][hidden] {
-    display: none;
-  }
-
   /* 下一步是整条引导的主线动作，显式 solid：底、字与影三组使用者槽桥到配方 solid 列之前 */
   [data-scope='tour'][data-part='next-trigger'] {
     --xh-action-bg-rest: var(--xh-tour-next-bg, var(--xh-_action-variant-bg-rest));
@@ -361,10 +337,6 @@
     inset-inline-end: var(--xh-surface-action-inset);
   }
 
-  [data-scope='tour'][data-part='close-trigger'][hidden] {
-    display: none;
-  }
-
   /* 箭头的底色与描边色，几何在 overlay-arrow.css。
      交叉轴落点由定位引擎经内联自定义属性写进来，没给时退回居中 */
   [data-scope='tour'][data-part='arrow'] {
@@ -376,11 +348,6 @@
 
     background: var(--xh-tour-bg, var(--xh-material-elevated-bg));
     border: var(--xh-stroke-thin) solid var(--xh-tour-border, var(--xh-material-elevated-border));
-  }
-
-  /* 居中步没有锚点，连接层会给箭头发 hidden */
-  [data-scope='tour'][data-part='arrow'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */

@@ -35,10 +35,6 @@
     --xh-icon-size: var(--xh-floating-panel-icon-size, var(--xh-glyph-size-md));
   }
 
-  [data-scope='floating-panel'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /*
    * 开合触发器是页面上的独立文字按钮：盒型、md 档几何、outline 四态面、按压换底与粗指针命中区
    * 由家族配方按连接层投影的 data-xh-action-variant / -size 给出（此前只缩放不换底）。这里只把公开槽桥接到
@@ -58,10 +54,6 @@
     --xh-action-padding-inline: var(--xh-floating-panel-trigger-px, var(--xh-_action-profile-padding-inline));
     /* 作者塞进按钮的图标随档取字形尺（md = 18px） */
     --xh-icon-size: var(--xh-floating-panel-icon-size, var(--xh-_action-profile-glyph-size));
-  }
-
-  [data-scope='floating-panel'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   /* 把手的粗细：八个把手共用这两档，声明在这里往下继承。 */
@@ -139,10 +131,6 @@
       border-radius var(--xh-motion-duration-move) var(--xh-motion-ease-continuous);
   }
 
-  [data-scope='floating-panel'][data-part='content'][hidden] {
-    display: none;
-  }
-
   /* 面板本体不接收焦点，只是键盘事件的收口点，画环反而像是选中了整块 */
   [data-scope='floating-panel'][data-part='content']:focus-visible {
     outline: none;
@@ -163,10 +151,6 @@
     padding-inline: var(--xh-floating-panel-header-px, var(--xh-surface-px-sm));
     border-block-end: var(--xh-stroke-thin) solid var(--xh-floating-panel-header-border, var(--xh-material-frosted-separator));
     background: var(--xh-floating-panel-header-bg, var(--xh-material-frosted-bg));
-  }
-
-  [data-scope='floating-panel'][data-part='header'][hidden] {
-    display: none;
   }
 
   /* 浮层内标题：14 / 600 */
@@ -316,11 +300,6 @@
     --xh-icon-size: var(--xh-floating-panel-icon-size, var(--xh-glyph-size-xs));
   }
 
-  [data-scope='floating-panel'][data-part='window-state-trigger'][hidden],
-  [data-scope='floating-panel'][data-part='close-trigger'][hidden] {
-    display: none;
-  }
-
   /* 当前形态的那颗钮是按下的开关（aria-pressed），无滑块开关的 on 态取品牌淡底：
      rest 12% → hover 20% → pressed 28%，前景一律 --xh-fg-on-brand-subtle（对比度由该令牌承担）；
      淡底不是实心面，焦点吃库环 */
@@ -351,11 +330,6 @@
     overscroll-behavior: contain;
     padding-block: var(--xh-floating-panel-body-py, var(--xh-surface-py-sm));
     padding-inline: var(--xh-floating-panel-body-px, var(--xh-surface-px-sm));
-  }
-
-  /* 收拢时连接层给正文打 hidden，这里把 UA 的 [hidden] 还回来（上面那条 display 盖掉了它） */
-  [data-scope='floating-panel'][data-part='body'][hidden] {
-    display: none;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */

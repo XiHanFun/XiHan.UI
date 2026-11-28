@@ -110,11 +110,6 @@
     max-inline-size: 100%;
   }
 
-  /* 只要声明了 display 就盖掉了 UA 的 [hidden]{display:none}，作者手动收起时要自己还回去 */
-  [data-scope='tree-select'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 尺寸 —— */
   /* 缺省档写在上面的基础规则里 */
   [data-scope='tree-select']:is([data-part='root'], [data-part='positioner'])[data-size='sm'] {
@@ -176,10 +171,6 @@
     --xh-field-glyph-size: var(--xh-tree-select-icon-size, var(--xh-_field-size-glyph-size));
   }
 
-  [data-scope='tree-select'][data-part='control'][hidden] {
-    display: none;
-  }
-
   /* 盒内那颗可聚焦的按钮：不画描边不铺底也不自带高度，只占满剩余宽度、排布回显与箭头 */
   [data-scope='tree-select'][data-part='trigger'] {
     display: inline-flex;
@@ -197,10 +188,6 @@
     line-height: var(--xh-leading-none);
     text-align: start;
     cursor: pointer;
-  }
-
-  [data-scope='tree-select'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   /* trigger 是单体控件，用原生 disabled（树里的集合条目一律 aria-disabled，写 :disabled 永不命中） */
@@ -273,10 +260,6 @@
     animation: xh-fade-in var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  [data-scope='tree-select'][data-part='indicator'][hidden] {
-    display: none;
-  }
-
   [data-scope='tree-select'][data-part='indicator'][data-state='open'] {
     rotate: 180deg;
   }
@@ -309,11 +292,6 @@
     --xh-icon-size: var(--xh-_action-profile-glyph-size);
 
     border-width: 0;
-  }
-
-  /* 没值时连接层给的是 hidden 属性；家族那条 display 会把 UA 规则盖掉 */
-  [data-scope='tree-select'][data-part='clear-trigger'][hidden] {
-    display: none;
   }
 
   /* 有值才露面的清空钮：从 hidden 露出时淡入（节点重新得到盒时起播），不当帧蹦出来 */
@@ -391,10 +369,6 @@
   /* 刷新（已有节点、后台在取）只报 aria-busy，内容原样留着、不淡化：节点此刻仍可操作，
      淡到禁用透明度会把文字压到 4.5:1 以下，WCAG 1.4.3 只豁免失效控件；在途占位此时照旧让位 */
 
-  [data-scope='tree-select'][data-part='tree'][hidden] {
-    display: none;
-  }
-
   /* 浮层内搜索框：排在树上方，框自己不画边不画底，只在底下画一道分隔线把它与树分开；边界归面板 */
   /* 面板内嵌的搜索框：通栏一行，控件高与字号随尺寸档，只画一道面内分隔的下划线（取面材质的分隔令牌）；
      重置与占位前景由字段家族按 data-xh-field-input 给，占位与值文本的占位同一支组件槽 */
@@ -419,10 +393,6 @@
   /* 聚焦不画环：插入符就是焦点指示。框没有外壳，全局那圈键盘焦点环只会压在通栏一行上 */
   [data-scope='tree-select'][data-part='input']:focus-visible {
     outline: none;
-  }
-
-  [data-scope='tree-select'][data-part='input'][hidden] {
-    display: none;
   }
 
   /* 自动填充：引擎给填过的框强加一套系统色，盖得过 background 与 color。
@@ -469,11 +439,6 @@
     font-size: var(--xh-tree-select-footer-font-size, var(--xh-text-secondary-size));
   }
 
-  /* 上面给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='tree-select'][data-part='footer'][hidden] {
-    display: none;
-  }
-
   [data-scope='tree-select'][data-part='tree']:not([tabindex='0']):focus-visible {
     outline: none;
   }
@@ -485,11 +450,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--xh-tree-select-branch-gap, var(--xh-list-option-gap));
-  }
-
-  /* display 盖掉了 UA 的 [hidden]{display:none}，收起时要显式让位 */
-  [data-scope='tree-select'][data-part='branch'][hidden] {
-    display: none;
   }
 
   /* 焦点落在 branch 上（它才是 treeitem），但环画在它自己那一行上：
@@ -543,12 +503,6 @@
     line-height: var(--xh-tree-select-item-leading, var(--xh-leading-normal));
     white-space: nowrap;
     user-select: none;
-  }
-
-  /* 家族给了 display，UA 的 [hidden]{display:none} 已被盖掉，这里补回来 */
-  [data-scope='tree-select'][data-part='item'][hidden],
-  [data-scope='tree-select'][data-part='branch-control'][hidden] {
-    display: none;
   }
 
   /* 叶子在家族网格的首列放一格与分支箭头等宽的占位：两种行的文字起点才对得齐；
@@ -641,10 +595,6 @@
     block-size: var(--xh-tree-select-item-indicator-size, var(--xh-control-indicator-size));
   }
 
-  [data-scope='tree-select'][data-part='item-indicator'][hidden] {
-    display: none;
-  }
-
   /* 家族只按行的 aria-selected 显示对号：分支行的 aria-selected 在 branch 上、半选没有选中语义，
      这两档按标记自身的 data-selected / data-indeterminate 显形 */
   [data-scope='tree-select'][data-part='item-indicator']:is([data-selected], [data-indeterminate]) {
@@ -708,11 +658,6 @@
     color: var(--xh-tree-select-branch-indicator-fg, var(--xh-fg-subtle));
     /* 与子层同时长、同曲线转向：收起取 collapse 档，展开（打开态）取 expand 档 */
     transition: rotate var(--xh-motion-duration-collapse) var(--xh-motion-ease-disclosure);
-  }
-
-  [data-scope='tree-select'][data-part='branch-trigger'][hidden],
-  [data-scope='tree-select'][data-part='branch-indicator'][hidden] {
-    display: none;
   }
 
   /* 收起时指向行尾、展开时转向下方，与逻辑书写方向一致：rtl 下行尾在左侧，收起的箭头转半圈；
@@ -806,12 +751,7 @@
     cursor: not-allowed;
   }
 
-  [data-scope='tree-select']:is([data-part='branch-loading'], [data-part='branch-empty'], [data-part='branch-error'], [data-part='branch-retry-trigger'])[hidden] {
-    display: none;
-  }
-
   /* 收起态的唯一开关：display 盖掉了 UA 的 [hidden]{display:none}，漏了这条整棵子树就收不起来 */
-  [data-scope='tree-select'][data-part='branch-content'][hidden],
   [data-scope='tree-select'][data-part='branch-content'][data-state='closed'] {
     display: none;
   }

@@ -213,10 +213,6 @@
     block-size: var(--xh-icon-size);
   }
 
-  [data-scope='menu'][data-part='item-icon'][hidden] {
-    display: none;
-  }
-
   /* 同一层里只要有一条带图标，没带图标的条目在行首空出图标那一格（后面照常隔一个行内间距），正文左缘对齐；
      整层都没有图标就不留。跨分组与分隔线算一层；只认这一层的条目（content 的子项、分组里的子项、
      Web Components 子菜单宿主里的入口）。每一层先把开关关上，有图标的那一层再打开，下一层的子菜单不跟着开 */
@@ -248,10 +244,6 @@
     overflow: hidden;
   }
 
-  [data-scope='menu'][data-part='item-text'][hidden] {
-    display: none;
-  }
-
   /* 对号（只在勾选与单选条目上，排到行尾，见下文）：定宽占位，切换内容不引起行宽抖动。盒是指示符：按指示符档取尺，
      与 Cascader / Select 的标记位同走 --xh-control-indicator-size，不读家族按档下发的 --xh-icon-size——
      按图标档取的 18px 会比同一行 16px 的指示符档大一圈。盒在自己身上把 --xh-icon-size 改接到盒的尺，
@@ -266,10 +258,6 @@
     inline-size: var(--xh-menu-item-indicator-size, var(--xh-control-indicator-size));
     block-size: var(--xh-menu-item-indicator-size, var(--xh-control-indicator-size));
     color: var(--xh-menu-item-indicator-fg, var(--xh-_tone, var(--xh-fg-brand)));
-  }
-
-  [data-scope='menu'][data-part='item-indicator'][hidden] {
-    display: none;
   }
 
   [data-scope='menu'][data-part='item-indicator'][data-disabled] {
@@ -316,10 +304,6 @@
     overflow: hidden;
   }
 
-  [data-scope='menu'][data-part='item-description'][hidden] {
-    display: none;
-  }
-
   [data-scope='menu'][data-part='item-description'][data-disabled] {
     color: var(--xh-fg-disabled);
   }
@@ -356,10 +340,6 @@
     gap: var(--xh-menu-group-gap, var(--xh-list-option-gap));
   }
 
-  [data-scope='menu'][data-part='group'][hidden] {
-    display: none;
-  }
-
   /* 分组标题不是条目、进不了导航，画成小号中等字重的次要文字，上方让出 8px 与上一组分开；
      内缩与条目对齐（同一个 padding-inline），标题与条目文字才在一条竖线上 */
   [data-scope='menu'][data-part='group-label'] {
@@ -372,10 +352,6 @@
     font-weight: var(--xh-menu-group-label-font-weight, var(--xh-font-weight-medium));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='menu'][data-part='group-label'][hidden] {
-    display: none;
   }
 
   /* 分隔线的几何、颜色与强制色档由 Collection Item 配方画（连接层投影 data-xh-collection-separator），
@@ -398,12 +374,6 @@
 
     background: var(--xh-menu-content-bg, var(--xh-material-frosted-bg));
     border: var(--xh-stroke-thin) solid var(--xh-menu-border, var(--xh-material-frosted-border));
-  }
-
-  /* 声明过任何 display 就盖掉了 UA 的 [hidden]{display:none}，收起态得自己还回去。
-     写在文件末尾：兜底必须排在该部件所有 display 声明之后 */
-  [data-scope='menu'][data-part='item'][hidden] {
-    display: none;
   }
 
   @media print {

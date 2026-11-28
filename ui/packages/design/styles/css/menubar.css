@@ -32,10 +32,6 @@
     color: var(--xh-menubar-fg, var(--xh-fg-default));
   }
 
-  [data-scope='menubar'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='menubar'][data-part='root'][data-orientation='vertical'] {
     flex-direction: column;
     align-items: stretch;
@@ -76,10 +72,6 @@
     line-height: var(--xh-leading-none);
     white-space: nowrap;
     user-select: none;
-  }
-
-  [data-scope='menubar'][data-part='trigger'][hidden] {
-    display: none;
   }
 
   /* 坐标由定位引擎写进 style（inset-inline-start / inset-block-start），这里只定位模式与层级 */
@@ -236,10 +228,6 @@
     gap: var(--xh-menubar-group-gap, var(--xh-list-option-gap));
   }
 
-  [data-scope='menubar'][data-part='group'][hidden] {
-    display: none;
-  }
-
   /* 分组标题不是条目、进不了导航，画成小号中等字重的次要文字，上方让出 8px 与上一组分开；
      内缩与条目对齐（同一个 padding-inline），标题与条目文字才在一条竖线上 */
   [data-scope='menubar'][data-part='group-label'] {
@@ -252,10 +240,6 @@
     font-weight: var(--xh-menubar-group-label-font-weight, var(--xh-font-weight-medium));
     line-height: var(--xh-leading-none);
     user-select: none;
-  }
-
-  [data-scope='menubar'][data-part='group-label'][hidden] {
-    display: none;
   }
 
   /* 条目走 Collection Item 的 overlay 语境：悬停 / 键盘锚点（data-highlighted，白底承载 100）、按下（200）、
@@ -287,11 +271,6 @@
     line-height: var(--xh-menubar-item-leading, var(--xh-leading-normal));
     white-space: nowrap;
     user-select: none;
-  }
-
-  /* 条目可以按需收起（按上下文过滤掉的命令），有 display 就得补这条 */
-  [data-scope='menubar'][data-part='item'][hidden] {
-    display: none;
   }
 
   /* 键盘焦点出现时环才接回并立即到位，不压在背景过渡的中间帧上 */
@@ -334,10 +313,6 @@
     block-size: var(--xh-icon-size);
   }
 
-  [data-scope='menubar'][data-part='item-icon'][hidden] {
-    display: none;
-  }
-
   /* 同一层里只要有一条带图标，没带图标的条目在行首空出图标那一格（后面照常隔一个行内间距），正文左缘对齐；
      整层都没有图标就不留。跨分组与分隔线算一层；只认这一层的条目（content 的子项、分组里的子项、
      Web Components 子菜单宿主里的入口）。每一层先把开关关上，有图标的那一层再打开，下一层的子菜单不跟着开 */
@@ -368,10 +343,6 @@
     text-overflow: ellipsis;
   }
 
-  [data-scope='menubar'][data-part='item-text'][hidden] {
-    display: none;
-  }
-
   /* 对号（只在勾选与单选条目上）排在主行行尾，不为普通条目占列，见下文。盒是指示符：按指示符档
      取尺，与 Menu / ContextMenu 的标记位同走 --xh-control-indicator-size，不读家族按档下发的 --xh-icon-size——
      按图标档取的 18px 会比同一行 16px 的指示符档大一圈。盒在自己身上把 --xh-icon-size 改接到盒的尺，
@@ -387,10 +358,6 @@
     inline-size: var(--xh-menubar-item-indicator-size, var(--xh-control-indicator-size));
     block-size: var(--xh-menubar-item-indicator-size, var(--xh-control-indicator-size));
     color: var(--xh-menubar-item-indicator-fg, var(--xh-_tone, var(--xh-fg-brand)));
-  }
-
-  [data-scope='menubar'][data-part='item-indicator'][hidden] {
-    display: none;
   }
 
   [data-scope='menubar'][data-part='item-indicator'][data-disabled] {
@@ -435,10 +402,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
-  }
-
-  [data-scope='menubar'][data-part='item-description'][hidden] {
-    display: none;
   }
 
   [data-scope='menubar'][data-part='item-description'][data-disabled] {

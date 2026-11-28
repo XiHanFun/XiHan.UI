@@ -162,13 +162,4 @@
       border-inline-end: var(--xh-stroke-thin) solid CanvasText;
     }
   }
-
-  /* display 会盖掉 UA 的 [hidden]{display:none}，凡是被赋了 display 的角色节点都要显式让位。
-     连接层只在条目上写 hidden（不在窗口里的那些），其余三个是防作者自己写 hidden */
-  [data-scope='virtualizer'][data-part='root'][hidden],
-  [data-scope='virtualizer'][data-part='viewport'][hidden],
-  [data-scope='virtualizer'][data-part='content'][hidden],
-  [data-scope='virtualizer'][data-part='item'][hidden] {
-    display: none;
-  }
 }

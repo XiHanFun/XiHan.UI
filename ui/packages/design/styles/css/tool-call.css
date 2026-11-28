@@ -48,11 +48,6 @@
     animation: xh-item-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong) both;
   }
 
-  /* 上面声明的 display 会盖掉 UA 的 [hidden]{display:none}，这里补回 */
-  [data-scope='tool-call'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 形态 —— */
   /* 缺省档即 outline，写在上面那条基础规则里 */
   /* 底色分区：描边让位给底色，嵌在别人的面里时不再多一圈线；
@@ -107,10 +102,6 @@
     border-width: 0;
   }
 
-  [data-scope='tool-call'][data-part='trigger'][hidden] {
-    display: none;
-  }
-
   /* 指示随开合转向，纯装饰 */
   [data-scope='tool-call'][data-part='indicator'] {
     /* 箭头是指示符，不是控件内图标：在部件自身把 --xh-icon-size 改接到指示符尺，按尺寸档取、随密度换档，
@@ -140,10 +131,6 @@
     background-color: currentColor;
     -webkit-mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
     mask: var(--xh-glyph-mark-chevron-right) center / contain no-repeat;
-  }
-
-  [data-scope='tool-call'][data-part='indicator'][hidden] {
-    display: none;
   }
 
   /* 收起时朝向行首、展开时转向下方，与逻辑书写方向一致：
@@ -176,10 +163,6 @@
     white-space: nowrap;
   }
 
-  [data-scope='tool-call'][data-part='label'][hidden] {
-    display: none;
-  }
-
   /* 有摘要时把剩余宽度让给它：工具名只要放得下自己，摘要才是这一行里最想读到的东西 */
   [data-scope='tool-call'][data-part='trigger']:has([data-part='summary']) [data-part='label']:where([data-scope='tool-call']) {
     flex: 0 1 auto;
@@ -201,10 +184,6 @@
     white-space: nowrap;
   }
 
-  [data-scope='tool-call'][data-part='summary'][hidden] {
-    display: none;
-  }
-
   [data-scope='tool-call'][data-part='status'] {
     display: inline-flex;
     flex: none;
@@ -217,10 +196,6 @@
       background-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       border-color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter),
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
-  }
-
-  [data-scope='tool-call'][data-part='status'][hidden] {
-    display: none;
   }
 
   /* 三档落定的阶段收成状态 chip：与 Tag 的 sm 档同一副方签——control 圆角、块尺寸取 chip 档、竖向内衬为 0，
@@ -297,20 +272,12 @@
     font-variant-numeric: tabular-nums;
   }
 
-  [data-scope='tool-call'][data-part='duration'][hidden] {
-    display: none;
-  }
-
   /* 审批闸门常驻在开关与详情之间，不随折叠一起藏起来 */
   [data-scope='tool-call'][data-part='approval'] {
     display: block;
     padding-inline: var(--xh-tool-call-px, var(--xh-_tool-call-px));
     padding-block: var(--xh-tool-call-py, var(--xh-_tool-call-py));
     border-block-start: var(--xh-stroke-thin) solid var(--xh-tool-call-divider, var(--xh-border-subtle));
-  }
-
-  [data-scope='tool-call'][data-part='approval'][hidden] {
-    display: none;
   }
 
   /* 这里刻意没有 [data-part='content'][hidden] { display: none }：补了退场一帧都播不出来。
@@ -349,20 +316,11 @@
     min-inline-size: 0;
   }
 
-  [data-scope='tool-call'][data-part='input'][hidden],
-  [data-scope='tool-call'][data-part='output'][hidden] {
-    display: none;
-  }
-
   /* 出错时开关的 aria-describedby 指过来；流被中止时这里可能是空的 */
   [data-scope='tool-call'][data-part='error'] {
     display: block;
     color: var(--xh-tool-call-error-fg, var(--xh-fg-danger));
     font-size: var(--xh-tool-call-status-font-size, var(--xh-text-caption-size));
-  }
-
-  [data-scope='tool-call'][data-part='error'][hidden] {
-    display: none;
   }
 
   /* 尺寸档只改内衬与字号 */

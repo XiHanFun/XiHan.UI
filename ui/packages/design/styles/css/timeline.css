@@ -34,10 +34,6 @@
     list-style: none;
   }
 
-  [data-scope='timeline'][data-part='root'][hidden] {
-    display: none;
-  }
-
   [data-scope='timeline'][data-part='root'][data-orientation='vertical'] {
     flex-direction: column;
   }
@@ -82,10 +78,6 @@
     min-inline-size: 0;
   }
 
-  [data-scope='timeline'][data-part='item'][hidden] {
-    display: none;
-  }
-
   /* 横排的窄档：每条占满整行，一条一行地堆下来 */
   [data-scope='timeline'][data-part='item'][data-orientation='horizontal'] {
     flex: 0 0 100%;
@@ -112,10 +104,6 @@
       color var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  [data-scope='timeline'][data-part='indicator'][hidden] {
-    display: none;
-  }
-
   [data-scope='timeline'][data-part='item'] [data-scope='timeline'][data-part='indicator'] {
     grid-column: 1;
     grid-row: 1;
@@ -129,10 +117,6 @@
   [data-scope='timeline'][data-part='connector'] {
     border-radius: var(--xh-timeline-connector-radius, var(--xh-shape-pill));
     background: var(--xh-timeline-connector-bg, var(--xh-border-default));
-  }
-
-  [data-scope='timeline'][data-part='connector'][hidden] {
-    display: none;
   }
 
   /* 堆叠时：从圆点下沿一直伸到条目底边，接上下一条的圆点。
@@ -157,10 +141,6 @@
     flex-direction: column;
     gap: var(--xh-timeline-content-gap, var(--xh-space-1));
     min-inline-size: 0;
-  }
-
-  [data-scope='timeline'][data-part='content'][hidden] {
-    display: none;
   }
 
   /* 条目之间的留白由内容自己的边距撑出来，连线的那一列因此能一路连到下一条 */

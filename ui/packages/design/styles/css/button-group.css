@@ -60,12 +60,6 @@
     flex: 1;
   }
 
-  /* 给了 display 的角色节点必须补这条：display 声明会盖掉 UA 的 [hidden]{display:none}，
-     不补的话作者给节点加 hidden 后它照样显示 */
-  [data-scope='button-group'][data-part='root'][hidden] {
-    display: none;
-  }
-
   /* —— 段间的线 —— */
   /* 装饰性的一条线，读屏不念。段本来靠共边连成一体，插了它就是把一排按钮分成几组。
      朝向是这条线自己的（横排里是竖线），与 root 的排布相反 */
