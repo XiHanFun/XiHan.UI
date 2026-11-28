@@ -185,7 +185,9 @@ export interface MenuSchema extends MachineSchema {
      * content 不再由触发器命名，名字写在 translations.content 上。只用于根菜单。
      */
     anchor?: HTMLElement | null
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /** 方向键到达末尾是否回绕，默认 true。 */
     loop?: boolean

@@ -191,7 +191,7 @@ reference 画一条横贯的虚线：写目标值看每天达没达标，写 mea
 | `root` | `role` | 'img' |
 
 - 根是 `<svg role="img">`，可访问名称来自作者写在根上的 `aria-label`；没写时开发期在诊断通道报 `chart.missing-name`。
-- `aria-describedby` 指向组件生成的摘要（`<desc>`），缺省英文，写点数、范围、末值与首末变化率；盈亏形态写正负各几个。模板是 `translations.summary`，拿到的数值已按 `locale` 与 `format` 格式化，务必按本地语言改写。
+- `aria-describedby` 指向组件生成的摘要（`<desc>`），写点数、范围、末值与首末变化率；盈亏形态写正负各几个。模板是 `translations.summary`，缺省取当前语言包，拿到的数值已按 `locale` 与 `format` 格式化。
 - 迷你图不可聚焦、不接任何按键，里面的图形对读屏都是装饰；要逐个读值就换直角坐标图。
 - 颜色不是读出信息的唯一途径：盈亏的正负靠在中线的上方还是下方表达，强制色下线与柱取系统文字色、标记点取强调色，参考带只留轮廓。
 

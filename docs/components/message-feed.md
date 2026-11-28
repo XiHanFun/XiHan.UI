@@ -261,7 +261,7 @@ stick-change 报告到达底部，宿主据此获取下一页；先向上翻一�
 | `live-region` | `aria-atomic` | 'true' |
 | `live-region` | `aria-live` | 'polite' |
 
-- `role=feed` 配 `role=article`，带 `aria-posinset` / `aria-setsize`；总数由 `count` 声明，不从 DOM 计数，虚拟化或分页时 DOM 中的条数不等于会话长度。
+- `role=feed` 配 `role=article`，带 `aria-posinset` / `aria-setsize`；总数由 `count` 声明，不从 DOM 计数：分批加载或截断历史时 DOM 中的条数不等于会话长度。
 - 集合语义落在内容层而不是最外层：`role=feed` 只识别 `role=article` 的子节点，而播报区与回到底部按钮都是最外层的子节点。最外层只作为 Tab 停靠点与键盘宿主。
 - 播报使用独立的原子区域：一份会话只应有一个活动区域，每条消息各开一个会互相打断。
 - 消息流本身不发 `aria-busy`：它会压制同一棵子树内播报区的播报。

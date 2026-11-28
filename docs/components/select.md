@@ -217,8 +217,8 @@ max-selected=2：选满后其余选项不可再选，点掉一个即腾出名额
 | `required` | `boolean` |  | 原生表单校验：无选中值时提交被拦截。 |
 | `name` | `string` |  | 表单字段名。提供后隐藏 select 才带 name，选中值随表单一并提交。 |
 | `placeholder` | `string` |  | 无选中时 value-text 显示的占位文字。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost，决定触发器的描边与底色使用方式。默认 outline。 |

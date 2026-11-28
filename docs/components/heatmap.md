@@ -134,20 +134,8 @@ levels 决定分几档，图例与格子共用同一条色阶
 - Web Components 侧 `root` 里可以另写 `tooltip`、`empty`、`legend`，元素只补其余部分；详情条的内容经 `datum-active` 事件自行填写，`empty` 留空时元素写入空态文案。需要改结构时在 `root` 里写 `grid`：此时元素不生成任何节点，各部件由作者写进标记，可读取 `grid` / `monthGrid` / `matrixGrid` 三个只读属性（三种形态推导出的行、列、月份段、星期名、档位标尺）循环铺设。每次读取都重算整张网格，读取一次后缓存使用。
 - 自行编写默认插槽铺网格时，锚点从载荷的 `focusedCell` / `anchorCell` 读取、用 `setFocusedCell` 移动：这一组三种形态通用，带 `Date` 的一组在矩阵形态下始终为 null。
 
-从其他库迁移时的对照表。左列是那些库写在 `color-theme` 上的取值，右侧是本库的色板轴。色板取基础色板的色相，语气轴取的是语气色（专表好坏），两者的颜色不再相同：只想换颜色时写色板，颜色本身带好坏含义时才写语气：
-
-| 其他库的 `color-theme` | 色板轴 | 满档实心底取的原语 |
-| --- | --- | --- |
-| `green` | `palette="green"` | `--xh-color-green-600` |
-| `blue` | `palette="blue"` | `--xh-color-blue-600` |
-| `orange` | `palette="orange"` | `--xh-color-orange-600` |
-| `purple` | `palette="purple"` | `--xh-color-purple-600` |
-| `red` | `palette="red"` | `--xh-color-red-600` |
-| 其余色相 | `palette="amber"` 等十二个色相名 | `--xh-color-<色相>-600` |
-| （多数库没有） | `palette="gray"` | `--xh-color-neutral-600`；深色态换 `--xh-color-neutral-450` |
-| （多数库默认为绿） | 不写 | `--xh-bg-brand`，跟随使用者的品牌色 |
-
-- 灰色是唯一按主题换档的一族：十二个色相的 600 档明度都是 0.546，深色态的空格底（`neutral-800`，明度 0.269）距离足够；中性 600 档只有 0.439，五档均分后每档只差 0.0425、相邻两档对比度 1.16–1.20，几乎无法分辨。因此深色态改取 `neutral-450`（明度 0.65），步长回到 0.095、相邻两档 1.42–1.50，不输彩色族；不取更亮的 `neutral-400` 是因为高对比档的 `border-default` 正是该档，满档格子的描边会与底色同色。`tone="neutral"` 没有这层处理，需要灰色热力图时写 `palette="gray"`。
+- 色板取基础色板的色相（`palette="green"` 等十二个色相名与 `gray`），满档实心底取该色相的 600 档；不写时跟随品牌色。语气轴取的是语气色，专表好坏：只想换颜色时写色板，颜色本身带好坏含义时才写语气。
+- 灰色是唯一按主题换档的一族：深色态下满档改取更亮一档的中性色，五档深浅才分得开，与彩色族一样好辨认。`tone="neutral"` 没有这层处理，需要灰色热力图时写 `palette="gray"`。
 - 色板之外的颜色可以直接指定：改写 `--xh-heatmap-ink`（满档的实心底）与 `--xh-heatmap-empty`（0 档的空格底），中间各档由两端在 oklab 中混合。这个入口优先级最高，色板与语气都不能覆盖它。
 
 ### 组合
@@ -376,7 +364,7 @@ levels 决定分几档，图例与格子共用同一条色阶
 - 网格是 `role="grid"` 且 `aria-readonly`，每行一个 `role="row"`，每格一个 `role="gridcell"`。
 - 月历形态中一个自然月是一个 `role="rowgroup"`，块的可访问名称是该月的完整名称；块内的星期名坐标轴整条 `aria-hidden`，读屏看到的每一块只有合法的行。
 - 矩阵形态中行名是 `role="rowheader"`、列名是 `role="columnheader"`，表头行行首的角落占位 `aria-hidden`；行列总数把两条表头计入，读屏报告的行列号才正确。
-- 格子内没有文字，可访问名称完全由文案拼出：日期形态使用 `translations.cellLabel`（日期 + 数值），矩阵形态使用 `translations.matrixCellLabel`（行 + 列 + 数值），务必按本地语言改写。
+- 格子内没有文字，可访问名称完全由文案拼出：日期形态使用 `translations.cellLabel`（日期 + 数值），矩阵形态使用 `translations.matrixCellLabel`（行 + 列 + 数值），缺省取当前语言包。
 - 星期名、月份名与图例中的色块都是视觉坐标轴，一律 `aria-hidden`：每格自身能读出完整身份与数值，再读一遍轴只是噪音。
 - 日历形态中星期名隔行绘制，视觉上可以根据上下文推断被跳过的行：因此每一行自带 `aria-label`，写的是该行星期的全称（如“星期一”）。这个名称跟随 `locale`、不进 `translations`，读的就是坐标轴上的词，两处必须逐字一致（月块的名称同理）。它只是补充：`role="row"` 上的名称并非所有读屏在方向键导航时都播报，而每一格的可访问名称本就带完整日期。
 - 图例整体是 `role="group"`，名称使用 `translations.legendLabel`。两端的词是真实文字、不隐藏，因此能说明色阶的方向；深色表示多还是少是约定而非自明。

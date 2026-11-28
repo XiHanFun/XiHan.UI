@@ -259,9 +259,11 @@ export interface DateRangePickerSchema extends MachineSchema {
     tone?: Tone
     /** 尺寸：sm / md / lg，输入行与浮层中的日历格一并换档。 */
     size?: Size
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
     /** 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 */
     dir?: Direction
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     translations?: Partial<DateRangePickerTranslations>
     /** 选完即收起，默认 true。两端都落定才视为选完；showTime 下不收，由确认按钮收口。 */

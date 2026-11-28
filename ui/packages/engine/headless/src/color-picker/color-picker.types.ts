@@ -250,7 +250,9 @@ export interface ColorPickerSchema extends MachineSchema {
     variant?: ControlVariant
     /** 文字方向。只改写横轴（取色区的饱和度、通道滑杆）上左右两键与指针的语义。 */
     dir?: Direction
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /**
      * 第一次展开时才挂载 content 里的面板（色域、滑块、通道输入与色板），默认 false。页面上颜色选择器很多（表格每行一个）时，

@@ -94,7 +94,7 @@ precision 决定保留几位小数：步进、取端点与失焦写回的值四�
 ### 何时不用
 
 - 用户更关心相对位置而非精确值时，使用[滑块](./slider)。
-- 值实际是编号或电话（不参与运算）时，使用[文本字段](./text-field)，数字字段的千分位与步进会造成干扰。
+- 值实际是编号或电话（不参与运算）时，使用[文本字段](./text-field)：数字字段的步进、取整与按 `formatOptions` 分组都会改写这类值。
 
 ### 特性
 
@@ -153,8 +153,8 @@ precision 决定保留几位小数：步进、取端点与失焦写回的值四�
 | `ariaLabel` | `string` |  | 不显示出来的名字，写成 aria-label 落在与字段标签同一个部件上。 放进字段（字段接线）或渲染了 label 部件时名字以它们为准，aria-labelledby 盖过它。 |
 | `value` | `string` |  |  |
 | `defaultValue` | `string` |  |  |
-| `min` | `number` |  |  |
-| `max` | `number` |  |  |
+| `min` | `number` |  | 最小值，缺省不设下限；给了才接 Home（跳到最小值），值低于它时投影 `data-out-of-range`。 |
+| `max` | `number` |  | 最大值，缺省不设上限；给了才接 End（跳到最大值），值高于它时投影 `data-out-of-range`。 |
 | `step` | `number` |  | 方向键与加减按钮的步长，默认 1。给了 precision 时它的小数位不应多于 precision，否则每一步都会被取整吃掉。 |
 | `largeStep` | `number` |  | PageUp / PageDown 的步长，默认 10 倍 step。 |
 | `disabled` | `boolean` |  |  |

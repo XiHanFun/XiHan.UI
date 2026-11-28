@@ -76,7 +76,7 @@ open 与 position 都由外部持有：面板只报告意图，值写回后才�
 - 位置与尺寸各自成对（`position` / `defaultPosition`、`dimensions` / `defaultDimensions`），受控与非受控齐全。
 - 八个调整尺寸的把手在节点上声明各自守护的边，西边与北边的把手会同时改变位置。
 - 默认皮肤使用浮层面：实体底、描边与投影同出一份材质配方；主题给它开了透景时，高对比、减少透明、强制色与打印下原位收回实体面；浮层内标题 14px、medium。
-- 开合触发器走 Action Control text 档：默认 `outline` 描边、md 高度，按下换底。标题栏的形态按钮与关闭按钮走 icon 档 sm、`ghost` 面：浮层面上悬停 100 → 按下 200，焦点面透明吃库环；当前形态的那颗按钮是按下的开关（`aria-pressed`），取品牌淡底 `--xh-bg-brand-subtle` + `--xh-fg-on-brand-subtle`，悬停 20% → 按下 28%。Space / Enter 与触屏按住期间由连接层投影 `data-pressed`。
+- 开合触发器是普通文字按钮：默认 `outline` 描边、md 高度，按下换底。标题栏的形态按钮与关闭按钮是 sm 档的 `ghost` 图标钮：浮层面上悬停 100 → 按下 200，焦点面透明吃库环；当前形态的那颗按钮是按下的开关（`aria-pressed`），取品牌淡底 `--xh-bg-brand-subtle` + `--xh-fg-on-brand-subtle`，悬停 20% → 按下 28%。Space / Enter 与触屏按住期间由连接层投影 `data-pressed`。
 - 正文是浮在页面之上的滚动面：原生细条，`overscroll-behavior: contain` 让滚到头不带走页面。
 - 键盘全程可达：拖拽把手上方向键平移、Shift 快速移动、Enter / Space 送回初始位置；调整把手上方向键推动边缘；Esc 关闭。
 - 收起时 `onOpenChange` 带上关闭原因 `reason`：Esc 报 `esc`，关闭钮与再点一次触发器报 `close-trigger`，`setOpen(false)` 报 `programmatic`；展开时不带。面板不随层外交互收起，不报 `interact-outside`。
@@ -96,9 +96,9 @@ open 与 position 都由外部持有：面板只报告意图，值写回后才�
 - 面板被移到视口外后，再点触发按钮不会把它移回：重新展开只是在同一坐标上再次展开。能收回的只有两条路径：焦点落在拖拽把手上按 Enter / Space（送回初始位置），或受控接管 `position` 并在打开时写回视口内的坐标。要求“永远拖不出屏幕”时使用后者。
 - 面板关闭或被移走后，焦点会回到 `<body>`：本组件不接管焦点归还，作者应在关闭后把焦点送回触发按钮。
 - 同屏多块面板时给它们不同的初始位置，否则会叠在一起，只有最上面一块可以点击。
-- 位置不做视口夹取：组件不测量视口，`onPositionChange` 发出的坐标就是指针计算的原值。
-- 面板的位置是视口坐标（`position: fixed` + `left` / `top`）。Vue 侧定位层会被移到统一的浮层落点，祖先的写法不影响；Web Components 侧不移动（角色节点写在哪就在哪），把 `<xh-floating-panel>` 放进带 `transform` / `filter` / `backdrop-filter` / `contain: paint` 的容器时，该祖先会成为包含块，面板会落到错误的位置；展开时元素会发出 `overlay.stacking-trap` 诊断。
-- Web Components 侧“是否可移动”的属性名是 `panel-draggable` 而不是 `draggable`：`draggable` 是 HTML 全局属性，占用它会把宿主元素变成原生拖放源，`dragstart` 触发后浏览器派发 `pointercancel`，指针拖动立即中止。property 名同样是 `panelDraggable`；Vue 侧不受影响，仍是 `draggable`。
+- 拖动与键盘移动不做视口夹取：`onPositionChange` 发出的坐标就是指针计算的原值；只有内建默认矩形在挂载时按视口夹一次（见上文）。
+- 面板的位置是视口坐标（`position: fixed` + `left` / `top`）。Vue 与 React 的定位层会被移到统一的浮层落点，祖先的写法不影响；Web Components 侧不移动（角色节点写在哪就在哪），把 `<xh-floating-panel>` 放进带 `transform` / `filter` / `backdrop-filter` / `contain: paint` 的容器时，该祖先会成为包含块，面板会落到错误的位置；展开时元素会发出 `overlay.stacking-trap` 诊断。
+- Web Components 侧“是否可移动”的属性名是 `panel-draggable` 而不是 `draggable`：`draggable` 是 HTML 全局属性，占用它会把宿主元素变成原生拖放源，`dragstart` 触发后浏览器派发 `pointercancel`，指针拖动立即中止。property 名同样是 `panelDraggable`；Vue 与 React 不受影响，仍是 `draggable`。
 
 ### 反模式
 

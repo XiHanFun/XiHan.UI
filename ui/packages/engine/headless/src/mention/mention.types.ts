@@ -195,9 +195,11 @@ export interface MentionSchema extends MachineSchema {
     name?: string
     /** 方向键到达末尾是否回绕，默认 true。 */
     loop?: boolean
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
     /** 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 */
     dir?: Direction
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     translations?: MentionTranslations
     /** 形态：outline / subtle / ghost，决定输入框的描边与底色使用方式。默认 outline。 */

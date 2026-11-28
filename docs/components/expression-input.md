@@ -127,9 +127,9 @@
 | `autoSize` | `boolean \| ExpressionInputAutoSize` |  | 多行宿主的自动高度，与文本字段同义。 |
 | `checkDelay` | `number` |  | 输入后多久检查，单位毫秒，缺省 150；失焦时立即检查。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
-| `placement` | `Placement` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
 | `dir` | `Direction` |  | 文字方向；只改写浮层在行内轴上 start 与 end 的落点。 |
-| `offset` | `number` |  |  |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost。默认 outline。 |
 | `tone` | `Tone` |  |  |
 | `size` | `Size` |  |  |

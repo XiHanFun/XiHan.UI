@@ -31,7 +31,9 @@ export interface NumberFieldSchema extends MachineSchema {
     ariaLabel?: string
     value?: string
     defaultValue?: string
+    /** 最小值，缺省不设下限；给了才接 Home（跳到最小值），值低于它时投影 `data-out-of-range`。 */
     min?: number
+    /** 最大值，缺省不设上限；给了才接 End（跳到最大值），值高于它时投影 `data-out-of-range`。 */
     max?: number
     /** 方向键与加减按钮的步长，默认 1。给了 precision 时它的小数位不应多于 precision，否则每一步都会被取整吃掉。 */
     step?: number

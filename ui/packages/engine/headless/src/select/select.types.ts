@@ -217,7 +217,9 @@ export interface SelectSchema<V = string> extends MachineSchema {
     name?: string
     /** 无选中时 value-text 显示的占位文字。 */
     placeholder?: string
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /** 方向键到达末尾是否回绕，默认 true。 */
     loop?: boolean

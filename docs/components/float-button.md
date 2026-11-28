@@ -65,7 +65,7 @@ variant 设置浮动按钮的表面，size 取小、中、大三档
 - 支持点击或悬停展开；键盘与触控始终使用点击。
 - Escape、层外点击和再次触发均可收起。
 - 收起后动作项退出 Tab 序列。
-- 触发器走 Action Control floating 档：`size` 取 sm / md / lg（28 / 40 / 44px），默认 md 40px 圆形、图标 16px，按下换底；默认（outline）使用浮层面（实体底加描边与投影），solid / subtle / ghost 使用对应语义表面。
+- 触发器是圆形图标钮：`size` 取 sm / md / lg（28 / 40 / 44px），默认 md 40px 圆形、图标 16px，按下换底；默认（outline）使用浮层面（实体底加描边与投影），solid / subtle / ghost 使用对应语义表面。
 - 原生按钮动作项自动继承触发器的尺寸与外观。
 - 应用设为 `data-material="liquid"` 时，默认（outline）的触发器换成液态面，按住时液面随手指形变，减弱动效下不形变；展开组里的动作仍是浮层面。
 

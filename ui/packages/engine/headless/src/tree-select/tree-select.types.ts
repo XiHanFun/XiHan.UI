@@ -259,7 +259,9 @@ export interface TreeSelectSchema extends MachineSchema {
     placeholder?: string
     /** 读屏文案，默认英文。 */
     translations?: Partial<TreeSelectTranslations>
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /** 上下键到达首尾是否回绕，默认 false。 */
     loop?: boolean

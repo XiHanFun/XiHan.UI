@@ -238,9 +238,11 @@ export interface ComboboxSchema<V = string> extends MachineSchema {
     openOnClick?: boolean
     /** 输入行为，默认 none。 */
     inputBehavior?: ComboboxInputBehavior
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
     /** 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 */
     dir?: Direction
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /** 形态：outline / subtle / ghost，决定输入行的描边与底色使用方式。默认 outline。 */
     variant?: ControlVariant

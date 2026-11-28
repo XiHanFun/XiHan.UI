@@ -341,7 +341,9 @@ export interface CascaderSchema extends MachineSchema {
     placeholder?: string
     /** 路径回显的连接符，默认 ' / '。 */
     separator?: string
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /** 列内上下键到达首尾是否回绕，默认 true。 */
     loop?: boolean

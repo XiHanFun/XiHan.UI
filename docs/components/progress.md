@@ -252,7 +252,7 @@ buffer 在填充之后画第二段浅色填充，表示已经就绪、还没用�
 | `scale` | `aria-hidden` | 'true' |
 
 - 进度是 `role="progressbar"`，量是 `role="meter"`；`aria-valuenow`、`aria-valuemin`、`aria-valuemax` 由组件写出，名字由作者写在根上（`aria-label` 或 `aria-labelledby`）。
-- 当前值落在带名字的分段里时，`aria-valuetext` 写成「百分数, 分段名」（模板是 `translations.segmentValueText`，缺省英文逗号，按语言改写）；作者给了 `valueText` 时只念作者那句。
+- 当前值落在带名字的分段里时，`aria-valuetext` 写成「百分数, 分段名」（模板是 `translations.segmentValueText`，缺省取当前语言包）；作者给了 `valueText` 时只念作者那句。
 - 色带、目标刻度、刻度与指针都是装饰：`role="meter"` 的子节点对读屏是表象，刻度值另在 `scale` 上 `aria-hidden`。
 - 强制色下填充取系统高亮色；线形色带退成每段末端的一道分界线，环形色带退掉，分段名仍由读屏文字给出。
 

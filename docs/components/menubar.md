@@ -117,8 +117,8 @@ checkbox 与 radio 的值独立于当前展开菜单
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `disabled` | `boolean` |  | 整条菜单栏禁用，展开与选中都不发生。 |
 | `typeahead` | `boolean` |  | 菜单内的连打检索，默认开启。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `translations` | `Partial<MenubarTranslations>` |  |  |

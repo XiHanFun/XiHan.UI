@@ -300,7 +300,9 @@ export interface CartesianAxis {
   scale?: CartesianScaleKind
   /** 类目轴的显式顺序。 */
   domain?: readonly (string | number)[]
+  /** 数值轴与时间轴的下限，缺省按数据推断。 */
   min?: number | Date
+  /** 数值轴与时间轴的上限，缺省按数据推断。 */
   max?: number | Date
   /** 两端取整到刻度上，数值轴缺省 true。 */
   nice?: boolean

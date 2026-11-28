@@ -68,6 +68,7 @@ export interface PopoverSchema extends MachineSchema {
      * 没有 trigger 时回到打开前的焦点持有者；换一个锚点对象即按新矩形重挂定位。
      */
     anchor?: HTMLElement | VirtualAnchor | null
+    /** 浮层相对锚点的首选落点，默认 bottom（居中对着锚点），空间不足时由定位引擎避让。 */
     placement?: Placement
     /**
      * 交叉轴上再挪多少，缺省 0。正值往交叉轴的结束方向挪：落在上下两侧时往行内结束方向（RTL 下向左），
@@ -83,6 +84,7 @@ export interface PopoverSchema extends MachineSchema {
     boundary?: Element | VirtualAnchor | null
     /** 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 */
     dir?: Direction
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /** 模态浮层陷入焦点；默认 false（非模态，Tab 可离开）。 */
     modal?: boolean

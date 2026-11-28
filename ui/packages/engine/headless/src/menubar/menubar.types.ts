@@ -206,7 +206,9 @@ export interface MenubarSchema extends MachineSchema {
     disabled?: boolean
     /** 菜单内的连打检索，默认开启。 */
     typeahead?: boolean
+    /** 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 */
     placement?: Placement
+    /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /** 语气：brand / neutral / success / warning / danger / info，决定使用哪族颜色。 */
     tone?: Tone

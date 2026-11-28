@@ -16,7 +16,7 @@
 
 ## 特性
 
-- 行结构由 `value` 展开，作者不写任何行标记：Vue 与自定义元素两侧铺出同一棵 DOM，根容器内原有内容由组件接管。
+- 行结构由 `value` 展开，作者不写任何行标记：Vue、React 与自定义元素三端铺出同一棵 DOM，根容器内原有内容由组件接管。
 - 自定义渲染器可调用 `groupJsonViewerNodesByParent(nodes)` 把可见行按父路径分组；返回值保留父路径首次出现顺序、组内输入顺序与节点身份。
 - 未提供 `value` 时是空视图，不展开任何行；对象内确实存在值为 `undefined` 的成员时，该行照常展开。
 - 展开集合可受控（`expandedValue` / `defaultExpandedValue`），非受控时按 `defaultExpandedDepth` 计算：数据晚于组件挂载到达（自定义元素常先升级、再由脚本写 `.value`）也能计算，第一次展开或收起之后固定，不再跟随数据。
@@ -37,7 +37,7 @@
 - 树是 `role=tree`，每一行是 `role=treeitem`，层级三项（`aria-level` / `aria-posinset` / `aria-setsize`）取自展开结果。
 - 整棵树只占一个 Tab 位：首次进入落在首行，之后 Tab 离开再返回时落回上次停留的行；组内靠上下键移动。
 - 展开箭头对读屏隐藏，它重复的是分支自身已报出的 `aria-expanded` 与左右方向键。
-- 分支的名称显式提供（`aria-label`）：它包裹整棵子层，从内容计算名称会把所有子孙的文字一并读出。
+- 分支的名称取自己那一行的内容，实际读出的是视觉隐藏的 `branch-summary`；不显式给 `aria-label`：展开后子层的文字也算这一行看得见的字，显式名称装不下它们。
 - 收起摘要（`{…} 3`）是排版记号，对读屏隐藏；其中的成员数并入分支的可访问名称（默认读为 `tags, 3 items`，整句可用 `translations.collapsedBranchLabel` 替换）。
 - 工具条是 `role=group` 并带可访问名称（`translations.toolbar`），每颗钮各占一个 Tab 位；不报告 `role=toolbar`，条内不靠方向键移动。钮里只有字形，名称取自 `translations`；自动换行是开关钮，开关状态由 `aria-pressed` 报告、名称不变；展开 / 收起与树 / 原文两颗切换钮的名称随动作变化（如「展开全部」「收起全部」），不再另报 `aria-pressed`，免得名称与按下态各说各的。
 - 复制成功的回执由视觉隐藏的 `status` 部件（`aria-live="polite"`）读出，钮上的对钩只是视觉标记。
@@ -59,7 +59,7 @@
 - 大数据必须提供 `maxItems` 与 `maxStringLength`：一次展开几万行会让页面停滞。
 - 默认展开层数不宜过大：`defaultExpandedDepth` 超过 2 会把整份数据铺满屏幕。
 - 值的类型只靠颜色区分不够，字符串的引号、`null` 的字面量都要保留。
-- 一行被收起时，其内部持有焦点的行会离开 DOM，焦点回到 `<body>`。应在收起前把焦点交回分支行本身，键盘用户才不会每收一层就丢失位置。
+- 用 `setExpandedValue`、`collapseAll()` 或受控的 `expandedValue` 从外部收起分支时，焦点若在被收起的子层里，那一行离开 DOM、焦点落回 `<body>`；组件不替这条路径归还焦点，从外部收起前先把焦点交回分支行。
 
 ## 反模式
 

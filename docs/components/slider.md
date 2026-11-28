@@ -142,9 +142,9 @@ draggableRange 让两端拇指之间的轨道可以整段拖动，时间窗宽�
 | `ariaLabel` | `string` |  | 不显示出来的名字，写成 aria-label 落在与字段标签同一个部件上。 放进字段（字段接线）或渲染了 label 部件时名字以它们为准，aria-labelledby 盖过它。 |
 | `value` | `number[]` |  |  |
 | `defaultValue` | `number[]` |  |  |
-| `min` | `number` |  |  |
-| `max` | `number` |  |  |
-| `step` | `number` |  |  |
+| `min` | `number` |  | 最小值，默认 0。 |
+| `max` | `number` |  | 最大值，默认 100。 |
+| `step` | `number` |  | 步长，默认 1；方向键每按一下移动一步。 |
 | `largeStep` | `number` |  | PageUp / PageDown 的步长，默认 10 倍 step。 |
 | `orientation` | `Orientation` |  |  |
 | `dir` | `Direction` |  |  |

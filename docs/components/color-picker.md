@@ -170,8 +170,8 @@ multiple 时浮层里调出的颜色是草稿，按「添加」收进值、浮�
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `variant` | `ControlVariant` |  | 盒的形态：outline / subtle / ghost，默认 outline，与同族字段同一套字段外壳。 |
 | `dir` | `Direction` |  | 文字方向。只改写横轴（取色区的饱和度、通道滑杆）上左右两键与指针的语义。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的面板（色域、滑块、通道输入与色板），默认 false。页面上颜色选择器很多（表格每行一个）时， 收起态每个实例背着的整块面板是挂载开销的大头。positioner 与 content 节点照旧常驻；工作色与选中值归机器，不随面板挂卸丢掉。 inline 时面板常驻，这一项不起作用。 |
 | `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的面板，默认 false；下次展开重新挂载。inline 时不起作用。 |
 | `translations` | `Partial<ColorPickerTranslations>` |  |  |

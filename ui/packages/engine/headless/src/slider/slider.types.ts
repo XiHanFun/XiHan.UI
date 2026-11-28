@@ -51,8 +51,11 @@ export interface SliderSchema extends MachineSchema {
     ariaLabel?: string
     value?: number[]
     defaultValue?: number[]
+    /** 最小值，默认 0。 */
     min?: number
+    /** 最大值，默认 100。 */
     max?: number
+    /** 步长，默认 1；方向键每按一下移动一步。 */
     step?: number
     /** PageUp / PageDown 的步长，默认 10 倍 step。 */
     largeStep?: number

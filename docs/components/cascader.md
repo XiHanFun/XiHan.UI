@@ -148,8 +148,8 @@ filter 接管匹配规则：候选是一条完整路径，这里把路径上各�
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定触发框与条目的几何档位。 |
 | `placeholder` | `string` |  | 无选中时 value-text 显示的占位文字。 |
 | `separator` | `string` |  | 路径回显的连接符，默认 ' / '。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `loop` | `boolean` |  | 列内上下键到达首尾是否回绕，默认 true。 |
 | `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的各列与搜索框，默认 false。页面上级联选择很多（表格每行一个）时， 收起态每个实例背着的整份列是挂载开销的大头。positioner、content 与空态、在途两个占位照旧常驻，触发器的 aria-controls 始终指得到它。 |
 | `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的各列与搜索框，默认 false；下次展开重新挂载。 |
