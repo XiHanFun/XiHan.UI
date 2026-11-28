@@ -6,19 +6,17 @@
 // 提供 heatmap 相关实现。
 
 import type { Params, PropFn, Scope } from '@xihan-ui/core'
-import type { HeatmapCellRef, HeatmapGridOptions, HeatmapTipRect } from './heatmap.grid'
+import type { HeatmapCellRef } from './heatmap.grid'
+import type { HeatmapGridOptions } from './heatmap.options'
+import type { HeatmapTipRect } from './heatmap.tip'
 import type { HeatmapSchema } from './heatmap.types'
 import { resolveLocale, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { readMotion } from '@xihan-ui/motion'
-import {
-  buildHeatmapGrid,
-  buildHeatmapMatrixGrid,
-  buildHeatmapMonthGrid,
-  heatmapCellKey,
-  heatmapDetailsOf,
-  sameHeatmapCell,
-  sameHeatmapTip,
-} from './heatmap.grid'
+import { buildHeatmapGrid } from './heatmap.calendar'
+import { heatmapCellKey, heatmapDetailsOf, sameHeatmapCell } from './heatmap.grid'
+import { buildHeatmapMatrixGrid } from './heatmap.matrix'
+import { buildHeatmapMonthGrid } from './heatmap.month'
+import { sameHeatmapTip } from './heatmap.tip'
 
 const { createMachine } = setup<HeatmapSchema>()
 

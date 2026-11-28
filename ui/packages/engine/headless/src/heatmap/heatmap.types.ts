@@ -7,21 +7,13 @@
 
 import type { Direction, MachineSchema, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type { NumberFormatSpec } from '@xihan-ui/viz'
-import type {
-  HeatmapAxisInput,
-  HeatmapCellMeta,
-  HeatmapCellRef,
-  HeatmapDatumDetails,
-  HeatmapGrid,
-  HeatmapLegendEntry,
-  HeatmapMatrixGrid,
-  HeatmapMonthGrid,
-  HeatmapPolarity,
-  HeatmapScaleMode,
-  HeatmapTipRect,
-  HeatmapValue,
-  HeatmapVariant,
-} from './heatmap.grid'
+import type { HeatmapCellMeta, HeatmapGrid } from './heatmap.calendar'
+import type { HeatmapCellRef, HeatmapDatumDetails } from './heatmap.grid'
+import type { HeatmapMatrixGrid } from './heatmap.matrix'
+import type { HeatmapMonthGrid } from './heatmap.month'
+import type { HeatmapAxisInput, HeatmapScaleMode, HeatmapValue, HeatmapVariant } from './heatmap.options'
+import type { HeatmapLegendEntry, HeatmapPolarity } from './heatmap.scale'
+import type { HeatmapTipRect } from './heatmap.tip'
 
 /** 激活的键变化时报告的内容；收起时为 null。 */
 export interface HeatmapActiveKeyChangeDetails {

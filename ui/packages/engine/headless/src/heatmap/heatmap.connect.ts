@@ -6,42 +6,28 @@
 // 提供 heatmap 相关实现。
 
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
-import type {
-  HeatmapCellRef,
-  HeatmapGrid,
-  HeatmapMatrixGrid,
-  HeatmapMonthGrid,
-  HeatmapMonthWeekMeta,
-  HeatmapNavIntent,
-  HeatmapTipRect,
-} from './heatmap.grid'
+import type { HeatmapGrid } from './heatmap.calendar'
+import type { HeatmapCellRef } from './heatmap.grid'
+import type { HeatmapMatrixGrid } from './heatmap.matrix'
+import type { HeatmapMonthGrid, HeatmapMonthWeekMeta } from './heatmap.month'
+import type { HeatmapNavIntent } from './heatmap.nav'
+import type { HeatmapTipRect } from './heatmap.tip'
 import type { HeatmapApi, HeatmapSchema } from './heatmap.types'
 import { contains, dataAttr, DIAGNOSTIC_CODES, focusItem, ITEM_VALUE_ATTR, itemValue, queryItems, readDirection, reportDiagnostic } from '@xihan-ui/core'
 import { HEATMAP_EN_US } from '../locale/en-US'
 import { retainChartTooltip } from '../shared/chart'
 import { resolveTranslations } from '../shared/translations'
 import { heatmapAnatomy, heatmapCellQuery } from './heatmap.anatomy'
-import {
-  buildHeatmapGrid,
-  buildHeatmapMatrixGrid,
-  buildHeatmapMonthGrid,
-  heatmapCellKey,
-  heatmapDatumDetails,
-  heatmapDetailsOf,
-  heatmapHasData,
-  heatmapLegendEntries,
-  heatmapMatrixKey,
-  heatmapMatrixNavTarget,
-  heatmapMonthNavTarget,
-  heatmapNavIntentFromKey,
-  heatmapNavTarget,
-  heatmapTipPlacement,
-  heatmapValueFormat,
-  normalizeHeatmapThresholds,
-  parseHeatmapDate,
-  resolveHeatmapTip,
-} from './heatmap.grid'
+import { buildHeatmapGrid } from './heatmap.calendar'
+import { parseHeatmapDate } from './heatmap.date'
+import { heatmapCellKey, heatmapDatumDetails, heatmapDetailsOf, heatmapHasData } from './heatmap.grid'
 import { heatmapActiveCell, heatmapActiveTip, heatmapGridOptions } from './heatmap.machine'
+import { buildHeatmapMatrixGrid, heatmapMatrixKey } from './heatmap.matrix'
+import { buildHeatmapMonthGrid } from './heatmap.month'
+import { heatmapMatrixNavTarget, heatmapMonthNavTarget, heatmapNavIntentFromKey, heatmapNavTarget } from './heatmap.nav'
+import { heatmapValueFormat } from './heatmap.options'
+import { heatmapLegendEntries, normalizeHeatmapThresholds } from './heatmap.scale'
+import { heatmapTipPlacement, resolveHeatmapTip } from './heatmap.tip'
 
 const parts = heatmapAnatomy.build()
 

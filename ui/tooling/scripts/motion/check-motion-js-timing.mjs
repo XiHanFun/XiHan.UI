@@ -27,7 +27,7 @@ const TIMING_CONSTANTS = {
   'headless/src/format-input/format-input.machine.ts:FORMAT_INPUT_ANNOUNCE_DELAY': '停留：停止输入多久后才换样例的播报文字（去抖），连续输入时读屏不反复播报；初始值立即显示',
   'headless/src/notification/notification.presets.ts:NOTIFICATION_CARD_DURATION': '停留：通知卡片停多久才自动收起，卡片预设里属性 duration 的缺省值',
   'headless/src/notification/notification.presets.ts:NOTIFICATION_TOAST_DURATION': '停留：轻提示停多久才自动收起，轻提示预设里属性 duration 的缺省值',
-  'headless/src/heatmap/heatmap.grid.ts:DAY_MS': '单位：一天的毫秒数，日期换算用，不是时长',
+  'headless/src/heatmap/heatmap.date.ts:DAY_MS': '单位：一天的毫秒数，日期换算用，不是时长',
   'headless/src/avatar/avatar.machine.ts:AVATAR_FALLBACK_DELAY': '停留：载入中的回退内容露面前的等待，属性 fallbackDelay 的缺省值；图片在这段里载好就不闪首字母',
   'headless/src/tooltip/tooltip.machine.ts:OPEN_DELAY': '停留：悬停与聚焦到打开的等待，属性 openDelay 的缺省值',
   'headless/src/tooltip/tooltip.machine.ts:CLOSE_DELAY': '停留：离开后的保留，属性 closeDelay 的缺省值',

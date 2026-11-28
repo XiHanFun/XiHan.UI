@@ -9,7 +9,7 @@
 import type { StructureNode, StructureTakeoverPosition } from '../shared/structure/structure'
 import type { heatmapAnatomy } from './heatmap.anatomy'
 import type { HeatmapApi } from './heatmap.types'
-import { heatmapMatrixKey } from './heatmap.grid'
+import { heatmapMatrixKey } from './heatmap.matrix'
 
 type HeatmapPart = (typeof heatmapAnatomy)['parts'][number]
 
