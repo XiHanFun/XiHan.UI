@@ -2549,6 +2549,12 @@
   initial-value: 0px;
 }
 
+@property --xh-_chart-metric-hit-coarse {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --xh-_chart-metric-tick-length {
   syntax: '<length>';
   inherits: true;
@@ -21734,6 +21740,7 @@
     --xh-_chart-metric-line-width: var(--xh-cartesian-chart-line-thickness, var(--xh-chart-line-width));
     --xh-_chart-metric-point-size: var(--xh-cartesian-chart-point-size, var(--xh-chart-point-size));
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-cartesian-chart-bar-radius, var(--xh-shape-inset));
@@ -34153,6 +34160,7 @@
     --xh-_chart-metric-line-width: var(--xh-chart-line-width);
     --xh-_chart-metric-point-size: var(--xh-chart-point-size);
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-shape-inset);
@@ -34256,6 +34264,7 @@
     --xh-_chart-metric-line-width: var(--xh-chart-line-width);
     --xh-_chart-metric-point-size: var(--xh-graph-chart-node-size, var(--xh-chart-point-size));
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-shape-inset);
@@ -34705,6 +34714,7 @@
     --xh-_chart-metric-line-width: var(--xh-chart-line-width);
     --xh-_chart-metric-point-size: var(--xh-chart-point-size);
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-hierarchy-chart-node-radius, var(--xh-shape-inset));
@@ -40107,6 +40117,7 @@
     --xh-_chart-metric-line-width: var(--xh-chart-line-width);
     --xh-_chart-metric-point-size: var(--xh-chart-point-size);
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-pie-chart-slice-radius, var(--xh-shape-inset));
@@ -41886,6 +41897,7 @@
     --xh-_chart-metric-line-width: var(--xh-radar-chart-line-thickness, var(--xh-chart-line-width));
     --xh-_chart-metric-point-size: var(--xh-radar-chart-point-size, var(--xh-chart-point-size));
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-shape-inset);
@@ -43093,6 +43105,7 @@
     --xh-_chart-metric-line-width: var(--xh-chart-line-width);
     --xh-_chart-metric-point-size: var(--xh-chart-point-size);
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-sankey-chart-node-radius, var(--xh-shape-inset));
@@ -45641,6 +45654,7 @@
     --xh-_chart-metric-radius: var(--xh-sparkline-bar-radius, var(--xh-shape-inset));
     /* 迷你图不画轴、标签与命中区，这几项照样写全：度量槽登记成了长度，不写的那项读到的是初始值 0，不是缺省 */
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-font-size: var(--xh-text-caption-size);

@@ -300,3 +300,20 @@ describe('网格圈数与各圈的数值', () => {
     expect(byPart(rig.api(), 'ring-label')).toHaveLength(0)
   })
 })
+
+describe('粗指针命中区', () => {
+  it('触控与触笔在网格外多放宽一截，鼠标仍按最小命中尺寸', async () => {
+    const rig = await makeRig(BASE)
+    const { cx, cy, radius, metrics } = rig.api().model.scene!.layout
+    // 12 点方向、网格外圈之外，落在两种放宽量之间
+    const r = radius + (metrics.hitMin + metrics.hitCoarse) / 2
+    const move = async (pointerType: string): Promise<void> => {
+      ;(rig.api().getPlotProps() as Dict).onPointerMove({ ...plotEvent(rig.api(), cx, cy - r), pointerId: 1, pointerType })
+      await settle()
+    }
+    await move('mouse')
+    expect(rig.api().active).toBeNull()
+    await move('touch')
+    expect(rig.api().active?.key).toBe('speed')
+  })
+})

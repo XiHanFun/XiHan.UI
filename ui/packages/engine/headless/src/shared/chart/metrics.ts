@@ -8,7 +8,7 @@
 import type { ChartMetrics } from './types'
 
 /**
- * 缺省度量，逐项与令牌同值（柱厚上限 `--xh-chart-bar-max`、间隙 `--xh-chart-gap`……，
+ * 缺省度量，逐项与令牌同值（柱厚上限 `--xh-chart-bar-max`、间隙 `--xh-chart-gap`……，粗指针命中尺寸取 `--xh-control-hit-coarse`，
  * 圆角取 `--xh-shape-inset`，字号取 `--xh-text-caption-size`、行高取 `--xh-leading-tight`）。服务端与读不到计算样式时用它；
  * 单测拿令牌生成物逐项核对，令牌改了这里没跟上就判红。
  */
@@ -18,6 +18,7 @@ export const CHART_METRICS: ChartMetrics = Object.freeze({
   lineWidth: 2,
   pointSize: 8,
   hitMin: 24,
+  hitCoarse: 44,
   tickLength: 4,
   labelGap: 4,
   radius: 4,
@@ -31,6 +32,7 @@ export const CHART_METRIC_SLOTS = Object.freeze({
   lineWidth: '--xh-_chart-metric-line-width',
   pointSize: '--xh-_chart-metric-point-size',
   hitMin: '--xh-_chart-metric-hit-min',
+  hitCoarse: '--xh-_chart-metric-hit-coarse',
   tickLength: '--xh-_chart-metric-tick-length',
   labelGap: '--xh-_chart-metric-label-gap',
   radius: '--xh-_chart-metric-radius',
@@ -38,9 +40,17 @@ export const CHART_METRIC_SLOTS = Object.freeze({
   leading: '--xh-_chart-metric-leading',
 })
 
-type LengthKey = 'barMax' | 'gap' | 'lineWidth' | 'pointSize' | 'hitMin' | 'tickLength' | 'labelGap' | 'radius'
+type LengthKey = 'barMax' | 'gap' | 'lineWidth' | 'pointSize' | 'hitMin' | 'hitCoarse' | 'tickLength' | 'labelGap' | 'radius'
 
-const LENGTH_KEYS: readonly LengthKey[] = ['barMax', 'gap', 'lineWidth', 'pointSize', 'hitMin', 'tickLength', 'labelGap', 'radius']
+const LENGTH_KEYS: readonly LengthKey[] = ['barMax', 'gap', 'lineWidth', 'pointSize', 'hitMin', 'hitCoarse', 'tickLength', 'labelGap', 'radius']
+
+/**
+ * 这一次指针的最小命中尺寸：触控与触笔是粗指针，取 hitCoarse；鼠标与说不清的指针取 hitMin。
+ * 作者把 hitMin 调得比粗指针那一档还大时取大的那个，粗指针不会反而更难点中。
+ */
+export function chartHitSize(metrics: ChartMetrics, pointerType?: string): number {
+  return pointerType === 'touch' || pointerType === 'pen' ? Math.max(metrics.hitMin, metrics.hitCoarse) : metrics.hitMin
+}
 
 /**
  * 自定义属性的计算值是代入 var() 之后的原文，单位保持作者写的样子：

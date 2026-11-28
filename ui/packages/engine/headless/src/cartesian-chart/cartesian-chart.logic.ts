@@ -17,7 +17,7 @@ import { resolveLocale } from '@xihan-ui/core'
 import { createPicker, domainToWindow, FULL_WINDOW, isFullWindow, lttb } from '@xihan-ui/viz'
 import { nearestIndex } from '@xihan-ui/viz/columns'
 import { CARTESIAN_CHART_EN_US } from '../locale/en-US'
-import { chartActiveSource, chartPageSize, memoizeLast, resolveChartTranslations } from '../shared/chart'
+import { chartActiveSource, chartHitSize, chartPageSize, memoizeLast, resolveChartTranslations } from '../shared/chart'
 import {
   columnsAnchorAt,
   columnsColorDomain,
@@ -501,7 +501,7 @@ export function cartesianHitTest(
   if (trigger === 'item') {
     let picker = pickerCache.get(scene)
     if (!picker) {
-      picker = createPicker(scene.scene, { radius: scene.layout.metrics.hitMin / 2, rectHit: 'mark', axis: vertical ? 'x' : 'y' })
+      picker = createPicker(scene.scene, { radius: scene.layout.metrics.hitMin / 2, coarseRadius: chartHitSize(scene.layout.metrics, 'touch') / 2, rectHit: 'mark', axis: vertical ? 'x' : 'y' })
       pickerCache.set(scene, picker)
     }
     const hit = picker.pick(x, y, { mode: 'item', pointerType })[0]

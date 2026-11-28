@@ -14,7 +14,7 @@ import type { RadarChartSchema, RadarOverlay } from './radar-chart.schema'
 import type { RadarChartTranslations, RadarSummary, RadarTooltipModel } from './radar-chart.types'
 import { resolveLocale } from '@xihan-ui/core'
 import { RADAR_CHART_EN_US } from '../locale/en-US'
-import { chartActiveSource, resolveChartTranslations } from '../shared/chart'
+import { chartActiveSource, chartHitSize, resolveChartTranslations } from '../shared/chart'
 import { radarPointKey } from './radar-chart.model'
 
 /** 缺省摘要，取自英文语言包。 */
@@ -183,14 +183,14 @@ export function radarNavTarget(model: RadarModel, from: ChartDatumRef, intent: C
  * 指针命中：先按角度落到最近的指标轴，再在这根轴上取离指针最近的顶点；
  * 指针在网格外一圈之外不算命中。
  */
-export function radarHitTest(model: RadarModel, x: number, y: number): ChartDatumRef | null {
+export function radarHitTest(model: RadarModel, x: number, y: number, pointerType?: string): ChartDatumRef | null {
   const scene = model.scene
   if (!scene)
     return null
   const { cx, cy, radius, angles, metrics } = scene.layout
   const n = angles.length
   const r = Math.hypot(x - cx, y - cy)
-  if (n === 0 || r > radius + metrics.hitMin)
+  if (n === 0 || r > radius + chartHitSize(metrics, pointerType))
     return null
   // 角度 0 在 12 点、顺时针为正，与指标轴同一套
   const angle = (Math.atan2(x - cx, -(y - cy)) + 2 * Math.PI) % (2 * Math.PI)

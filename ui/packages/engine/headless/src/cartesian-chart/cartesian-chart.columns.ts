@@ -54,7 +54,7 @@ import {
   ordinalTimeTicks,
   thinPoints,
 } from '@xihan-ui/viz/columns'
-import { chartPageSize } from '../shared/chart'
+import { chartHitSize, chartPageSize } from '../shared/chart'
 import { zonedTimeIntervals } from '../shared/chart/time-zone'
 import { axisMarks, axisTimeZone, cartesianKeyId, colorPosition, continuousScaleOf, crisp, gridLine, isDateFormat, normalizeCartesianSpec, perScale, ratioOf } from './cartesian-chart.model'
 import { cartesianProbesOf } from './cartesian-chart.probe'
@@ -1315,8 +1315,7 @@ export function columnsHitTest(
   const { plot, metrics } = layout
   if (x < plot.x || x > plot.x + plot.width || y < plot.y || y > plot.y + plot.height || columns.length === 0)
     return null
-  const coarse = pointerType === 'touch' || pointerType === 'pen'
-  const radius = coarse ? Math.max(metrics.hitMin, 44) / 2 : metrics.hitMin / 2
+  const radius = chartHitSize(metrics, pointerType) / 2
   // 散点：像素网格里最近的点（画面上最上面的那个）
   if (trigger === 'item') {
     let best: { ref: ChartDatumRef, key: ChartKey, d: number } | null = null

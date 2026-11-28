@@ -23,6 +23,7 @@
     --xh-_chart-metric-line-width: var(--xh-radar-chart-line-thickness, var(--xh-chart-line-width));
     --xh-_chart-metric-point-size: var(--xh-radar-chart-point-size, var(--xh-chart-point-size));
     --xh-_chart-metric-hit-min: var(--xh-chart-hit-min);
+    --xh-_chart-metric-hit-coarse: var(--xh-control-hit-coarse);
     --xh-_chart-metric-tick-length: var(--xh-chart-tick-length);
     --xh-_chart-metric-label-gap: var(--xh-chart-label-gap);
     --xh-_chart-metric-radius: var(--xh-shape-inset);

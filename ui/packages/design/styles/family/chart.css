@@ -40,6 +40,12 @@
   initial-value: 0px;
 }
 
+@property --xh-_chart-metric-hit-coarse {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --xh-_chart-metric-tick-length {
   syntax: '<length>';
   inherits: true;

@@ -13,7 +13,7 @@ import type { SankeyChartSchema, SankeyOverlay } from './sankey-chart.schema'
 import type { SankeyChartTranslations, SankeySummary, SankeyTooltipModel, SankeyTooltipRow } from './sankey-chart.types'
 import { resolveLocale } from '@xihan-ui/core'
 import { SANKEY_CHART_EN_US } from '../locale/en-US'
-import { chartActiveSource, resolveChartTranslations } from '../shared/chart'
+import { chartActiveSource, chartHitSize, resolveChartTranslations } from '../shared/chart'
 import { sankeyLinkKey, sankeyNodeKey } from './sankey-chart.model'
 
 /** 提示框里流入、流出各列几条；多出来的合成一行「其他」。 */
@@ -254,16 +254,19 @@ function ribbonCenter(g: SankeyLinkGeometry, a: number, horizontal: boolean): nu
   return c0 * (u * u * u + 3 * u * u * t) + c1 * (3 * u * t * t + t * t * t)
 }
 
-/** 指针命中：先看节点（细的节点沿流向放宽到最小命中尺寸），再看流带（落在带里、离中线最近的那条）。 */
-export function sankeyHitTest(model: SankeyModel, x: number, y: number): ChartDatumRef | null {
+/**
+ * 指针命中：先看节点（细的节点沿流向放宽到最小命中尺寸），再看流带（落在带里、离中线最近的那条；
+ * 细的流带垂直流向放宽到最小命中尺寸）。粗指针取粗指针那一档命中尺寸。
+ */
+export function sankeyHitTest(model: SankeyModel, x: number, y: number, pointerType?: string): ChartDatumRef | null {
   const layout = model.scene?.layout
   if (!layout)
     return null
   const horizontal = layout.options.orientation !== 'vertical'
-  const hitMin = layout.metrics.hitMin
+  const hitSize = chartHitSize(layout.metrics, pointerType)
   for (const g of layout.nodes) {
-    const padX = horizontal ? Math.max(0, (hitMin - g.width) / 2) : 0
-    const padY = horizontal ? 0 : Math.max(0, (hitMin - g.height) / 2)
+    const padX = horizontal ? Math.max(0, (hitSize - g.width) / 2) : 0
+    const padY = horizontal ? 0 : Math.max(0, (hitSize - g.height) / 2)
     if (x >= g.x - padX && x <= g.x + g.width + padX && y >= g.y - padY && y <= g.y + g.height + padY)
       return sankeyNodeRef(g)
   }
@@ -274,7 +277,7 @@ export function sankeyHitTest(model: SankeyModel, x: number, y: number): ChartDa
     if (c == null)
       continue
     const d = Math.abs((horizontal ? y : x) - c)
-    if (d <= g.width / 2 && d < closest) {
+    if (d <= Math.max(g.width, hitSize) / 2 && d < closest) {
       best = g
       closest = d
     }

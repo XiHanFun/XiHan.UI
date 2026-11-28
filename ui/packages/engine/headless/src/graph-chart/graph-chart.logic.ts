@@ -13,7 +13,7 @@ import type { GraphChartSchema, GraphOverlay } from './graph-chart.schema'
 import type { GraphChartTranslations, GraphSummary, GraphTooltipModel, GraphTooltipRow, GraphView } from './graph-chart.types'
 import { resolveLocale } from '@xihan-ui/core'
 import { GRAPH_CHART_EN_US } from '../locale/en-US'
-import { chartActiveSource, resolveChartTranslations } from '../shared/chart'
+import { chartActiveSource, chartHitSize, resolveChartTranslations } from '../shared/chart'
 import { graphNodeKey } from './graph-chart.model'
 
 /** 缺省摘要，取自英文语言包。 */
@@ -199,12 +199,12 @@ export function graphNavTarget(model: GraphModel, from: ChartDatumRef, intent: G
   return best ? graphNodeRef(best) : null
 }
 
-/** 指针命中：离指针最近、且在节点半径与最小命中尺寸一半里较大者之内的节点。 */
-export function graphHitTest(model: GraphModel, x: number, y: number): ChartDatumRef | null {
+/** 指针命中：离指针最近、且在节点半径与最小命中尺寸（粗指针取粗指针那一档）一半里较大者之内的节点。 */
+export function graphHitTest(model: GraphModel, x: number, y: number, pointerType?: string): ChartDatumRef | null {
   const layout = model.scene?.layout
   if (!layout)
     return null
-  const reach = layout.metrics.hitMin / 2
+  const reach = chartHitSize(layout.metrics, pointerType) / 2
   let best: GraphNodeGeometry | null = null
   let closest = Number.POSITIVE_INFINITY
   for (const g of layout.nodes) {

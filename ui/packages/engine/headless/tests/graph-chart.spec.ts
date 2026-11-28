@@ -481,3 +481,28 @@ describe('入场与无障碍', () => {
     expect(weighted.api().table.columns.map(c => c.label)).toEqual(['Source', 'Target', 'Value'])
   })
 })
+
+describe('粗指针命中区', () => {
+  it('触控与触笔按粗指针命中尺寸拾取节点，鼠标仍按最小命中尺寸', async () => {
+    const nodes = [{ id: 'a', name: 'A', x: 0, y: 0 }, { id: 'b', name: 'B', x: 400, y: 0 }, { id: 'c', name: 'C', x: 0, y: 300 }]
+    const rig = await makeRig({ nodes, links: [{ source: 'a', target: 'b' }], layout: 'preset' })
+    const a = node(rig.api(), 'a')
+    const { hitMin, hitCoarse } = rig.api().model.scene!.layout.metrics
+    // 落在细指针命中区之外、粗指针命中区之内
+    const d = Math.max(a.outerRadius, hitMin / 2) + 4
+    expect(d).toBeLessThan(hitCoarse / 2)
+    const move = async (pointerType: string): Promise<void> => {
+      ;(rig.api().getPlotProps() as Dict).onPointerMove({ clientX: a.cx, clientY: a.cy + d, currentTarget: plotRect(rig.api()), pointerId: 1, pointerType })
+      await settle()
+    }
+    // 提示框收起时淡出、途中留着内容，命中与否看 active
+    await move('mouse')
+    expect(rig.api().active).toBeNull()
+    await move('touch')
+    expect(rig.api().active?.key).toBe('a')
+    await move('mouse')
+    expect(rig.api().active).toBeNull()
+    await move('pen')
+    expect(rig.api().active?.key).toBe('a')
+  })
+})

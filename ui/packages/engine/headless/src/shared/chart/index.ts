@@ -30,7 +30,7 @@ export type { ChartBaseAction, ChartBaseComputed, ChartBaseContext, ChartBaseEve
 export { chartMarkPath, chartSequentialStop } from './marks'
 export { CHART_ESTIMATING_MEASURER, createCanvasMeasurer } from './measure'
 export { memoizeLast } from './memo'
-export { CHART_METRIC_SLOTS, CHART_METRICS, readChartMetrics, sameChartMetrics } from './metrics'
+export { CHART_METRIC_SLOTS, CHART_METRICS, chartHitSize, readChartMetrics, sameChartMetrics } from './metrics'
 export { chartNavIntentFromKey, chartPageSize } from './nav'
 export type { ChartNavIntent, ChartNavKeyEventLike, ChartNavLayout } from './nav'
 export { CHART_PATTERN_COUNT, chartPatternFill, chartPatternId, chartPatterns } from './patterns'

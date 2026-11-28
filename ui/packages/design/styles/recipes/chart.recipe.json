@@ -24,6 +24,7 @@
       "--xh-_chart-metric-line-width",
       "--xh-_chart-metric-point-size",
       "--xh-_chart-metric-hit-min",
+      "--xh-_chart-metric-hit-coarse",
       "--xh-_chart-metric-tick-length",
       "--xh-_chart-metric-label-gap",
       "--xh-_chart-metric-radius",

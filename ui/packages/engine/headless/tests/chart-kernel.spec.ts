@@ -50,6 +50,7 @@ describe('度量', () => {
     expect(CHART_METRICS.lineWidth).toBe(tokenPx('--xh-chart-line-width'))
     expect(CHART_METRICS.pointSize).toBe(tokenPx('--xh-chart-point-size'))
     expect(CHART_METRICS.hitMin).toBe(tokenPx('--xh-chart-hit-min'))
+    expect(CHART_METRICS.hitCoarse).toBe(tokenPx('--xh-control-hit-coarse'))
     expect(CHART_METRICS.tickLength).toBe(tokenPx('--xh-chart-tick-length'))
     expect(CHART_METRICS.labelGap).toBe(tokenPx('--xh-chart-label-gap'))
     expect(CHART_METRICS.radius).toBe(tokenPx('--xh-shape-inset'))

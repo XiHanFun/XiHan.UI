@@ -315,7 +315,7 @@ export function connectSankeyChart<T extends PropTypes>(
       'viewBox': size ? `0 0 ${size.width} ${size.height}` : undefined,
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
-        const hit = at ? sankeyHitTest(model, at.x, at.y) : null
+        const hit = at ? sankeyHitTest(model, at.x, at.y, event.pointerType) : null
         const key = hit ? sankeyKeyOf(model, hit) : null
         if (!hit || !at || key == null) {
           if (context.get('hover') != null)

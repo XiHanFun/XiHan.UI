@@ -13,7 +13,7 @@ import type { PieChartSchema, PieOverlay } from './pie-chart.schema'
 import type { PieChartTranslations, PieSummary, PieTooltipModel } from './pie-chart.types'
 import { resolveLocale } from '@xihan-ui/core'
 import { PIE_CHART_EN_US } from '../locale/en-US'
-import { chartActiveSource, chartPageSize, resolveChartTranslations } from '../shared/chart'
+import { chartActiveSource, chartHitSize, chartPageSize, resolveChartTranslations } from '../shared/chart'
 import { PIE_OTHER_ID, pieRefOf, pieSliceKey } from './pie-chart.model'
 
 /** 数据标记的缺省可及名，取自英文语言包。 */
@@ -172,8 +172,8 @@ export function pieNavTarget(model: PieModel, from: ChartDatumRef, intent: Chart
   return pieRefOf(visible[target]!)
 }
 
-/** 指针命中：换成相对圆心的角度与半径，落在哪个扇区的角度范围与环厚里。 */
-export function pieHitTest(model: PieModel, x: number, y: number): ChartDatumRef | null {
+/** 指针命中：换成相对圆心的角度与半径，落在哪个扇区的角度范围与环厚里；环的内外缘按命中尺寸（粗指针取粗指针那一档）放宽。 */
+export function pieHitTest(model: PieModel, x: number, y: number, pointerType?: string): ChartDatumRef | null {
   const scene = model.scene
   if (!scene)
     return null
@@ -183,7 +183,7 @@ export function pieHitTest(model: PieModel, x: number, y: number): ChartDatumRef
   const r = Math.hypot(dx, dy)
   // 角度 0 在 12 点、顺时针为正，与扇区同一套
   const angle = Math.atan2(dx, -dy)
-  const tolerance = metrics.hitMin / 4
+  const tolerance = chartHitSize(metrics, pointerType) / 4
   for (const g of scene.layout.slices) {
     let a = angle
     while (a < g.startAngle)

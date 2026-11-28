@@ -345,3 +345,38 @@ describe('着色、语义与无障碍', () => {
     expect(api.table.rows[3]!.cells.map(c => c.text)).toEqual(['首页', '详情', '350'])
   })
 })
+
+describe('命中区下限', () => {
+  async function move(rig: Rig, x: number, y: number, pointerType: string): Promise<void> {
+    ;(rig.api().getPlotProps() as Dict).onPointerMove({ clientX: x, clientY: y, currentTarget: plotRect(rig.api()), pointerId: 1, pointerType })
+    await settle()
+  }
+
+  it('触控与触笔把细节点沿流向放宽到粗指针命中尺寸，鼠标仍按最小命中尺寸', async () => {
+    const rig = await makeRig(BASE)
+    rig.service.send({ type: 'METRICS', metrics: { ...rig.service.context.get('metrics'), barMax: 8 } })
+    await settle()
+    const home = node(rig.api(), 'home')
+    const { hitMin, hitCoarse } = rig.api().model.scene!.layout.metrics
+    const fine = (hitMin - home.width) / 2
+    const coarse = (hitCoarse - home.width) / 2
+    const x = home.x - (fine + coarse) / 2
+    await move(rig, x, home.y + home.height / 2, 'mouse')
+    expect(rig.api().active?.seriesId).not.toBe('home')
+    await move(rig, x, home.y + home.height / 2, 'touch')
+    expect(rig.api().active?.seriesId).toBe('home')
+  })
+
+  it('比最小命中尺寸细的流带，垂直流向放宽到最小命中尺寸', async () => {
+    // 详情 → 下单只剩 5，画出来是一条细带；它连着相邻两列，中段不压别的节点
+    const rig = await makeRig({ ...BASE, links: LINKS.map(l => (l.source === 'detail' && l.target === 'order' ? { ...l, value: 5 } : l)) })
+    const { links, metrics } = rig.api().model.scene!.layout
+    const thin = [...links].sort((p, q) => p.width - q.width)[0]!
+    expect(thin.width).toBeLessThan(metrics.hitMin - 4)
+    // 流带中段的中线，往外挪到流带之外、最小命中尺寸之内
+    const x = (thin.from.x + thin.to.x) / 2
+    const y = (thin.from.y + thin.to.y) / 2 + thin.width / 2 + 2
+    await move(rig, x, y, 'mouse')
+    expect(rig.api().active).toMatchObject({ key: 'detail→order', index: thin.link.index })
+  })
+})

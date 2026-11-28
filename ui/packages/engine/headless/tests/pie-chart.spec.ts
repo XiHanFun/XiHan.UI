@@ -426,3 +426,28 @@ describe('过渡', () => {
     expect(ids(rig.api())).not.toContain('华东')
   })
 })
+
+describe('粗指针命中区', () => {
+  it('触控与触笔把扇区内外缘放宽得更多，鼠标仍按最小命中尺寸', async () => {
+    const rig = await makeRig(BASE)
+    const arc = slices(rig.api())[1]!
+    const { hitMin, hitCoarse } = rig.api().model.scene!.layout.metrics
+    // 外缘之外，落在两种放宽量之间
+    const r = arc.outerRadius + (hitMin / 4 + hitCoarse / 4) / 2
+    const mid = (arc.startAngle + arc.endAngle) / 2
+    const move = async (pointerType: string): Promise<void> => {
+      ;(rig.api().getPlotProps() as Dict).onPointerMove({
+        clientX: arc.cx + Math.sin(mid) * r,
+        clientY: arc.cy - Math.cos(mid) * r,
+        currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 320 }) },
+        pointerId: 1,
+        pointerType,
+      })
+      await settle()
+    }
+    await move('mouse')
+    expect(rig.api().tooltip).toBeNull()
+    await move('touch')
+    expect(rig.api().tooltip?.header).toBe('华南')
+  })
+})

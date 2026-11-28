@@ -286,7 +286,7 @@ export function connectPieChart<T extends PropTypes>(
       'viewBox': size ? `0 0 ${size.width} ${size.height}` : undefined,
       'onPointerMove': (event: PointerEvent) => {
         const at = pointerAt(event)
-        const hit = at ? pieHitTest(model, at.x, at.y) : null
+        const hit = at ? pieHitTest(model, at.x, at.y, event.pointerType) : null
         const key = hit ? keyOfRef(hit) : null
         if (!hit || !at || key == null) {
           if (context.get('hover') != null)

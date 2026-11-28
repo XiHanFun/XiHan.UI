@@ -335,7 +335,7 @@ export function connectGraphChart<T extends PropTypes>(
         const at = pointerAt(event)
         if (!at)
           return
-        const hit = graphHitTest(model, at.x, at.y)
+        const hit = graphHitTest(model, at.x, at.y, event.pointerType)
         const node = hit ? graphNodeOf(model, hit) : undefined
         const target = event.currentTarget as Element
         if (node && draggable) {
@@ -363,7 +363,7 @@ export function connectGraphChart<T extends PropTypes>(
             send({ type: 'VIEW.SET', view: { k: drag.view.k, x: drag.view.x + at.x - drag.from.x, y: drag.view.y + at.y - drag.from.y } })
           return
         }
-        const hit = at ? graphHitTest(model, at.x, at.y) : null
+        const hit = at ? graphHitTest(model, at.x, at.y, event.pointerType) : null
         const node = hit ? graphNodeOf(model, hit) : undefined
         if (!hit || !at || !node) {
           if (context.get('hover') != null)

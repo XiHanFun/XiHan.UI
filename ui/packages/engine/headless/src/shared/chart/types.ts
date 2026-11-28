@@ -110,6 +110,8 @@ export interface ChartMetrics {
   readonly pointSize: number
   /** 数据标记的最小命中尺寸。 */
   readonly hitMin: number
+  /** 粗指针（触控、触笔）下数据标记的最小命中尺寸。 */
+  readonly hitCoarse: number
   readonly tickLength: number
   /** 刻度线与刻度标签之间的间距。 */
   readonly labelGap: number
