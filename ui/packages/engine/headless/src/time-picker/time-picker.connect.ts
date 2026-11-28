@@ -493,7 +493,8 @@ export function connectTimePicker<T extends PropTypes>(
         'hidden': !canClear || undefined,
         // 不拦的话浏览器会把焦点挪到这个按钮上，清完焦点就落在一个隐身节点里；触屏按下仍要进按压通道
         'onPointerDown': (event: PointerEvent) => {
-          keepFocus(event)
+          if (event.button === 0)
+            event.preventDefault()
           clearPress.onPointerDown(event)
         },
         'onPointerUp': clearPress.onPointerUp,
@@ -501,7 +502,15 @@ export function connectTimePicker<T extends PropTypes>(
         'onKeyDown': clearPress.onKeyDown,
         'onKeyUp': clearPress.onKeyUp,
         'onBlur': clearPress.onBlur,
-        'onClick': (event: MouseEvent) => frame.clearClick(event, canClear),
+        'onClick': (event: MouseEvent) => {
+          if (!canClear)
+            return
+          send({ type: 'VALUE.CLEAR' })
+          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
+          prop('onClear')?.()
+          // pointerdown 已拦掉默认聚焦，键盘/程序化激活这一路则要主动把焦点送回首段（多选时是触发钮）
+          frame.focusEntry(event.currentTarget as HTMLElement)
+        },
       })
     },
 

@@ -190,8 +190,8 @@ export interface TimePickerFrame {
   triggerPointerDown: (event: PointerEvent) => void
   /** 触发钮上的按键：上下键直接展开，Enter / Space 只记下入口是键盘。 */
   triggerKeyDown: (event: KeyboardEvent) => void
-  /** 清空钮的激活：清值、通知、把焦点送回键盘入口。canClear 由组件按自己的值算。 */
-  clearClick: (event: MouseEvent, canClear: boolean) => void
+  /** 把焦点送回键盘入口：首段，多选时是触发钮。清空钮点完要用它。 */
+  focusEntry: (from: HTMLElement) => void
   /** 时间列上的键盘分派：上下键与 Home/End 在列内走、左右键换列、确认键认焦点格。 */
   columnsKeyDown: (event: KeyboardEvent, options: TimeColumnsKeyOptions) => void
   /** 快捷选项列自己的键盘：列内上下走、到头回绕，确认键写值。 */
@@ -453,15 +453,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
         keyActivated.add(event.currentTarget as Element)
     },
 
-    clearClick: (event, canClear) => {
-      if (!canClear)
-        return
-      send({ type: 'VALUE.CLEAR' } as S['event'])
-      // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-      prop('onClear')?.()
-      // pointerdown 已拦掉默认聚焦，键盘/程序化激活这一路则要主动把焦点送回首段（多选时是触发钮）
-      focusEntry(event.currentTarget as HTMLElement)
-    },
+    focusEntry,
 
     columnsKeyDown: (event, { moveWithin, moveAcross, commit }) => {
       const content = event.currentTarget as HTMLElement
