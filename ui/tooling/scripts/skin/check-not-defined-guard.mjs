@@ -20,6 +20,33 @@ const SCOPE = '只核 Web Components 一家；Vue 与 React 不在其列：它�
 const ELEMENTS_DIR = WC_ELEMENTS_DIR
 const NOT_DEFINED_CSS = 'packages/design/styles/css/not-defined.css'
 
+/**
+ * 成对元素共用的基类（日期选择器两兄弟那种）在 runtime 下，收起浮层部件的那段可能写在基类里。
+ * 元素继承了 runtime 下声明的类，就把那份源码一并读进来，一直追到 runtime 之外的根类为止；
+ * 根类（element-base 的 XhElement）是 setPartHidden 自己的定义处，不读。
+ */
+const RUNTIME_DIR = join(ELEMENTS_DIR, '..', 'runtime')
+const runtimeClasses = new Map()
+for (const file of (await readdir(RUNTIME_DIR)).filter(f => f.endsWith('.ts'))) {
+  const src = await readFile(join(RUNTIME_DIR, file), 'utf8')
+  for (const m of src.matchAll(/export\s+(?:abstract\s+)?class\s+(\w+)(?:<[^>{]*>)?\s+extends\s+(\w+)/g))
+    runtimeClasses.set(m[1], { src, parent: m[2] })
+}
+
+/** 元素源码连同它在 runtime 下的祖先类源码。 */
+function withRuntimeAncestors(src) {
+  const chain = [src]
+  let parent = src.match(/class\s+\w+(?:<[^>{]*>)?\s+extends\s+(\w+)/)?.[1]
+  const seen = new Set()
+  while (parent && runtimeClasses.has(parent) && !seen.has(parent)) {
+    seen.add(parent)
+    const base = runtimeClasses.get(parent)
+    chain.push(base.src)
+    parent = base.parent
+  }
+  return chain.join('\n')
+}
+
 /** 升级前必须收起的浮层部件。 */
 const OVERLAY_PARTS = new Set(['backdrop', 'content', 'positioner', 'viewport'])
 
@@ -91,7 +118,7 @@ for (const file of files) {
   }
   tagOf.set(tag, file)
 
-  const { parts, unresolved } = hiddenParts(src)
+  const { parts, unresolved } = hiddenParts(withRuntimeAncestors(src))
   for (const arg of unresolved)
     problems.push(`${file}：setPartHidden 的实参「${arg}」解不出部件名，判不了它收的是不是浮层`)
   if ([...parts].some(part => OVERLAY_PARTS.has(part)))
