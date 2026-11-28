@@ -61,7 +61,7 @@ export interface XhImageViewerRootProps {
   closeOnInteractOutside?: boolean
   restoreFocus?: boolean
   variant?: OverlayBackdropVariant
-  /** 尺寸：sm / md / lg，默认 md；翻页钮走 Action Control floating 档（32 / 40 / 48px），关闭钮比它低一档、最低 sm。 */
+  /** 尺寸：sm / md / lg，默认 md；翻页钮与关闭钮随它取控件高（28 / 32 / 36px 圆形，紧凑档各低 4px），工具条按钮不随它变。 */
   size?: Size
   translations?: ImageViewerProps['translations']
   onOpenChange?: ImageViewerProps['onOpenChange']

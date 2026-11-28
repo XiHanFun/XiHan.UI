@@ -36,8 +36,8 @@ export const TREE_SELECT_STRUCTURE_PARTS = [
 ] as const satisfies readonly TreeSelectPart[]
 
 /**
- * anatomy 里不进标准结构的部件：条目副文本与行尾、分支的指示符与取数反馈、整树的空态与在途占位、
- * 底部操作区与表单影子由作者手写结构时自己摆。分支的取数反馈由组件或元素在分支里自己补。
+ * anatomy 里不进标准结构的部件：条目副文本与行尾、分支的指示符、底部操作区与表单影子由作者手写结构时自己摆；
+ * 分支的取数反馈（在途、失败、重试、成功为空）与整树的空态、在途占位由组件或元素自己补，不必手写。
  */
 export const TREE_SELECT_STRUCTURE_OMITS = [
   'item-description',

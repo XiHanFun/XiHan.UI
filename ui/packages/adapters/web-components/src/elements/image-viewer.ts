@@ -34,7 +34,7 @@ import { XhPortalHostElement } from '../runtime/portal-host'
  * @attr {boolean} close-on-interact-outside - 点击遮罩关闭，默认 true
  * @attr {boolean} restore-focus - 关闭后把焦点归还触发元素，默认 true
  * @attr {'opaque'|'blur'|'transparent'} variant - 遮罩形态：只影响 backdrop 的底色与模糊
- * @attr {'sm'|'md'|'lg'} size - 尺寸，默认 md；翻页钮走 Action Control floating 档（32 / 40 / 48px），关闭钮比它低一档、最低 sm
+ * @attr {'sm'|'md'|'lg'} size - 尺寸，默认 md；翻页钮与关闭钮随它取控件高（28 / 32 / 36px 圆形，紧凑档各低 4px），工具条按钮不随它变
  * @fires open-change - open 状态变化；detail 为 `{ open: boolean }`
  * @fires index-change - 下标变化；detail 为 `{ index: number }`
  * @csspart trigger - 触发按钮
