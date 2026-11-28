@@ -211,7 +211,7 @@ clearable 默认开启：点击当前档位清回未评分，键盘在最低档�
 | --- | --- | --- |
 | `Tab` / `Shift+Tab` | focus outside the control | 整条评分带只占一个 Tab 位：焦点进入锚点星，无锚点时进入容器并由它转移到首颗 |
 | `ArrowRight` / `ArrowUp` | focus in control, not disabled/readOnly | 加一档（allowHalf 时半颗），到顶停在 count；dir=rtl 时改由 ArrowLeft 承担 |
-| `ArrowLeft` / `ArrowDown` | focus in control, not disabled/readOnly | 减一档，到底停在最小档，不会退回"还没评"；dir=rtl 时改由 ArrowRight 承担 |
+| `ArrowLeft` / `ArrowDown` | focus in control, not disabled/readOnly | 减一档；在最小档再按一下，clearable（缺省开）时清零回到还没评，关掉 clearable 时停在最小档；dir=rtl 时改由 ArrowRight 承担 |
 | `Home` | focus in control, not disabled/readOnly | 取最小档（allowHalf 时是半颗，否则一颗） |
 | `End` | focus in control, not disabled/readOnly | 取满分（count） |
 

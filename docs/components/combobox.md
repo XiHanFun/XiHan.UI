@@ -344,7 +344,7 @@ variant 设置输入框外观，invalid 标记无效输入
 | `Alt+ArrowUp` | open | 收起列表，选中值不变 |
 | `Tab` / `Shift+Tab` | open | 收起列表且不拦按键，焦点按 Tab 序列自然离开 |
 | `Backspace` | multiple, 输入串为空且已有选中 | 删掉最后一个已选项，它的标签在原处淡出；标签里的删除钮不占 Tab 位，键盘走这一条 |
-| `可打印字符` | focus in input | 改写输入串并展开列表；过滤由调用方按 onInputValueChange 自己做 |
+| `可打印字符` | focus in input | 改写输入串并展开列表；给了 filter 时组件按输入串筛选，没给时由调用方按 onInputValueChange 自己筛 |
 
 ### ARIA
 
