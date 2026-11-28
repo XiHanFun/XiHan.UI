@@ -104,7 +104,7 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-flex>` |
-| Vue 组件 | `XhFlex` `XhFlexSplit` |
+| Vue / React 组件 | `XhFlex` `XhFlexSplit` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/flex.css` |
 

@@ -82,7 +82,7 @@ loading 期间容器报告 aria-busy；切换为 false 后骨架让出位置，�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-skeleton>` |
-| Vue 组件 | `XhSkeletonItem` `XhSkeletonRoot` |
+| Vue / React 组件 | `XhSkeletonItem` `XhSkeletonRoot` |
 | 状态机 | `skeletonMachine` |
 | 皮肤 | `@xihan-ui/styles/skeleton.css` |
 

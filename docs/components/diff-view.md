@@ -110,8 +110,8 @@ parseUnifiedPatch 把一份多文件补丁拆成每个文件一份模型；逐�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-diff-view>` |
-| Vue 组件 | `XhDiffViewBody` `XhDiffViewEmpty` `XhDiffViewHeader` `XhDiffViewRoot` `XhDiffViewSummary` `XhDiffViewTruncation` `XhDiffViewViewport` |
-| 组合式函数 | `useDiffView` |
+| Vue / React 组件 | `XhDiffViewBody` `XhDiffViewEmpty` `XhDiffViewHeader` `XhDiffViewRoot` `XhDiffViewSummary` `XhDiffViewTruncation` `XhDiffViewViewport` |
+| Vue 组合式函数 | `useDiffView` |
 | 状态机 | `diffViewMachine` |
 | 皮肤 | `@xihan-ui/styles/diff-view.css` |
 
@@ -144,7 +144,7 @@ parseUnifiedPatch 把一份多文件补丁拆成每个文件一份模型；逐�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

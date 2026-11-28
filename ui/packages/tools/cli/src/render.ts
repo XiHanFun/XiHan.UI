@@ -81,7 +81,7 @@ export function renderInfo(knowledge: Knowledge, entry: ComponentEntry): string 
   for (const node of entry.nodes)
     L.push(`### ${node.name}`, '', `${code(node.via)} 的元素。`, '', ...fieldTable(node.fields), '')
   if (entry.events.length) {
-    L.push('## 事件', '', '自定义元素的载荷在 `detail`；Vue 为同名 emit。', '')
+    L.push('## 事件', '', '自定义元素的载荷在 `detail`；Vue 为同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。', '')
     L.push(...table(['事件', '载荷', '说明'], entry.events.map(e => [codeCell(e.name), e.type ? codeCell(e.type) : '', cell(e.description)])), '')
   }
   if (entry.slots.length) {

@@ -97,8 +97,8 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-toolbar>` |
-| Vue 组件 | `XhToolbarGroup` `XhToolbarItem` `XhToolbarOverflowTrigger` `XhToolbarRoot` `XhToolbarSeparator` |
-| 组合式函数 | `useToolbar` |
+| Vue / React 组件 | `XhToolbarGroup` `XhToolbarItem` `XhToolbarOverflowTrigger` `XhToolbarRoot` `XhToolbarSeparator` |
+| Vue 组合式函数 | `useToolbar` |
 | 状态机 | `toolbarMachine` |
 | 皮肤 | `@xihan-ui/styles/toolbar.css` |
 

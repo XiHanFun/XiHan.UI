@@ -121,8 +121,8 @@ reference 画一条横贯的虚线：写目标值看每天达没达标，写 mea
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-sparkline>` |
-| Vue 组件 | `XhSparkline` |
-| 组合式函数 | `useSparkline` |
+| Vue / React 组件 | `XhSparkline` |
+| Vue 组合式函数 | `useSparkline` |
 | 状态机 | `sparklineMachine` |
 | 皮肤 | `@xihan-ui/styles/sparkline.css` |
 

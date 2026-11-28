@@ -80,7 +80,7 @@ sm / md / lg / xl 四档与同名断点同宽，full 不限宽；轨道比舞台
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-container>` |
-| Vue 组件 | `XhContainer` |
+| Vue / React 组件 | `XhContainer` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/container.css` |
 

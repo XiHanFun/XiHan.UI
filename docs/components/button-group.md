@@ -105,7 +105,7 @@ variant 与 tone 设置整组外观，size 设置整组尺寸，disabled 禁用�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-button-group>` |
-| Vue 组件 | `XhButtonGroup` |
+| Vue / React 组件 | `XhButtonGroup` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/button-group.css` |
 

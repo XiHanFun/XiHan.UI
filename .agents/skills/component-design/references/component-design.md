@@ -625,7 +625,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 | 语义 | 对象 | 唯一标记 | 叠加态 | forced-colors |
 | --- | --- | --- | --- | --- |
-| 对号集合的选中 | Select、Combobox、TreeSelect、Cascader、时间列、Mention、Tree、Listbox、TagGroup | 透明底 + 行尾对号（`--xh-glyph-mark-check`，`--xh-fg-brand`）；正文颜色保持 rest，字重升到 `--xh-font-weight-medium`。TagGroup 保持标签自身的面，选中只多一枚文字后的对号。树族（Tree、TreeSelect）单选与 Tree 的 extended 用行尾对号；多选（TreeSelect `multiple`、Tree `selectionMode="multiple"`，含级联）换成行首勾选框（2026-11-25 起）：点行是勾上这一项而不是换掉已选的那一项，行尾对号读不出这一层。方框落家族网格的 `check` 列（展开箭头之后、文字之前），勾与半选杠由勾选标记配方画（§9.13），静息 `--xh-border-strong` 透明底、勾上与半选填品牌实心面（条目语气不改它）；分支行同样摆这一枚，半选画横杠（`--xh-glyph-mark-minus`）。Listbox 的 `multiple` 与 Cascader 多选同样换成行首勾选框（落 `check-lead` 列，排在行首图标、头像之前；Listbox 的 `extended` 仍是对号，Cascader 的搜索候选仍在行尾标勾）。Select、Combobox 多选与 TagGroup 照旧是对号：前两者的已选值在触发器里排成标签，多选一目了然。Tree 另有 `checkable`：勾选与选中两份状态，选中（当前项）改由品牌淡底行面表达（行走 page 语境） | highlighted = 家族 hover 档；selected + highlighted = hover 档 + 对号 | Highlight / HighlightText |
+| 对号集合的选中 | Select、Combobox、TreeSelect、Cascader、时间列、Mention、Tree、Listbox、TagGroup | 透明底 + 行尾对号（`--xh-glyph-mark-check`，`--xh-fg-brand`）；正文颜色保持 rest，字重升到 `--xh-font-weight-medium`。TagGroup 保持标签自身的面，选中只多一枚文字后的对号。树族（Tree、TreeSelect）单选与 Tree 的 extended 用行尾对号；多选（TreeSelect `multiple`、Tree `selectionMode="multiple"`，含级联）换成行首勾选框：点行是勾上这一项而不是换掉已选的那一项，行尾对号读不出这一层。方框落家族网格的 `check` 列（展开箭头之后、文字之前），勾与半选杠由勾选标记配方画（§9.13），静息 `--xh-border-strong` 透明底、勾上与半选填品牌实心面（条目语气不改它）；分支行同样摆这一枚，半选画横杠（`--xh-glyph-mark-minus`）。Listbox 的 `multiple` 与 Cascader 多选同样换成行首勾选框（落 `check-lead` 列，排在行首图标、头像之前；Listbox 的 `extended` 仍是对号，Cascader 的搜索候选仍在行尾标勾）。Select、Combobox 多选与 TagGroup 照旧是对号：前两者的已选值在触发器里排成标签，多选一目了然。Tree 另有 `checkable`：勾选与选中两份状态，选中（当前项）改由品牌淡底行面表达（行走 page 语境） | highlighted = 家族 hover 档；selected + highlighted = hover 档 + 对号 | Highlight / HighlightText |
 | 快捷项的选中 | DatePicker、DateRangePicker、TimePicker、TimeRangePicker 的快捷项 | 静息就是淡底小钮（`--xh-bg-subtle`，control 形状），选中只多一枚行尾对号（`--xh-glyph-mark-check`，`--xh-fg-brand`），面、字色与字重都不变：快捷项是一组一键写值的小钮，不是一行候选，字重一升小钮就变宽、并排的几颗跟着挪位；行尾始终留着对号轨 | highlighted / hover = 200、pressed = 300（淡底承载阶梯），叠在选中上同档；底升档时次级前景换 `--xh-fg-default` | Highlight / HighlightText |
 | 页内持久集合的选中 | Table row、Transfer、GridList、SideNav 当前项、选择卡片（RadioGroup / CheckboxGroup card 档条目） | `--xh-bg-brand-subtle` 行面 + `--xh-fg-on-brand-subtle`；Table row / Transfer / GridList 另有行首勾选框（勾由勾选标记配方画），方框是非颜色通道，行面是扫读通道，两者都留；选择卡片行首照常是圆圈 / 方框，描边不换、写了 `data-tone` 时面换语气淡底。配方 `markers.page.glyph` 为 trailing：page 语境若再接对号部件，对号同样落在行尾。SideNav 当前项是行面与字色，另把字重提到 `--xh-font-weight-semibold`、行取 surface 圆角，不画起始侧指示条（配方 `markers.page.current: none`） | selected + hover = 20%、selected + pressed = 28% | Highlight / HighlightText |
 | 导航当前页 | Tabs line、Anchor、NavigationMenu、Breadcrumb | `nav` 语境：透明面 + 2px 指示条 + 字色 `--xh-fg-brand` + `--xh-font-weight-medium`；指示条由组件自己的滑动 indicator 部件承担（Tabs / Anchor / NavigationMenu，机器量几何、皮肤画在 list 上）；list 里没放该部件时，当前项在自己的 `::after` 上自画一条同规格的静态线（厚度 / 颜色 / 圆角读各自 `--xh-<c>-indicator-*` 同一组槽，不做动画，rtl 随逻辑属性镜像，放了部件即收起）：Tabs 横向贴底、纵向贴行向末端（与部件同侧）；Anchor 竖排贴行向起始缘、横排贴底边（链接为省略号收着 overflow，线画在链接盒内、主轴两端各退 `--xh-space-1` 避开圆角，部件则骑在 list 的轨道上）；NavigationMenu 的 `indicator` 部件表达的是「哪张面板开着」而非当前页，指向当前页面的链接始终自画静态线、不随部件收起（横排 list 里的直达链接贴底边，竖排的直达链接与面板里的链接贴行向起始缘，两端同样退 `--xh-space-1`）；Breadcrumb 当前页为不可点位置，投影 `data-xh-collection-terminal`：`--xh-fg-default` + medium、cursor default、无 hover / pressed | current + hover = 100、current + pressed = 200（terminal 不叠加） | ButtonText |
@@ -641,7 +641,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 - `--xh-bg-brand-subtle` 退出 today、open 语义：Calendar today 改为数字下方一颗 4px `--xh-fg-brand` 圆点、数字保持正文色（强制色下退出强制换色取 `CanvasText`，打印改由描边画满）。Steps 序号圆点三态都无边无影：没走到的 `--xh-bg-subtle` + `--xh-fg-muted`，当前步实心品牌（格状当前）+ 反白字，走过的步是登记的例外，取 `--xh-bg-brand-subtle` + 品牌对号（走过的步与当前步同属一段已点亮的进度，阶梯 12 → 20 → 28）；标了语气又没走到的步取语气实心 + 反白字（出错的那一步是危险色实心）。标题取 heading-3 字号（sm 收回正文字号），当前步取 heading-3 字重、正文色，走过的步正文色，没走到的步次级色；说明 12px `--xh-fg-subtle`；连接线 1px，没走到的那截 `--xh-border-default`、走过的那截品牌色。点状形态没有放对号的地方，三态改由形状区分：没走到的空心圈、走过的实心标记色（`--xh-fg-brand`）、当前步实心品牌（格状当前）并放大一档。
 - 集合行不允许零按压反馈；pressed 只换面（§9.2）。
 - 集合行都按 inset 内缩：锚定浮层里的列表（Menu 族、Select、Combobox、TreeSelect、Mention、Cascader 列、日期与时间面板的时间列）、Command 结果列表与 Listbox、Tree 的面板留 `--xh-space-1` 内衬，行取 inset 4px，悬停淡底与选中面随行内缩；Transfer 列表同样侧边内衬 `--xh-space-1`、行取 inset，上下不留内衬。
-- 选中对号一律落在行尾（`indicator` 列），不放行首：行首一格归前导图标、展开箭头、拖拽把手与勾选框；TagGroup 选中标签的对号同样在标签尾部（2026-09-24 起）。树族多选的标记不是对号而是勾选框，落 `check` 列，见上表。
+- 选中对号一律落在行尾（`indicator` 列），不放行首：行首一格归前导图标、展开箭头、拖拽把手与勾选框；TagGroup 选中标签的对号同样在标签尾部。树族多选的标记不是对号而是勾选框，落 `check` 列，见上表。
 
 ### 7.4 集合行的语气
 
@@ -729,7 +729,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 - 同一张图不混用分类色与语气色。
 - 文字不用系列色：数值、标签、图例文字用文字令牌，身份由旁边的色标承担；写在色块内部的标签用 `--xh-chart-on-categorical-N`（构建期按色块亮度在白字与墨字之间择一）。
 - 顺序与发散色阶在运行时不由 JS 计算颜色：headless 写入色阶位置 t，皮肤用 `color-mix()` 在令牌锚点之间插值，主题与暗色自动跟随。顺序色阶的锚点同色相，用 `in oklch`；发散色阶的中点是中性色、没有色相，用 `in oklab`，oklch 插值会绕着色相环走出一段杂色。
-- 不提供任意颜色的 prop；需要时覆盖系列部件上的组件槽 `--xh-chart-series-color`。
+- 不提供任意颜色的 prop；需要时覆盖系列部件上的组件槽 `--xh-<组件>-series-color`（如 `--xh-cartesian-chart-series-color`）。
 
 分类色板由基础色板计算得出（`tokens/build/emit-chart-palette.mjs`），是浅色调：每个色槽取基础色板的一档往纯白里在 oklab 里按 90% / 75% / 60% / 45% 混合。亮暗两套分别通过以下检查，由门禁从 `tokens.css` 复验：
 
@@ -1111,7 +1111,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 - 越界跟手按 `(1 − 1 / (x × 0.55 / d + 1)) × d` 衰减（motion 的 `rubberBand`）：拇指 24px、卡片（Carousel 首末页）60px、面板（ImageViewer 平移范围）80px。
 - 惯性滑行撞边：投影落点越过边界时照原速滑到边界，碰到的那一刻以那一刻的速度（越过边界那段投影 ÷ τ）交给越界回弹 `stiff`；越出的那段与越界跟手同一条橡皮筋，越界量到不了橡皮筋尺寸，轻碰一下再停。不把落点截到边界再交给同一支滑行弹簧：临界阻尼弹簧带着松手速度奔向截短的目标会冲过头，越界量约为截掉那段的 1 / e，快甩时露出视口底色。
 - 中途改向：以当前值与当前速度为初始条件重新求解，位置与速度都不跳变。
-- 实现：`@xihan-ui/motion` 的有状态弹簧经 `frameLoop` 驱动；减弱动效下直接落到终态。CSS 侧的弹簧曲线只有令牌 `--xh-motion-ease-spring`（`linear()`，`@supports` 守卫，兜底 `cubic-bezier`），只用于 liquid 档的点击切换；手势一律走 JS。
+- 实现：`@xihan-ui/motion` 的有状态弹簧经 `frameLoop` 驱动；减弱动效下直接落到终态。CSS 侧的弹簧曲线令牌 `--xh-motion-ease-spring`（`linear()`，`@supports` 守卫，兜底 `cubic-bezier`）待落地（见 §19），落地后只用于 liquid 档的点击切换；手势一律走 JS。
 - Slider 拇指、FloatingPanel、Splitter、Resizable 不用弹簧：值必须精确跟手，或松手即停在原位。
 
 ### 9.12 呼吸与光
@@ -1360,7 +1360,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 - 示例里的控件一律用组件库自己的（按钮、文本框、选择器、开关……），不写原生控件，也不给原生控件手写外观；只有组件契约本身要作者自带的节点例外：放进 Field control 的原生输入框，Web Components 带 `data-xh-part` 的 Light DOM 节点。
 - 回读状态的文字（当前值、已选几项、事件记录）标 `data-demo-output`，由文档舞台钉在底边的输出栏里，不与组件同排：文字长短一变，组件跟着挪、舞台跟着变宽变高，观感就乱了。一份示例只放一处，几条事实合成一行。
 - 图表的第一个示例只写根、视口与绘图区；作为双 y 轴替代的多图联动示例放在显眼处。
-- 文档另设《选图指南》：按数据任务选组件，并给出系列数量阶梯。
+- 文档另设《选图指南》（待落地，见 §19）：按数据任务选组件，并给出系列数量阶梯。
 
 ### 15.2 总览示意图
 
@@ -1665,4 +1665,5 @@ Props、事件、插槽、anatomy、键盘表、状态属性、CSS 变量和 CEM
 | --- | --- |
 | §8.5 liquid | FloatButton 展开组里的动作项（现为磨砂面）；Toolbar 悬浮档（Toolbar 还没有悬浮形态，等它落地再接） |
 | §9.11 弹簧 | `--xh-motion-ease-spring` |
-| 第一组细节的像素基线 | 上面各条改了外观的截图在容器里重跑 `pnpm visual:baseline --update`（本机 Docker 引擎不可用，还没跑） |
+| §15 图表文档 | 《选图指南》：按数据任务选组件，并给出系列数量阶梯 |
+| 第一组细节的像素基线 | 上面各条改了外观的截图在容器里重跑 `pnpm visual:baseline --update` |

@@ -103,8 +103,8 @@ filter 关闭：传入的 collection 就是当前应显示的条目，筛选归�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-command>` |
-| Vue 组件 | `XhCommandContent` `XhCommandEmpty` `XhCommandFooter` `XhCommandGroup` `XhCommandGroupLabel` `XhCommandInput` `XhCommandItem` `XhCommandItemDescription` `XhCommandItemPrefix` `XhCommandItemShortcut` `XhCommandItemSuffix` `XhCommandItemText` `XhCommandList` `XhCommandLoading` `XhCommandRoot` `XhCommandTrigger` |
-| 组合式函数 | `useCommand` |
+| Vue / React 组件 | `XhCommandContent` `XhCommandEmpty` `XhCommandFooter` `XhCommandGroup` `XhCommandGroupLabel` `XhCommandInput` `XhCommandItem` `XhCommandItemDescription` `XhCommandItemPrefix` `XhCommandItemShortcut` `XhCommandItemSuffix` `XhCommandItemText` `XhCommandList` `XhCommandLoading` `XhCommandRoot` `XhCommandTrigger` |
+| Vue 组合式函数 | `useCommand` |
 | 状态机 | `commandMachine` |
 | 皮肤 | `@xihan-ui/styles/command.css` |
 
@@ -162,7 +162,7 @@ filter 关闭：传入的 collection 就是当前应显示的条目，筛选归�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

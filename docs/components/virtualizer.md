@@ -123,8 +123,8 @@ stickyIndices 登记标题的下标：滚过它之后它钉在起点，下一组
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-virtualizer>` |
-| Vue 组件 | `XhVirtualizerContent` `XhVirtualizerItem` `XhVirtualizerRoot` `XhVirtualizerViewport` |
-| 组合式函数 | `useVirtualizer` |
+| Vue / React 组件 | `XhVirtualizerContent` `XhVirtualizerItem` `XhVirtualizerRoot` `XhVirtualizerViewport` |
+| Vue 组合式函数 | `useVirtualizer` |
 | 状态机 | `virtualizerMachine` |
 | 皮肤 | `@xihan-ui/styles/virtualizer.css` |
 
@@ -151,7 +151,7 @@ stickyIndices 登记标题的下标：滚过它之后它钉在起点，下一组
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

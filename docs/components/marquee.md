@@ -95,7 +95,7 @@ fade 让内容从窗口一端淡入、从另一端淡出，边缘不再生硬地
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-marquee>` |
-| Vue 组件 | `XhMarqueeAutoplayTrigger` `XhMarqueeContent` `XhMarqueeRoot` |
+| Vue / React 组件 | `XhMarqueeAutoplayTrigger` `XhMarqueeContent` `XhMarqueeRoot` |
 | 状态机 | `marqueeMachine` |
 | 皮肤 | `@xihan-ui/styles/marquee.css` |
 
@@ -115,7 +115,7 @@ fade 让内容从窗口一端淡入、从另一端淡出，边缘不再生硬地
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

@@ -107,7 +107,7 @@ variant 设置按钮外观，size 分小、中、大三档，disabled 标出暂�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-button>` |
-| Vue 组件 | `XhButton` `XhButtonIndicator` `XhButtonLabel` `XhButtonPrefix` `XhButtonSuffix` |
+| Vue / React 组件 | `XhButton` `XhButtonIndicator` `XhButtonLabel` `XhButtonPrefix` `XhButtonSuffix` |
 | 状态机 | `buttonMachine` |
 | 皮肤 | `@xihan-ui/styles/button.css` |
 

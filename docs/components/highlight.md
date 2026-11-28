@@ -86,7 +86,7 @@ tone 决定命中片段使用哪族颜色，未命中的文本不受影响
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-highlight>` |
-| Vue 组件 | `XhHighlight` |
+| Vue / React 组件 | `XhHighlight` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/highlight.css` |
 

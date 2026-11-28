@@ -8,7 +8,7 @@
 
 每个组件都有 headless 内核、Vue 与 React 组件、自定义元素和默认皮肤。
 
-> 公开包锁步发版，全部发布在 npm，文档站在 https://ui.docs.xihanfun.com。无障碍扫描跑在真实 Chromium 上，存量违规登记表只剩六条，另有一条 breadcrumb 的步骤重放豁免。
+> 公开包锁步发版，全部发布在 npm，文档站在 https://ui.docs.xihanfun.com。无障碍扫描跑在真实 Chromium 上，存量违规逐条登记在案，另有一条 breadcrumb 的步骤重放豁免。
 
 ## 包一览
 
@@ -42,6 +42,5 @@ pnpm size         # 体积棘轮：先构建，再核对 .size-limit.json 里的
 ## 约定
 
 - 内部运行时依赖一律 `workspace:^`（开发期依赖用 `workspace:*`）；第三方版本只从 workspace catalog 取。
-- `packages/engine/motion` 运行时零依赖；`kernel` 只依赖 `motion`，`machine` 只依赖 `kernel`。
-- 分层顺序由 dependency-cruiser 强制，不靠自觉。
+- `packages/engine/motion` 运行时零依赖；包与包之间的分层顺序由 dependency-cruiser 强制，不靠自觉。
 - 提交遵循 conventional commits；发布走 changesets，所有库包同属一个 fixed 版本组。

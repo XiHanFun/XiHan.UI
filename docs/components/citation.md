@@ -92,8 +92,8 @@ preview-mode="hover" 把预览放进 positioner，锚定在引用编号旁：指
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-citation>` |
-| Vue 组件 | `XhCitationList` `XhCitationPositioner` `XhCitationPreview` `XhCitationRoot` `XhCitationSource` `XhCitationSourceIndex` `XhCitationSourceLink` `XhCitationSourceMeta` `XhCitationSourceTitle` `XhCitationText` `XhCitationTrigger` |
-| 组合式函数 | `useCitation` |
+| Vue / React 组件 | `XhCitationList` `XhCitationPositioner` `XhCitationPreview` `XhCitationRoot` `XhCitationSource` `XhCitationSourceIndex` `XhCitationSourceLink` `XhCitationSourceMeta` `XhCitationSourceTitle` `XhCitationText` `XhCitationTrigger` |
+| Vue 组合式函数 | `useCitation` |
 | 状态机 | `citationMachine` |
 | 皮肤 | `@xihan-ui/styles/citation.css` |
 
@@ -123,7 +123,7 @@ preview-mode="hover" 把预览放进 positioner，锚定在引用编号旁：指
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

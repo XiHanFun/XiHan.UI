@@ -95,7 +95,7 @@ time-zone 给了 IANA 时区名就按那个时区的墙钟显示，datetime 带�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-timestamp>` |
-| Vue 组件 | `XhTimestamp` |
+| Vue / React 组件 | `XhTimestamp` |
 | 状态机 | `timestampMachine` |
 | 皮肤 | `@xihan-ui/styles/timestamp.css` |
 

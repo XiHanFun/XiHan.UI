@@ -137,8 +137,8 @@ delegate 让一个提示管一整排按钮：文字取按钮的 data-xh-tooltip 
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tooltip>` |
-| Vue 组件 | `XhTooltipArrow` `XhTooltipContent` `XhTooltipPositioner` `XhTooltipProvider` `XhTooltipRoot` `XhTooltipShortcut` `XhTooltipText` `XhTooltipTrigger` |
-| 组合式函数 | `useTooltip` |
+| Vue / React 组件 | `XhTooltipArrow` `XhTooltipContent` `XhTooltipPositioner` `XhTooltipProvider` `XhTooltipRoot` `XhTooltipShortcut` `XhTooltipText` `XhTooltipTrigger` |
+| Vue 组合式函数 | `useTooltip` |
 | 状态机 | `tooltipMachine` |
 | 皮肤 | `@xihan-ui/styles/tooltip.css` |
 
@@ -170,7 +170,7 @@ delegate 让一个提示管一整排按钮：文字取按钮的 data-xh-tooltip 
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

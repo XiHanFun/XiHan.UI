@@ -84,7 +84,7 @@ outline 画描边输入面，subtle 用淡底嵌入已有表面
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-input-group>` |
-| Vue 组件 | `XhInputGroupItem` `XhInputGroupRoot` |
+| Vue / React 组件 | `XhInputGroupItem` `XhInputGroupRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/input-group.css` |
 

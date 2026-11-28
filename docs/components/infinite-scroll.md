@@ -99,8 +99,8 @@ edge 设为 start：哨兵摆在列表开头，更早的消息插在前面，取
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-infinite-scroll>` |
-| Vue 组件 | `XhInfiniteScrollLoadMoreTrigger` `XhInfiniteScrollRoot` `XhInfiniteScrollSentinel` |
-| 组合式函数 | `useInfiniteScroll` |
+| Vue / React 组件 | `XhInfiniteScrollLoadMoreTrigger` `XhInfiniteScrollRoot` `XhInfiniteScrollSentinel` |
+| Vue 组合式函数 | `useInfiniteScroll` |
 | 状态机 | `infiniteScrollMachine` |
 | 皮肤 | `@xihan-ui/styles/infinite-scroll.css` |
 
@@ -116,7 +116,7 @@ edge 设为 start：哨兵摆在列表开头，更早的消息插在前面，取
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

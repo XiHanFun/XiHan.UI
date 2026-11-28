@@ -107,8 +107,8 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-breadcrumb>` |
-| Vue 组件 | `XhBreadcrumbEllipsis` `XhBreadcrumbEllipsisTrigger` `XhBreadcrumbItem` `XhBreadcrumbLink` `XhBreadcrumbLinkIcon` `XhBreadcrumbList` `XhBreadcrumbRoot` `XhBreadcrumbSeparator` |
-| 组合式函数 | `useBreadcrumb` |
+| Vue / React 组件 | `XhBreadcrumbEllipsis` `XhBreadcrumbEllipsisTrigger` `XhBreadcrumbItem` `XhBreadcrumbLink` `XhBreadcrumbLinkIcon` `XhBreadcrumbList` `XhBreadcrumbRoot` `XhBreadcrumbSeparator` |
+| Vue 组合式函数 | `useBreadcrumb` |
 | 状态机 | `breadcrumbMachine` |
 | 皮肤 | `@xihan-ui/styles/breadcrumb.css` |
 

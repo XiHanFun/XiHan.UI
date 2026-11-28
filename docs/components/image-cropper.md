@@ -110,8 +110,8 @@ toCanvas 按所见出图：裁切矩形、旋转、翻转与圆形外形一并�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-image-cropper>` |
-| Vue 组件 | `XhImageCropperCropArea` `XhImageCropperCropHandle` `XhImageCropperFlipTrigger` `XhImageCropperGrid` `XhImageCropperHiddenInput` `XhImageCropperImage` `XhImageCropperRoot` `XhImageCropperRotateSlider` `XhImageCropperViewport` `XhImageCropperZoomSlider` |
-| 组合式函数 | `useImageCropper` |
+| Vue / React 组件 | `XhImageCropperCropArea` `XhImageCropperCropHandle` `XhImageCropperFlipTrigger` `XhImageCropperGrid` `XhImageCropperHiddenInput` `XhImageCropperImage` `XhImageCropperRoot` `XhImageCropperRotateSlider` `XhImageCropperViewport` `XhImageCropperZoomSlider` |
+| Vue 组合式函数 | `useImageCropper` |
 | 状态机 | `imageCropperMachine` |
 | 皮肤 | `@xihan-ui/styles/image-cropper.css` |
 
@@ -152,7 +152,7 @@ toCanvas 按所见出图：裁切矩形、旋转、翻转与圆形外形一并�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

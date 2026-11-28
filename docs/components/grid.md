@@ -102,7 +102,7 @@ split 画外框与格与格之间的横竖线，跨行跨列的格子里不出�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-grid>` |
-| Vue 组件 | `XhGridItem` `XhGridRoot` |
+| Vue / React 组件 | `XhGridItem` `XhGridRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/grid.css` |
 

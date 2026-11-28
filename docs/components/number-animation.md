@@ -88,7 +88,7 @@ locale 决定小数点与分组习惯，formatOptions 交给 Intl.NumberFormat �
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-number-animation>` |
-| Vue 组件 | `XhNumberAnimation` |
+| Vue / React 组件 | `XhNumberAnimation` |
 | 状态机 | `numberAnimationMachine` |
 | 皮肤 | `@xihan-ui/styles/number-animation.css` |
 
@@ -112,7 +112,7 @@ locale 决定小数点与分组习惯，formatOptions 交给 Intl.NumberFormat �
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

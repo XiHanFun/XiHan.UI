@@ -97,8 +97,8 @@ variant 只改变分段框的底色与描边用法，tone 与 variant 正交，s
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-time-field>` |
-| Vue 组件 | `XhTimeFieldClearTrigger` `XhTimeFieldControl` `XhTimeFieldHiddenInput` `XhTimeFieldLabel` `XhTimeFieldRoot` `XhTimeFieldSegment` `XhTimeFieldSegmentGroup` |
-| 组合式函数 | `useTimeField` |
+| Vue / React 组件 | `XhTimeFieldClearTrigger` `XhTimeFieldControl` `XhTimeFieldHiddenInput` `XhTimeFieldLabel` `XhTimeFieldRoot` `XhTimeFieldSegment` `XhTimeFieldSegmentGroup` |
+| Vue 组合式函数 | `useTimeField` |
 | 状态机 | `timeFieldMachine` |
 | 皮肤 | `@xihan-ui/styles/time-field.css` |
 
@@ -131,7 +131,7 @@ variant 只改变分段框的底色与描边用法，tone 与 variant 正交，s
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

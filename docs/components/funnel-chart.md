@@ -102,8 +102,8 @@ direction="up" 画成金字塔：第一阶段在最下面，往上逐级收窄�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-funnel-chart>` |
-| Vue 组件 | `XhFunnelChartCaption` `XhFunnelChartEmpty` `XhFunnelChartPlot` `XhFunnelChartRoot` `XhFunnelChartTooltip` `XhFunnelChartViewport` |
-| 组合式函数 | `useFunnelChart` |
+| Vue / React 组件 | `XhFunnelChartCaption` `XhFunnelChartEmpty` `XhFunnelChartPlot` `XhFunnelChartRoot` `XhFunnelChartTooltip` `XhFunnelChartViewport` |
+| Vue 组合式函数 | `useFunnelChart` |
 | 状态机 | `funnelChartMachine` |
 | 皮肤 | `@xihan-ui/styles/funnel-chart.css` |
 
@@ -135,7 +135,7 @@ direction="up" 画成金字塔：第一阶段在最下面，往上逐级收窄�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

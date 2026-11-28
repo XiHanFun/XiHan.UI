@@ -93,8 +93,8 @@ variant 设置浮动按钮的表面，size 取小、中、大三档
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-float-button>` |
-| Vue 组件 | `XhFloatButtonList` `XhFloatButtonRoot` `XhFloatButtonTrigger` |
-| 组合式函数 | `useFloatButton` |
+| Vue / React 组件 | `XhFloatButtonList` `XhFloatButtonRoot` `XhFloatButtonTrigger` |
+| Vue 组合式函数 | `useFloatButton` |
 | 状态机 | `floatButtonMachine` |
 | 皮肤 | `@xihan-ui/styles/float-button.css` |
 
@@ -122,7 +122,7 @@ variant 设置浮动按钮的表面，size 取小、中、大三档
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

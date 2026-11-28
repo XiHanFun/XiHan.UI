@@ -129,8 +129,8 @@ draggableRange 让两端拇指之间的轨道可以整段拖动，时间窗宽�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-slider>` |
-| Vue 组件 | `XhSliderControl` `XhSliderHiddenInput` `XhSliderLabel` `XhSliderRange` `XhSliderRoot` `XhSliderThumb` `XhSliderTickGroup` `XhSliderTrack` `XhSliderValueText` |
-| 组合式函数 | `useSlider` |
+| Vue / React 组件 | `XhSliderControl` `XhSliderHiddenInput` `XhSliderLabel` `XhSliderRange` `XhSliderRoot` `XhSliderThumb` `XhSliderTickGroup` `XhSliderTrack` `XhSliderValueText` |
+| Vue 组合式函数 | `useSlider` |
 | 状态机 | `sliderMachine` |
 | 皮肤 | `@xihan-ui/styles/slider.css` |
 
@@ -176,7 +176,7 @@ draggableRange 让两端拇指之间的轨道可以整段拖动，时间窗宽�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

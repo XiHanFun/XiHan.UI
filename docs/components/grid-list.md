@@ -87,8 +87,8 @@ actionOnClick 让点行触发行主操作（看详情），勾选只由行首方
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-grid-list>` |
-| Vue 组件 | `XhGridListEmpty` `XhGridListLabel` `XhGridListLoading` `XhGridListRoot` `XhGridListRow` `XhGridListRowAction` `XhGridListRowActions` `XhGridListRowContent` `XhGridListRowDescription` `XhGridListRowSelectionIndicator` `XhGridListRowText` |
-| 组合式函数 | `useGridList` |
+| Vue / React 组件 | `XhGridListEmpty` `XhGridListLabel` `XhGridListLoading` `XhGridListRoot` `XhGridListRow` `XhGridListRowAction` `XhGridListRowActions` `XhGridListRowContent` `XhGridListRowDescription` `XhGridListRowSelectionIndicator` `XhGridListRowText` |
+| Vue 组合式函数 | `useGridList` |
 | 状态机 | `gridListMachine` |
 | 皮肤 | `@xihan-ui/styles/grid-list.css` |
 
@@ -130,7 +130,7 @@ actionOnClick 让点行触发行主操作（看详情），勾选只由行首方
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

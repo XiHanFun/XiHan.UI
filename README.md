@@ -16,7 +16,7 @@
 <p>
   <a href="https://ui.docs.xihanfun.com/en"><b>Docs</b></a> ·
   <a href="#getting-started"><b>Getting Started</b></a> ·
-  <a href="https://ui.docs.xihanfun.com/overview"><b>Components</b></a> ·
+  <a href="https://ui.docs.xihanfun.com/components/"><b>Components</b></a> ·
   <a href="https://ui.docs.xihanfun.com/design/theme-designer"><b>Theme Designer</b></a> ·
   <a href="https://ui.docs.xihanfun.com/changelog"><b>Changelog</b></a>
 </p>
@@ -32,13 +32,13 @@ XiHan.UI is a framework-agnostic headless UI component library. State, interacti
 | Feature | Description |
 | --- | --- |
 | [Framework-agnostic](https://ui.docs.xihanfun.com/guide/connect) | Vue, React and Web Components share one component contract and conformance suite |
-| [Comprehensive](https://ui.docs.xihanfun.com/overview) | General, layout, navigation, data entry and display, charts, feedback, overlays and AI chat |
+| [Comprehensive](https://ui.docs.xihanfun.com/components/) | General, layout, navigation, data entry and display, charts, feedback, overlays and AI chat |
 | No third-party dependencies | Nothing beyond the host framework at runtime |
 | [Build-time styling](https://ui.docs.xihanfun.com/guide/styling) | DTCG tokens produce CSS variables, skins are layered with `@layer`, no CSS-in-JS |
-| [Theming](https://ui.docs.xihanfun.com/guide/theme) | Independent switches for mode, brand, density, contrast and writing direction |
+| [Theming](https://ui.docs.xihanfun.com/guide/theme) | Independent switches for eight environment axes, including mode, brand, density, contrast and writing direction |
 | [Accessibility](https://ui.docs.xihanfun.com/guide/a11y) | Keyboard interaction follows the W3C APG, scanned in real Chromium |
 | [Localization](https://ui.docs.xihanfun.com/guide/i18n) | Ten built-in language packs |
-| [AI integration](https://ui.docs.xihanfun.com/guide/ai) | `@xihan-ui/cli` serves component APIs, docs and tokens as an offline knowledge base over MCP |
+| [AI integration](https://ui.docs.xihanfun.com/ai/mcp) | `@xihan-ui/cli` serves component APIs, docs and tokens as an offline knowledge base over MCP |
 
 ## Getting Started
 

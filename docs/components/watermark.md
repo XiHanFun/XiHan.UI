@@ -97,7 +97,7 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-watermark>` |
-| Vue 组件 | `XhWatermarkContent` `XhWatermarkRoot` |
+| Vue / React 组件 | `XhWatermarkContent` `XhWatermarkRoot` |
 | 状态机 | `watermarkMachine` |
 | 皮肤 | `@xihan-ui/styles/watermark.css` |
 

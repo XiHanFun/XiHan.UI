@@ -115,8 +115,8 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-steps>` |
-| Vue 组件 | `XhStepsContent` `XhStepsDescription` `XhStepsIndicator` `XhStepsItem` `XhStepsList` `XhStepsRoot` `XhStepsSeparator` `XhStepsTitle` `XhStepsTrigger` |
-| 组合式函数 | `useSteps` |
+| Vue / React 组件 | `XhStepsContent` `XhStepsDescription` `XhStepsIndicator` `XhStepsItem` `XhStepsList` `XhStepsRoot` `XhStepsSeparator` `XhStepsTitle` `XhStepsTrigger` |
+| Vue 组合式函数 | `useSteps` |
 | 状态机 | `stepsMachine` |
 | 皮肤 | `@xihan-ui/styles/steps.css` |
 
@@ -158,7 +158,7 @@
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

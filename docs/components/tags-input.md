@@ -120,8 +120,8 @@ validate 逐个判定新标签，返回拒绝码即拒收：这一次提交整�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tags-input>` |
-| Vue 组件 | `XhTagsInputClearTrigger` `XhTagsInputControl` `XhTagsInputCount` `XhTagsInputHiddenInput` `XhTagsInputInput` `XhTagsInputItem` `XhTagsInputItemDeleteTrigger` `XhTagsInputItemInput` `XhTagsInputItemPreview` `XhTagsInputItemText` `XhTagsInputLabel` `XhTagsInputRoot` |
-| 组合式函数 | `useTagsInput` |
+| Vue / React 组件 | `XhTagsInputClearTrigger` `XhTagsInputControl` `XhTagsInputCount` `XhTagsInputHiddenInput` `XhTagsInputInput` `XhTagsInputItem` `XhTagsInputItemDeleteTrigger` `XhTagsInputItemInput` `XhTagsInputItemPreview` `XhTagsInputItemText` `XhTagsInputLabel` `XhTagsInputRoot` |
+| Vue 组合式函数 | `useTagsInput` |
 | 状态机 | `tagsInputMachine` |
 | 皮肤 | `@xihan-ui/styles/tags-input.css` |
 
@@ -161,7 +161,7 @@ validate 逐个判定新标签，返回拒绝码即拒收：这一次提交整�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

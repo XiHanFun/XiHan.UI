@@ -107,7 +107,7 @@ pulse 让圆点呼吸，表达正在进行、给不出进度的状态；状态�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-badge>` |
-| Vue 组件 | `XhBadge` `XhBadgeIndicator` `XhBadgeRoot` |
+| Vue / React 组件 | `XhBadge` `XhBadgeIndicator` `XhBadgeRoot` |
 | 状态机 | `badgeMachine` |
 | 皮肤 | `@xihan-ui/styles/badge.css` |
 

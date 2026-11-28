@@ -100,7 +100,7 @@ tone 为图标区上语气色，与全库同一根轴，绘制什么图标仍由
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-empty-state>` |
-| Vue 组件 | `XhEmptyStateAction` `XhEmptyStateDescription` `XhEmptyStateIndicator` `XhEmptyStateMedia` `XhEmptyStateRoot` `XhEmptyStateTitle` |
+| Vue / React 组件 | `XhEmptyStateAction` `XhEmptyStateDescription` `XhEmptyStateIndicator` `XhEmptyStateMedia` `XhEmptyStateRoot` `XhEmptyStateTitle` |
 | 状态机 | `emptyStateMachine` |
 | 皮肤 | `@xihan-ui/styles/empty-state.css` |
 

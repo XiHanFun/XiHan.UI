@@ -92,8 +92,8 @@ tone 只更换进度段的底色（取柔和档）；进度条本身是 fixed，
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-loading-bar>` |
-| Vue 组件 | `XhLoadingBarPeg` `XhLoadingBarRange` `XhLoadingBarRoot` `XhLoadingBarTrack` |
-| 组合式函数 | `useLoadingBar` |
+| Vue / React 组件 | `XhLoadingBarPeg` `XhLoadingBarRange` `XhLoadingBarRoot` `XhLoadingBarTrack` |
+| Vue 组合式函数 | `useLoadingBar` |
 | 状态机 | `loadingBarMachine` |
 | 皮肤 | `@xihan-ui/styles/loading-bar.css` |
 
@@ -115,7 +115,7 @@ tone 只更换进度段的底色（取柔和档）；进度条本身是 fixed，
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

@@ -85,8 +85,8 @@ scrollTo 滚动视口，reach-end 在滚到底那一下通知一次，常用来�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-scroll-area>` |
-| Vue 组件 | `XhScrollAreaContent` `XhScrollAreaCorner` `XhScrollAreaRoot` `XhScrollAreaScrollbar` `XhScrollAreaThumb` `XhScrollAreaTrack` `XhScrollAreaViewport` |
-| 组合式函数 | `useScrollArea` |
+| Vue / React 组件 | `XhScrollAreaContent` `XhScrollAreaCorner` `XhScrollAreaRoot` `XhScrollAreaScrollbar` `XhScrollAreaThumb` `XhScrollAreaTrack` `XhScrollAreaViewport` |
+| Vue 组合式函数 | `useScrollArea` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/scroll-area.css` |
 
@@ -106,7 +106,7 @@ scrollTo 滚动视口，reach-end 在滚到底那一下通知一次，常用来�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

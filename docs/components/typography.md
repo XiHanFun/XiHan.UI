@@ -101,7 +101,7 @@ variant 设置正文、辅助、强调与代码样式，链接另用 link 部件
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-typography>` |
-| Vue 组件 | `XhTypographyHeading` `XhTypographyLink` `XhTypographyParagraph` `XhTypographyProse` `XhTypographyRoot` `XhTypographyText` |
+| Vue / React 组件 | `XhTypographyHeading` `XhTypographyLink` `XhTypographyParagraph` `XhTypographyProse` `XhTypographyRoot` `XhTypographyText` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/typography.css` |
 

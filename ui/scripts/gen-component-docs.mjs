@@ -1439,9 +1439,9 @@ function renderComponent(entry, category) {
   if (ad.tag)
     push(`| 自定义元素 | ${code(`<${ad.tag}>`)} |`)
   if (ad.components.length)
-    push(`| Vue 组件 | ${ad.components.map(code).join(' ')} |`)
+    push(`| Vue / React 组件 | ${ad.components.map(code).join(' ')} |`)
   if (ad.composable)
-    push(`| 组合式函数 | ${code(ad.composable)} |`)
+    push(`| Vue 组合式函数 | ${code(ad.composable)} |`)
   push(`| 状态机 | ${tm.states ? code(`${camel(id)}Machine`) : '无，`connect` 直接由 props 算属性'} |`)
   if (ad.skin)
     push(`| 皮肤 | ${code(ad.skin)} |`)
@@ -1471,7 +1471,7 @@ function renderComponent(entry, category) {
   if (es.events.length) {
     push('### 事件', '')
     push(
-      `自定义元素将载荷放在 ${code('detail')}；Vue 使用同名 emit。`,
+      `自定义元素将载荷放在 ${code('detail')}；Vue 使用同名 emit；React 用 ${code('on')} 加驼峰事件名的回调（如 ${code('open-change')} 对应 ${code('onOpenChange')}），参数即载荷。`,
       '',
     )
     push('| 事件 | 载荷 | 说明 |', '| --- | --- | --- |')

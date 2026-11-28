@@ -8,7 +8,7 @@ Framework-agnostic component library. State machines and accessibility live in a
 
 Every component ships a headless core, Vue and React components, a custom element, and a default skin.
 
-> The public packages are released in lockstep and published to npm; the documentation site is at https://ui.docs.xihanfun.com. Accessibility is scanned in real Chromium; the backlog is down to six recorded entries, plus one replay exemption for `breadcrumb`.
+> The public packages are released in lockstep and published to npm; the documentation site is at https://ui.docs.xihanfun.com. Accessibility is scanned in real Chromium; every remaining violation is recorded individually, plus one replay exemption for `breadcrumb`.
 
 ## Packages
 
@@ -42,6 +42,5 @@ pnpm size         # bundle size ratchet — builds, then checks the budgets in .
 ## Conventions
 
 - Internal runtime dependencies are always `workspace:^` (dev-only ones use `workspace:*`); third-party versions come from the workspace catalog only.
-- `packages/engine/motion` has zero runtime dependencies; `kernel` depends only on `motion`, `machine` only on `kernel`.
-- Layer order is enforced by dependency-cruiser, not by convention.
+- `packages/engine/motion` has zero runtime dependencies; layer order between packages is enforced by dependency-cruiser, not by convention.
 - Commits follow conventional commits; releases go through changesets as one fixed version group.

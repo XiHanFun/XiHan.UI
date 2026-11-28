@@ -123,8 +123,8 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-form>` |
-| Vue 组件 | `XhFormErrorSummary` `XhFormErrorSummaryItem` `XhFormFieldGroup` `XhFormResetTrigger` `XhFormRoot` `XhFormSubmitTrigger` |
-| 组合式函数 | `useForm` |
+| Vue / React 组件 | `XhFormErrorSummary` `XhFormErrorSummaryItem` `XhFormFieldGroup` `XhFormResetTrigger` `XhFormRoot` `XhFormSubmitTrigger` |
+| Vue 组合式函数 | `useForm` |
 | 状态机 | `formMachine` |
 | 皮肤 | `@xihan-ui/styles/form.css` |
 
@@ -157,7 +157,7 @@
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

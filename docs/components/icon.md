@@ -104,8 +104,8 @@ tone 使用语义颜色；size 设置图标大小，weight 设置描边粗细
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-icon>` |
-| Vue 组件 | `XhIcon` |
-| 组合式函数 | `useIcon` |
+| Vue / React 组件 | `XhIcon` |
+| Vue 组合式函数 | `useIcon` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/icon.css` |
 

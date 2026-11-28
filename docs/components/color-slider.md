@@ -89,8 +89,8 @@ orientation 竖排时渐变自下而上；禁用时标签换禁用前景、颜�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-color-slider>` |
-| Vue 组件 | `XhColorSliderControl` `XhColorSliderHiddenInput` `XhColorSliderLabel` `XhColorSliderRoot` `XhColorSliderThumb` `XhColorSliderTrack` `XhColorSliderValueText` |
-| 组合式函数 | `useColorSlider` |
+| Vue / React 组件 | `XhColorSliderControl` `XhColorSliderHiddenInput` `XhColorSliderLabel` `XhColorSliderRoot` `XhColorSliderThumb` `XhColorSliderTrack` `XhColorSliderValueText` |
+| Vue 组合式函数 | `useColorSlider` |
 | 状态机 | `colorSliderMachine` |
 | 皮肤 | `@xihan-ui/styles/color-slider.css` |
 
@@ -119,7 +119,7 @@ orientation 竖排时渐变自下而上；禁用时标签换禁用前景、颜�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

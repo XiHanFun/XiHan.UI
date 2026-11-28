@@ -121,8 +121,8 @@ resizable 在朝向页面的那条边上放一根把手：拖动或用方向键�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-drawer>` |
-| Vue 组件 | `XhDrawerBody` `XhDrawerCancelTrigger` `XhDrawerCloseTrigger` `XhDrawerConfirmTrigger` `XhDrawerContent` `XhDrawerDescription` `XhDrawerFooter` `XhDrawerHeader` `XhDrawerResizeTrigger` `XhDrawerRoot` `XhDrawerTitle` `XhDrawerTrigger` |
-| 组合式函数 | `useDrawer` |
+| Vue / React 组件 | `XhDrawerBody` `XhDrawerCancelTrigger` `XhDrawerCloseTrigger` `XhDrawerConfirmTrigger` `XhDrawerContent` `XhDrawerDescription` `XhDrawerFooter` `XhDrawerHeader` `XhDrawerResizeTrigger` `XhDrawerRoot` `XhDrawerTitle` `XhDrawerTrigger` |
+| Vue 组合式函数 | `useDrawer` |
 | 状态机 | `drawerMachine` |
 | 皮肤 | `@xihan-ui/styles/drawer.css` |
 
@@ -156,7 +156,7 @@ resizable 在朝向页面的那条边上放一根把手：拖动或用方向键�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

@@ -85,7 +85,7 @@ label 为读屏提供有含义的名字；无法解析的串只剩棋盘格并�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-color-swatch>` |
-| Vue 组件 | `XhColorSwatch` |
+| Vue / React 组件 | `XhColorSwatch` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/color-swatch.css` |
 

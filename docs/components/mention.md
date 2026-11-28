@@ -119,8 +119,8 @@ variant 更换正文框的描边与底色，候选面板不受影响
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-mention>` |
-| Vue 组件 | `XhMentionContent` `XhMentionEmpty` `XhMentionInput` `XhMentionItem` `XhMentionItemDescription` `XhMentionItemPrefix` `XhMentionItemSuffix` `XhMentionItemText` `XhMentionLabel` `XhMentionLoading` `XhMentionPositioner` `XhMentionRoot` |
-| 组合式函数 | `useMention` |
+| Vue / React 组件 | `XhMentionContent` `XhMentionEmpty` `XhMentionInput` `XhMentionItem` `XhMentionItemDescription` `XhMentionItemPrefix` `XhMentionItemSuffix` `XhMentionItemText` `XhMentionLabel` `XhMentionLoading` `XhMentionPositioner` `XhMentionRoot` |
+| Vue 组合式函数 | `useMention` |
 | 状态机 | `mentionMachine` |
 | 皮肤 | `@xihan-ui/styles/mention.css` |
 
@@ -168,7 +168,7 @@ variant 更换正文框的描边与底色，候选面板不受影响
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

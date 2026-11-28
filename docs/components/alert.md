@@ -104,7 +104,7 @@ banner 把提示贴在页面顶部铺满整行：不取圆角，只在朝向页�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-alert>` |
-| Vue 组件 | `XhAlertAction` `XhAlertCloseTrigger` `XhAlertContent` `XhAlertDescription` `XhAlertIndicator` `XhAlertRoot` `XhAlertTitle` |
+| Vue / React 组件 | `XhAlertAction` `XhAlertCloseTrigger` `XhAlertContent` `XhAlertDescription` `XhAlertIndicator` `XhAlertRoot` `XhAlertTitle` |
 | 状态机 | `alertMachine` |
 | 皮肤 | `@xihan-ui/styles/alert.css` |
 
@@ -123,7 +123,7 @@ banner 把提示贴在页面顶部铺满整行：不取圆角，只在朝向页�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

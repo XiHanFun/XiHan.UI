@@ -89,8 +89,8 @@ tone 决定选中描边与选中徽标用哪族颜色，格子边长随控件行
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-color-swatch-picker>` |
-| Vue 组件 | `XhColorSwatchPickerItem` `XhColorSwatchPickerLabel` `XhColorSwatchPickerRoot` |
-| 组合式函数 | `useColorSwatchPicker` |
+| Vue / React 组件 | `XhColorSwatchPickerItem` `XhColorSwatchPickerLabel` `XhColorSwatchPickerRoot` |
+| Vue 组合式函数 | `useColorSwatchPicker` |
 | 状态机 | `colorSwatchPickerMachine` |
 | 皮肤 | `@xihan-ui/styles/color-swatch-picker.css` |
 
@@ -126,7 +126,7 @@ tone 决定选中描边与选中徽标用哪族颜色，格子边长随控件行
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

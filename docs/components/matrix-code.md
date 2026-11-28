@@ -136,7 +136,7 @@ gs1 开启后最前面放置 FNC1，读码器把内容视为 GS1 元素串：变
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-matrix-code>` |
-| Vue 组件 | `XhMatrixCode` `XhMatrixCodeLogo` |
+| Vue / React 组件 | `XhMatrixCode` `XhMatrixCodeLogo` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/matrix-code.css` |
 

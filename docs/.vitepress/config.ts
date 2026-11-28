@@ -82,7 +82,7 @@ function sidebarStatus(component: { status?: ComponentStatus }): string {
 const title: string = "曦寒视图组件文档";
 const description: string = "框架无关的设计系统运行时与组件库";
 const keywords: string
-  = "曦寒,曦寒懿,视图组件,组件库,设计系统,Vue,Web Components,官方文档,开源,XiHanFun,XiHan.UI";
+  = "曦寒,曦寒懿,视图组件,组件库,设计系统,Vue,React,Web Components,官方文档,开源,XiHanFun,XiHan.UI";
 
 // 指南的章节按包的分层分组：引擎原语、外观、跨组件的横切能力、按需安装的能力包；
 // 章节号跨组连续编，组件参考另成一册。给贡献者看的测试与门禁不在这里，放进「参考」
@@ -393,7 +393,7 @@ export default defineXiHanConfig({
   },
   llms: {
     title: "曦寒视图组件",
-    summary: "框架无关的设计系统运行时：无头内核提供行为与无障碍，Vue、React 与 Web Components 三个适配器只负责把属性铺到宿主元素上，纯 CSS 皮肤认 `data-scope` / `data-part` 而不是类名。",
+    summary: "框架无关的设计系统运行时：无头内核提供行为与无障碍，Vue、React 与 Web Components 三个适配器只负责把属性铺到宿主元素上，纯 CSS 皮肤按部件与状态属性书写、不依赖框架生成的类名。",
     sections: [
       { dir: ".", label: "开始" },
       { dir: "ai", label: "AI 辅助开发" },

@@ -92,8 +92,8 @@ lazyMount 让内容第一次展开时才挂载，之后收起只隐藏；再加 
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-collapsible>` |
-| Vue 组件 | `XhCollapsibleContent` `XhCollapsibleHeader` `XhCollapsibleIndicator` `XhCollapsibleRoot` `XhCollapsibleTrigger` |
-| 组合式函数 | `useCollapsible` |
+| Vue / React 组件 | `XhCollapsibleContent` `XhCollapsibleHeader` `XhCollapsibleIndicator` `XhCollapsibleRoot` `XhCollapsibleTrigger` |
+| Vue 组合式函数 | `useCollapsible` |
 | 状态机 | `collapsibleMachine` |
 | 皮肤 | `@xihan-ui/styles/collapsible.css` |
 
@@ -113,7 +113,7 @@ lazyMount 让内容第一次展开时才挂载，之后收起只隐藏；再加 
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

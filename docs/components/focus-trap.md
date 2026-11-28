@@ -73,8 +73,8 @@ restoreFocus 为 false 时停用后焦点留在原处，适合停用后紧接着
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-focus-trap>` |
-| Vue 组件 | `XhFocusTrap` |
-| 组合式函数 | `useFocusTrap` |
+| Vue / React 组件 | `XhFocusTrap` |
+| Vue 组合式函数 | `useFocusTrap` |
 | 状态机 | `focusTrapMachine` |
 | 皮肤 | `@xihan-ui/styles/focus-trap.css` |
 

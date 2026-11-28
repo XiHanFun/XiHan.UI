@@ -81,7 +81,7 @@ ratio 写宽 ÷ 高：盒宽随容器，高由比例算出，里面的内容铺�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-aspect-ratio>` |
-| Vue 组件 | `XhAspectRatio` |
+| Vue / React 组件 | `XhAspectRatio` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/aspect-ratio.css` |
 

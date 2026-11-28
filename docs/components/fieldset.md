@@ -103,8 +103,8 @@ required 写为 data-required，皮肤据此为组标题加星号；星号只是
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-fieldset>` |
-| Vue 组件 | `XhFieldsetActions` `XhFieldsetDescription` `XhFieldsetErrorText` `XhFieldsetFieldGroup` `XhFieldsetLegend` `XhFieldsetRoot` |
-| 组合式函数 | `useFieldset` |
+| Vue / React 组件 | `XhFieldsetActions` `XhFieldsetDescription` `XhFieldsetErrorText` `XhFieldsetFieldGroup` `XhFieldsetLegend` `XhFieldsetRoot` |
+| Vue 组合式函数 | `useFieldset` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/fieldset.css` |
 

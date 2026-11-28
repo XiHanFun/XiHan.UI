@@ -84,7 +84,7 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-masonry>` |
-| Vue 组件 | `XhMasonry` |
+| Vue / React 组件 | `XhMasonry` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/masonry.css` |
 

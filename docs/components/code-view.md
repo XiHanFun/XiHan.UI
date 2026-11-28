@@ -127,8 +127,8 @@ block-folding 按缩进找出语法块，块头行首给一颗折叠钮；折叠
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-code-view>` |
-| Vue 组件 | `XhCodeViewCode` `XhCodeViewFileName` `XhCodeViewFoldTrigger` `XhCodeViewHeader` `XhCodeViewLangLabel` `XhCodeViewPre` `XhCodeViewRoot` |
-| 组合式函数 | `useCodeView` |
+| Vue / React 组件 | `XhCodeViewCode` `XhCodeViewFileName` `XhCodeViewFoldTrigger` `XhCodeViewHeader` `XhCodeViewLangLabel` `XhCodeViewPre` `XhCodeViewRoot` |
+| Vue 组合式函数 | `useCodeView` |
 | 状态机 | `codeViewMachine` |
 | 皮肤 | `@xihan-ui/styles/code-view.css` |
 
@@ -159,7 +159,7 @@ block-folding 按缩进找出语法块，块头行首给一颗折叠钮；折叠
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

@@ -97,8 +97,8 @@ disabled 只关闭卡片本身，触发器照常可点击、可聚焦，也照�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-hover-card>` |
-| Vue 组件 | `XhHoverCardArrow` `XhHoverCardContent` `XhHoverCardDescription` `XhHoverCardPositioner` `XhHoverCardRoot` `XhHoverCardTitle` `XhHoverCardTrigger` |
-| 组合式函数 | `useHoverCard` |
+| Vue / React 组件 | `XhHoverCardArrow` `XhHoverCardContent` `XhHoverCardDescription` `XhHoverCardPositioner` `XhHoverCardRoot` `XhHoverCardTitle` `XhHoverCardTrigger` |
+| Vue 组合式函数 | `useHoverCard` |
 | 状态机 | `hoverCardMachine` |
 | 皮肤 | `@xihan-ui/styles/hover-card.css` |
 
@@ -125,7 +125,7 @@ disabled 只关闭卡片本身，触发器照常可点击、可聚焦，也照�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

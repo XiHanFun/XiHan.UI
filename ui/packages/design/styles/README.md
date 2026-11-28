@@ -41,7 +41,7 @@ export default defineConfig({ plugins: [XiHanUIStyles()] })
 角色。家族配方不读取组件名、标签名或未命名空间的业务属性。
 
 `menu.css`、`popover.css` 等浮层皮肤已传递引入材质家族配方；自定义浮层面可单独引入
-`@xihan-ui/styles/material.css`，在节点上写 `data-xh-material="frosted"` 即得到 frosted 四件套与 1px 顶光，
+`@xihan-ui/styles/material.css`，在节点上写 `data-xh-material="frosted"` 即得到 frosted 四件套（缺省是实体底、描边与投影，透景与顶光两条通道留给主题），
 用 `--xh-frosted-bg/-border/-fg/-shadow/-backdrop/-highlight` 覆盖；接了 Action Control 的圆钮由配方只补背景滤镜，
 面经 `--xh-action-*` 指向 `--xh-_material-*`。`data-material="liquid"` 下同时带 `data-xh-liquid` 的部件由配方换成液态面。
 
@@ -49,9 +49,8 @@ export default defineConfig({ plugins: [XiHanUIStyles()] })
 `@xihan-ui/styles/collection-item.css`，并用 `data-xh-collection-item/size/context/slot` 投影稳定角色；
 选择、禁用与加载直接读取 `aria-selected/aria-disabled/aria-busy`，路径、高亮、当前与对号继续使用状态词汇表里的
 `data-in-path/data-highlighted/data-current/data-state`。
-Menu、Mention、Command 等导航候选在各自迁移前不会被
-机械标成持久选择。对号在 `aria-selected='true'` 或 `data-state='checked'` 时显示；`overlay` 上下文只画行尾对号，
-`page` 上下文另铺品牌淡底行面并把对号放在行首，`data-current` 画起始侧指示条；pressed 面由家族给出。
+对号在 `aria-selected='true'` 或 `data-state='checked'` 时显示；`overlay` 上下文只画行尾对号，
+`page` 上下文另铺品牌淡底行面、对号同样在行尾，`data-current` 只由行面与字色表达（起始侧指示条缺省关）；pressed 面由家族给出。
 `nav` 上下文给横向导航（Tabs line trigger、Anchor / Breadcrumb link、Menubar / NavigationMenu trigger）：静息透明面 +
 muted 字，hover 100 → pressed 200 只换面，`data-in-path` 与 hover 同档，`data-current` = 透明面 + 品牌深字 + medium，
 2px 指示条由组件自己的滑动 indicator 部件承担；`data-xh-collection-terminal` 标不可点的当前页（面包屑），

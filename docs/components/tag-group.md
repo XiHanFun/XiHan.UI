@@ -107,8 +107,8 @@ size 写在组上逐个落到每个标签上，使用 tag 的三档，标签自�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tag-group>` |
-| Vue 组件 | `XhTagGroupCell` `XhTagGroupHiddenInput` `XhTagGroupItem` `XhTagGroupItemDeleteTrigger` `XhTagGroupItemIndicator` `XhTagGroupItemText` `XhTagGroupLabel` `XhTagGroupList` `XhTagGroupRoot` |
-| 组合式函数 | `useTagGroup` |
+| Vue / React 组件 | `XhTagGroupCell` `XhTagGroupHiddenInput` `XhTagGroupItem` `XhTagGroupItemDeleteTrigger` `XhTagGroupItemIndicator` `XhTagGroupItemText` `XhTagGroupLabel` `XhTagGroupList` `XhTagGroupRoot` |
+| Vue 组合式函数 | `useTagGroup` |
 | 状态机 | `tagGroupMachine` |
 | 皮肤 | `@xihan-ui/styles/tag-group.css` |
 
@@ -152,7 +152,7 @@ size 写在组上逐个落到每个标签上，使用 tag 的三档，标签自�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

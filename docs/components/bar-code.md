@@ -105,7 +105,7 @@ text 关闭后只剩条；EAN 的守卫条按规范比数据条长 5X，不随�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-bar-code>` |
-| Vue 组件 | `XhBarCode` |
+| Vue / React 组件 | `XhBarCode` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/bar-code.css` |
 

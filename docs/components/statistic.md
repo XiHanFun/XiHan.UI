@@ -101,7 +101,7 @@ formatOptions 原样交给 Intl.NumberFormat：货币、百分比与紧凑记数
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-statistic>` |
-| Vue 组件 | `XhStatisticLabel` `XhStatisticPrefix` `XhStatisticRoot` `XhStatisticSuffix` `XhStatisticTrend` `XhStatisticValue` |
+| Vue / React 组件 | `XhStatisticLabel` `XhStatisticPrefix` `XhStatisticRoot` `XhStatisticSuffix` `XhStatisticTrend` `XhStatisticValue` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/statistic.css` |
 

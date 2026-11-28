@@ -88,7 +88,7 @@ exit-complete 在退场动画播完、内容撤下之后才发，「退场中」
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-presence>` |
-| Vue 组件 | `XhPresence` |
+| Vue / React 组件 | `XhPresence` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/presence.css` |
 
@@ -103,7 +103,7 @@ exit-complete 在退场动画播完、内容撤下之后才发，「退场中」
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

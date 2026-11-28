@@ -94,8 +94,8 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-field>` |
-| Vue 组件 | `XhFieldBoundary` `XhFieldControl` `XhFieldDescription` `XhFieldErrorText` `XhFieldLabel` `XhFieldRoot` |
-| 组合式函数 | `useField` |
+| Vue / React 组件 | `XhFieldBoundary` `XhFieldControl` `XhFieldDescription` `XhFieldErrorText` `XhFieldLabel` `XhFieldRoot` |
+| Vue 组合式函数 | `useField` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/field.css` |
 

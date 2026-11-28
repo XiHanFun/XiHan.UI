@@ -83,7 +83,7 @@
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-separator>` |
-| Vue 组件 | `XhSeparator` `XhSeparatorContent` `XhSeparatorLine` `XhSeparatorRoot` |
+| Vue / React 组件 | `XhSeparator` `XhSeparatorContent` `XhSeparatorLine` `XhSeparatorRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/separator.css` |
 

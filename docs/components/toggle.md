@@ -86,8 +86,8 @@ variant 在默认与幽灵两种外观之间切换；size 提供三种尺寸，�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-toggle>` |
-| Vue 组件 | `XhToggle` |
-| 组合式函数 | `useToggle` |
+| Vue / React 组件 | `XhToggle` |
+| Vue 组合式函数 | `useToggle` |
 | 状态机 | `toggleMachine` |
 | 皮肤 | `@xihan-ui/styles/toggle.css` |
 
@@ -107,7 +107,7 @@ variant 在默认与幽灵两种外观之间切换；size 提供三种尺寸，�
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

@@ -92,7 +92,7 @@ variant 决定整份列表的外框：ghost 不画壳（缺省），outline 绘�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-list>` |
-| Vue 组件 | `XhListItem` `XhListItemAction` `XhListItemContent` `XhListItemDescription` `XhListItemMedia` `XhListItemTitle` `XhListRoot` |
+| Vue / React 组件 | `XhListItem` `XhListItemAction` `XhListItemContent` `XhListItemDescription` `XhListItemMedia` `XhListItemTitle` `XhListRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/list.css` |
 

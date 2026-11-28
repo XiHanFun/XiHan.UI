@@ -111,7 +111,7 @@ ghost 不画壳，subtle 铺一层淡底，outline 绘制一圈描边并在格�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-descriptions>` |
-| Vue 组件 | `XhDescriptionsExtra` `XhDescriptionsHeader` `XhDescriptionsItem` `XhDescriptionsLabel` `XhDescriptionsRoot` `XhDescriptionsTitle` `XhDescriptionsValue` |
+| Vue / React 组件 | `XhDescriptionsExtra` `XhDescriptionsHeader` `XhDescriptionsItem` `XhDescriptionsLabel` `XhDescriptionsRoot` `XhDescriptionsTitle` `XhDescriptionsValue` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/descriptions.css` |
 

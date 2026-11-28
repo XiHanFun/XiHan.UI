@@ -173,8 +173,8 @@ levels 决定分几档，图例与格子共用同一条色阶
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-heatmap>` |
-| Vue 组件 | `XhHeatmapCell` `XhHeatmapColumnLabel` `XhHeatmapEmpty` `XhHeatmapGrid` `XhHeatmapLegend` `XhHeatmapLegendItem` `XhHeatmapLegendLabel` `XhHeatmapMonthBlock` `XhHeatmapMonthLabel` `XhHeatmapRoot` `XhHeatmapRow` `XhHeatmapRowLabel` `XhHeatmapTooltip` `XhHeatmapWeekDay` |
-| 组合式函数 | `useHeatmap` |
+| Vue / React 组件 | `XhHeatmapCell` `XhHeatmapColumnLabel` `XhHeatmapEmpty` `XhHeatmapGrid` `XhHeatmapLegend` `XhHeatmapLegendItem` `XhHeatmapLegendLabel` `XhHeatmapMonthBlock` `XhHeatmapMonthLabel` `XhHeatmapRoot` `XhHeatmapRow` `XhHeatmapRowLabel` `XhHeatmapTooltip` `XhHeatmapWeekDay` |
+| Vue 组合式函数 | `useHeatmap` |
 | 状态机 | `heatmapMachine` |
 | 皮肤 | `@xihan-ui/styles/heatmap.css` |
 
@@ -210,7 +210,7 @@ levels 决定分几档，图例与格子共用同一条色阶
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

@@ -152,7 +152,7 @@ buffer 在填充之后画第二段浅色填充，表示已经就绪、还没用�
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-progress>` |
-| Vue 组件 | `XhProgress` |
+| Vue / React 组件 | `XhProgress` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/progress.css` |
 

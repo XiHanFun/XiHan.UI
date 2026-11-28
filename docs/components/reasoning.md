@@ -87,8 +87,8 @@ open 交给宿主：外部一个按钮统一开合几段思考，自动开合让
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-reasoning>` |
-| Vue 组件 | `XhReasoningContent` `XhReasoningDuration` `XhReasoningIcon` `XhReasoningIndicator` `XhReasoningLabel` `XhReasoningRoot` `XhReasoningTrigger` |
-| 组合式函数 | `useReasoning` |
+| Vue / React 组件 | `XhReasoningContent` `XhReasoningDuration` `XhReasoningIcon` `XhReasoningIndicator` `XhReasoningLabel` `XhReasoningRoot` `XhReasoningTrigger` |
+| Vue 组合式函数 | `useReasoning` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/reasoning.css` |
 
@@ -111,7 +111,7 @@ open 交给宿主：外部一个按钮统一开合几段思考，自动开合让
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

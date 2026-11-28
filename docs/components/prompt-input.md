@@ -133,8 +133,8 @@ tone 切换聚焦描边与发送按钮使用哪族颜色，输入与提交链路
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-prompt-input>` |
-| Vue 组件 | `XhPromptInputControl` `XhPromptInputInput` `XhPromptInputRoot` `XhPromptInputSubmitTrigger` |
-| 组合式函数 | `usePromptInput` |
+| Vue / React 组件 | `XhPromptInputControl` `XhPromptInputInput` `XhPromptInputRoot` `XhPromptInputSubmitTrigger` |
+| Vue 组合式函数 | `usePromptInput` |
 | 状态机 | `promptInputMachine` |
 | 皮肤 | `@xihan-ui/styles/prompt-input.css` |
 
@@ -159,7 +159,7 @@ tone 切换聚焦描边与发送按钮使用哪族颜色，输入与提交链路
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

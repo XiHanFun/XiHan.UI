@@ -42,9 +42,11 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
    │  ├─ engine/
    │  │  ├─ core/                         # 运行时、状态机、共享行为与结构原语
    │  │  ├─ headless/                     # 组件状态、connect、anatomy、键盘与元数据
+   │  │  ├─ expression/                   # 受限表达式语言
    │  │  ├─ motion/                       # 动效原语
    │  │  ├─ pointer/                      # 指针会话
-   │  │  └─ position/                     # 浮层定位
+   │  │  ├─ position/                     # 浮层定位
+   │  │  └─ viz/                          # 图表引擎（比例尺、刻度、形状与布局）
    │  ├─ adapters/
    │  │  ├─ vue/
    │  │  ├─ react/

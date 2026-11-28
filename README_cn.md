@@ -16,7 +16,7 @@
 <p>
   <a href="https://ui.docs.xihanfun.com"><b>文档</b></a> ·
   <a href="#快速开始"><b>快速开始</b></a> ·
-  <a href="https://ui.docs.xihanfun.com/overview"><b>组件</b></a> ·
+  <a href="https://ui.docs.xihanfun.com/components/"><b>组件</b></a> ·
   <a href="https://ui.docs.xihanfun.com/design/theme-designer"><b>主题设计器</b></a> ·
   <a href="https://ui.docs.xihanfun.com/changelog"><b>更新日志</b></a>
 </p>
@@ -32,13 +32,13 @@ XiHan.UI 是框架无关的 Headless UI 组件库，状态、交互与无障碍�
 | 特性 | 说明 |
 | --- | --- |
 | [框架无关](https://ui.docs.xihanfun.com/guide/connect) | Vue、React 与 Web Components 共享同一份组件合同与一致性套件 |
-| [覆盖全面](https://ui.docs.xihanfun.com/overview) | 通用、布局、导航、数据录入与展示、图表、反馈、浮层、AI 对话 |
+| [覆盖全面](https://ui.docs.xihanfun.com/components/) | 通用、布局、导航、数据录入与展示、图表、反馈、浮层、AI 对话 |
 | 零第三方依赖 | 除宿主框架外，运行时不引入第三方包 |
 | [构建期样式](https://ui.docs.xihanfun.com/guide/styling) | DTCG 令牌产出 CSS 变量，皮肤按 `@layer` 分层，无 CSS-in-JS |
-| [主题](https://ui.docs.xihanfun.com/guide/theme) | 明暗、品牌、密度、对比度与书写方向独立切换 |
+| [主题](https://ui.docs.xihanfun.com/guide/theme) | 明暗、品牌、密度、对比度、书写方向等八条环境轴独立切换 |
 | [无障碍](https://ui.docs.xihanfun.com/guide/a11y) | 键盘交互遵循 W3C APG，扫描运行于真实 Chromium |
 | [国际化](https://ui.docs.xihanfun.com/guide/i18n) | 内建十种语言包 |
-| [AI 集成](https://ui.docs.xihanfun.com/guide/ai) | `@xihan-ui/cli` 以 MCP 提供组件 API、文档与令牌的离线知识库 |
+| [AI 集成](https://ui.docs.xihanfun.com/ai/mcp) | `@xihan-ui/cli` 以 MCP 提供组件 API、文档与令牌的离线知识库 |
 
 ## 快速开始
 

@@ -121,8 +121,8 @@ variant="segmented" 把一排短选项画成一条轨道，选中段由滑块标
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-radio-group>` |
-| Vue 组件 | `XhRadioGroupItem` `XhRadioGroupItemDescription` `XhRadioGroupItemIcon` `XhRadioGroupItemText` `XhRadioGroupLabel` `XhRadioGroupRoot` `XhRadioGroupThumb` |
-| 组合式函数 | `useRadioGroup` |
+| Vue / React 组件 | `XhRadioGroupItem` `XhRadioGroupItemDescription` `XhRadioGroupItemIcon` `XhRadioGroupItemText` `XhRadioGroupLabel` `XhRadioGroupRoot` `XhRadioGroupThumb` |
+| Vue 组合式函数 | `useRadioGroup` |
 | 状态机 | `radioGroupMachine` |
 | 皮肤 | `@xihan-ui/styles/radio-group.css` |
 
@@ -164,7 +164,7 @@ variant="segmented" 把一排短选项画成一条轨道，选中段由滑块标
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
