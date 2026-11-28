@@ -49,7 +49,7 @@ XiHan.UI 是一个 pnpm + turbo 的 monorepo。它的组织方式服务于一个
 除分层外还有三条硬规则，同样由门禁执行：
 
 - 库包的运行时代码不引入第三方依赖。登记在案的例外只有适配器的宿主框架（`vue`、`react` 与 `react-dom`）。
-- `styles` 是纯 CSS。它不依赖任何 JS 包，可以脱离整个 JS 层单独使用。
+- `styles` 的运行时只有 CSS。它只为 `@import` 令牌产物而依赖 `tokens`，不引用任何包的 JS；另带构建期用的 Vite 插件（`@xihan-ui/styles/vite`）与只承载类型的 `@xihan-ui/styles/component-tokens` 入口。它可以脱离整个 JS 层单独使用。
 - 依赖版本只从 workspace catalog 取。包内一律使用 `catalog:` 或 `workspace:` 协议引用，不内联版本号。
 
 ## 一次交互经过哪些层
@@ -63,7 +63,7 @@ XiHan.UI 是一个 pnpm + turbo 的 monorepo。它的组织方式服务于一个
 适配器把 DOM 事件交给 connect 产出的 onClick        （vue / react / web-components）
    │
    ▼
-service.send({ type: 'TRIGGER.CLICK' })            （core）
+service.send({ type: 'TOGGLE' })                   （core）
    │
    ▼
 状态机转移 closed → open，执行 entry 动作           （core）

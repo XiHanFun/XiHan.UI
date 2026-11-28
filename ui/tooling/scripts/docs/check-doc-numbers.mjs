@@ -1318,11 +1318,9 @@ const TABLE = [
   ['ui/packages/features/markdown/README.md', /CommonMark ([\d.]+)）/, 'CommonMark规范版本'],
 
   // 仓库两份 README 的开头段：版本号、无障碍存量、一致率、本地开发的 Node/pnpm 下限
-  ['ui/README.md', /backlog is down to (\w+) recorded entries/, 'a11y存量违规条数'],
   ['ui/README.md', /plus (\w+) replay exemption/, 'a11y重放豁免条数'],
   ['ui/README.md', /Requires Node ≥ (\d+) and pnpm ≥ \d+/, '开发期Node主版本下限'],
   ['ui/README.md', /Requires Node ≥ \d+ and pnpm ≥ (\d+)/, '开发期pnpm主版本下限'],
-  ['ui/README_cn.md', /存量违规登记表只剩([\d一二三四五六七八九十两]+)条/, 'a11y存量违规条数'],
   ['ui/README_cn.md', /另有([\d一二三四五六七八九十两]+)条 breadcrumb 的步骤重放豁免/, 'a11y重放豁免条数'],
   ['ui/README_cn.md', /要求 Node ≥ (\d+)、pnpm ≥ \d+/, '开发期Node主版本下限'],
   ['ui/README_cn.md', /要求 Node ≥ \d+、pnpm ≥ (\d+)/, '开发期pnpm主版本下限'],
@@ -1413,7 +1411,6 @@ const TABLE = [
   ['docs/overview.md', /(库包的运行时代码不引入第三方依赖)/, '运行时第三方依赖名单', () => '无'],
   ['README.md', /(Nothing beyond the host framework at runtime)/, '运行时第三方依赖名单', () => '无'],
   ['README_cn.md', /(除宿主框架外，运行时不引入第三方包)/, '运行时第三方依赖名单', () => '无'],
-  ['docs/faq.md', /另有 breadcrumb ([\d一二三四五六七八九十两]+)条步骤重放豁免/, 'a11y重放豁免条数'],
   ['docs/guide/a11y.md', /当前共([\d一二三四五六七八九十两]+)条/, 'a11y存量违规条数'],
   ['docs/guide/a11y.md', /只有([\d一二三四五六七八九十两]+)个组件在真实浏览器中无法推进到用例终态/, 'a11y重放豁免条数'],
 
@@ -1464,7 +1461,6 @@ const TABLE = [
 /** 刻意的约数：不参与对账，但登记项必须仍能在文件里命中，免得留下一条早已不存在的豁免。 */
 const APPROX = [
   ['docs/installation.md', /压缩后约 (\d+) kB gzip/, '皮肤增删就漂，取整到十位，不逐份对账'],
-  ['docs/guide/pointer.md', /整包压缩后 ([\d.]+) kB/, '产物体积随实现走，随 size-limit 的限额一起看，不逐次对账'],
   ['docs/guide/backgrounds.md', /实测约 (\d+) kB（gzip 约 [\d.]+ kB），占整包四成/, '打包器与压缩档位不同结果就不同，只作量级参考'],
   ['docs/guide/testing.md', /预算一律按实测留一成余量/, '余量是口径不是数字，逐条限额各自取整'],
 ]

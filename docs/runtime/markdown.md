@@ -2,7 +2,7 @@
 
 `@xihan-ui/markdown` 解决一个具体问题：AI 逐 token 输出 Markdown，需要边接收边渲染，且不能每帧重建整段 DOM：重建一次，用户的选区和滚动位置即丢失。
 
-对外只有一个工厂。
+核心是一个工厂 `createStreamRenderer`。入口另导出生长块的固定 key `LIVE_BLOCK_KEY`，以及三个只看单块原文的辅助函数：`blockKind` 判断块的种类，`fenceLang` 取围栏语言标注，`isFenceClosed` 判断围栏是否已闭合。
 
 ```ts
 import { createStreamRenderer } from "@xihan-ui/markdown";
@@ -18,6 +18,13 @@ const final = renderer.render(fullText, { ended: true });
 renderer.dispose();
 ```
 
+`createStreamRenderer(options)` 的选项：
+
+| 选项 | 缺省 | 说明 |
+| --- | --- | --- |
+| `bareLinks` | `true` | 正文里裸写的 `http(s)://` 与 `www.` 地址是否成为链接（GFM 扩展自动链接）。CommonMark 本身不认它们，要严格按 CommonMark 渲染时关掉 |
+| `idPrefix` | `"md-"` | 脚注锚点 id 的前缀。同一页上有几段正文带脚注时各传一个（例如消息 id），否则脚注与回链会串到别的消息上 |
+
 ## 产出的是块，不是一整串 HTML
 
 ```ts
@@ -28,6 +35,7 @@ interface RenderedBlock {
   readonly complete: boolean; // 该块是否已闭合
   readonly lang?: string; // 围栏语言标注，仅 code 块有
   readonly source?: string; // 块正文的原始文本，仅 code 与 math 两种块有
+  readonly inlines?: readonly RenderedInline[]; // 行内挂点（行内引用与行内公式），对应 html 里带 data-md-inline 的占位节点；没有时缺席
 }
 ```
 
@@ -74,19 +82,19 @@ interface RenderedBlock {
 
 ## 与组件的配合
 
-它产出数据，不产出 DOM，因此框架无关。一条助手消息的正文即它的块列表，典型接法是配合[消息流](../components/message-feed)：
+它产出数据，不产出 DOM，因此框架无关。渲染块列表首推[流式正文](../components/markdown-stream)组件：把 `render` 的结果交给 `XhMarkdownStreamRoot` 的 `blocks`，组件按 key 铺开、按种类分流，流式光标与行内引用、公式的插槽也由它提供。一条助手消息的正文即它的块列表，典型接法是配合[消息流](../components/message-feed)：
 
 ```vue
 <XhMessageFeedItem :item-id="message.id" :item-index="index" item-role="assistant">
-  <div v-for="block in blocks" :key="block.key" v-html="block.html" />
+  <XhMarkdownStreamRoot :blocks="blocks">
+    <XhMarkdownStreamContent />
+  </XhMarkdownStreamRoot>
 </XhMessageFeedItem>
 ```
 
 不分条、只向下追加的输出（命令回显、构建日志）配合[日志](../components/log)，贴底机制相同。
 
-`v-html` 在这里是安全的：`html` 字段已经消毒，这正是消毒位于解析器内部的意义。
-
-代码块的 `html` 是一份降级产物：渲染好的 `<pre><code>`，语言标注在 `lang` 上。原始代码文本另存于 `source`，因此换成组件形态只需一次转交：`source` 交给[代码视图](../components/code-view)的 `code`，`lang` 与 `complete` 原样传入，行号、指定行高亮、超长折叠与闭合后着色都由它负责。
+代码块的 `html` 是一份降级产物：渲染好的 `<pre><code>`，语言标注在 `lang` 上。原始代码文本另存于 `source`，因此换成组件形态只需一次转交：`source` 交给[代码视图](../components/code-view)的 `code`，`lang` 与 `complete` 原样传入，行号、指定行高亮、超长折叠与闭合后着色都由它负责。用流式正文组件时在它的 `block` 插槽里接管代码块，见[流式正文 · 代码块交给代码视图](../components/markdown-stream#代码块交给代码视图)。
 
 
 ```vue
@@ -94,3 +102,13 @@ interface RenderedBlock {
   <XhCodeViewPre><XhCodeViewCode /></XhCodeViewPre>
 </XhCodeViewRoot>
 ```
+
+### 自己渲染时
+
+不经组件、自己铺块时，用块的 `key` 作列表 key，`html` 可以直接插入：
+
+```vue
+<div v-for="block in blocks" :key="block.key" v-html="block.html" />
+```
+
+`v-html` 在这里是安全的：`html` 字段已经消毒，这正是消毒位于解析器内部的意义。

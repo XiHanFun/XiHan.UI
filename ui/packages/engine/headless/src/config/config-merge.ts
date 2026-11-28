@@ -22,7 +22,7 @@ export interface XhConfigBase {
    */
   size?: Size
   /**
-   * 真正在滚的那个元素；返回 null 即由滚动锁自行探测。
+   * 真正在滚的那个元素；返回 null 即锁页面本身，不探测后代里的滚动容器。
    * 宿主把滚动搬进内容容器（body 本身不滚）时必须给，否则模态浮层背后照样能滚。
    */
   scrollRoot?: () => HTMLElement | null

@@ -40,6 +40,7 @@ import { XhConfigProvider } from "@xihan-ui/react";
 | `size` | `'sm' \| 'md' \| 'lg'` | 尺寸档的默认值，作用于每个声明了三档 `size` 的组件，包括运行状态机与不运行状态机的（按钮、徽标、空状态等）。它与 `data-density` 是两条独立的轴：`size` 切换控件高度与字号档，密度只收紧间距。`floating-panel` 的 `size` 是一对像素数、同名不同义，不受它影响。 |
 | `portalContainer` | `() => Element \| null` | 指定同一 Document 内的浮层目标，未配置时由运行时提供默认 Portal。现有组件通常允许返回 `null` 使用默认目标；Vue DatePicker 的严格规则见下文。它不负责切换 Scope，跨 Document 目标会失败。Vue 与 React 可配置；Web Components 在 `<xh-config>` 上经 property 设置，作用于它的子树。 |
 | `scrollRoot` | `() => HTMLElement \| null` | 实际滚动的元素。宿主把滚动移进内容容器（`body` 本身不滚动）时必须提供，否则模态浮层的滚动锁是空操作。返回 `null` 明确锁定页面，不自动探测后代滚动容器；同一 Document 的并行锁必须指向同一规范化目标。 |
+| `disabled` | `boolean` | 作用域禁用。为 `true` 时子树里声明了 `disabled` 的组件一律禁用，与原生 `fieldset[disabled]` 同一条语义：外层禁用后实例自己写 `false` 也拦不住，内层出口显式写 `false` 才撤得掉。字段集的禁用就是经它压进子树的。 |
 | `visualEnvironment` | 控制器选项 | 本层的八轴视觉环境，见下文[视觉环境](#视觉环境)。 |
 | `defaults` | 按组件名分桶的对象 | 组件级缺省 props，见下文[组件级缺省](#组件级缺省)。 |
 
@@ -97,6 +98,7 @@ React 写进 `XhConfigProvider` 的 `config`，字段相同。自定义元素的
   contrast="more"
   motion="reduce"
   transparency="reduce"
+  material="liquid"
 >
   <my-workspace></my-workspace>
 </xh-config>
@@ -173,14 +175,14 @@ provideXhConfig({ translations: { dialog: { close: "Close" } } });
 
 | 其他库 | 本库 |
 | --- | --- |
-| Element Plus `<el-config-provider>` | `provideXhConfig()` / `<xh-config>` |
-| Ant Design `<ConfigProvider>` | `provideXhConfig()` / `<xh-config>`（`componentSize` 即这里的 `size`） |
-| Naive UI `<n-config-provider>` | `provideXhConfig()`（主题部分见[设计令牌与主题](../guide/theme)） |
-| Semi Design `<LocaleProvider>` | `provideXhConfig()` 的 `locale` 与 `translations` |
+| Element Plus `<el-config-provider>` | `provideXhConfig()` / `<XhConfigProvider>` / `<xh-config>` |
+| Ant Design `<ConfigProvider>` | `provideXhConfig()` / `<XhConfigProvider>` / `<xh-config>`（`componentSize` 即这里的 `size`） |
+| Naive UI `<n-config-provider>` | `provideXhConfig()` / `<XhConfigProvider>`（主题部分见[设计令牌与主题](../guide/theme)） |
+| Semi Design `<LocaleProvider>` | `provideXhConfig()` / `<XhConfigProvider>` 的 `locale` 与 `translations` |
 
 主题不在这里。上述库的 ConfigProvider 同时管理主题，本库的主题属于 CSS 令牌层：切换主题是修改 CSS 自定义属性、切换 `data-theme` 等属性，随 DOM 继承，局部主题天然可嵌套，与这份配置无关。
 
-Vue 与 React 的浮层搬到 Portal 时，每个实例会把逻辑来源最近声明的 `data-theme`、`data-brand`、`data-density`、`data-contrast`、`data-motion`、`data-transparency` 和 `dir` 投影到自己的无盒壳，并复制来源解析出的 CSS 自定义属性；共享 Portal 根不带这些属性。同一落点里的两个局部主题因此互不覆盖。来源没有声明的轴与变量继续继承显式 `portalContainer`，普通计算样式不会被复制。
+Vue 与 React 的浮层搬到 Portal 时，每个实例会把逻辑来源最近声明的 `data-theme`、`data-brand`、`data-density`、`data-contrast`、`data-motion`、`data-transparency`、`data-material` 和 `dir` 投影到自己的无盒壳，并复制来源解析出的 CSS 自定义属性；共享 Portal 根不带这些属性。同一落点里的两个局部主题因此互不覆盖。来源没有声明的轴与变量继续继承显式 `portalContainer`，普通计算样式不会被复制。
 
 Web Components 的浮层展开后同样搬进所属 Document 的运行时 Portal（或 `portalContainer` 给的落点），使用独占无盒壳桥接上述视觉轴，关闭或断连后恢复作者原位置。
 

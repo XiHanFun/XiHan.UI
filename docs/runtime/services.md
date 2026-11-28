@@ -236,6 +236,22 @@ dialog.setConfig({ locale: "en-US" });
 
 取值优先级：调用点 > 服务选项 > `config.translations.<组件>` > 组件内建默认。
 
+## 切换语言（React 侧）
+
+React 的三个服务同样自建宿主树，无法接入组件树中的 `XhConfigProvider`，配置也从 `config` 选项提供，可以传常量或取值函数；取值函数在宿主每次渲染时重新读取。应用切换语言时用 `setConfig` 推送新的一份，正在显示的内容随之重渲染：
+
+```ts
+import { createDialogService } from "@xihan-ui/react";
+import { enUS, zhCN } from "@xihan-ui/react/locale";
+
+const dialog = createDialogService({ config: zhCN });
+
+// 应用切换语言后推送
+dialog.setConfig(enUS);
+```
+
+文案的取值优先级与 Vue 侧相同。
+
 ## Web Components 侧
 
 同样三个工厂，从 `@xihan-ui/web-components/services` 取，句柄的方法与 Vue 侧同名同形：

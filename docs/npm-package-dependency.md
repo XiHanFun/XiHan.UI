@@ -42,7 +42,7 @@ XiHan.UI 是一个 pnpm workspace。`packages/*/*` 是对外发布的库包（�
 - `@xihan-ui/markdown`：只需要流式 Markdown 渲染内核；
 - `@xihan-ui/expression`：只需要在模板里写公式与条件；
 - `@xihan-ui/xlsx`：只需要把表格写成 Excel 文件；
-- `@xihan-ui/styles`：纯 CSS，它对 `tokens` 的依赖只是为了 `@import` 令牌产物，不引入任何 JS。
+- `@xihan-ui/styles`：皮肤是纯 CSS，它对 `tokens` 的依赖只是为了 `@import` 令牌产物，皮肤不引入任何 JS；包里另有 `./vite`（Vite 插件）与 `./component-tokens`（组件令牌名的类型）两个 JS 入口，不用就不加载。
 
 ## 依赖规则
 

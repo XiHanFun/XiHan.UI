@@ -23,7 +23,7 @@ export const accordionAnatomy = createAnatomy("accordion", [
 const parts = accordionAnatomy.build();
 
 parts.content.attrs;
-// { 'data-scope': 'accordion', 'data-part': 'content' }
+// { 'data-scope': 'accordion', 'data-part': 'content', class: 'xh-scope-accordion' }
 
 parts.content.selector;
 // '[data-scope="accordion"][data-part="content"]'
@@ -108,9 +108,9 @@ Web Components 适配器的结构写在 Light DOM 里：作者用 `data-xh-part`
 
 外层的接线（`aria-haspopup`、开合、键盘）合进按钮自己的根节点，合并规则与 `asChild` 相同：按钮保留自己的 `data-scope`、`data-part` 与形态轴，其余属性以外层为准，同名事件处理器按钮的先跑。定位锚点、焦点归还都落在这个原生 `button` 上。目前按钮（`xh-button`）支持这样担任别的组件的部件。
 
-## 皮肤只识别属性不识别类名
+## 皮肤按部件与状态属性书写
 
-类名属于框架，属性不属于框架。
+框架生成的类名因框架而异，部件与状态属性在各端一致。皮肤按部件与状态属性书写，不依赖框架生成的类名：
 
 ```css
 @layer xihan.components {
@@ -120,7 +120,7 @@ Web Components 适配器的结构写在 Light DOM 里：作者用 `data-xh-part`
 }
 ```
 
-同一份 CSS 同时作用于 Vue 组件与自定义元素，因为两者在 DOM 上完全一致。这也意味着可以整体替换默认皮肤，组件行为不受影响。
+发布产物以挂载类 `.xh-scope-<组件>` 代替 `[data-scope='<组件>']` 领头，特异性不变，适配器渲染的每个角色节点都同时带这两者（见[皮肤与样式分层](./styling)）。同一份 CSS 同时作用于 Vue 组件、React 组件与自定义元素，因为三者在 DOM 上完全一致。这也意味着可以整体替换默认皮肤，组件行为不受影响。
 
 ## 归一化与属性合并
 

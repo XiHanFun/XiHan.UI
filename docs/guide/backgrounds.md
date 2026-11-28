@@ -147,7 +147,7 @@ defineXhBackground();
 ```ts
 import { imageToCloud, shapeCloud, svgToCloud, textToCloud } from "@xihan-ui/backgrounds";
 
-const cloud = await textToCloud("曦寒", { count: 8000 });
+const cloud = textToCloud("曦寒", { count: 8000 });
 surface.setCloud(cloud, { duration: 1.2 }); // 与上一份点云之间形变过渡
 ```
 

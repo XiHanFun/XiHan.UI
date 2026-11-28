@@ -47,17 +47,17 @@ getRuntimeInfo();
 ```
 
 - `mode` 取 `import.meta.env.DEV`；`ssr` 表示当前是否运行在无 DOM 的环境（服务端渲染 / 纯 Node）。
-- `host` 是适配器自行登记的运行时宿主：Vue 适配器在第一个组件创建状态机时登记 `{ name: 'vue', version }`，Web Components 适配器在 `defineXhElements()` 中登记。元数据据此报告组件运行的适配器与版本：这是 Framework 侧 EntryAssembly 概念在浏览器语境下的对应物。
+- `host` 是适配器自行登记的运行时宿主：Vue 与 React 适配器在第一个组件创建状态机时分别登记 `{ name: 'vue', version }` 与 `{ name: 'react', version }`，Web Components 适配器在 `defineXhElements()` 或 `defineXhElement()` 中登记 `{ name: 'web-components', version }`。元数据据此报告组件运行的适配器与版本：这是 Framework 侧 EntryAssembly 概念在浏览器语境下的对应物。
 
 ## 输出
 
 与 Framework 的 `GetSummary()` / `GetDetails()` 同款：
 
 ```ts
-import { getMetadataDetails, getMetadataSummary, printMetadataSummary } from "@xihan-ui/core/metadata";
+import { getMetadataDetails, getMetadataSummary, printMetadataDetails, printMetadataSummary } from "@xihan-ui/core/metadata";
 
 const summary = getMetadataSummary();
-// XiHan.UI 曦寒视图 v<当前版本>
+// XiHan.UI 曦寒视图组件 v<当前版本>
 // 快速、轻量、高效、用心的框架无关跨端组件库。
 //
 // 宿主:vue v<当前版本>
@@ -88,7 +88,7 @@ export default defineConfig({ plugins: [xihanUIBanner()] });
  /   |_/ // __  / ___ |/ /|  /
 /_/|_/___/_/ /_/_/  |_/_/ |_/
 
-XiHan.UI 曦寒视图 v<当前版本>
+XiHan.UI 曦寒视图组件 v<当前版本>
 快速、轻量、高效、用心的框架无关跨端组件库。
 碧落降恩承淑颜，共挚崎缘挽曦寒。
 迁般故事终成忆，谨此葳蕤换思短。
@@ -109,7 +109,7 @@ import { setMetadataAutoPrint } from "@xihan-ui/core/metadata";
 setMetadataAutoPrint(true);
 ```
 
-开启后 Vue 适配器在第一个组件创建状态机时、Web Components 适配器在 `defineXhElements()` 时各输出一次，整个页面只输出一次，生产构建静默。输出的只有摘要，标志与寄语属于终端横幅。
+开启后 Vue 与 React 适配器在第一个组件创建状态机时、Web Components 适配器在 `defineXhElements()` 时各输出一次，整个页面只输出一次，生产构建静默。输出的只有摘要，标志与寄语属于终端横幅。
 
 
 ## 相关

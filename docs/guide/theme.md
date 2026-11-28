@@ -240,12 +240,12 @@ M2 frosted 在库里只有一份实现：材质家族配方 `@xihan-ui/styles/ma
 ## 直接取用令牌
 
 ```ts
-import type { TokenName } from "@xihan-ui/tokens";
 // TypeScript 侧带类型的令牌名
+import type { TokenName } from "@xihan-ui/tokens";
 import { tokens } from "@xihan-ui/tokens";
 
 // 机读产物：生成 Figma 变量、Tailwind 主题、设计稿标注都可以用
-import tokens from "@xihan-ui/tokens/tokens.json" with { type: "json" };
+import tokensJson from "@xihan-ui/tokens/tokens.json" with { type: "json" };
 ```
 
 ### 缺省字族

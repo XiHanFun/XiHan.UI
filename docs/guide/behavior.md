@@ -6,7 +6,7 @@
 
 ## 浮层第一次打开时才加载
 
-消隐层、焦点域、滚动锁、背景失活、Portal 视觉桥与多选标签动效只在浮层打开时才用得上。库内的浮层组件不从主入口同步引入它们，而是第一次要用时经 `loadOverlayKit()` 取一块按需块；定位引擎（`@xihan-ui/position` 的 `createDeferredPositionEngine`，见[浮层定位](./position#延迟引擎)）与浮层里的自绘滚动条同样按需。使用者的打包器（Vite、Rollup、webpack）会把这几块切成单独的文件，首屏不下载：只用一个选择器时首屏从 53 kB 降到 33 kB（gzip，见[体积棘轮](./testing#体积棘轮)）。
+消隐层、焦点域、滚动锁、背景失活、Portal 视觉桥与多选标签动效只在浮层打开时才用得上。库内的浮层组件不从主入口同步引入它们，而是第一次要用时经 `loadOverlayKit()` 取一块按需块；定位引擎（`@xihan-ui/position` 的 `createDeferredPositionEngine`，见[浮层定位](./position#延迟引擎)）与浮层里的自绘滚动条同样按需。使用者的打包器（Vite、Rollup、webpack）会把这几块切成单独的文件，首屏不下载；只用一个选择器时的首屏体积单独受预算看管，见[体积棘轮](./testing#体积棘轮)。
 
 - 何时取：浮层挂载后，文档上第一次有交互（指针移进来、按下、按键、聚焦、触摸）就在后台取。键盘打开前焦点先到，指针点开前先移进来，真打开时多半已经到了。挂载时就开着的浮层立刻取。
 - 没到时打开：展开态当场生效，状态、ARIA、`data-state` 与事件照常；资源到了再接上。靠定位的浮层落位前本就藏着；对话框、抽屉、图片查看器、命令面板这类不靠落位藏面板的，内容等按需块到了才露出来。等的这段时间按 Escape、点外面不收起，焦点留在原处；等的时候已经关掉就不再接，不抢焦点。
@@ -541,7 +541,7 @@ const anchor = {
 ## 跨 realm 的 Scope
 
 - `createScope(node, idGenerator)` 从节点自己的 realm 解析 Document、Window、Element 与 ShadowRoot：iframe 或画中画窗口里的节点，`getRootNode/getDoc/getWin` 不会因当前页面的 `instanceof` 失败而回落到主文档。`createScope(null, ...)` 保持惰性，便于在 CSR 中先建机器再挂载节点；它始终表示 ambient Document，之后不改绑节点。
-- 把这份 Scope 传给 `createRuntimeConfig({ scope })`，缺省 locale、LayerRegistry、PortalRoot 与 reduced-motion 都从它的 document / window 派生；显式传入的配置仍然优先，其中 `layerRegistry.ownerDocument` 必须与 Scope Document 相同。
+- 把这份 Scope 传给 `createRuntimeConfig({ scope })`，缺省 locale、LayerRegistry 与 PortalRoot 都从它的 document / window 派生；显式传入的配置仍然优先，其中 `layerRegistry.ownerDocument` 必须与 Scope Document 相同。
 - 没有全局 DOM 时必须提供有效 Scope，只给 layer registry 不会得到伪造的空 Scope；Scope 的 root、document、window 必须互相归属。惰性 Scope 真正读取 root / document 时宿主没有有效全局 Document，抛出稳定错误。
 - 离线 Document 的节点：`getDoc()` 返回该 Document，`getWin()` 明确失败，不借用主页面 Window 伪造混合 realm；离线 Document 没有活动 Window 时直接报错。
 - 缺省 PortalRoot 惰性创建，Document 没有 body 时给出明确错误；要别的容器就显式传 `portalContainer`。

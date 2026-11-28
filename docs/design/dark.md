@@ -2,12 +2,12 @@
 
 深色不是把浅色反相。皮肤从头到尾只写语义令牌，`data-theme="dark"` 换掉的是语义层的取值：面往中性色阶的暗端走、品牌往亮端走、投影换成纯黑加一条浅色上沿。切主题时没有一行组件 CSS 需要改。
 
-## 一条轴，七条轴
+## 一条轴，八条轴
 
-明暗只是视觉环境七条轴里的一条。它们由同一个控制器维护、投影成根元素上的一组属性，Portal 出去的浮层由 Core 桥接同一组值：
+明暗只是视觉环境八条轴里的一条。它们由同一个控制器维护、投影成根元素上的一组属性，Portal 出去的浮层由 Core 桥接同一组值：
 
 ```html
-<html data-theme="dark" data-brand="xihan" data-density="compact" data-contrast="more" data-motion="reduce" data-transparency="reduce" dir="rtl">
+<html data-theme="dark" data-brand="xihan" data-density="compact" data-contrast="more" data-motion="reduce" data-transparency="reduce" data-material="liquid" dir="rtl">
 ```
 
 | 轴 | 取值 | 管什么 |
@@ -19,6 +19,7 @@
 | `data-contrast` | `default` / `more`（偏好可写 `system`） | 加强边界：控件边界升到 3:1、装饰边加深 |
 | `data-motion` | `default` / `reduce`（偏好可写 `system`） | 局部关闭位移与缩放动效 |
 | `data-transparency` | `default` / `reduce`（偏好可写 `system`） | 主题开出的透景材质切回实体配方 |
+| `data-material` | `standard` / `liquid` | 浮在内容之上的导航层部件换成液态面 |
 
 主题与对比度可以分别落在不同层级：每一层采用最近的 `data-theme` 与 `data-contrast`，子主题不撤销祖先的高对比；深色取值块里声明了 `color-scheme`，嵌套深色区域的原生控件也跟着走。接法见 [设计令牌与主题 · 八轴视觉环境运行时](/guide/theme#八轴视觉环境运行时)。
 
@@ -60,7 +61,7 @@
 
 ## 怎么接
 
-- 首屏由服务端直接输出七个已解析属性，客户端接管前不闪。
+- 首屏由服务端直接输出八个已解析属性，客户端接管前不闪。
 - 用 `createVisualEnvironmentController` 或框架的 `XhConfigProvider` / `provideXhConfig` / `<xh-config>` 维护状态；局部区域用带 `parent` 的子控制器，只覆盖自己关心的轴。
 - 自定义节点想跟着主题走，只写语义令牌与 `--xh-tone-*`，不写原语：原语在两套主题下是同一个值。
 

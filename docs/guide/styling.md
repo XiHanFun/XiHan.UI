@@ -158,7 +158,7 @@ reset 层的每条选择器都由 `:where()` 包住，特指度为 (0,0,0)（伪
 ```css
 /* 1. 改语义令牌：影响所有直接消费它的规则 */
 :root {
-  --xh-shape-control: var(--xh-radius-md);
+  --xh-shape-control: var(--xh-radius-lg);
 }
 
 /* 2. 改组件覆盖槽：只影响这一类组件 */

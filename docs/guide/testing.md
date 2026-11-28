@@ -242,6 +242,7 @@ pnpm gate --keep-going       # 失败不停，跑完汇总失败的步骤；可�
 ```bash
 pnpm boundaries   # 分层依赖 + 禁循环 + styles 不依赖 JS + 库包不引入第三方
 pnpm gate:tokens  # 重新运行令牌生成后比对，修改源文件未运行生成会被拦截
+pnpm gate:component-tokens # 重新生成组件令牌清单与类型后比对，并核对家族配方与组件文档的令牌表
 pnpm gate:styled  # 重新生成皮肤的无层版产物后比对
 pnpm gate:cem     # 重新生成自定义元素清单后比对
 pnpm gate:docs    # 重新生成组件文档页后比对

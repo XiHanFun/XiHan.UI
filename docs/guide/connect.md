@@ -53,7 +53,7 @@ getTriggerProps: item => normalize.button({
   "data-state": stateAttr(item), // 皮肤钩子
   "data-disabled": dataAttr(item.disabled),
   "onClick": () => { /* send({ type: 'ITEM.TOGGLE', … }) */ },
-  "onKeydown": onTriggerKeydown(item),
+  "onKeyDown": onTriggerKeyDown(item),
 });
 ```
 
@@ -65,7 +65,7 @@ getTriggerProps: item => normalize.button({
 | 无障碍语义 | `role` `aria-expanded` `aria-controls` | 读屏 |
 | 状态钩子 | `data-state` `data-disabled` | 皮肤 |
 | id 关联 | `id` `aria-labelledby` | 读屏；id 由 `scope.partId()` 派生 |
-| 事件处理器 | `onClick` `onKeydown` | 适配器绑到 DOM |
+| 事件处理器 | `onClick` `onKeyDown` | 适配器绑到 DOM |
 
 id 一律由 `scope` 派生而不是随意生成，这样同一页面挂载多个实例时 `aria-controls` 指向的仍是自身的内容。跨适配器一致性测试会抹除 id 的具体值、把 IDREF 属性翻译为 `@part(...)` 再比对：各适配器的关联结构必须完全一致。
 
@@ -82,7 +82,7 @@ api.getTriggerProps({ value: "a" });
 // { 'data-scope': 'accordion', 'data-part': 'trigger', 'aria-expanded': 'false', … }
 ```
 
-Vue 适配器传入 `vueNormalize`（把 `onKeydown` 一类的键改写为 Vue 识别的形态），Web Components 适配器传入 `wcNormalize`。接入新框架时实现一份 `NormalizeProps` 即可，`connect` 不需修改。
+Vue 适配器传入 `vueNormalize`（把 `onKeyDown` 一类的键改写为 Vue 识别的 `onKeydown`），React 适配器传入 `reactNormalize`，Web Components 适配器传入 `wcNormalize`。接入新框架时实现一份 `NormalizeProps` 即可，`connect` 不需修改。
 
 ## 无障碍属性上的刻意选择
 

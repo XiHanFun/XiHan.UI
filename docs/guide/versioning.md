@@ -335,7 +335,7 @@ brand  neutral  success  warning  danger  info
 
 ### 浏览器
 
-硬底线由三个无兜底的 CSS 特性决定：`@layer`（125/125 个样式文件使用，不识别它的解析器会丢弃整块）、`oklch()`（`tokens.css` 中 63 处，是唯一颜色来源）、`color-mix()`。
+硬底线由三个无兜底的 CSS 特性决定：`@layer`（全部样式文件都使用，不识别它的解析器会丢弃整块）、`oklch()`（`tokens.css` 唯一的颜色来源）、`color-mix()`。
 
 | 浏览器 | 硬底线 | 完整保真 |
 | --- | --- | --- |
@@ -374,10 +374,12 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 | 包 | peer | 规则 |
 | --- | --- | --- |
 | `@xihan-ui/vue` | `vue: ^3.5.0` | 下限由 `useId` 决定（Vue 3.5 引入）。收窄为 major，放宽为 minor |
-| `@xihan-ui/vue`、`@xihan-ui/web-components` | `@xihan-ui/backgrounds`（optional） | 不使用背景效果时无需安装 |
-| `@xihan-ui/vue` | `@xihan-ui/sound`（optional） | 不使用音效时无需安装 |
+| `@xihan-ui/react` | `react: ^19.0.0`、`react-dom: ^19.0.0` | 收窄为 major，放宽为 minor |
+| `@xihan-ui/vue`、`@xihan-ui/react`、`@xihan-ui/web-components` | `@xihan-ui/backgrounds`（optional） | 不使用背景效果时无需安装 |
+| `@xihan-ui/vue`、`@xihan-ui/react`、`@xihan-ui/web-components` | `@xihan-ui/code-highlight`（optional） | 安装后代码视图自动着色；不安装时渲染纯文本，不报错 |
+| `@xihan-ui/vue`、`@xihan-ui/react` | `@xihan-ui/sound`（optional） | 不使用音效时无需安装 |
 | `@xihan-ui/web-components` | 无框架 peer | 原生自定义元素，不要求任何框架 |
-| 其余 19 个包 | 无 | — |
+| 其余各包 | 无 | — |
 
 ---
 
@@ -394,7 +396,7 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 | 包 | 说明 |
 | --- | --- |
 | `@xihan-ui/vue` | 1269 个组件、114 个组合式函数 |
-| `@xihan-ui/react` | 组件与 hooks（铺开中，公开面随批次增长） |
+| `@xihan-ui/react` | 全部组件与 hooks |
 | `@xihan-ui/web-components` | 153 个自定义元素 |
 | `@xihan-ui/headless` | `connect*` / `*Machine` / 各类公开类型；内部算子在排除清单里 |
 | `@xihan-ui/styles` | 148 份组件皮肤、5 个层名 |
@@ -413,7 +415,7 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 | --- | --- |
 | `@xihan-ui/viz` | 图表组件按期接入，比例尺、形状、场景与过渡的签名随组件落地仍会调整 |
 | `@xihan-ui/code-highlight` | 承诺面是 `HighlighterPort` 端口，自研分词器（`tokenizeCode`、`langSpecOf`、`LangSpec`）随时可能整体替换 |
-| `@xihan-ui/markdown` | 公开面是 `createStreamRenderer` 与它的三个类型，外加 `blockKind` / `fenceLang` / `isFenceClosed` / `LIVE_BLOCK_KEY` 四个切块算子；解析、切块、缓存的中间件随时可能变化 |
+| `@xihan-ui/markdown` | 公开面是 `createStreamRenderer` 与它的五个类型，外加 `blockKind` / `fenceLang` / `isFenceClosed` / `LIVE_BLOCK_KEY` 四个切块算子；解析、切块、缓存的中间件随时可能变化 |
 | `@xihan-ui/chat-stream` | AI 会话协议类型（`UIMessage`、`TextPart` 等）跟随上游生态演进 |
 | `@xihan-ui/backgrounds` | 效果参数与点云 API 仍在调整；通用短名（`bool` / `num` / `str` / `rgb`）不是公开 API |
 | `@xihan-ui/animations` | 公开面是 `MotionSpec` 的字段与 `BUILTIN_MOTION_NAMES` 里的预设名。预设表随组件接入继续调整，预设改名没有门禁拦截：它不是导出名，删除不会被报告 |
@@ -452,7 +454,7 @@ prop 名一维是后补的：在它加入之前，修改一个 prop 名（实测
 ::: warning 基线锁定的名字比本页承诺的范围宽
 基线是所有可写出名字的机械快照，不区分档位：本页归入排除的成员同样在内，包括
 headless 的 625 个内部算子与常量、564 个伴生类型、`*Anatomy` / `*Meta` / `*Keyboard` 三组导出对象，
-以及六个实验包的全部导出。政策允许随时删改它们，但删除仍会触发门禁。
+以及实验包的全部导出。政策允许随时删改它们，但删除仍会触发门禁。
 行使这份删除权时先运行 `pnpm surface:update` 更新基线，这不是破坏性变更，
 changeset 按 patch / minor 记录即可：更新基线这一动作本身不代表 major。
 :::
@@ -475,7 +477,6 @@ check 脚本未接入 `pnpm gate` 等同于未编写，死引用同样被拦截�
 | --- | --- | --- |
 | Vue 作用域插槽载荷 | 带载荷的插槽已声明 `slots:` 选项，由 `check-slot-types` 门禁的四条判据保证（缺声明 / 键非可选 / 值非函数 / 声明未用）。仅渲染无载荷插槽的部件仍不声明，消费方写错 slot 名不会报错 | 无载荷插槽也补充声明，或明确只有带载荷的插槽进入契约 |
 | 移除提示（CSS / `data-*` / attribute / 层名） | 这四种介质没有 IDE 提示：名字移除之后，消费方的声明只是静默失配，既不报错也不降级。唯一的告知渠道是更新日志，因此每次移除都在 changeset 中逐条列出旧名与替换写法，供使用方在自己的代码库中全文搜索 | 无 |
-| 浏览器硬底线 | 已落地：`.browserslistrc` 记录硬底线，`check-css-floor` 门禁拒绝抬底线的无兜底特性（`@scope`、媒体查询区间写法等），并校验 `light-dark()` / `dvh` / `lh` 的级联兜底 | 拒绝名单改动时联动本页支持面表格的提醒 |
 | 「23 个包必须同版本」 | `check-version-lock` 门禁保证 23 个 package.json 同版本。运行期一侧只在 dev 有提示：三个适配器启动时调用 `checkLockstepVersion`，自身版本与 core 不一致时经诊断通道发出一条 `warn`；生产构建中跳过，且只比对适配器与 core 两个版本，不是全部 23 个 | 提升为 peer，或把运行期比对扩展到全部包 |
 
 本页内容与实际行为不符时按缺陷处理，请提交 issue。

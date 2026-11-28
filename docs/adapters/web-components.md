@@ -154,7 +154,7 @@ document.querySelector("xh-dialog")
 
 角色节点的进出由 `MutationObserver` 监视，但只在确实有角色节点进出时才重新接线：业务内容（图表、虚拟列表、面板内的业务 DOM）的增删与部件集合无关。这条判断同时避免了一条死循环：角色节点若本身是会在属性变化时改写自身子节点的自定义元素，“宿主重新接线 → 写属性 → 该节点改子节点 → 再次命中观察器”会形成环。
 
-属性观察同理只监视 `value` / `disabled` / `aria-disabled` 三个作者编写的声明，不监视状态机每帧写入的 `aria-*` / `data-*`，全量观察等于自我触发。
+属性观察同理只监视角色节点上作者编写的声明：`value`、`name`、`data-path`、`disabled`、`aria-disabled` 与 `data-icon-only`，不监视状态机每帧写入的其余 `aria-*` / `data-*`，全量观察等于自我触发。要读宿主命名的元素另外监视宿主上的 `aria-label` 与 `aria-labelledby`，改了就转交给承担名字的部件。
 
 ### 收起态
 
@@ -170,7 +170,7 @@ document.querySelector("xh-dialog")
 
 ### 自定义元素清单
 
-包内附带 `custom-elements.json`（CEM 格式），包含 152 个元素的标签名、属性、事件、CSS part。编辑器与框架的自定义元素支持可以直接读取它获得补全与类型提示；清单随构建生成，与元素同版。
+包内附带 `custom-elements.json`（CEM 格式），包含 152 个元素的标签名、属性、事件、CSS part 与 CSS 自定义属性（`cssProperties`）。编辑器与框架的自定义元素支持可以直接读取它获得补全与类型提示；清单随构建生成，与元素同版。
 
 ## 相关
 

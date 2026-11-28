@@ -154,9 +154,9 @@ defineXhElements();
 
 ## 样式的三种接法
 
-`@xihan-ui/styles` 是纯 CSS 包，与 JS 层无关，三种粒度任选：
+`@xihan-ui/styles` 的皮肤是纯 CSS，不需要任何 JS 运行时；包依赖 `@xihan-ui/tokens`，另带两个 JS 入口：Vite 插件 `@xihan-ui/styles/vite` 与组件令牌名类型 `@xihan-ui/styles/component-tokens`。三种粒度任选：
 
-全量：令牌 + 层序 + reset + 全部组件皮肤。主入口 `index.css` 是一份生成的扁平文件：Action Control / Field Chrome / Collection Item / Swatch 四份家族配方与共享关键帧在 focus / label / description / pointer 四份公共层之后只内联一次、排在一切组件皮肤之前，各皮肤随后按源序内联、去掉自带的家族 `@import`。除令牌那一条外没有 `@import`，任何打包器都不会把家族复制几十份。
+全量：令牌 + 层序 + reset + 全部组件皮肤。主入口 `index.css` 是一份生成的扁平文件：Action Control / Field Chrome / Collection Item / Swatch 等家族配方与共享关键帧在 focus / label / description / pointer 四份公共层之后只内联一次、排在一切组件皮肤之前，各皮肤随后按源序内联、去掉自带的家族 `@import`。除令牌那一条外没有 `@import`，任何打包器都不会把家族复制几十份。
 
 ```ts
 import "@xihan-ui/styles";
@@ -226,7 +226,7 @@ if (import.meta.env.DEV) {
 报告到[诊断通道](./guide/diagnostics)，代码为 `styles.missing-skin`：
 
 ```
-[xh][button] [styles] button 的皮肤没引：import '@xihan-ui/styles/button.css'，或改引全量的 '@xihan-ui/styles'
+[xh:button] [styles] button 的皮肤没引：import '@xihan-ui/styles/button.css'，或改引全量的 '@xihan-ui/styles' (styles.missing-skin)
 ```
 
 每个 scope 只探测一次（探测需要读取计算样式，逐实例探测会触发强制样式重算），用 `MutationObserver` 接收后续进入的节点，返回值是停止函数。全量引入时开启它没有额外输出。
@@ -283,7 +283,7 @@ import "@xihan-ui/styles/index.unlayered.css";
 
 ## 服务端渲染
 
-- 视觉环境运行时在 `document` / `window` 缺席时自动进入 SSR 分支：不读媒体查询、不写 DOM，使用八轴基线。要避免首屏闪烁，在服务端把 `data-theme` / `data-brand` / `data-density` / `data-contrast` / `data-motion` / `data-transparency` / `dir` 七个属性直接渲染到 `<html>` 上。Nuxt 项目由 [Nuxt 模块](./adapters/vue#nuxt)代劳。
+- 视觉环境运行时在 `document` / `window` 缺席时自动进入 SSR 分支：不读媒体查询、不写 DOM，使用八轴基线。要避免首屏闪烁，在服务端把 `data-theme` / `data-brand` / `data-density` / `data-contrast` / `data-motion` / `data-transparency` / `data-material` / `dir` 八个属性直接渲染到 `<html>` 上。Nuxt 项目由 [Nuxt 模块](./adapters/vue#nuxt)代劳。
 - 自定义元素在 JS 到达之前不会升级。`@xihan-ui/styles` 中的 `not-defined.css` 处理这段窗口：用 `:not(:defined)` 选中作者编写的 `data-xh-part`，先把浮层族的 `content` / `positioner` / `backdrop` / `viewport` 收起，避免内容以裸文本出现在页面流中被读屏和搜索引擎视为正文。
 
 ## 下一步

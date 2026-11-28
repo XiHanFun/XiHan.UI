@@ -85,7 +85,7 @@ export const DIAGNOSTIC_CODES = {
 
 状态机实现引用属于执行前置条件。`UNKNOWN_ACTION`、`UNKNOWN_GUARD`、`UNKNOWN_EFFECT` 在创建机器时拒绝静态缺项；动态列表或实现内部引用缺项时使用 `MISSING_ACTION`、`MISSING_GUARD`、`MISSING_EFFECT`。后三种错误在开发与生产都会先投递 `machine.error`；没有其他停机异常时，其 `detail.reason` 与随后抛出的 `MachineError` 是同一个对象，存在其他停机异常时则由后续崩溃记录携带聚合结果。服务同时进入 `Stopped`。诊断阈值只控制记录是否送达，不会把错误改成继续执行、guard 的 `false` 或部分 effect。
 
-三条 `wc.*` 是 Web Components 适配器的部件契约校验，也是日常最常遇到的三条：手写 DOM 时遗漏一个 `data-xh-part` 或写错名字，通道会明确指出节点与部件。
+`wc.*` 来自 Web Components 适配器。其中 `wc.missing-part`、`wc.unknown-part` 与 `wc.wrong-part-tag` 校验部件契约，也是日常最常遇到的：手写 DOM 时遗漏一个 `data-xh-part` 或写错名字，通道会明确指出节点与部件；其余几条报告标准结构的问题。
 
 ## 用法
 
@@ -153,5 +153,5 @@ it("不应有契约违约", () => {
 ## 相关
 
 - [解剖与部件契约](./anatomy)：部件契约校验的内容
-- [Web Components 适配器](../adapters/web-components)：三条 `wc.*` 码的来源
+- [Web Components 适配器](../adapters/web-components)：`wc.*` 码的来源
 - [版本与兼容性政策](./versioning)：名字的变更与移除规则
