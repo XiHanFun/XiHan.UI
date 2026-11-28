@@ -212,7 +212,13 @@
     min-inline-size: 0;
   }
 
-  /* 格里的字段不留辅助行占位：没报错时一行一格紧凑排，报错时错误文案再把这一行撑开 */
+  /* 格里的字段不留辅助行占位：没报错时一行一格紧凑排，报错时错误文案再把这一行撑开。
+     字段皮肤的那一行由根的下内边距留出（条件同下面的 :has），收起的错误文案再落进这一行里；两处都收掉 */
+  :is(xh-designer-properties, [data-scope='designer-settings'][data-part='items']) [data-scope='designer-properties'][data-part='tree-option-field']
+    > [data-scope='field'][data-part='root']:has(> [data-scope='field'][data-part='error-text'][hidden]) {
+    padding-block-end: 0;
+  }
+
   :is(xh-designer-properties, [data-scope='designer-settings'][data-part='items']) [data-scope='designer-properties'][data-part='tree-option-field']
     > [data-scope='field'][data-part='root']
     > [data-scope='field'][data-part='error-text'][hidden] {
