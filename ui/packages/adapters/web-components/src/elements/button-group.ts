@@ -22,7 +22,7 @@ const GROUP_AXES: readonly GroupAxis[] = ['variant', 'tone', 'size']
  * 组内每一段是作者自己的按钮，不是本组件的角色节点：三个视觉轴写在根上，
  * 并按整组禁用同一条路写到每个未自写该属性的 `<xh-button>` 子节点上（段自己写了的优先）；
  * 段是 `<xh-menu>` 这类包着触发器的宿主时（分体按钮的下拉钮），写到它直接带的触发器 `<xh-button>` 上，
- * 段因此自带形态矩阵属性，颜色由家族配方给出。
+ * 段因此带上同一套形态、语气与尺寸属性，颜色与单独摆放的按钮一致。
  *
  * @customElement xh-button-group
  * @attr {'horizontal'|'vertical'} orientation - 排布，决定相邻两段在哪个轴上合并边缘，默认 horizontal

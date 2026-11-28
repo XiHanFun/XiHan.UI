@@ -2624,7 +2624,7 @@
               "type": {
                 "text": "ActionVariant | undefined"
               },
-              "description": "形态，默认 outline（磨砂面；solid 才品牌实心）",
+              "description": "形态，默认 outline（描边 + 浮层面；solid 才品牌实心）",
               "name": "variant",
               "fieldName": "variant"
             },
@@ -3570,7 +3570,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<xh-button-group>`：Light-DOM 行为宿主，无状态机，把 connectButtonGroup 产出接到 root 角色节点。\n\n组内每一段是作者自己的按钮，不是本组件的角色节点：三个视觉轴写在根上，\n并按整组禁用同一条路写到每个未自写该属性的 `<xh-button>` 子节点上（段自己写了的优先）；\n段是 `<xh-menu>` 这类包着触发器的宿主时（分体按钮的下拉钮），写到它直接带的触发器 `<xh-button>` 上，\n段因此自带形态矩阵属性，颜色由家族配方给出。",
+          "description": "`<xh-button-group>`：Light-DOM 行为宿主，无状态机，把 connectButtonGroup 产出接到 root 角色节点。\n\n组内每一段是作者自己的按钮，不是本组件的角色节点：三个视觉轴写在根上，\n并按整组禁用同一条路写到每个未自写该属性的 `<xh-button>` 子节点上（段自己写了的优先）；\n段是 `<xh-menu>` 这类包着触发器的宿主时（分体按钮的下拉钮），写到它直接带的触发器 `<xh-button>` 上，\n段因此带上同一套形态、语气与尺寸属性，颜色与单独摆放的按钮一致。",
           "name": "XhButtonGroupElement",
           "cssParts": [
             {
@@ -6330,7 +6330,7 @@
               "type": {
                 "text": "Size | undefined"
               },
-              "description": "尺寸，默认 md；翻页与播放三颗钮走 Action Control floating 档（32 / 40 / 48px）",
+              "description": "尺寸，默认 md；翻页与播放三颗钮是圆形浮层钮，视觉盒 24 / 24 / 28px、字形 12 / 16 / 20px",
               "name": "size",
               "fieldName": "size"
             }
@@ -15551,7 +15551,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "`<xh-color-swatch>`：颜色色块宿主，无状态机。\n\n把一个颜色绘制为一小块供查看，不接受交互；颜色经家族配方铺在棋盘格上。\n需要选择颜色时使用 `<xh-color-swatch-picker>`。",
+          "description": "`<xh-color-swatch>`：颜色色块宿主，无状态机。\n\n把一个颜色绘制为一小块供查看，不接受交互；颜色铺在棋盘格上。\n需要选择颜色时使用 `<xh-color-swatch-picker>`。",
           "name": "XhColorSwatchElement",
           "cssParts": [
             {
@@ -31711,7 +31711,7 @@
               "type": {
                 "text": "ActionVariant | undefined"
               },
-              "description": "形态，默认 outline（磨砂面；solid 才品牌实心）",
+              "description": "形态，默认 outline（描边 + 浮层面；solid 才品牌实心）",
               "name": "variant",
               "fieldName": "variant"
             },

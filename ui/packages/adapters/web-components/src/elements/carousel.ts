@@ -60,7 +60,7 @@ function declaredIndex(el: HTMLElement, position: number): number {
  * @attr {boolean} allow-pointer-drag - 允许指针拖拽切页，默认关闭
  * @attr {string} spacing - 张与张之间的间距（任意 CSS 长度）
  * @attr {'slide'|'fade'} effect - 换页方式，默认 slide；fade 时条目叠放、新一页淡入旧一页淡出，一页只放一张
- * @attr {'sm'|'md'|'lg'} size - 尺寸，默认 md；翻页与播放三颗钮走 Action Control floating 档（32 / 40 / 48px）
+ * @attr {'sm'|'md'|'lg'} size - 尺寸，默认 md；翻页与播放三颗钮是圆形浮层钮，视觉盒 24 / 24 / 28px、字形 12 / 16 / 20px
  * @fires page-change - 页码变化；detail 为 `{ page: number }`
  * @csspart root - region 地标，承载 aria-roledescription="carousel" 与名字
  * @csspart viewport - 裁切窗口，兼作读屏活区

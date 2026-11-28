@@ -60,7 +60,7 @@ export interface XhCarouselRootProps extends RootElementProps {
   spacing?: string
   /** 换页方式：slide 轨道平移（缺省）；fade 条目叠放、新一页淡入旧一页淡出，一页只放一张。 */
   effect?: CarouselEffect
-  /** 尺寸：sm / md / lg，默认 md；翻页与播放三颗钮走 Action Control floating 档（32 / 40 / 48px）。 */
+  /** 尺寸：sm / md / lg，默认 md；翻页与播放三颗钮是圆形浮层钮，视觉盒 24 / 24 / 28px、字形 12 / 16 / 20px。 */
   size?: Size
   translations?: Partial<CarouselTranslations>
   onPageChange?: CarouselProps['onPageChange']

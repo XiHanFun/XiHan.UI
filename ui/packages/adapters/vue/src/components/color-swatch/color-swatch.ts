@@ -17,7 +17,7 @@ import { vueNormalize } from '../../runtime/normalize-props'
 /**
  * 颜色色块：把一个颜色绘制为一小块供人查看，不接受交互。
  *
- * 只有 root 一个部件，颜色经家族配方铺在棋盘格上；需要选择颜色请使用 XhColorSwatchPicker。
+ * 只有 root 一个部件，颜色铺在棋盘格上；需要选择颜色请使用 XhColorSwatchPicker。
  */
 export const XhColorSwatch = defineComponent({
   name: 'XhColorSwatch',

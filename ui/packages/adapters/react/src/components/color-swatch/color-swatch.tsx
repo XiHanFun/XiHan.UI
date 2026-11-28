@@ -24,7 +24,7 @@ export interface XhColorSwatchProps extends ComponentPropsWithRef<'span'> {
 /**
  * 颜色色块：把一个颜色绘制为一小块供人查看，不接受交互。
  *
- * 只有 root 一个部件，颜色经家族配方铺在棋盘格上；需要选择颜色请使用 XhColorSwatchPicker。
+ * 只有 root 一个部件，颜色铺在棋盘格上；需要选择颜色请使用 XhColorSwatchPicker。
  */
 export function XhColorSwatch({ value, size, label, ...rest }: XhColorSwatchProps): ReactNode {
   const configured = withXhConfig('color-swatch', { value, size, label } as ColorSwatchProps)

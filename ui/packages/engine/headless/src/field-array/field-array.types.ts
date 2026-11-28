@@ -144,7 +144,7 @@ export interface FieldArraySchema extends MachineSchema {
     /**
      * 排布，缺省 list。table 时 table 部件是 role=table，header 与各行是 role=row，item-label 是 rowheader，
      * item-cell 与 item-action 是 cell；行里的字段一格一个 item-cell，item-content 在这种排布下不用。
-     * 不带键盘模型：Tab 依次经过每格里的控件与把手，与普通表单一致。窄屏横向滚动交给外层容器。
+     * 不带键盘模型：Tab 依次经过每格里的控件与把手，与普通表单一致。各列下限（columns 的 minWidth）之和超过容器时，表格区自己横向滚动。
      */
     layout?: FieldArrayLayout
     /** 表格排布的各列，只在 table 排布下生效；顺序即列序。 */

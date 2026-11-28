@@ -15,7 +15,7 @@ import { XhElement } from '../element-base'
 /**
  * `<xh-color-swatch>`：颜色色块宿主，无状态机。
  *
- * 把一个颜色绘制为一小块供查看，不接受交互；颜色经家族配方铺在棋盘格上。
+ * 把一个颜色绘制为一小块供查看，不接受交互；颜色铺在棋盘格上。
  * 需要选择颜色时使用 `<xh-color-swatch-picker>`。
  *
  * @customElement xh-color-swatch

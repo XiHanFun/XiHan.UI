@@ -48,7 +48,7 @@ export interface GraphChartSchema extends MachineSchema {
     zoom?: boolean
     /**
      * 画布视图（缩放倍数与平移）。提供即受控：写入只发 onViewChange，由宿主写回；
-     * 几张图接同一份视图即联动，也可以把视图存下来、下次打开还原。zoom 关掉时视图不动。
+     * 几张图接同一份视图即联动，也可以把视图存下来、下次打开还原。zoom 关掉时视图回到原样（不缩放、不平移）。
      */
     view?: GraphView
     defaultView?: GraphView

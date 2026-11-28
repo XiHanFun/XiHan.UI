@@ -205,7 +205,7 @@ export interface TimeRangePickerSchema extends MachineSchema {
     /** 浮层与锚点的间距（px），默认 8。 */
     offset?: number
     /**
-     * 第一次展开时才挂载 content 里的面板（快捷选项、起止两套时间列与底栏），默认 false。页面上时间范围选择器很多（表格每行一个）时，
+     * 第一次展开时才挂载 content 里的面板（快捷选项与起止两套时间列），默认 false。页面上时间范围选择器很多（表格每行一个）时，
      * 收起态每个实例背着的起止两套时间列是挂载开销的大头。positioner 与 content 节点照旧常驻；聚焦的格与选中值归机器，不随面板挂卸丢掉。
      */
     lazyMount?: boolean
