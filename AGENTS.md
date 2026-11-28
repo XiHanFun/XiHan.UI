@@ -152,7 +152,7 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
 - 圆角、尺寸档、按压与动效时长、材质与浮层面、边界与阴影、聚焦环、颜色与数据色等数值和细则只以设计真源 `.agents/skills/component-design/references/component-design.md` 为准；改样式前先读对应章节，不凭记忆写数。
 - 不写颜色、间距、圆角、阴影和动效散值，只经语义令牌与组件槽；表里没有的尺寸先加语义令牌；新增槽必须被真实消费并进入生成物。
 - 边界只由描边承担，根面取描边 / 淡底 / 无壳之一；禁止 glass 材质及兼容别名。
-- 浏览器按标签给的缺省外观由 `css/reset.css` 统一收掉，皮肤与配方不各收各的；带退场部件的 `hidden` 跟退场闸门走，播完才落。
+- 浏览器按标签给的缺省外观由 `css/reset.css` 统一收掉，皮肤与配方不各收各的；带退场部件的 `hidden` 跟退场闸门走，播完才落；部件的收起态由 `css/hidden.css` 统一给，皮肤不逐个补 `[hidden]`。
 - 亮色、暗色、comfortable/compact、RTL、粗指针、reduced motion、reduced transparency、forced colors 和 print 必须一起审查。
 
 ## 测试
