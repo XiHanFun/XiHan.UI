@@ -16,26 +16,17 @@ import type {
   TimeRangePickerPressedKey,
   TimeRangePickerSchema,
 } from './time-range-picker.types'
-import { createPressTracker, dataAttr, focusItem, focusSafely, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { TIME_RANGE_PICKER_EN_US } from '../locale/en-US'
-import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
-import { isTimeItemUnavailable, resolveTimeStep, timeColumns, timeDraftPeriod, timeItemValue } from '../shared/time/time-constraint'
+import { createTimePickerFrame, keepFocus, timeDraftDirty } from '../shared/time/picker-frame'
+import { timeColumns, timeDraftPeriod } from '../shared/time/time-constraint'
 import { resolveTranslations } from '../shared/translations'
 import {
-  appendSegmentDigit,
-  dayPeriodLabel,
-  draftFromTime,
-  formatTimeValue,
   isTimeOutOfRange,
-  parseTimeValue,
-  resolveHourCycle,
   resolveTimeDraft,
   segmentNumber,
   segmentRange,
-  TIME_FIELD_GRANULARITY,
-  timeSegments,
-  timeSegmentText,
 } from '../time-field'
 import {
   findTimeRangePickerColumn,
@@ -55,43 +46,33 @@ import { timeRangePickerPresetTimes } from './time-range-picker.presets'
 
 const parts = timeRangePickerAnatomy.build()
 
-// 这次激活来自 Enter / Space 的触发器：原生按钮把这两个键翻成一次 click，
-// 那次 click 与指针点出来的长得一样，只能靠「按下时记一笔、激活时取走」把两条入口分开。
-// 指针按下会把标记撤掉，键按下后没等来激活（按住空格再 Tab 走开）也不会留给下一次点击
-const keyActivated = new WeakSet<Element>()
-
 /** 两端的读屏名字。 */
 function endLabel(index: TimeRangePickerEndIndex, translations: Pick<typeof TIME_RANGE_PICKER_EN_US, 'startTime' | 'endTime'>): string {
   return index === 0 ? translations.startTime : translations.endTime
-}
-
-function draftDirty(draft: TimeDraft): boolean {
-  return draft.hour != null || draft.minute != null || draft.second != null || draft.dayPeriod != null
 }
 
 export function connectTimeRangePicker<T extends PropTypes>(
   service: Service<TimeRangePickerSchema>,
   normalize: NormalizeProps<T>,
 ): TimeRangePickerApi<T> {
-  const { state, context, prop, send, scope } = service
-  const open = state.get() === 'open'
+  const { context, prop, send, scope } = service
+  const frame = createTimePickerFrame(service, {
+    parts,
+    // 本组内的活段：容器取所在的 segment-group，方向键因此不跨组
+    segmentScope: 'segment-group',
+    segmentQuery: timeRangePickerSegmentQuery,
+    presetQuery: timeRangePickerPresetQuery,
+    // 键盘入口恒是起点那组的首段
+    triggerEntry: false,
+  })
+  const { open, hourCycle, granularity, timeStep, disabled, readOnly, invalid, required, editable, clearable, variant, segments } = frame
   const stateAttr = open ? 'open' : 'closed'
   // 两组段位容器各占一个 id：同一份 id 出现两次会被判成重复 id
   const ids = scope.ids('time-range-picker', 'label', 'control', 'trigger', 'content', 'segment-group', 'segment-group-end')
 
-  const locale = prop('locale')
   // 段、列与两端的读屏名字缺省取 en-US 语言包，不走 Intl.DisplayNames：
   // 后者依赖运行环境的默认 locale 与 ICU 数据完整度，同一份代码会产出不同 DOM。
   const translations = resolveTranslations(TIME_RANGE_PICKER_EN_US, prop('translations'))
-  const hourCycle = resolveHourCycle(prop('hourCycle'), locale)
-  const granularity = prop('granularity') ?? TIME_FIELD_GRANULARITY
-  const timeStep = resolveTimeStep(prop('timeStep'))
-  const disabled = !!prop('disabled')
-  const readOnly = !!prop('readOnly')
-  const invalid = !!prop('invalid')
-  const required = !!prop('required')
-  // 只读与禁用在"能不能改"上是一回事，在"能不能聚焦"上不是；后者见 tabindex
-  const editable = !disabled && !readOnly
 
   const rawValue = context.get('value')
   const value = trimTimeRangeHoles(rawValue)
@@ -101,7 +82,6 @@ export function connectTimeRangePicker<T extends PropTypes>(
     resolveTimeDraft(ends[0], storedDrafts[0]),
     resolveTimeDraft(ends[1], storedDrafts[1]),
   ]
-  const segments = timeSegments(granularity, hourCycle)
   const empty = ends[0] === '' && ends[1] === ''
   const outOfRangeAt = (index: TimeRangePickerEndIndex): boolean =>
     ends[index] !== '' && isTimeOutOfRange(ends[index], prop('min'), prop('max'))
@@ -111,9 +91,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
   // 越界、颠倒与显式 invalid 在读屏那里是同一件事：这份输入现在不合法
   const flagged = invalid || outOfRange || reversed
   // 值还凑不成一个时间时也可能已经填了几段，清空按钮此时就能按
-  const dirty = !empty || draftDirty(drafts[0]) || draftDirty(drafts[1])
-  // 清空钮缺省开着；写 false 即收起、标准结构不铺，clear() 一并拦下
-  const clearable = prop('clearable') !== false
+  const dirty = !empty || timeDraftDirty(drafts[0]) || timeDraftDirty(drafts[1])
   const canClear = clearable && editable && dirty
 
   // 按压通道：四类可按部件各自合成一份跟踪器，真源是机器 context 里「正被按住的那一个」；
@@ -145,14 +123,9 @@ export function connectTimeRangePicker<T extends PropTypes>(
   const focusedColumn = context.get('focusedColumn') ?? null
   const focusedItem = context.get('focusedItem') ?? null
 
-  /**
-   * 段间 roving tabindex 的锚点：每组各有一个。焦点在本组就跟焦点走，否则落在本组第一段。
-   * 判据先过一遍这一段此刻还在不在：granularity 或 hourCycle 变小时它可能已被收起。
-   */
+  /** 段间 roving tabindex 的锚点：每组各有一个，只认落在本组的焦点。 */
   const segmentAnchorAt = (index: TimeRangePickerEndIndex): TimeSegmentType =>
-    focusedSegment?.index === index && segments.includes(focusedSegment.segment)
-      ? focusedSegment.segment
-      : segments[0]!
+    frame.segmentAnchorOf(focusedSegment?.index === index ? focusedSegment.segment : null)
 
   // 渲染列只随精度、小时制与步进改变，不能随着另一端的区间边界删减 DOM，
   // 否则填写过程中列高、滚动位置和焦点节点都会跳。可选性另由 availableColumnGroups 判定。
@@ -172,42 +145,23 @@ export function connectTimeRangePicker<T extends PropTypes>(
     availableColumnGroups[index].columns.find(column => column.unit === unit)?.options ?? []
 
   /** 这一端这一列此刻选中的那个值（两位补零）；该段还空着时为 null。 */
-  const selectedIn = (index: TimeRangePickerEndIndex, unit: TimePickerColumnUnit): string | null => {
-    const current = segmentNumber(drafts[index], unit, hourCycle)
-    return current == null ? null : timeItemValue(current)
-  }
+  const selectedIn = (index: TimeRangePickerEndIndex, unit: TimePickerColumnUnit): string | null =>
+    frame.selectedIn(drafts[index], unit)
 
-  /**
-   * 每列各自的 roving 锚点：焦点在本列就跟焦点走，否则停在本列选中的那一格。
-   * 两条都拿可选值集合核对过，锚点指向禁用值时不会让它占据 Tab 位。
-   *
-   * 都没有就是没有锚点（指针打开且这一段还空着）：不预落到首格，
-   * 展开那一刻不能有格子看着像被选中，Tab 位与落焦此时归列容器（见 getColumnProps）。
-   */
-  const anchorOf = (index: TimeRangePickerEndIndex, unit: TimePickerColumnUnit): string | null => {
-    const options = availableOptionsOf(index, unit)
-    if (focusedColumn?.index === index && focusedColumn.unit === unit && focusedItem != null && options.includes(focusedItem))
-      return focusedItem
-    const selected = selectedIn(index, unit)
-    return selected != null && options.includes(selected) ? selected : null
-  }
+  /** 每列各自的 roving 锚点，拿可选值集合核对：锚点指向禁用值时不会让它占据 Tab 位。 */
+  const anchorOf = (index: TimeRangePickerEndIndex, unit: TimePickerColumnUnit): string | null =>
+    frame.columnAnchor(
+      availableOptionsOf(index, unit),
+      focusedColumn?.index === index && focusedColumn.unit === unit,
+      selectedIn(index, unit),
+    )
 
   // —— 快捷选项：一条选项就是一次两端整份写值，写完收起 ——
-  /**
-   * 作者写的时刻归一成组件自己的值形状（'9:00' → '09:00'，多出的秒按精度截掉）；解析不了的为 null。
-   */
-  const normalizeTime = (raw: string): string | null => {
-    const time = parseTimeValue(raw)
-    if (!time)
-      return null
-    const text = formatTimeValue(draftFromTime(time), granularity)
-    return text === '' ? null : text
-  }
   // 步进只裁列表里排哪些格，不限制值本身（段位里照样能敲出 14:37），快捷选项因此不看它
   const presets: readonly TimeRangePickerPresetState[] = (prop('presets') ?? []).map((preset) => {
     const raw = timeRangePickerPresetTimes(preset.value)
-    const start = raw ? normalizeTime(raw[0]) : null
-    const end = raw ? normalizeTime(raw[1]) : null
+    const start = raw ? frame.normalizeTime(raw[0]) : null
+    const end = raw ? frame.normalizeTime(raw[1]) : null
     const times: readonly [string, string] | null = start != null && end != null ? [start, end] : null
     // 不是恰好两端、解析不了、任一端落在 min/max 之外或终点早于起点的，按下不写值
     const presetDisabled = !!preset.disabled || times == null
@@ -218,18 +172,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
     return { ...preset, times, disabled: presetDisabled, selected }
   })
 
-  /**
-   * 这一列此刻的 Tab 落点：命中且按得下的那一条，没命中就落头一条按得下的。
-   * 不另立「聚焦到哪一条」的状态——落点由当前值推得出来，焦点本身交给 DOM。
-   */
-  const presetAnchor = presets.find(preset => preset.selected && !preset.disabled)?.value
-    ?? presets.find(preset => !preset.disabled)?.value
-    ?? presets[0]?.value
-    ?? null
-
-  /** 快捷选项列里的全部条目，文档序。事件那一刻现查，不缓存节点数组。 */
-  const presetItemsIn = (from: HTMLElement): HTMLElement[] =>
-    queryItems(from.closest<HTMLElement>(parts['preset-group'].selector), timeRangePickerPresetQuery)
+  const presetAnchor = frame.presetAnchorOf(presets)
 
   const pickPreset = (next: string): void => {
     const preset = presets.find(p => p.value === next)
@@ -241,42 +184,9 @@ export function connectTimeRangePicker<T extends PropTypes>(
   const itemSelected = ({ index, unit, value: option }: { index: TimeRangePickerEndIndex, unit: TimePickerColumnUnit, value: string }): boolean =>
     selectedIn(index, unit) === option
 
-  // 落在 min/max 之外或被另一端顶住的值仍留在稳定列中，但标为不可选；
-  // 整个控件禁用时全列都不可选，离散的不可选值由作者钩子判定：时格换算成 24 小时制，
-  // 连同这一端已选的时分与端号交给它
+  // 落在 min/max 之外或被另一端顶住的值仍留在稳定列中，但标为不可选；作者钩子另收这一端的端号
   const itemDisabled = ({ index, unit, value: option }: { index: TimeRangePickerEndIndex, unit: TimePickerColumnUnit, value: string }): boolean =>
-    disabled || !availableOptionsOf(index, unit).includes(option)
-    || isTimeItemUnavailable(prop('isTimeUnavailable'), { unit, value: option, hourCycle, draft: drafts[index], index })
-
-  const segmentTextOf = (index: TimeRangePickerEndIndex, segment: TimeSegmentType): string =>
-    timeSegmentText(drafts[index], segment, { hourCycle, locale })
-
-  /**
-   * 格子上的文字。数字列写的就是显示串本身；上下午列的值是 '00' / '01'，
-   * 与这一段在 aria-valuenow 上报的数同一个域，要落到「上午 / 下午」得按 locale 现译。
-   */
-  const itemTextOf = ({ unit, value: option }: { unit: TimePickerColumnUnit, value: string }): string =>
-    unit === 'dayPeriod'
-      ? dayPeriodLabel(Number(option) >= 1 ? 'pm' : 'am', locale)
-      : option
-
-  // ── 分段输入：集合在事件那一刻现查，收起的段（granularity/hourCycle 关掉的）不参与移动 ──
-
-  /** 本组内的活段：容器取所在的 segment-group，方向键因此不跨组。 */
-  const liveSegments = (from: HTMLElement): HTMLElement[] =>
-    queryItems(from.closest<HTMLElement>(parts['segment-group'].selector), timeRangePickerSegmentQuery)
-      .filter(el => !el.hasAttribute('hidden'))
-
-  /** 段间移动，不回绕也不跳过任何一段；禁用是整份控件的事。 */
-  const moveSegment = (from: HTMLElement, current: TimeSegmentType, intent: NavIntent): void => {
-    focusSafely(navigateItems(liveSegments(from), current, intent, { loop: false, focusDisabled: true }))
-  }
-
-  /** 把焦点送到起点那组的首段：从组件内任一节点往上找到 root，再往下取第一段。 */
-  const focusFirstSegment = (from: HTMLElement): void => {
-    const root = from.closest<HTMLElement>(parts.root.selector)
-    focusSafely(queryItems(root, timeRangePickerSegmentQuery).find(el => !el.hasAttribute('hidden')))
-  }
+    frame.itemDisabled(availableOptionsOf(index, unit), { unit, value: option }, drafts[index], index)
 
   // ── 浮层：列内上下走、列间左右换（跨组也换），集合同样只在事件那一刻现查 ──
 
@@ -326,13 +236,9 @@ export function connectTimeRangePicker<T extends PropTypes>(
     send({ type: 'ITEM.SELECT', index: focusedColumn.index, unit: focusedColumn.unit, value: focusedItem })
   }
 
-  // 形态默认落 outline：不写时 root 与 positioner 如实投影同一常量，皮肤不再依赖缺省档
-  const variant = prop('variant') ?? 'outline'
-
   return {
     open,
-    // 挂卸只管 content 里的面板：positioner 与 content 节点常驻，触发钮的 aria-controls 始终指得到它
-    isContentMounted: overlayContentMounted(prop, context.get('opened'), open),
+    isContentMounted: frame.isContentMounted,
     value,
     start: ends[0] || null,
     end: ends[1] || null,
@@ -354,19 +260,13 @@ export function connectTimeRangePicker<T extends PropTypes>(
     canClear,
     clearable,
     translations,
-    getSegmentText: ({ index, segment }) => segmentTextOf(index, segment),
-    getItemText: itemTextOf,
+    getSegmentText: ({ index, segment }) => frame.segmentText(drafts[index], segment),
+    getItemText: frame.itemText,
     isItemSelected: itemSelected,
     isItemDisabled: itemDisabled,
-    setOpen: (next) => {
-      if (next !== open)
-        send(next ? { type: 'OPEN' } : { type: 'CLOSE' })
-    },
-    setValue: next => send({ type: 'VALUE.SET', value: next }),
-    clear: () => {
-      if (clearable)
-        send({ type: 'VALUE.CLEAR' })
-    },
+    setOpen: frame.setOpen,
+    setValue: frame.setValue,
+    clear: frame.clear,
 
     getRootProps: () => normalize.element({
       ...parts.root.attrs,
@@ -387,11 +287,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       'id': ids.label,
       'data-disabled': dataAttr(disabled),
       // 段是 span 而非原生控件，<label for> 无处可写，点标题聚焦第一段只能在这里接管
-      'onClick': (event: MouseEvent) => {
-        if (disabled)
-          return
-        focusFirstSegment(event.currentTarget as HTMLElement)
-      },
+      'onClick': frame.labelClick,
     }),
 
     // 输入行整体：定位锚点取它，浮层因此与整个输入框对齐而不是只贴着某一组段位
@@ -417,24 +313,8 @@ export function connectTimeRangePicker<T extends PropTypes>(
       'data-readonly': dataAttr(readOnly),
       'data-invalid': dataAttr(flagged),
       'data-empty': dataAttr(empty),
-      // 点输入行就展开：时间这种东西多数人是来挑的，不该逼着先去点那个小箭头。
-      // 触发钮仍是可选部件，留着给键盘与读屏用户一个明写的入口（它才带 aria-haspopup / aria-expanded）
-      'onClick': (event: MouseEvent) => {
-        if (disabled)
-          return
-        // 触发钮与清空钮各有自己的处理器，落在它们身上的这一下不归这里
-        const el = event.target as Element | null
-        if (el?.closest(parts.trigger.selector) || el?.closest(parts['clear-trigger'].selector))
-          return
-        // 再点一下收起：点开与收起对称，不然浮层展开后指针那条路就没有出口了
-        // （段位敲出来的值不触发"选完即收"，触发钮又是可选部件）
-        if (open) {
-          send({ type: 'CLOSE', src: 'close-trigger' })
-          return
-        }
-        // src=control：这一下的用意是编辑段位，焦点得留在段上，不搬进浮层
-        send({ type: 'OPEN', src: 'control' })
-      },
+      // 点输入行就展开，再点一下收起
+      'onClick': (event: MouseEvent) => frame.controlClick(event, { src: 'control' }),
     }),
 
     // 一端的段位与作者写在段间的分隔符都挂在这一层；两组各自报名字，否则读屏念出来的是同一个。
@@ -444,7 +324,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       const placeholder = index === 1 ? prop('endPlaceholder') : prop('startPlaceholder')
       const placeholderText = placeholder != null && placeholder !== '' ? placeholder : undefined
       // 这一端一段都没填：没有值，草稿里也没有哪一段填过
-      const untouched = ends[index] === '' && !draftDirty(drafts[index])
+      const untouched = ends[index] === '' && !timeDraftDirty(drafts[index])
       return normalize.element({
         ...parts['segment-group'].attrs,
         'id': index === 1 ? ids['segment-group-end'] : ids['segment-group'],
@@ -482,7 +362,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         // 空段没有当前值，此时不写 aria-valuenow，写 0 会被念成零点
         'aria-valuenow': num ?? undefined,
         // 读屏念出的与眼睛看到的是同一串，空段念的是占位符
-        'aria-valuetext': segmentTextOf(index, segment),
+        'aria-valuetext': frame.segmentText(drafts[index], segment),
         'aria-disabled': disabled ? 'true' : 'false',
         'aria-readonly': readOnly ? 'true' : 'false',
         'aria-required': required ? 'true' : 'false',
@@ -503,80 +383,12 @@ export function connectTimeRangePicker<T extends PropTypes>(
           if (current?.index === index && current.segment === segment)
             send({ type: 'SEGMENT.BLUR' })
         },
-        'onKeyDown': (event: KeyboardEvent) => {
-          if (disabled)
-            return
-          // 触发钮是可选部件，键盘那条入口不能只挂在它身上：Alt+ArrowDown 是下拉类控件
-          // 通用的展开键，段上原本就不认它（下面那条 altKey 早退会直接丢掉）
-          if (event.altKey && event.key === 'ArrowDown' && !open) {
-            event.preventDefault()
-            send({ type: 'OPEN', focus: 'selected', src: 'trigger' })
-            return
-          }
-          // Enter 收起:段位里敲出来的值不触发"选完即收"(那时人还在打字),
-          // 于是得给一个"我填完了"的手势。触发钮是可选部件,不能指望人去点那个箭头
-          if (open && !event.altKey && event.key === 'Enter') {
-            event.preventDefault()
-            send({ type: 'CLOSE', src: 'close-trigger' })
-            return
-          }
-          if (event.ctrlKey || event.metaKey || event.altKey)
-            return
-          const el = event.currentTarget as HTMLElement
-          const key = event.key
-
-          // 段间移动只认水平轴与 Home/End，上下键归加减
-          const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(event.currentTarget as Element) })
-          if (intent) {
-            // 左右键在可聚焦元素上可能滚动页面，必须拦下
-            event.preventDefault()
-            moveSegment(el, segment, intent)
-            return
-          }
-
-          if (key === 'ArrowUp' || key === 'ArrowDown') {
-            // 改不动的时候不拦，上下键还要留给页面滚动
-            if (!editable)
-              return
-            event.preventDefault()
-            send({ type: 'SEGMENT.STEP', index, segment, delta: key === 'ArrowUp' ? 1 : -1 })
-            return
-          }
-
-          if (key === 'Backspace' || key === 'Delete') {
-            if (!editable)
-              return
-            event.preventDefault()
-            send({ type: 'SEGMENT.CLEAR', index, segment })
-            return
-          }
-
-          if (segment === 'dayPeriod') {
-            // 上下午段收 a/p 直接指定，与上下键的翻面并行
-            const period = key === 'a' || key === 'A' ? 'am' : key === 'p' || key === 'P' ? 'pm' : null
-            if (!period || !editable)
-              return
-            event.preventDefault()
-            send({ type: 'SEGMENT.PERIOD', index, period })
-            return
-          }
-
-          if (key.length === 1 && key >= '0' && key <= '9') {
-            if (!editable)
-              return
-            event.preventDefault()
-            // 这一段还吃不吃得下第二位，与机器里跑的是同一个纯函数、同一份入参
-            const result = appendSegmentDigit(
-              context.get('typeBuffer'),
-              key,
-              segmentRange(segment, hourCycle),
-            )
-            send({ type: 'SEGMENT.DIGIT', index, segment, digit: key })
-            // 填满即跳下一段
-            if (result.done)
-              moveSegment(el, segment, 'next')
-          }
-        },
+        'onKeyDown': (event: KeyboardEvent) => frame.segmentKeyDown(event, segment, {
+          step: delta => send({ type: 'SEGMENT.STEP', index, segment, delta }),
+          clear: () => send({ type: 'SEGMENT.CLEAR', index, segment }),
+          period: period => send({ type: 'SEGMENT.PERIOD', index, period }),
+          digit: digit => send({ type: 'SEGMENT.DIGIT', index, segment, digit }),
+        }),
       })
     },
 
@@ -617,35 +429,16 @@ export function connectTimeRangePicker<T extends PropTypes>(
         'onBlur': triggerPress.onBlur,
         'onPointerUp': triggerPress.onPointerUp,
         'onPointerCancel': triggerPress.onPointerCancel,
-        // 原生 disabled 的按钮不派 click，但程序化派发的 click 照样送得到，故这里再守一次
-        'onClick': (event: MouseEvent) => {
-          if (disabled)
-            return
-          // 键盘激活的这一路要有可见落点；指针点开一路不补，展开那一刻不能有格子看着像被选中
-          const byKey = keyActivated.delete(event.currentTarget as Element)
-          send({ type: 'TOGGLE', focus: byKey ? 'first' : undefined, src: 'trigger' })
-        },
-        // 指针按下即撤掉键盘标记：这一次激活是指针的，之前那次按键没等来激活也就此作废；触屏按下照进按压通道
+        'onClick': frame.triggerClick,
+        // 指针按下即撤掉键盘标记；触屏按下照进按压通道
         'onPointerDown': (event: PointerEvent) => {
-          keyActivated.delete(event.currentTarget as Element)
+          frame.triggerPointerDown(event)
           triggerPress.onPointerDown(event)
         },
         'onKeyDown': (event: KeyboardEvent) => {
           // 按压通道先过：展开中按住触发钮收起浮层也该有回执
           triggerPress.onKeyDown(event)
-          if (open || disabled)
-            return
-          // 上下键直接展开，落点跟着方向走：下键落首格、上键落末格
-          const intent = navIntentFromKey(event, { axis: 'vertical', home: false })
-          if (intent) {
-            event.preventDefault()
-            send({ type: 'OPEN', focus: intent === 'prev' ? 'last' : 'first', src: 'trigger' })
-            return
-          }
-          // Enter / Space 不在这里接，按钮默认激活会再合成一次 click，两处都收会一开一关；
-          // 这里只记下入口是键盘，那次 click 才认得出自己不是指针点的
-          if (event.key === 'Enter' || event.key === ' ')
-            keyActivated.add(event.currentTarget as Element)
+          frame.triggerKeyDown(event)
         },
       })
     },
@@ -671,8 +464,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         'hidden': !canClear || undefined,
         // 不拦的话浏览器会把焦点挪到这个按钮上，清完焦点就落在一个隐身节点里；触屏按下仍要进按压通道
         'onPointerDown': (event: PointerEvent) => {
-          if (event.button === 0)
-            event.preventDefault()
+          keepFocus(event)
           clearPress.onPointerDown(event)
         },
         'onPointerUp': clearPress.onPointerUp,
@@ -680,15 +472,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         'onKeyDown': clearPress.onKeyDown,
         'onKeyUp': clearPress.onKeyUp,
         'onBlur': clearPress.onBlur,
-        'onClick': (event: MouseEvent) => {
-          if (!canClear)
-            return
-          send({ type: 'VALUE.CLEAR' })
-          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-          prop('onClear')?.()
-          // pointerdown 已拦掉默认聚焦，键盘/程序化激活这一路则要主动把焦点送回首段
-          focusFirstSegment(event.currentTarget as HTMLElement)
-        },
+        'onClick': (event: MouseEvent) => frame.clearClick(event, canClear),
       })
     },
 
@@ -736,32 +520,14 @@ export function connectTimeRangePicker<T extends PropTypes>(
       // 收起时留在 DOM 只隐藏，不卸载作者节点
       'hidden': !open || undefined,
       'onKeyDown': (event: KeyboardEvent) => {
-        const content = event.currentTarget as HTMLElement
-
         // Tab 不在这里收口：焦点按 Tab 序列在两组列与快捷选项列之间走，
         // 走出浮层时由消解层的焦点外移判定收起，且不抢回焦点
         // 快捷选项列自己吃方向键与 Enter（它是另一套集合，不是时分秒那几列）。
         // 不早退的话上下键会跑去动时列、Enter 会把焦点格提交成另一个值
         if ((event.target as HTMLElement | null)?.closest(parts['preset-group'].selector))
           return
-        // 上下键与 Home/End 在列内走
-        const within = navIntentFromKey(event, { axis: 'vertical' })
-        if (within) {
-          event.preventDefault()
-          moveInColumn(content, within)
-          return
-        }
-        // 左右键换列，起点那组的末列再往右就进终点那组
-        const across = navIntentFromKey(event, { axis: 'horizontal', home: false, dir: readDirection(event.currentTarget as Element) })
-        if (across) {
-          event.preventDefault()
-          moveColumn(content, across)
-          return
-        }
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          commitFocused(content)
-        }
+        // 换列跨组连着走：起点那组的末列再往右就进终点那组
+        frame.columnsKeyDown(event, { moveWithin: moveInColumn, moveAcross: moveColumn, commit: commitFocused })
       },
     }),
 
@@ -777,28 +543,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       'hidden': presets.length === 0 || undefined,
       // 一条都没有时由列自己接住焦点——它是 role=listbox 且有名字
       'tabindex': presetAnchor == null ? 0 : -1,
-      'onKeyDown': (event: KeyboardEvent) => {
-        if (disabled || event.ctrlKey || event.metaKey || event.altKey)
-          return
-        const items = presetItemsIn(event.currentTarget as HTMLElement)
-        const current = (event.target as HTMLElement | null)?.closest<HTMLElement>(parts.preset.selector) ?? null
-
-        // 上下键与 Home/End 在列内走，到头回绕——一列就是一圈选项；禁用的也停得上去，只是按下不写
-        const within = navIntentFromKey(event, { axis: 'vertical' })
-        if (within) {
-          event.preventDefault()
-          focusSafely(navigateItems(items, current ? itemValue(current) : null, within, { loop: true, focusDisabled: true }))
-          return
-        }
-
-        if (event.key === 'Enter' || event.key === ' ') {
-          // 焦点还在列上（这一列是空的）时没有可落的条目
-          if (!current)
-            return
-          event.preventDefault()
-          pickPreset(itemValue(current) ?? '')
-        }
-      },
+      'onKeyDown': (event: KeyboardEvent) => frame.presetGroupKeyDown(event, { onPick: pickPreset }),
     }),
 
     getPresetProps: ({ value: option }) => {
