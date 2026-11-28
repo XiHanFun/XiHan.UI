@@ -10,8 +10,17 @@
 import type { TableModel, TextMeasurer } from '@xihan-ui/viz'
 import type { ColumnSource } from '@xihan-ui/viz/columns'
 import type { ChartMetrics, ChartRow, ChartSize, ChartSpecIssue } from '../shared/chart'
-import type { CartesianColumns, CartesianColumnsLayout, CartesianColumnsScene, CartesianColumnsSpec, CartesianRaster } from './cartesian-chart.columns'
-import type { CartesianDerived, CartesianDomains, CartesianFormats, CartesianLayout, CartesianScene, CartesianSpec } from './cartesian-chart.model'
+import type { CartesianColumnsLayout } from './cartesian-chart.columns-layout'
+import type { CartesianColumnsSpec } from './cartesian-chart.columns-normalize'
+import type { CartesianRaster } from './cartesian-chart.columns-raster'
+import type { CartesianColumnsScene } from './cartesian-chart.columns-scene'
+import type { CartesianColumns } from './cartesian-chart.columns-view'
+import type { CartesianDerived } from './cartesian-chart.derive'
+import type { CartesianDomains } from './cartesian-chart.domain'
+import type { CartesianFormats } from './cartesian-chart.format'
+import type { CartesianLayout } from './cartesian-chart.layout'
+import type { CartesianScene } from './cartesian-chart.model'
+import type { CartesianSpec } from './cartesian-chart.normalize'
 import type {
   CartesianAnnotation,
   CartesianAxis,
@@ -25,26 +34,21 @@ import type {
 } from './cartesian-chart.types'
 import { isColumnSource } from '@xihan-ui/viz/columns'
 import { memoizeLast } from '../shared/chart'
-import {
-  columnsA11y,
-  columnsRaster,
-  columnsScene,
-  columnsValueDomain,
-  createColumnsDeriver,
-  layoutColumns,
-  normalizeColumnsSpec,
-} from './cartesian-chart.columns'
-import {
-  cartesianA11y,
-  cartesianAnnotationIssues,
-  cartesianDomains,
-  cartesianFormats,
-  cartesianRowIssues,
-  cartesianScene,
-  deriveCartesian,
-  layoutCartesian,
-  normalizeCartesianSpec,
-} from './cartesian-chart.model'
+import { cartesianA11y } from './cartesian-chart.a11y'
+import { columnsA11y } from './cartesian-chart.columns-a11y'
+import { columnsValueDomain } from './cartesian-chart.columns-domain'
+import { layoutColumns } from './cartesian-chart.columns-layout'
+import { normalizeColumnsSpec } from './cartesian-chart.columns-normalize'
+import { columnsRaster } from './cartesian-chart.columns-raster'
+import { columnsScene } from './cartesian-chart.columns-scene'
+import { createColumnsDeriver } from './cartesian-chart.columns-view'
+import { deriveCartesian } from './cartesian-chart.derive'
+import { cartesianDomains } from './cartesian-chart.domain'
+import { cartesianFormats } from './cartesian-chart.format'
+import { cartesianAnnotationIssues, cartesianRowIssues } from './cartesian-chart.issues'
+import { layoutCartesian } from './cartesian-chart.layout'
+import { cartesianScene } from './cartesian-chart.model'
+import { normalizeCartesianSpec } from './cartesian-chart.normalize'
 
 export interface CartesianPipelineInput {
   readonly data: readonly ChartRow[] | ColumnSource | undefined

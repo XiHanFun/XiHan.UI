@@ -9,7 +9,7 @@
 import type { PropFn, Scope } from '@xihan-ui/core'
 import type { Mark } from '@xihan-ui/viz'
 import type { ChartBaseContext, ChartDatumDetails, ChartDatumRef, ChartKey, ChartNavIntent } from '../shared/chart'
-import type { CartesianSeriesValues } from './cartesian-chart.model'
+import type { CartesianSeriesValues } from './cartesian-chart.derive'
 import type { CartesianModel } from './cartesian-chart.pipeline'
 import type { CartesianChartSchema, CartesianOverlay } from './cartesian-chart.schema'
 import type { CartesianAnnotationSummary, CartesianBrushing, CartesianBrushSelection, CartesianChartTranslations, CartesianLegendScale, CartesianRenderer, CartesianTooltipModel, CartesianTooltipOrder, CartesianTrigger, CartesianWindow, CartesianWindowRatio } from './cartesian-chart.types'
@@ -19,23 +19,22 @@ import { nearestIndex } from '@xihan-ui/viz/columns'
 import { CARTESIAN_CHART_EN_US } from '../locale/en-US'
 import { chartActiveSource, chartHitSize, chartPageSize, memoizeLast, resolveChartTranslations } from '../shared/chart'
 import {
-  columnsAnchorAt,
-  columnsColorDomain,
   columnsDetails,
   columnsFirstRef,
   columnsHitTest,
-  columnsKeyAt,
-  columnsKeyNumber,
   columnsMarkKey,
   columnsNavTarget,
   columnsOverlay,
-  columnsPositionOf,
   columnsProxyMark,
   columnsRefAtKey,
   columnsSeriesOf,
   columnsZoomPreview,
 } from './cartesian-chart.columns'
-import { cartesianDatumId, cartesianKeyId, colorPosition } from './cartesian-chart.model'
+import { columnsColorDomain } from './cartesian-chart.columns-domain'
+import { columnsKeyNumber } from './cartesian-chart.columns-layout'
+import { columnsAnchorAt, columnsKeyAt, columnsPositionOf } from './cartesian-chart.columns-scene'
+import { cartesianDatumId, colorPosition } from './cartesian-chart.marks'
+import { cartesianKeyId } from './cartesian-chart.normalize'
 import { cartesianProbesOf } from './cartesian-chart.probe'
 
 export { CARTESIAN_SEQUENTIAL_ANCHORS, cartesianProbeDescriptor, isCartesianProbe } from './cartesian-chart.probe'

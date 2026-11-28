@@ -11,7 +11,7 @@
 import type { EffectParams } from '@xihan-ui/core'
 import type { Mark, PathMark, RectMark, ShapeMark, SymbolMark, SymbolName } from '@xihan-ui/viz'
 import type { ChartCanvasFrame, ChartPaint } from '../shared/chart'
-import type { CartesianRaster, CartesianRasterSeries } from './cartesian-chart.columns'
+import type { CartesianRaster, CartesianRasterSeries } from './cartesian-chart.columns-raster'
 import type { CartesianProbeDescriptor } from './cartesian-chart.logic'
 import type { CartesianChartSchema } from './cartesian-chart.schema'
 import { markPath } from '@xihan-ui/viz'
@@ -23,7 +23,7 @@ import {
   cartesianModelOf,
   cartesianProbeDescriptor,
 } from './cartesian-chart.logic'
-import { crisp } from './cartesian-chart.model'
+import { crisp } from './cartesian-chart.marks'
 
 /** 刷选时要按框里框外淡出的数据标记，与 SVG 皮肤里带 data-dimmed 的那几种一致。 */
 const BRUSHED_PARTS = new Set(['bar', 'point', 'candle', 'wick', 'box', 'whisker', 'median', 'outlier', 'stem'])

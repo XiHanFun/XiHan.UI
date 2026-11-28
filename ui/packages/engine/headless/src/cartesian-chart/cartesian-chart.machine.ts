@@ -19,6 +19,7 @@ import {
   trackChartCanvas,
   trackChartViewport,
 } from '../shared/chart'
+import { cartesianEntryScene, cartesianRevealAt } from './cartesian-chart.entry'
 import {
   cartesianActive,
   cartesianDetails,
@@ -34,7 +35,7 @@ import {
   sameSelection,
   sameWindow,
 } from './cartesian-chart.logic'
-import { cartesianEntryScene, cartesianLabelNumbers, cartesianRevealAt } from './cartesian-chart.model'
+import { cartesianLabelNumbers } from './cartesian-chart.model'
 import { paintCartesianCanvas } from './cartesian-chart.paint'
 import { createCartesianPipeline } from './cartesian-chart.pipeline'
 
