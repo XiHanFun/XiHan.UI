@@ -880,7 +880,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 - 模态与强反馈面 → sheet 三件套；任何浮层不得只靠 box-shadow 分层，content / item 部件必须有非透明 border 或 material-*-border。
 - 瞬态浮层与模态不使用 liquid。
 
-完整细则见《交互触感与柔和模糊材质规范》。
+完整细则见《交互触感与浮层材质规范》。
 
 ### 8.5 Liquid
 

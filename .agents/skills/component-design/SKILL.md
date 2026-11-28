@@ -5,7 +5,7 @@ description: 设计、重构或审查 XiHan.UI 组件的视觉、交互、状态
 
 # XiHan.UI 组件设计
 
-组件设计和视觉修改必须先读 `references/component-design.md`。涉及点击触感、圆角、透明浮层、liquid、glass 迁移或动画时，再读 `references/interaction-and-frosted.md`。
+组件设计和视觉修改必须先读 `references/component-design.md`。涉及点击触感、圆角、浮层材质、liquid 或动画时，再读 `references/interaction-and-frosted.md`。
 
 ## 设计顺序
 
