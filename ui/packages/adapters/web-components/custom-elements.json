@@ -20394,32 +20394,8 @@
             },
             {
               "kind": "field",
-              "name": "idGen",
-              "type": {
-                "text": "IdGenerator"
-              },
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "pickerScope",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "positionEngine",
-              "type": {
-                "text": "PositionEnginePort"
-              },
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
               "name": "portal",
-              "privacy": "private",
+              "privacy": "protected",
               "readonly": true
             },
             {
@@ -20456,7 +20432,7 @@
             {
               "kind": "field",
               "name": "overlay",
-              "privacy": "private",
+              "privacy": "protected",
               "readonly": true,
               "default": "new OverlayController(this, { scope: this.pickerScope, idGenerator: this.idGen, layer: () => ({ kind: 'popover', node: () => this.getPart('content'), // 整个输入行记为本层分支：点 trigger 或段位算层内交互，开合交给它们自己切换。 // 浮层壳一并记上：content 之外还浮着自绘滚动条，按住它拖动不该把浮层消解掉 branches: () => [this.getPart('control'), this.getPart('positioner')].filter(Boolean) as Element[], isModal: () => false, }), })",
               "description": "配置、消隐层与退场闸门：收起从跟着 open 走改成跟着 presence 走，退场动画播完才真收。"
@@ -20464,7 +20440,7 @@
             {
               "kind": "field",
               "name": "rootCtrl",
-              "privacy": "private",
+              "privacy": "protected",
               "readonly": true,
               "default": "new MachineController<DatePickerSchema>( this, datePickerMachine, () => this.machineProps(), { scope: this.pickerScope, onBuilt: svc => this.injectRefs(svc) }, )"
             },
@@ -20481,14 +20457,6 @@
               "privacy": "private",
               "readonly": true,
               "default": "new MachineController<DateFieldSchema>( this, dateFieldMachine, () => datePickerFieldProps(this.rootCtrl.service), { scope: this.pickerScope, formField: false }, )"
-            },
-            {
-              "kind": "field",
-              "name": "lazyContent",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new LazyContent({ stash: false })",
-              "description": "content 里 `<template>` 写的面板按 headless 的挂卸判定克隆进来或撤走；没写模板的作者节点照旧常驻"
             },
             {
               "kind": "method",
@@ -20543,34 +20511,6 @@
                   "text": "Partial<DatePickerSchema['props']>"
                 }
               }
-            },
-            {
-              "kind": "method",
-              "name": "externalPartRoots",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "readonly HTMLElement[]"
-                }
-              }
-            },
-            {
-              "kind": "method",
-              "name": "injectRefs",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "svc",
-                  "type": {
-                    "text": "Service<DatePickerSchema>"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -20654,14 +20594,6 @@
               },
               "description": "输入行当前应铺设的段（段名、当前文字与占位），段数与段序按 granularity 与 locale 推导。\n作者据此写 segment 节点，不必自行计算段数。",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "ownsText",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
-              "description": "格子上的文字是否归元素填，首次见到该节点时定。"
             },
             {
               "kind": "field",
@@ -20761,31 +20693,6 @@
               "description": "多选时摘掉一个选中值；状态机尚未建立时不做任何事。"
             },
             {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填节点上的文字，归属只在第一次见到这个节点时定一次。"
-            },
-            {
               "kind": "field",
               "name": "timeColumns",
               "type": {
@@ -20793,56 +20700,6 @@
               },
               "description": "showTime 的时间列（时 / 分[/ 秒][/ 上下午]）与每列的格，按步进取样；作者据此铺 time-column 与 time-item。\n状态机尚未建立或没开 showTime 时为空数组。",
               "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取 owner 子树内指定名字的角色节点。"
-            },
-            {
-              "kind": "method",
-              "name": "wireSegments",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "field",
-                  "type": {
-                    "text": "DatePickerFieldApi"
-                  }
-                }
-              ],
-              "description": "打一组段位：下标在组内从 0 数起，段位文字与收起态一并落。"
             },
             {
               "kind": "method",
@@ -21196,8 +21053,8 @@
             }
           ],
           "superclass": {
-            "name": "XhPortalHostElement",
-            "module": "/src/runtime/portal-host"
+            "name": "XhDatePickerBaseElement",
+            "module": "/src/runtime/date-picker-base"
           },
           "tagName": "xh-date-picker",
           "customElement": true,
@@ -22115,32 +21972,8 @@
             },
             {
               "kind": "field",
-              "name": "idGen",
-              "type": {
-                "text": "IdGenerator"
-              },
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "pickerScope",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "positionEngine",
-              "type": {
-                "text": "PositionEnginePort"
-              },
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
               "name": "portal",
-              "privacy": "private",
+              "privacy": "protected",
               "readonly": true
             },
             {
@@ -22183,7 +22016,7 @@
             {
               "kind": "field",
               "name": "overlay",
-              "privacy": "private",
+              "privacy": "protected",
               "readonly": true,
               "default": "new OverlayController(this, { scope: this.pickerScope, idGenerator: this.idGen, layer: () => ({ kind: 'popover', node: () => this.getPart('content'), // 整个输入行记为本层分支：点 trigger 或段位算层内交互，开合交给它们自己切换。 // 浮层壳一并记上：content 之外还浮着自绘滚动条，按住它拖动不该把浮层消解掉 branches: () => [this.getPart('control'), this.getPart('positioner')].filter(Boolean) as Element[], isModal: () => false, }), })",
               "description": "配置、消隐层与退场闸门：收起从跟着 open 走改成跟着 presence 走，退场动画播完才真收。"
@@ -22191,7 +22024,7 @@
             {
               "kind": "field",
               "name": "rootCtrl",
-              "privacy": "private",
+              "privacy": "protected",
               "readonly": true,
               "default": "new MachineController<DateRangePickerSchema>( this, dateRangePickerMachine, () => this.machineProps(), { scope: this.pickerScope, onBuilt: svc => this.injectRefs(svc) }, )"
             },
@@ -22215,14 +22048,6 @@
               "privacy": "private",
               "readonly": true,
               "default": "new MachineController<DateFieldSchema>( this, dateFieldMachine, () => dateRangePickerFieldEndProps(this.rootCtrl.service), { scope: this.pickerScope, formField: false }, )"
-            },
-            {
-              "kind": "field",
-              "name": "lazyContent",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new LazyContent({ stash: false })",
-              "description": "content 里 `<template>` 写的面板按 headless 的挂卸判定克隆进来或撤走；没写模板的作者节点照旧常驻"
             },
             {
               "kind": "method",
@@ -22278,34 +22103,6 @@
                   "text": "Partial<DateRangePickerSchema['props']>"
                 }
               }
-            },
-            {
-              "kind": "method",
-              "name": "externalPartRoots",
-              "privacy": "protected",
-              "return": {
-                "type": {
-                  "text": "readonly HTMLElement[]"
-                }
-              }
-            },
-            {
-              "kind": "method",
-              "name": "injectRefs",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "svc",
-                  "type": {
-                    "text": "Service<DateRangePickerSchema>"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -22409,64 +22206,6 @@
               "readonly": true
             },
             {
-              "kind": "field",
-              "name": "ownsText",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
-              "description": "格子与小标题上的文字是否归元素填，首次见到该节点时定。"
-            },
-            {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填节点上的文字，归属只在第一次见到这个节点时定一次。"
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取 owner 子树内指定名字的角色节点。"
-            },
-            {
               "kind": "method",
               "name": "hiddenInputGroups",
               "privacy": "private",
@@ -22484,31 +22223,6 @@
                 }
               ],
               "description": "把隐藏输入分到起止两端：写在某个 segment-group 之内的归那一组，\n写在全部 segment-group 之外的按自己的文档序对号入座。多出来的一律不接线。"
-            },
-            {
-              "kind": "method",
-              "name": "wireSegments",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "field",
-                  "type": {
-                    "text": "DateRangePickerFieldApi"
-                  }
-                }
-              ],
-              "description": "打一组段位：下标在组内从 0 数起，段位文字与收起态一并落。"
             },
             {
               "kind": "method",
@@ -22869,8 +22583,8 @@
             }
           ],
           "superclass": {
-            "name": "XhPortalHostElement",
-            "module": "/src/runtime/portal-host"
+            "name": "XhDatePickerBaseElement",
+            "module": "/src/runtime/date-picker-base"
           },
           "tagName": "xh-date-range-picker",
           "customElement": true,
