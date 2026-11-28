@@ -5,37 +5,27 @@
 
 // 提供 date range picker 相关实现。
 
-import type { Dict, NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
-import type { DateFieldApi, DateFieldSchema, DateSegmentType } from '../date-field'
+import type { Dict, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
+import type { DateFieldApi, DateFieldSchema } from '../date-field'
 import type { DatePickerTimeModel, DatePickerTimeUnit } from '../date-picker'
 import type {
   DateRangePickerApi,
   DateRangePickerEndIndex,
   DateRangePickerFieldApi,
-  DateRangePickerPresetState,
   DateRangePickerPressedKey,
   DateRangePickerServices,
   DateRangePickerTimeColumnGroup,
 } from './date-range-picker.types'
-import { createPressTracker, dataAttr, focusSafely, navIntentFromKey, normalizeProps, readDirection, stepIndex } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, normalizeProps } from '@xihan-ui/core'
 import { connectCalendarRangePicker } from '../calendar-range-picker'
-import {
-  applySegmentDigit,
-  connectDateField,
-  dateFieldAnatomy,
-  dateSegmentRange,
-  parseBoundary,
-  segmentMaxDigits,
-} from '../date-field'
-import { datePickerDatePart, datePickerJoinDateTime, datePickerPresetDates, datePickerTimeModel, datePickerTimePart } from '../date-picker'
+import { connectDateField } from '../date-field'
+import { datePickerDatePart, datePickerJoinDateTime, datePickerTimePart } from '../date-picker'
 import { DATE_RANGE_PICKER_EN_US } from '../locale/en-US'
 import { calendarPeriodValue } from '../shared/calendar'
-import { sameArray as sameDates } from '../shared/collection/array'
+import { createDatePickerFrame } from '../shared/calendar/picker-frame'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
-import { resolveTimeStep } from '../shared/time/time-constraint'
 import { resolveTranslations } from '../shared/translations'
-import { resolveHourCycle } from '../time-field'
 import { dateRangePickerAnatomy } from './date-range-picker.anatomy'
 import {
   compareDateRangeEnds,
@@ -46,21 +36,12 @@ import {
 } from './date-range-picker.machine'
 
 const parts = dateRangePickerAnatomy.build()
-/** 段位的 CSS 选择器，取自分段输入那一份解剖。 */
-const SEGMENT_SELECTOR = dateFieldAnatomy.build().segment.selector
-
-const DIGIT = /^\d$/
-
-function hasModifier(event: KeyboardEvent): boolean {
-  return event.ctrlKey || event.metaKey || event.altKey
-}
 
 export function connectDateRangePicker<T extends PropTypes>(
   services: DateRangePickerServices,
   normalize: NormalizeProps<T>,
 ): DateRangePickerApi<T> {
-  const { state, prop, send, context, scope } = services.root
-  const open = state.get() === 'open'
+  const { prop, send, context, scope } = services.root
   // 两组段位容器各占一个 id：同一份 id 出现两次会被判成重复 id
   const ids = scope.ids('date-range-picker', 'label', 'trigger', 'content', 'segment-group', 'segment-group-end')
 
@@ -69,15 +50,6 @@ export function connectDateRangePicker<T extends PropTypes>(
   const filled = value.filter(v => v !== '')
   // 内嵌日历拿原始的 translations 自取那几句读屏文案，这里只读本组件自己那一桶
   const label = resolveTranslations(DATE_RANGE_PICKER_EN_US, prop('translations'))
-  const disabled = !!prop('disabled')
-  const readOnly = !!prop('readOnly')
-  const invalid = !!prop('invalid')
-  // 只读与禁用都改不了选中值，禁用还额外展不开浮层
-  const interactive = !disabled && !readOnly
-  // 清空钮缺省开着；写 false 即收起、标准结构不铺，clear() 一并拦下
-  const clearable = prop('clearable') !== false
-  const canClear = clearable && interactive && filled.length > 0
-  const stateAttr = open ? 'open' : 'closed'
 
   // 按压通道：三类可按部件各自合成一份跟踪器，真源是编排机器 context 里「正被按住的那一个」；
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档。
@@ -113,14 +85,30 @@ export function connectDateRangePicker<T extends PropTypes>(
   // —— showTime：两端都升格为日期时间，起止各一组时间列，收口交给确认按钮 ——
   const showTime = dateRangePickerShowTime(services.root)
   const timeGranularity = dateRangePickerTimeGranularity(services.root)
-  // 小时制缺省按 locale 推断，与 TimePicker / TimeRangePicker 同一口径
-  const hourCycle = resolveHourCycle(prop('hourCycle'), prop('locale'))
-  const timeStep = resolveTimeStep(prop('timeStep'))
   const activeIndex: DateRangePickerEndIndex = context.get('activeIndex') ?? 0
   const ends: readonly [string, string] = [value[0] ?? '', value[1] ?? '']
   const timeValues: readonly [string | null, string | null] = showTime
     ? [datePickerTimePart(ends[0]), datePickerTimePart(ends[1])]
     : [null, null]
+
+  const frame = createDatePickerFrame(services.root, parts, {
+    showTime,
+    timeGranularity,
+    isDateUnavailable: calendar.isUnavailable,
+    // 不是恰好两端的选项按下不写值
+    presetFits: dates => dates.length === 2,
+    // 选中判定只看日期段：showTime 下值里带着时间
+    selectedDates: filled.map(datePickerDatePart),
+    // 快捷选项的两端各拼上这一端此刻的时刻，没有就按 defaultTime 那一端，再没有零点
+    presetTimeAt: (i) => {
+      const index = i as DateRangePickerEndIndex
+      return timeValues[index] ?? dateRangePickerDefaultTime(services.root, index)
+    },
+  })
+  const { open, disabled, readOnly, invalid, interactive, clearable, presets, presetAnchor } = frame
+  const canClear = clearable && interactive && filled.length > 0
+  const stateAttr = open ? 'open' : 'closed'
+
   const endDates: readonly [string | null, string | null] = [
     ends[0] ? datePickerDatePart(ends[0]) : null,
     ends[1] ? datePickerDatePart(ends[1]) : null,
@@ -130,18 +118,11 @@ export function connectDateRangePicker<T extends PropTypes>(
     endDates[index] ?? endDates[index === 0 ? 1 : 0] ?? calendar.focusedValue
   // 起止落在同一天：终点列早于起点时刻的格不可选
   const sameDay = endDates[0] != null && endDates[0] === timeDateOf(1)
-  const timeModelAt = (index: DateRangePickerEndIndex): DatePickerTimeModel => datePickerTimeModel({
+  const timeModelAt = (index: DateRangePickerEndIndex): DatePickerTimeModel => frame.timeModelOf({
     time: timeValues[index],
     date: timeDateOf(index),
-    granularity: timeGranularity,
-    hourCycle,
-    timeStep: prop('timeStep'),
-    min: prop('min'),
-    max: prop('max'),
     timeMin: index === 1 && sameDay ? (timeValues[0] ?? undefined) : undefined,
-    isTimeUnavailable: prop('isTimeUnavailable'),
     index,
-    locale: prop('locale'),
   })
   const timeModels: readonly [DatePickerTimeModel, DatePickerTimeModel] = [timeModelAt(0), timeModelAt(1)]
   const timeColumnGroups: readonly [DateRangePickerTimeColumnGroup, DateRangePickerTimeColumnGroup] = [
@@ -159,36 +140,6 @@ export function connectDateRangePicker<T extends PropTypes>(
    */
   const timeAnchorOf = (index: DateRangePickerEndIndex, unit: DatePickerTimeUnit): string | null =>
     (showTime ? timeModels[index].anchorOf(unit) : null)
-
-  /** 一列里的全部选项，文档序。事件那一刻现查，不缓存节点数组。 */
-  const timeItemsIn = (column: HTMLElement | null): HTMLElement[] =>
-    column ? [...column.querySelectorAll<HTMLElement>(parts['time-item'].selector)] : []
-
-  /** 格自报的不可选：方向键在列内走时跳过它们。 */
-  const timeItemInert = (el: HTMLElement): boolean => el.getAttribute('aria-disabled') === 'true'
-
-  /** 同一份浮层里露出来的全部时间列，两组连着排，文档序。收起的列（没开 showTime）不算一站。 */
-  const timeColumnsIn = (from: HTMLElement): HTMLElement[] => {
-    const content = from.closest<HTMLElement>(parts.content.selector)
-      ?? from.closest<HTMLElement>(parts.root.selector)
-    return content
-      ? [...content.querySelectorAll<HTMLElement>(parts['time-column'].selector)].filter(el => !el.hasAttribute('hidden'))
-      : []
-  }
-
-  /** 换列：两组连着走，落到目标列的 Tab 落点上（选中项，没有就头一个按得下的项）。 */
-  const moveTimeColumn = (from: HTMLElement, intent: NavIntent): void => {
-    const live = timeColumnsIn(from)
-    const at = stepIndex(live.length, live.indexOf(from), intent, { loop: false })
-    if (at < 0)
-      return
-    const target = live[at]!
-    const items = timeItemsIn(target)
-    const unit = target.getAttribute('data-unit') as DatePickerTimeUnit | null
-    const index: DateRangePickerEndIndex = target.getAttribute('data-index') === '1' ? 1 : 0
-    const anchor = unit ? timeAnchorOf(index, unit) : null
-    focusSafely(items.find(el => el.getAttribute('data-value') === anchor) ?? items[0])
-  }
 
   /**
    * 点时间选项：该单位写进这一端的时刻（12 小时制下按这一端当前的上下午换算），另一端原样留着；
@@ -210,50 +161,6 @@ export function connectDateRangePicker<T extends PropTypes>(
       send({ type: 'ACTIVE_INDEX.SET', activeIndex: index })
   }
 
-  // —— 快捷选项：一条选项就是一次整份写值 ——
-  const presetInput = prop('presets') ?? []
-  // 选中判定只看日期段：showTime 下值里带着时间
-  const filledDates = filled.map(datePickerDatePart)
-  const presets: readonly DateRangePickerPresetState[] = presetInput.map((preset) => {
-    const dates = datePickerPresetDates(preset.value)
-    // 不是恰好两端、或有哪一天落在 min/max 之外 / 被作者判为不可用的，按下不写值
-    const presetDisabled = !!preset.disabled || dates.length !== 2 || dates.some(d => calendar.isUnavailable(d))
-    const selected = dates.length > 0 && sameDates(filledDates, dates)
-    return { ...preset, dates, disabled: presetDisabled, selected }
-  })
-
-  /** 一列里的全部选项，文档序。事件那一刻现查，不缓存节点数组。 */
-  const presetItemsIn = (from: HTMLElement): HTMLElement[] => {
-    const list = from.closest<HTMLElement>(parts['preset-group'].selector)
-    return list ? [...list.querySelectorAll<HTMLElement>(parts.preset.selector)] : []
-  }
-
-  /**
-   * 这一列此刻的 Tab 落点：命中的那一条，没命中就落头一条。
-   * 不另立「聚焦到哪一条」的状态——落点由选中值推得出来，焦点本身交给 DOM。
-   */
-  const presetAnchor = presets.find(p => p.selected && !p.disabled)?.value
-    ?? presets.find(p => !p.disabled)?.value
-    ?? presets[0]?.value
-    ?? null
-
-  /**
-   * 点快捷选项：两端一次写进去，收不收浮层由 closeOnSelect 那条守卫决定。
-   * showTime 下日期拼上这一端此刻的时刻（没有就按 defaultTime 那一端，再没有零点），不然会把挑好的时刻抹掉。
-   */
-  const pickPreset = (v: string): void => {
-    const preset = presets.find(p => p.value === v)
-    if (!interactive || !preset || preset.disabled)
-      return
-    const next = showTime
-      ? preset.dates.map((date, i) => {
-          const index = i as DateRangePickerEndIndex
-          return datePickerJoinDateTime(date, timeValues[index] ?? dateRangePickerDefaultTime(services.root, index), timeGranularity)
-        })
-      : preset.dates
-    send({ type: 'VALUE.SET', value: next, src: 'preset' })
-  }
-
   /**
    * 内嵌分段输入用恒等归一化连一次，拿到原始 prop 字典。
    *
@@ -261,7 +168,6 @@ export function connectDateRangePicker<T extends PropTypes>(
    */
   const fieldRaw = connectDateField(services.field, normalizeProps)
   const fieldEndRaw = connectDateField(services.fieldEnd, normalizeProps)
-  const bounds = { min: parseBoundary(prop('min')), max: parseBoundary(prop('max')) }
   // 越界与显式 invalid 在读屏那里是同一件事：这份输入现在不合法。
   // 整份控件的不合法态照它发，只标出错的那一组段位等于把反馈藏在输入行里的一小块。
   // 两端各是一份分段输入，任一端越界整份就都算越界；
@@ -269,64 +175,7 @@ export function connectDateRangePicker<T extends PropTypes>(
   const reversed = !!value[0] && !!value[1] && compareDateRangeEnds(value[1], value[0]) < 0
   const flagged = invalid || !!fieldRaw.outOfRange || !!fieldEndRaw.outOfRange || reversed
 
-  /**
-   * 同一份分段输入里的全部段位，文档序。事件那一刻现查，不缓存节点数组。
-   *
-   * 不走 queryItems：它按容器自己的 part 过滤归属，而段位属于分段输入那份解剖，会被全部滤掉。
-   */
-  const segmentsIn = (from: HTMLElement): HTMLElement[] => {
-    const host = from.closest<HTMLElement>(parts['segment-group'].selector)
-      ?? from.closest<HTMLElement>(parts.root.selector)?.querySelector<HTMLElement>(parts['segment-group'].selector)
-    return host ? [...host.querySelectorAll<HTMLElement>(SEGMENT_SELECTOR)] : []
-  }
-
-  // granularity 之外的段带 hidden 留在文档里，换段必须跳过
-  const isSpare = (el: HTMLElement): boolean => el.hasAttribute('hidden')
-
-  const focusSegmentAt = (nodes: HTMLElement[], index: number): void => {
-    if (index >= 0)
-      focusSafely(nodes[index])
-  }
-
-  const moveSegment = (from: HTMLElement, intent: NavIntent): void => {
-    const nodes = segmentsIn(from)
-    focusSegmentAt(nodes, stepIndex(nodes.length, nodes.indexOf(from), intent, {
-      loop: false,
-      skip: i => isSpare(nodes[i]!),
-    }))
-  }
-
-  /** 同一份分段输入里第一个没被 granularity 收起的段位。 */
-  const firstSegmentIn = (from: HTMLElement): HTMLElement | undefined => {
-    const nodes = segmentsIn(from)
-    return nodes[stepIndex(nodes.length, -1, 'first', { skip: i => isSpare(nodes[i]!) })]
-  }
-
-  const focusFirstSegment = (from: HTMLElement): void => {
-    focusSafely(firstSegmentIn(from))
-  }
-
-  /**
-   * 这一下数字键会不会把本段敲满。必须在 onKeyDown 写入之前算：写完缓冲即被清空。
-   */
-  const digitFillsSegment = (
-    service: Service<DateFieldSchema>,
-    event: KeyboardEvent,
-    type: DateSegmentType,
-  ): boolean => {
-    if (!DIGIT.test(event.key))
-      return false
-    const live = service.context.get('segments')
-    const buffer = service.context.get('typing')
-    const result = applySegmentDigit(
-      buffer?.segment === type ? buffer.digits : '',
-      event.key,
-      { range: dateSegmentRange(type, live, bounds), maxDigits: segmentMaxDigits(type) },
-    )
-    return !!result?.complete
-  }
-
-  /** 把一组段位包成对外那一面：换段在这里补，其余原样转发。 */
+  /** 把一组段位包成对外那一面：换段由骨架补在段位的按键上，其余原样转发。 */
   const toFieldApi = (
     service: Service<DateFieldSchema>,
     raw: DateFieldApi,
@@ -347,26 +196,8 @@ export function connectDateRangePicker<T extends PropTypes>(
       // 精度用不上的段：分段输入不挂处理器，这里也不补
       if (type == null || onKeyDown == null)
         return normalize.element(base)
-      return normalize.element({
-        ...base,
-        onKeyDown: (event: KeyboardEvent) => {
-          const el = event.currentTarget as HTMLElement
-          const fills = interactive && !hasModifier(event) && digitFillsSegment(service, event, type)
-          // 值那一路交给分段输入：加减、直填、清段与拦默认行为都在它手里
-          onKeyDown(event)
-          // 换段由这里补：分段输入按自己的根选择器找同组段位，而这里没有那个根节点
-          if (!interactive || hasModifier(event))
-            return
-          if (fills) {
-            moveSegment(el, 'next')
-            return
-          }
-          // 只认水平轴与 Home/End；上下键是改值，已由分段输入接走
-          const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(event.currentTarget as Element) })
-          if (intent)
-            moveSegment(el, intent)
-        },
-      })
+      // 值那一路仍归分段输入的处理器，敲满一段与水平方向键的换段由骨架包在它外面
+      return normalize.element({ ...base, onKeyDown: frame.segmentKeyDown(service, type, onKeyDown) })
     },
 
     getHiddenInputProps: () => normalize.input(raw.getHiddenInputProps() as Dict),
@@ -402,24 +233,18 @@ export function connectDateRangePicker<T extends PropTypes>(
     showTime,
     timeColumnGroups,
     timeValues,
-    hourCycle,
-    timeStep,
+    hourCycle: frame.hourCycle,
+    timeStep: frame.timeStep,
     getTimeItemText: ({ unit, value: option }) => timeModels[0].itemText(unit, option),
     isTimeItemDisabled: ({ index, unit, value: option }) => timeItemDisabled(index, unit, option),
     calendar,
     field,
     fieldEnd,
     translations: label,
-    setOpen: (next) => {
-      if (next !== open)
-        send({ type: next ? 'OPEN' : 'CLOSE' })
-    },
-    setValue: next => send({ type: 'VALUE.SET', value: next, src: 'api' }),
-    clear: () => {
-      if (clearable)
-        send({ type: 'VALUE.CLEAR' })
-    },
-    setActiveView: next => send({ type: 'VIEW.SET', activeView: next }),
+    setOpen: frame.setOpen,
+    setValue: frame.setValue,
+    clear: frame.clear,
+    setActiveView: frame.setActiveView,
 
     getRootProps: () => normalize.element({
       ...parts.root.attrs,
@@ -440,7 +265,7 @@ export function connectDateRangePicker<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
       'onClick': (event: MouseEvent) => {
         if (!disabled)
-          focusFirstSegment(event.currentTarget as HTMLElement)
+          frame.focusFirstSegment(event.currentTarget as HTMLElement)
       },
     }),
 
@@ -460,24 +285,14 @@ export function connectDateRangePicker<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
       'data-readonly': dataAttr(readOnly),
       'data-invalid': dataAttr(flagged),
-      'onClick': (event: MouseEvent) => {
-        if (disabled)
-          return
-        // 触发钮与清空钮各有自己的处理器，落在它们身上的这一下不归这里
-        const el = event.target as Element | null
-        if (el?.closest(parts.trigger.selector) || el?.closest(parts['clear-trigger'].selector))
-          return
-        // 再点一下收起：点开与收起对称，不然浮层展开后指针那条路就没有出口了
-        // （段位敲出来的值不触发"选完即收"，触发钮又是可选部件）
-        if (open) {
-          send({ type: 'CLOSE', src: 'close-trigger' })
-          return
-        }
+      'onClick': (event: MouseEvent) => frame.controlClick(event, {
         // src=control：这一下的用意是编辑段位，焦点得留在段上，不搬进浮层；
         // 点在终点那组段位上就从终点开始编辑
-        const group = el?.closest(parts['segment-group'].selector)
-        send({ type: 'OPEN', src: 'control', index: group?.getAttribute('data-index') === '1' ? 1 : 0 })
-      },
+        onOpen: (target) => {
+          const group = target?.closest(parts['segment-group'].selector)
+          send({ type: 'OPEN', src: 'control', index: group?.getAttribute('data-index') === '1' ? 1 : 0 })
+        },
+      }),
     }),
 
     // 分段容器：role=group 把一排段位兜成整体。两组各自报名字，否则读屏念出来的是同一个。
@@ -510,20 +325,8 @@ export function connectDateRangePicker<T extends PropTypes>(
         // 触发钮是可选部件，键盘那条入口不能只挂在它身上：Alt+ArrowDown 是下拉类控件通用的展开键。
         // 挂在分段容器而不是段位上——段位属于分段输入那份解剖，keydown 冒到这儿一样收得到
         'onKeyDown': (event: KeyboardEvent) => {
-          if (disabled)
-            return
-          // Alt+ArrowDown 展开：下拉类控件通用的展开键，段位原本就不认它；从哪一组展开就先编辑哪一端
-          if (!open && event.altKey && event.key === 'ArrowDown') {
-            event.preventDefault()
-            send({ type: 'OPEN', src: 'trigger', index })
-            return
-          }
-          // Enter 收起:段位里敲出来的值不触发"选完即收"(那时人还在打字),
-          // 于是得给一个"我填完了"的手势。触发钮是可选部件,不能指望人去点那个箭头
-          if (open && !event.altKey && event.key === 'Enter') {
-            event.preventDefault()
-            send({ type: 'CLOSE', src: 'close-trigger' })
-          }
+          // Alt+ArrowDown 从哪一组展开就先编辑哪一端
+          frame.segmentGroupKeyDown(event, () => send({ type: 'OPEN', src: 'trigger', index }))
         },
       })
     },
@@ -556,11 +359,7 @@ export function connectDateRangePicker<T extends PropTypes>(
       'data-disabled': dataAttr(disabled),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
       ...press('trigger', disabled),
-      'onClick': () => {
-        // 守卫防程序化派发（原生 disabled 不派 click）
-        if (!disabled)
-          send({ type: 'TOGGLE', src: 'trigger' })
-      },
+      'onClick': frame.triggerClick,
     }),
 
     // 清空钮同走 field-inset ghost 档，按 has-value 显隐
@@ -600,7 +399,7 @@ export function connectDateRangePicker<T extends PropTypes>(
           // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
           prop('onClear')?.()
           // pointerdown 已拦掉默认聚焦，键盘/程序化激活这一路则要主动把焦点送回首段
-          focusFirstSegment(event.currentTarget as HTMLElement)
+          frame.focusFirstSegment(event.currentTarget as HTMLElement)
         },
       })
     },
@@ -661,32 +460,7 @@ export function connectDateRangePicker<T extends PropTypes>(
       'hidden': presets.length === 0 || undefined,
       // 一条都没有时由列自己接住焦点——它是 role=listbox 且有名字
       'tabindex': presetAnchor == null ? 0 : -1,
-      'onKeyDown': (event: KeyboardEvent) => {
-        if (disabled || hasModifier(event))
-          return
-        const items = presetItemsIn(event.currentTarget as HTMLElement)
-        const current = (event.target as HTMLElement | null)?.closest<HTMLElement>(parts.preset.selector) ?? null
-
-        // 上下键与 Home/End 在列内走，到头回绕——一列就是一圈选项
-        const within = navIntentFromKey(event, { axis: 'vertical' })
-        if (within) {
-          event.preventDefault()
-          const at = stepIndex(items.length, current ? items.indexOf(current) : -1, within, { loop: true })
-          if (at >= 0)
-            focusSafely(items[at])
-          return
-        }
-
-        if (event.key === 'Enter' || event.key === ' ') {
-          // 焦点还在列上（这一列是空的）时没有可落的条目
-          if (!current)
-            return
-          event.preventDefault()
-          const value = current.getAttribute('data-value')
-          if (value != null)
-            pickPreset(value)
-        }
-      },
+      'onKeyDown': frame.presetGroupKeyDown,
     }),
 
     getPresetProps: ({ value: v }) => {
@@ -710,7 +484,7 @@ export function connectDateRangePicker<T extends PropTypes>(
         'tabindex': presetAnchor === v ? 0 : -1,
         // 按住的回执与写值同一道门：只读、逐条禁用都不进；Enter 写值收起后由展开态的 exit 松开
         ...press(`preset:${v}`, presetDisabled || readOnly),
-        'onClick': () => pickPreset(v),
+        'onClick': () => frame.pickPreset(v),
       })
     },
 
@@ -763,43 +537,11 @@ export function connectDateRangePicker<T extends PropTypes>(
       // 焦点进了哪一端的列，就是在编辑哪一端
       'onFocusIn': () => activate(index),
       'onKeyDown': (event: KeyboardEvent) => {
-        if (disabled || hasModifier(event))
-          return
-        const column = event.currentTarget as HTMLElement
-        const items = timeItemsIn(column)
-        // 焦点在哪一格：事件从那一格冒上来。落在列自己身上时从头一格起步
-        const current = (event.target as HTMLElement | null)?.closest<HTMLElement>(parts['time-item'].selector) ?? null
-
-        // 上下键与 Home/End 在列内走，到头回绕——一列就是一圈数；按不下去的格跳过
-        const within = navIntentFromKey(event, { axis: 'vertical' })
-        if (within) {
-          event.preventDefault()
-          const at = stepIndex(items.length, current ? items.indexOf(current) : -1, within, {
-            loop: true,
-            skip: i => timeItemInert(items[i]!),
-          })
-          if (at >= 0)
-            focusSafely(items[at])
-          return
-        }
-
-        // 左右键换列，两组连着走，两端停住
-        const across = navIntentFromKey(event, { axis: 'horizontal', home: false, dir: readDirection(event.currentTarget as Element) })
-        if (across) {
-          event.preventDefault()
-          moveTimeColumn(column, across)
-          return
-        }
-
-        if (event.key === 'Enter' || event.key === ' ') {
-          // 焦点还在列上（这一列是空的）时没有可落的格
-          if (!current)
-            return
-          event.preventDefault()
-          const option = current.getAttribute('data-value')
-          if (option != null)
-            pickTime(index, unit, option)
-        }
+        frame.timeColumnKeyDown(event, {
+          // 换到哪一端的列，落点就按那一端的时刻算
+          anchorIn: (next, column) => timeAnchorOf(column.getAttribute('data-index') === '1' ? 1 : 0, next),
+          onPick: option => pickTime(index, unit, option),
+        })
       },
     }),
 
