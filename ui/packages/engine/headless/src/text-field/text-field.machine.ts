@@ -8,6 +8,7 @@
 import type { TextFieldSchema } from './text-field.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { graphemeLength, graphemes } from '../shared/grapheme'
+import { pressChannelActions } from '../shared/press'
 import { validateTextFieldAutoSize } from './text-field.autosize'
 import { applyTextFieldMask } from './text-field.mask'
 
@@ -126,8 +127,7 @@ export const textFieldMachine = createMachine({
       clearValue: ({ context }) => {
         context.set('value', '')
       },
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (!prop('clearable') || prop('disabled') || prop('readOnly') || context.get('value') === '')
           context.set('pressed', false)

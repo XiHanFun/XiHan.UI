@@ -9,6 +9,7 @@ import type { AlertSchema } from './alert.types'
 import { expandIn, setup } from '@xihan-ui/core'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { trackPartPresence } from '../shared/dom/part-presence'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<AlertSchema>()
 
@@ -66,8 +67,7 @@ export const alertMachine = createMachine({
     },
     actions: {
       ...controlledOpenActions<AlertSchema>(),
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (!(prop('closable') ?? true))
           context.set('pressed', false)

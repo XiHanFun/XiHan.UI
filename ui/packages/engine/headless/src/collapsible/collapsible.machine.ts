@@ -11,6 +11,7 @@ import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosur
 import { retainDisclosureHandoff } from '../shared/disclosure/disclosure-handoff'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { openAtMount } from '../shared/overlay/opened-at-mount'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<CollapsibleSchema>()
 
@@ -92,8 +93,7 @@ export const collapsibleMachine = createMachine({
       // 第一次开合（用户操作或受控改写）起，内容与箭头按动效走
       markMoved: ({ context }) => context.set('moved', true),
       markOpened,
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled'))
           context.set('pressed', false)

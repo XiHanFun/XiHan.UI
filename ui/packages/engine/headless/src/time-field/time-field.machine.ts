@@ -17,6 +17,7 @@ import type {
 import { cachedDateTimeFormat, resetDeclaredValue, setup } from '@xihan-ui/core'
 import { PlainTime } from '@xihan-ui/core/date'
 import { padInteger } from '../shared/number'
+import { pressChannelActions } from '../shared/press'
 import { dayPeriodLabel } from '../shared/time/day-period'
 import { parseTimeValue, TIME_FIELD_GRANULARITY, TIME_FIELD_HOUR_CYCLE, to12Hour, to24Hour } from '../shared/time/time-value'
 
@@ -376,8 +377,7 @@ export const timeFieldMachine = createMachine({
         commitDraft(params, emptyTimeDraft())
         params.context.set('typeBuffer', '')
       },
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('readOnly') || prop('clearable') === false || context.get('value') === '')
           context.set('pressed', false)

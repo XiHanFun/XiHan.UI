@@ -8,6 +8,7 @@
 import type { LayoutBreakpoint, LayoutSchema, LayoutSiderPresentation } from './layout.types'
 import { createEscapeFallback, setup } from '@xihan-ui/core'
 import { trackLiquidPart } from '../shared/liquid'
+import { pressChannelActions } from '../shared/press'
 import { trackSiderBreakpoint } from './layout.breakpoint'
 
 const { createMachine } = setup<LayoutSchema>()
@@ -84,13 +85,12 @@ export const layoutMachine = createMachine({
       isSiderCollapsedControlled: ({ prop }) => prop('siderCollapsed') !== undefined,
     },
     actions: {
-      startPress: ({ context }) => context.set('pressed', true),
+      ...pressChannelActions,
       // 跨过断点引起的开合直接落位；用户的开合（把手、遮罩、Escape、API）照常过渡
       markSiderSource: ({ context, event }) => {
         const e = event.current()
         context.set('siderInstant', (e.type === 'SIDER.COLLAPSE' || e.type === 'SIDER.EXPAND') && e.source === 'breakpoint')
       },
-      endPress: ({ context }) => context.set('pressed', false),
       invokeOnCollapse: ({ prop }) => prop('onSiderCollapsedChange')?.({ collapsed: true }),
       invokeOnExpand: ({ prop }) => prop('onSiderCollapsedChange')?.({ collapsed: false }),
       // 只在受控（siderCollapsed 为布尔）时回写；变回 undefined = 转非受控，不强制展开

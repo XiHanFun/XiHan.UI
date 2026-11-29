@@ -10,6 +10,7 @@ import type { TimerRun } from './timer.format'
 import type { TimerSchema } from './timer.types'
 import { setIntervalEffect, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { frameNow } from '@xihan-ui/motion'
+import { pressChannelActions } from '../shared/press'
 import { resolveTimerInterval, timerElapsedAt, timerRunOf, timerRunsOnMount, timerTotalMs, timerValueAt } from './timer.format'
 
 const { createMachine } = setup<TimerSchema>()
@@ -125,8 +126,7 @@ export const timerMachine = createMachine({
       },
     },
     actions: {
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       clearElapsed: ({ context }) => context.set('elapsed', 0),
       settleElapsed: ({ context, prop, refs, scope }) => {
         context.set('elapsed', timerElapsedAt(

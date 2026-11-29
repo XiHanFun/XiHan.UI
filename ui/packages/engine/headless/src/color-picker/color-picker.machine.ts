@@ -24,6 +24,7 @@ import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { pressChannelActions } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { COLOR_PICKER_TAG_LIST_SELECTOR, colorPickerAnatomy } from './color-picker.anatomy'
 import { colorPickerApplyInput, colorPickerWithArea } from './color-picker.color'
@@ -633,8 +634,7 @@ export const colorPickerMachine = createMachine({
       syncValueError,
       syncFormatError,
 
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('readOnly'))
           context.set('pressed', false)

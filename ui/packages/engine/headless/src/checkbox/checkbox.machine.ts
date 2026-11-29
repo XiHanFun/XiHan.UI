@@ -7,6 +7,7 @@
 
 import type { CheckboxSchema } from './checkbox.types'
 import { setup } from '@xihan-ui/core'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<CheckboxSchema>()
 
@@ -101,8 +102,7 @@ export const checkboxMachine = createMachine({
       canPress: ({ prop }) => !prop('disabled') && !prop('readOnly'),
     },
     actions: {
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('readOnly'))
           context.set('pressed', false)

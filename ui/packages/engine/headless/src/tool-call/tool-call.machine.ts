@@ -10,6 +10,7 @@ import { isSSR, setIntervalEffect, setup } from '@xihan-ui/core'
 import { controlledOpenGuards, controlledOpenSync } from '../shared/disclosure/controlled-open'
 import { retainDisclosureHandoff } from '../shared/disclosure/disclosure-handoff'
 import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine, guards } = setup<ToolCallSchema>()
 
@@ -177,8 +178,7 @@ export const toolCallMachine = createMachine({
     },
     actions: {
       ...controlledOpenSync<ToolCallSchema>(),
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       // 启动时进入初态那一次不算；之后每进一次叶态，内容与箭头就按动效走
       markMoved: ({ context, refs }) => {
         if (refs.get('entered'))

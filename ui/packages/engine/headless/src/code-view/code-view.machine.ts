@@ -8,6 +8,7 @@
 import type { CodeViewSchema } from './code-view.types'
 import { setup } from '@xihan-ui/core'
 import { sameArray } from '../shared/collection/array'
+import { pressChannelActions } from '../shared/press'
 import { isCodeViewFoldable } from './code-view.types'
 
 const { createMachine } = setup<CodeViewSchema>()
@@ -48,8 +49,7 @@ export const codeViewMachine = createMachine({
       canPress: ({ prop }) => isCodeViewFoldable(prop('code'), prop('clamp')),
     },
     actions: {
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenUnfoldable: ({ context, prop }) => {
         if (!isCodeViewFoldable(prop('code'), prop('clamp')))
           context.set('pressed', false)

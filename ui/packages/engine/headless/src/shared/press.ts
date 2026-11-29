@@ -26,3 +26,17 @@ export function pressHandlers(service: PressService): PressHandlers {
     onChange: pressed => service.send({ type: pressed ? 'PRESS.START' : 'PRESS.END' }),
   })
 }
+
+/** 布尔按压通道两条动作读写的那一点 context。 */
+interface PressChannelParams {
+  context: { set: (key: 'pressed', value: boolean) => void }
+}
+
+/**
+ * 布尔按压通道的机器动作：PRESS.START 记下按住，PRESS.END 撤掉。context 里有 `pressed: boolean` 的机器
+ * 直接展开进 actions；按压通道带键（记下按住的是哪一项）的机器各自写，键名与事件字段因组件而异。
+ */
+export const pressChannelActions = {
+  startPress: ({ context }: PressChannelParams): void => context.set('pressed', true),
+  endPress: ({ context }: PressChannelParams): void => context.set('pressed', false),
+}

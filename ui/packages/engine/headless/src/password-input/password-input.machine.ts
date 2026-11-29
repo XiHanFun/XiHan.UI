@@ -8,6 +8,7 @@
 import type { Params } from '@xihan-ui/core'
 import type { PasswordInputSchema } from './password-input.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
+import { pressChannelActions } from '../shared/press'
 import { passwordInputInputId } from './password-input.anatomy'
 
 const { createMachine } = setup<PasswordInputSchema>()
@@ -114,8 +115,7 @@ export const passwordInputMachine = createMachine({
           return
         context.set('capsLock', e.on)
       },
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled'))
           context.set('pressed', false)

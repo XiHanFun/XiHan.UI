@@ -10,6 +10,7 @@ import type { LogSchema } from './log.types'
 import { createStickToBottom, setup } from '@xihan-ui/core'
 import { trackPartPresence } from '../shared/dom/part-presence'
 import { trackLiquidPart } from '../shared/liquid'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<LogSchema>()
 
@@ -70,8 +71,7 @@ export const logMachine = createMachine({
         // 句柄只在值变化时回报，此处直接转发
         prop('onStickChange')?.({ atBottom: e.atBottom, sticking: e.sticking })
       },
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
 
       // 句柄缺席时不做任何事
       invokeScrollToBottom: ({ refs }) => {

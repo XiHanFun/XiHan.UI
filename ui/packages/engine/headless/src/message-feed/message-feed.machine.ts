@@ -10,6 +10,7 @@ import type { MessageFeedSchema } from './message-feed.types'
 import { createStickToBottom, setup, trackArrivals } from '@xihan-ui/core'
 import { trackPartPresence } from '../shared/dom/part-presence'
 import { trackLiquidPart } from '../shared/liquid'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<MessageFeedSchema>()
 
@@ -95,8 +96,7 @@ export const messageFeedMachine = createMachine({
         if (e.type === 'TRIGGER.RENDERED')
           context.set('triggerRendered', e.rendered)
       },
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
 
       // 句柄缺席时不做任何事
       invokeScrollToBottom: ({ refs }) => {

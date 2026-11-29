@@ -7,6 +7,7 @@
 
 import type { MarqueeSchema } from './marquee.types'
 import { setup } from '@xihan-ui/core'
+import { pressChannelActions } from '../shared/press'
 
 /** 竖着滚的两个方向：量内容的块轴长度。 */
 const VERTICAL: readonly string[] = ['up', 'down']
@@ -50,8 +51,7 @@ export const marqueeMachine = createMachine({
           context.set('paused', e.paused)
       },
       togglePaused: ({ context }) => context.set('paused', !context.get('paused')),
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       setSpan: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'SPAN.MEASURE')

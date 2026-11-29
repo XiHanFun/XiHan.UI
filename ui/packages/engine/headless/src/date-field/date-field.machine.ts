@@ -19,6 +19,7 @@ import { resetDeclaredValue, resolveLocale, setup } from '@xihan-ui/core'
 import { daysInMonth as daysInCalendarMonth, getLocalTimeZone, PlainDate, PlainDateTime, PlainTime, today } from '@xihan-ui/core/date'
 import { DATE_FIELD_EN_US } from '../locale/en-US'
 import { padInteger } from '../shared/number'
+import { pressChannelActions } from '../shared/press'
 import { dayPeriodLabel } from '../shared/time/day-period'
 import {
   blockRange,
@@ -730,8 +731,7 @@ export const dateFieldMachine = createMachine({
         params.context.set('typing', null)
         commitSegments(params, {})
       },
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: (params) => {
         if (!canClear(params))
           params.context.set('pressed', false)

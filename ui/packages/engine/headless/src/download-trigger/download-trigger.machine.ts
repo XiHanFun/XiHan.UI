@@ -8,6 +8,7 @@
 import type { Scope } from '@xihan-ui/core'
 import type { DownloadTriggerContent, DownloadTriggerData, DownloadTriggerSchema } from './download-trigger.types'
 import { setup } from '@xihan-ui/core'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<DownloadTriggerSchema>()
 
@@ -150,8 +151,7 @@ export const downloadTriggerMachine = createMachine({
       canPress: ({ prop, state }) => !prop('disabled') && !state.matches('preparing'),
     },
     actions: {
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       // 按住途中被禁用：原生 disabled 的按钮不再派 keyup / blur，按压面得由机器自己收
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled'))

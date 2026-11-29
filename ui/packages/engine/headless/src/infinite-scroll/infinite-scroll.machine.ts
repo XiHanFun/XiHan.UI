@@ -8,6 +8,7 @@
 import type { Disposable } from '@xihan-ui/core'
 import type { InfiniteScrollPhase, InfiniteScrollSchema } from './infinite-scroll.types'
 import { createViewportEntry, setup } from '@xihan-ui/core'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<InfiniteScrollSchema>()
 
@@ -72,8 +73,7 @@ export const infiniteScrollMachine = createMachine({
     actions: {
       syncMode: ({ send }) => send({ type: 'MODE.SYNC' }),
       invokeOnLoadMore: ({ prop }) => prop('onLoadMore')?.(),
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releasePress: ({ context }) => context.set('pressed', false),
     },
     effects: {

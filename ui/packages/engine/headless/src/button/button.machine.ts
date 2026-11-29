@@ -7,6 +7,7 @@
 
 import type { ButtonSchema } from './button.types'
 import { DIAGNOSTIC_CODES, isDev, reportDiagnostic, setup } from '@xihan-ui/core'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<ButtonSchema>()
 
@@ -38,8 +39,7 @@ export const buttonMachine = createMachine({
       canPress: ({ prop }) => !prop('disabled') && !prop('loading'),
     },
     actions: {
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       // 按住途中被禁用或转入加载：原生 disabled 的按钮不再派 keyup / blur，按压面得由机器自己收
       releaseWhenInert: ({ context, prop }) => {
         if (prop('disabled') || prop('loading'))

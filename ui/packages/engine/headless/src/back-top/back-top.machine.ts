@@ -10,6 +10,7 @@ import type { BackTopSchema } from './back-top.types'
 import { createScrollTracker, scrollBlockTo, setup } from '@xihan-ui/core'
 import { trackPartPresence } from '../shared/dom/part-presence'
 import { trackLiquidPart } from '../shared/liquid'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<BackTopSchema>()
 
@@ -77,8 +78,7 @@ export const backTopMachine = createMachine({
       },
     },
     actions: {
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       setTriggerRendered: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'TRIGGER.RENDERED')

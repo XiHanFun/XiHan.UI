@@ -16,6 +16,7 @@ import { trackLiquidPart } from '../shared/liquid'
 import { clampToBounds } from '../shared/number'
 import { clearOpenedAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { trackOverlayLayer, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { pressChannelActions } from '../shared/press'
 import { resolveFloatButtonOffset } from './float-button.connect'
 import { FLOAT_BUTTON_DEFAULT_SNAP, isFloatButtonEdgePosition, resolveFloatButtonSnap, sameFloatButtonPosition } from './float-button.geometry'
 
@@ -147,8 +148,7 @@ export const floatButtonMachine = createMachine({
     actions: {
       ...controlledOpenActions<FloatButtonSchema>(),
       clearOpenedAtMount,
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       clearSwallowClick: ({ context }) => context.set('swallowClick', false),
       setViewportHeight: ({ context, event }) => {
         const e = event.current()

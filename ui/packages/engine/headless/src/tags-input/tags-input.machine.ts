@@ -9,6 +9,7 @@ import type { Params } from '@xihan-ui/core'
 import type { TagsInputRejectCode, TagsInputRejection, TagsInputSchema, TagsInputValidateContext } from './tags-input.types'
 import { resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
 import { sameArray } from '../shared/collection/array'
+import { pressChannelActions } from '../shared/press'
 import { tagsInputEditInputId } from './tags-input.anatomy'
 
 const { createMachine } = setup<TagsInputSchema>()
@@ -449,8 +450,7 @@ export const tagsInputMachine = createMachine({
           params.prop('onTagReject')?.({ tags: [rejection] })
       },
 
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       markListTracked: ({ context }) => context.set('listTracked', true),
       releaseWhenInert: ({ context, prop }) => {
         if (prop('clearable') === false || prop('disabled') || prop('readOnly') || (context.get('value').length === 0 && context.get('inputValue') === ''))

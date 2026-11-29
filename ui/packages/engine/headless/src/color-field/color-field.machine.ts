@@ -9,6 +9,7 @@ import type { Params } from '@xihan-ui/core'
 import type { ColorFieldSchema } from './color-field.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { colorHexToRgba, colorParse, colorResolveFormat, colorToString } from '../shared/color'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<ColorFieldSchema>()
 
@@ -135,8 +136,7 @@ export const colorFieldMachine = createMachine({
         context.set('draftInvalid', false)
       },
 
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       releaseWhenInert: ({ context, prop }) => {
         if (!prop('clearable') || prop('disabled') || prop('readOnly') || context.get('value') === '')
           context.set('pressed', false)

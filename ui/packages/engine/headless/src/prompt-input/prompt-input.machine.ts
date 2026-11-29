@@ -7,6 +7,7 @@
 
 import type { PromptInputSchema } from './prompt-input.types'
 import { setup } from '@xihan-ui/core'
+import { pressChannelActions } from '../shared/press'
 
 const { createMachine } = setup<PromptInputSchema>()
 
@@ -133,8 +134,7 @@ export const promptInputMachine = createMachine({
           return
         context.set('value', '')
       },
-      startPress: ({ context }) => context.set('pressed', true),
-      endPress: ({ context }) => context.set('pressed', false),
+      ...pressChannelActions,
       markModeChanged: ({ context }) => context.set('modeChanged', true),
       // 发送身份下转为不可提交（清空、组合中）即松开；停止身份恒可用，不动
       releaseWhenInert: ({ context, prop, guard }) => {
