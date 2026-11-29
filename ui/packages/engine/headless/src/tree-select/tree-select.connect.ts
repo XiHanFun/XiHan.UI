@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TreeNodeMeta, TreeVisibleNode } from '../tree'
 import type { TreeSelectApi, TreeSelectBranchLoadSnapshot, TreeSelectPressedPart, TreeSelectSchema, TreeSelectTranslations } from './tree-select.types'
-import { cascadeState, createPressTracker, dataAttr, focusItem, hasCommandModifier, indexOfValue, isComposingEvent, ITEM_VALUE_ATTR, itemValue, matchTypeahead, navigateItems, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { cascadeState, createPressTracker, dataAttr, focusItem, hasCommandModifier, indexOfValue, inlineArrowKeys, isComposingEvent, ITEM_VALUE_ATTR, itemValue, matchTypeahead, navigateItems, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TREE_SELECT_EN_US } from '../locale/en-US'
 import { expandableBranches } from '../shared/collection/expand-all'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
@@ -641,8 +641,7 @@ export function connectTreeSelect<T extends PropTypes>(
 
         const row = focusedValue != null ? visible.get(focusedValue) : undefined
         // rtl 下左右键对调，展开始终是「往子层去」的方向
-        const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-        const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+        const { forward, backward } = inlineArrowKeys(dir)
 
         if (key === forward) {
           if (!row?.branch)

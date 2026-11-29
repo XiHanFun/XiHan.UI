@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { MenuAnyItemProps, MenuApi, MenuCheckboxItemProps, MenuItemProps, MenuNodeMeta, MenuRadioItemProps, MenuSchema } from './menu.types'
-import { createPressTracker, dataAttr, focusSafely, isItemDisabled, ITEM_VALUE_ATTR, navIntentFromKey } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusSafely, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, navIntentFromKey } from '@xihan-ui/core'
 import { createMenuFrame, menuNodeMeta } from '../shared/collection/menu-frame'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
@@ -219,7 +219,7 @@ export function connectMenu<T extends PropTypes>(
       'onKeydown': (event: KeyboardEvent) => contentKeyDown(event, {
         // 子菜单：朝触发器方向的横向键收回本层，焦点还给触发条目
         crossKey: (key) => {
-          if (!submenu || key.key !== (dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'))
+          if (!submenu || key.key !== inlineArrowKeys(dir).backward)
             return false
           key.preventDefault()
           send({ type: 'CLOSE' })
@@ -327,7 +327,7 @@ export function connectMenu<T extends PropTypes>(
           handlers.onKeyDown(event)
           if (event.defaultPrevented || itemDisabled(item))
             return
-          const expandKey = prop('dir') === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+          const expandKey = inlineArrowKeys(prop('dir')).forward
           if (event.key === expandKey || event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
             send({ type: 'OPEN', focus: 'first' })

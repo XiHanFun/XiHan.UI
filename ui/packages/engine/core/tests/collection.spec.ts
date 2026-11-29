@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { indexOfValue, isItemDisabled, navigateItems, normalizeItemIndex, queryItems } from '../src/behavior/collection/items'
-import { navIntentFromKey, stepIndex } from '../src/behavior/collection/navigate'
+import { inlineArrowKeys, navIntentFromKey, stepIndex } from '../src/behavior/collection/navigate'
 
 describe('normalizeItemIndex', () => {
   it.each([
@@ -67,6 +67,14 @@ describe('navIntentFromKey', () => {
   it('传事件对象与传裸键名对无修饰键的情形结果一致', () => {
     for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End', 'x'])
       expect(navIntentFromKey({ key })).toBe(navIntentFromKey(key))
+  })
+})
+
+describe('inlineArrowKeys', () => {
+  it('ltr 下右进左退，rtl 下对调，没给方向按 ltr', () => {
+    expect(inlineArrowKeys('ltr')).toEqual({ forward: 'ArrowRight', backward: 'ArrowLeft' })
+    expect(inlineArrowKeys('rtl')).toEqual({ forward: 'ArrowLeft', backward: 'ArrowRight' })
+    expect(inlineArrowKeys(undefined)).toEqual({ forward: 'ArrowRight', backward: 'ArrowLeft' })
   })
 })
 

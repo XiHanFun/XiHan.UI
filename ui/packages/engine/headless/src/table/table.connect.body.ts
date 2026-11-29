@@ -8,21 +8,7 @@
 import type { NavIntent, PropTypes } from '@xihan-ui/core'
 import type { TableConnectContext } from './table.connect.shared'
 import type { TableApi } from './table.types'
-import {
-  contains,
-  dataAttr,
-  focusItem,
-  focusSafely,
-  getTabbables,
-  isComposingEvent,
-  isItemDisabled,
-  ITEM_VALUE_ATTR,
-  itemQuerySelector,
-  itemValue,
-  navigateItems,
-  navIntentFromKey,
-  queryItems,
-} from '@xihan-ui/core'
+import { contains, dataAttr, focusItem, focusSafely, getTabbables, inlineArrowKeys, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
 import { virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { isEditableTarget } from '../shared/dom/editable-target'
 import { flatMoveIntentFromKey } from '../shared/drag/drag'
@@ -181,8 +167,7 @@ export function tableBodyGetters<T extends PropTypes>(
     }
 
     // rtl 下左右键整体对调：往里去的方向恒是「下一格 / 展开」
-    const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-    const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+    const { forward, backward } = inlineArrowKeys(dir)
     const edge = event.key === 'Home' ? 'first' : event.key === 'End' ? 'last' : null
 
     if (!onCell) {
@@ -362,8 +347,7 @@ export function tableBodyGetters<T extends PropTypes>(
         }
 
         // rtl 下左右键整体对调：展开永远是"往里去"的那个方向
-        const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-        const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+        const { forward, backward } = inlineArrowKeys(dir)
 
         if (event.key === forward) {
           // 不可展开、已展开或禁用的行改不了展开态，这个键放行给页面

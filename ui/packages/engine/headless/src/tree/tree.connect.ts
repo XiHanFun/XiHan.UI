@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, Orientation, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DragRect } from '../shared/drag/drag'
 import type { TreeApi, TreeBranchLoadSnapshot, TreeNode, TreeNodeMeta, TreePressedPart, TreeSchema, TreeTranslations, TreeVisibleNode } from './tree.types'
-import { cascadeState, contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, indexOfValue, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { cascadeState, contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, indexOfValue, inlineArrowKeys, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TREE_EN_US } from '../locale/en-US'
 import { expandableBranches } from '../shared/collection/expand-all'
 import { branchLoadSnapshotOf, resolveLazyCollection } from '../shared/collection/lazy-branch'
@@ -623,8 +623,7 @@ export function connectTree<T extends PropTypes>(
 
         const row = focusedValue != null ? visible.get(focusedValue) : undefined
         // rtl 下左右键整体对调：展开永远是"往子层去"的那个方向
-        const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-        const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+        const { forward, backward } = inlineArrowKeys(dir)
 
         if (key === forward) {
           if (!row?.branch)

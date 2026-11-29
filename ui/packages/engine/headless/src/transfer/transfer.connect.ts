@@ -15,7 +15,7 @@ import type {
   TransferSchema,
   TransferSide,
 } from './transfer.types'
-import { contains, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, focusItem, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TRANSFER_EN_US } from '../locale/en-US'
 import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { resolveTranslations } from '../shared/translations'
@@ -407,7 +407,7 @@ export function connectTransfer<T extends PropTypes>(
 
         // 横向方向键 = 把本侧勾中的条目搬向对面；rtl 下方向对调
         if (!command && !event.altKey && (key === 'ArrowRight' || key === 'ArrowLeft')) {
-          const toTarget = (key === 'ArrowRight') !== (dir === 'rtl')
+          const toTarget = key === inlineArrowKeys(dir).forward
           const to: TransferSide = toTarget ? 'target' : 'source'
           // 本侧就是目的地时不拦这个键，放行给页面
           if (to === side || !canMove(to))

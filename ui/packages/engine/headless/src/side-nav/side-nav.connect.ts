@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TooltipSchema } from '../tooltip'
 import type { SideNavApi, SideNavNode, SideNavPressedPart, SideNavSchema } from './side-nav.types'
-import { createPressTracker, dataAttr, focusItem, hasCommandModifier, isComposingEvent, itemValue, navigateItems, navIntentFromKey, normalizeProps, queryItems } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusItem, hasCommandModifier, inlineArrowKeys, isComposingEvent, itemValue, navigateItems, navIntentFromKey, normalizeProps, queryItems } from '@xihan-ui/core'
 import { SIDE_NAV_EN_US } from '../locale/en-US'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
@@ -243,8 +243,7 @@ export function connectSideNav<T extends PropTypes>(
     const meta = metaOf(v)
     const branch = !!meta?.branch
     // rtl 下左右方向键的展开/收起语义对调
-    const expandKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-    const collapseKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+    const { forward: expandKey, backward: collapseKey } = inlineArrowKeys(dir)
 
     // 折叠态：弹出面板内的行走面板内序列，收起键把面板收回（焦点归还触发按钮）。
     // 这一段必须排在取侧栏根之前：面板已搬到浮层落点，从它里面往上找不到 root

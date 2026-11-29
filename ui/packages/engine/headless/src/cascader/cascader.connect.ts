@@ -7,7 +7,7 @@
 
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CascaderApi, CascaderBranchLoadSnapshot, CascaderColumnProps, CascaderLevel, CascaderNodeMeta, CascaderPressedPart, CascaderSchema, CascaderSearchResult, CascaderTranslations } from './cascader.types'
-import { cascadeState, createPressTracker, dataAttr, focusItem, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { cascadeState, createPressTracker, dataAttr, focusItem, hasCommandModifier, inlineArrowKeys, isComposingEvent, ITEM_VALUE_ATTR, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { CASCADER_EN_US } from '../locale/en-US'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
@@ -660,8 +660,7 @@ export function connectCascader<T extends PropTypes>(
         }
 
         // rtl 下左右键整体对调
-        const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-        const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+        const { forward, backward } = inlineArrowKeys(dir)
 
         if (key === forward) {
           // 叶子右边没有列，不吞这个键

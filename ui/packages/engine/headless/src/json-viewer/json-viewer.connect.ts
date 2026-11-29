@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { HighlightSegment } from '../highlight/highlight.split'
 import type { JsonViewerApi, JsonViewerNode, JsonViewerSchema, JsonViewerToolTrigger } from './json-viewer.types'
-import { contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, inlineArrowKeys, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { splitHighlight } from '../highlight/highlight.split'
 import { JSON_VIEWER_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
@@ -330,8 +330,7 @@ export function connectJsonViewer<T extends PropTypes>(
         const row = anchor != null ? byPath.get(anchor) : undefined
         // 方向由 DOM 现读：整页 dir=rtl 而作者没传 dir 时，视觉已经翻转、按键语义也得跟着翻
         const dir = prop('dir') ?? readDirection(tree)
-        const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-        const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+        const { forward, backward } = inlineArrowKeys(dir)
         const key = event.key
         // 层级键与确认键只认不带 Shift 的那一下：Shift+方向键在别处是扩选，本视图没有选中语义。
         // 这个守卫不能提到上面去，'*' 在多数键盘布局上就得按住 Shift 才打得出来

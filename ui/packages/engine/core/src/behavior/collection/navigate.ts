@@ -32,6 +32,21 @@ export interface NavKeyEventLike {
   shiftKey?: boolean
 }
 
+/** 行内轴上「往里一层 / 往外一层」的两个方向键。 */
+export interface InlineArrowKeys {
+  /** 往里：展开、进入子层、下一格。 */
+  forward: 'ArrowLeft' | 'ArrowRight'
+  /** 往外：收起、回到父层、上一格。 */
+  backward: 'ArrowLeft' | 'ArrowRight'
+}
+
+/** 层级导航的左右键随书写方向对调：ltr 下右进左退，rtl 下左进右退。 */
+export function inlineArrowKeys(dir: Direction | undefined): InlineArrowKeys {
+  return dir === 'rtl'
+    ? { forward: 'ArrowLeft', backward: 'ArrowRight' }
+    : { forward: 'ArrowRight', backward: 'ArrowLeft' }
+}
+
 /**
  * 按键 → 导航意图。返回 null 表示该键不归导航管，调用方不得 preventDefault。
  * 传入事件对象时，带 Ctrl/Meta/Alt/Shift 的组合一律返回 null。
