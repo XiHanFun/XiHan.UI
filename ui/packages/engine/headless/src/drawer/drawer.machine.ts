@@ -8,7 +8,7 @@
 import type { MachineConfig } from '@xihan-ui/core'
 import type { DialogGestureSession } from '../dialog'
 import type { DrawerPlacement, DrawerSchema } from './drawer.types'
-import { setup } from '@xihan-ui/core'
+import { readDirection, setup } from '@xihan-ui/core'
 import { dialogMachine } from '../dialog'
 import { startGesturePointer } from '../dialog/dialog.gesture'
 import { clampToBounds } from '../shared/number'
@@ -39,7 +39,7 @@ interface ResizeGeometry {
  */
 function measure(content: HTMLElement, placement: DrawerPlacement, win: Window, min: number | undefined, max: number | undefined): ResizeGeometry {
   const horizontal = placement === 'left' || placement === 'right'
-  const rtl = horizontal && win.getComputedStyle(content).direction === 'rtl'
+  const rtl = horizontal && readDirection(content) === 'rtl'
   // 贴在屏幕右边（或底边）的面板，往左（往上）拖是变厚
   const atEnd = placement === 'bottom' || (placement === 'right') !== rtl
   const rect = content.getBoundingClientRect()

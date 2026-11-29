@@ -9,6 +9,7 @@
 // 出字之后它绝对定位到正文最后一个字后面，落点从字的矩形量出、写进外壳上的私有槽；
 // 量字不往已消毒的 html 里注入节点，「原生 HTML 一律不透传」照样成立。
 
+import { readDirection } from '@xihan-ui/core'
 import { graphemes } from '../shared/grapheme'
 import { markdownStreamAnatomy } from './markdown-stream.anatomy'
 
@@ -139,7 +140,7 @@ function place(root: HTMLElement, written: Map<string, string>): void {
   const borderInlineEnd = root.offsetWidth - root.clientWidth - root.clientLeft
   const borderBlockEnd = root.offsetHeight - root.clientHeight - root.clientTop
   // 行内一轴从内衬盒的行首量到字尾；块向从内衬盒的下缘量到字的下缘，光标底边与字底对齐
-  const x = root.ownerDocument.defaultView?.getComputedStyle(root).direction === 'rtl'
+  const x = readDirection(root) === 'rtl'
     ? (box.right - clamp(rect.left)) / sx - borderInlineEnd
     : (clamp(rect.right) - box.left) / sx - root.clientLeft
   const y = (box.bottom - rect.bottom) / sy - borderBlockEnd

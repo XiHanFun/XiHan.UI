@@ -8,7 +8,7 @@
 import type { ExpressionInputIssue, PositionResult, PropFn } from '@xihan-ui/core'
 import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { ExpressionInputItem, ExpressionInputSchema, ExpressionInputTranslations, ExpressionInputWord } from './expression-input.types'
-import { caretClientRect, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
+import { caretClientRect, readDirection, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { DEFAULT_FUNCTION_TABLE } from '@xihan-ui/expression'
 import { EXPRESSION_INPUT_EN_US } from '../locale/en-US'
 import { closeReasonOf } from '../shared/overlay/close-reason'
@@ -421,7 +421,7 @@ export const expressionInputMachine = createMachine({
             return
           // 行内起点按书写方向算：RTL 时是输入框右缘到外框内缘的距离
           const parent = field.offsetParent as HTMLElement | null
-          const rtl = field.ownerDocument.defaultView?.getComputedStyle(field).direction === 'rtl'
+          const rtl = readDirection(field) === 'rtl'
           const start = rtl && parent ? parent.clientWidth - field.offsetLeft - field.offsetWidth : field.offsetLeft
           mirror.style.setProperty('--xh-_expression-input-mirror-inline', `${start}px`)
           mirror.style.setProperty('--xh-_expression-input-mirror-block', `${field.offsetTop}px`)

@@ -7,7 +7,7 @@
 
 import type { ContextFacade, RefsFacade } from '@xihan-ui/core'
 import type { FloatButtonPoint, FloatButtonPosition, FloatButtonSchema } from './float-button.types'
-import { setup } from '@xihan-ui/core'
+import { readDirection, setup } from '@xihan-ui/core'
 import { createSpringValue } from '@xihan-ui/motion'
 import { createPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
@@ -189,7 +189,7 @@ export const floatButtonMachine = createMachine({
           width: doc.documentElement.clientWidth,
           height: doc.documentElement.clientHeight,
           gap: resolveFloatButtonOffset(prop('offset')),
-          rtl: doc.defaultView?.getComputedStyle(root).direction === 'rtl',
+          rtl: readDirection(root) === 'rtl',
           active: false,
           root,
           session,

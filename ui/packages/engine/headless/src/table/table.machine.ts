@@ -24,7 +24,7 @@ import type {
   TableSelectionMode,
   TableSortDescriptor,
 } from './table.types'
-import { applySelection, cascadeState, cascadeToggle, collapseChecked, focusItem, ITEM_VALUE_ATTR, setup, trackDisclosureMotion, trackListMotion, trackReorder } from '@xihan-ui/core'
+import { applySelection, cascadeState, cascadeToggle, collapseChecked, focusItem, ITEM_VALUE_ATTR, readDirection, setup, trackDisclosureMotion, trackListMotion, trackReorder } from '@xihan-ui/core'
 import { clampSize, createPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
 import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
 import { hitAlong, hitAlongNested, insertionIndex } from '../shared/drag/drag'
@@ -444,7 +444,7 @@ export const tableMachine = createMachine({
           const read = (): void => {
             if (!frozen())
               return
-            context.set('scrollEdges', tableScrollEdges(root, win.getComputedStyle(root).direction === 'rtl'))
+            context.set('scrollEdges', tableScrollEdges(root, readDirection(root) === 'rtl'))
           }
           root.addEventListener('scroll', read, { passive: true })
           // 两端的位置还随内容宽度变：区段容器按最宽的一行撑开，盯住它们的尺寸
