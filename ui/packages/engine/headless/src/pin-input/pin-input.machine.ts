@@ -9,6 +9,7 @@ import type { Params } from '@xihan-ui/core'
 import type { PinInputSchema, PinInputType } from './pin-input.types'
 import { focusSafely, resetDeclaredValue, setup } from '@xihan-ui/core'
 import { sameArray } from '../shared/collection/array'
+import { clampIndex } from '../shared/number'
 import { pinInputCellId } from './pin-input.anatomy'
 
 const { createMachine } = setup<PinInputSchema>()
@@ -90,8 +91,7 @@ export function firstEmptyPinIndex(value: readonly string[]): number {
 export function pinFocusTarget(value: readonly string[], index: number): number {
   if (value.length === 0)
     return 0
-  const raw = Number.isFinite(index) ? Math.trunc(index) : 0
-  const clamped = Math.min(Math.max(raw, 0), value.length - 1)
+  const clamped = clampIndex(index, value.length)
   const firstEmpty = firstEmptyPinIndex(value)
   return firstEmpty < 0 ? clamped : Math.min(clamped, firstEmpty)
 }

@@ -15,6 +15,7 @@
 import type { Scope } from '@xihan-ui/core'
 import type { VirtualizerAlign, VirtualizerMeasurement, VirtualizerMetrics, VirtualizerRange } from './virtualizer.geometry'
 import type { VirtualizerItemState, VirtualizerSnapshot } from './virtualizer.sizing'
+import { clampIndex } from '../shared/number'
 import {
   expandVirtualizerRange,
   findVirtualizerRange,
@@ -855,7 +856,7 @@ export function createVirtualizerKernel(initial: VirtualizerKernelOptions, scope
       const items = getMeasurements()
       if (items.length === 0)
         return
-      const item = items[Math.max(0, Math.min(Math.trunc(index), items.length - 1))]
+      const item = items[clampIndex(index, items.length)]
       if (!item)
         return
       const next = virtualizerOffsetForItem(item, align, scrollOffset, viewportSize(), Math.max(target.max(), endOffset()))

@@ -6,6 +6,10 @@
 // 分页算术的纯函数：页码夹取、条目区间、页码序列折叠。不碰 DOM、不认识状态机。
 
 /** 页码序列里的一项：页码本身，或一段被折叠掉的页。 */
+import { clampPage } from '../shared/number'
+
+export { clampPage } from '../shared/number'
+
 export type PaginationPage = number | 'ellipsis'
 
 /**
@@ -73,14 +77,6 @@ export function totalPagesOf(count: number | undefined, pageSize: number | undef
   if (total === 0)
     return 0
   return Math.ceil(total / normalizePageSize(pageSize))
-}
-
-/** 把任意来路的页码夹进 [1, totalPages]；下界恒为 1，总页数为 0 时上界也取 1。 */
-export function clampPage(page: number | undefined, totalPages: number): number {
-  const max = Math.max(1, Math.trunc(totalPages))
-  if (page == null || !Number.isFinite(page))
-    return 1
-  return Math.min(Math.max(Math.trunc(page), 1), max)
 }
 
 /** 当前页对应的条目区间（"第 x-y 条，共 z 条"里的 x 与 y）。 */

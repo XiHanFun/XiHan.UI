@@ -11,6 +11,7 @@ import type { TourBoundaryRect, TourPressedPart, TourSchema, TourSpotlightRect, 
 import { canTakeFocus, requireOverlayKit, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { animate, readMotion } from '@xihan-ui/motion'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { clampIndex } from '../shared/number'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_PLACEMENT_ANCHORED } from '../shared/overlay/overlay'
 import { setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -43,11 +44,7 @@ export function tourStepCount(steps: readonly TourStep[] | undefined): number {
  * 上界取 count - 1：末步再往前一步就是完成，而完成即关闭，没有多出来的那一格。
  */
 export function clampTourStep(step: number | undefined, count: number): number {
-  if (count <= 0)
-    return 0
-  if (step == null || !Number.isFinite(step))
-    return 0
-  return Math.min(Math.max(Math.trunc(step), 0), count - 1)
+  return clampIndex(step ?? 0, count)
 }
 
 /** 停在末步了吗。空清单也算末步：一步都没声明时下一步直接完成。 */

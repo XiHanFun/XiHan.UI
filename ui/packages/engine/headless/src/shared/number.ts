@@ -85,6 +85,14 @@ export function clampIndex(index: number, length: number): number {
   return Math.min(Math.max(whole, 0), length - 1)
 }
 
+/** 把任意来路的页码夹进 [1, totalPages]；下界恒为 1，总页数为 0 时上界也取 1。 */
+export function clampPage(page: number | undefined, totalPages: number): number {
+  const max = Math.max(1, Math.trunc(totalPages))
+  if (page == null || !Number.isFinite(page))
+    return 1
+  return Math.min(Math.max(Math.trunc(page), 1), max)
+}
+
 /** 步进后消掉浮点尾巴：按步长与基准里最长的小数位数回舍。 */
 export function snapDecimals(value: number, ...refs: number[]): number {
   const digits = Math.max(...refs.map(decimalsOf), 0)

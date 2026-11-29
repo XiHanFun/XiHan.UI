@@ -14,6 +14,7 @@ import type { CalendarBaseSchema } from './machine-base'
 import type { CalendarCellProps, CalendarPanel } from './types'
 import { resolveLocale } from '@xihan-ui/core'
 import { createDateFormatter, endOfMonth, getLocalTimeZone, PlainDate, startOfMonth, today } from '@xihan-ui/core/date'
+import { clampIndex } from '../number'
 import {
   buildMonthGrid,
   buildPeriodGrid,
@@ -283,7 +284,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
 
   /** 这一格挂在哪个面板上。作者没声明就按首个面板算，单面板时与从前一致。 */
   const panelOf = (item: { index?: number }): CalendarPanel =>
-    panels[Math.min(Math.max(Math.trunc(item.index ?? 0), 0), panels.length - 1)]!
+    panels[clampIndex(item.index ?? 0, panels.length)]!
 
   /**
    * 哪一格算「聚焦的那一格」。

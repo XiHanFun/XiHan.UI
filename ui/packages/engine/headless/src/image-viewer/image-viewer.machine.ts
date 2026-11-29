@@ -15,6 +15,7 @@ import { createSpringValue, glideSpring, projectRelease, rubberClamp } from '@xi
 import { createMultiPointerSession, pinchChange, pinchSnapshot, resolveSessionDoc } from '@xihan-ui/pointer'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { trackLiquidPart } from '../shared/liquid'
+import { clampIndex } from '../shared/number'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackPresenceResources } from '../shared/overlay/overlay-shell'
 
@@ -40,11 +41,7 @@ export function imageViewerCount(items: readonly ImageViewerItem[] | undefined):
 
 /** 把任意来路的下标夹进 [0, count - 1]；空清单一律 0。 */
 export function clampImageViewerIndex(index: number | undefined, count: number): number {
-  if (count <= 0)
-    return 0
-  if (index == null || !Number.isFinite(index))
-    return 0
-  return Math.min(Math.max(Math.trunc(index), 0), count - 1)
+  return clampIndex(index ?? 0, count)
 }
 
 /** 前后翻页的落点；loop 时回绕，否则停在两端。 */

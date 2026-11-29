@@ -7,6 +7,7 @@
 
 import type { TransferCheckState, TransferFilter, TransferItem, TransferSide } from './transfer.types'
 import { toggleArrayValue } from '../shared/collection/array'
+import { clampPage } from '../shared/number'
 
 /**
  * 两侧集合的全部推导，纯函数：不碰 DOM、不认识状态机。
@@ -55,7 +56,7 @@ export function transferPageCount(total: number, pageSize: number | undefined): 
 
 /** 页码（从 1 起）夹回 1 到页数之间；非有限数按第 1 页。 */
 export function transferClampPage(page: number, pageCount: number): number {
-  return Number.isFinite(page) ? Math.min(Math.max(1, Math.trunc(page)), Math.max(1, pageCount)) : 1
+  return clampPage(page, pageCount)
 }
 
 /** 取第 page 页的条目；不分页时原样返回全部。 */

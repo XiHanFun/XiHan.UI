@@ -6,6 +6,7 @@
 // 定义 question flow 类型契约。
 
 import type { ControlVariant, MachineSchema, PropTypes, Size, Tone } from '@xihan-ui/core'
+import { clampIndex } from '../shared/number'
 
 /** 答题中 / 已提交。 */
 export type QuestionFlowStatus = 'answering' | 'submitted'
@@ -317,11 +318,7 @@ export function questionSelectionLimits(question: QuestionFlowQuestion | undefin
 
 /** 把下标夹进 [0, count)；题数为零时恒取 0。 */
 export function clampQuestionIndex(index: number, count: number): number {
-  if (count <= 0)
-    return 0
-  if (!Number.isFinite(index))
-    return 0
-  return Math.min(Math.max(Math.trunc(index), 0), count - 1)
+  return clampIndex(index, count)
 }
 
 /** 该题是否可以进入下一题：选够了选项（多选看 minSelected）、已填自由文本，或它本身可跳过。 */
