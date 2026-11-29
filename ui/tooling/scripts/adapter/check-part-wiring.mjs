@@ -10,6 +10,7 @@
 // 登记为已铺的组件，没铺到的这一侧跳过。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { staleSharedWiring, withRuntimeAncestors, withSharedWiring } from '../lib/adapter-sources.mjs'
 import { ADAPTERS, reactCovered, reactProgress } from '../lib/adapters.mjs'
 import { readConnectSource } from '../lib/connect-getters.mjs'
 
@@ -100,9 +101,10 @@ for (const entry of entries) {
   componentTotal++
 
   const parts = [...anatomy.matchAll(/'([a-z][a-z0-9-]*)'/g)].map(m => m[1])
-  const vue = await readVue(comp)
-  const wc = (await read(join(WC, `${comp}.ts`))) ?? ''
-  const react = covered.has(comp) ? await readReact(comp) : ''
+  // 接线可能落在登记过的家族共用件里（图表的无障碍数据表），WC 还可能落在 runtime 下的共同基类里
+  const vue = await withSharedWiring('vue', await readVue(comp))
+  const wc = await withSharedWiring('wc', await withRuntimeAncestors((await read(join(WC, `${comp}.ts`))) ?? ''))
+  const react = covered.has(comp) ? await withSharedWiring('react', await readReact(comp)) : ''
 
   for (const part of parts) {
     const alias = GETTER_ALIAS[comp]?.[part]
@@ -147,6 +149,9 @@ for (const [comp, aliases] of Object.entries(GETTER_ALIAS)) {
       problems.push(`${comp} 的 ${part} 登记在 GETTER_ALIAS 里却没被扫到——名单过期了，那个 part 会整段跳过一道检查都不过`)
   }
 }
+
+for (const entry of staleSharedWiring())
+  problems.push(`家族共用件 ${entry} 登记在 SHARED_WIRING 里却没有组件导入——名单过期了`)
 
 if (problems.length) {
   console.error('[check-part-wiring] ✗ 角色节点悬空：')

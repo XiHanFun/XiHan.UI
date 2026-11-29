@@ -12,6 +12,7 @@
 // 没铺到的跳过并在收尾行报出进度。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { withRuntimeAncestors } from '../lib/adapter-sources.mjs'
 import { ADAPTERS, reactCovered, reactProgress } from '../lib/adapters.mjs'
 
 const CONFIG_FILES = {
@@ -152,7 +153,8 @@ for (const name of components) {
       errors.push(`${adapter.label} 的 ${name}：headless 声明了 translations，这一侧必须调 withXhConfig——useMachine 只并 locale 与 size，按组件名分桶的文案到不了它`)
   }
 
-  const wc = await readFile(join(ADAPTERS.wc.components, `${name}.ts`), 'utf8').catch(() => '')
+  // 机器可能跑在 runtime 下的共同基类里（对话框与抽屉、日期选择器两兄弟）
+  const wc = await withRuntimeAncestors(await readFile(join(ADAPTERS.wc.components, `${name}.ts`), 'utf8').catch(() => ''))
   if (wc !== '') {
     wiredCount.wc++
     const wired = wc.includes('MachineController') || wc.includes('this.configured(')

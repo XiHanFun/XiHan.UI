@@ -774,8 +774,8 @@ function scriptedMotion(id) {
     prefers: imported.has('resolveMotionPreference'),
     reads: imported.has('readMotion'),
     // 退场闸门直接建，或者走各适配器的公共封装（只登记层的 useOverlayLayer / overlay.injectLayer 不算）；
-    // WC 的「更多」菜单经共用的 OverflowMenuController 建
-    presence: /createPresence|createExitGate|useOverlayExit|useOverlay\(|\.overlay\.(?:inject|sync)\(|OverflowMenuController/.test(adapters),
+    // WC 的「更多」菜单经共用的 OverflowMenuController 建，对话框与抽屉经共用的模态面骨架建
+    presence: /createPresence|createExitGate|useOverlayExit|useOverlay\(|useModalSurface\(|extends XhModalSurfaceElement\b|\.overlay\.(?:inject|sync)\(|OverflowMenuController/.test(adapters),
   }
 }
 

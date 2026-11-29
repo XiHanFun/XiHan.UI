@@ -6,10 +6,10 @@
   },
   "react": {
     "as Record<string, unknown>": 34,
-    "as never": 23
+    "as never": 22
   },
   "wc": {
-    "as Record<string, unknown>": 23,
+    "as Record<string, unknown>": 22,
     "as never": 3
   }
 }
