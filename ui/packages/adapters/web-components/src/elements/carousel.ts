@@ -9,6 +9,7 @@ import type { Direction, Orientation, Size } from '@xihan-ui/core'
 import type { CarouselEffect, CarouselPageChangeDetails, CarouselSchema, CarouselTranslations } from '@xihan-ui/headless'
 import { carouselAnatomy, carouselMachine, carouselMeta, connectCarousel } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { declaredIndex } from '../dom/declared'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
@@ -29,15 +30,6 @@ const AUTOPLAY_CONVERTER = {
     const ms = Number(v)
     return Number.isFinite(ms) ? ms : true
   },
-}
-
-/** 读作者写在部件上的下标，缺席或写坏了退回文档序。 */
-function declaredIndex(el: HTMLElement, position: number): number {
-  const raw = el.getAttribute('index')
-  if (raw == null || raw.trim() === '')
-    return position
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : position
 }
 
 /**

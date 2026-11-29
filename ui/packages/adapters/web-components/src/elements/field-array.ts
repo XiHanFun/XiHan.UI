@@ -11,6 +11,7 @@ import type { ElementStructure } from '../element-base'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { connectFieldArray, fieldArrayAnatomy, fieldArrayDragContainer, fieldArrayDragItems, fieldArrayDragProps, fieldArrayMachine, fieldArrayMeta, fieldArrayStructure, sortableMachine } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { declaredIndex } from '../dom/declared'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { createOwnedText } from '../dom/owned-text'
@@ -22,15 +23,6 @@ const FORM_SERVICE = Symbol.for('xh.form.service')
 type FormHost = HTMLElement & { [FORM_SERVICE]?: Service<FormSchema> }
 
 // 属性缺席翻成 undefined，以此区分受控与非受控。
-
-/** 作者写在行上的下标。缺席或写错时退回文档序：把行按顺序排列本身就是声明。 */
-function declaredIndex(el: HTMLElement, position: number): number {
-  const raw = el.getAttribute('index')
-  if (raw == null || raw.trim() === '')
-    return position
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : position
-}
 
 /**
  * `<xh-field-array>`：Light-DOM 行为宿主：作者写 root / item / item-content / item-action 与

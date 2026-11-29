@@ -24,6 +24,7 @@ import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { connectTimePicker, timePickerAnatomy, timePickerMachine, timePickerMeta, timePickerStructure } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { declaredChoice } from '../dom/declared'
 import { emitEvent } from '../dom/emit-event'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
@@ -43,18 +44,12 @@ const COLUMN_UNITS: readonly TimePickerColumnUnit[] = ['hour', 'minute', 'second
 
 /** 取作者写在段上的 segment，缺席或写坏了按文档序补。 */
 function declaredSegment(el: HTMLElement, position: number): TimeSegmentType {
-  const raw = el.getAttribute('segment')?.trim()
-  if (raw && (SEGMENT_TYPES as readonly string[]).includes(raw))
-    return raw as TimeSegmentType
-  return SEGMENT_TYPES[Math.min(position, SEGMENT_TYPES.length - 1)]!
+  return declaredChoice(el, 'segment', SEGMENT_TYPES, position)
 }
 
 /** 作者写在列上的单位声明，规则同上。 */
 function declaredUnit(el: HTMLElement, position: number): TimePickerColumnUnit {
-  const raw = el.getAttribute('unit')?.trim()
-  if (raw && (COLUMN_UNITS as readonly string[]).includes(raw))
-    return raw as TimePickerColumnUnit
-  return COLUMN_UNITS[Math.min(position, COLUMN_UNITS.length - 1)]!
+  return declaredChoice(el, 'unit', COLUMN_UNITS, position)
 }
 
 /**

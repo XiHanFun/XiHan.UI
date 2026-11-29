@@ -10,6 +10,7 @@ import type { PinInputSchema, PinInputTranslations, PinInputType, PinInputValueC
 import type { ElementStructure } from '../element-base'
 import { connectPinInput, pinInputAnatomy, pinInputMachine, pinInputMeta, pinInputStructure } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { declaredIndex } from '../dom/declared'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
@@ -19,15 +20,6 @@ import { MachineController } from '../runtime/machine-controller'
 // 值在属性里是一整串（value="1234"），逐字符摊成数组；长度归一交给机器。
 // 直接给 property 赋数组时不过转换器，两种写法都通
 const ARRAY_CONVERTER = { fromAttribute: (v: string | null) => (v == null ? undefined : [...v]) }
-
-/** 作者写在格子上的下标。缺席或写错时退回文档序：手写 HTML 时把格子按顺序排列本身就是声明。 */
-function declaredIndex(el: HTMLElement, position: number): number {
-  const raw = el.getAttribute('index')
-  if (raw == null || raw.trim() === '')
-    return position
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : position
-}
 
 /**
  * `<xh-pin-input>`：Light-DOM 行为宿主：作者写 root / label / input（多个）/ hidden-input 角色节点，

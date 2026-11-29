@@ -10,6 +10,7 @@ import type { DateFieldSchema, DateFieldSegmentProps, DateFieldTranslations, Dat
 import type { ElementStructure } from '../element-base'
 import { connectDateField, dateFieldAnatomy, dateFieldMachine, dateFieldMeta, dateFieldStructure } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { declaredIndex } from '../dom/declared'
 import { emitEvent } from '../dom/emit-event'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
@@ -41,15 +42,6 @@ const SEGMENT_TYPES: readonly DateSegmentType[] = [
   'second',
   'dayPeriod',
 ]
-
-/** 作者写在段位上的下标。缺席或写错时退回文档序：手写 HTML 时把段位按顺序排列本身就是声明。 */
-function declaredIndex(el: HTMLElement, position: number): number {
-  const raw = el.getAttribute('index')
-  if (raw == null || raw.trim() === '')
-    return position
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : position
-}
 
 /**
  * 作者写在段位上的声明：`segment="quarter"` 按段名识别，否则按下标（默认退回文档序）。

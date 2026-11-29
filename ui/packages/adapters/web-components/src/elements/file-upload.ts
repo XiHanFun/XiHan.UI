@@ -25,19 +25,11 @@ import type { ElementStructure } from '../element-base'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { connectFileUpload, fileUploadAnatomy, fileUploadMachine, fileUploadMeta, fileUploadStructure } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { declaredIndex } from '../dom/declared'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
-
-/** 取作者写在条目上的 index，缺席或写坏了退回文档序。 */
-function declaredIndex(el: HTMLElement, position: number): number {
-  const raw = el.getAttribute('index')
-  if (raw == null || raw.trim() === '')
-    return position
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : position
-}
 
 /**
  * `<xh-file-upload>`：Light-DOM 行为宿主：作者写 root / label / dropzone / trigger / hidden-input

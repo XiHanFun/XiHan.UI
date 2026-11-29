@@ -9,6 +9,7 @@ import type { ControlVariant, Size, Tone } from '@xihan-ui/core'
 import type { TimeFieldSchema, TimeFieldValueChangeDetails, TimeGranularity, TimeHourCycle, TimeSegmentType } from '@xihan-ui/headless'
 import { connectTimeField, timeFieldAnatomy, timeFieldMachine, timeFieldMeta } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { declaredChoice } from '../dom/declared'
 import { emitEvent } from '../dom/emit-event'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
@@ -20,10 +21,7 @@ const SEGMENT_TYPES: readonly TimeSegmentType[] = ['hour', 'minute', 'second', '
 
 /** 作者写在段上的身份声明。写坏了或没写就按文档序补，手写 HTML 时按顺序排下来本身就是声明。 */
 function declaredSegment(el: HTMLElement, position: number): TimeSegmentType {
-  const raw = el.getAttribute('segment')?.trim()
-  if (raw && (SEGMENT_TYPES as readonly string[]).includes(raw))
-    return raw as TimeSegmentType
-  return SEGMENT_TYPES[Math.min(position, SEGMENT_TYPES.length - 1)]!
+  return declaredChoice(el, 'segment', SEGMENT_TYPES, position)
 }
 
 /**
