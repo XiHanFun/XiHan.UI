@@ -5,8 +5,8 @@
 
 // 提供 create react runtime 相关实现。
 
-import type { Bindable, CellParams, Dep, ReactiveRuntime } from '@xihan-ui/core'
-import { createCell } from '@xihan-ui/core'
+import type { Bindable, CellParams, ReactiveRuntime } from '@xihan-ui/core'
+import { createCell, createPullTrackers } from '@xihan-ui/core'
 import { flushSync } from 'react-dom'
 
 // 把机器的 ReactiveRuntime 契约桥到 React 的「整体重渲 + 提交后拉取」模型。
@@ -44,12 +44,6 @@ export function invalidateMachineProps(): void {
 
 function noop(): void {}
 
-interface Tracker {
-  deps: Dep[]
-  fn: () => void
-  last: unknown[]
-}
-
 export interface ReactRuntime extends ReactiveRuntime {
   /** 订阅任意 cell 变化，配合 useSyncExternalStore 的 subscribe。 */
   subscribe: (fn: () => void) => VoidFunction
@@ -81,7 +75,7 @@ export function createReactRuntime(): ReactRuntime {
 
   let mounts: Array<() => void> = []
   let cleanups: Array<() => void> = []
-  let trackers: Tracker[] = []
+  const trackers = createPullTrackers()
   let mounted = false
   let disposed = false
 
@@ -186,9 +180,7 @@ export function createReactRuntime(): ReactRuntime {
     isServer,
     cell,
 
-    track(deps, fn) {
-      trackers.push({ deps, fn, last: deps.map(d => d()) })
-    },
+    track: trackers.track,
 
     flush(fn) {
       if (disposed)
@@ -265,34 +257,13 @@ export function createReactRuntime(): ReactRuntime {
     },
 
     runTrackers() {
-      let errors: unknown[] | undefined
-      inEffect(() => {
-        for (const t of trackers) {
-          const next = t.deps.map(d => d())
-          if (!next.some((v, i) => !Object.is(v, t.last[i])))
-            continue
-          const prev = t.last
-          // 跑之前先推进：fn 内部若又进到 runTrackers，不会拿同一次变化再触发一遍
-          t.last = next
-          try {
-            t.fn()
-          }
-          catch (error) {
-            // 回滚到未消费，这次变化留给下一轮补跑；错误攒着，先把余下 tracker 跑完
-            t.last = prev
-            errors ??= []
-            errors.push(error)
-          }
-        }
-      })
-      if (errors !== undefined)
-        throw errors.length === 1 ? errors[0] : new AggregateError(errors, 'tracker 抛错')
+      inEffect(trackers.run)
     },
 
     reset() {
       mounts = []
       cleanups = []
-      trackers = []
+      trackers.reset()
       mounted = false
       disposed = false
       pending.length = 0
