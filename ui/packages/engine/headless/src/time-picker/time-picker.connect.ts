@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TimeGranularity, TimeHourCycle } from '../time-field'
 import type { TimePickerApi, TimePickerColumnUnit, TimePickerPresetState, TimePickerPressedKey, TimePickerSchema, TimePickerTagMeta } from './time-picker.types'
-import { createPressTracker, dataAttr, focusItem, hasCommandModifier, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, queryItems } from '@xihan-ui/core'
+import { cachedDateTimeFormat, createPressTracker, dataAttr, focusItem, hasCommandModifier, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, queryItems } from '@xihan-ui/core'
 import { TIME_PICKER_EN_US } from '../locale/en-US'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
@@ -41,7 +41,7 @@ const parts = timePickerAnatomy.build()
  * 只用 Intl 排时刻，日期固定在 UTC 的同一天，不随运行环境的时区漂移。
  */
 function createTimeLabeler(locale: string | undefined, hourCycle: TimeHourCycle, granularity: TimeGranularity): (value: string) => string {
-  const format = new Intl.DateTimeFormat(locale, {
+  const format = cachedDateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     second: granularity === 'second' ? '2-digit' : undefined,

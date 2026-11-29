@@ -7,6 +7,8 @@
 // 从组件目录里拿会把那个组件的状态机一并拖进产物，摇树摇不掉一个顶层 createMachine。
 
 /** 半天：上午或下午。 */
+import { cachedDateTimeFormat } from '@xihan-ui/core'
+
 export type DayPeriod = 'am' | 'pm'
 
 /**
@@ -19,7 +21,7 @@ export function dayPeriodLabel(period: DayPeriod, locale?: string): string {
     return fallback
   try {
     const date = new Date(Date.UTC(2020, 0, 1, period === 'am' ? 6 : 18))
-    const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' }).formatToParts(date)
+    const parts = cachedDateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' }).formatToParts(date)
     return parts.find(p => p.type === 'dayPeriod')?.value ?? fallback
   }
   catch {

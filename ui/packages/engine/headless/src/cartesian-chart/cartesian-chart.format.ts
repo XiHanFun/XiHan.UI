@@ -8,6 +8,7 @@
 import type { ChartKey } from '../shared/chart'
 import type { CartesianSpec } from './cartesian-chart.normalize'
 import type { CartesianAxisFormat } from './cartesian-chart.types'
+import { cachedDateTimeFormat } from '@xihan-ui/core'
 import { createNumberFormat } from '@xihan-ui/viz'
 import { axisTimeZone } from './cartesian-chart.normalize'
 
@@ -37,7 +38,7 @@ export function cartesianFormats(spec: CartesianSpec, locale: string): Cartesian
   const zone = axisTimeZone(spec.xAxis)
   const dateOptions = isDateFormat(keyFormat) ? keyFormat : DATE_DEFAULT
   // 时间轴给了时区：提示框、可及名与数据表里的日期同样按那个时区的墙上时间写
-  const dates = new Intl.DateTimeFormat(locale, zone ? { ...dateOptions, timeZone: zone } : dateOptions)
+  const dates = cachedDateTimeFormat(locale, zone ? { ...dateOptions, timeZone: zone } : dateOptions)
   const keyNumbers = createNumberFormat(locale, typeof keyFormat === 'object' && !isDateFormat(keyFormat) ? keyFormat : {})
   const values = typeof valueFormat === 'function'
     ? (v: number) => valueFormat(v)

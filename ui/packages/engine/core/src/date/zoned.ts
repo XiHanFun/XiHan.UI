@@ -14,6 +14,7 @@ import type {
   ZonedDateTimeInstantLike,
   ZonedDateTimeLike,
 } from './types'
+import { cachedDateTimeFormat } from '../kernel/intl-cache'
 import { PlainDateTime, wallMsOf } from './plain'
 import { canonicalizeTimeZone, formatTimeZoneOffset, getTimeZoneOffset, instantOf, toEpochMs, wallOf } from './zone'
 
@@ -162,10 +163,7 @@ export class ZonedDateTime {
   toJSON(): string { return this.toString() }
 
   toLocaleString(locales?: string | readonly string[], options?: ZonedDateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat(locales as string | string[] | undefined, {
-      ...options,
-      timeZone: this.timeZoneId,
-    }).format(this.epochMilliseconds)
+    return cachedDateTimeFormat(locales, { ...options, timeZone: this.timeZoneId }).format(this.epochMilliseconds)
   }
 
   valueOf(): never {

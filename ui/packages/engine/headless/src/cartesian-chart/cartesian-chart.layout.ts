@@ -11,6 +11,7 @@ import type { CartesianDerived, CartesianSeriesValues } from './cartesian-chart.
 import type { CartesianDomains } from './cartesian-chart.domain'
 import type { CartesianFormats } from './cartesian-chart.format'
 import type { CartesianAnnotation, CartesianWindow, CartesianWindowRatio, CartesianZoom } from './cartesian-chart.types'
+import { cachedDateTimeFormat } from '@xihan-ui/core'
 import {
   createNumberFormat,
   domainToWindow,
@@ -278,7 +279,7 @@ export function layoutCartesian(
       return value => own(value)
     if (scale.kind === 'time' || scale.kind === 'utc') {
       if (isDateFormat(own)) {
-        const dates = new Intl.DateTimeFormat(locale, { ...own, timeZone: axisTimeZone(spec.xAxis) ?? own.timeZone })
+        const dates = cachedDateTimeFormat(locale, { ...own, timeZone: axisTimeZone(spec.xAxis) ?? own.timeZone })
         return value => dates.format(value as Date)
       }
       const format = (scale as TimeScale).tickFormat(locale)

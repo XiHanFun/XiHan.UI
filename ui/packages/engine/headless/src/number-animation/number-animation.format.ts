@@ -6,7 +6,7 @@
 // 展示格式化：按语言交给 Intl.NumberFormat，小数位与分组符由组件自己的两个属性决定。
 // 纯字符串处理，不认识动画也不认识 DOM。
 
-import { XH_FALLBACK_LOCALE } from '@xihan-ui/core'
+import { cachedNumberFormat, XH_FALLBACK_LOCALE } from '@xihan-ui/core'
 import { toInteger } from '../shared/number'
 
 /**
@@ -55,19 +55,6 @@ export function resolveNumberAnimationPrecision(precision: number | undefined): 
  */
 const SIGN_NEGATIVE = 'negative' as unknown as NonNullable<Intl.NumberFormatOptions['signDisplay']>
 
-/** 格式化器缓存：补间每帧都要铺一次字，每帧新建一个 Intl.NumberFormat 太贵。 */
-const formatters = new Map<string, Intl.NumberFormat>()
-
-function formatterOf(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = `${locale}|${JSON.stringify(options)}`
-  let formatter = formatters.get(key)
-  if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, options)
-    formatters.set(key, formatter)
-  }
-  return formatter
-}
-
 /**
  * 按语言与小数位铺出一个数。
  *
@@ -84,7 +71,7 @@ export function formatNumberAnimation(
 ): string {
   const safe = Number.isFinite(value) ? value : 0
   const options = intl?.options
-  const formatter = formatterOf(intl?.locale ?? XH_FALLBACK_LOCALE, {
+  const formatter = cachedNumberFormat(intl?.locale ?? XH_FALLBACK_LOCALE, {
     signDisplay: SIGN_NEGATIVE,
     ...options,
     useGrouping: separator ? true : (options?.useGrouping ?? false),

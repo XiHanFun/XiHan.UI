@@ -10,6 +10,7 @@
 // 带偏移量就等于替宿主宣称了一个时区。给了时区（IANA 名）时两者都按那个时区的墙钟，
 // datetime 随之带上该时区在那一刻的偏移量。
 
+import { cachedDateTimeFormat, cachedRelativeTimeFormat } from '@xihan-ui/core'
 import { isValidTimeZone, PlainDateTime, ZonedDateTime } from '@xihan-ui/core/date'
 
 /** 三种呈现方式：只到日、到秒、以及相对现在的说法。 */
@@ -148,28 +149,13 @@ const DATETIME_OPTIONS: Intl.DateTimeFormatOptions = {
   hourCycle: 'h23',
 }
 
-/** 格式化器缓存：相对型会定时刷新，每次新建 Intl 对象太贵。 */
-const dateFormatters = new Map<string, Intl.DateTimeFormat>()
-const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>()
-
+/** 相对型会定时刷新，格式化器经 core 的缓存复用。 */
 function dateFormatter(locale: string, withTime: boolean, timeZone: string | undefined): Intl.DateTimeFormat {
-  const key = `${locale}|${withTime ? 't' : 'd'}|${timeZone ?? ''}`
-  let formatter = dateFormatters.get(key)
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, { ...(withTime ? DATETIME_OPTIONS : DATE_OPTIONS), timeZone })
-    dateFormatters.set(key, formatter)
-  }
-  return formatter
+  return cachedDateTimeFormat(locale, { ...(withTime ? DATETIME_OPTIONS : DATE_OPTIONS), timeZone })
 }
 
 function relativeFormatter(locale: string, numeric: 'always' | 'auto'): Intl.RelativeTimeFormat {
-  const key = `${locale}|${numeric}`
-  let formatter = relativeFormatters.get(key)
-  if (!formatter) {
-    formatter = new Intl.RelativeTimeFormat(locale, { numeric })
-    relativeFormatters.set(key, formatter)
-  }
-  return formatter
+  return cachedRelativeTimeFormat(locale, { numeric })
 }
 
 /**

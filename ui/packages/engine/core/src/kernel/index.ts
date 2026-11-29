@@ -58,8 +58,10 @@ export type {
 export { contains, isDocument, isElement, isFunction, isHTMLElement, isShadowRoot, isSSR, isWindow } from './guards'
 // 环境抽象
 export type { IdGenerator } from './id-generator'
-
 export { createCounterIdGenerator } from './id-generator'
+
+// 能力：Intl 格式化器复用
+export { cachedDateTimeFormat, cachedNumberFormat, cachedRelativeTimeFormat } from './intl-cache'
 // locale 解析链
 export { hostLocale, resolveLocale, XH_FALLBACK_LOCALE } from './locale'
 export { mergeProps } from './merge-props'

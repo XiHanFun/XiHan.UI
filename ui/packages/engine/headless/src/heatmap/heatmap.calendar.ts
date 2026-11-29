@@ -212,7 +212,7 @@ export function buildHeatmapGrid(options: HeatmapGridOptions = {}): HeatmapGrid 
       last.weeks += 1
       continue
     }
-    const formatter = dateFormatter(locale, 'month-short', { month: 'short' })
+    const formatter = dateFormatter(locale, { month: 'short' })
     months.push({
       value,
       label: formatter ? formatter.format(at) : String(at.getUTCMonth() + 1),

@@ -14,7 +14,7 @@ import type {
   TimeHourCycle,
   TimeSegmentType,
 } from './time-field.types'
-import { resetDeclaredValue, setup } from '@xihan-ui/core'
+import { cachedDateTimeFormat, resetDeclaredValue, setup } from '@xihan-ui/core'
 import { PlainTime } from '@xihan-ui/core/date'
 import { dayPeriodLabel } from '../shared/time/day-period'
 import { parseTimeValue, TIME_FIELD_GRANULARITY, TIME_FIELD_HOUR_CYCLE, to12Hour, to24Hour } from '../shared/time/time-value'
@@ -250,7 +250,7 @@ export function resolveHourCycle(hourCycle?: TimeHourCycle, locale?: string): Ti
   if (!locale)
     return TIME_FIELD_HOUR_CYCLE
   try {
-    const resolved = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle
+    const resolved = cachedDateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle
     return resolved === 'h11' || resolved === 'h12' ? 12 : 24
   }
   catch {

@@ -129,8 +129,8 @@ export function buildHeatmapMonthGrid(options: HeatmapGridOptions = {}): Heatmap
     }
   }
 
-  const shortMonth = dateFormatter(locale, 'month-short', { month: 'short' })
-  const longMonth = dateFormatter(locale, 'month-long', { year: 'numeric', month: 'long' })
+  const shortMonth = dateFormatter(locale, { month: 'short' })
+  const longMonth = dateFormatter(locale, { year: 'numeric', month: 'long' })
 
   const cells = new Map<string, HeatmapCellMeta>()
   const rowOf = new Map<string, HeatmapMonthWeekMeta>()

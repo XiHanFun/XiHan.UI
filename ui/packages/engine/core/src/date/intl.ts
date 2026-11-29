@@ -4,7 +4,9 @@
  */
 
 // 按 locale 格式化不带时区的日期值：把字段编码成 UTC 时间点，再以 UTC 格式化，
-// 结果只由字段决定，与运行环境所在时区无关。Intl.DateTimeFormat 构造开销大，按参数缓存。
+// 结果只由字段决定，与运行环境所在时区无关。格式化器经 kernel 的缓存按最终参数复用。
+
+import { cachedDateTimeFormat } from '../kernel/intl-cache'
 
 /** 构造格式化器用的参数；时区由库固定为 UTC，不接受传入。 */
 export type PlainDateFormatOptions = Omit<Intl.DateTimeFormatOptions, 'timeZone' | 'timeZoneName'>
@@ -17,16 +19,6 @@ const COMPONENT_KEYS = ['weekday', 'era', 'year', 'month', 'day', 'dayPeriod', '
 const DATE_DEFAULTS: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' }
 const TIME_DEFAULTS: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: 'numeric', second: 'numeric' }
 
-const CACHE_LIMIT = 256
-const cache = new Map<string, Intl.DateTimeFormat>()
-
-function keyOf(locales: string | readonly string[] | undefined, options: PlainDateFormatOptions, kind: PlainKind): string {
-  const entries = Object.entries(options)
-    .filter(([, value]) => value !== undefined)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-  return JSON.stringify([kind, locales ?? null, entries])
-}
-
 /** 取（或建）一个以 UTC 格式化的 Intl.DateTimeFormat。 */
 export function plainIntlFormat(
   locales: string | readonly string[] | undefined,
@@ -34,17 +26,9 @@ export function plainIntlFormat(
   kind: PlainKind,
 ): Intl.DateTimeFormat {
   const given = options ?? {}
-  const key = keyOf(locales, given, kind)
-  let format = cache.get(key)
-  if (!format) {
-    const hasComponent = COMPONENT_KEYS.some(k => given[k] !== undefined)
-    const defaults = hasComponent
-      ? {}
-      : kind === 'date' ? DATE_DEFAULTS : kind === 'time' ? TIME_DEFAULTS : { ...DATE_DEFAULTS, ...TIME_DEFAULTS }
-    format = new Intl.DateTimeFormat(locales as string | string[] | undefined, { ...defaults, ...given, timeZone: 'UTC' })
-    if (cache.size >= CACHE_LIMIT)
-      cache.delete(cache.keys().next().value!)
-    cache.set(key, format)
-  }
-  return format
+  const hasComponent = COMPONENT_KEYS.some(k => given[k] !== undefined)
+  const defaults = hasComponent
+    ? {}
+    : kind === 'date' ? DATE_DEFAULTS : kind === 'time' ? TIME_DEFAULTS : { ...DATE_DEFAULTS, ...TIME_DEFAULTS }
+  return cachedDateTimeFormat(locales, { ...defaults, ...given, timeZone: 'UTC' })
 }

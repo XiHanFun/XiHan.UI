@@ -6,6 +6,8 @@
 // 热力图的日期解析与格式化：ISO 日期串与 UTC 时间戳互转、周首日归一与星期名。
 
 /** 一天的毫秒数。日期加减一律以 UTC 计，避开夏令时那两天的 23/25 小时。 */
+import { cachedDateTimeFormat } from '@xihan-ui/core'
+
 export const DAY_MS = 86_400_000
 
 /** 只认这一种日期写法，多一个字符都判非法。 */
@@ -82,31 +84,24 @@ export function weekDayOf(time: number, firstDayOfWeek: number): number {
   return (js - firstDayOfWeek + HEATMAP_WEEK_LENGTH) % HEATMAP_WEEK_LENGTH
 }
 
-// Intl 的格式化器建一次要好几毫秒，而方向键每按一下都会重跑一遍连接层，按 locale 记住它们。
-const FORMATTERS = new Map<string, Intl.DateTimeFormat | null>()
-
-/** 取（并缓存）一个格式化器；宿主没有 Intl 时给 null，调用方自行退回数字。 */
-export function dateFormatter(locale: string, tag: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat | null {
-  const key = `${locale}|${tag}`
-  const hit = FORMATTERS.get(key)
-  if (hit !== undefined)
-    return hit
-  let made: Intl.DateTimeFormat | null = null
+/**
+ * 取一个按 UTC 写日期的格式化器（方向键每按一下都会重跑连接层，格式化器经 core 的缓存复用）；
+ * 宿主没有 Intl 或参数不合法时给 null，调用方自行退回数字。
+ */
+export function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat | null {
   try {
-    made = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+    return cachedDateTimeFormat(locale, { ...options, timeZone: 'UTC' })
   }
   catch {
-    made = null
+    return null
   }
-  FORMATTERS.set(key, made)
-  return made
 }
 
 /** 七行的星期名，行序相对周首日。 */
 export function buildHeatmapWeekDays(firstDayOfWeek?: number, locale: string = HEATMAP_LOCALE): HeatmapWeekDayMeta[] {
   const first = normalizeFirstDay(firstDayOfWeek)
-  const narrow = dateFormatter(locale, 'weekday-narrow', { weekday: 'narrow' })
-  const long = dateFormatter(locale, 'weekday-long', { weekday: 'long' })
+  const narrow = dateFormatter(locale, { weekday: 'narrow' })
+  const long = dateFormatter(locale, { weekday: 'long' })
   const out: HeatmapWeekDayMeta[] = []
   for (let weekDay = 0; weekDay < HEATMAP_WEEK_LENGTH; weekDay++) {
     const js = (first + weekDay) % HEATMAP_WEEK_LENGTH
