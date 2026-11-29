@@ -14,7 +14,7 @@ import type { DatePickerPreset, DatePickerPresetState, DatePickerTimeUnit } from
 import type { TimeHourCycle } from '../../time-field/time-field.types'
 import type { ResolvedTimeStep, TimeStep, TimeUnavailablePredicate } from '../time/time-constraint'
 import type { CalendarView } from './grid'
-import { focusSafely, navIntentFromKey, readDirection, stepIndex } from '@xihan-ui/core'
+import { focusSafely, hasCommandModifier, navIntentFromKey, readDirection, stepIndex } from '@xihan-ui/core'
 import { applySegmentDigit, dateFieldAnatomy, dateSegmentRange, parseBoundary, segmentMaxDigits } from '../../date-field'
 import { datePickerPresetDates } from '../../date-picker/date-picker.presets'
 import { datePickerJoinDateTime, datePickerTimeModel } from '../../date-picker/date-picker.time'
@@ -26,11 +26,6 @@ import { resolveTimeStep } from '../time/time-constraint'
 const SEGMENT_SELECTOR = dateFieldAnatomy.build().segment.selector
 
 const DIGIT = /^\d$/
-
-/** 带了 Ctrl / Meta / Alt 的组合键：换段、列内走位与退格删值都不接它。 */
-export function hasModifier(event: KeyboardEvent): boolean {
-  return event.ctrlKey || event.metaKey || event.altKey
-}
 
 /**
  * 两个选择器编排机器的公共下界：只钉住骨架读到的那几个 prop。
@@ -321,11 +316,11 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
 
     segmentKeyDown: (field, type, onKeyDown) => (event) => {
       const el = event.currentTarget as HTMLElement
-      const fills = interactive && !hasModifier(event) && digitFillsSegment(field, event, type)
+      const fills = interactive && !hasCommandModifier(event) && digitFillsSegment(field, event, type)
       // 值那一路交给分段输入：加减、直填、清段与拦默认行为都在它手里
       onKeyDown(event)
       // 换段由这里补：分段输入按自己的根选择器找同组段位，而这里没有那个根节点
-      if (!interactive || hasModifier(event))
+      if (!interactive || hasCommandModifier(event))
         return
       if (fills) {
         moveSegment(el, 'next')
@@ -377,7 +372,7 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
     },
 
     presetGroupKeyDown: (event) => {
-      if (disabled || hasModifier(event))
+      if (disabled || hasCommandModifier(event))
         return
       const items = presetItemsIn(event.currentTarget as HTMLElement)
       const current = (event.target as HTMLElement | null)?.closest<HTMLElement>(parts.preset.selector) ?? null
@@ -404,7 +399,7 @@ export function createDatePickerFrame<S extends DatePickerFrameSchema>(
     },
 
     timeColumnKeyDown: (event, { anchorIn, onPick }) => {
-      if (disabled || hasModifier(event))
+      if (disabled || hasCommandModifier(event))
         return
       const column = event.currentTarget as HTMLElement
       const items = timeItemsIn(column)

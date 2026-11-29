@@ -11,7 +11,7 @@
 import type { AnatomyPart, ControlVariant, ItemQuery, MachineSchema, NavIntent, Service } from '@xihan-ui/core'
 import type { TimeDayPeriod, TimeDraft, TimeGranularity, TimeHourCycle, TimeSegmentType } from '../../time-field/time-field.types'
 import type { ResolvedTimeStep, TimeColumnUnit, TimeStep, TimeUnavailablePredicate } from './time-constraint'
-import { focusSafely, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { focusSafely, hasCommandModifier, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
 import {
   appendSegmentDigit,
   draftFromTime,
@@ -365,7 +365,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
         send({ type: 'CLOSE', src: 'close-trigger' } as S['event'])
         return
       }
-      if (event.ctrlKey || event.metaKey || event.altKey)
+      if (hasCommandModifier(event))
         return
       const el = event.currentTarget as HTMLElement
       const key = event.key
@@ -478,7 +478,7 @@ export function createTimePickerFrame<S extends TimePickerFrameSchema>(service: 
     },
 
     presetGroupKeyDown: (event, { onPick }) => {
-      if (disabled || event.ctrlKey || event.metaKey || event.altKey)
+      if (disabled || hasCommandModifier(event))
         return
       const items = presetItemsIn(event.currentTarget as HTMLElement)
       const current = (event.target as HTMLElement | null)?.closest<HTMLElement>(parts.preset.selector) ?? null

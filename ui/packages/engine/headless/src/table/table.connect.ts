@@ -13,6 +13,7 @@ import {
   createPressTracker,
   dataAttr,
   focusItem,
+  hasCommandModifier,
   isDev,
   itemValue,
 } from '@xihan-ui/core'
@@ -559,7 +560,7 @@ export function connectTable<T extends PropTypes>(
 
   /** 排序把手与全选把手共用：确认键要拦下默认行为。 */
   const isCommitKey = (event: KeyboardEvent): boolean =>
-    (event.key === 'Enter' || event.key === ' ') && !event.ctrlKey && !event.metaKey && !event.altKey
+    (event.key === 'Enter' || event.key === ' ') && !hasCommandModifier(event)
 
   const toggleSortOf = (value: string, append: boolean): void => {
     send({ type: 'SORT.TOGGLE', value, append })

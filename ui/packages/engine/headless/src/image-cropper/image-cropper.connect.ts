@@ -13,7 +13,7 @@ import type {
   ImageCropperSchema,
   ImageCropperTranslations,
 } from './image-cropper.types'
-import { createPressTracker, dataAttr, focusItem } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusItem, hasCommandModifier } from '@xihan-ui/core'
 import { IMAGE_CROPPER_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
 import { imageCropperAnatomy } from './image-cropper.anatomy'
@@ -245,7 +245,7 @@ export function connectImageCropper<T extends PropTypes>(
       },
       'onKeyDown': (event: KeyboardEvent) => {
         // 改不动时不吞键；Shift 是快移的开关，只有另外三个修饰键要放行
-        if (!editable || event.ctrlKey || event.metaKey || event.altKey)
+        if (!editable || hasCommandModifier(event))
           return
         const delta = ARROW_DELTA[event.key]
         if (!delta)
@@ -285,7 +285,7 @@ export function connectImageCropper<T extends PropTypes>(
           send({ type: 'RESIZE.START', position, point: { clientX: event.clientX, clientY: event.clientY } })
       },
       'onKeyDown': (event: KeyboardEvent) => {
-        if (!editable || event.ctrlKey || event.metaKey || event.altKey)
+        if (!editable || hasCommandModifier(event))
           return
         const delta = ARROW_DELTA[event.key]
         if (!delta)

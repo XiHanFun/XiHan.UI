@@ -11,7 +11,7 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { SankeyActive, SankeyNavIntent } from './sankey-chart.logic'
 import type { SankeyChartApi, SankeyChartSchema } from './sankey-chart.schema'
 import type { SankeyGradient, SankeyLegendItem, SankeyMarkTag, SankeyTooltipRow } from './sankey-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, hasCommandModifier, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { sankeyChartAnatomy } from './sankey-chart.anatomy'
@@ -339,7 +339,7 @@ export function connectSankeyChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
-        if (event.altKey || event.ctrlKey || event.metaKey)
+        if (hasCommandModifier(event))
           return
         const from = focused && focusWithin && sankeyVisible(model, focused) ? focused : anchor
         if (event.key === 'Enter' || event.key === ' ') {

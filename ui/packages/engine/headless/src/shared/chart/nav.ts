@@ -5,6 +5,8 @@
 
 // 绘图区的按键 → 意图。绘图区不随 RTL 镜像，左键始终向左；落到哪个数据由各图表按自己的形态决定。
 
+import { hasCommandModifier } from '@xihan-ui/core'
+
 /**
  * next / prev 沿自变量方向走一个键，series-next / series-prev 在同一个键上换到视觉次序的下一个 / 上一个系列，
  * first / last 到当前系列的首尾，page-next / page-prev 跨 10% 的键。
@@ -27,7 +29,7 @@ export interface ChartNavKeyEventLike {
  * 带修饰键的按键不归绘图区（留给浏览器与读屏），返回 null。
  */
 export function chartNavIntentFromKey(event: ChartNavKeyEventLike, layout: ChartNavLayout): ChartNavIntent | null {
-  if (event.altKey || event.ctrlKey || event.metaKey)
+  if (hasCommandModifier(event))
     return null
   switch (event.key) {
     case 'Home':

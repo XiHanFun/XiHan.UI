@@ -11,7 +11,7 @@
 import type { AnatomyPart, Direction, ItemQuery, MachineSchema, NavIntent, Service, Typeahead } from '@xihan-ui/core'
 import type { MenuNode, MenuNodeMeta } from '../../menu/menu.types'
 import type { MenuCheckboxItemProps, MenuChoiceKind, MenuRadioItemProps, MenuRadioValue } from './menu-choice'
-import { focusItem, focusSafely, indexOfValue, isItemDisabled, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
+import { focusItem, focusSafely, hasCommandModifier, indexOfValue, isItemDisabled, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
 import { menuChoiceCloses } from './menu-choice'
 
 // 指针亲手点亮过的条目：pointerleave 只收自己点的漆，键盘建立的锚点被指针路过不受影响
@@ -304,7 +304,7 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
       }
       // 连打检索只搬焦点。缓冲区空时空格不算字符（push 返回 null），落到下面当确认键；
       // 缓冲区非空时归检索。带 Ctrl/Meta/Alt 的组合不归检索管，否则 Ctrl+F 之类会被吞掉
-      const query = typeaheadOn && !event.ctrlKey && !event.metaKey && !event.altKey
+      const query = typeaheadOn && !hasCommandModifier(event)
         ? refs.get('typeahead').push(event.key)
         : null
       if (query != null) {

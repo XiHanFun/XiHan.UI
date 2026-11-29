@@ -7,7 +7,7 @@
 
 import type { Direction, ItemQuery, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { RatingApi, RatingItemProps, RatingItemState, RatingSchema } from './rating.types'
-import { contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, ITEM_VALUE_ATTR, itemValue, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { RATING_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
 import { ratingAnatomy } from './rating.anatomy'
@@ -40,7 +40,7 @@ export interface RatingKeyEventLike {
  * 不能换成集合导航的 navIntentFromKey：那套把 ArrowUp 翻成"上一项"，落到评分上就是按上键分数变低。
  */
 export function ratingIntentFromKey(e: RatingKeyEventLike, dir?: Direction): RatingKeyIntent | null {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)
+  if (hasCommandModifier(e) || e.shiftKey)
     return null
   const rtl = dir === 'rtl'
   switch (e.key) {

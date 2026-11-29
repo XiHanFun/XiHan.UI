@@ -8,7 +8,7 @@
 import type { PropTypes } from '@xihan-ui/core'
 import type { TableConnectContext } from './table.connect.shared'
 import type { TableApi } from './table.types'
-import { dataAttr, ITEM_VALUE_ATTR } from '@xihan-ui/core'
+import { dataAttr, hasCommandModifier, ITEM_VALUE_ATTR } from '@xihan-ui/core'
 import { tableAnatomy } from './table.anatomy'
 import { columnSizeStyle } from './table.connect.shared'
 import { TABLE_COLUMN_LARGE_STEP, TABLE_COLUMN_MIN_WIDTH, TABLE_COLUMN_STEP } from './table.machine'
@@ -263,7 +263,7 @@ export function tableHeaderGetters<T extends PropTypes>(
             return
           // 带 Ctrl/Cmd/Alt 的组合一律不归改宽管（Alt+方向键之类归浏览器与读屏）。
           // Shift 不在此列：它是大步，见下
-          if (event.ctrlKey || event.metaKey || event.altKey)
+          if (hasCommandModifier(event))
             return
           const step = resizeStepFromKey(event.key, dir === 'rtl')
           if (step == null)

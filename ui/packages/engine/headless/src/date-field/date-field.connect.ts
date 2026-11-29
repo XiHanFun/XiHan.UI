@@ -14,7 +14,7 @@ import type {
   DateSegments,
   DateSegmentType,
 } from './date-field.types'
-import { dataAttr, focusSafely, navIntentFromKey, queryItems, readDirection, resolveLocale, stepIndex } from '@xihan-ui/core'
+import { dataAttr, focusSafely, hasCommandModifier, navIntentFromKey, queryItems, readDirection, resolveLocale, stepIndex } from '@xihan-ui/core'
 import { getLocalTimeZone, PlainDateTime } from '@xihan-ui/core/date'
 import { DATE_FIELD_EN_US } from '../locale/en-US'
 import { pressHandlers } from '../shared/press'
@@ -274,7 +274,7 @@ export function connectDateField<T extends PropTypes>(
         'onKeyDown': spare
           ? undefined
           : (event: KeyboardEvent) => {
-              if (disabled || event.ctrlKey || event.metaKey || event.altKey)
+              if (disabled || hasCommandModifier(event))
                 return
               const el = event.currentTarget as HTMLElement
               const key = event.key

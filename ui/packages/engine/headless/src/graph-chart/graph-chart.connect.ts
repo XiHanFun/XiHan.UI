@@ -11,7 +11,7 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { GraphActive, GraphNavIntent } from './graph-chart.logic'
 import type { GraphChartApi, GraphChartSchema } from './graph-chart.schema'
 import type { GraphLegendItem, GraphMarkTag, GraphTooltipRow, GraphView } from './graph-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, hasCommandModifier, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { createScene } from '@xihan-ui/viz'
 import { chartMarkPath, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
@@ -393,7 +393,7 @@ export function connectGraphChart<T extends PropTypes>(
             send({ type: 'DISMISS' })
           return
         }
-        if (event.altKey || event.ctrlKey || event.metaKey)
+        if (hasCommandModifier(event))
           return
         if (zoomable && (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '_' || event.key === '0')) {
           event.preventDefault()

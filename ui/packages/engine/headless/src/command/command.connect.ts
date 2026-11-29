@@ -7,7 +7,7 @@
 
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CommandApi, CommandGroupMeta, CommandItemProps, CommandNodeMeta, CommandSchema } from './command.types'
-import { contains, createPressTracker, dataAttr, isComposingEvent, ITEM_VALUE_ATTR, itemValue, queryItems } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, itemValue, queryItems } from '@xihan-ui/core'
 import { COMMAND_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
 import { commandAnatomy, commandItemQuery, commandItemText } from './command.anatomy'
@@ -240,7 +240,7 @@ export function connectCommand<T extends PropTypes>(
         if (isComposingEvent(event))
           return
         // 带修饰键的组合归浏览器与读屏
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
         const key = event.key
         if (key === 'ArrowDown') {

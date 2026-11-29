@@ -7,7 +7,7 @@
 
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CascaderApi, CascaderBranchLoadSnapshot, CascaderColumnProps, CascaderLevel, CascaderNodeMeta, CascaderPressedPart, CascaderSchema, CascaderSearchResult, CascaderTranslations } from './cascader.types'
-import { cascadeState, createPressTracker, dataAttr, focusItem, isComposingEvent, ITEM_VALUE_ATTR, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { cascadeState, createPressTracker, dataAttr, focusItem, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { CASCADER_EN_US } from '../locale/en-US'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
@@ -642,7 +642,7 @@ export function connectCascader<T extends PropTypes>(
           return
         const key = event.key
         // 带 Ctrl/Cmd/Alt 的组合不归浮层管
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
 
         // 不 preventDefault，焦点按 Tab 序列自然离开
@@ -740,7 +740,7 @@ export function connectCascader<T extends PropTypes>(
         if (isComposingEvent(event))
           return
         // 带 Ctrl/Cmd/Alt 的组合不归检索框管，与浮层壳同一条家规
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
         // 浮层壳把落在检索框里的按键整个让开，Tab 收起只能在这里收口；
         // 不 preventDefault，焦点按 Tab 序列自然离开

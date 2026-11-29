@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { HighlightSegment } from '../highlight/highlight.split'
 import type { JsonViewerApi, JsonViewerNode, JsonViewerSchema, JsonViewerToolTrigger } from './json-viewer.types'
-import { contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { splitHighlight } from '../highlight/highlight.split'
 import { JSON_VIEWER_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
@@ -316,7 +316,7 @@ export function connectJsonViewer<T extends PropTypes>(
       'onKeyDown': (event: KeyboardEvent) => {
         const tree = event.currentTarget as HTMLElement
         // 带 Ctrl/Cmd/Alt 的组合一律不归树管（Ctrl+Home 之类归浏览器与读屏）
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
 
         // 上下键与 Home/End 走可见行；左右键另有展开/收起语义，不进同轴导航

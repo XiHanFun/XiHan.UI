@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { SplitterApi, SplitterPanelState, SplitterSchema } from './splitter.types'
-import { dataAttr, focusSafely } from '@xihan-ui/core'
+import { dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'
 import { SPLITTER_EN_US } from '../locale/en-US'
 import { clamp } from '../shared/number'
 import { resolveTranslations } from '../shared/translations'
@@ -195,7 +195,7 @@ export function connectSplitter<T extends PropTypes>(
         'onFocus': () => send({ type: 'BOUNDARY.FOCUS', index: boundary }),
         'onKeyDown': (event: KeyboardEvent) => {
           // 推不动时不吞键；Shift 是大步长开关要放行，带其余修饰键的组合一律不接
-          if (disabled || event.ctrlKey || event.metaKey || event.altKey)
+          if (disabled || hasCommandModifier(event))
             return
           const run: Record<string, (() => void) | undefined> = {
             [growKey]: () => stepBy(1, event.shiftKey),

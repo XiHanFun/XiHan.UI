@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TooltipSchema } from '../tooltip'
 import type { SideNavApi, SideNavNode, SideNavPressedPart, SideNavSchema } from './side-nav.types'
-import { createPressTracker, dataAttr, focusItem, isComposingEvent, itemValue, navigateItems, navIntentFromKey, normalizeProps, queryItems } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusItem, hasCommandModifier, isComposingEvent, itemValue, navigateItems, navIntentFromKey, normalizeProps, queryItems } from '@xihan-ui/core'
 import { SIDE_NAV_EN_US } from '../locale/en-US'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
@@ -389,7 +389,7 @@ export function connectSideNav<T extends PropTypes>(
       },
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接；带修饰键的组合归浏览器
-        if (isComposingEvent(event) || event.ctrlKey || event.metaKey || event.altKey)
+        if (isComposingEvent(event) || hasCommandModifier(event))
           return
         if (event.key === 'Escape') {
           // 词非空就先清词回整棵树；拦下默认行为，外层的抽屉之类不跟着这一下收起。词已空就放行

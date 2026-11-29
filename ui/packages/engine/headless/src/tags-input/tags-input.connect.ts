@@ -8,7 +8,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { TagApi } from '../tag'
 import type { TagsInputApi, TagsInputItemProps, TagsInputSchema } from './tags-input.types'
-import { contains, dataAttr, isComposingEvent, ITEM_VALUE_ATTR, mergeProps } from '@xihan-ui/core'
+import { contains, dataAttr, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, mergeProps } from '@xihan-ui/core'
 import { TAGS_INPUT_EN_US } from '../locale/en-US'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -288,7 +288,7 @@ export function connectTagsInput<T extends PropTypes>(
       },
       'onKeyDown': (event: KeyboardEvent) => {
         // 带 Ctrl/Meta/Alt 的组合归浏览器与读屏，一律不接
-        if (!editable || event.ctrlKey || event.metaKey || event.altKey)
+        if (!editable || hasCommandModifier(event))
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))
@@ -432,7 +432,7 @@ export function connectTagsInput<T extends PropTypes>(
         send({ type: 'EDIT.CHANGE', value: (event.currentTarget as HTMLInputElement).value })
       },
       'onKeyDown': (event: KeyboardEvent) => {
-        if (editedValue !== item.value || event.ctrlKey || event.metaKey || event.altKey)
+        if (editedValue !== item.value || hasCommandModifier(event))
           return
         if (event.key !== 'Enter' && event.key !== 'Escape')
           return

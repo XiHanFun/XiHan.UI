@@ -12,7 +12,7 @@ import type {
   ColorPickerInputProps,
   ColorPickerServices,
 } from './color-picker.types'
-import { contains, dataAttr, isComposingEvent, mergeProps, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, hasCommandModifier, isComposingEvent, mergeProps, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { connectColorSlider } from '../color-slider'
 import { connectColorSwatchPicker } from '../color-swatch-picker'
 import { COLOR_PICKER_EN_US } from '../locale/en-US'
@@ -146,7 +146,7 @@ export function connectColorPicker<T extends PropTypes>(
   /** 认下的键都要拦住：方向键滚页面、Home/End 跳到文档两端。 */
   const runKey = (event: KeyboardEvent, table: Record<string, (() => void) | undefined>): void => {
     // 带修饰键的组合一律放行；Shift 是本组件自己的大步进，不算修饰组合
-    if (event.ctrlKey || event.metaKey || event.altKey)
+    if (hasCommandModifier(event))
       return
     const handler = table[event.key]
     if (!handler)
@@ -310,7 +310,7 @@ export function connectColorPicker<T extends PropTypes>(
       },
       // 多选时触发钮是键盘入口：退格摘掉最后一个选中值，与 Select 多选同一手势
       'onKeyDown': (event: KeyboardEvent) => {
-        if (!multiple || !interactive || event.key !== 'Backspace' || event.altKey || event.ctrlKey || event.metaKey || selected.length === 0)
+        if (!multiple || !interactive || event.key !== 'Backspace' || hasCommandModifier(event) || selected.length === 0)
           return
         event.preventDefault()
         send({ type: 'VALUE.REMOVE', value: selected[selected.length - 1]! })
@@ -520,7 +520,7 @@ export function connectColorPicker<T extends PropTypes>(
           // 组合期间的按键属于输入法候选框，组件一律不接
           if (isComposingEvent(event))
             return
-          if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.altKey)
+          if (event.key !== 'Enter' || hasCommandModifier(event))
             return
           event.preventDefault()
           // 按住不放会连发 keydown，这是切换：重复执行会来回翻转

@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, Orientation, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DragRect } from '../shared/drag/drag'
 import type { TreeApi, TreeBranchLoadSnapshot, TreeNode, TreeNodeMeta, TreePressedPart, TreeSchema, TreeTranslations, TreeVisibleNode } from './tree.types'
-import { cascadeState, contains, createPressTracker, dataAttr, focusItem, indexOfValue, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { cascadeState, contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, indexOfValue, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TREE_EN_US } from '../locale/en-US'
 import { expandableBranches } from '../shared/collection/expand-all'
 import { branchLoadSnapshotOf, resolveLazyCollection } from '../shared/collection/lazy-branch'
@@ -610,7 +610,7 @@ export function connectTree<T extends PropTypes>(
         }
 
         // 其余带 Ctrl/Cmd/Alt 的组合一律不归树管（Ctrl+Home 之类归浏览器与读屏），也不进连打检索
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
 
         // 上下键与 Home/End 走可见行；轴固定 vertical，左右键另有展开/收起语义

@@ -8,7 +8,7 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CalendarCellBaseState, CalendarCellProps, CalendarPeriod } from '../shared/calendar'
 import type { CalendarRangePickerApi, CalendarRangePickerPress, CalendarRangePickerPressedKey, CalendarRangePickerSchema } from './calendar-range-picker.types'
-import { createPressTracker, dataAttr, isElement, ITEM_VALUE_ATTR } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, hasCommandModifier, isElement, ITEM_VALUE_ATTR } from '@xihan-ui/core'
 import { PlainDate } from '@xihan-ui/core/date'
 import { CALENDAR_RANGE_PICKER_EN_US } from '../locale/en-US'
 import { calendarNavTarget, calendarPageMonths, createCalendarFrame, parseCalendarDate } from '../shared/calendar'
@@ -581,7 +581,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
             return
           }
           // 焦点要离开网格：挑到一半的区间就地收口，不让起点悬在那儿。按住不放只算一次
-          if (e.key === 'Tab' && anchored && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
+          if (e.key === 'Tab' && anchored && !e.repeat && !hasCommandModifier(e))
             send({ type: 'RANGE.COMMIT' })
         },
       }),

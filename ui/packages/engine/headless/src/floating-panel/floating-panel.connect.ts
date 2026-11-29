@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { FloatingPanelApi, FloatingPanelPressedPart, FloatingPanelSchema } from './floating-panel.types'
-import { createPressTracker, dataAttr, focusSafely } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'
 import { FLOATING_PANEL_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
 import { floatingPanelAnatomy } from './floating-panel.anatomy'
@@ -29,11 +29,6 @@ const ARROW_DELTA: Record<string, { dx: number, dy: number } | undefined> = {
   ArrowLeft: { dx: -1, dy: 0 },
   ArrowRight: { dx: 1, dy: 0 },
   ArrowUp: { dx: 0, dy: -1 },
-}
-
-/** 带 Ctrl / Meta / Alt 的组合归浏览器与读屏，Shift 是大步长开关要放行。 */
-function hasForeignModifier(event: KeyboardEvent): boolean {
-  return event.ctrlKey || event.metaKey || event.altKey
 }
 
 export function connectFloatingPanel<T extends PropTypes>(
@@ -180,7 +175,7 @@ export function connectFloatingPanel<T extends PropTypes>(
       'tabindex': -1,
       // Esc 只在焦点落在面板里时管用：面板不是模态的，页面别处的 Esc 不归它
       'onKeyDown': (event: KeyboardEvent) => {
-        if (event.key !== 'Escape' || hasForeignModifier(event))
+        if (event.key !== 'Escape' || hasCommandModifier(event))
           return
         event.preventDefault()
         send({ type: 'CLOSE', src: 'esc' })
@@ -220,7 +215,7 @@ export function connectFloatingPanel<T extends PropTypes>(
         focusSafely(event.currentTarget as HTMLElement)
       },
       'onKeyDown': (event: KeyboardEvent) => {
-        if (!canDrag || hasForeignModifier(event))
+        if (!canDrag || hasCommandModifier(event))
           return
         // 按钮的激活键：把面板送回初始落点。面板被拖出视口后这是不靠鼠标的那条回收路，
         // 也让这个按钮对 Enter / Space 有回应
@@ -280,7 +275,7 @@ export function connectFloatingPanel<T extends PropTypes>(
           focusSafely(event.currentTarget as HTMLElement)
         },
         'onKeyDown': (event: KeyboardEvent) => {
-          if (!canResize || hasForeignModifier(event))
+          if (!canResize || hasCommandModifier(event))
             return
           const delta = ARROW_DELTA[event.key]
           if (!delta)

@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ComboboxApi, ComboboxInputEl, ComboboxInputProps, ComboboxItemProps, ComboboxSchema } from './combobox.types'
-import { contains, dataAttr, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, hasCommandModifier, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { COMBOBOX_EN_US } from '../locale/en-US'
 import { createListPickerFrame } from '../shared/collection/list-picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
@@ -361,7 +361,7 @@ function connectComboboxKeys<T extends PropTypes>(
         const key = event.key
 
         // 带修饰键的组合归浏览器与读屏，只截 APG 指派给组合框的两条 Alt 组合
-        if (event.ctrlKey || event.metaKey || event.altKey) {
+        if (hasCommandModifier(event)) {
           if (!event.altKey || event.ctrlKey || event.metaKey)
             return
           if (key === 'ArrowDown' && !open) {

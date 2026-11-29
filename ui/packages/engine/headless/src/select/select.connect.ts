@@ -8,7 +8,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { CollectionVirtualizer } from '../virtualizer'
 import type { SelectApi, SelectItemProps, SelectSchema } from './select.types'
-import { contains, dataAttr, focusItem, focusSafely, indexOfValue, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, focusItem, focusSafely, hasCommandModifier, indexOfValue, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, matchTypeahead, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { SELECT_EN_US } from '../locale/en-US'
 import { createListPickerFrame } from '../shared/collection/list-picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
@@ -58,7 +58,7 @@ function connectSelectKeys<T extends PropTypes>(
   // 带 Ctrl/Meta/Alt 的组合不归连打检索管，否则 Ctrl+A / Cmd+R 会被 preventDefault 吞掉；
   // Shift+字母是大写字母，仍参与检索。
   const isTypeaheadEvent = (event: KeyboardEvent): boolean =>
-    !event.ctrlKey && !event.metaKey && !event.altKey
+    !hasCommandModifier(event)
 
   // 非虚拟列表的落点：焦点连同高亮一起搬过去（roving tabindex）
   const highlightEl = (el: HTMLElement | null): void => {

@@ -7,7 +7,7 @@
 
 import type { ItemQuery, NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { PinInputApi, PinInputSchema } from './pin-input.types'
-import { dataAttr, focusSafely, isComposingEvent, navIntentFromKey, queryItems, readDirection, stepIndex } from '@xihan-ui/core'
+import { dataAttr, focusSafely, hasCommandModifier, isComposingEvent, navIntentFromKey, queryItems, readDirection, stepIndex } from '@xihan-ui/core'
 import { PIN_INPUT_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
 import { pinInputAnatomy, pinInputCellId } from './pin-input.anatomy'
@@ -223,7 +223,7 @@ export function connectPinInput<T extends PropTypes>(
           send({ type: 'INPUT.BLUR' })
       },
       'onKeyDown': (event: KeyboardEvent) => {
-        if (disabled || event.ctrlKey || event.metaKey || event.altKey)
+        if (disabled || hasCommandModifier(event))
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))

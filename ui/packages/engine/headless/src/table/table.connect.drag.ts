@@ -8,7 +8,7 @@
 import type { PropTypes } from '@xihan-ui/core'
 import type { TableConnectContext } from './table.connect.shared'
 import type { TableApi } from './table.types'
-import { dataAttr, ITEM_VALUE_ATTR, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { dataAttr, hasCommandModifier, ITEM_VALUE_ATTR, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { tableAnatomy } from './table.anatomy'
 import { measureRowGroups } from './table.connect.shared'
 import { columnDragRects, columnMoveCommand, columnMoveIntentFromKey, rowGroupRects, rowReorderReason } from './table.drag'
@@ -142,7 +142,7 @@ export function tableDragGetters<T extends PropTypes>(
           if (!draggable)
             return
           // 带 Ctrl/Cmd/Alt 的组合一律不归换位管（Alt+方向键之类归浏览器与读屏）
-          if (event.ctrlKey || event.metaKey || event.altKey)
+          if (hasCommandModifier(event))
             return
           const intent = columnMoveIntentFromKey(event.key, dir === 'rtl')
           if (intent == null)

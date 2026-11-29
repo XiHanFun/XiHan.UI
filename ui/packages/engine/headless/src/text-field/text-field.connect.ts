@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { TextFieldApi, TextFieldSchema } from './text-field.types'
-import { dataAttr, isComposingEvent } from '@xihan-ui/core'
+import { dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { TEXT_FIELD_EN_US } from '../locale/en-US'
 import { graphemeLength } from '../shared/grapheme'
 import { pressHandlers } from '../shared/press'
@@ -188,7 +188,7 @@ export function connectTextField<T extends PropTypes>(
         // 组合期间的按键属于输入法候选框，组件一律不接：选字时按的回车不是提交
         if (isComposingEvent(event))
           return
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
         if (event.key === 'Enter') {
           // 多行宿主里回车是换行；禁用与只读没有可提交的编辑；按住不放的连发不是又一次提交；

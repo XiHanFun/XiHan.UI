@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { NumberFieldApi, NumberFieldPressedPart, NumberFieldSchema } from './number-field.types'
-import { createPressTracker, dataAttr, isComposingEvent, resolveLocale } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, resolveLocale } from '@xihan-ui/core'
 import { decodeNumber } from '../shared/number'
 import { numberFieldAnatomy } from './number-field.anatomy'
 import { formatNumberFieldValue, resolveNumberFieldPrecision } from './number-field.format'
@@ -199,7 +199,7 @@ export function connectNumberField<T extends PropTypes>(
       'onFocus': () => send({ type: 'INPUT.FOCUS' }),
       'onBlur': () => send({ type: 'INPUT.BLUR' }),
       'onKeyDown': (event: KeyboardEvent) => {
-        if (!editable || event.ctrlKey || event.metaKey || event.altKey)
+        if (!editable || hasCommandModifier(event))
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))

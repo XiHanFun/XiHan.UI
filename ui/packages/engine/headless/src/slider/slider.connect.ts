@@ -7,7 +7,7 @@
 
 import type { ItemQuery, NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { SliderApi, SliderMarkMeta, SliderSchema, SliderThumbState } from './slider.types'
-import { dataAttr, focusItem, queryItems } from '@xihan-ui/core'
+import { dataAttr, focusItem, hasCommandModifier, queryItems } from '@xihan-ui/core'
 import { sliderAnatomy } from './slider.anatomy'
 import { closestThumb, displayPercent, normalizeMarkValues, rangeExtent, thumbBounds, valueToPercent } from './slider.geometry'
 import { SLIDER_MAX, SLIDER_MIN, SLIDER_STEP } from './slider.machine'
@@ -218,7 +218,7 @@ export function connectSlider<T extends PropTypes>(
         'onFocus': () => send({ type: 'THUMB.FOCUS', index: thumb.index }),
         'onKeyDown': (event: KeyboardEvent) => {
           // 推不动时不吞键，带修饰键的组合一律放行
-          if (!editable || event.ctrlKey || event.metaKey || event.altKey)
+          if (!editable || hasCommandModifier(event))
             return
           const run: Record<string, (() => void) | undefined> = {
             // 上下两键按屏幕方向：竖直轨道 max 在上，反向时 max 在下；水平轨道恒是"向上朝 max"

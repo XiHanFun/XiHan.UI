@@ -6,6 +6,7 @@
 // 日历网格的纯数学：日期矩阵、周期格、表头与方向键落点，日历选择器与日历范围选择器共用。
 
 import type { DayOfWeek, WeekStart } from '@xihan-ui/core/date'
+import { hasCommandModifier } from '@xihan-ui/core'
 import { createDateFormatter, endOfWeek, PlainDate, startOfMonth, startOfWeek, weeksInMonth } from '@xihan-ui/core/date'
 
 // 月视图的纯数学与纯格式化：不碰 DOM、不认识状态机，把「哪一天 + locale」翻成
@@ -206,7 +207,7 @@ export function buildWeekDays(options: CalendarWeekDaysOptions): CalendarWeekDay
  * Ctrl/Meta/Alt 组合一律不接；Shift 只在翻页键上把「一个月」放大成「一年」。
  */
 export function calendarNavFromKey(event: CalendarNavKeyEventLike): CalendarNavIntent | null {
-  if (event.ctrlKey || event.metaKey || event.altKey)
+  if (hasCommandModifier(event))
     return null
   switch (event.key) {
     case 'ArrowLeft':

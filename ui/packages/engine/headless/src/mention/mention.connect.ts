@@ -7,7 +7,7 @@
 
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { MentionApi, MentionInputEl, MentionInputProps, MentionItemProps, MentionNodeMeta, MentionSchema } from './mention.types'
-import { contains, createPressTracker, dataAttr, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { MENTION_EN_US } from '../locale/en-US'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
@@ -260,7 +260,7 @@ export function connectMention<T extends PropTypes>(
         // 插入的提及是一个整体：光标紧贴它时 Backspace（在它之后）/ Delete（在它之前）整条删掉，不逐字退格。
         // 与开合无关；有选区、组合输入、带修饰键（删一个词那类）时照常交给浏览器
         if ((event.key === 'Backspace' || event.key === 'Delete') && !disabled && !readOnly
-          && !isComposingEvent(event) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          && !isComposingEvent(event) && !hasCommandModifier(event)) {
           const el = event.currentTarget as MentionInputEl
           const caret = el.selectionStart
           // 框里的字与机器记的正文不一致（受控写回还没落到框上）时位置对不上，不接管
@@ -280,7 +280,7 @@ export function connectMention<T extends PropTypes>(
         if (isComposingEvent(event))
           return
         // 带修饰键的组合归浏览器与读屏
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
         const key = event.key
 

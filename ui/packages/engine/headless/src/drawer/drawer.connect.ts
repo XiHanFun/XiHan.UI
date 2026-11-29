@@ -8,7 +8,7 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DialogPressedPart } from '../dialog'
 import type { DrawerActionIntents, DrawerApi, DrawerPlacement, DrawerSchema } from './drawer.types'
-import { createPressTracker, dataAttr } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, hasCommandModifier } from '@xihan-ui/core'
 import { DRAWER_EN_US } from '../locale/en-US'
 import { RESIZABLE_LARGE_STEP, RESIZABLE_STEP } from '../resizable'
 import { disclosureContentMounted } from '../shared/disclosure/disclosure-mount'
@@ -270,7 +270,7 @@ export function connectDrawer<T extends PropTypes>(
             send({ type: 'RESIZE.MEASURE' })
         },
         'onKeyDown': (event: KeyboardEvent) => {
-          if (!resizable || event.ctrlKey || event.metaKey || event.altKey)
+          if (!resizable || hasCommandModifier(event))
             return
           if (event.key === 'Home' || event.key === 'End') {
             event.preventDefault()

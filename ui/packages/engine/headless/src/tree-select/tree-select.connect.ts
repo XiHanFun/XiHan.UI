@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TreeNodeMeta, TreeVisibleNode } from '../tree'
 import type { TreeSelectApi, TreeSelectBranchLoadSnapshot, TreeSelectPressedPart, TreeSelectSchema, TreeSelectTranslations } from './tree-select.types'
-import { cascadeState, createPressTracker, dataAttr, focusItem, indexOfValue, isComposingEvent, ITEM_VALUE_ATTR, itemValue, matchTypeahead, navigateItems, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { cascadeState, createPressTracker, dataAttr, focusItem, hasCommandModifier, indexOfValue, isComposingEvent, ITEM_VALUE_ATTR, itemValue, matchTypeahead, navigateItems, navIntentFromKey, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TREE_SELECT_EN_US } from '../locale/en-US'
 import { expandableBranches } from '../shared/collection/expand-all'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
@@ -622,7 +622,7 @@ export function connectTreeSelect<T extends PropTypes>(
         const container = event.currentTarget as HTMLElement
         const key = event.key
         // 带 Ctrl/Cmd/Alt 的组合不归树管，也不进连打检索
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
 
         // 不 preventDefault，焦点按 Tab 序列自然离开
@@ -757,7 +757,7 @@ export function connectTreeSelect<T extends PropTypes>(
       },
       'onKeyDown': (event: KeyboardEvent) => {
         // 组合期间的按键属于输入法候选框，组件一律不接；带修饰键的组合归浏览器
-        if (isComposingEvent(event) || event.ctrlKey || event.metaKey || event.altKey)
+        if (isComposingEvent(event) || hasCommandModifier(event))
           return
         // 壳让开了搜索框里的按键，Tab 收起只能在这里收口；不 preventDefault，焦点按 Tab 序列自然离开
         if (event.key === 'Tab') {

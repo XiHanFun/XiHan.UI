@@ -17,13 +17,13 @@ import type {
   DatePickerTagMeta,
   DatePickerTimeUnit,
 } from './date-picker.types'
-import { createPressTracker, dataAttr, focusSafely, mergeProps, normalizeProps } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusSafely, hasCommandModifier, mergeProps, normalizeProps } from '@xihan-ui/core'
 import { createDateFormatter } from '@xihan-ui/core/date'
 import { connectCalendarPicker } from '../calendar-picker'
 import { connectDateField } from '../date-field'
 import { DATE_PICKER_EN_US } from '../locale/en-US'
 import { CALENDAR_LOCALE, calendarPeriodOf, calendarPeriodValue, parseCalendarDate } from '../shared/calendar'
-import { createDatePickerFrame, hasModifier } from '../shared/calendar/picker-frame'
+import { createDatePickerFrame } from '../shared/calendar/picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
@@ -419,7 +419,7 @@ export function connectDatePicker<T extends PropTypes>(
         // 多选时段位不出现，触发钮就是键盘入口：退格摘掉最后一个选中值，与 Select 多选同一手势
         'onKeyDown': (event: KeyboardEvent) => {
           triggerPress.onKeyDown(event)
-          if (!multiple || !interactive || hasModifier(event) || event.key !== 'Backspace' || value.length === 0)
+          if (!multiple || !interactive || hasCommandModifier(event) || event.key !== 'Backspace' || value.length === 0)
             return
           event.preventDefault()
           send({ type: 'VALUE.REMOVE', value: value[value.length - 1]! })

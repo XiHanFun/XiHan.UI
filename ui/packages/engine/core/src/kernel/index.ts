@@ -26,6 +26,9 @@ export { VISUALLY_HIDDEN_STYLE } from './capability/a11y/visually-hidden'
 // 能力：输入法
 export type { ComposingLike } from './capability/ime'
 export { isComposingEvent } from './capability/ime'
+// 能力：命令修饰键
+export type { ModifierLike } from './capability/modifier'
+export { hasCommandModifier } from './capability/modifier'
 export type { ComposeEventHandlerOptions, PossibleRef } from './compose'
 export { callAll, composeEventHandlers, composeRefs, isDict, isEventHandlerKey } from './compose'
 // 常量

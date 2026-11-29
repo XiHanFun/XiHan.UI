@@ -7,7 +7,7 @@
 
 import type { ItemQuery, NavIntent, NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { TimeFieldApi, TimeFieldSchema, TimeSegmentType } from './time-field.types'
-import { dataAttr, focusSafely, ITEM_VALUE_ATTR, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
+import { dataAttr, focusSafely, hasCommandModifier, ITEM_VALUE_ATTR, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
 import { TIME_FIELD_EN_US } from '../locale/en-US'
 import { pressHandlers } from '../shared/press'
 import { TIME_FIELD_GRANULARITY } from '../shared/time/time-value'
@@ -211,7 +211,7 @@ export function connectTimeField<T extends PropTypes>(
             send({ type: 'SEGMENT.BLUR' })
         },
         'onKeyDown': (event: KeyboardEvent) => {
-          if (disabled || event.ctrlKey || event.metaKey || event.altKey)
+          if (disabled || hasCommandModifier(event))
             return
           const el = event.currentTarget as HTMLElement
           const key = event.key

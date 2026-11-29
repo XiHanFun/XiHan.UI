@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ColorFieldApi, ColorFieldSchema } from './color-field.types'
-import { dataAttr, isComposingEvent } from '@xihan-ui/core'
+import { dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { COLOR_FIELD_EN_US } from '../locale/en-US'
 import { colorCss, colorParse, colorToRgba } from '../shared/color'
 import { pressHandlers } from '../shared/press'
@@ -151,7 +151,7 @@ export function connectColorField<T extends PropTypes>(
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))
           return
-        if (event.ctrlKey || event.metaKey || event.altKey)
+        if (hasCommandModifier(event))
           return
         if (event.key === 'Enter') {
           // 只在真有草稿时拦：没在编辑时回车该照常提交表单

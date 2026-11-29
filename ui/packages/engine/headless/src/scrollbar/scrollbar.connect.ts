@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ScrollbarApi, ScrollbarSchema } from './scrollbar.types'
-import { dataAttr } from '@xihan-ui/core'
+import { dataAttr, hasCommandModifier } from '@xihan-ui/core'
 import { SCROLLBAR_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
 import { scrollbarAnatomy } from './scrollbar.anatomy'
@@ -115,7 +115,7 @@ export function connectScrollbar<T extends PropTypes>(
    * 横轴的左右键按排版方向解释：RTL 下起始缘在右，往回走是 ArrowRight。
    */
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (disabled || event.ctrlKey || event.metaKey || event.altKey)
+    if (disabled || hasCommandModifier(event))
       return
     const rtl = !vertical && dir === 'rtl'
     const back = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft'

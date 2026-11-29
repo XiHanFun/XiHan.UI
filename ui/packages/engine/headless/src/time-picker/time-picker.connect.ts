@@ -8,7 +8,7 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TimeGranularity, TimeHourCycle } from '../time-field'
 import type { TimePickerApi, TimePickerColumnUnit, TimePickerPresetState, TimePickerPressedKey, TimePickerSchema, TimePickerTagMeta } from './time-picker.types'
-import { createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, queryItems } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusItem, hasCommandModifier, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, queryItems } from '@xihan-ui/core'
 import { TIME_PICKER_EN_US } from '../locale/en-US'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
@@ -463,7 +463,7 @@ export function connectTimePicker<T extends PropTypes>(
           // 按压通道先过：展开中按住触发钮收起浮层也该有回执
           triggerPress.onKeyDown(event)
           // 多选时段位不出现，触发钮就是键盘入口：退格摘掉最后一个选中值，与 Select 多选同一手势
-          if (multiple && editable && event.key === 'Backspace' && !event.altKey && !event.ctrlKey && !event.metaKey && values.length > 0) {
+          if (multiple && editable && event.key === 'Backspace' && !hasCommandModifier(event) && values.length > 0) {
             event.preventDefault()
             send({ type: 'VALUE.REMOVE', value: values[values.length - 1]! })
             return

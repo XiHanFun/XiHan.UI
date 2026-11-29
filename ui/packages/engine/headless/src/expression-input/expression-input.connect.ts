@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { ExpressionInputApi, ExpressionInputEl, ExpressionInputInputProps, ExpressionInputItemProps, ExpressionInputSchema } from './expression-input.types'
-import { contains, createPressTracker, dataAttr, isComposingEvent } from '@xihan-ui/core'
+import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { expressionInputAnatomy } from './expression-input.anatomy'
 import { EXPRESSION_INPUT_DEFAULT_PLACEMENT, expressionInputItems, expressionInputTranslations } from './expression-input.machine'
@@ -219,7 +219,7 @@ export function connectExpressionInput<T extends PropTypes>(
             return
           }
           // 收起态其余按键一条都不接管：回车单行时归表单、多行时是换行
-          if (!open || event.ctrlKey || event.metaKey || event.altKey)
+          if (!open || hasCommandModifier(event))
             return
           if (event.key === 'ArrowDown') {
             event.preventDefault()

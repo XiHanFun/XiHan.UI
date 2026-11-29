@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DialogActionIntents, DialogApi, DialogPressedPart, DialogSchema } from './dialog.types'
-import { createPressTracker, dataAttr, focusSafely } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'
 import { DIALOG_EN_US } from '../locale/en-US'
 import { disclosureContentMounted } from '../shared/disclosure/disclosure-mount'
 import { createConfirmGate } from '../shared/overlay/confirm-gate'
@@ -19,11 +19,6 @@ const parts = dialogAnatomy.build()
 
 /** 拖动区里这些节点照常点：按钮、链接、表单控件不因为落在标题栏里就被拖走。 */
 const INTERACTIVE = 'button, a[href], input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="button"], [tabindex]:not([tabindex="-1"])'
-
-/** 带 Ctrl / Meta / Alt 的组合归浏览器与读屏，Shift 是大步长开关要放行。 */
-function hasForeignModifier(event: KeyboardEvent): boolean {
-  return event.ctrlKey || event.metaKey || event.altKey
-}
 
 /**
  * intents 是页脚确定与取消两颗钮的意图与状态通道（见 DialogActionIntents）；不用这两颗钮时省略。
@@ -200,7 +195,7 @@ export function connectDialog<T extends PropTypes>(
           focusSafely(event.currentTarget as HTMLElement)
       },
       'onKeyDown': (event: KeyboardEvent) => {
-        if (!draggable || hasForeignModifier(event))
+        if (!draggable || hasCommandModifier(event))
           return
         // 激活键把面板送回居中落点：拖出去之后这是不靠鼠标的那条回收路
         if (event.key === 'Enter' || event.key === ' ') {

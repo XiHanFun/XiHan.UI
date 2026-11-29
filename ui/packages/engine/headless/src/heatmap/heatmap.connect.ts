@@ -13,7 +13,7 @@ import type { HeatmapMonthGrid, HeatmapMonthWeekMeta } from './heatmap.month'
 import type { HeatmapNavIntent } from './heatmap.nav'
 import type { HeatmapTipRect } from './heatmap.tip'
 import type { HeatmapApi, HeatmapSchema } from './heatmap.types'
-import { contains, dataAttr, DIAGNOSTIC_CODES, focusItem, ITEM_VALUE_ATTR, itemValue, queryItems, readDirection, reportDiagnostic } from '@xihan-ui/core'
+import { contains, dataAttr, DIAGNOSTIC_CODES, focusItem, hasCommandModifier, ITEM_VALUE_ATTR, itemValue, queryItems, readDirection, reportDiagnostic } from '@xihan-ui/core'
 import { HEATMAP_EN_US } from '../locale/en-US'
 import { retainChartTooltip } from '../shared/chart'
 import { resolveTranslations } from '../shared/translations'
@@ -346,7 +346,7 @@ export function connectHeatmap<T extends PropTypes>(
         // Enter 按下焦点那一格，载荷与图表家族的按下同一口径。Space 不接：网格是只读的，
         // 它照常滚动页面（热力图常常整页铺开，读者边走格边翻页）
         if (event.key === 'Enter' && anchorCell != null
-          && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          && !hasCommandModifier(event)) {
           event.preventDefault()
           if (!event.repeat)
             pressCell(anchorCell)

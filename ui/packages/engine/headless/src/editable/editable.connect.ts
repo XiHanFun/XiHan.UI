@@ -7,7 +7,7 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { EditableActivationMode, EditableApi, EditablePressedPart, EditableSchema } from './editable.types'
-import { createPressTracker, dataAttr, isComposingEvent } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { editableAnatomy } from './editable.anatomy'
 import {
   EDITABLE_DEFAULT_ACTIVATION_MODE,
@@ -210,7 +210,7 @@ export function connectEditable<T extends PropTypes>(
       // 收尾归机器判：EDIT.LEAVE 只在编辑态被接住，退出时还焦点带出的那条 blur 无人接管
       'onBlur': () => send({ type: 'EDIT.LEAVE', src: 'blur' }),
       'onKeyDown': (event: KeyboardEvent) => {
-        if (!editing || event.ctrlKey || event.metaKey || event.altKey)
+        if (!editing || hasCommandModifier(event))
           return
         // 组合期间的按键属于输入法候选框，组件一律不接
         if (isComposingEvent(event))
