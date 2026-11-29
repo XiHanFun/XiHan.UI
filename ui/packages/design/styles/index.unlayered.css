@@ -27988,6 +27988,12 @@
   font-size: var(--xh-date-picker-footer-font-size, var(--xh-text-caption-size));
 }
 
+/* 底栏里只放了确认钮、而确认钮按状态收起（没开 showTime）时，底栏一并让位，不留一条空栏。
+   收起的是底栏本身而不是带 hidden 的那个子节点，公共收起层管不到它 */
+.xh-scope-date-picker[data-part='footer']:has(> .xh-scope-date-picker[data-part='confirm-trigger'][hidden]:only-child) {
+  display: none;
+}
+
 .xh-scope-date-picker[data-part='footer'] > .xh-scope-date-picker[data-part='confirm-trigger'] {
   justify-self: end;
 }
@@ -28876,6 +28882,12 @@
   border-block-start: var(--xh-stroke-thin) solid var(--xh-date-range-picker-footer-border, var(--xh-material-solid-border));
   color: var(--xh-date-range-picker-footer-fg, var(--xh-fg-muted));
   font-size: var(--xh-date-range-picker-footer-font-size, var(--xh-text-caption-size));
+}
+
+/* 底栏里只放了确认钮、而确认钮按状态收起（没开 showTime）时，底栏一并让位，不留一条空栏。
+   收起的是底栏本身而不是带 hidden 的那个子节点，公共收起层管不到它 */
+.xh-scope-date-range-picker[data-part='footer']:has(> .xh-scope-date-range-picker[data-part='confirm-trigger'][hidden]:only-child) {
+  display: none;
 }
 
 .xh-scope-date-range-picker[data-part='footer'] > .xh-scope-date-range-picker[data-part='confirm-trigger'] {
@@ -47527,6 +47539,12 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   border-block-start: var(--xh-stroke-thin) solid var(--xh-time-picker-footer-border, var(--xh-material-solid-border));
   color: var(--xh-time-picker-footer-fg, var(--xh-fg-muted));
   font-size: var(--xh-time-picker-footer-font-size, var(--xh-text-caption-size));
+}
+
+/* 底栏里只放了「添加」、而「添加」按状态收起（单选）时，底栏一并让位，不留一条空栏。
+   收起的是底栏本身而不是带 hidden 的那个子节点，公共收起层管不到它 */
+.xh-scope-time-picker[data-part='footer']:has(> .xh-scope-time-picker[data-part='confirm-trigger'][hidden]:only-child) {
+  display: none;
 }
 
 .xh-scope-time-picker[data-part='footer'] > .xh-scope-time-picker[data-part='confirm-trigger'] {

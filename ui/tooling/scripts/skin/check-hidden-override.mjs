@@ -28,6 +28,25 @@ const CEILING = specificity(PUBLIC_SELECTOR)
 
 const problems = []
 
+/** 去掉复合选择器里的 :has(…)（括号配对），只留描述这个元素自己的那部分。 */
+function withoutHas(compound) {
+  let out = ''
+  for (let i = 0; i < compound.length; i++) {
+    if (!compound.startsWith(':has(', i)) {
+      out += compound[i]
+      continue
+    }
+    let depth = 0
+    for (i += 4; i < compound.length; i++) {
+      if (compound[i] === '(')
+        depth++
+      else if (compound[i] === ')' && --depth === 0)
+        break
+    }
+  }
+  return out
+}
+
 // ① 公共层
 const skins = await readSkins()
 const publicSkin = skins.find(s => s.file === PUBLIC_FILE)
@@ -58,7 +77,9 @@ for (const skin of skins) {
       if (!part)
         continue
       const where = `css/${skin.file}:${rule.line}  ${branch}`
-      const hiddenOnSubject = /\[hidden\]/.test(subject)
+      // :has() 里的 [hidden] 说的是子节点收起了，收的是这个部件自己（例如只剩已收起「添加」的底栏一并让位）：
+      // 它不是收起态的兜底，公共层管不到，不算
+      const hiddenOnSubject = /\[hidden\]/.test(withoutHas(subject))
       if (display === 'none') {
         // ③ 只为还原收起态的那一条
         if (hiddenOnSubject && onlyDisplay && !/:not\(\[hidden\]\)/.test(subject))

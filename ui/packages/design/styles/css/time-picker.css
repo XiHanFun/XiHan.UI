@@ -469,6 +469,12 @@
     font-size: var(--xh-time-picker-footer-font-size, var(--xh-text-caption-size));
   }
 
+  /* 底栏里只放了「添加」、而「添加」按状态收起（单选）时，底栏一并让位，不留一条空栏。
+     收起的是底栏本身而不是带 hidden 的那个子节点，公共收起层管不到它 */
+  [data-scope='time-picker'][data-part='footer']:has(> [data-scope='time-picker'][data-part='confirm-trigger'][hidden]:only-child) {
+    display: none;
+  }
+
   [data-scope='time-picker'][data-part='footer'] > [data-scope='time-picker'][data-part='confirm-trigger'] {
     justify-self: end;
   }
