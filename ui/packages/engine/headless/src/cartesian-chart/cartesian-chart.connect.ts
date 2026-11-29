@@ -20,10 +20,10 @@ import type {
   CartesianWindow,
   CartesianWindowRatio,
 } from './cartesian-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { clampWindow, createScene, domainToWindow, indexRangeToWindow, isFullWindow, pan, windowToDomain, windowToIndexRange, zoomAt } from '@xihan-ui/viz'
-import { chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, chartSequentialStop, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, chartSequentialStop, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { cartesianChartAnatomy } from './cartesian-chart.anatomy'
 import {
   cartesianActive,
@@ -461,21 +461,13 @@ export function connectCartesianChart<T extends PropTypes>(
       send({ type: 'DATUM.FOCUS', ref, key, focus, visible })
   }
 
-  const legendHandlers = (item: CartesianLegendItem): Record<string, unknown> => {
-    const press = createPressTracker({
-      isPressed: () => context.get('legendPressed') === item.id,
-      onChange: down => send({ type: 'LEGEND.PRESS', id: down ? item.id : null }),
-    })
-    return {
-      'data-pressed': dataAttr(context.get('legendPressed') === item.id),
-      'onKeyDown': press.onKeyDown,
-      'onKeyUp': press.onKeyUp,
-      'onBlur': press.onBlur,
-      'onPointerDown': press.onPointerDown,
-      'onPointerUp': press.onPointerUp,
-      'onPointerCancel': press.onPointerCancel,
-    }
-  }
+  const legendHandlers = (item: CartesianLegendItem): Record<string, unknown> => ({
+    'data-pressed': dataAttr(context.get('legendPressed') === item.id),
+    ...chartLegendPressHandlers(
+      () => context.get('legendPressed') === item.id,
+      down => send({ type: 'LEGEND.PRESS', id: down ? item.id : null }),
+    ),
+  })
 
   // 提示框隐去时留着上一回露面的内容与落点，退场淡出途中不先变空、不跳回原点
   const shownTooltip = retainChartTooltip(service, tooltip, tip)
@@ -541,16 +533,7 @@ export function connectCartesianChart<T extends PropTypes>(
       'aria-label': translations.legendLabel,
       // 只有一个系列时标题已经说明了它，图例整条收起；按值着色时色阶要读，图例留着
       'hidden': (legendItems.length < 2 && legendScale == null) || undefined,
-      'onKeyDown': (event: KeyboardEvent) => {
-        const container = event.currentTarget as HTMLElement
-        const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(container) })
-        if (!intent)
-          return
-        event.preventDefault()
-        const next = itemValue(navigateItems(queryItems(container, LEGEND_ITEMS), legendAnchor, intent))
-        if (next != null && next !== legendAnchor)
-          send({ type: 'LEGEND.FOCUS', id: next, focus: true })
-      },
+      'onKeyDown': (event: KeyboardEvent) => moveChartLegendFocus(event, LEGEND_ITEMS, legendAnchor, id => send({ type: 'LEGEND.FOCUS', id, focus: true })),
     }),
 
     // 图例项是开关：开是常态，按下切换显隐；按 Action Control 的 text profile、ghost、xs 档接家族

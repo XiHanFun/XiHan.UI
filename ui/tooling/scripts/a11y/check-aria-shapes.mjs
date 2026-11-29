@@ -90,11 +90,36 @@ function getterIn(files, name) {
 }
 
 const TOOLBAR_ROLE = /['"]role['"]\s*:\s*['"]toolbar['"]/
+
+/**
+ * 条内走位也可能收在 headless/src/shared 的共享函数里（如图例的 moveChartLegendFocus）：
+ * 函数体里真的调了 navigateItems 才算，connect 调到它即视为带了走位。
+ */
+async function sharedArrowHelpers(dir = join(HEADLESS, 'shared')) {
+  const names = []
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      names.push(...await sharedArrowHelpers(path))
+      continue
+    }
+    if (!entry.name.endsWith('.ts'))
+      continue
+    const text = stripComments(await readFile(path, 'utf8'))
+    for (const m of text.matchAll(/export function (\w+)\([\s\S]*?\n\}/g)) {
+      if (m[0].includes('navigateItems('))
+        names.push(m[1])
+    }
+  }
+  return names
+}
 const ROVING_TABINDEX = /['"]tabindex['"]\s*:[^\n,?]*\?[^\n,]*\b0\s*:\s*-1/
 
 function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 }
+
+const ARROW_HELPERS = await sharedArrowHelpers()
 
 for (const dir of await readdir(HEADLESS, { withFileTypes: true })) {
   if (!dir.isDirectory())
@@ -140,7 +165,7 @@ for (const dir of await readdir(HEADLESS, { withFileTypes: true })) {
   const withToolbarRole = getters.filter(g => TOOLBAR_ROLE.test(getterIn(files, g) ?? ''))
   if (withToolbarRole.length) {
     toolbarRoles += 1
-    const arrows = src.includes('navigateItems')
+    const arrows = src.includes('navigateItems') || ARROW_HELPERS.some(helper => src.includes(`${helper}(`))
     const roving = getters.some(g => !withToolbarRole.includes(g) && ROVING_TABINDEX.test(getterIn(files, g) ?? ''))
     if (!arrows || !roving) {
       const missing = [!arrows && '条内方向键导航（navigateItems）', !roving && 'roving tabindex（条目的取属性函数里 tabindex 在 0 / -1 之间切）'].filter(Boolean)

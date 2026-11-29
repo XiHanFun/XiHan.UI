@@ -11,9 +11,9 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { RadarActive } from './radar-chart.logic'
 import type { RadarChartApi, RadarChartSchema } from './radar-chart.schema'
 import type { RadarLegendItem, RadarMarkTag, RadarTooltipRow } from './radar-chart.types'
-import { contains, createPressTracker, dataAttr, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
-import { chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { radarChartAnatomy } from './radar-chart.anatomy'
 import {
   radarActive,
@@ -123,21 +123,13 @@ export function connectRadarChart<T extends PropTypes>(
       send({ type: 'DATUM.FOCUS', ref, key, focus, visible })
   }
 
-  const legendHandlers = (item: RadarLegendItem): Record<string, unknown> => {
-    const press = createPressTracker({
-      isPressed: () => context.get('legendPressed') === item.id,
-      onChange: down => send({ type: 'LEGEND.PRESS', id: down ? item.id : null }),
-    })
-    return {
-      'data-pressed': dataAttr(context.get('legendPressed') === item.id),
-      'onKeyDown': press.onKeyDown,
-      'onKeyUp': press.onKeyUp,
-      'onBlur': press.onBlur,
-      'onPointerDown': press.onPointerDown,
-      'onPointerUp': press.onPointerUp,
-      'onPointerCancel': press.onPointerCancel,
-    }
-  }
+  const legendHandlers = (item: RadarLegendItem): Record<string, unknown> => ({
+    'data-pressed': dataAttr(context.get('legendPressed') === item.id),
+    ...chartLegendPressHandlers(
+      () => context.get('legendPressed') === item.id,
+      down => send({ type: 'LEGEND.PRESS', id: down ? item.id : null }),
+    ),
+  })
 
   // 纹理模式下系列的面积拿本系列的纹理当填充
   const patternStyle = (slot: number): Record<string, unknown> =>
@@ -191,16 +183,7 @@ export function connectRadarChart<T extends PropTypes>(
       'aria-label': translations.legendLabel,
       // 只有一个实体时标题已经说明了它，图例整条收起
       'hidden': legendItems.length < 2 || undefined,
-      'onKeyDown': (event: KeyboardEvent) => {
-        const container = event.currentTarget as HTMLElement
-        const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(container) })
-        if (!intent)
-          return
-        event.preventDefault()
-        const next = itemValue(navigateItems(queryItems(container, LEGEND_ITEMS), legendAnchor, intent))
-        if (next != null && next !== legendAnchor)
-          send({ type: 'LEGEND.FOCUS', id: next, focus: true })
-      },
+      'onKeyDown': (event: KeyboardEvent) => moveChartLegendFocus(event, LEGEND_ITEMS, legendAnchor, id => send({ type: 'LEGEND.FOCUS', id, focus: true })),
     }),
 
     // 图例项是开关：开是常态，按下切换显隐；按 Action Control 的 text profile、ghost、xs 档接家族

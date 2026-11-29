@@ -11,10 +11,10 @@ import type { ChartDatumRef } from '../shared/chart'
 import type { GraphActive, GraphNavIntent } from './graph-chart.logic'
 import type { GraphChartApi, GraphChartSchema } from './graph-chart.schema'
 import type { GraphLegendItem, GraphMarkTag, GraphTooltipRow, GraphView } from './graph-chart.types'
-import { contains, createPressTracker, dataAttr, hasCommandModifier, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, hasCommandModifier, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { createScene } from '@xihan-ui/viz'
-import { chartMarkPath, chartPlotNameAttrs, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { chartLegendPressHandlers, chartMarkPath, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { graphChartAnatomy } from './graph-chart.anatomy'
 import {
   graphActive,
@@ -180,21 +180,13 @@ export function connectGraphChart<T extends PropTypes>(
     send(at ? { type: 'VIEW.SET', view: next } : { type: 'VIEW.ANIMATE', view: next })
   }
 
-  const legendHandlers = (item: GraphLegendItem): Record<string, unknown> => {
-    const press = createPressTracker({
-      isPressed: () => context.get('legendPressed') === item.id,
-      onChange: down => send({ type: 'LEGEND.PRESS', id: down ? item.id : null }),
-    })
-    return {
-      'data-pressed': dataAttr(context.get('legendPressed') === item.id),
-      'onKeyDown': press.onKeyDown,
-      'onKeyUp': press.onKeyUp,
-      'onBlur': press.onBlur,
-      'onPointerDown': press.onPointerDown,
-      'onPointerUp': press.onPointerUp,
-      'onPointerCancel': press.onPointerCancel,
-    }
-  }
+  const legendHandlers = (item: GraphLegendItem): Record<string, unknown> => ({
+    'data-pressed': dataAttr(context.get('legendPressed') === item.id),
+    ...chartLegendPressHandlers(
+      () => context.get('legendPressed') === item.id,
+      down => send({ type: 'LEGEND.PRESS', id: down ? item.id : null }),
+    ),
+  })
 
   const endPointer = (event: PointerEvent): void => {
     if (drag && drag.pointerId === event.pointerId)
@@ -252,16 +244,7 @@ export function connectGraphChart<T extends PropTypes>(
       'aria-label': translations.legendLabel,
       // 没有分组或只有一组时颜色不区分任何东西，图例整条收起
       'hidden': legendItems.length < 2 || undefined,
-      'onKeyDown': (event: KeyboardEvent) => {
-        const container = event.currentTarget as HTMLElement
-        const intent = navIntentFromKey(event, { axis: 'horizontal', dir: readDirection(container) })
-        if (!intent)
-          return
-        event.preventDefault()
-        const next = itemValue(navigateItems(queryItems(container, LEGEND_ITEMS), legendAnchor, intent))
-        if (next != null && next !== legendAnchor)
-          send({ type: 'LEGEND.FOCUS', id: next, focus: true })
-      },
+      'onKeyDown': (event: KeyboardEvent) => moveChartLegendFocus(event, LEGEND_ITEMS, legendAnchor, id => send({ type: 'LEGEND.FOCUS', id, focus: true })),
     }),
 
     // 图例项是开关：开是常态，按下切换这一组的显隐；按 Action Control 的 text profile、ghost、xs 档接家族

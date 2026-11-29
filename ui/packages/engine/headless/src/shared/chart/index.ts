@@ -10,8 +10,9 @@ export type { ChartCanvasFrame, ChartCanvasHost, ChartCanvasOptions, ChartCanvas
 export type { ChartSprites } from './canvas-sprite'
 export type { ChartPaint, ChartStyleReader } from './canvas-style'
 export { labelBox, placeWithoutOverlap, settleColumn } from './labels'
-
 export type { ChartLabelBox } from './labels'
+
+export { chartLegendPressHandlers, moveChartLegendFocus } from './legend'
 export {
   chartActiveSource,
   chartBaseActions,
