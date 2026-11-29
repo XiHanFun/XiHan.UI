@@ -19,7 +19,7 @@ import type {
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { writeToClipboard } from '@xihan-ui/core/clipboard'
 import { resolveClipboardTimeout } from '../shared/clipboard-timeout'
-import { sameArray, uniqueArray as unique } from '../shared/collection/array'
+import { sameArray, toggleArrayValue, uniqueArray as unique } from '../shared/collection/array'
 import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
 
 const { createMachine } = setup<JsonViewerSchema>()
@@ -607,7 +607,7 @@ export const jsonViewerMachine = createMachine({
         const current = context.get('expandedValue') ?? jsonSeedExpanded(prop)
         context.set(
           'expandedValue',
-          current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value],
+          toggleArrayValue(current, e.value),
         )
       },
       setFocusedValue: ({ context, event }) => {

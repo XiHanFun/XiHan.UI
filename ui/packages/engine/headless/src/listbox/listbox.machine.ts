@@ -7,7 +7,7 @@
 
 import type { ListboxSchema, ListboxSelectionMode } from './listbox.types'
 import { createTypeahead, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toArray as toValues } from '../shared/collection/array'
+import { sameArray as sameValues, toggleArrayValue, toArray as toValues } from '../shared/collection/array'
 import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 
 const { createMachine } = setup<ListboxSchema>()
@@ -119,7 +119,7 @@ export const listboxMachine = createMachine({
         if ((prop('selectionMode') ?? 'single') === 'single')
           context.set('value', [e.value])
         else
-          context.set('value', current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value])
+          context.set('value', toggleArrayValue(current, e.value))
         context.set('anchorValue', e.value)
         context.set('focusedValue', e.value)
       },

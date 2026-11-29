@@ -6,6 +6,7 @@
 // 提供 transfer.sets 相关实现。
 
 import type { TransferCheckState, TransferFilter, TransferItem, TransferSide } from './transfer.types'
+import { toggleArrayValue } from '../shared/collection/array'
 
 /**
  * 两侧集合的全部推导，纯函数：不碰 DOM、不认识状态机。
@@ -110,7 +111,7 @@ export function transferToggleAll(
 
 /** 翻转单个值的勾选态。新值按点击先后追加，不按全集顺序重排。 */
 export function transferToggleValue(selection: readonly string[], value: string): string[] {
-  return selection.includes(value) ? selection.filter(v => v !== value) : [...selection, value]
+  return toggleArrayValue(selection, value)
 }
 
 export interface TransferMoveInput {

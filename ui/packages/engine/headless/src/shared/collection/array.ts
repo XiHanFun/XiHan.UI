@@ -8,6 +8,11 @@ export function sameArray<T>(a: readonly T[], b: readonly T[] | undefined): bool
   return b !== undefined && a.length === b.length && a.every((value, index) => value === b[index])
 }
 
+/** 有就去掉、没有就加上：加上的那一项排在最后，其余保留原来的先后。 */
+export function toggleArrayValue<T>(values: readonly T[], value: T): T[] {
+  return values.includes(value) ? values.filter(one => one !== value) : [...values, value]
+}
+
 /** 裸值归一为单元素数组；null 是显式空集合，undefined 保留非受控语义。 */
 export function toArray<T>(value: T | readonly T[] | null | undefined): T[] | undefined {
   if (value === undefined)

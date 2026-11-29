@@ -7,7 +7,7 @@
 
 import type { GridListSchema } from './grid-list.types'
 import { applySelection, createTypeahead, setup, trackListMotion } from '@xihan-ui/core'
-import { sameArray, toArray } from '../shared/collection/array'
+import { sameArray, toArray, toggleArrayValue } from '../shared/collection/array'
 import { normalizeGridSelection, toggleGridSelection } from '../shared/collection/grid-collection'
 import { GRID_LIST_ROW_SELECTOR } from './grid-list.anatomy'
 
@@ -119,7 +119,7 @@ export const gridListMachine = createMachine({
           if (disabled.has(current.value))
             return
           const value = context.get('value')
-          context.set('value', value.includes(current.value) ? value.filter(item => item !== current.value) : [...value, current.value])
+          context.set('value', toggleArrayValue(value, current.value))
           context.set('anchorValue', current.value)
           context.set('selectionBaseline', null)
           return

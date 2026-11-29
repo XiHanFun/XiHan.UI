@@ -5,6 +5,8 @@
 
 // Menu / ContextMenu / Menubar 共用的选择型条目原语。
 
+import { toggleArrayValue } from './array'
+
 export type MenuChoiceKind = 'item' | 'checkbox' | 'radio'
 
 export type MenuRadioValue = Record<string, string>
@@ -37,7 +39,7 @@ export interface MenuRadioValueChangeDetails {
 
 /** 切换一枚 checkbox；顺序按首次勾选的先后保留。 */
 export function toggleMenuCheckboxValue(current: readonly string[], value: string): string[] {
-  return current.includes(value) ? current.filter(one => one !== value) : [...current, value]
+  return toggleArrayValue(current, value)
 }
 
 /** 写入一组 radio 的值；同组只有一项。 */

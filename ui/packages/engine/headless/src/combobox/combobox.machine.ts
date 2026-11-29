@@ -8,7 +8,7 @@
 import type { Params, PositionResult } from '@xihan-ui/core'
 import type { ComboboxFocusIntent, ComboboxNode, ComboboxPressedPart, ComboboxSchema } from './combobox.types'
 import { isItemDisabled, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toArray as toValues } from '../shared/collection/array'
+import { sameArray as sameValues, toggleArrayValue, toArray as toValues } from '../shared/collection/array'
 import { trackOverlayLoadMore } from '../shared/collection/load-more'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
@@ -531,7 +531,7 @@ export const comboboxMachine = createMachine({
         context.set('filterQuery', '')
         const current = context.get('value')
         if (prop('multiple')) {
-          context.set('value', current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value])
+          context.set('value', toggleArrayValue(current, e.value))
           // 多选选完接着筛下一个：输入串清空，候选回到未过滤的全集
           context.set('inputValue', '')
           return

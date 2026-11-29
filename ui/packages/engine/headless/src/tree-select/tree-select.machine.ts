@@ -10,7 +10,7 @@ import type { BranchLoadPort } from '../shared/collection/lazy-branch'
 import type { TreeVisibleNode } from '../tree'
 import type { TreeSelectFocusIntent, TreeSelectNode, TreeSelectPressedPart, TreeSelectSchema } from './tree-select.types'
 import { cascadeToggle, collapseChecked, createTypeahead, isItemDisabled, itemQuerySelector, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toArray as toValues, uniqueArray as unique } from '../shared/collection/array'
+import { sameArray as sameValues, toggleArrayValue, toArray as toValues, uniqueArray as unique } from '../shared/collection/array'
 import { awaitsExpandAll, expandableBranches, seedExpandedValue } from '../shared/collection/expand-all'
 import {
   abortBranchLoads,
@@ -639,7 +639,7 @@ export const treeSelectMachine = createMachine({
           cancelBranchLoad(params, e.value)
         context.set(
           key,
-          current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value],
+          toggleArrayValue(current, e.value),
         )
       },
 

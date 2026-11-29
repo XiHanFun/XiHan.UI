@@ -11,7 +11,7 @@ import type { DragAnnounceKind, DropTarget } from '../shared/drag/drag'
 import type { TreeNode, TreeNodeMeta, TreeNodeMoveDetails, TreePressedPart, TreeSchema, TreeSelectionMode, TreeVisibleNode } from './tree.types'
 import { applySelection, cascadeToggle, collapseChecked, createTypeahead, ITEM_VALUE_ATTR, setup, trackReorder } from '@xihan-ui/core'
 import { createMultiPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
-import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
+import { sameArray as sameValues, toggleArrayValue, uniqueArray as unique } from '../shared/collection/array'
 import { awaitsExpandAll, expandableBranches, seedExpandedValue } from '../shared/collection/expand-all'
 import {
   abortBranchLoads,
@@ -498,7 +498,7 @@ export const treeMachine = createMachine({
           cancelBranchLoad(branchLoadPort(params), e.value)
         context.set(
           key,
-          current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value],
+          toggleArrayValue(current, e.value),
         )
       },
       setSelection: ({ context, prop, event }) => {
@@ -557,7 +557,7 @@ export const treeMachine = createMachine({
           context.set('selectionBaseline', null)
           commit(
             e.additive
-              ? (current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value])
+              ? (toggleArrayValue(current, e.value))
               : [e.value],
           )
           return
@@ -599,7 +599,7 @@ export const treeMachine = createMachine({
           return
         }
         commit(
-          current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value],
+          toggleArrayValue(current, e.value),
         )
       },
       setChecked: ({ context, event }) => {
@@ -620,7 +620,7 @@ export const treeMachine = createMachine({
           context.set('checked', collapseChecked(roots, state.checked, prop('checkedStrategy') ?? 'child'))
           return
         }
-        context.set('checked', current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value])
+        context.set('checked', toggleArrayValue(current, e.value))
       },
       setFocusedValue: ({ context, event }) => {
         const e = event.current()

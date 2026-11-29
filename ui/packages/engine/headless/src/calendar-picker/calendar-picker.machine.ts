@@ -16,6 +16,7 @@ import {
   trackLiveness,
   trackPageFade,
 } from '../shared/calendar'
+import { toggleArrayValue } from '../shared/collection/array'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { calendarPickerCellTriggerQuery } from './calendar-picker.anatomy'
 
@@ -136,7 +137,7 @@ export const calendarPickerMachine = createMachine({
         const max = calendarPickerMaxSelected(prop('maxSelected'), multiple)
         if (!current.includes(e.value) && max != null && current.length >= max)
           return
-        const next = current.includes(e.value) ? current.filter(v => v !== e.value) : [...current, e.value]
+        const next = toggleArrayValue(current, e.value)
         context.set('value', normalizeSelection(next, true))
       },
 

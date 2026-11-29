@@ -13,6 +13,7 @@
 
 import type { Direction, NavIntent, Orientation, SelectionOrder, Typeahead } from '@xihan-ui/core'
 import { contains, focusItem, indexOfValue, isHTMLElement, isItemDisabled, itemValue, matchTypeahead, navigateItems, navIntentFromKey, toggleSelectAll } from '@xihan-ui/core'
+import { toggleArrayValue } from './array'
 
 export type GridSelectionMode = 'none' | 'single' | 'multiple'
 
@@ -32,7 +33,7 @@ export function toggleGridSelection(current: readonly string[], value: string, m
     return [...current]
   if (mode === 'single')
     return [value]
-  return current.includes(value) ? current.filter(item => item !== value) : [...current, value]
+  return toggleArrayValue(current, value)
 }
 
 /** 行里自带键盘与点击语义的控件：它们的按键与点击归自己，不当成对这一行的操作。 */

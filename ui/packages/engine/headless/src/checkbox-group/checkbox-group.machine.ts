@@ -7,7 +7,7 @@
 
 import type { CheckboxGroupPressedPart, CheckboxGroupSchema } from './checkbox-group.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray } from '../shared/collection/array'
+import { sameArray, toggleArrayValue } from '../shared/collection/array'
 import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 
 const { createMachine } = setup<CheckboxGroupSchema>()
@@ -52,7 +52,7 @@ export function clampCheckboxGroupValue(prev: readonly string[], next: string[],
 
 /** 翻转单个值；新值按点击先后追加，不按声明顺序重排。 */
 export function toggleItemValue(list: readonly string[], value: string): string[] {
-  return list.includes(value) ? list.filter(v => v !== value) : [...list, value]
+  return toggleArrayValue(list, value)
 }
 
 /**

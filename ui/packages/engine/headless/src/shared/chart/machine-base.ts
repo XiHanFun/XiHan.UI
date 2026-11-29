@@ -20,7 +20,7 @@ import type {
   ChartTranslations,
 } from './types'
 import { DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
-import { sameArray } from '../collection/array'
+import { sameArray, toggleArrayValue } from '../collection/array'
 import { CHART_ESTIMATING_MEASURER, createCanvasMeasurer } from './measure'
 import { CHART_METRICS, readChartMetrics, sameChartMetrics } from './metrics'
 import { advanceChartTransition, syncChartTransition } from './transition'
@@ -447,7 +447,7 @@ export function chartBaseActions<S extends ChartBaseSchema>(options: {
       if (e.type !== 'LEGEND.TOGGLE')
         return
       const hidden = context.get('hiddenSeries')
-      context.set('hiddenSeries', hidden.includes(e.id) ? hidden.filter(id => id !== e.id) : [...hidden, e.id])
+      context.set('hiddenSeries', toggleArrayValue(hidden, e.id))
     },
 
     setLegendHover: ({ context, event }) => {
