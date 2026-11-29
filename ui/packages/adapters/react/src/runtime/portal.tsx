@@ -24,8 +24,9 @@ export type PortalContainer = (() => Element | null) | undefined
  * 浮层展开却没有焦点，键盘用户当场卡住。
  *
  * deferUntilMounted 为真时首帧返回 null、迁移排到挂载后的效应中，使客户端首帧与
- * 服务端标记对齐。这一档留给服务端直出过且需要迁移的那一屏，代价是上述的拆建：
- * 两者不能兼得：React 没有当前正在水合这一渲染期信号，无法判断应走哪一档。
+ * 服务端标记逐字对齐，代价是上述的拆建。缺省不按「是不是水合来的」自动改走这一档：
+ * 水合时首帧就搬实测既无重影也不算失配（React 19 把原位那份静默收掉，不报可恢复错误，
+ * 整棵根照旧水合），自动推迟只会白白多拆建一次。
  */
 export function usePortalTarget(container: PortalContainer, deferUntilMounted = false): Element | null {
   const config = useXhConfig()
