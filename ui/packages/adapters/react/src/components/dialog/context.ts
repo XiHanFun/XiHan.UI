@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { DialogContext } from './use-dialog'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<DialogContext | undefined>(undefined)
+const ctx = createStrictContext<DialogContext>('[xh] Dialog 部件必须用在 XhDialogRoot 内')
 
-export const DialogProvider = Ctx
+export const DialogProvider = ctx.context
 
-export function useDialogContext(): DialogContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhDialog 的部件要放在 XhDialogRoot 里')
-  return ctx
-}
+export const useDialogContext = ctx.use

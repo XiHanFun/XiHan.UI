@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { CollapsibleContext } from './use-collapsible'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<CollapsibleContext | undefined>(undefined)
+const ctx = createStrictContext<CollapsibleContext>('[xh] Collapsible 部件必须用在 XhCollapsibleRoot 内')
 
-export const CollapsibleProvider = Ctx
+export const CollapsibleProvider = ctx.context
 
-export function useCollapsibleContext(): CollapsibleContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhCollapsible 的部件要放在 XhCollapsibleRoot 里')
-  return ctx
-}
+export const useCollapsibleContext = ctx.use

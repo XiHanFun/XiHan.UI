@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { InfiniteScrollContext } from './use-infinite-scroll'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<InfiniteScrollContext | undefined>(undefined)
+const ctx = createStrictContext<InfiniteScrollContext>('[xh] InfiniteScroll 部件必须用在 XhInfiniteScrollRoot 内')
 
-export const InfiniteScrollProvider = Ctx
+export const InfiniteScrollProvider = ctx.context
 
-export function useInfiniteScrollContext(): InfiniteScrollContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhInfiniteScroll 的部件要放在 XhInfiniteScrollRoot 里')
-  return ctx
-}
+export const useInfiniteScrollContext = ctx.use

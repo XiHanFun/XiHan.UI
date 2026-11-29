@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { WatermarkApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface WatermarkContext {
   api: ComputedRef<WatermarkApi>
 }
 
-const KEY: InjectionKey<WatermarkContext> = Symbol.for('xh-watermark')
+const ctx = createStrictContext<WatermarkContext>('xh-watermark', '[xh] Watermark 部件必须用在 XhWatermarkRoot 内')
 
-export function provideWatermark(ctx: WatermarkContext): void {
-  provide(KEY, ctx)
-}
+export const provideWatermark = ctx.provide
 
-export function useWatermarkContext(): WatermarkContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Watermark 部件必须用在 XhWatermarkRoot 内')
-  return ctx
-}
+export const useWatermarkContext = ctx.use

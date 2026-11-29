@@ -9,17 +9,13 @@ import type { MenubarAnyItemProps, MenubarContentProps, MenubarGroupProps } from
 import type { RefObject } from 'react'
 import type { MenubarContext } from './use-menubar'
 import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<MenubarContext | undefined>(undefined)
+const ctx = createStrictContext<MenubarContext>('[xh] Menubar 部件必须用在 XhMenubarRoot 内')
 
-export const MenubarProvider = Ctx
+export const MenubarProvider = ctx.context
 
-export function useMenubarContext(): MenubarContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhMenubar 的部件要放在 XhMenubarRoot 里')
-  return ctx
-}
+export const useMenubarContext = ctx.use
 
 /** 某一项菜单声明的身份，供它的 content 与 arrow 取到同一个值（两者与 trigger 依靠它互相认领）。 */
 const MenuCtx = createContext<MenubarContentProps | undefined>(undefined)
@@ -49,28 +45,18 @@ export function useMenubarPositionerContext(): MenubarPositionerLink | null {
 }
 
 /** 条目声明的值与禁用，供 item-text / item-indicator 等子部件复用同一份声明。 */
-const ItemCtx = createContext<MenubarAnyItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<MenubarAnyItemProps>('[xh] Menubar 条目子部件必须用在 XhMenubarItem / XhMenubarCheckboxItem / XhMenubarRadioItem 内')
 
-export const MenubarItemProvider = ItemCtx
+export const MenubarItemProvider = itemCtx.context
 
-export function useMenubarItemContext(): MenubarAnyItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('XhMenubar 的条目子部件要放在 XhMenubarItem / XhMenubarCheckboxItem / XhMenubarRadioItem 里')
-  return item
-}
+export const useMenubarItemContext = itemCtx.use
 
 /** 分组声明的身份，供分组标题取到同一个值（标题的 id 由它派生）。 */
-const GroupCtx = createContext<MenubarGroupProps | undefined>(undefined)
+const groupCtx = createStrictContext<MenubarGroupProps>('[xh] Menubar 分组标题必须用在 XhMenubarGroup 内')
 
-export const MenubarGroupProvider = GroupCtx
+export const MenubarGroupProvider = groupCtx.context
 
-export function useMenubarGroupContext(): MenubarGroupProps {
-  const group = useContext(GroupCtx)
-  if (!group)
-    throw new Error('XhMenubar 的分组标题要放在 XhMenubarGroup 里')
-  return group
-}
+export const useMenubarGroupContext = groupCtx.use
 
 /** 子菜单触发条目要同时访问父菜单栏与本子菜单，这里保存父层句柄与它在父层中的身份。 */
 export interface MenubarSubHandle {
@@ -79,13 +65,8 @@ export interface MenubarSubHandle {
   disabled?: boolean
 }
 
-const SubCtx = createContext<MenubarSubHandle | undefined>(undefined)
+const subCtx = createStrictContext<MenubarSubHandle>('[xh] MenubarSubTrigger 必须用在 XhMenubarSub 内')
 
-export const MenubarSubProvider = SubCtx
+export const MenubarSubProvider = subCtx.context
 
-export function useMenubarSubContext(): MenubarSubHandle {
-  const handle = useContext(SubCtx)
-  if (!handle)
-    throw new Error('XhMenubarSubTrigger 要放在 XhMenubarSub 里')
-  return handle
-}
+export const useMenubarSubContext = subCtx.use

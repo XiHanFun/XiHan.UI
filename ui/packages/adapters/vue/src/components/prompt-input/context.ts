@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { PromptInputContext } from './use-prompt-input'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<PromptInputContext> = Symbol.for('xh-prompt-input')
+const ctx = createStrictContext<PromptInputContext>('xh-prompt-input', '[xh] PromptInput 部件必须用在 XhPromptInputRoot 内')
 
-export function providePromptInput(ctx: PromptInputContext): void {
-  provide(KEY, ctx)
-}
+export const providePromptInput = ctx.provide
 
-export function usePromptInputContext(): PromptInputContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] PromptInput 部件必须用在 XhPromptInputRoot 内')
-  return ctx
-}
+export const usePromptInputContext = ctx.use

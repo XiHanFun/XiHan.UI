@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { InputGroupApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface InputGroupContext {
   api: ComputedRef<InputGroupApi>
 }
 
-const KEY: InjectionKey<InputGroupContext> = Symbol.for('xh-input-group')
+const ctx = createStrictContext<InputGroupContext>('xh-input-group', '[xh] InputGroup 部件必须用在 XhInputGroupRoot 内')
 
-export function provideInputGroup(ctx: InputGroupContext): void {
-  provide(KEY, ctx)
-}
+export const provideInputGroup = ctx.provide
 
-export function useInputGroupContext(): InputGroupContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] InputGroup 部件必须用在 XhInputGroupRoot 内')
-  return ctx
-}
+export const useInputGroupContext = ctx.use

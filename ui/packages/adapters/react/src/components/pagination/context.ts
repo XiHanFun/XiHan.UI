@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { PaginationContext } from './use-pagination'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<PaginationContext | undefined>(undefined)
+const ctx = createStrictContext<PaginationContext>('[xh] Pagination 部件必须用在 XhPaginationRoot 内')
 
-export const PaginationProvider = Ctx
+export const PaginationProvider = ctx.context
 
-export function usePaginationContext(): PaginationContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhPagination 的部件要放在 XhPaginationRoot 里')
-  return ctx
-}
+export const usePaginationContext = ctx.use

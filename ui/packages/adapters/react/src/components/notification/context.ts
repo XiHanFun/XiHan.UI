@@ -10,6 +10,7 @@ import type { NotificationApi, NotificationItemApi, NotificationItemSchema, Noti
 import type { RefObject } from 'react'
 import type { TitleDescriptionPresence } from '../../runtime/title-description'
 import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface NotificationContext {
   api: NotificationApi
@@ -33,15 +34,15 @@ export interface NotificationItemContext {
 }
 
 const Ctx = createContext<NotificationContext | undefined>(undefined)
-const ItemCtx = createContext<NotificationItemContext | undefined>(undefined)
+const itemCtx = createStrictContext<NotificationItemContext>('[xh] Notification 卡片部件必须用在 XhNotificationItem 内')
 
 export const NotificationProvider = Ctx
-export const NotificationItemProvider = ItemCtx
+export const NotificationItemProvider = itemCtx.context
 
 export function useNotificationContext(): NotificationContext {
   const ctx = useContext(Ctx)
   if (!ctx)
-    throw new Error('XhNotification 的部件要放在 XhNotificationRoot 里')
+    throw new Error('[xh] XhNotification 的部件要放在 XhNotificationRoot 里')
   return ctx
 }
 
@@ -50,9 +51,4 @@ export function useNotificationContextOptional(): NotificationContext | undefine
   return useContext(Ctx)
 }
 
-export function useNotificationItemContext(): NotificationItemContext {
-  const ctx = useContext(ItemCtx)
-  if (!ctx)
-    throw new Error('卡片的子部件要放在 XhNotificationItem 里')
-  return ctx
-}
+export const useNotificationItemContext = itemCtx.use

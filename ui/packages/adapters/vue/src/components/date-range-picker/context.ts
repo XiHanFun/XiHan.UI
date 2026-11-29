@@ -9,6 +9,7 @@ import type { CalendarCellProps, DatePickerTimeUnit, DateRangePickerEndIndex } f
 import type { ComputedRef, InjectionKey } from 'vue'
 import type { DateRangePickerContext } from './use-date-range-picker'
 import { computed, inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 格子声明的那一天，供 cell-trigger 复用同一份声明（作者只写一次 value）。 */
 export interface DateRangePickerCellContext {
@@ -37,12 +38,12 @@ export interface DateRangePickerTimeColumnContext {
   unit: ComputedRef<DatePickerTimeUnit>
 }
 
-const KEY: InjectionKey<DateRangePickerContext> = Symbol.for('xh-date-range-picker')
-const CELL_KEY: InjectionKey<DateRangePickerCellContext> = Symbol.for('xh-date-range-picker-cell')
+const ctx = createStrictContext<DateRangePickerContext>('xh-date-range-picker', '[xh] DateRangePicker 部件必须用在 XhDateRangePickerRoot 内')
+const cellCtx = createStrictContext<DateRangePickerCellContext>('xh-date-range-picker-cell', '[xh] DateRangePicker 日期触发器必须用在 XhDateRangePickerCell 内')
 const SEGMENT_GROUP_KEY: InjectionKey<DateRangePickerSegmentGroupContext> = Symbol.for('xh-date-range-picker-segment-group')
 const PANEL_KEY: InjectionKey<DateRangePickerPanelContext> = Symbol.for('xh-date-range-picker-panel')
-const COLUMN_GROUP_KEY: InjectionKey<DateRangePickerColumnGroupContext> = Symbol.for('xh-date-range-picker-column-group')
-const TIME_COLUMN_KEY: InjectionKey<DateRangePickerTimeColumnContext> = Symbol.for('xh-date-range-picker-time-column')
+const columnGroupCtx = createStrictContext<DateRangePickerColumnGroupContext>('xh-date-range-picker-column-group', '[xh] DateRangePicker 的时间列与小标题要放在 XhDateRangePickerColumnGroup 里')
+const timeColumnCtx = createStrictContext<DateRangePickerTimeColumnContext>('xh-date-range-picker-time-column', '[xh] XhDateRangePickerTimeItem 要放在 XhDateRangePickerTimeColumn 里')
 
 /** 没有分段容器时的组号，段位与隐藏输入落到起点组。 */
 const START_GROUP: DateRangePickerSegmentGroupContext = { index: computed<0 | 1>(() => 0) }
@@ -50,27 +51,13 @@ const START_GROUP: DateRangePickerSegmentGroupContext = { index: computed<0 | 1>
 /** 日历未声明面板号时的落点，与单面板时一致。 */
 const FIRST_PANEL: DateRangePickerPanelContext = { index: computed(() => 0) }
 
-export function provideDateRangePicker(ctx: DateRangePickerContext): void {
-  provide(KEY, ctx)
-}
+export const provideDateRangePicker = ctx.provide
 
-export function useDateRangePickerContext(): DateRangePickerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] DateRangePicker 部件必须用在 XhDateRangePickerRoot 内')
-  return ctx
-}
+export const useDateRangePickerContext = ctx.use
 
-export function provideDateRangePickerCell(ctx: DateRangePickerCellContext): void {
-  provide(CELL_KEY, ctx)
-}
+export const provideDateRangePickerCell = cellCtx.provide
 
-export function useDateRangePickerCellContext(): DateRangePickerCellContext {
-  const ctx = inject(CELL_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] DateRangePicker 日期触发器必须用在 XhDateRangePickerCell 内')
-  return ctx
-}
+export const useDateRangePickerCellContext = cellCtx.use
 
 export function provideDateRangePickerSegmentGroup(ctx: DateRangePickerSegmentGroupContext): void {
   provide(SEGMENT_GROUP_KEY, ctx)
@@ -88,24 +75,10 @@ export function useDateRangePickerPanelContext(): DateRangePickerPanelContext {
   return inject(PANEL_KEY, FIRST_PANEL)
 }
 
-export function provideDateRangePickerColumnGroup(ctx: DateRangePickerColumnGroupContext): void {
-  provide(COLUMN_GROUP_KEY, ctx)
-}
+export const provideDateRangePickerColumnGroup = columnGroupCtx.provide
 
-export function useDateRangePickerColumnGroupContext(): DateRangePickerColumnGroupContext {
-  const ctx = inject(COLUMN_GROUP_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] DateRangePicker 的时间列与小标题要放在 XhDateRangePickerColumnGroup 里')
-  return ctx
-}
+export const useDateRangePickerColumnGroupContext = columnGroupCtx.use
 
-export function provideDateRangePickerTimeColumn(ctx: DateRangePickerTimeColumnContext): void {
-  provide(TIME_COLUMN_KEY, ctx)
-}
+export const provideDateRangePickerTimeColumn = timeColumnCtx.provide
 
-export function useDateRangePickerTimeColumnContext(): DateRangePickerTimeColumnContext {
-  const ctx = inject(TIME_COLUMN_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] XhDateRangePickerTimeItem 要放在 XhDateRangePickerTimeColumn 里')
-  return ctx
-}
+export const useDateRangePickerTimeColumnContext = timeColumnCtx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ColorSliderContext } from './use-color-slider'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ColorSliderContext | undefined>(undefined)
+const ctx = createStrictContext<ColorSliderContext>('[xh] ColorSlider 部件必须用在 XhColorSliderRoot 内')
 
-export const ColorSliderProvider = Ctx
+export const ColorSliderProvider = ctx.context
 
-export function useColorSliderContext(): ColorSliderContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhColorSlider 的部件要放在 XhColorSliderRoot 里')
-  return ctx
-}
+export const useColorSliderContext = ctx.use

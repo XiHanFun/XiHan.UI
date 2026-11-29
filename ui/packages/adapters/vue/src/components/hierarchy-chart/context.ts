@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { HierarchyChartContext } from './use-hierarchy-chart'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<HierarchyChartContext> = Symbol.for('xh-hierarchy-chart')
+const ctx = createStrictContext<HierarchyChartContext>('xh-hierarchy-chart', '[xh] HierarchyChart 部件必须用在 XhHierarchyChartRoot 内')
 
-export function provideHierarchyChart(ctx: HierarchyChartContext): void {
-  provide(KEY, ctx)
-}
+export const provideHierarchyChart = ctx.provide
 
-export function useHierarchyChartContext(): HierarchyChartContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] HierarchyChart 部件必须用在 XhHierarchyChartRoot 内')
-  return ctx
-}
+export const useHierarchyChartContext = ctx.use

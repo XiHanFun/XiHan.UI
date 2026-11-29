@@ -6,9 +6,9 @@
 // 提供 context 相关实现。
 
 import type { CascaderGroupProps, CascaderItemProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey, Ref } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import type { CascaderContext } from './use-cascader'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 条目声明的值，供 item-text / item-indicator 复用同一份声明；所在列、路径、禁用与标签查询 collection。 */
 export interface CascaderItemContext {
@@ -31,63 +31,28 @@ export interface CascaderTagContext {
   value: () => string
 }
 
-const KEY: InjectionKey<CascaderContext> = Symbol.for('xh-cascader')
-const TAG_KEY: InjectionKey<CascaderTagContext> = Symbol.for('xh-cascader-tag')
-const ITEM_KEY: InjectionKey<CascaderItemContext> = Symbol.for('xh-cascader-item')
-const GROUP_KEY: InjectionKey<CascaderGroupContext> = Symbol.for('xh-cascader-group')
-const CONTENT_KEY: InjectionKey<CascaderContentContext> = Symbol.for('xh-cascader-content')
+const ctx = createStrictContext<CascaderContext>('xh-cascader', '[xh] Cascader 部件必须用在 XhCascaderRoot 内')
+const tagCtx = createStrictContext<CascaderTagContext>('xh-cascader-tag', '[xh] Cascader 标签子部件必须用在 XhCascaderTag 内')
+const itemCtx = createStrictContext<CascaderItemContext>('xh-cascader-item', '[xh] Cascader 条目子部件必须用在 XhCascaderItem 内')
+const groupCtx = createStrictContext<CascaderGroupContext>('xh-cascader-group', '[xh] Cascader 分组标题必须用在 XhCascaderGroup 内')
+const contentCtx = createStrictContext<CascaderContentContext>('xh-cascader-content', '[xh] Cascader Loading 必须用在 XhCascaderContent 内')
 
-export function provideCascader(ctx: CascaderContext): void {
-  provide(KEY, ctx)
-}
+export const provideCascader = ctx.provide
 
-export function useCascaderContext(): CascaderContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Cascader 部件必须用在 XhCascaderRoot 内')
-  return ctx
-}
+export const useCascaderContext = ctx.use
 
-export function provideCascaderTag(ctx: CascaderTagContext): void {
-  provide(TAG_KEY, ctx)
-}
+export const provideCascaderTag = tagCtx.provide
 
-export function useCascaderTagContext(): CascaderTagContext {
-  const ctx = inject(TAG_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Cascader 标签子部件必须用在 XhCascaderTag 内')
-  return ctx
-}
+export const useCascaderTagContext = tagCtx.use
 
-export function provideCascaderContent(ctx: CascaderContentContext): void {
-  provide(CONTENT_KEY, ctx)
-}
+export const provideCascaderContent = contentCtx.provide
 
-export function useCascaderContentContext(): CascaderContentContext {
-  const ctx = inject(CONTENT_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Cascader Loading 必须用在 XhCascaderContent 内')
-  return ctx
-}
+export const useCascaderContentContext = contentCtx.use
 
-export function provideCascaderGroup(ctx: CascaderGroupContext): void {
-  provide(GROUP_KEY, ctx)
-}
+export const provideCascaderGroup = groupCtx.provide
 
-export function useCascaderGroupContext(): CascaderGroupContext {
-  const ctx = inject(GROUP_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Cascader 分组标题必须用在 XhCascaderGroup 内')
-  return ctx
-}
+export const useCascaderGroupContext = groupCtx.use
 
-export function provideCascaderItem(ctx: CascaderItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideCascaderItem = itemCtx.provide
 
-export function useCascaderItemContext(): CascaderItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Cascader 条目子部件必须用在 XhCascaderItem 内')
-  return ctx
-}
+export const useCascaderItemContext = itemCtx.use

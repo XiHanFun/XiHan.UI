@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { WatermarkApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface WatermarkContext {
   api: WatermarkApi
 }
 
-const Ctx = createContext<WatermarkContext | undefined>(undefined)
+const ctx = createStrictContext<WatermarkContext>('[xh] Watermark 部件必须用在 XhWatermarkRoot 内')
 
-export const WatermarkProvider = Ctx
+export const WatermarkProvider = ctx.context
 
-export function useWatermarkContext(): WatermarkContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhWatermark 的部件要放在 XhWatermarkRoot 里')
-  return ctx
-}
+export const useWatermarkContext = ctx.use

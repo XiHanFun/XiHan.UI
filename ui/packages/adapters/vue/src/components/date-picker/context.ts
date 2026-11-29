@@ -9,6 +9,7 @@ import type { CalendarCellProps } from '@xihan-ui/headless'
 import type { ComputedRef, InjectionKey } from 'vue'
 import type { DatePickerContext } from './use-date-picker'
 import { computed, inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 格子声明的那一天，供 cell-trigger 复用同一份声明（作者只写一次 value）。 */
 export interface DatePickerCellContext {
@@ -20,52 +21,31 @@ export interface DatePickerPanelContext {
   index: ComputedRef<number>
 }
 
-const KEY: InjectionKey<DatePickerContext> = Symbol.for('xh-date-picker')
-const CELL_KEY: InjectionKey<DatePickerCellContext> = Symbol.for('xh-date-picker-cell')
+const ctx = createStrictContext<DatePickerContext>('xh-date-picker', '[xh] DatePicker 部件必须用在 XhDatePickerRoot 内')
+const cellCtx = createStrictContext<DatePickerCellContext>('xh-date-picker-cell', '[xh] DatePicker 日期触发器必须用在 XhDatePickerCell 内')
 const PANEL_KEY: InjectionKey<DatePickerPanelContext> = Symbol.for('xh-date-picker-panel')
 
 /** 日历未声明面板号时的落点，与单面板时一致。 */
 const FIRST_PANEL: DatePickerPanelContext = { index: computed(() => 0) }
 
-export function provideDatePicker(ctx: DatePickerContext): void {
-  provide(KEY, ctx)
-}
+export const provideDatePicker = ctx.provide
 
-export function useDatePickerContext(): DatePickerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] DatePicker 部件必须用在 XhDatePickerRoot 内')
-  return ctx
-}
+export const useDatePickerContext = ctx.use
 
-export function provideDatePickerCell(ctx: DatePickerCellContext): void {
-  provide(CELL_KEY, ctx)
-}
+export const provideDatePickerCell = cellCtx.provide
 
-export function useDatePickerCellContext(): DatePickerCellContext {
-  const ctx = inject(CELL_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] DatePicker 日期触发器必须用在 XhDatePickerCell 内')
-  return ctx
-}
+export const useDatePickerCellContext = cellCtx.use
 
 /** 标签声明的值，供标签中的删除按钮复用同一份声明。 */
 export interface DatePickerTagContext {
   value: () => string
 }
 
-const TAG_KEY: InjectionKey<DatePickerTagContext> = Symbol.for('xh-date-picker-tag')
+const tagCtx = createStrictContext<DatePickerTagContext>('xh-date-picker-tag', '[xh] DatePicker 标签子部件必须用在 XhDatePickerTag 内')
 
-export function provideDatePickerTag(ctx: DatePickerTagContext): void {
-  provide(TAG_KEY, ctx)
-}
+export const provideDatePickerTag = tagCtx.provide
 
-export function useDatePickerTagContext(): DatePickerTagContext {
-  const ctx = inject(TAG_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] DatePicker 标签子部件必须用在 XhDatePickerTag 内')
-  return ctx
-}
+export const useDatePickerTagContext = tagCtx.use
 
 export function provideDatePickerPanel(ctx: DatePickerPanelContext): void {
   provide(PANEL_KEY, ctx)

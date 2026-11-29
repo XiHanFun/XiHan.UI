@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { StatisticApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface StatisticContext {
   api: StatisticApi
 }
 
-const Ctx = createContext<StatisticContext | undefined>(undefined)
+const ctx = createStrictContext<StatisticContext>('[xh] Statistic 部件必须用在 XhStatisticRoot 内')
 
-export const StatisticProvider = Ctx
+export const StatisticProvider = ctx.context
 
-export function useStatisticContext(): StatisticContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhStatistic 的部件要放在 XhStatisticRoot 里')
-  return ctx
-}
+export const useStatisticContext = ctx.use

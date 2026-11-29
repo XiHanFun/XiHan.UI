@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { AlertContext } from './use-alert'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<AlertContext | undefined>(undefined)
+const ctx = createStrictContext<AlertContext>('[xh] Alert 部件必须用在 XhAlertRoot 内')
 
-export const AlertProvider = Ctx
+export const AlertProvider = ctx.context
 
-export function useAlertContext(): AlertContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhAlert 的部件要放在 XhAlertRoot 里')
-  return ctx
-}
+export const useAlertContext = ctx.use

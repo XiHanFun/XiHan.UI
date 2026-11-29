@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ImageViewerContext } from './use-image-viewer'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ImageViewerContext> = Symbol.for('xh-image-viewer')
+const ctx = createStrictContext<ImageViewerContext>('xh-image-viewer', '[xh] ImageViewer 部件必须用在 XhImageViewerRoot 内')
 
-export function provideImageViewer(ctx: ImageViewerContext): void {
-  provide(KEY, ctx)
-}
+export const provideImageViewer = ctx.provide
 
-export function useImageViewerContext(): ImageViewerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ImageViewer 部件必须用在 XhImageViewerRoot 内')
-  return ctx
-}
+export const useImageViewerContext = ctx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ToolbarContext } from './use-toolbar'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ToolbarContext | undefined>(undefined)
+const ctx = createStrictContext<ToolbarContext>('[xh] Toolbar 部件必须用在 XhToolbarRoot 内')
 
-export const ToolbarProvider = Ctx
+export const ToolbarProvider = ctx.context
 
-export function useToolbarContext(): ToolbarContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhToolbar 的部件要放在 XhToolbarRoot 里')
-  return ctx
-}
+export const useToolbarContext = ctx.use

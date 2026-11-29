@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { BadgeApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface BadgeContext {
   api: BadgeApi
 }
 
-const Ctx = createContext<BadgeContext | undefined>(undefined)
+const ctx = createStrictContext<BadgeContext>('[xh] Badge 部件必须用在 XhBadgeRoot 内')
 
-export const BadgeProvider = Ctx
+export const BadgeProvider = ctx.context
 
-export function useBadgeContext(): BadgeContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhBadge 的部件要放在 XhBadgeRoot 里')
-  return ctx
-}
+export const useBadgeContext = ctx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { TimerContext } from './use-timer'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<TimerContext> = Symbol.for('xh-timer')
+const ctx = createStrictContext<TimerContext>('xh-timer', '[xh] Timer 部件必须用在 XhTimerRoot 内')
 
-export function provideTimer(ctx: TimerContext): void {
-  provide(KEY, ctx)
-}
+export const provideTimer = ctx.provide
 
-export function useTimerContext(): TimerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Timer 部件必须用在 XhTimerRoot 内')
-  return ctx
-}
+export const useTimerContext = ctx.use

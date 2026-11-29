@@ -7,25 +7,15 @@
 
 import type { RadioGroupItemProps } from '@xihan-ui/headless'
 import type { RadioGroupContext } from './use-radio-group'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<RadioGroupContext | undefined>(undefined)
+const ctx = createStrictContext<RadioGroupContext>('[xh] RadioGroup 部件必须用在 XhRadioGroupRoot 内')
 /** 条目声明的值与禁用，供 item-text 复用同一份声明。 */
-const ItemCtx = createContext<RadioGroupItemProps<unknown> | undefined>(undefined)
+const itemCtx = createStrictContext<RadioGroupItemProps<unknown>>('[xh] RadioGroup 条目子部件必须用在 XhRadioGroupItem 内')
 
-export const RadioGroupProvider = Ctx
-export const RadioGroupItemProvider = ItemCtx
+export const RadioGroupProvider = ctx.context
+export const RadioGroupItemProvider = itemCtx.context
 
-export function useRadioGroupContext(): RadioGroupContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhRadioGroup 的部件要放在 XhRadioGroupRoot 里')
-  return ctx
-}
+export const useRadioGroupContext = ctx.use
 
-export function useRadioGroupItemContext(): RadioGroupItemProps<unknown> {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('条目的子部件要放在 XhRadioGroupItem 里')
-  return item
-}
+export const useRadioGroupItemContext = itemCtx.use

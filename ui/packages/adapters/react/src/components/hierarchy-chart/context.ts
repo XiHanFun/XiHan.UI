@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { HierarchyChartContext } from './use-hierarchy-chart'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<HierarchyChartContext | undefined>(undefined)
+const ctx = createStrictContext<HierarchyChartContext>('[xh] HierarchyChart 部件必须用在 XhHierarchyChartRoot 内')
 
-export const HierarchyChartProvider = Ctx
+export const HierarchyChartProvider = ctx.context
 
-export function useHierarchyChartContext(): HierarchyChartContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhHierarchyChart 的部件要放在 XhHierarchyChartRoot 里')
-  return ctx
-}
+export const useHierarchyChartContext = ctx.use

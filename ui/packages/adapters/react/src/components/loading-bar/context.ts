@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { LoadingBarContext } from './use-loading-bar'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<LoadingBarContext | undefined>(undefined)
+const ctx = createStrictContext<LoadingBarContext>('[xh] LoadingBar 部件必须用在 XhLoadingBarRoot 内')
 
-export const LoadingBarProvider = Ctx
+export const LoadingBarProvider = ctx.context
 
-export function useLoadingBarContext(): LoadingBarContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhLoadingBar 的部件要放在 XhLoadingBarRoot 里')
-  return ctx
-}
+export const useLoadingBarContext = ctx.use

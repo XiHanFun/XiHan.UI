@@ -7,24 +7,14 @@
 
 import type { MentionItemProps } from '@xihan-ui/headless'
 import type { MentionContext } from './use-mention'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<MentionContext | undefined>(undefined)
-const ItemCtx = createContext<MentionItemProps | undefined>(undefined)
+const ctx = createStrictContext<MentionContext>('[xh] Mention 部件必须用在 XhMentionRoot 内')
+const itemCtx = createStrictContext<MentionItemProps>('[xh] Mention 候选子部件必须用在 XhMentionItem 内')
 
-export const MentionProvider = Ctx
-export const MentionItemProvider = ItemCtx
+export const MentionProvider = ctx.context
+export const MentionItemProvider = itemCtx.context
 
-export function useMentionContext(): MentionContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhMention 的部件要放在 XhMentionRoot 里')
-  return ctx
-}
+export const useMentionContext = ctx.use
 
-export function useMentionItemContext(): MentionItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('候选的子部件要放在 XhMentionItem 里')
-  return item
-}
+export const useMentionItemContext = itemCtx.use

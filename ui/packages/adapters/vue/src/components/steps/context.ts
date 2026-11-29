@@ -6,32 +6,17 @@
 // 提供 context 相关实现。
 
 import type { StepsItemProps } from '@xihan-ui/headless'
-import type { InjectionKey } from 'vue'
 import type { StepsContext } from './use-steps'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<StepsContext> = Symbol.for('xh-steps')
+const ctx = createStrictContext<StepsContext>('xh-steps', '[xh] Steps 部件必须用在 XhStepsRoot 内')
 /** 条目身份下传给 trigger/indicator/title/description/separator，用 getter 以跟随 value/disabled 变更。 */
-const ITEM_KEY: InjectionKey<() => StepsItemProps> = Symbol.for('xh-steps-item')
+const itemCtx = createStrictContext<() => StepsItemProps>('xh-steps-item', '[xh] Steps 条目部件必须用在 XhStepsItem 内')
 
-export function provideSteps(ctx: StepsContext): void {
-  provide(KEY, ctx)
-}
+export const provideSteps = ctx.provide
 
-export function useStepsContext(): StepsContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Steps 部件必须用在 XhStepsRoot 内')
-  return ctx
-}
+export const useStepsContext = ctx.use
 
-export function provideStepsItem(item: () => StepsItemProps): void {
-  provide(ITEM_KEY, item)
-}
+export const provideStepsItem = itemCtx.provide
 
-export function useStepsItemContext(): () => StepsItemProps {
-  const item = inject(ITEM_KEY, null)
-  if (!item)
-    throw new Error('[xh] Steps 条目部件必须用在 XhStepsItem 内')
-  return item
-}
+export const useStepsItemContext = itemCtx.use

@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { SeparatorApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface SeparatorContext {
   api: SeparatorApi
 }
 
-const Ctx = createContext<SeparatorContext | undefined>(undefined)
+const ctx = createStrictContext<SeparatorContext>('[xh] Separator 部件必须用在 XhSeparatorRoot 内')
 
-export const SeparatorProvider = Ctx
+export const SeparatorProvider = ctx.context
 
-export function useSeparatorContext(): SeparatorContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSeparator 的部件要放在 XhSeparatorRoot 里')
-  return ctx
-}
+export const useSeparatorContext = ctx.use

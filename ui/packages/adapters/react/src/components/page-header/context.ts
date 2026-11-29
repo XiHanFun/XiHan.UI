@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { PageHeaderApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface PageHeaderContext {
   api: PageHeaderApi
 }
 
-const Ctx = createContext<PageHeaderContext | undefined>(undefined)
+const ctx = createStrictContext<PageHeaderContext>('[xh] PageHeader 部件必须用在 XhPageHeaderRoot 内')
 
-export const PageHeaderProvider = Ctx
+export const PageHeaderProvider = ctx.context
 
-export function usePageHeaderContext(): PageHeaderContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhPageHeader 的部件要放在 XhPageHeaderRoot 里')
-  return ctx
-}
+export const usePageHeaderContext = ctx.use

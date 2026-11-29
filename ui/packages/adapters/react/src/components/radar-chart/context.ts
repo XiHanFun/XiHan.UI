@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { RadarChartContext } from './use-radar-chart'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<RadarChartContext | undefined>(undefined)
+const ctx = createStrictContext<RadarChartContext>('[xh] RadarChart 部件必须用在 XhRadarChartRoot 内')
 
-export const RadarChartProvider = Ctx
+export const RadarChartProvider = ctx.context
 
-export function useRadarChartContext(): RadarChartContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhRadarChart 的部件要放在 XhRadarChartRoot 里')
-  return ctx
-}
+export const useRadarChartContext = ctx.use

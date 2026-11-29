@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { CartesianChartContext } from './use-cartesian-chart'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<CartesianChartContext | undefined>(undefined)
+const ctx = createStrictContext<CartesianChartContext>('[xh] CartesianChart 部件必须用在 XhCartesianChartRoot 内')
 
-export const CartesianChartProvider = Ctx
+export const CartesianChartProvider = ctx.context
 
-export function useCartesianChartContext(): CartesianChartContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhCartesianChart 的部件要放在 XhCartesianChartRoot 里')
-  return ctx
-}
+export const useCartesianChartContext = ctx.use

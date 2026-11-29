@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { DescriptionsApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface DescriptionsContext {
   api: DescriptionsApi
 }
 
-const Ctx = createContext<DescriptionsContext | undefined>(undefined)
+const ctx = createStrictContext<DescriptionsContext>('[xh] Descriptions 部件必须用在 XhDescriptionsRoot 内')
 
-export const DescriptionsProvider = Ctx
+export const DescriptionsProvider = ctx.context
 
-export function useDescriptionsContext(): DescriptionsContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhDescriptions 的部件要放在 XhDescriptionsRoot 里')
-  return ctx
-}
+export const useDescriptionsContext = ctx.use

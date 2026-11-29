@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ToolbarContext } from './use-toolbar'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ToolbarContext> = Symbol.for('xh-toolbar')
+const ctx = createStrictContext<ToolbarContext>('xh-toolbar', '[xh] Toolbar 部件必须用在 XhToolbarRoot 内')
 
-export function provideToolbar(ctx: ToolbarContext): void {
-  provide(KEY, ctx)
-}
+export const provideToolbar = ctx.provide
 
-export function useToolbarContext(): ToolbarContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Toolbar 部件必须用在 XhToolbarRoot 内')
-  return ctx
-}
+export const useToolbarContext = ctx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { DateFieldContext } from './use-date-field'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<DateFieldContext | undefined>(undefined)
+const ctx = createStrictContext<DateFieldContext>('[xh] DateField 部件必须用在 XhDateFieldRoot 内')
 
-export const DateFieldProvider = Ctx
+export const DateFieldProvider = ctx.context
 
-export function useDateFieldContext(): DateFieldContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('DateField 的部件要放在 XhDateFieldRoot 里')
-  return ctx
-}
+export const useDateFieldContext = ctx.use

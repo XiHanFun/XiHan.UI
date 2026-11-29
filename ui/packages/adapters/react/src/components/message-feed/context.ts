@@ -6,18 +6,13 @@
 // 提供 context 相关实现。
 
 import type { MessageFeedContext } from './use-message-feed'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<MessageFeedContext | undefined>(undefined)
+const ctx = createStrictContext<MessageFeedContext>('[xh] MessageFeed 部件必须用在 XhMessageFeedRoot 内')
 
-export const MessageFeedProvider = Ctx
+export const MessageFeedProvider = ctx.context
 
-export function useMessageFeedContext(): MessageFeedContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhMessageFeed 的部件要放在 XhMessageFeedRoot 里')
-  return ctx
-}
+export const useMessageFeedContext = ctx.use
 
 /** 条目把自己的身份传给 item-label：标签自身不必再写一遍 id。 */
 export interface MessageFeedItemContext {
@@ -29,13 +24,8 @@ export interface MessageFeedItemContext {
   registerLabel: () => () => void
 }
 
-const ItemCtx = createContext<MessageFeedItemContext | undefined>(undefined)
+const itemCtx = createStrictContext<MessageFeedItemContext>('[xh] MessageFeedItemLabel 必须用在 XhMessageFeedItem 内')
 
-export const MessageFeedItemProvider = ItemCtx
+export const MessageFeedItemProvider = itemCtx.context
 
-export function useMessageFeedItemContext(): MessageFeedItemContext {
-  const ctx = useContext(ItemCtx)
-  if (!ctx)
-    throw new Error('XhMessageFeedItemLabel 要放在 XhMessageFeedItem 里')
-  return ctx
-}
+export const useMessageFeedItemContext = itemCtx.use

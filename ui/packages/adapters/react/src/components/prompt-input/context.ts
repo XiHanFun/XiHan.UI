@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { PromptInputContext } from './use-prompt-input'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<PromptInputContext | undefined>(undefined)
+const ctx = createStrictContext<PromptInputContext>('[xh] PromptInput 部件必须用在 XhPromptInputRoot 内')
 
-export const PromptInputProvider = Ctx
+export const PromptInputProvider = ctx.context
 
-export function usePromptInputContext(): PromptInputContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhPromptInput 的部件要放在 XhPromptInputRoot 里')
-  return ctx
-}
+export const usePromptInputContext = ctx.use

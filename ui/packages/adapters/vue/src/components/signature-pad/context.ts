@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { SignaturePadContext } from './use-signature-pad'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<SignaturePadContext> = Symbol.for('xh-signature-pad')
+const ctx = createStrictContext<SignaturePadContext>('xh-signature-pad', '[xh] SignaturePad 部件必须用在 XhSignaturePadRoot 内')
 
-export function provideSignaturePad(ctx: SignaturePadContext): void {
-  provide(KEY, ctx)
-}
+export const provideSignaturePad = ctx.provide
 
-export function useSignaturePadContext(): SignaturePadContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] SignaturePad 部件必须用在 XhSignaturePadRoot 内')
-  return ctx
-}
+export const useSignaturePadContext = ctx.use

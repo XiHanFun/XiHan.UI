@@ -6,9 +6,9 @@
 // 提供 context 相关实现。
 
 import type { ListboxGroupProps, ListboxItemProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { ListboxContext } from './use-listbox'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 条目声明的值与禁用，供 item-text / item-indicator 等子部件复用同一份声明。 */
 export interface ListboxItemContext {
@@ -20,39 +20,18 @@ export interface ListboxItemGroupContext {
   group: ComputedRef<ListboxGroupProps>
 }
 
-const KEY: InjectionKey<ListboxContext> = Symbol.for('xh-listbox')
-const ITEM_KEY: InjectionKey<ListboxItemContext> = Symbol.for('xh-listbox-item')
-const GROUP_KEY: InjectionKey<ListboxItemGroupContext> = Symbol.for('xh-listbox-item-group')
+const ctx = createStrictContext<ListboxContext>('xh-listbox', '[xh] Listbox 部件必须用在 XhListboxRoot 内')
+const itemCtx = createStrictContext<ListboxItemContext>('xh-listbox-item', '[xh] Listbox 条目子部件必须用在 XhListboxItem 内')
+const groupCtx = createStrictContext<ListboxItemGroupContext>('xh-listbox-item-group', '[xh] Listbox 分组标题必须用在 XhListboxGroup 内')
 
-export function provideListbox(ctx: ListboxContext): void {
-  provide(KEY, ctx)
-}
+export const provideListbox = ctx.provide
 
-export function useListboxContext(): ListboxContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Listbox 部件必须用在 XhListboxRoot 内')
-  return ctx
-}
+export const useListboxContext = ctx.use
 
-export function provideListboxItem(ctx: ListboxItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideListboxItem = itemCtx.provide
 
-export function useListboxItemContext(): ListboxItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Listbox 条目子部件必须用在 XhListboxItem 内')
-  return ctx
-}
+export const useListboxItemContext = itemCtx.use
 
-export function provideListboxItemGroup(ctx: ListboxItemGroupContext): void {
-  provide(GROUP_KEY, ctx)
-}
+export const provideListboxItemGroup = groupCtx.provide
 
-export function useListboxGroupContext(): ListboxItemGroupContext {
-  const ctx = inject(GROUP_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Listbox 分组标题必须用在 XhListboxGroup 内')
-  return ctx
-}
+export const useListboxGroupContext = groupCtx.use

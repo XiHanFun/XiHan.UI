@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { DialogContext } from './use-dialog'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<DialogContext> = Symbol.for('xh-dialog')
+const ctx = createStrictContext<DialogContext>('xh-dialog', '[xh] Dialog 部件必须用在 XhDialogRoot 内')
 
-export function provideDialog(ctx: DialogContext): void {
-  provide(KEY, ctx)
-}
+export const provideDialog = ctx.provide
 
-export function useDialogContext(): DialogContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Dialog 部件必须用在 XhDialogRoot 内')
-  return ctx
-}
+export const useDialogContext = ctx.use

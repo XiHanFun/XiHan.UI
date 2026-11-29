@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ImageContext } from './use-image'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ImageContext> = Symbol.for('xh-image')
+const ctx = createStrictContext<ImageContext>('xh-image', '[xh] Image 部件必须用在 XhImageRoot 内')
 
-export function provideImage(ctx: ImageContext): void {
-  provide(KEY, ctx)
-}
+export const provideImage = ctx.provide
 
-export function useImageContext(): ImageContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Image 部件必须用在 XhImageRoot 内')
-  return ctx
-}
+export const useImageContext = ctx.use

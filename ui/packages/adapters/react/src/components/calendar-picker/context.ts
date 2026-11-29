@@ -7,25 +7,15 @@
 
 import type { CalendarCellProps } from '@xihan-ui/headless'
 import type { CalendarPickerContext } from './use-calendar-picker'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<CalendarPickerContext | undefined>(undefined)
+const ctx = createStrictContext<CalendarPickerContext>('[xh] CalendarPicker 部件必须用在 XhCalendarPickerRoot 内')
 /** 格子声明的那一天，供 cell-trigger 复用同一份声明（作者只写一次 value）。 */
-const CellCtx = createContext<CalendarCellProps | undefined>(undefined)
+const cellCtx = createStrictContext<CalendarCellProps>('[xh] CalendarPicker 日期触发器必须用在 XhCalendarPickerCell 内')
 
-export const CalendarPickerProvider = Ctx
-export const CalendarPickerCellProvider = CellCtx
+export const CalendarPickerProvider = ctx.context
+export const CalendarPickerCellProvider = cellCtx.context
 
-export function useCalendarPickerContext(): CalendarPickerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('CalendarPicker 的部件要放在 XhCalendarPickerRoot 里')
-  return ctx
-}
+export const useCalendarPickerContext = ctx.use
 
-export function useCalendarPickerCellContext(): CalendarCellProps {
-  const cell = useContext(CellCtx)
-  if (!cell)
-    throw new Error('XhCalendarPickerCellTrigger 要放在 XhCalendarPickerCell 里')
-  return cell
-}
+export const useCalendarPickerCellContext = cellCtx.use

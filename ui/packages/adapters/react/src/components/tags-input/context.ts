@@ -7,25 +7,15 @@
 
 import type { TagsInputItemProps } from '@xihan-ui/headless'
 import type { TagsInputContext } from './use-tags-input'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TagsInputContext | undefined>(undefined)
+const ctx = createStrictContext<TagsInputContext>('[xh] TagsInput 部件必须用在 XhTagsInputRoot 内')
 /** 标签声明的值，供预览（tag 的 root）/ 文字（tag 的 label）/ 删除按钮（tag 的 close-trigger）/ 编辑框复用同一份声明。 */
-const ItemCtx = createContext<TagsInputItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<TagsInputItemProps>('[xh] TagsInput 标签子部件必须用在 XhTagsInputItem 内')
 
-export const TagsInputProvider = Ctx
-export const TagsInputItemProvider = ItemCtx
+export const TagsInputProvider = ctx.context
+export const TagsInputItemProvider = itemCtx.context
 
-export function useTagsInputContext(): TagsInputContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTagsInput 的部件要放在 XhTagsInputRoot 里')
-  return ctx
-}
+export const useTagsInputContext = ctx.use
 
-export function useTagsInputItemContext(): TagsInputItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('标签的子部件要放在 XhTagsInputItem 里')
-  return item
-}
+export const useTagsInputItemContext = itemCtx.use

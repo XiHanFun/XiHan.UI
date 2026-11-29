@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { DrawerContext } from './use-drawer'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<DrawerContext | undefined>(undefined)
+const ctx = createStrictContext<DrawerContext>('[xh] Drawer 部件必须用在 XhDrawerRoot 内')
 
-export const DrawerProvider = Ctx
+export const DrawerProvider = ctx.context
 
-export function useDrawerContext(): DrawerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhDrawer 的部件要放在 XhDrawerRoot 里')
-  return ctx
-}
+export const useDrawerContext = ctx.use

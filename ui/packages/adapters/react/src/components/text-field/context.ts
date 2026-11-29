@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { TextFieldContext } from './use-text-field'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TextFieldContext | undefined>(undefined)
+const ctx = createStrictContext<TextFieldContext>('[xh] TextField 部件必须用在 XhTextFieldRoot 内')
 
-export const TextFieldProvider = Ctx
+export const TextFieldProvider = ctx.context
 
-export function useTextFieldContext(): TextFieldContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTextField 的部件要放在 XhTextFieldRoot 里')
-  return ctx
-}
+export const useTextFieldContext = ctx.use

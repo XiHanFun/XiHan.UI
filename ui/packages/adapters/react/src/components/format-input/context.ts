@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { FormatInputContext } from './use-format-input'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<FormatInputContext | undefined>(undefined)
+const ctx = createStrictContext<FormatInputContext>('[xh] FormatInput 部件必须用在 XhFormatInputRoot 内')
 
-export const FormatInputProvider = Ctx
+export const FormatInputProvider = ctx.context
 
-export function useFormatInputContext(): FormatInputContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhFormatInput 的部件要放在 XhFormatInputRoot 里')
-  return ctx
-}
+export const useFormatInputContext = ctx.use

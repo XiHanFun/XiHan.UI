@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { CardApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface CardContext {
   api: ComputedRef<CardApi>
 }
 
-const KEY: InjectionKey<CardContext> = Symbol.for('xh-card')
+const ctx = createStrictContext<CardContext>('xh-card', '[xh] Card 部件必须用在 XhCardRoot 内')
 
-export function provideCard(ctx: CardContext): void {
-  provide(KEY, ctx)
-}
+export const provideCard = ctx.provide
 
-export function useCardContext(): CardContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Card 部件必须用在 XhCardRoot 内')
-  return ctx
-}
+export const useCardContext = ctx.use

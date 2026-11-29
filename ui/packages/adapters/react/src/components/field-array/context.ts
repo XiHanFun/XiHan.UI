@@ -7,25 +7,15 @@
 
 import type { FieldArrayItemProps } from '@xihan-ui/headless'
 import type { FieldArrayContext } from './use-field-array'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<FieldArrayContext | undefined>(undefined)
+const ctx = createStrictContext<FieldArrayContext>('[xh] FieldArray 部件必须用在 XhFieldArrayRoot 内')
 /** 行声明的下标，供 item-content / item-action 与三个操作按钮复用同一份声明。 */
-const ItemCtx = createContext<FieldArrayItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<FieldArrayItemProps>('[xh] FieldArray 行内部件必须用在 XhFieldArrayItem 内')
 
-export const FieldArrayProvider = Ctx
-export const FieldArrayItemProvider = ItemCtx
+export const FieldArrayProvider = ctx.context
+export const FieldArrayItemProvider = itemCtx.context
 
-export function useFieldArrayContext(): FieldArrayContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhFieldArray 的部件要放在 XhFieldArrayRoot 里')
-  return ctx
-}
+export const useFieldArrayContext = ctx.use
 
-export function useFieldArrayItemContext(): FieldArrayItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('行内部件要放在 XhFieldArrayItem 里')
-  return item
-}
+export const useFieldArrayItemContext = itemCtx.use

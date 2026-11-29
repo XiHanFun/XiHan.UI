@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { SpinnerContext } from './use-spinner'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SpinnerContext | undefined>(undefined)
+const ctx = createStrictContext<SpinnerContext>('[xh] Spinner 部件必须用在 XhSpinner 内')
 
-export const SpinnerProvider = Ctx
+export const SpinnerProvider = ctx.context
 
-export function useSpinnerContext(): SpinnerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSpinner 的部件要放在 XhSpinner 里')
-  return ctx
-}
+export const useSpinnerContext = ctx.use

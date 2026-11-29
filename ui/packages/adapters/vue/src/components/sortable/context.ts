@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { SortableContext } from './use-sortable'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<SortableContext> = Symbol.for('xh-sortable')
+const ctx = createStrictContext<SortableContext>('xh-sortable', '[xh] Sortable 部件必须用在 XhSortableRoot 内')
 
-export function provideSortable(ctx: SortableContext): void {
-  provide(KEY, ctx)
-}
+export const provideSortable = ctx.provide
 
-export function useSortableContext(): SortableContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Sortable 部件必须用在 XhSortableRoot 内')
-  return ctx
-}
+export const useSortableContext = ctx.use

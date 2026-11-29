@@ -6,9 +6,9 @@
 // 提供 context 相关实现。
 
 import type { ComboboxGroupProps, ComboboxItemProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { ComboboxContext } from './use-combobox'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 候选声明的值与禁用，供 item-text / item-indicator 等子部件复用同一份声明。 */
 export interface ComboboxItemContext {
@@ -20,57 +20,29 @@ export interface ComboboxItemGroupContext {
   group: ComputedRef<ComboboxGroupProps>
 }
 
-const KEY: InjectionKey<ComboboxContext> = Symbol.for('xh-combobox')
-const ITEM_KEY: InjectionKey<ComboboxItemContext> = Symbol.for('xh-combobox-item')
-const GROUP_KEY: InjectionKey<ComboboxItemGroupContext> = Symbol.for('xh-combobox-item-group')
+const ctx = createStrictContext<ComboboxContext>('xh-combobox', '[xh] Combobox 部件必须用在 XhComboboxRoot 内')
+const itemCtx = createStrictContext<ComboboxItemContext>('xh-combobox-item', '[xh] Combobox 候选子部件必须用在 XhComboboxItem 内')
+const groupCtx = createStrictContext<ComboboxItemGroupContext>('xh-combobox-item-group', '[xh] Combobox 分组标题必须用在 XhComboboxGroup 内')
 
-export function provideCombobox(ctx: ComboboxContext): void {
-  provide(KEY, ctx)
-}
+export const provideCombobox = ctx.provide
 
-export function useComboboxContext(): ComboboxContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Combobox 部件必须用在 XhComboboxRoot 内')
-  return ctx
-}
+export const useComboboxContext = ctx.use
 
-export function provideComboboxItem(ctx: ComboboxItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideComboboxItem = itemCtx.provide
 
-export function useComboboxItemContext(): ComboboxItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Combobox 候选子部件必须用在 XhComboboxItem 内')
-  return ctx
-}
+export const useComboboxItemContext = itemCtx.use
 
-export function provideComboboxItemGroup(ctx: ComboboxItemGroupContext): void {
-  provide(GROUP_KEY, ctx)
-}
+export const provideComboboxItemGroup = groupCtx.provide
 
-export function useComboboxGroupContext(): ComboboxItemGroupContext {
-  const ctx = inject(GROUP_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Combobox 分组标题必须用在 XhComboboxGroup 内')
-  return ctx
-}
+export const useComboboxGroupContext = groupCtx.use
 
 /** 标签声明的值，供标签中的删除按钮复用同一份声明。 */
 export interface ComboboxTagContext {
   value: () => unknown
 }
 
-const TAG_KEY: InjectionKey<ComboboxTagContext> = Symbol.for('xh-combobox-tag')
+const tagCtx = createStrictContext<ComboboxTagContext>('xh-combobox-tag', '[xh] Combobox 标签子部件必须用在 XhComboboxTag 内')
 
-export function provideComboboxTag(ctx: ComboboxTagContext): void {
-  provide(TAG_KEY, ctx)
-}
+export const provideComboboxTag = tagCtx.provide
 
-export function useComboboxTagContext(): ComboboxTagContext {
-  const ctx = inject(TAG_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Combobox 标签子部件必须用在 XhComboboxTag 内')
-  return ctx
-}
+export const useComboboxTagContext = tagCtx.use

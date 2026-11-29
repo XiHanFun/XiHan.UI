@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { TabsContext } from './use-tabs'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TabsContext | undefined>(undefined)
+const ctx = createStrictContext<TabsContext>('[xh] Tabs 部件必须用在 XhTabsRoot 内')
 
-export const TabsProvider = Ctx
+export const TabsProvider = ctx.context
 
-export function useTabsContext(): TabsContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTabs 的部件要放在 XhTabsRoot 里')
-  return ctx
-}
+export const useTabsContext = ctx.use

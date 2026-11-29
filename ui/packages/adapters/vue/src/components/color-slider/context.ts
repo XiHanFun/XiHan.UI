@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ColorSliderContext } from './use-color-slider'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ColorSliderContext> = Symbol.for('xh-color-slider')
+const ctx = createStrictContext<ColorSliderContext>('xh-color-slider', '[xh] ColorSlider 部件必须用在 XhColorSliderRoot 内')
 
-export function provideColorSlider(ctx: ColorSliderContext): void {
-  provide(KEY, ctx)
-}
+export const provideColorSlider = ctx.provide
 
-export function useColorSliderContext(): ColorSliderContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ColorSlider 部件必须用在 XhColorSliderRoot 内')
-  return ctx
-}
+export const useColorSliderContext = ctx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { CarouselContext } from './use-carousel'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<CarouselContext | undefined>(undefined)
+const ctx = createStrictContext<CarouselContext>('[xh] Carousel 部件必须用在 XhCarouselRoot 内')
 
-export const CarouselProvider = Ctx
+export const CarouselProvider = ctx.context
 
-export function useCarouselContext(): CarouselContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhCarousel 的部件要放在 XhCarouselRoot 里')
-  return ctx
-}
+export const useCarouselContext = ctx.use

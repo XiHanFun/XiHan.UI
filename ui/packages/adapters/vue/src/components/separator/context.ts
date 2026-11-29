@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { SeparatorApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface SeparatorContext {
   api: ComputedRef<SeparatorApi>
 }
 
-const KEY: InjectionKey<SeparatorContext> = Symbol.for('xh-separator')
+const ctx = createStrictContext<SeparatorContext>('xh-separator', '[xh] Separator 部件必须用在 XhSeparatorRoot 内')
 
-export function provideSeparator(ctx: SeparatorContext): void {
-  provide(KEY, ctx)
-}
+export const provideSeparator = ctx.provide
 
-export function useSeparatorContext(): SeparatorContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Separator 部件必须用在 XhSeparatorRoot 内')
-  return ctx
-}
+export const useSeparatorContext = ctx.use

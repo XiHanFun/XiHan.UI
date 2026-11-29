@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { AffixContext } from './use-affix'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<AffixContext> = Symbol.for('xh-affix')
+const ctx = createStrictContext<AffixContext>('xh-affix', '[xh] Affix 部件必须用在 XhAffixRoot 内')
 
-export function provideAffix(ctx: AffixContext): void {
-  provide(KEY, ctx)
-}
+export const provideAffix = ctx.provide
 
-export function useAffixContext(): AffixContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Affix 部件必须用在 XhAffixRoot 内')
-  return ctx
-}
+export const useAffixContext = ctx.use

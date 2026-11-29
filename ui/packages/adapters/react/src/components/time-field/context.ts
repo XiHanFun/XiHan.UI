@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { TimeFieldContext } from './use-time-field'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TimeFieldContext | undefined>(undefined)
+const ctx = createStrictContext<TimeFieldContext>('[xh] TimeField 部件必须用在 XhTimeFieldRoot 内')
 
-export const TimeFieldProvider = Ctx
+export const TimeFieldProvider = ctx.context
 
-export function useTimeFieldContext(): TimeFieldContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('TimeField 的部件要放在 XhTimeFieldRoot 里')
-  return ctx
-}
+export const useTimeFieldContext = ctx.use

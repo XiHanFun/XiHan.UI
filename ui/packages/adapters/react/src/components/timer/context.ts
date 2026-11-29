@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { TimerContext } from './use-timer'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TimerContext | undefined>(undefined)
+const ctx = createStrictContext<TimerContext>('[xh] Timer 部件必须用在 XhTimerRoot 内')
 
-export const TimerProvider = Ctx
+export const TimerProvider = ctx.context
 
-export function useTimerContext(): TimerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTimer 的部件要放在 XhTimerRoot 里')
-  return ctx
-}
+export const useTimerContext = ctx.use

@@ -6,36 +6,22 @@
 // 提供 context 相关实现。
 
 import type { TagsInputItemProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { TagsInputContext } from './use-tags-input'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 标签声明的值，供预览（tag 的 root）/ 文字（tag 的 label）/ 删除按钮（tag 的 close-trigger）/ 编辑框复用同一份声明。 */
 export interface TagsInputItemContext {
   item: ComputedRef<TagsInputItemProps>
 }
 
-const KEY: InjectionKey<TagsInputContext> = Symbol.for('xh-tags-input')
-const ITEM_KEY: InjectionKey<TagsInputItemContext> = Symbol.for('xh-tags-input-item')
+const ctx = createStrictContext<TagsInputContext>('xh-tags-input', '[xh] TagsInput 部件必须用在 XhTagsInputRoot 内')
+const itemCtx = createStrictContext<TagsInputItemContext>('xh-tags-input-item', '[xh] TagsInput 标签子部件必须用在 XhTagsInputItem 内')
 
-export function provideTagsInput(ctx: TagsInputContext): void {
-  provide(KEY, ctx)
-}
+export const provideTagsInput = ctx.provide
 
-export function useTagsInputContext(): TagsInputContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] TagsInput 部件必须用在 XhTagsInputRoot 内')
-  return ctx
-}
+export const useTagsInputContext = ctx.use
 
-export function provideTagsInputItem(ctx: TagsInputItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideTagsInputItem = itemCtx.provide
 
-export function useTagsInputItemContext(): TagsInputItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] TagsInput 标签子部件必须用在 XhTagsInputItem 内')
-  return ctx
-}
+export const useTagsInputItemContext = itemCtx.use

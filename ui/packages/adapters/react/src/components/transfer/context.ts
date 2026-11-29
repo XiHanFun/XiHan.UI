@@ -7,45 +7,25 @@
 
 import type { TransferGroupProps, TransferItemProps, TransferPanelProps } from '@xihan-ui/headless'
 import type { TransferContext } from './use-transfer'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TransferContext | undefined>(undefined)
-const PanelCtx = createContext<TransferPanelProps | undefined>(undefined)
-const GroupCtx = createContext<TransferGroupProps | undefined>(undefined)
-const ItemCtx = createContext<TransferItemProps | undefined>(undefined)
+const ctx = createStrictContext<TransferContext>('[xh] Transfer 部件必须用在 XhTransferRoot 内')
+const panelCtx = createStrictContext<TransferPanelProps>('[xh] Transfer 面板子部件必须用在 XhTransferSourcePanel / XhTransferTargetPanel 内')
+const groupCtx = createStrictContext<TransferGroupProps>('[xh] Transfer 分组标题必须用在 XhTransferGroup 内')
+const itemCtx = createStrictContext<TransferItemProps>('[xh] Transfer 条目子部件必须用在 XhTransferItem 内')
 
-export const TransferProvider = Ctx
-export const TransferPanelProvider = PanelCtx
-export const TransferGroupProvider = GroupCtx
-export const TransferItemProvider = ItemCtx
+export const TransferProvider = ctx.context
+export const TransferPanelProvider = panelCtx.context
+export const TransferGroupProvider = groupCtx.context
+export const TransferItemProvider = itemCtx.context
 
-export function useTransferContext(): TransferContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTransfer 的部件要放在 XhTransferRoot 里')
-  return ctx
-}
+export const useTransferContext = ctx.use
 
 /** 面板声明的身份，供面板内两侧共用的角色节点区分自己所属的一侧。 */
-export function useTransferPanelContext(): TransferPanelProps {
-  const panel = useContext(PanelCtx)
-  if (!panel)
-    throw new Error('面板的子部件要放在 XhTransferSourcePanel 或 XhTransferTargetPanel 里')
-  return panel
-}
+export const useTransferPanelContext = panelCtx.use
 
 /** 分组声明的值与所属面板，供分组标题取到同一份身份（标题的 id 由它派生）。 */
-export function useTransferGroupContext(): TransferGroupProps {
-  const group = useContext(GroupCtx)
-  if (!group)
-    throw new Error('分组标题要放在 XhTransferGroup 里')
-  return group
-}
+export const useTransferGroupContext = groupCtx.use
 
 /** 条目声明的值与所属面板，供 item-text / item-checkbox 复用同一份声明。 */
-export function useTransferItemContext(): TransferItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('条目的子部件要放在 XhTransferItem 里')
-  return item
-}
+export const useTransferItemContext = itemCtx.use

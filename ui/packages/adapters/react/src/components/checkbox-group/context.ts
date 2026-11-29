@@ -7,25 +7,15 @@
 
 import type { CheckboxGroupItemProps } from '@xihan-ui/headless'
 import type { CheckboxGroupContext } from './use-checkbox-group'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<CheckboxGroupContext | undefined>(undefined)
+const ctx = createStrictContext<CheckboxGroupContext>('[xh] CheckboxGroup 部件必须用在 XhCheckboxGroupRoot 内')
 /** 条目声明的值与禁用，供 indicator / item-text 复用同一份声明。 */
-const ItemCtx = createContext<CheckboxGroupItemProps<unknown> | undefined>(undefined)
+const itemCtx = createStrictContext<CheckboxGroupItemProps<unknown>>('[xh] CheckboxGroup 条目子部件必须用在 XhCheckboxGroupItem 内')
 
-export const CheckboxGroupProvider = Ctx
-export const CheckboxGroupItemProvider = ItemCtx
+export const CheckboxGroupProvider = ctx.context
+export const CheckboxGroupItemProvider = itemCtx.context
 
-export function useCheckboxGroupContext(): CheckboxGroupContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhCheckboxGroup 的部件要放在 XhCheckboxGroupRoot 里')
-  return ctx
-}
+export const useCheckboxGroupContext = ctx.use
 
-export function useCheckboxGroupItemContext(): CheckboxGroupItemProps<unknown> {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('条目的子部件要放在 XhCheckboxGroupItem 里')
-  return item
-}
+export const useCheckboxGroupItemContext = itemCtx.use

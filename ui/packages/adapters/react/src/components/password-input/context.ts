@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { PasswordInputContext } from './use-password-input'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<PasswordInputContext | undefined>(undefined)
+const ctx = createStrictContext<PasswordInputContext>('[xh] PasswordInput 部件必须用在 XhPasswordInputRoot 内')
 
-export const PasswordInputProvider = Ctx
+export const PasswordInputProvider = ctx.context
 
-export function usePasswordInputContext(): PasswordInputContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhPasswordInput 的部件要放在 XhPasswordInputRoot 里')
-  return ctx
-}
+export const usePasswordInputContext = ctx.use

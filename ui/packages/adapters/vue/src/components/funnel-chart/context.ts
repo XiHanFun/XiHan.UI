@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { FunnelChartContext } from './use-funnel-chart'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<FunnelChartContext> = Symbol.for('xh-funnel-chart')
+const ctx = createStrictContext<FunnelChartContext>('xh-funnel-chart', '[xh] FunnelChart 部件必须用在 XhFunnelChartRoot 内')
 
-export function provideFunnelChart(ctx: FunnelChartContext): void {
-  provide(KEY, ctx)
-}
+export const provideFunnelChart = ctx.provide
 
-export function useFunnelChartContext(): FunnelChartContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] FunnelChart 部件必须用在 XhFunnelChartRoot 内')
-  return ctx
-}
+export const useFunnelChartContext = ctx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ToolCallContext } from './use-tool-call'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ToolCallContext | undefined>(undefined)
+const ctx = createStrictContext<ToolCallContext>('[xh] ToolCall 部件必须用在 XhToolCallRoot 内')
 
-export const ToolCallProvider = Ctx
+export const ToolCallProvider = ctx.context
 
-export function useToolCallContext(): ToolCallContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhToolCall 的部件要放在 XhToolCallRoot 里')
-  return ctx
-}
+export const useToolCallContext = ctx.use

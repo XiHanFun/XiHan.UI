@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { TypographyApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface TypographyContext {
   api: TypographyApi
 }
 
-const Ctx = createContext<TypographyContext | undefined>(undefined)
+const ctx = createStrictContext<TypographyContext>('[xh] Typography 部件必须用在 XhTypographyRoot 内')
 
-export const TypographyProvider = Ctx
+export const TypographyProvider = ctx.context
 
-export function useTypographyContext(): TypographyContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTypography 的部件要放在 XhTypographyRoot 里')
-  return ctx
-}
+export const useTypographyContext = ctx.use

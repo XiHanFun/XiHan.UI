@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { RatingContext } from './use-rating'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<RatingContext | undefined>(undefined)
+const ctx = createStrictContext<RatingContext>('[xh] Rating 部件必须用在 XhRatingRoot 内')
 
-export const RatingProvider = Ctx
+export const RatingProvider = ctx.context
 
-export function useRatingContext(): RatingContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhRating 的部件要放在 XhRatingRoot 里')
-  return ctx
-}
+export const useRatingContext = ctx.use

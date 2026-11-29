@@ -7,35 +7,20 @@
 
 import type { FilterPath } from '@xihan-ui/headless'
 import type { FilterBuilderContext } from './use-filter-builder'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<FilterBuilderContext | undefined>(undefined)
-const GroupCtx = createContext<FilterPath | undefined>(undefined)
-const ConditionCtx = createContext<FilterPath | undefined>(undefined)
+const ctx = createStrictContext<FilterBuilderContext>('[xh] FilterBuilder 部件必须用在 XhFilterBuilderRoot 内')
+const groupCtx = createStrictContext<FilterPath>('[xh] 组头、条目、组尾与组的触发钮必须用在 XhFilterBuilderGroup 内')
+const conditionCtx = createStrictContext<FilterPath>('[xh] 条件行里的部件必须用在 XhFilterBuilderCondition 内')
 
-export const FilterBuilderProvider = Ctx
-export const FilterBuilderGroupProvider = GroupCtx
-export const FilterBuilderConditionProvider = ConditionCtx
+export const FilterBuilderProvider = ctx.context
+export const FilterBuilderGroupProvider = groupCtx.context
+export const FilterBuilderConditionProvider = conditionCtx.context
 
-export function useFilterBuilderContext(): FilterBuilderContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhFilterBuilder 的部件要放在 XhFilterBuilderRoot 里')
-  return ctx
-}
+export const useFilterBuilderContext = ctx.use
 
 /** 所在组的路径：组头、条目、组尾与组的触发钮用。 */
-export function useFilterBuilderGroupContext(): FilterPath {
-  const path = useContext(GroupCtx)
-  if (!path)
-    throw new Error('组头、条目、组尾与组的触发钮要放在 XhFilterBuilderGroup 里')
-  return path
-}
+export const useFilterBuilderGroupContext = groupCtx.use
 
 /** 所在条件的路径：条件行里的部件用。 */
-export function useFilterBuilderConditionContext(): FilterPath {
-  const path = useContext(ConditionCtx)
-  if (!path)
-    throw new Error('条件行里的部件要放在 XhFilterBuilderCondition 里')
-  return path
-}
+export const useFilterBuilderConditionContext = conditionCtx.use

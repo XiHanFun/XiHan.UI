@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ScrollbarContext } from './use-scrollbar'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ScrollbarContext> = Symbol.for('xh-scrollbar')
+const ctx = createStrictContext<ScrollbarContext>('xh-scrollbar', '[xh] Scrollbar 部件必须用在 XhScrollbarRoot 内')
 
-export function provideScrollbar(ctx: ScrollbarContext): void {
-  provide(KEY, ctx)
-}
+export const provideScrollbar = ctx.provide
 
-export function useScrollbarContext(): ScrollbarContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Scrollbar 部件必须用在 XhScrollbarRoot 内')
-  return ctx
-}
+export const useScrollbarContext = ctx.use

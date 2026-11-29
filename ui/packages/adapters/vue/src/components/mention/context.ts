@@ -6,36 +6,22 @@
 // 提供 context 相关实现。
 
 import type { MentionItemProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { MentionContext } from './use-mention'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 候选声明的值与禁用，供 item-text 复用同一份声明。 */
 export interface MentionItemContext {
   item: ComputedRef<MentionItemProps>
 }
 
-const KEY: InjectionKey<MentionContext> = Symbol.for('xh-mention')
-const ITEM_KEY: InjectionKey<MentionItemContext> = Symbol.for('xh-mention-item')
+const ctx = createStrictContext<MentionContext>('xh-mention', '[xh] Mention 部件必须用在 XhMentionRoot 内')
+const itemCtx = createStrictContext<MentionItemContext>('xh-mention-item', '[xh] Mention 候选子部件必须用在 XhMentionItem 内')
 
-export function provideMention(ctx: MentionContext): void {
-  provide(KEY, ctx)
-}
+export const provideMention = ctx.provide
 
-export function useMentionContext(): MentionContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Mention 部件必须用在 XhMentionRoot 内')
-  return ctx
-}
+export const useMentionContext = ctx.use
 
-export function provideMentionItem(ctx: MentionItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideMentionItem = itemCtx.provide
 
-export function useMentionItemContext(): MentionItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Mention 候选子部件必须用在 XhMentionItem 内')
-  return ctx
-}
+export const useMentionItemContext = itemCtx.use

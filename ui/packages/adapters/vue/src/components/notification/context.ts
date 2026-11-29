@@ -6,9 +6,9 @@
 // 提供 context 相关实现。
 
 import type { NotificationApi, NotificationItemApi, NotificationOptions } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey, Ref } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import type { TitleDescriptionPresence } from '../../runtime/title-description'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface NotificationContext {
   api: ComputedRef<NotificationApi>
@@ -29,32 +29,16 @@ export interface NotificationItemContext {
   presence: TitleDescriptionPresence
 }
 
-const KEY: InjectionKey<NotificationContext> = Symbol.for('xh-notification')
-const ITEM_KEY: InjectionKey<NotificationItemContext> = Symbol.for('xh-notification-item')
+const ctx = createStrictContext<NotificationContext>('xh-notification', '[xh] Notification 部件必须用在 XhNotificationRoot 内')
+const itemCtx = createStrictContext<NotificationItemContext>('xh-notification-item', '[xh] Notification 卡片部件必须用在 XhNotificationItem 内')
 
-export function provideNotification(ctx: NotificationContext): void {
-  provide(KEY, ctx)
-}
+export const provideNotification = ctx.provide
 
-export function useNotificationContext(): NotificationContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Notification 部件必须用在 XhNotificationRoot 内')
-  return ctx
-}
+export const useNotificationContext = ctx.use
 
 /** 注入队列上下文，不在队列内时返回 null 而非抛错。 */
-export function useNotificationContextOptional(): NotificationContext | null {
-  return inject(KEY, null)
-}
+export const useNotificationContextOptional = ctx.useOptional
 
-export function provideNotificationItem(ctx: NotificationItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideNotificationItem = itemCtx.provide
 
-export function useNotificationItemContext(): NotificationItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Notification 卡片部件必须用在 XhNotificationItem 内')
-  return ctx
-}
+export const useNotificationItemContext = itemCtx.use

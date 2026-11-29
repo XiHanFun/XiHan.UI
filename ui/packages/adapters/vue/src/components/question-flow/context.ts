@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { QuestionFlowContext } from './use-question-flow'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<QuestionFlowContext> = Symbol.for('xh-question-flow')
+const ctx = createStrictContext<QuestionFlowContext>('xh-question-flow', '[xh] QuestionFlow 部件必须用在 XhQuestionFlowRoot 内')
 
-export function provideQuestionFlow(ctx: QuestionFlowContext): void {
-  provide(KEY, ctx)
-}
+export const provideQuestionFlow = ctx.provide
 
-export function useQuestionFlowContext(): QuestionFlowContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] QuestionFlow 部件必须用在 XhQuestionFlowRoot 内')
-  return ctx
-}
+export const useQuestionFlowContext = ctx.use

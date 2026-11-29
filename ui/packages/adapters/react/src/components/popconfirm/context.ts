@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { PopconfirmContext } from './use-popconfirm'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<PopconfirmContext | undefined>(undefined)
+const ctx = createStrictContext<PopconfirmContext>('[xh] Popconfirm 部件必须用在 XhPopconfirmRoot 内')
 
-export const PopconfirmProvider = Ctx
+export const PopconfirmProvider = ctx.context
 
-export function usePopconfirmContext(): PopconfirmContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhPopconfirm 的部件要放在 XhPopconfirmRoot 里')
-  return ctx
-}
+export const usePopconfirmContext = ctx.use

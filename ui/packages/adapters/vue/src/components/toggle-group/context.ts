@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ToggleGroupContext } from './use-toggle-group'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ToggleGroupContext> = Symbol.for('xh-toggle-group')
+const ctx = createStrictContext<ToggleGroupContext>('xh-toggle-group', '[xh] ToggleGroup 部件必须用在 XhToggleGroupRoot 内')
 
-export function provideToggleGroup(ctx: ToggleGroupContext): void {
-  provide(KEY, ctx)
-}
+export const provideToggleGroup = ctx.provide
 
-export function useToggleGroupContext(): ToggleGroupContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ToggleGroup 部件必须用在 XhToggleGroupRoot 内')
-  return ctx
-}
+export const useToggleGroupContext = ctx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { TabsContext } from './use-tabs'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<TabsContext> = Symbol.for('xh-tabs')
+const ctx = createStrictContext<TabsContext>('xh-tabs', '[xh] Tabs 部件必须用在 XhTabsRoot 内')
 
-export function provideTabs(ctx: TabsContext): void {
-  provide(KEY, ctx)
-}
+export const provideTabs = ctx.provide
 
-export function useTabsContext(): TabsContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Tabs 部件必须用在 XhTabsRoot 内')
-  return ctx
-}
+export const useTabsContext = ctx.use

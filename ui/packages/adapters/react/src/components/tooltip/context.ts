@@ -9,7 +9,8 @@ import type { Service } from '@xihan-ui/core'
 import type { TooltipApi, TooltipGroup, TooltipSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import type { OverlayWiring } from '../../runtime/use-overlay'
-import { createContext, useContext } from 'react'
+import { createContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface TooltipContext extends OverlayWiring {
   service: Service<TooltipSchema>
@@ -22,16 +23,11 @@ export interface TooltipContext extends OverlayWiring {
   contentRef: RefObject<HTMLElement | null>
 }
 
-const Ctx = createContext<TooltipContext | undefined>(undefined)
+const ctx = createStrictContext<TooltipContext>('[xh] Tooltip 部件必须用在 XhTooltipRoot 内')
 
-export const TooltipProvider = Ctx
+export const TooltipProvider = ctx.context
 
 /** XhTooltipProvider 建的那一组；不在 Provider 里时为 null，提示归页面级的那一组。 */
 export const TooltipGroupContext = createContext<TooltipGroup | null>(null)
 
-export function useTooltipContext(): TooltipContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTooltip 的部件要放在 XhTooltipRoot 里')
-  return ctx
-}
+export const useTooltipContext = ctx.use

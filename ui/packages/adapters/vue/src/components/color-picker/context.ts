@@ -5,37 +5,22 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ColorPickerContext } from './use-color-picker'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ColorPickerContext> = Symbol.for('xh-color-picker')
+const ctx = createStrictContext<ColorPickerContext>('xh-color-picker', '[xh] ColorPicker 部件必须用在 XhColorPickerRoot 内')
 
-export function provideColorPicker(ctx: ColorPickerContext): void {
-  provide(KEY, ctx)
-}
+export const provideColorPicker = ctx.provide
 
-export function useColorPickerContext(): ColorPickerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ColorPicker 部件必须用在 XhColorPickerRoot 内')
-  return ctx
-}
+export const useColorPickerContext = ctx.use
 
 /** 标签声明的值，供标签中的删除按钮复用同一份声明。 */
 export interface ColorPickerTagContext {
   value: () => string
 }
 
-const TAG_KEY: InjectionKey<ColorPickerTagContext> = Symbol.for('xh-color-picker-tag')
+const tagCtx = createStrictContext<ColorPickerTagContext>('xh-color-picker-tag', '[xh] ColorPicker 标签子部件必须用在 XhColorPickerTag 内')
 
-export function provideColorPickerTag(ctx: ColorPickerTagContext): void {
-  provide(TAG_KEY, ctx)
-}
+export const provideColorPickerTag = tagCtx.provide
 
-export function useColorPickerTagContext(): ColorPickerTagContext {
-  const ctx = inject(TAG_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ColorPicker 标签子部件必须用在 XhColorPickerTag 内')
-  return ctx
-}
+export const useColorPickerTagContext = tagCtx.use

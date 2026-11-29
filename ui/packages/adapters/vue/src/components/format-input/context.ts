@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { FormatInputContext } from './use-format-input'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<FormatInputContext> = Symbol.for('xh-format-input')
+const ctx = createStrictContext<FormatInputContext>('xh-format-input', '[xh] FormatInput 部件必须用在 XhFormatInputRoot 内')
 
-export function provideFormatInput(ctx: FormatInputContext): void {
-  provide(KEY, ctx)
-}
+export const provideFormatInput = ctx.provide
 
-export function useFormatInputContext(): FormatInputContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] FormatInput 部件必须用在 XhFormatInputRoot 内')
-  return ctx
-}
+export const useFormatInputContext = ctx.use

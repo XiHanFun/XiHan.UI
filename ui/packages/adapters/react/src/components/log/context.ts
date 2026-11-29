@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { LogContext } from './use-log'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<LogContext | undefined>(undefined)
+const ctx = createStrictContext<LogContext>('[xh] Log 部件必须用在 XhLogRoot 内')
 
-export const LogProvider = Ctx
+export const LogProvider = ctx.context
 
-export function useLogContext(): LogContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhLog 的部件要放在 XhLogRoot 里')
-  return ctx
-}
+export const useLogContext = ctx.use

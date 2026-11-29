@@ -8,8 +8,9 @@
 import type { ComputedRef, InjectionKey } from 'vue'
 import type { HeatmapContext } from './use-heatmap'
 import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<HeatmapContext> = Symbol.for('xh-heatmap')
+const ctx = createStrictContext<HeatmapContext>('xh-heatmap', '[xh] Heatmap 部件必须用在 XhHeatmapRoot 内')
 
 /** 月块把自己的月份身份传给块内的行：一行由所属月份与月内周序定位。 */
 const MONTH_KEY: InjectionKey<ComputedRef<string>> = Symbol.for('xh-heatmap-month')
@@ -17,16 +18,9 @@ const MONTH_KEY: InjectionKey<ComputedRef<string>> = Symbol.for('xh-heatmap-mont
 /** 行把自己的行身份传给行内的格子：矩阵的一格由行与列定位。 */
 const ROW_KEY: InjectionKey<ComputedRef<string | undefined>> = Symbol.for('xh-heatmap-row')
 
-export function provideHeatmap(ctx: HeatmapContext): void {
-  provide(KEY, ctx)
-}
+export const provideHeatmap = ctx.provide
 
-export function useHeatmapContext(): HeatmapContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Heatmap 部件必须用在 XhHeatmapRoot 内')
-  return ctx
-}
+export const useHeatmapContext = ctx.use
 
 export function provideHeatmapMonth(month: ComputedRef<string>): void {
   provide(MONTH_KEY, month)

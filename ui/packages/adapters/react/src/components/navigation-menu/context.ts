@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { NavigationMenuContext } from './use-navigation-menu'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<NavigationMenuContext | undefined>(undefined)
+const ctx = createStrictContext<NavigationMenuContext>('[xh] NavigationMenu 部件必须用在 XhNavigationMenuRoot 内')
 
-export const NavigationMenuProvider = Ctx
+export const NavigationMenuProvider = ctx.context
 
-export function useNavigationMenuContext(): NavigationMenuContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhNavigationMenu 的部件要放在 XhNavigationMenuRoot 里')
-  return ctx
-}
+export const useNavigationMenuContext = ctx.use

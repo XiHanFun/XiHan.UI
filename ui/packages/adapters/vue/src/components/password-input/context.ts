@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { PasswordInputContext } from './use-password-input'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<PasswordInputContext> = Symbol.for('xh-password-input')
+const ctx = createStrictContext<PasswordInputContext>('xh-password-input', '[xh] PasswordInput 部件必须用在 XhPasswordInputRoot 内')
 
-export function providePasswordInput(ctx: PasswordInputContext): void {
-  provide(KEY, ctx)
-}
+export const providePasswordInput = ctx.provide
 
-export function usePasswordInputContext(): PasswordInputContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] PasswordInput 部件必须用在 XhPasswordInputRoot 内')
-  return ctx
-}
+export const usePasswordInputContext = ctx.use

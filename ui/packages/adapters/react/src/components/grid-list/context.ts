@@ -7,24 +7,14 @@
 
 import type { GridListRowProps } from '@xihan-ui/headless'
 import type { GridListContext } from './use-grid-list'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Context = createContext<GridListContext | undefined>(undefined)
-const RowContext = createContext<GridListRowProps | undefined>(undefined)
+const ctx = createStrictContext<GridListContext>('[xh] GridList 部件必须用在 XhGridListRoot 内')
+const rowCtx = createStrictContext<GridListRowProps>('[xh] GridList 行子部件必须用在 XhGridListRow 内')
 
-export const GridListProvider = Context
-export const GridListRowProvider = RowContext
+export const GridListProvider = ctx.context
+export const GridListRowProvider = rowCtx.context
 
-export function useGridListContext(): GridListContext {
-  const context = useContext(Context)
-  if (!context)
-    throw new Error('XhGridList 的部件要放在 XhGridListRoot 内')
-  return context
-}
+export const useGridListContext = ctx.use
 
-export function useGridListRow(): GridListRowProps {
-  const row = useContext(RowContext)
-  if (!row)
-    throw new Error('GridList 行子部件要放在 XhGridListRow 内')
-  return row
-}
+export const useGridListRow = rowCtx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { CartesianChartContext } from './use-cartesian-chart'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<CartesianChartContext> = Symbol.for('xh-cartesian-chart')
+const ctx = createStrictContext<CartesianChartContext>('xh-cartesian-chart', '[xh] CartesianChart 部件必须用在 XhCartesianChartRoot 内')
 
-export function provideCartesianChart(ctx: CartesianChartContext): void {
-  provide(KEY, ctx)
-}
+export const provideCartesianChart = ctx.provide
 
-export function useCartesianChartContext(): CartesianChartContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] CartesianChart 部件必须用在 XhCartesianChartRoot 内')
-  return ctx
-}
+export const useCartesianChartContext = ctx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { FunnelChartContext } from './use-funnel-chart'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<FunnelChartContext | undefined>(undefined)
+const ctx = createStrictContext<FunnelChartContext>('[xh] FunnelChart 部件必须用在 XhFunnelChartRoot 内')
 
-export const FunnelChartProvider = Ctx
+export const FunnelChartProvider = ctx.context
 
-export function useFunnelChartContext(): FunnelChartContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhFunnelChart 的部件要放在 XhFunnelChartRoot 里')
-  return ctx
-}
+export const useFunnelChartContext = ctx.use

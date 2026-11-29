@@ -6,57 +6,36 @@
 // 提供 context 相关实现。
 
 import type { MenuAnyItemProps, MenuGroupProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { MenuContext } from './use-menu'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 条目声明的值与禁用，供 item-text / item-indicator / item-description 等子部件复用同一份声明。 */
 export interface MenuItemContext {
   item: ComputedRef<MenuAnyItemProps>
 }
 
-const KEY: InjectionKey<MenuContext> = Symbol.for('xh-menu')
-const ITEM_KEY: InjectionKey<MenuItemContext> = Symbol.for('xh-menu-item')
+const ctx = createStrictContext<MenuContext>('xh-menu', '[xh] Menu 部件必须用在 XhMenuRoot 内')
+const itemCtx = createStrictContext<MenuItemContext>('xh-menu-item', '[xh] Menu 条目子部件必须用在 XhMenuItem / XhMenuCheckboxItem / XhMenuRadioItem 内')
 
-export function provideMenu(ctx: MenuContext): void {
-  provide(KEY, ctx)
-}
+export const provideMenu = ctx.provide
 
-export function useMenuContext(): MenuContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Menu 部件必须用在 XhMenuRoot 内')
-  return ctx
-}
+export const useMenuContext = ctx.use
 
-export function provideMenuItem(ctx: MenuItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideMenuItem = itemCtx.provide
 
-export function useMenuItemContext(): MenuItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Menu 条目子部件必须用在 XhMenuItem / XhMenuCheckboxItem / XhMenuRadioItem 内')
-  return ctx
-}
+export const useMenuItemContext = itemCtx.use
 
 /** 分组声明的身份，供分组标题取到同一个值（标题的 id 由它派生）。 */
 export interface MenuGroupContext {
   group: ComputedRef<MenuGroupProps>
 }
 
-const GROUP_KEY: InjectionKey<MenuGroupContext> = Symbol.for('xh-menu-group')
+const groupCtx = createStrictContext<MenuGroupContext>('xh-menu-group', '[xh] Menu 分组标题必须用在 XhMenuGroup 内')
 
-export function provideMenuGroup(ctx: MenuGroupContext): void {
-  provide(GROUP_KEY, ctx)
-}
+export const provideMenuGroup = groupCtx.provide
 
-export function useMenuGroupContext(): MenuGroupContext {
-  const ctx = inject(GROUP_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Menu 分组标题必须用在 XhMenuGroup 内')
-  return ctx
-}
+export const useMenuGroupContext = groupCtx.use
 
 /** 子菜单触发条目要同时访问父菜单与本子菜单，这里保存父层句柄与它在父层中的身份。 */
 export interface MenuSubHandle {
@@ -65,15 +44,8 @@ export interface MenuSubHandle {
   disabled?: boolean
 }
 
-const SUB_KEY: InjectionKey<MenuSubHandle> = Symbol.for('xh-menu-sub')
+const subCtx = createStrictContext<MenuSubHandle>('xh-menu-sub', '[xh] MenuSubTrigger 必须用在 XhMenuSub 内')
 
-export function provideMenuSub(handle: MenuSubHandle): void {
-  provide(SUB_KEY, handle)
-}
+export const provideMenuSub = subCtx.provide
 
-export function useMenuSubContext(): MenuSubHandle {
-  const handle = inject(SUB_KEY, null)
-  if (!handle)
-    throw new Error('[xh] MenuSubTrigger 必须用在 XhMenuSub 内')
-  return handle
-}
+export const useMenuSubContext = subCtx.use

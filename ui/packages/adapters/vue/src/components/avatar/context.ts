@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { AvatarContext } from './use-avatar'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<AvatarContext> = Symbol.for('xh-avatar')
+const ctx = createStrictContext<AvatarContext>('xh-avatar', '[xh] Avatar 部件必须用在 XhAvatarRoot 内')
 
-export function provideAvatar(ctx: AvatarContext): void {
-  provide(KEY, ctx)
-}
+export const provideAvatar = ctx.provide
 
-export function useAvatarContext(): AvatarContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Avatar 部件必须用在 XhAvatarRoot 内')
-  return ctx
-}
+export const useAvatarContext = ctx.use

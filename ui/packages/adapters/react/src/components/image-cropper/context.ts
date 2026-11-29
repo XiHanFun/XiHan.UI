@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ImageCropperContext } from './use-image-cropper'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ImageCropperContext | undefined>(undefined)
+const ctx = createStrictContext<ImageCropperContext>('[xh] ImageCropper 部件必须用在 XhImageCropperRoot 内')
 
-export const ImageCropperProvider = Ctx
+export const ImageCropperProvider = ctx.context
 
-export function useImageCropperContext(): ImageCropperContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhImageCropper 的部件要放在 XhImageCropperRoot 里')
-  return ctx
-}
+export const useImageCropperContext = ctx.use

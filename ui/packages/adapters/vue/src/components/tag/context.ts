@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { TagContext } from './use-tag'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<TagContext> = Symbol.for('xh-tag')
+const ctx = createStrictContext<TagContext>('xh-tag', '[xh] Tag 部件必须用在 XhTagRoot 内')
 
-export function provideTag(ctx: TagContext): void {
-  provide(KEY, ctx)
-}
+export const provideTag = ctx.provide
 
-export function useTagContext(): TagContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Tag 部件必须用在 XhTagRoot 内')
-  return ctx
-}
+export const useTagContext = ctx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { TourContext } from './use-tour'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<TourContext> = Symbol.for('xh-tour')
+const ctx = createStrictContext<TourContext>('xh-tour', '[xh] Tour 部件必须用在 XhTourRoot 内')
 
-export function provideTour(ctx: TourContext): void {
-  provide(KEY, ctx)
-}
+export const provideTour = ctx.provide
 
-export function useTourContext(): TourContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Tour 部件必须用在 XhTourRoot 内')
-  return ctx
-}
+export const useTourContext = ctx.use

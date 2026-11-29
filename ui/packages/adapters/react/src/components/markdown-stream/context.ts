@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { MarkdownStreamContext } from './use-markdown-stream'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<MarkdownStreamContext | undefined>(undefined)
+const ctx = createStrictContext<MarkdownStreamContext>('[xh] MarkdownStream 部件必须用在 XhMarkdownStreamRoot 内')
 
-export const MarkdownStreamProvider = Ctx
+export const MarkdownStreamProvider = ctx.context
 
-export function useMarkdownStreamContext(): MarkdownStreamContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhMarkdownStream 的部件要放在 XhMarkdownStreamRoot 里')
-  return ctx
-}
+export const useMarkdownStreamContext = ctx.use

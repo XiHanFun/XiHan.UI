@@ -6,31 +6,17 @@
 // 提供 context 相关实现。
 
 import type { GridListRowProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { GridListContext } from './use-grid-list'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<GridListContext> = Symbol.for('xh-grid-list')
-const ROW_KEY: InjectionKey<ComputedRef<GridListRowProps>> = Symbol.for('xh-grid-list-row')
+const ctx = createStrictContext<GridListContext>('xh-grid-list', '[xh] GridList 部件必须用在 XhGridListRoot 内')
+const rowCtx = createStrictContext<ComputedRef<GridListRowProps>>('xh-grid-list-row', '[xh] GridList 行子部件必须用在 XhGridListRow 内')
 
-export function provideGridList(context: GridListContext): void {
-  provide(KEY, context)
-}
+export const provideGridList = ctx.provide
 
-export function useGridListContext(): GridListContext {
-  const context = inject(KEY, null)
-  if (!context)
-    throw new Error('[xh] GridList 部件必须用在 XhGridListRoot 内')
-  return context
-}
+export const useGridListContext = ctx.use
 
-export function provideGridListRow(row: ComputedRef<GridListRowProps>): void {
-  provide(ROW_KEY, row)
-}
+export const provideGridListRow = rowCtx.provide
 
-export function useGridListRow(): ComputedRef<GridListRowProps> {
-  const row = inject(ROW_KEY, null)
-  if (!row)
-    throw new Error('[xh] GridList 行子部件必须用在 XhGridListRow 内')
-  return row
-}
+export const useGridListRow = rowCtx.use

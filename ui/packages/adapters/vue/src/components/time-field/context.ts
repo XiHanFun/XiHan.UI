@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { TimeFieldContext } from './use-time-field'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<TimeFieldContext> = Symbol.for('xh-time-field')
+const ctx = createStrictContext<TimeFieldContext>('xh-time-field', '[xh] TimeField 部件必须用在 XhTimeFieldRoot 内')
 
-export function provideTimeField(ctx: TimeFieldContext): void {
-  provide(KEY, ctx)
-}
+export const provideTimeField = ctx.provide
 
-export function useTimeFieldContext(): TimeFieldContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] TimeField 部件必须用在 XhTimeFieldRoot 内')
-  return ctx
-}
+export const useTimeFieldContext = ctx.use

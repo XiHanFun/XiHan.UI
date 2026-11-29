@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { QuestionFlowContext } from './use-question-flow'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<QuestionFlowContext | undefined>(undefined)
+const ctx = createStrictContext<QuestionFlowContext>('[xh] QuestionFlow 部件必须用在 XhQuestionFlowRoot 内')
 
-export const QuestionFlowProvider = Ctx
+export const QuestionFlowProvider = ctx.context
 
-export function useQuestionFlowContext(): QuestionFlowContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhQuestionFlow 的部件要放在 XhQuestionFlowRoot 里')
-  return ctx
-}
+export const useQuestionFlowContext = ctx.use

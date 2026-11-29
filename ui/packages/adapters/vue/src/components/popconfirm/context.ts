@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { PopconfirmContext } from './use-popconfirm'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<PopconfirmContext> = Symbol.for('xh-popconfirm')
+const ctx = createStrictContext<PopconfirmContext>('xh-popconfirm', '[xh] Popconfirm 部件必须用在 XhPopconfirmRoot 内')
 
-export function providePopconfirm(ctx: PopconfirmContext): void {
-  provide(KEY, ctx)
-}
+export const providePopconfirm = ctx.provide
 
-export function usePopconfirmContext(): PopconfirmContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Popconfirm 部件必须用在 XhPopconfirmRoot 内')
-  return ctx
-}
+export const usePopconfirmContext = ctx.use

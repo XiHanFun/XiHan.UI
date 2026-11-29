@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { PageHeaderApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface PageHeaderContext {
   api: ComputedRef<PageHeaderApi>
 }
 
-const KEY: InjectionKey<PageHeaderContext> = Symbol.for('xh-page-header')
+const ctx = createStrictContext<PageHeaderContext>('xh-page-header', '[xh] PageHeader 部件必须用在 XhPageHeaderRoot 内')
 
-export function providePageHeader(ctx: PageHeaderContext): void {
-  provide(KEY, ctx)
-}
+export const providePageHeader = ctx.provide
 
-export function usePageHeaderContext(): PageHeaderContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] PageHeader 部件必须用在 XhPageHeaderRoot 内')
-  return ctx
-}
+export const usePageHeaderContext = ctx.use

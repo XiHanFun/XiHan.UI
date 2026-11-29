@@ -6,36 +6,22 @@
 // 提供 context 相关实现。
 
 import type { CalendarCellProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { CalendarRangePickerContext } from './use-calendar-range-picker'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 格子声明的那一天，供 cell-trigger 复用同一份声明（作者只写一次 value）。 */
 export interface CalendarRangePickerCellContext {
   cell: ComputedRef<CalendarCellProps>
 }
 
-const KEY: InjectionKey<CalendarRangePickerContext> = Symbol.for('xh-calendar-range-picker')
-const CELL_KEY: InjectionKey<CalendarRangePickerCellContext> = Symbol.for('xh-calendar-range-picker-cell')
+const ctx = createStrictContext<CalendarRangePickerContext>('xh-calendar-range-picker', '[xh] CalendarRangePicker 部件必须用在 XhCalendarRangePickerRoot 内')
+const cellCtx = createStrictContext<CalendarRangePickerCellContext>('xh-calendar-range-picker-cell', '[xh] CalendarRangePicker 日期触发器必须用在 XhCalendarRangePickerCell 内')
 
-export function provideCalendarRangePicker(ctx: CalendarRangePickerContext): void {
-  provide(KEY, ctx)
-}
+export const provideCalendarRangePicker = ctx.provide
 
-export function useCalendarRangePickerContext(): CalendarRangePickerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] CalendarRangePicker 部件必须用在 XhCalendarRangePickerRoot 内')
-  return ctx
-}
+export const useCalendarRangePickerContext = ctx.use
 
-export function provideCalendarRangePickerCell(ctx: CalendarRangePickerCellContext): void {
-  provide(CELL_KEY, ctx)
-}
+export const provideCalendarRangePickerCell = cellCtx.provide
 
-export function useCalendarRangePickerCellContext(): CalendarRangePickerCellContext {
-  const ctx = inject(CELL_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] CalendarRangePicker 日期触发器必须用在 XhCalendarRangePickerCell 内')
-  return ctx
-}
+export const useCalendarRangePickerCellContext = cellCtx.use

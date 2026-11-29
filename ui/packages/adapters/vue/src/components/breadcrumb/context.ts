@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { BreadcrumbContext } from './use-breadcrumb'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<BreadcrumbContext> = Symbol.for('xh-breadcrumb')
+const ctx = createStrictContext<BreadcrumbContext>('xh-breadcrumb', '[xh] Breadcrumb 部件必须用在 XhBreadcrumbRoot 内')
 
-export function provideBreadcrumb(ctx: BreadcrumbContext): void {
-  provide(KEY, ctx)
-}
+export const provideBreadcrumb = ctx.provide
 
-export function useBreadcrumbContext(): BreadcrumbContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Breadcrumb 部件必须用在 XhBreadcrumbRoot 内')
-  return ctx
-}
+export const useBreadcrumbContext = ctx.use

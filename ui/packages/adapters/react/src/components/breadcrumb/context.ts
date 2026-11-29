@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { BreadcrumbContext } from './use-breadcrumb'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<BreadcrumbContext | undefined>(undefined)
+const ctx = createStrictContext<BreadcrumbContext>('[xh] Breadcrumb 部件必须用在 XhBreadcrumbRoot 内')
 
-export const BreadcrumbProvider = Ctx
+export const BreadcrumbProvider = ctx.context
 
-export function useBreadcrumbContext(): BreadcrumbContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhBreadcrumb 的部件要放在 XhBreadcrumbRoot 里')
-  return ctx
-}
+export const useBreadcrumbContext = ctx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { BackTopContext } from './use-back-top'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<BackTopContext> = Symbol.for('xh-back-top')
+const ctx = createStrictContext<BackTopContext>('xh-back-top', '[xh] BackTop 部件必须用在 XhBackTopRoot 内')
 
-export function provideBackTop(ctx: BackTopContext): void {
-  provide(KEY, ctx)
-}
+export const provideBackTop = ctx.provide
 
-export function useBackTopContext(): BackTopContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] BackTop 部件必须用在 XhBackTopRoot 内')
-  return ctx
-}
+export const useBackTopContext = ctx.use

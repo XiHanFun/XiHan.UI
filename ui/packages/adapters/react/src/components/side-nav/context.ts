@@ -7,33 +7,24 @@
 
 import type { SideNavContext } from './use-side-nav'
 import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SideNavContext | undefined>(undefined)
+const ctx = createStrictContext<SideNavContext>('[xh] SideNav 部件必须用在 XhSideNavRoot 内')
 
-export const SideNavProvider = Ctx
+export const SideNavProvider = ctx.context
 
-export function useSideNavContext(): SideNavContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSideNav 的部件要放在 XhSideNavRoot 里')
-  return ctx
-}
+export const useSideNavContext = ctx.use
 
 /** 分支声明的身份：子部件从中取所属分支的 value，不必逐个再声明。 */
 export interface SideNavNodeContext {
   value: string
 }
 
-const NodeCtx = createContext<SideNavNodeContext | undefined>(undefined)
+const nodeCtx = createStrictContext<SideNavNodeContext>('[xh] XhSideNav 的分支部件要放在 XhSideNavBranch 里')
 
-export const SideNavNodeProvider = NodeCtx
+export const SideNavNodeProvider = nodeCtx.context
 
-export function useSideNavNodeContext(): SideNavNodeContext {
-  const node = useContext(NodeCtx)
-  if (!node)
-    throw new Error('XhSideNav 的分支部件要放在 XhSideNavBranch 里')
-  return node
-}
+export const useSideNavNodeContext = nodeCtx.use
 
 /** 列表项接住它包着的那条链接报上来的身份：搜索时按它决定整行收不收。链接卸下时报 null。 */
 const ItemCtx = createContext<((value: string | null) => void) | null>(null)

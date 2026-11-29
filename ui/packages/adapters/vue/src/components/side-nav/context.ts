@@ -8,19 +8,13 @@
 import type { InjectionKey } from 'vue'
 import type { SideNavContext } from './use-side-nav'
 import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<SideNavContext> = Symbol.for('xh-side-nav')
+const ctx = createStrictContext<SideNavContext>('xh-side-nav', '[xh] SideNav 部件必须用在 XhSideNavRoot 内')
 
-export function provideSideNav(ctx: SideNavContext): void {
-  provide(KEY, ctx)
-}
+export const provideSideNav = ctx.provide
 
-export function useSideNavContext(): SideNavContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] SideNav 部件必须用在 XhSideNavRoot 内')
-  return ctx
-}
+export const useSideNavContext = ctx.use
 
 /** 分支上下文：子部件从中取所属分支的 value，不必逐个再声明。 */
 const NODE_KEY: InjectionKey<{ value: string }> = Symbol.for('xh-side-nav-node')

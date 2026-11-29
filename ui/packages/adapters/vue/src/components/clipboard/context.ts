@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ClipboardContext } from './use-clipboard'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ClipboardContext> = Symbol.for('xh-clipboard')
+const ctx = createStrictContext<ClipboardContext>('xh-clipboard', '[xh] Clipboard 部件必须用在 XhClipboardRoot 内')
 
-export function provideClipboard(ctx: ClipboardContext): void {
-  provide(KEY, ctx)
-}
+export const provideClipboard = ctx.provide
 
-export function useClipboardContext(): ClipboardContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Clipboard 部件必须用在 XhClipboardRoot 内')
-  return ctx
-}
+export const useClipboardContext = ctx.use

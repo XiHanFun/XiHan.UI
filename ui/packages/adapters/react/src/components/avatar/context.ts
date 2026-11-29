@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { AvatarContext } from './use-avatar'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<AvatarContext | undefined>(undefined)
+const ctx = createStrictContext<AvatarContext>('[xh] Avatar 部件必须用在 XhAvatarRoot 内')
 
-export const AvatarProvider = Ctx
+export const AvatarProvider = ctx.context
 
-export function useAvatarContext(): AvatarContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhAvatar 的部件要放在 XhAvatarRoot 里')
-  return ctx
-}
+export const useAvatarContext = ctx.use

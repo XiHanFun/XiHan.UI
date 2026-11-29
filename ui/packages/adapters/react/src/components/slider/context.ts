@@ -6,25 +6,15 @@
 // 提供 context 相关实现。
 
 import type { SliderContext } from './use-slider'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SliderContext | undefined>(undefined)
+const ctx = createStrictContext<SliderContext>('[xh] Slider 部件必须用在 XhSliderRoot 内')
 /** 拇指声明的下标，供它内部的值气泡与隐藏输入复用同一份声明。 */
-const ThumbCtx = createContext<number | undefined>(undefined)
+const thumbCtx = createStrictContext<number>('[xh] Slider 隐藏输入必须用在 XhSliderThumb 内')
 
-export const SliderProvider = Ctx
-export const SliderThumbProvider = ThumbCtx
+export const SliderProvider = ctx.context
+export const SliderThumbProvider = thumbCtx.context
 
-export function useSliderContext(): SliderContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSlider 的部件要放在 XhSliderRoot 里')
-  return ctx
-}
+export const useSliderContext = ctx.use
 
-export function useSliderThumbContext(): number {
-  const index = useContext(ThumbCtx)
-  if (index === undefined)
-    throw new Error('值气泡与隐藏输入要放在 XhSliderThumb 里')
-  return index
-}
+export const useSliderThumbContext = thumbCtx.use

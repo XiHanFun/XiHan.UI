@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { MarkdownStreamContext } from './use-markdown-stream'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<MarkdownStreamContext> = Symbol.for('xh-markdown-stream')
+const ctx = createStrictContext<MarkdownStreamContext>('xh-markdown-stream', '[xh] MarkdownStream 部件必须用在 XhMarkdownStreamRoot 内')
 
-export function provideMarkdownStream(ctx: MarkdownStreamContext): void {
-  provide(KEY, ctx)
-}
+export const provideMarkdownStream = ctx.provide
 
-export function useMarkdownStreamContext(): MarkdownStreamContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] MarkdownStream 部件必须用在 XhMarkdownStreamRoot 内')
-  return ctx
-}
+export const useMarkdownStreamContext = ctx.use

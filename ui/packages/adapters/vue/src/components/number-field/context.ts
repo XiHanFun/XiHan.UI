@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { NumberFieldContext } from './use-number-field'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<NumberFieldContext> = Symbol.for('xh-number-field')
+const ctx = createStrictContext<NumberFieldContext>('xh-number-field', '[xh] NumberField 部件必须用在 XhNumberFieldRoot 内')
 
-export function provideNumberField(ctx: NumberFieldContext): void {
-  provide(KEY, ctx)
-}
+export const provideNumberField = ctx.provide
 
-export function useNumberFieldContext(): NumberFieldContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] NumberField 部件必须用在 XhNumberFieldRoot 内')
-  return ctx
-}
+export const useNumberFieldContext = ctx.use

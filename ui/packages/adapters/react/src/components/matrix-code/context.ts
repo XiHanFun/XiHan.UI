@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { MatrixCodeApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface MatrixCodeContext {
   api: MatrixCodeApi
 }
 
-const Ctx = createContext<MatrixCodeContext | undefined>(undefined)
+const ctx = createStrictContext<MatrixCodeContext>('[xh] MatrixCode 部件必须用在 XhMatrixCode 内')
 
-export const MatrixCodeProvider = Ctx
+export const MatrixCodeProvider = ctx.context
 
-export function useMatrixCodeContext(): MatrixCodeContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhMatrixCode 的部件要放在 XhMatrixCode 里')
-  return ctx
-}
+export const useMatrixCodeContext = ctx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { AnchorContext } from './use-anchor'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<AnchorContext> = Symbol.for('xh-anchor')
+const ctx = createStrictContext<AnchorContext>('xh-anchor', '[xh] Anchor 部件必须用在 XhAnchorRoot 内')
 
-export function provideAnchor(ctx: AnchorContext): void {
-  provide(KEY, ctx)
-}
+export const provideAnchor = ctx.provide
 
-export function useAnchorContext(): AnchorContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Anchor 部件必须用在 XhAnchorRoot 内')
-  return ctx
-}
+export const useAnchorContext = ctx.use

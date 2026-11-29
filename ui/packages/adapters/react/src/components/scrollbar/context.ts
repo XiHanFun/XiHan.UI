@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ScrollbarContext } from './use-scrollbar'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ScrollbarContext | undefined>(undefined)
+const ctx = createStrictContext<ScrollbarContext>('[xh] Scrollbar 部件必须用在 XhScrollbarRoot 内')
 
-export const ScrollbarProvider = Ctx
+export const ScrollbarProvider = ctx.context
 
-export function useScrollbarContext(): ScrollbarContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhScrollbar 的部件要放在 XhScrollbarRoot 里')
-  return ctx
-}
+export const useScrollbarContext = ctx.use

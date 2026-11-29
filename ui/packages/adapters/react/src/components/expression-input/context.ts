@@ -7,24 +7,14 @@
 
 import type { ExpressionInputItem } from '@xihan-ui/headless'
 import type { ExpressionInputContext } from './use-expression-input'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ExpressionInputContext | undefined>(undefined)
-const ItemCtx = createContext<ExpressionInputItem | undefined>(undefined)
+const ctx = createStrictContext<ExpressionInputContext>('[xh] ExpressionInput 部件必须用在 XhExpressionInputRoot 内')
+const itemCtx = createStrictContext<ExpressionInputItem>('[xh] ExpressionInput 条目部件必须用在 XhExpressionInputItem 内')
 
-export const ExpressionInputProvider = Ctx
-export const ExpressionInputItemProvider = ItemCtx
+export const ExpressionInputProvider = ctx.context
+export const ExpressionInputItemProvider = itemCtx.context
 
-export function useExpressionInputContext(): ExpressionInputContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhExpressionInput 的部件要放在 XhExpressionInputRoot 里')
-  return ctx
-}
+export const useExpressionInputContext = ctx.use
 
-export function useExpressionInputItemContext(): ExpressionInputItem {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('补全条目的子部件要放在 XhExpressionInputItem 里')
-  return item
-}
+export const useExpressionInputItemContext = itemCtx.use

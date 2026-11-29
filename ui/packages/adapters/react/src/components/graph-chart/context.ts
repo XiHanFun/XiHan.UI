@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { GraphChartContext } from './use-graph-chart'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<GraphChartContext | undefined>(undefined)
+const ctx = createStrictContext<GraphChartContext>('[xh] GraphChart 部件必须用在 XhGraphChartRoot 内')
 
-export const GraphChartProvider = Ctx
+export const GraphChartProvider = ctx.context
 
-export function useGraphChartContext(): GraphChartContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhGraphChart 的部件要放在 XhGraphChartRoot 里')
-  return ctx
-}
+export const useGraphChartContext = ctx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { SankeyChartContext } from './use-sankey-chart'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SankeyChartContext | undefined>(undefined)
+const ctx = createStrictContext<SankeyChartContext>('[xh] SankeyChart 部件必须用在 XhSankeyChartRoot 内')
 
-export const SankeyChartProvider = Ctx
+export const SankeyChartProvider = ctx.context
 
-export function useSankeyChartContext(): SankeyChartContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSankeyChart 的部件要放在 XhSankeyChartRoot 里')
-  return ctx
-}
+export const useSankeyChartContext = ctx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ColorSwatchPickerContext } from './use-color-swatch-picker'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ColorSwatchPickerContext> = Symbol.for('xh-color-swatch-picker')
+const ctx = createStrictContext<ColorSwatchPickerContext>('xh-color-swatch-picker', '[xh] ColorSwatchPicker 部件必须用在 XhColorSwatchPickerRoot 内')
 
-export function provideColorSwatchPicker(ctx: ColorSwatchPickerContext): void {
-  provide(KEY, ctx)
-}
+export const provideColorSwatchPicker = ctx.provide
 
-export function useColorSwatchPickerContext(): ColorSwatchPickerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ColorSwatchPicker 部件必须用在 XhColorSwatchPickerRoot 内')
-  return ctx
-}
+export const useColorSwatchPickerContext = ctx.use

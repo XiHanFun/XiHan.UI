@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { PinInputContext } from './use-pin-input'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<PinInputContext> = Symbol.for('xh-pin-input')
+const ctx = createStrictContext<PinInputContext>('xh-pin-input', '[xh] PinInput 部件必须用在 XhPinInputRoot 内')
 
-export function providePinInput(ctx: PinInputContext): void {
-  provide(KEY, ctx)
-}
+export const providePinInput = ctx.provide
 
-export function usePinInputContext(): PinInputContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] PinInput 部件必须用在 XhPinInputRoot 内')
-  return ctx
-}
+export const usePinInputContext = ctx.use

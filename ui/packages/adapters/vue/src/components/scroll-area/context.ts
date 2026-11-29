@@ -6,36 +6,22 @@
 // 提供 context 相关实现。
 
 import type { ScrollAreaScrollbarProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { ScrollAreaContext } from './use-scroll-area'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 滚动条声明的轴向，供它内部的滑块复用同一份声明。 */
 export interface ScrollAreaScrollbarContext {
   scrollbar: ComputedRef<ScrollAreaScrollbarProps>
 }
 
-const KEY: InjectionKey<ScrollAreaContext> = Symbol.for('xh-scroll-area')
-const SCROLLBAR_KEY: InjectionKey<ScrollAreaScrollbarContext> = Symbol.for('xh-scroll-area-scrollbar')
+const ctx = createStrictContext<ScrollAreaContext>('xh-scroll-area', '[xh] ScrollArea 部件必须用在 XhScrollAreaRoot 内')
+const scrollbarCtx = createStrictContext<ScrollAreaScrollbarContext>('xh-scroll-area-scrollbar', '[xh] ScrollArea 滑块必须用在 XhScrollAreaScrollbar 内')
 
-export function provideScrollArea(ctx: ScrollAreaContext): void {
-  provide(KEY, ctx)
-}
+export const provideScrollArea = ctx.provide
 
-export function useScrollAreaContext(): ScrollAreaContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ScrollArea 部件必须用在 XhScrollAreaRoot 内')
-  return ctx
-}
+export const useScrollAreaContext = ctx.use
 
-export function provideScrollAreaScrollbar(ctx: ScrollAreaScrollbarContext): void {
-  provide(SCROLLBAR_KEY, ctx)
-}
+export const provideScrollAreaScrollbar = scrollbarCtx.provide
 
-export function useScrollAreaScrollbarContext(): ScrollAreaScrollbarContext {
-  const ctx = inject(SCROLLBAR_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ScrollArea 滑块必须用在 XhScrollAreaScrollbar 内')
-  return ctx
-}
+export const useScrollAreaScrollbarContext = scrollbarCtx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { CodeViewContext } from './use-code-view'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<CodeViewContext | undefined>(undefined)
+const ctx = createStrictContext<CodeViewContext>('[xh] CodeView 部件必须用在 XhCodeViewRoot 内')
 
-export const CodeViewProvider = Ctx
+export const CodeViewProvider = ctx.context
 
-export function useCodeViewContext(): CodeViewContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhCodeView 的部件要放在 XhCodeViewRoot 里')
-  return ctx
-}
+export const useCodeViewContext = ctx.use

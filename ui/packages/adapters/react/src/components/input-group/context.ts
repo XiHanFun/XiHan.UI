@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { InputGroupApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface InputGroupContext {
   api: InputGroupApi
 }
 
-const Ctx = createContext<InputGroupContext | undefined>(undefined)
+const ctx = createStrictContext<InputGroupContext>('[xh] InputGroup 部件必须用在 XhInputGroupRoot 内')
 
-export const InputGroupProvider = Ctx
+export const InputGroupProvider = ctx.context
 
-export function useInputGroupContext(): InputGroupContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhInputGroup 的部件要放在 XhInputGroupRoot 里')
-  return ctx
-}
+export const useInputGroupContext = ctx.use

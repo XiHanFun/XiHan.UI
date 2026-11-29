@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { RadarChartContext } from './use-radar-chart'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<RadarChartContext> = Symbol.for('xh-radar-chart')
+const ctx = createStrictContext<RadarChartContext>('xh-radar-chart', '[xh] RadarChart 部件必须用在 XhRadarChartRoot 内')
 
-export function provideRadarChart(ctx: RadarChartContext): void {
-  provide(KEY, ctx)
-}
+export const provideRadarChart = ctx.provide
 
-export function useRadarChartContext(): RadarChartContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] RadarChart 部件必须用在 XhRadarChartRoot 内')
-  return ctx
-}
+export const useRadarChartContext = ctx.use

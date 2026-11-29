@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ToggleGroupContext } from './use-toggle-group'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ToggleGroupContext | undefined>(undefined)
+const ctx = createStrictContext<ToggleGroupContext>('[xh] ToggleGroup 部件必须用在 XhToggleGroupRoot 内')
 
-export const ToggleGroupProvider = Ctx
+export const ToggleGroupProvider = ctx.context
 
-export function useToggleGroupContext(): ToggleGroupContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhToggleGroup 的部件要放在 XhToggleGroupRoot 里')
-  return ctx
-}
+export const useToggleGroupContext = ctx.use

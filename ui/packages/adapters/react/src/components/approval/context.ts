@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ApprovalContext } from './use-approval'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ApprovalContext | undefined>(undefined)
+const ctx = createStrictContext<ApprovalContext>('[xh] Approval 部件必须用在 XhApprovalRoot 内')
 
-export const ApprovalProvider = Ctx
+export const ApprovalProvider = ctx.context
 
-export function useApprovalContext(): ApprovalContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhApproval 的部件要放在 XhApprovalRoot 里')
-  return ctx
-}
+export const useApprovalContext = ctx.use

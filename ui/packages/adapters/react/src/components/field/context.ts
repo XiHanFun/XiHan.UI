@@ -20,6 +20,6 @@ export function useOptionalFieldContext(): FieldContext | undefined {
 export function useFieldContext(): FieldContext {
   const ctx = useContext(Ctx)
   if (!ctx)
-    throw new Error('XhField 的部件要放在 XhFieldRoot 里')
+    throw new Error('[xh] XhField 的部件要放在 XhFieldRoot 里')
   return ctx
 }

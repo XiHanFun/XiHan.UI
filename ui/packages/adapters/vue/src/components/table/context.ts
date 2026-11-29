@@ -9,6 +9,7 @@ import type { TableColumnProps, TableRowProps } from '@xihan-ui/headless'
 import type { ComputedRef, InjectionKey } from 'vue'
 import type { TableContext } from './use-table'
 import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 行所在的区段，决定同一个 row 部件渲染为表头行、数据行还是脚注行。 */
 export type TableSection = 'header' | 'body' | 'footer'
@@ -23,10 +24,10 @@ export interface TableColumnContext {
   column: ComputedRef<TableColumnProps>
 }
 
-const KEY: InjectionKey<TableContext> = Symbol.for('xh-table')
+const ctx = createStrictContext<TableContext>('xh-table', '[xh] Table 部件必须用在 XhTableRoot 内')
 const SECTION_KEY: InjectionKey<TableSection> = Symbol.for('xh-table-section')
-const ROW_KEY: InjectionKey<TableRowContext> = Symbol.for('xh-table-row')
-const COLUMN_KEY: InjectionKey<TableColumnContext> = Symbol.for('xh-table-column')
+const rowCtx = createStrictContext<TableRowContext>('xh-table-row', '[xh] Table 行内部件必须用在 XhTableRow 或 XhTableExpandedRow 内')
+const columnCtx = createStrictContext<TableColumnContext>('xh-table-column', '[xh] Table 排序把手必须用在 XhTableColumnHeader 内')
 const HEADER_LEVEL_KEY: InjectionKey<ComputedRef<number | undefined>> = Symbol.for('xh-table-header-level')
 const FOOTER_LEVEL_KEY: InjectionKey<ComputedRef<number | undefined>> = Symbol.for('xh-table-footer-level')
 
@@ -48,16 +49,9 @@ export function useOptionalTableFooterLevel(): ComputedRef<number | undefined> |
   return inject(FOOTER_LEVEL_KEY, null)
 }
 
-export function provideTable(ctx: TableContext): void {
-  provide(KEY, ctx)
-}
+export const provideTable = ctx.provide
 
-export function useTableContext(): TableContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Table 部件必须用在 XhTableRoot 内')
-  return ctx
-}
+export const useTableContext = ctx.use
 
 export function provideTableSection(section: TableSection): void {
   provide(SECTION_KEY, section)
@@ -68,34 +62,16 @@ export function useTableSection(): TableSection {
   return inject(SECTION_KEY, 'body')
 }
 
-export function provideTableRow(ctx: TableRowContext): void {
-  provide(ROW_KEY, ctx)
-}
+export const provideTableRow = rowCtx.provide
 
-export function useTableRowContext(): TableRowContext {
-  const ctx = inject(ROW_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Table 行内部件必须用在 XhTableRow 或 XhTableExpandedRow 内')
-  return ctx
-}
+export const useTableRowContext = rowCtx.use
 
 /** 注入行上下文，表头与脚注单元格不在行内时返回 null。 */
-export function useOptionalTableRowContext(): TableRowContext | null {
-  return inject(ROW_KEY, null)
-}
+export const useOptionalTableRowContext = rowCtx.useOptional
 
-export function provideTableColumn(ctx: TableColumnContext): void {
-  provide(COLUMN_KEY, ctx)
-}
+export const provideTableColumn = columnCtx.provide
 
-export function useTableColumnContext(): TableColumnContext {
-  const ctx = inject(COLUMN_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Table 排序把手必须用在 XhTableColumnHeader 内')
-  return ctx
-}
+export const useTableColumnContext = columnCtx.use
 
 /** 注入列上下文，列设置区中的操作按钮不在列标题内时返回 null，列身份改由自己的 value 声明。 */
-export function useOptionalTableColumnContext(): TableColumnContext | null {
-  return inject(COLUMN_KEY, null)
-}
+export const useOptionalTableColumnContext = columnCtx.useOptional

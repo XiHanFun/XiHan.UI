@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { ListApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface ListContext {
   api: ListApi
 }
 
-const Ctx = createContext<ListContext | undefined>(undefined)
+const ctx = createStrictContext<ListContext>('[xh] List 部件必须用在 XhListRoot 内')
 
-export const ListProvider = Ctx
+export const ListProvider = ctx.context
 
-export function useListContext(): ListContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhList 的部件要放在 XhListRoot 里')
-  return ctx
-}
+export const useListContext = ctx.use

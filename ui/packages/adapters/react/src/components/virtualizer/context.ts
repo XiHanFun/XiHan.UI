@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { VirtualizerContext } from './use-virtualizer'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<VirtualizerContext | undefined>(undefined)
+const ctx = createStrictContext<VirtualizerContext>('[xh] Virtualizer 部件必须用在 XhVirtualizerRoot 内')
 
-export const VirtualizerProvider = Ctx
+export const VirtualizerProvider = ctx.context
 
-export function useVirtualizerContext(): VirtualizerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhVirtualizer 的部件要放在 XhVirtualizerRoot 里')
-  return ctx
-}
+export const useVirtualizerContext = ctx.use

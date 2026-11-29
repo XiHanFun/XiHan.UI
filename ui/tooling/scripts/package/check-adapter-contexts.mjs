@@ -7,6 +7,7 @@
 // 照着另一端的文档就写不出来。
 //
 // 判据只看 components/**/context.ts(x) 与 *-context.ts：写在组件文件里的 InjectionKey 不是上下文契约。
+// 读写两半都认两种写法：函数声明，或从 createStrictContext 取出来的常量（export const useXContext = ctx.use）。
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -18,7 +19,7 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const ADAPTERS = {
   vue: {
     src: 'packages/adapters/vue/src',
-    writes: /^export function ((?:provide|clear)[A-Z]\w*)/gm,
+    writes: /^export (?:function|const) ((?:provide|clear)[A-Z]\w*)/gm,
     keep: {
       clearFieldContext: '字段边界的组合式写法，给封装在 setup 里断开外层字段，与 XhFieldBoundary 同义，不伪造上下文',
     },
@@ -31,7 +32,8 @@ const ADAPTERS = {
   },
   react: {
     src: 'packages/adapters/react/src',
-    writes: /^export const (\w+)\s*=/gm,
+    // 读钩子也写成常量，判写的一半时把 use 开头的让出去
+    writes: /^export const (?!use[A-Z])(\w+)\s*=/gm,
     keep: {},
     internal: {
       useDatePickerTimeUnitContext: '时间列把自己的单位交给列内子部件，是列的实现；Vue 同样只在组件文件里传',
@@ -42,7 +44,7 @@ const ADAPTERS = {
   },
 }
 
-const RE_READ = /^export function (use[A-Z]\w*)/gm
+const RE_READ = /^export (?:function|const) (use[A-Z]\w*)/gm
 const RE_VALUE_EXPORT = /^export \{([^}]*)\} from '([^']+)'/gm
 
 function walk(dir) {

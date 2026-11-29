@@ -8,50 +8,31 @@
 import type { CalendarCellProps, DatePickerTimeUnit } from '@xihan-ui/headless'
 import type { DatePickerContext } from './use-date-picker'
 import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<DatePickerContext | undefined>(undefined)
+const ctx = createStrictContext<DatePickerContext>('[xh] DatePicker 部件必须用在 XhDatePickerRoot 内')
 /** 格子声明的那一天，供 cell-trigger 复用同一份声明（作者只写一次 value）。 */
-const CellCtx = createContext<CalendarCellProps | undefined>(undefined)
+const cellCtx = createStrictContext<CalendarCellProps>('[xh] DatePicker 日期触发器必须用在 XhDatePickerCell 内')
 /** 日历未声明面板号时的落点，与单面板时一致。 */
 const PanelCtx = createContext<number>(0)
-const TagCtx = createContext<string | undefined>(undefined)
+const tagCtx = createStrictContext<string>('[xh] DatePicker 标签子部件必须用在 XhDatePickerTag 内')
 /** 时间项所在那一列的单位，由 XhDatePickerTimeColumn 提供。 */
-const TimeUnitCtx = createContext<DatePickerTimeUnit | undefined>(undefined)
+const timeunitCtx = createStrictContext<DatePickerTimeUnit>('[xh] XhDatePickerTimeItem 要放在 XhDatePickerTimeColumn 里')
 
-export const DatePickerProvider = Ctx
-export const DatePickerCellProvider = CellCtx
+export const DatePickerProvider = ctx.context
+export const DatePickerCellProvider = cellCtx.context
 export const DatePickerPanelProvider = PanelCtx
-export const DatePickerTagProvider = TagCtx
-export const DatePickerTimeUnitProvider = TimeUnitCtx
+export const DatePickerTagProvider = tagCtx.context
+export const DatePickerTimeUnitProvider = timeunitCtx.context
 
-export function useDatePickerContext(): DatePickerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('DatePicker 的部件要放在 XhDatePickerRoot 里')
-  return ctx
-}
+export const useDatePickerContext = ctx.use
 
-export function useDatePickerCellContext(): CalendarCellProps {
-  const cell = useContext(CellCtx)
-  if (!cell)
-    throw new Error('XhDatePickerCellTrigger 要放在 XhDatePickerCell 里')
-  return cell
-}
+export const useDatePickerCellContext = cellCtx.use
 
 export function useDatePickerPanelContext(): number {
   return useContext(PanelCtx)
 }
 
-export function useDatePickerTagContext(): string {
-  const value = useContext(TagCtx)
-  if (value === undefined)
-    throw new Error('XhDatePickerItemDeleteTrigger 要放在 XhDatePickerTag 里')
-  return value
-}
+export const useDatePickerTagContext = tagCtx.use
 
-export function useDatePickerTimeUnitContext(): DatePickerTimeUnit {
-  const unit = useContext(TimeUnitCtx)
-  if (unit === undefined)
-    throw new Error('XhDatePickerTimeItem 要放在 XhDatePickerTimeColumn 里')
-  return unit
-}
+export const useDatePickerTimeUnitContext = timeunitCtx.use

@@ -235,7 +235,7 @@ export function XhSideNavGroupList({ children, ...rest }: XhSideNavGroupListProp
   const ctx = useSideNavContext()
   const group = useSideNavGroupContext()
   if (!group)
-    throw new Error('XhSideNavGroupList 要放在 XhSideNavGroup 里')
+    throw new Error('[xh] XhSideNavGroupList 要放在 XhSideNavGroup 里')
   return <ul {...mergeReactProps(ctx.api.getGroupListProps({ value: group.value }), rest)}>{children}</ul>
 }
 

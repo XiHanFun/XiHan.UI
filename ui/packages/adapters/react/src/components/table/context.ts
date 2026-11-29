@@ -8,11 +8,12 @@
 import type { TableColumnProps, TableRowProps } from '@xihan-ui/headless'
 import type { TableContext } from './use-table'
 import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 行所在的区段，决定同一个 row 部件渲染为表头行、数据行还是脚注行。 */
 export type TableSection = 'body' | 'footer' | 'header'
 
-const Ctx = createContext<TableContext | undefined>(undefined)
+const ctx = createStrictContext<TableContext>('[xh] Table 部件必须用在 XhTableRoot 内')
 const SectionCtx = createContext<TableSection>('body')
 const RowCtx = createContext<TableRowProps | undefined>(undefined)
 const ColumnCtx = createContext<TableColumnProps | undefined>(undefined)
@@ -21,7 +22,7 @@ const HeaderLevelCtx = createContext<number | undefined>(undefined)
 /** 表尾行写明的层号，供行里的格子按 footerCellSpan 定位自己在第几行表尾。 */
 const FooterLevelCtx = createContext<number | undefined>(undefined)
 
-export const TableProvider = Ctx
+export const TableProvider = ctx.context
 export const TableSectionProvider = SectionCtx
 export const TableRowProvider = RowCtx
 export const TableColumnProvider = ColumnCtx
@@ -36,12 +37,7 @@ export function useTableFooterLevel(): number | undefined {
   return useContext(FooterLevelCtx)
 }
 
-export function useTableContext(): TableContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTable 的部件要放在 XhTableRoot 里')
-  return ctx
-}
+export const useTableContext = ctx.use
 
 /** 取所在区段，无区段声明时按数据行处理。 */
 export function useTableSection(): TableSection {
@@ -51,7 +47,7 @@ export function useTableSection(): TableSection {
 export function useTableRowContext(): TableRowProps {
   const row = useContext(RowCtx)
   if (!row)
-    throw new Error('行内部件要放在 XhTableRow 里')
+    throw new Error('[xh] 行内部件要放在 XhTableRow 里')
   return row
 }
 
@@ -63,7 +59,7 @@ export function useOptionalTableRowContext(): TableRowProps | undefined {
 export function useTableColumnContext(): TableColumnProps {
   const column = useContext(ColumnCtx)
   if (!column)
-    throw new Error('排序把手要放在 XhTableColumnHeader 里')
+    throw new Error('[xh] 排序把手要放在 XhTableColumnHeader 里')
   return column
 }
 

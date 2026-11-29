@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { EmptyStateContext } from './use-empty-state'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<EmptyStateContext | undefined>(undefined)
+const ctx = createStrictContext<EmptyStateContext>('[xh] EmptyState 部件必须用在 XhEmptyStateRoot 内')
 
-export const EmptyStateProvider = Ctx
+export const EmptyStateProvider = ctx.context
 
-export function useEmptyStateContext(): EmptyStateContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhEmptyState 的部件要放在 XhEmptyStateRoot 里')
-  return ctx
-}
+export const useEmptyStateContext = ctx.use

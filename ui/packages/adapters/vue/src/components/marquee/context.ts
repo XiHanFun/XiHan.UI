@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { MarqueeApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface MarqueeContext {
   api: ComputedRef<MarqueeApi>
 }
 
-const KEY: InjectionKey<MarqueeContext> = Symbol.for('xh-marquee')
+const ctx = createStrictContext<MarqueeContext>('xh-marquee', '[xh] Marquee 部件必须用在 XhMarqueeRoot 内')
 
-export function provideMarquee(ctx: MarqueeContext): void {
-  provide(KEY, ctx)
-}
+export const provideMarquee = ctx.provide
 
-export function useMarqueeContext(): MarqueeContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Marquee 部件必须用在 XhMarqueeRoot 内')
-  return ctx
-}
+export const useMarqueeContext = ctx.use

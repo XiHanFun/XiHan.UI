@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { MarqueeApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface MarqueeContext {
   api: MarqueeApi
 }
 
-const Ctx = createContext<MarqueeContext | undefined>(undefined)
+const ctx = createStrictContext<MarqueeContext>('[xh] Marquee 部件必须用在 XhMarqueeRoot 内')
 
-export const MarqueeProvider = Ctx
+export const MarqueeProvider = ctx.context
 
-export function useMarqueeContext(): MarqueeContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('[xh] Marquee 部件必须用在 XhMarqueeRoot 内')
-  return ctx
-}
+export const useMarqueeContext = ctx.use

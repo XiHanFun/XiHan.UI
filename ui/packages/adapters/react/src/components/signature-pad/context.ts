@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { SignaturePadContext } from './use-signature-pad'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SignaturePadContext | undefined>(undefined)
+const ctx = createStrictContext<SignaturePadContext>('[xh] SignaturePad 部件必须用在 XhSignaturePadRoot 内')
 
-export const SignaturePadProvider = Ctx
+export const SignaturePadProvider = ctx.context
 
-export function useSignaturePadContext(): SignaturePadContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSignaturePad 的部件要放在 XhSignaturePadRoot 里')
-  return ctx
-}
+export const useSignaturePadContext = ctx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ReasoningContext } from './use-reasoning'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ReasoningContext> = Symbol.for('xh-reasoning')
+const ctx = createStrictContext<ReasoningContext>('xh-reasoning', '[xh] Reasoning 部件必须用在 XhReasoningRoot 内')
 
-export function provideReasoning(ctx: ReasoningContext): void {
-  provide(KEY, ctx)
-}
+export const provideReasoning = ctx.provide
 
-export function useReasoningContext(): ReasoningContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Reasoning 部件必须用在 XhReasoningRoot 内')
-  return ctx
-}
+export const useReasoningContext = ctx.use

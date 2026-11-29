@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { NavigationMenuContext } from './use-navigation-menu'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<NavigationMenuContext> = Symbol.for('xh-navigation-menu')
+const ctx = createStrictContext<NavigationMenuContext>('xh-navigation-menu', '[xh] NavigationMenu 部件必须用在 XhNavigationMenuRoot 内')
 
-export function provideNavigationMenu(ctx: NavigationMenuContext): void {
-  provide(KEY, ctx)
-}
+export const provideNavigationMenu = ctx.provide
 
-export function useNavigationMenuContext(): NavigationMenuContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] NavigationMenu 部件必须用在 XhNavigationMenuRoot 内')
-  return ctx
-}
+export const useNavigationMenuContext = ctx.use

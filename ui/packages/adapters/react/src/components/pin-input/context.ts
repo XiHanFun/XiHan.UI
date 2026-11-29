@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { PinInputContext } from './use-pin-input'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<PinInputContext | undefined>(undefined)
+const ctx = createStrictContext<PinInputContext>('[xh] PinInput 部件必须用在 XhPinInputRoot 内')
 
-export const PinInputProvider = Ctx
+export const PinInputProvider = ctx.context
 
-export function usePinInputContext(): PinInputContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhPinInput 的部件要放在 XhPinInputRoot 里')
-  return ctx
-}
+export const usePinInputContext = ctx.use

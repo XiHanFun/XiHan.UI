@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { SpinnerContext } from './use-spinner'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<SpinnerContext> = Symbol.for('xh-spinner')
+const ctx = createStrictContext<SpinnerContext>('xh-spinner', '[xh] Spinner 部件必须用在 XhSpinner 内')
 
-export function provideSpinner(ctx: SpinnerContext): void {
-  provide(KEY, ctx)
-}
+export const provideSpinner = ctx.provide
 
-export function useSpinnerContext(): SpinnerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Spinner 部件必须用在 XhSpinner 内')
-  return ctx
-}
+export const useSpinnerContext = ctx.use

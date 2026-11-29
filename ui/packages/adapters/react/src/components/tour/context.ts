@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { TourContext } from './use-tour'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TourContext | undefined>(undefined)
+const ctx = createStrictContext<TourContext>('[xh] Tour 部件必须用在 XhTourRoot 内')
 
-export const TourProvider = Ctx
+export const TourProvider = ctx.context
 
-export function useTourContext(): TourContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTour 的部件要放在 XhTourRoot 里')
-  return ctx
-}
+export const useTourContext = ctx.use

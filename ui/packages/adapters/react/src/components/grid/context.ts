@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { GridApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface GridContext {
   api: GridApi
 }
 
-const Ctx = createContext<GridContext | undefined>(undefined)
+const ctx = createStrictContext<GridContext>('[xh] Grid 部件必须用在 XhGridRoot 内')
 
-export const GridProvider = Ctx
+export const GridProvider = ctx.context
 
-export function useGridContext(): GridContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhGrid 的部件要放在 XhGridRoot 里')
-  return ctx
-}
+export const useGridContext = ctx.use

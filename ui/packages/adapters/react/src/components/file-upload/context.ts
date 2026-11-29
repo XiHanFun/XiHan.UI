@@ -7,25 +7,15 @@
 
 import type { FileUploadItemProps } from '@xihan-ui/headless'
 import type { FileUploadContext } from './use-file-upload'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<FileUploadContext | undefined>(undefined)
+const ctx = createStrictContext<FileUploadContext>('[xh] FileUpload 部件必须用在 XhFileUploadRoot 内')
 /** 条目声明的文件，供 item-name / item-size-text / 删除按钮等子部件复用同一份声明。 */
-const ItemCtx = createContext<FileUploadItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<FileUploadItemProps>('[xh] FileUpload 条目子部件必须用在 XhFileUploadItem 内')
 
-export const FileUploadProvider = Ctx
-export const FileUploadItemProvider = ItemCtx
+export const FileUploadProvider = ctx.context
+export const FileUploadItemProvider = itemCtx.context
 
-export function useFileUploadContext(): FileUploadContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhFileUpload 的部件要放在 XhFileUploadRoot 里')
-  return ctx
-}
+export const useFileUploadContext = ctx.use
 
-export function useFileUploadItemContext(): FileUploadItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('条目的子部件要放在 XhFileUploadItem 里')
-  return item
-}
+export const useFileUploadItemContext = itemCtx.use

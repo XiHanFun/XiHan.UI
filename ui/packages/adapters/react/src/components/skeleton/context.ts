@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { SkeletonContext } from './use-skeleton'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SkeletonContext | undefined>(undefined)
+const ctx = createStrictContext<SkeletonContext>('[xh] Skeleton 部件必须用在 XhSkeletonRoot 内')
 
-export const SkeletonProvider = Ctx
+export const SkeletonProvider = ctx.context
 
-export function useSkeletonContext(): SkeletonContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSkeleton 的部件要放在 XhSkeletonRoot 里')
-  return ctx
-}
+export const useSkeletonContext = ctx.use

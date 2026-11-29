@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { TypographyApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface TypographyContext {
   api: ComputedRef<TypographyApi>
 }
 
-const KEY: InjectionKey<TypographyContext> = Symbol.for('xh-typography')
+const ctx = createStrictContext<TypographyContext>('xh-typography', '[xh] Typography 部件必须用在 XhTypographyRoot 内')
 
-export function provideTypography(ctx: TypographyContext): void {
-  provide(KEY, ctx)
-}
+export const provideTypography = ctx.provide
 
-export function useTypographyContext(): TypographyContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Typography 部件必须用在 XhTypographyRoot 内')
-  return ctx
-}
+export const useTypographyContext = ctx.use

@@ -5,11 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey, Ref } from 'vue'
+import type { Ref } from 'vue'
 import type { MessageFeedContext } from './use-message-feed'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<MessageFeedContext> = Symbol.for('xh-message-feed')
+const ctx = createStrictContext<MessageFeedContext>('xh-message-feed', '[xh] MessageFeed 部件必须用在 XhMessageFeedRoot 内')
 
 /** 条目把自己的身份传给 item-label：标签自身不必再写一遍 id。 */
 export interface MessageFeedItemContext {
@@ -21,26 +21,12 @@ export interface MessageFeedItemContext {
   labelCount: Ref<number>
 }
 
-const ITEM_KEY: InjectionKey<MessageFeedItemContext> = Symbol.for('xh-message-feed-item')
+const itemCtx = createStrictContext<MessageFeedItemContext>('xh-message-feed-item', '[xh] MessageFeedItemLabel 必须用在 XhMessageFeedItem 内')
 
-export function provideMessageFeed(ctx: MessageFeedContext): void {
-  provide(KEY, ctx)
-}
+export const provideMessageFeed = ctx.provide
 
-export function useMessageFeedContext(): MessageFeedContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] MessageFeed 部件必须用在 XhMessageFeedRoot 内')
-  return ctx
-}
+export const useMessageFeedContext = ctx.use
 
-export function provideMessageFeedItem(ctx: MessageFeedItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideMessageFeedItem = itemCtx.provide
 
-export function useMessageFeedItemContext(): MessageFeedItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] MessageFeedItemLabel 必须用在 XhMessageFeedItem 内')
-  return ctx
-}
+export const useMessageFeedItemContext = itemCtx.use

@@ -7,42 +7,27 @@
 
 import type { ContextMenuAnyItemProps, ContextMenuGroupProps } from '@xihan-ui/headless'
 import type { ContextMenuContext } from './use-context-menu'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ContextMenuContext | undefined>(undefined)
+const ctx = createStrictContext<ContextMenuContext>('[xh] ContextMenu 部件必须用在 XhContextMenuRoot 内')
 
-export const ContextMenuProvider = Ctx
+export const ContextMenuProvider = ctx.context
 
-export function useContextMenuContext(): ContextMenuContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhContextMenu 的部件要放在 XhContextMenuRoot 里')
-  return ctx
-}
+export const useContextMenuContext = ctx.use
 
 /** 条目声明的值与禁用，供 item-text / item-indicator / item-description 复用同一份声明。 */
-const ItemCtx = createContext<ContextMenuAnyItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<ContextMenuAnyItemProps>('[xh] ContextMenu 条目子部件必须用在 XhContextMenuItem / XhContextMenuCheckboxItem / XhContextMenuRadioItem 内')
 
-export const ContextMenuItemProvider = ItemCtx
+export const ContextMenuItemProvider = itemCtx.context
 
-export function useContextMenuItemContext(): ContextMenuAnyItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('XhContextMenu 的条目子部件要放在 XhContextMenuItem / XhContextMenuCheckboxItem / XhContextMenuRadioItem 里')
-  return item
-}
+export const useContextMenuItemContext = itemCtx.use
 
 /** 分组声明的身份，供分组标题取到同一个值（标题的 id 由它派生）。 */
-const GroupCtx = createContext<ContextMenuGroupProps | undefined>(undefined)
+const groupCtx = createStrictContext<ContextMenuGroupProps>('[xh] ContextMenu 分组标题必须用在 XhContextMenuGroup 内')
 
-export const ContextMenuGroupProvider = GroupCtx
+export const ContextMenuGroupProvider = groupCtx.context
 
-export function useContextMenuGroupContext(): ContextMenuGroupProps {
-  const group = useContext(GroupCtx)
-  if (!group)
-    throw new Error('XhContextMenu 的分组标题要放在 XhContextMenuGroup 里')
-  return group
-}
+export const useContextMenuGroupContext = groupCtx.use
 
 /** 子菜单触发条目要同时访问父上下文菜单与本子菜单，这里保存父层句柄与它在父层中的身份。 */
 export interface ContextMenuSubHandle {
@@ -51,13 +36,8 @@ export interface ContextMenuSubHandle {
   disabled?: boolean
 }
 
-const SubCtx = createContext<ContextMenuSubHandle | undefined>(undefined)
+const subCtx = createStrictContext<ContextMenuSubHandle>('[xh] ContextMenuSubTrigger 必须用在 XhContextMenuSub 内')
 
-export const ContextMenuSubProvider = SubCtx
+export const ContextMenuSubProvider = subCtx.context
 
-export function useContextMenuSubContext(): ContextMenuSubHandle {
-  const handle = useContext(SubCtx)
-  if (!handle)
-    throw new Error('XhContextMenuSubTrigger 要放在 XhContextMenuSub 里')
-  return handle
-}
+export const useContextMenuSubContext = subCtx.use

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ColorFieldContext } from './use-color-field'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ColorFieldContext> = Symbol.for('xh-color-field')
+const ctx = createStrictContext<ColorFieldContext>('xh-color-field', '[xh] ColorField 部件必须用在 XhColorFieldRoot 内')
 
-export function provideColorField(ctx: ColorFieldContext): void {
-  provide(KEY, ctx)
-}
+export const provideColorField = ctx.provide
 
-export function useColorFieldContext(): ColorFieldContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ColorField 部件必须用在 XhColorFieldRoot 内')
-  return ctx
-}
+export const useColorFieldContext = ctx.use

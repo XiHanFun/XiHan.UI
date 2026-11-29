@@ -6,24 +6,14 @@
 // 提供 context 相关实现。
 
 import type { ColorPickerContext } from './use-color-picker'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ColorPickerContext | undefined>(undefined)
-const TagCtx = createContext<string | undefined>(undefined)
+const ctx = createStrictContext<ColorPickerContext>('[xh] ColorPicker 部件必须用在 XhColorPickerRoot 内')
+const tagCtx = createStrictContext<string>('[xh] ColorPicker 标签子部件必须用在 XhColorPickerTag 内')
 
-export const ColorPickerProvider = Ctx
-export const ColorPickerTagProvider = TagCtx
+export const ColorPickerProvider = ctx.context
+export const ColorPickerTagProvider = tagCtx.context
 
-export function useColorPickerContext(): ColorPickerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhColorPicker 的部件要放在 XhColorPickerRoot 里')
-  return ctx
-}
+export const useColorPickerContext = ctx.use
 
-export function useColorPickerTagContext(): string {
-  const value = useContext(TagCtx)
-  if (value === undefined)
-    throw new Error('XhColorPickerItemDeleteTrigger 要放在 XhColorPickerTag 里')
-  return value
-}
+export const useColorPickerTagContext = tagCtx.use

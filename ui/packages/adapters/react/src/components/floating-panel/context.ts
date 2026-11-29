@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { FloatingPanelContext } from './use-floating-panel'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<FloatingPanelContext | undefined>(undefined)
+const ctx = createStrictContext<FloatingPanelContext>('[xh] FloatingPanel 部件必须用在 XhFloatingPanelRoot 内')
 
-export const FloatingPanelProvider = Ctx
+export const FloatingPanelProvider = ctx.context
 
-export function useFloatingPanelContext(): FloatingPanelContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhFloatingPanel 的部件要放在 XhFloatingPanelRoot 里')
-  return ctx
-}
+export const useFloatingPanelContext = ctx.use

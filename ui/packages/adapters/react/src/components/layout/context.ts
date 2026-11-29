@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { LayoutContext } from './use-layout'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<LayoutContext | undefined>(undefined)
+const ctx = createStrictContext<LayoutContext>('[xh] Layout 部件必须用在 XhLayoutRoot 内')
 
-export const LayoutProvider = Ctx
+export const LayoutProvider = ctx.context
 
-export function useLayoutContext(): LayoutContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhLayout 的部件要放在 XhLayoutRoot 里')
-  return ctx
-}
+export const useLayoutContext = ctx.use

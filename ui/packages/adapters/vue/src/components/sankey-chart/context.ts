@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { SankeyChartContext } from './use-sankey-chart'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<SankeyChartContext> = Symbol.for('xh-sankey-chart')
+const ctx = createStrictContext<SankeyChartContext>('xh-sankey-chart', '[xh] SankeyChart 部件必须用在 XhSankeyChartRoot 内')
 
-export function provideSankeyChart(ctx: SankeyChartContext): void {
-  provide(KEY, ctx)
-}
+export const provideSankeyChart = ctx.provide
 
-export function useSankeyChartContext(): SankeyChartContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] SankeyChart 部件必须用在 XhSankeyChartRoot 内')
-  return ctx
-}
+export const useSankeyChartContext = ctx.use

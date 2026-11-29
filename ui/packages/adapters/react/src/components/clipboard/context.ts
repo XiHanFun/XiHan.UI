@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ClipboardContext } from './use-clipboard'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ClipboardContext | undefined>(undefined)
+const ctx = createStrictContext<ClipboardContext>('[xh] Clipboard 部件必须用在 XhClipboardRoot 内')
 
-export const ClipboardProvider = Ctx
+export const ClipboardProvider = ctx.context
 
-export function useClipboardContext(): ClipboardContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhClipboard 的部件要放在 XhClipboardRoot 里')
-  return ctx
-}
+export const useClipboardContext = ctx.use

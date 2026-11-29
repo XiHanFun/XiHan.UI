@@ -7,33 +7,18 @@
 
 import type { ListboxGroupProps, ListboxItemProps } from '@xihan-ui/headless'
 import type { ListboxContext } from './use-listbox'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ListboxContext | undefined>(undefined)
-const GroupCtx = createContext<ListboxGroupProps | undefined>(undefined)
-const ItemCtx = createContext<ListboxItemProps<unknown> | undefined>(undefined)
+const ctx = createStrictContext<ListboxContext>('[xh] Listbox 部件必须用在 XhListboxRoot 内')
+const groupCtx = createStrictContext<ListboxGroupProps>('[xh] Listbox 分组标题必须用在 XhListboxGroup 内')
+const itemCtx = createStrictContext<ListboxItemProps<unknown>>('[xh] Listbox 条目子部件必须用在 XhListboxItem 内')
 
-export const ListboxProvider = Ctx
-export const ListboxGroupProvider = GroupCtx
-export const ListboxItemProvider = ItemCtx
+export const ListboxProvider = ctx.context
+export const ListboxGroupProvider = groupCtx.context
+export const ListboxItemProvider = itemCtx.context
 
-export function useListboxContext(): ListboxContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhListbox 的部件要放在 XhListboxRoot 里')
-  return ctx
-}
+export const useListboxContext = ctx.use
 
-export function useListboxGroupContext(): ListboxGroupProps {
-  const group = useContext(GroupCtx)
-  if (!group)
-    throw new Error('XhListboxGroupLabel 要放在 XhListboxGroup 里')
-  return group
-}
+export const useListboxGroupContext = groupCtx.use
 
-export function useListboxItemContext(): ListboxItemProps<unknown> {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('条目的子部件要放在 XhListboxItem 里')
-  return item
-}
+export const useListboxItemContext = itemCtx.use

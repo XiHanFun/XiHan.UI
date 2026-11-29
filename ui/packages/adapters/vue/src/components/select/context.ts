@@ -6,72 +6,44 @@
 // 提供 context 相关实现。
 
 import type { SelectGroupProps, SelectItemProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { SelectContext } from './use-select'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 条目声明的值与禁用，供 item-text / item-indicator 等子部件复用同一份声明。 */
 export interface SelectItemContext {
   item: ComputedRef<SelectItemProps<unknown>>
 }
 
-const KEY: InjectionKey<SelectContext> = Symbol.for('xh-select')
-const ITEM_KEY: InjectionKey<SelectItemContext> = Symbol.for('xh-select-item')
+const ctx = createStrictContext<SelectContext>('xh-select', '[xh] Select 部件必须用在 XhSelectRoot 内')
+const itemCtx = createStrictContext<SelectItemContext>('xh-select-item', '[xh] Select 条目子部件必须用在 XhSelectItem 内')
 
-export function provideSelect(ctx: SelectContext): void {
-  provide(KEY, ctx)
-}
+export const provideSelect = ctx.provide
 
-export function useSelectContext(): SelectContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Select 部件必须用在 XhSelectRoot 内')
-  return ctx
-}
+export const useSelectContext = ctx.use
 
-export function provideSelectItem(ctx: SelectItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideSelectItem = itemCtx.provide
 
-export function useSelectItemContext(): SelectItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Select 条目子部件必须用在 XhSelectItem 内')
-  return ctx
-}
+export const useSelectItemContext = itemCtx.use
 
 /** 分组声明的身份，供分组标题取到同一个值（标题的 id 由它派生）。 */
 export interface SelectGroupContext {
   group: ComputedRef<SelectGroupProps>
 }
 
-const GROUP_KEY: InjectionKey<SelectGroupContext> = Symbol.for('xh-select-group')
+const groupCtx = createStrictContext<SelectGroupContext>('xh-select-group', '[xh] Select 分组标题必须用在 XhSelectGroup 内')
 
-export function provideSelectGroup(ctx: SelectGroupContext): void {
-  provide(GROUP_KEY, ctx)
-}
+export const provideSelectGroup = groupCtx.provide
 
-export function useSelectGroupContext(): SelectGroupContext {
-  const ctx = inject(GROUP_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Select 分组标题必须用在 XhSelectGroup 内')
-  return ctx
-}
+export const useSelectGroupContext = groupCtx.use
 
 /** 标签声明的值，供标签中的删除按钮复用同一份声明。 */
 export interface SelectTagContext {
   value: () => unknown
 }
 
-const TAG_KEY: InjectionKey<SelectTagContext> = Symbol.for('xh-select-tag')
+const tagCtx = createStrictContext<SelectTagContext>('xh-select-tag', '[xh] Select 标签子部件必须用在 XhSelectTag 内')
 
-export function provideSelectTag(ctx: SelectTagContext): void {
-  provide(TAG_KEY, ctx)
-}
+export const provideSelectTag = tagCtx.provide
 
-export function useSelectTagContext(): SelectTagContext {
-  const ctx = inject(TAG_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Select 标签子部件必须用在 XhSelectTag 内')
-  return ctx
-}
+export const useSelectTagContext = tagCtx.use

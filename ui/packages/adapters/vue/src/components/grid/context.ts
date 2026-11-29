@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { GridApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface GridContext {
   api: ComputedRef<GridApi>
 }
 
-const KEY: InjectionKey<GridContext> = Symbol.for('xh-grid')
+const ctx = createStrictContext<GridContext>('xh-grid', '[xh] Grid 部件必须用在 XhGridRoot 内')
 
-export function provideGrid(ctx: GridContext): void {
-  provide(KEY, ctx)
-}
+export const provideGrid = ctx.provide
 
-export function useGridContext(): GridContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Grid 部件必须用在 XhGridRoot 内')
-  return ctx
-}
+export const useGridContext = ctx.use

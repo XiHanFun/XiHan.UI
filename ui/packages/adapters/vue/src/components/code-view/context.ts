@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { CodeViewContext } from './use-code-view'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<CodeViewContext> = Symbol.for('xh-code-view')
+const ctx = createStrictContext<CodeViewContext>('xh-code-view', '[xh] CodeView 部件必须用在 XhCodeViewRoot 内')
 
-export function provideCodeView(ctx: CodeViewContext): void {
-  provide(KEY, ctx)
-}
+export const provideCodeView = ctx.provide
 
-export function useCodeViewContext(): CodeViewContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] CodeView 部件必须用在 XhCodeViewRoot 内')
-  return ctx
-}
+export const useCodeViewContext = ctx.use

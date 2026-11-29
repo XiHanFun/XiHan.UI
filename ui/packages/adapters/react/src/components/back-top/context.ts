@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { BackTopContext } from './use-back-top'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<BackTopContext | undefined>(undefined)
+const ctx = createStrictContext<BackTopContext>('[xh] BackTop 部件必须用在 XhBackTopRoot 内')
 
-export const BackTopProvider = Ctx
+export const BackTopProvider = ctx.context
 
-export function useBackTopContext(): BackTopContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhBackTop 的部件要放在 XhBackTopRoot 里')
-  return ctx
-}
+export const useBackTopContext = ctx.use

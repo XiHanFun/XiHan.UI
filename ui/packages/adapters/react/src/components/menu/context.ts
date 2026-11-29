@@ -7,42 +7,27 @@
 
 import type { MenuAnyItemProps, MenuGroupProps } from '@xihan-ui/headless'
 import type { MenuContext } from './use-menu'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<MenuContext | undefined>(undefined)
+const ctx = createStrictContext<MenuContext>('[xh] Menu 部件必须用在 XhMenuRoot 内')
 
-export const MenuProvider = Ctx
+export const MenuProvider = ctx.context
 
-export function useMenuContext(): MenuContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhMenu 的部件要放在 XhMenuRoot 里')
-  return ctx
-}
+export const useMenuContext = ctx.use
 
 /** 条目声明的值与禁用，供 item-text / item-indicator / item-description 复用同一份声明。 */
-const ItemCtx = createContext<MenuAnyItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<MenuAnyItemProps>('[xh] Menu 条目子部件必须用在 XhMenuItem / XhMenuCheckboxItem / XhMenuRadioItem 内')
 
-export const MenuItemProvider = ItemCtx
+export const MenuItemProvider = itemCtx.context
 
-export function useMenuItemContext(): MenuAnyItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('XhMenu 的条目子部件要放在 XhMenuItem / XhMenuCheckboxItem / XhMenuRadioItem 里')
-  return item
-}
+export const useMenuItemContext = itemCtx.use
 
 /** 分组声明的身份，供分组标题取到同一个值（标题的 id 由它派生）。 */
-const GroupCtx = createContext<MenuGroupProps | undefined>(undefined)
+const groupCtx = createStrictContext<MenuGroupProps>('[xh] Menu 分组标题必须用在 XhMenuGroup 内')
 
-export const MenuGroupProvider = GroupCtx
+export const MenuGroupProvider = groupCtx.context
 
-export function useMenuGroupContext(): MenuGroupProps {
-  const group = useContext(GroupCtx)
-  if (!group)
-    throw new Error('XhMenu 的分组标题要放在 XhMenuGroup 里')
-  return group
-}
+export const useMenuGroupContext = groupCtx.use
 
 /** 子菜单触发条目要同时访问父菜单与本子菜单，这里保存父层句柄与它在父层中的身份。 */
 export interface MenuSubHandle {
@@ -51,13 +36,8 @@ export interface MenuSubHandle {
   disabled?: boolean
 }
 
-const SubCtx = createContext<MenuSubHandle | undefined>(undefined)
+const subCtx = createStrictContext<MenuSubHandle>('[xh] MenuSubTrigger 必须用在 XhMenuSub 内')
 
-export const MenuSubProvider = SubCtx
+export const MenuSubProvider = subCtx.context
 
-export function useMenuSubContext(): MenuSubHandle {
-  const handle = useContext(SubCtx)
-  if (!handle)
-    throw new Error('XhMenuSubTrigger 要放在 XhMenuSub 里')
-  return handle
-}
+export const useMenuSubContext = subCtx.use

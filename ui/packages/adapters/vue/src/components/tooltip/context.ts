@@ -9,6 +9,7 @@ import type { Service } from '@xihan-ui/core'
 import type { TooltipApi, TooltipGroup, TooltipSchema } from '@xihan-ui/headless'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface TooltipContext {
   service: Service<TooltipSchema>
@@ -25,7 +26,7 @@ export interface TooltipContext {
   portalTarget: ComputedRef<string | Element>
 }
 
-const KEY: InjectionKey<TooltipContext> = Symbol.for('xh-tooltip')
+const ctx = createStrictContext<TooltipContext>('xh-tooltip', '[xh] Tooltip 部件必须用在 XhTooltipRoot 内')
 const GROUP_KEY: InjectionKey<TooltipGroup> = Symbol.for('xh-tooltip-group')
 
 /** XhTooltipProvider 把它那一组交给子树里的提示。 */
@@ -38,13 +39,6 @@ export function useTooltipGroup(): TooltipGroup | null {
   return inject(GROUP_KEY, null)
 }
 
-export function provideTooltip(ctx: TooltipContext): void {
-  provide(KEY, ctx)
-}
+export const provideTooltip = ctx.provide
 
-export function useTooltipContext(): TooltipContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Tooltip 部件必须用在 XhTooltipRoot 内')
-  return ctx
-}
+export const useTooltipContext = ctx.use

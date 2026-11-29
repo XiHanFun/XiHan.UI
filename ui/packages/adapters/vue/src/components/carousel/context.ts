@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { CarouselContext } from './use-carousel'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<CarouselContext> = Symbol.for('xh-carousel')
+const ctx = createStrictContext<CarouselContext>('xh-carousel', '[xh] Carousel 部件必须用在 XhCarouselRoot 内')
 
-export function provideCarousel(ctx: CarouselContext): void {
-  provide(KEY, ctx)
-}
+export const provideCarousel = ctx.provide
 
-export function useCarouselContext(): CarouselContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Carousel 部件必须用在 XhCarouselRoot 内')
-  return ctx
-}
+export const useCarouselContext = ctx.use

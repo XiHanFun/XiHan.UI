@@ -279,7 +279,7 @@ export function XhMenubarContent({ value, children, ...rest }: XhMenubarContentP
   const inherited = useMenubarMenuContext()
   const own = value ?? inherited?.value
   if (own == null)
-    throw new Error('XhMenubarContent 要放在 XhMenubarPositioner 里，或自带 value')
+    throw new Error('[xh] XhMenubarContent 要放在 XhMenubarPositioner 里，或自带 value')
   const menu = useMemo<MenubarContentProps>(() => ({ value: own }), [own])
   const setEl = useMenubarPart(ctx.registerContent, own)
   const contentRef = useRef<HTMLElement | null>(null)
@@ -519,7 +519,7 @@ export function XhMenubarArrow({ ...rest }: XhMenubarArrowProps): ReactNode {
   const ctx = useMenubarContext()
   const menu = useMenubarMenuContext()
   if (!menu)
-    throw new Error('XhMenubarArrow 要放在 XhMenubarPositioner 里')
+    throw new Error('[xh] XhMenubarArrow 要放在 XhMenubarPositioner 里')
   return <div {...mergeReactProps(ctx.api.getArrowProps(menu), rest)} />
 }
 
@@ -566,7 +566,7 @@ export function XhMenubarSub({ value, label, icon, disabled, children, ...props 
   const parent = useMenubarContext()
   const owner = useMenubarMenuContext()
   if (!owner)
-    throw new Error('XhMenubarSub 要放在 XhMenubarPositioner 里')
+    throw new Error('[xh] XhMenubarSub 要放在 XhMenubarPositioner 里')
   const ownerValue = owner.value
   // 子层跑的是一台子菜单模式的 menu 机器：菜单栏那台是单机器单锚点，装不下第二层
   const sub = useMenuWithParent({

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ApprovalContext } from './use-approval'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ApprovalContext> = Symbol.for('xh-approval')
+const ctx = createStrictContext<ApprovalContext>('xh-approval', '[xh] Approval 部件必须用在 XhApprovalRoot 内')
 
-export function provideApproval(ctx: ApprovalContext): void {
-  provide(KEY, ctx)
-}
+export const provideApproval = ctx.provide
 
-export function useApprovalContext(): ApprovalContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Approval 部件必须用在 XhApprovalRoot 内')
-  return ctx
-}
+export const useApprovalContext = ctx.use

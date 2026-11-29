@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { AvatarGroupApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface AvatarGroupContext {
   api: ComputedRef<AvatarGroupApi>
 }
 
-const KEY: InjectionKey<AvatarGroupContext> = Symbol.for('xh-avatar-group')
+const ctx = createStrictContext<AvatarGroupContext>('xh-avatar-group', '[xh] AvatarGroup 部件必须用在 XhAvatarGroupRoot 内')
 
-export function provideAvatarGroup(ctx: AvatarGroupContext): void {
-  provide(KEY, ctx)
-}
+export const provideAvatarGroup = ctx.provide
 
-export function useAvatarGroupContext(): AvatarGroupContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] AvatarGroup 部件必须用在 XhAvatarGroupRoot 内')
-  return ctx
-}
+export const useAvatarGroupContext = ctx.use

@@ -6,36 +6,22 @@
 // 提供 context 相关实现。
 
 import type { FileUploadItemProps } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef } from 'vue'
 import type { FileUploadContext } from './use-file-upload'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 条目声明的文件，供 item-name / item-size-text / 删除按钮等子部件复用同一份声明。 */
 export interface FileUploadItemContext {
   item: ComputedRef<FileUploadItemProps>
 }
 
-const KEY: InjectionKey<FileUploadContext> = Symbol.for('xh-file-upload')
-const ITEM_KEY: InjectionKey<FileUploadItemContext> = Symbol.for('xh-file-upload-item')
+const ctx = createStrictContext<FileUploadContext>('xh-file-upload', '[xh] FileUpload 部件必须用在 XhFileUploadRoot 内')
+const itemCtx = createStrictContext<FileUploadItemContext>('xh-file-upload-item', '[xh] FileUpload 条目子部件必须用在 XhFileUploadItem 内')
 
-export function provideFileUpload(ctx: FileUploadContext): void {
-  provide(KEY, ctx)
-}
+export const provideFileUpload = ctx.provide
 
-export function useFileUploadContext(): FileUploadContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] FileUpload 部件必须用在 XhFileUploadRoot 内')
-  return ctx
-}
+export const useFileUploadContext = ctx.use
 
-export function provideFileUploadItem(ctx: FileUploadItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideFileUploadItem = itemCtx.provide
 
-export function useFileUploadItemContext(): FileUploadItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] FileUpload 条目子部件必须用在 XhFileUploadItem 内')
-  return ctx
-}
+export const useFileUploadItemContext = itemCtx.use

@@ -15,7 +15,7 @@ export const FormProvider = Ctx
 export function useFormContext(): FormContext {
   const ctx = useContext(Ctx)
   if (!ctx)
-    throw new Error('XhForm 的部件要放在 XhFormRoot 里')
+    throw new Error('[xh] XhForm 的部件要放在 XhFormRoot 里')
   return ctx
 }
 

@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { PopoverContext } from './use-popover'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<PopoverContext> = Symbol.for('xh-popover')
+const ctx = createStrictContext<PopoverContext>('xh-popover', '[xh] Popover 部件必须用在 XhPopoverRoot 内')
 
-export function providePopover(ctx: PopoverContext): void {
-  provide(KEY, ctx)
-}
+export const providePopover = ctx.provide
 
-export function usePopoverContext(): PopoverContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Popover 部件必须用在 XhPopoverRoot 内')
-  return ctx
-}
+export const usePopoverContext = ctx.use

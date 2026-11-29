@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ReasoningContext } from './use-reasoning'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ReasoningContext | undefined>(undefined)
+const ctx = createStrictContext<ReasoningContext>('[xh] Reasoning 部件必须用在 XhReasoningRoot 内')
 
-export const ReasoningProvider = Ctx
+export const ReasoningProvider = ctx.context
 
-export function useReasoningContext(): ReasoningContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhReasoning 的部件要放在 XhReasoningRoot 里')
-  return ctx
-}
+export const useReasoningContext = ctx.use

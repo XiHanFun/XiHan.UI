@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { FloatButtonContext } from './use-float-button'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<FloatButtonContext | undefined>(undefined)
+const ctx = createStrictContext<FloatButtonContext>('[xh] FloatButton 部件必须用在 XhFloatButtonRoot 内')
 
-export const FloatButtonProvider = Ctx
+export const FloatButtonProvider = ctx.context
 
-export function useFloatButtonContext(): FloatButtonContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhFloatButton 的部件要放在 XhFloatButtonRoot 里')
-  return ctx
-}
+export const useFloatButtonContext = ctx.use

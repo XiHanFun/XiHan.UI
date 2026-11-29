@@ -6,19 +6,14 @@
 // 提供 context 相关实现。
 
 import type { CardApi } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface CardContext {
   api: CardApi
 }
 
-const Ctx = createContext<CardContext | undefined>(undefined)
+const ctx = createStrictContext<CardContext>('[xh] Card 部件必须用在 XhCardRoot 内')
 
-export const CardProvider = Ctx
+export const CardProvider = ctx.context
 
-export function useCardContext(): CardContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhCard 的部件要放在 XhCardRoot 里')
-  return ctx
-}
+export const useCardContext = ctx.use

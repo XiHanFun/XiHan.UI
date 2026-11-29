@@ -6,29 +6,19 @@
 // 提供 context 相关实现。
 
 import type { TimelineApi, TimelineItemProps } from '@xihan-ui/headless'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface TimelineContext {
   api: TimelineApi
 }
 
-const Ctx = createContext<TimelineContext | undefined>(undefined)
+const ctx = createStrictContext<TimelineContext>('[xh] Timeline 部件必须用在 XhTimelineRoot 内')
 /** 条目的语气下传给它自己的圆点。 */
-const ItemCtx = createContext<TimelineItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<TimelineItemProps>('[xh] Timeline 圆点必须用在 XhTimelineItem 内')
 
-export const TimelineProvider = Ctx
-export const TimelineItemProvider = ItemCtx
+export const TimelineProvider = ctx.context
+export const TimelineItemProvider = itemCtx.context
 
-export function useTimelineContext(): TimelineContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTimeline 的部件要放在 XhTimelineRoot 里')
-  return ctx
-}
+export const useTimelineContext = ctx.use
 
-export function useTimelineItemContext(): TimelineItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('时间线的圆点要放在 XhTimelineItem 里')
-  return item
-}
+export const useTimelineItemContext = itemCtx.use

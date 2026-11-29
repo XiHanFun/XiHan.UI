@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ColorFieldContext } from './use-color-field'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ColorFieldContext | undefined>(undefined)
+const ctx = createStrictContext<ColorFieldContext>('[xh] ColorField 部件必须用在 XhColorFieldRoot 内')
 
-export const ColorFieldProvider = Ctx
+export const ColorFieldProvider = ctx.context
 
-export function useColorFieldContext(): ColorFieldContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhColorField 的部件要放在 XhColorFieldRoot 里')
-  return ctx
-}
+export const useColorFieldContext = ctx.use

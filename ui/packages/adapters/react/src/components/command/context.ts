@@ -7,33 +7,18 @@
 
 import type { CommandGroupProps, CommandItemProps } from '@xihan-ui/headless'
 import type { CommandContext } from './use-command'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<CommandContext | undefined>(undefined)
-const GroupCtx = createContext<CommandGroupProps | undefined>(undefined)
-const ItemCtx = createContext<CommandItemProps | undefined>(undefined)
+const ctx = createStrictContext<CommandContext>('[xh] Command 部件必须用在 XhCommandRoot 内')
+const groupCtx = createStrictContext<CommandGroupProps>('[xh] Command 分组标题必须用在 XhCommandGroup 内')
+const itemCtx = createStrictContext<CommandItemProps>('[xh] Command 条目子部件必须用在 XhCommandItem 内')
 
-export const CommandProvider = Ctx
-export const CommandGroupProvider = GroupCtx
-export const CommandItemProvider = ItemCtx
+export const CommandProvider = ctx.context
+export const CommandGroupProvider = groupCtx.context
+export const CommandItemProvider = itemCtx.context
 
-export function useCommandContext(): CommandContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhCommand 的部件要放在 XhCommandRoot 里')
-  return ctx
-}
+export const useCommandContext = ctx.use
 
-export function useCommandGroupContext(): CommandGroupProps {
-  const group = useContext(GroupCtx)
-  if (!group)
-    throw new Error('XhCommandGroupLabel 要放在 XhCommandGroup 里')
-  return group
-}
+export const useCommandGroupContext = groupCtx.use
 
-export function useCommandItemContext(): CommandItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('条目的子部件要放在 XhCommandItem 里')
-  return item
-}
+export const useCommandItemContext = itemCtx.use

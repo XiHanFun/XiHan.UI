@@ -6,32 +6,17 @@
 // 提供 context 相关实现。
 
 import type { AccordionItemProps } from '@xihan-ui/headless'
-import type { InjectionKey } from 'vue'
 import type { AccordionContext } from './use-accordion'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<AccordionContext> = Symbol.for('xh-accordion')
+const ctx = createStrictContext<AccordionContext>('xh-accordion', '[xh] Accordion 部件必须用在 XhAccordionRoot 内')
 /** 条目身份下传给 header/trigger/content，用 getter 以跟随 value/disabled 变更。 */
-const ITEM_KEY: InjectionKey<() => AccordionItemProps> = Symbol.for('xh-accordion-item')
+const itemCtx = createStrictContext<() => AccordionItemProps>('xh-accordion-item', '[xh] Accordion 条目部件必须用在 XhAccordionItem 内')
 
-export function provideAccordion(ctx: AccordionContext): void {
-  provide(KEY, ctx)
-}
+export const provideAccordion = ctx.provide
 
-export function useAccordionContext(): AccordionContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Accordion 部件必须用在 XhAccordionRoot 内')
-  return ctx
-}
+export const useAccordionContext = ctx.use
 
-export function provideAccordionItem(item: () => AccordionItemProps): void {
-  provide(ITEM_KEY, item)
-}
+export const provideAccordionItem = itemCtx.provide
 
-export function useAccordionItemContext(): () => AccordionItemProps {
-  const item = inject(ITEM_KEY, null)
-  if (!item)
-    throw new Error('[xh] Accordion 条目部件必须用在 XhAccordionItem 内')
-  return item
-}
+export const useAccordionItemContext = itemCtx.use

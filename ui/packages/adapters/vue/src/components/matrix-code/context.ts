@@ -6,22 +6,15 @@
 // 提供 context 相关实现。
 
 import type { MatrixCodeApi } from '@xihan-ui/headless'
-import type { ComputedRef, InjectionKey } from 'vue'
-import { inject, provide } from 'vue'
+import type { ComputedRef } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 export interface MatrixCodeContext {
   api: ComputedRef<MatrixCodeApi>
 }
 
-const KEY: InjectionKey<MatrixCodeContext> = Symbol.for('xh-matrix-code')
+const ctx = createStrictContext<MatrixCodeContext>('xh-matrix-code', '[xh] MatrixCode 部件必须用在 XhMatrixCode 内')
 
-export function provideMatrixCode(ctx: MatrixCodeContext): void {
-  provide(KEY, ctx)
-}
+export const provideMatrixCode = ctx.provide
 
-export function useMatrixCodeContext(): MatrixCodeContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] MatrixCode 部件必须用在 XhMatrixCode 内')
-  return ctx
-}
+export const useMatrixCodeContext = ctx.use

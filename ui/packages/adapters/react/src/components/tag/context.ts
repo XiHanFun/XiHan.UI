@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { TagContext } from './use-tag'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TagContext | undefined>(undefined)
+const ctx = createStrictContext<TagContext>('[xh] Tag 部件必须用在 XhTagRoot 内')
 
-export const TagProvider = Ctx
+export const TagProvider = ctx.context
 
-export function useTagContext(): TagContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhTag 的部件要放在 XhTagRoot 里')
-  return ctx
-}
+export const useTagContext = ctx.use

@@ -7,25 +7,15 @@
 
 import type { AccordionItemProps } from '@xihan-ui/headless'
 import type { AccordionContext } from './use-accordion'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<AccordionContext | undefined>(undefined)
+const ctx = createStrictContext<AccordionContext>('[xh] Accordion 部件必须用在 XhAccordionRoot 内')
 /** 条目身份下传给 header / trigger / content / indicator。 */
-const ItemCtx = createContext<AccordionItemProps | undefined>(undefined)
+const itemCtx = createStrictContext<AccordionItemProps>('[xh] Accordion 条目部件必须用在 XhAccordionItem 内')
 
-export const AccordionProvider = Ctx
-export const AccordionItemProvider = ItemCtx
+export const AccordionProvider = ctx.context
+export const AccordionItemProvider = itemCtx.context
 
-export function useAccordionContext(): AccordionContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhAccordion 的部件要放在 XhAccordionRoot 里')
-  return ctx
-}
+export const useAccordionContext = ctx.use
 
-export function useAccordionItemContext(): AccordionItemProps {
-  const item = useContext(ItemCtx)
-  if (!item)
-    throw new Error('条目的子部件要放在 XhAccordionItem 里')
-  return item
-}
+export const useAccordionItemContext = itemCtx.use

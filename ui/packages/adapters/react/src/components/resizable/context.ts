@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ResizableContext } from './use-resizable'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ResizableContext | undefined>(undefined)
+const ctx = createStrictContext<ResizableContext>('[xh] Resizable 部件必须用在 XhResizableRoot 内')
 
-export const ResizableProvider = Ctx
+export const ResizableProvider = ctx.context
 
-export function useResizableContext(): ResizableContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhResizable 的部件要放在 XhResizableRoot 里')
-  return ctx
-}
+export const useResizableContext = ctx.use

@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { AnchorContext } from './use-anchor'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<AnchorContext | undefined>(undefined)
+const ctx = createStrictContext<AnchorContext>('[xh] Anchor 部件必须用在 XhAnchorRoot 内')
 
-export const AnchorProvider = Ctx
+export const AnchorProvider = ctx.context
 
-export function useAnchorContext(): AnchorContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhAnchor 的部件要放在 XhAnchorRoot 里')
-  return ctx
-}
+export const useAnchorContext = ctx.use

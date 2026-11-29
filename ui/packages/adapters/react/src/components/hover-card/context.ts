@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { HoverCardContext } from './use-hover-card'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<HoverCardContext | undefined>(undefined)
+const ctx = createStrictContext<HoverCardContext>('[xh] HoverCard 部件必须用在 XhHoverCardRoot 内')
 
-export const HoverCardProvider = Ctx
+export const HoverCardProvider = ctx.context
 
-export function useHoverCardContext(): HoverCardContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhHoverCard 的部件要放在 XhHoverCardRoot 里')
-  return ctx
-}
+export const useHoverCardContext = ctx.use

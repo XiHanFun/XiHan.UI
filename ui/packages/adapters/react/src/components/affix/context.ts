@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { AffixContext } from './use-affix'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<AffixContext | undefined>(undefined)
+const ctx = createStrictContext<AffixContext>('[xh] Affix 部件必须用在 XhAffixRoot 内')
 
-export const AffixProvider = Ctx
+export const AffixProvider = ctx.context
 
-export function useAffixContext(): AffixContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhAffix 的部件要放在 XhAffixRoot 里')
-  return ctx
-}
+export const useAffixContext = ctx.use

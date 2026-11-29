@@ -5,27 +5,17 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { FormContext } from './use-form'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<FormContext> = Symbol.for('xh-form')
+const ctx = createStrictContext<FormContext>('xh-form', '[xh] Form 部件必须用在 XhFormRoot 内')
 
-export function provideForm(ctx: FormContext): void {
-  provide(KEY, ctx)
-}
+export const provideForm = ctx.provide
 
-export function useFormContext(): FormContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Form 部件必须用在 XhFormRoot 内')
-  return ctx
-}
+export const useFormContext = ctx.use
 
 /** 表单外也能使用的部件（如 Field）从这里获取：不在表单内时为 null。 */
-export function useOptionalFormContext(): FormContext | null {
-  return inject(KEY, null)
-}
+export const useOptionalFormContext = ctx.useOptional
 
 // 字段组上下文住在 field-context：runtime/use-machine 要读它，而本文件经 FormContext 的类型连着 use-form，
 // 从这里引会绕成 use-machine → context → use-form → use-machine 的环

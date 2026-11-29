@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { EditableContext } from './use-editable'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<EditableContext | undefined>(undefined)
+const ctx = createStrictContext<EditableContext>('[xh] Editable 部件必须用在 XhEditableRoot 内')
 
-export const EditableProvider = Ctx
+export const EditableProvider = ctx.context
 
-export function useEditableContext(): EditableContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhEditable 的部件要放在 XhEditableRoot 里')
-  return ctx
-}
+export const useEditableContext = ctx.use

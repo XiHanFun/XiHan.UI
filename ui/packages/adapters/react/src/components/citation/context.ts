@@ -7,24 +7,14 @@
 
 import type { CitationSourceItemProps } from '@xihan-ui/headless'
 import type { CitationContext } from './use-citation'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Context = createContext<CitationContext | undefined>(undefined)
-const SourceContext = createContext<CitationSourceItemProps | undefined>(undefined)
+const ctx = createStrictContext<CitationContext>('[xh] Citation 部件必须用在 XhCitationRoot 内')
+const sourceCtx = createStrictContext<CitationSourceItemProps>('[xh] Citation 来源子部件必须用在 XhCitationSource 内')
 
-export const CitationProvider = Context
-export const CitationSourceProvider = SourceContext
+export const CitationProvider = ctx.context
+export const CitationSourceProvider = sourceCtx.context
 
-export function useCitationContext(): CitationContext {
-  const context = useContext(Context)
-  if (!context)
-    throw new Error('XhCitation 的部件要放在 XhCitationRoot 内')
-  return context
-}
+export const useCitationContext = ctx.use
 
-export function useCitationSource(): CitationSourceItemProps {
-  const source = useContext(SourceContext)
-  if (!source)
-    throw new Error('Citation 来源子部件要放在 XhCitationSource 内')
-  return source
-}
+export const useCitationSource = sourceCtx.use

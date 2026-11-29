@@ -7,25 +7,15 @@
 
 import type { Orientation } from '@xihan-ui/core'
 import type { ScrollAreaContext } from './use-scroll-area'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ScrollAreaContext | undefined>(undefined)
+const ctx = createStrictContext<ScrollAreaContext>('[xh] ScrollArea 部件必须用在 XhScrollAreaRoot 内')
 /** 滚动条声明的轴向，供它内部的轨道、滑块与交叉口复用同一份声明。 */
-const ScrollbarCtx = createContext<Orientation | undefined>(undefined)
+const scrollbarCtx = createStrictContext<Orientation>('[xh] ScrollArea 滑块必须用在 XhScrollAreaScrollbar 内')
 
-export const ScrollAreaProvider = Ctx
-export const ScrollAreaScrollbarProvider = ScrollbarCtx
+export const ScrollAreaProvider = ctx.context
+export const ScrollAreaScrollbarProvider = scrollbarCtx.context
 
-export function useScrollAreaContext(): ScrollAreaContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhScrollArea 的部件要放在 XhScrollAreaRoot 里')
-  return ctx
-}
+export const useScrollAreaContext = ctx.use
 
-export function useScrollAreaScrollbarContext(): Orientation {
-  const axis = useContext(ScrollbarCtx)
-  if (!axis)
-    throw new Error('轨道与滑块要放在 XhScrollAreaScrollbar 里')
-  return axis
-}
+export const useScrollAreaScrollbarContext = scrollbarCtx.use

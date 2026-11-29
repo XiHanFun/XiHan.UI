@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { SortableContext } from './use-sortable'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SortableContext | undefined>(undefined)
+const ctx = createStrictContext<SortableContext>('[xh] Sortable 部件必须用在 XhSortableRoot 内')
 
-export const SortableProvider = Ctx
+export const SortableProvider = ctx.context
 
-export function useSortableContext(): SortableContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSortable 的部件要放在 XhSortableRoot 里')
-  return ctx
-}
+export const useSortableContext = ctx.use

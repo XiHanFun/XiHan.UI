@@ -7,34 +7,19 @@
 
 import type { TimePickerColumnUnit } from '@xihan-ui/headless'
 import type { TimePickerContext } from './use-time-picker'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<TimePickerContext | undefined>(undefined)
+const ctx = createStrictContext<TimePickerContext>('[xh] TimePicker 部件必须用在 XhTimePickerRoot 内')
 /** 列声明的单位，供列内选项取到自己所属的列。 */
-const ColumnCtx = createContext<TimePickerColumnUnit | undefined>(undefined)
-const TagCtx = createContext<string | undefined>(undefined)
+const columnCtx = createStrictContext<TimePickerColumnUnit>('[xh] TimePicker 选项必须用在 XhTimePickerColumn 内')
+const tagCtx = createStrictContext<string>('[xh] TimePicker 标签子部件必须用在 XhTimePickerTag 内')
 
-export const TimePickerProvider = Ctx
-export const TimePickerColumnProvider = ColumnCtx
-export const TimePickerTagProvider = TagCtx
+export const TimePickerProvider = ctx.context
+export const TimePickerColumnProvider = columnCtx.context
+export const TimePickerTagProvider = tagCtx.context
 
-export function useTimePickerContext(): TimePickerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('TimePicker 的部件要放在 XhTimePickerRoot 里')
-  return ctx
-}
+export const useTimePickerContext = ctx.use
 
-export function useTimePickerColumnContext(): TimePickerColumnUnit {
-  const unit = useContext(ColumnCtx)
-  if (!unit)
-    throw new Error('XhTimePickerItem 要放在 XhTimePickerColumn 里')
-  return unit
-}
+export const useTimePickerColumnContext = columnCtx.use
 
-export function useTimePickerTagContext(): string {
-  const value = useContext(TagCtx)
-  if (value === undefined)
-    throw new Error('XhTimePickerItemDeleteTrigger 要放在 XhTimePickerTag 里')
-  return value
-}
+export const useTimePickerTagContext = tagCtx.use

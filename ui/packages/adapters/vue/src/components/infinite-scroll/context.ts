@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { InfiniteScrollContext } from './use-infinite-scroll'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<InfiniteScrollContext> = Symbol.for('xh-infinite-scroll')
+const ctx = createStrictContext<InfiniteScrollContext>('xh-infinite-scroll', '[xh] InfiniteScroll 部件必须用在 XhInfiniteScrollRoot 内')
 
-export function provideInfiniteScroll(ctx: InfiniteScrollContext): void {
-  provide(KEY, ctx)
-}
+export const provideInfiniteScroll = ctx.provide
 
-export function useInfiniteScrollContext(): InfiniteScrollContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] InfiniteScroll 部件必须用在 XhInfiniteScrollRoot 内')
-  return ctx
-}
+export const useInfiniteScrollContext = ctx.use

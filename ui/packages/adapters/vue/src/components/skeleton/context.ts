@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { SkeletonContext } from './use-skeleton'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<SkeletonContext> = Symbol.for('xh-skeleton')
+const ctx = createStrictContext<SkeletonContext>('xh-skeleton', '[xh] Skeleton 部件必须用在 XhSkeletonRoot 内')
 
-export function provideSkeleton(ctx: SkeletonContext): void {
-  provide(KEY, ctx)
-}
+export const provideSkeleton = ctx.provide
 
-export function useSkeletonContext(): SkeletonContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Skeleton 部件必须用在 XhSkeletonRoot 内')
-  return ctx
-}
+export const useSkeletonContext = ctx.use

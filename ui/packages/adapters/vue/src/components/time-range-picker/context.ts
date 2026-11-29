@@ -9,6 +9,7 @@ import type { TimePickerColumnUnit, TimeRangePickerEndIndex } from '@xihan-ui/he
 import type { ComputedRef, InjectionKey } from 'vue'
 import type { TimeRangePickerContext } from './use-time-range-picker'
 import { computed, inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 段位容器与时列外壳声明的端号，供组内的段位、列与选项认领自己属于起点还是终点。 */
 export interface TimeRangePickerEndContext {
@@ -21,23 +22,16 @@ export interface TimeRangePickerColumnContext {
   unit: ComputedRef<TimePickerColumnUnit>
 }
 
-const KEY: InjectionKey<TimeRangePickerContext> = Symbol.for('xh-time-range-picker')
+const ctx = createStrictContext<TimeRangePickerContext>('xh-time-range-picker', '[xh] TimeRangePicker 部件必须用在 XhTimeRangePickerRoot 内')
 const END_KEY: InjectionKey<TimeRangePickerEndContext> = Symbol.for('xh-time-range-picker-end')
-const COLUMN_KEY: InjectionKey<TimeRangePickerColumnContext> = Symbol.for('xh-time-range-picker-column')
+const columnCtx = createStrictContext<TimeRangePickerColumnContext>('xh-time-range-picker-column', '[xh] TimeRangePicker 选项必须用在 XhTimeRangePickerColumn 内')
 
 /** 没有段位容器 / 时列外壳时的端号，落到起点组。 */
 const START_END: TimeRangePickerEndContext = { index: computed<TimeRangePickerEndIndex>(() => 0) }
 
-export function provideTimeRangePicker(ctx: TimeRangePickerContext): void {
-  provide(KEY, ctx)
-}
+export const provideTimeRangePicker = ctx.provide
 
-export function useTimeRangePickerContext(): TimeRangePickerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] TimeRangePicker 部件必须用在 XhTimeRangePickerRoot 内')
-  return ctx
-}
+export const useTimeRangePickerContext = ctx.use
 
 export function provideTimeRangePickerEnd(ctx: TimeRangePickerEndContext): void {
   provide(END_KEY, ctx)
@@ -47,13 +41,6 @@ export function useTimeRangePickerEndContext(): TimeRangePickerEndContext {
   return inject(END_KEY, START_END)
 }
 
-export function provideTimeRangePickerColumn(ctx: TimeRangePickerColumnContext): void {
-  provide(COLUMN_KEY, ctx)
-}
+export const provideTimeRangePickerColumn = columnCtx.provide
 
-export function useTimeRangePickerColumnContext(): TimeRangePickerColumnContext {
-  const ctx = inject(COLUMN_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] TimeRangePicker 选项必须用在 XhTimeRangePickerColumn 内')
-  return ctx
-}
+export const useTimeRangePickerColumnContext = columnCtx.use

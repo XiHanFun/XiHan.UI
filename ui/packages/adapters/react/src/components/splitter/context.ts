@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { SplitterContext } from './use-splitter'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<SplitterContext | undefined>(undefined)
+const ctx = createStrictContext<SplitterContext>('[xh] Splitter 部件必须用在 XhSplitterRoot 内')
 
-export const SplitterProvider = Ctx
+export const SplitterProvider = ctx.context
 
-export function useSplitterContext(): SplitterContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhSplitter 的部件要放在 XhSplitterRoot 里')
-  return ctx
-}
+export const useSplitterContext = ctx.use

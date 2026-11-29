@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { ColorSwatchPickerContext } from './use-color-swatch-picker'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<ColorSwatchPickerContext | undefined>(undefined)
+const ctx = createStrictContext<ColorSwatchPickerContext>('[xh] ColorSwatchPicker 部件必须用在 XhColorSwatchPickerRoot 内')
 
-export const ColorSwatchPickerProvider = Ctx
+export const ColorSwatchPickerProvider = ctx.context
 
-export function useColorSwatchPickerContext(): ColorSwatchPickerContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhColorSwatchPicker 的部件要放在 XhColorSwatchPickerRoot 里')
-  return ctx
-}
+export const useColorSwatchPickerContext = ctx.use

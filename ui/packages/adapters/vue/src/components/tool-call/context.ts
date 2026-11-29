@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { ToolCallContext } from './use-tool-call'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<ToolCallContext> = Symbol.for('xh-tool-call')
+const ctx = createStrictContext<ToolCallContext>('xh-tool-call', '[xh] ToolCall 部件必须用在 XhToolCallRoot 内')
 
-export function provideToolCall(ctx: ToolCallContext): void {
-  provide(KEY, ctx)
-}
+export const provideToolCall = ctx.provide
 
-export function useToolCallContext(): ToolCallContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] ToolCall 部件必须用在 XhToolCallRoot 内')
-  return ctx
-}
+export const useToolCallContext = ctx.use

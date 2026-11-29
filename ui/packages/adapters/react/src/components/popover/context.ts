@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { PopoverContext } from './use-popover'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<PopoverContext | undefined>(undefined)
+const ctx = createStrictContext<PopoverContext>('[xh] Popover 部件必须用在 XhPopoverRoot 内')
 
-export const PopoverProvider = Ctx
+export const PopoverProvider = ctx.context
 
-export function usePopoverContext(): PopoverContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhPopover 的部件要放在 XhPopoverRoot 里')
-  return ctx
-}
+export const usePopoverContext = ctx.use

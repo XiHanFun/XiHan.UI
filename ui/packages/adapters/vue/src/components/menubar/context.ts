@@ -9,6 +9,7 @@ import type { MenubarAnyItemProps, MenubarContentProps, MenubarGroupProps } from
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { MenubarContext } from './use-menubar'
 import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
 /** 某一项菜单声明的身份，供它的 positioner / content 取到同一个值（两者与 trigger 依靠它互相认领）。 */
 export interface MenubarMenuContext {
@@ -29,21 +30,14 @@ export interface MenubarGroupContext {
   group: ComputedRef<MenubarGroupProps>
 }
 
-const KEY: InjectionKey<MenubarContext> = Symbol.for('xh-menubar')
+const ctx = createStrictContext<MenubarContext>('xh-menubar', '[xh] Menubar 部件必须用在 XhMenubarRoot 内')
 const MENU_KEY: InjectionKey<MenubarMenuContext> = Symbol.for('xh-menubar-menu')
-const ITEM_KEY: InjectionKey<MenubarItemContext> = Symbol.for('xh-menubar-item')
-const GROUP_KEY: InjectionKey<MenubarGroupContext> = Symbol.for('xh-menubar-group')
+const itemCtx = createStrictContext<MenubarItemContext>('xh-menubar-item', '[xh] Menubar 条目子部件必须用在 XhMenubarItem / XhMenubarCheckboxItem / XhMenubarRadioItem 内')
+const groupCtx = createStrictContext<MenubarGroupContext>('xh-menubar-group', '[xh] Menubar 分组标题必须用在 XhMenubarGroup 内')
 
-export function provideMenubar(ctx: MenubarContext): void {
-  provide(KEY, ctx)
-}
+export const provideMenubar = ctx.provide
 
-export function useMenubarContext(): MenubarContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Menubar 部件必须用在 XhMenubarRoot 内')
-  return ctx
-}
+export const useMenubarContext = ctx.use
 
 export function provideMenubarMenu(ctx: MenubarMenuContext): void {
   provide(MENU_KEY, ctx)
@@ -54,27 +48,13 @@ export function useMenubarMenuContext(): MenubarMenuContext | null {
   return inject(MENU_KEY, null)
 }
 
-export function provideMenubarItem(ctx: MenubarItemContext): void {
-  provide(ITEM_KEY, ctx)
-}
+export const provideMenubarItem = itemCtx.provide
 
-export function useMenubarItemContext(): MenubarItemContext {
-  const ctx = inject(ITEM_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Menubar 条目子部件必须用在 XhMenubarItem / XhMenubarCheckboxItem / XhMenubarRadioItem 内')
-  return ctx
-}
+export const useMenubarItemContext = itemCtx.use
 
-export function provideMenubarGroup(ctx: MenubarGroupContext): void {
-  provide(GROUP_KEY, ctx)
-}
+export const provideMenubarGroup = groupCtx.provide
 
-export function useMenubarGroupContext(): MenubarGroupContext {
-  const ctx = inject(GROUP_KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Menubar 分组标题必须用在 XhMenubarGroup 内')
-  return ctx
-}
+export const useMenubarGroupContext = groupCtx.use
 
 /** 子菜单触发条目要同时访问父菜单栏与本子菜单，这里保存父层句柄与它在父层中的身份。 */
 export interface MenubarSubHandle {
@@ -83,15 +63,8 @@ export interface MenubarSubHandle {
   disabled?: boolean
 }
 
-const SUB_KEY: InjectionKey<MenubarSubHandle> = Symbol.for('xh-menubar-sub')
+const subCtx = createStrictContext<MenubarSubHandle>('xh-menubar-sub', '[xh] MenubarSubTrigger 必须用在 XhMenubarSub 内')
 
-export function provideMenubarSub(handle: MenubarSubHandle): void {
-  provide(SUB_KEY, handle)
-}
+export const provideMenubarSub = subCtx.provide
 
-export function useMenubarSubContext(): MenubarSubHandle {
-  const handle = inject(SUB_KEY, null)
-  if (!handle)
-    throw new Error('[xh] MenubarSubTrigger 必须用在 XhMenubarSub 内')
-  return handle
-}
+export const useMenubarSubContext = subCtx.use

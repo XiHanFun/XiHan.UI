@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { LogContext } from './use-log'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<LogContext> = Symbol.for('xh-log')
+const ctx = createStrictContext<LogContext>('xh-log', '[xh] Log 部件必须用在 XhLogRoot 内')
 
-export function provideLog(ctx: LogContext): void {
-  provide(KEY, ctx)
-}
+export const provideLog = ctx.provide
 
-export function useLogContext(): LogContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Log 部件必须用在 XhLogRoot 内')
-  return ctx
-}
+export const useLogContext = ctx.use

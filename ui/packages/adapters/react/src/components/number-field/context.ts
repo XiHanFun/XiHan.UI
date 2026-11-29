@@ -6,15 +6,10 @@
 // 提供 context 相关实现。
 
 import type { NumberFieldContext } from './use-number-field'
-import { createContext, useContext } from 'react'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const Ctx = createContext<NumberFieldContext | undefined>(undefined)
+const ctx = createStrictContext<NumberFieldContext>('[xh] NumberField 部件必须用在 XhNumberFieldRoot 内')
 
-export const NumberFieldProvider = Ctx
+export const NumberFieldProvider = ctx.context
 
-export function useNumberFieldContext(): NumberFieldContext {
-  const ctx = useContext(Ctx)
-  if (!ctx)
-    throw new Error('XhNumberField 的部件要放在 XhNumberFieldRoot 里')
-  return ctx
-}
+export const useNumberFieldContext = ctx.use

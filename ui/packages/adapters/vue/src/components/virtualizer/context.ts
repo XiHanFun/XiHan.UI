@@ -5,19 +5,11 @@
 
 // 提供 context 相关实现。
 
-import type { InjectionKey } from 'vue'
 import type { VirtualizerContext } from './use-virtualizer'
-import { inject, provide } from 'vue'
+import { createStrictContext } from '../../runtime/strict-context'
 
-const KEY: InjectionKey<VirtualizerContext> = Symbol.for('xh-virtualizer')
+const ctx = createStrictContext<VirtualizerContext>('xh-virtualizer', '[xh] Virtualizer 部件必须用在 XhVirtualizerRoot 内')
 
-export function provideVirtualizer(ctx: VirtualizerContext): void {
-  provide(KEY, ctx)
-}
+export const provideVirtualizer = ctx.provide
 
-export function useVirtualizerContext(): VirtualizerContext {
-  const ctx = inject(KEY, null)
-  if (!ctx)
-    throw new Error('[xh] Virtualizer 部件必须用在 XhVirtualizerRoot 内')
-  return ctx
-}
+export const useVirtualizerContext = ctx.use
