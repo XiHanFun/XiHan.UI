@@ -7,12 +7,13 @@
 
 import type { SpinnerSchema } from './spinner.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
+import { positiveOr } from '../shared/number'
 
 const { createMachine } = setup<SpinnerSchema>()
 
 /** 露面前的等待时长归一：没写、0、负数与非有限数都算不等，挂载即露面。 */
 export function resolveSpinnerDelay(delay: number | undefined): number {
-  return delay != null && Number.isFinite(delay) && delay > 0 ? delay : 0
+  return positiveOr(delay, 0)
 }
 
 /** 是否在等待：没写即在等，只有显式的 false 算没在等。 */

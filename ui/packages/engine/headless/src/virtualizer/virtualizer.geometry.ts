@@ -12,7 +12,7 @@
  * 默认过扫描条数：可视区前后各多渲这么多条。
  * 给 0 的话快速滚动时边缘会露白。
  */
-import { toInteger } from '../shared/number'
+import { finiteOr, positiveOr, toInteger } from '../shared/number'
 
 export const VIRTUALIZER_DEFAULT_OVERSCAN = 5
 
@@ -60,12 +60,12 @@ export type VirtualizerAlign = 'start' | 'center' | 'end' | 'auto'
  * 一条 NaN 会顺着累加位移污染它之后的每一条，且让二分查找的比较全部为假、退化成返回 0。
  */
 function finiteSize(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 0
+  return positiveOr(value, 0)
 }
 
 /** 长度参数（间距、内边距、外距）收成非负有限值。 */
 function finiteLength(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 0
+  return positiveOr(value, 0)
 }
 
 /** 过扫描条数：给了就用，没给用默认；负数按 0 收。 */
@@ -240,7 +240,7 @@ export function findVirtualizerRange(
   if (measurements.length <= laneCount)
     return { startIndex: 0, endIndex: lastIndex }
 
-  const offset = Number.isFinite(scrollOffset) ? scrollOffset : 0
+  const offset = finiteOr(scrollOffset, 0)
   const limit = offset + viewportSize
   let startIndex = findLastStartAtOrBefore(measurements, offset)
   let endIndex = startIndex
@@ -299,7 +299,7 @@ export function virtualizerOffsetForItem(
   viewportSize: number,
   maxScrollOffset: number,
 ): number {
-  const offset = Number.isFinite(scrollOffset) ? scrollOffset : 0
+  const offset = finiteOr(scrollOffset, 0)
   const size = Number.isFinite(viewportSize) && viewportSize > 0 ? viewportSize : 0
   const max = Number.isFinite(maxScrollOffset) && maxScrollOffset > 0 ? maxScrollOffset : 0
 

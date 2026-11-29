@@ -56,6 +56,6 @@ function upper(value: number | undefined): number {
   return value != null && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY
 }
 
-function finite(value: number): number {
+export function finite(value: number): number {
   return Number.isFinite(value) ? value : 0
 }

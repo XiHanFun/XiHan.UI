@@ -13,6 +13,7 @@ import type {
   FloatingPanelWindowState,
 } from './floating-panel.types'
 import { clampSize, resizeRect } from '@xihan-ui/pointer'
+import { finiteOr } from '../shared/number'
 
 /** 作者没给 minSize 时的尺寸下限：再小标题栏里的按钮就排不下了。 */
 export const FLOATING_PANEL_MIN_SIZE: FloatingPanelSize = { width: 160, height: 120 }
@@ -36,10 +37,6 @@ export const FLOATING_PANEL_LARGE_STEP = 50
  * 非有限值收成 0。
  * NaN 会顺着内联样式写进 left/top/width，面板从此整个不见，且没有任何一处会报错。
  */
-function finite(value: number): number {
-  return Number.isFinite(value) ? value : 0
-}
-
 /** 视口的量度，由调用方从窗口取来；两条边都取不到时给 null。 */
 export interface FloatingPanelViewport {
   width: number
@@ -88,8 +85,8 @@ export function fitFloatingPanelToViewport(
   const height = Math.max(FLOATING_PANEL_MIN_SIZE.height, Math.min(size.height, viewport.height - VIEWPORT_MARGIN * 2))
   return {
     position: {
-      x: Math.max(0, Math.min(finite(position.x), viewport.width - width - VIEWPORT_MARGIN)),
-      y: Math.max(0, Math.min(finite(position.y), viewport.height - height - VIEWPORT_MARGIN)),
+      x: Math.max(0, Math.min(finiteOr(position.x, 0), viewport.width - width - VIEWPORT_MARGIN)),
+      y: Math.max(0, Math.min(finiteOr(position.y, 0), viewport.height - height - VIEWPORT_MARGIN)),
     },
     size: { width, height },
   }
@@ -139,7 +136,7 @@ export function moveFloatingPanel(
   dx: number,
   dy: number,
 ): FloatingPanelPosition {
-  return { x: finite(position.x) + finite(dx), y: finite(position.y) + finite(dy) }
+  return { x: finiteOr(position.x, 0) + finiteOr(dx, 0), y: finiteOr(position.y, 0) + finiteOr(dy, 0) }
 }
 
 /**
@@ -158,7 +155,7 @@ export function resizeFloatingPanel(
   max?: FloatingPanelSize,
 ): { position: FloatingPanelPosition, size: FloatingPanelSize } {
   const next = resizeRect({
-    rect: { x: finite(position.x), y: finite(position.y), width: size.width, height: size.height },
+    rect: { x: finiteOr(position.x, 0), y: finiteOr(position.y, 0), width: size.width, height: size.height },
     edge,
     delta: { x: dx, y: dy },
     constraints: panelConstraints(min, max),
@@ -185,10 +182,10 @@ export function floatingPanelRectStyle(
     return { position: 'fixed', left: '0px', top: '0px', width: '100%', height: '100%' }
   return {
     position: 'fixed',
-    left: `${finite(position.x)}px`,
-    top: `${finite(position.y)}px`,
-    width: `${finite(size.width)}px`,
+    left: `${finiteOr(position.x, 0)}px`,
+    top: `${finiteOr(position.y, 0)}px`,
+    width: `${finiteOr(size.width, 0)}px`,
     // 收拢时高度交给标题栏自己撑：正文已经收起，写死高度会留下一大片空白
-    height: windowState === 'minimized' ? 'auto' : `${finite(size.height)}px`,
+    height: windowState === 'minimized' ? 'auto' : `${finiteOr(size.height, 0)}px`,
   }
 }

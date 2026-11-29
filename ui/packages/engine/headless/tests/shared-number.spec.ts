@@ -5,9 +5,11 @@ import {
   clampToBounds,
   decodeNumber,
   encodeNumber,
+  finiteOr,
   isValidValue,
   normalizeValue,
   parseValue,
+  positiveOr,
   snapDecimals,
   stepValue,
   toInteger,
@@ -93,6 +95,28 @@ describe('clamp01', () => {
     expect(clamp01(2)).toBe(1)
     expect(clamp01(Number.NaN)).toBe(0)
     expect(clamp01(Number.POSITIVE_INFINITY)).toBe(0)
+  })
+})
+
+describe('finiteOr', () => {
+  it('有限数原样返回，没给与非有限数取缺省', () => {
+    expect(finiteOr(-3, 0)).toBe(-3)
+    expect(finiteOr(0, 5)).toBe(0)
+    expect(finiteOr(undefined, 5)).toBe(5)
+    expect(finiteOr(null, 5)).toBe(5)
+    expect(finiteOr(Number.NaN, 5)).toBe(5)
+    expect(finiteOr(Number.POSITIVE_INFINITY, null)).toBeNull()
+  })
+})
+
+describe('positiveOr', () => {
+  it('只认有限的正数，0、负数与非有限数取缺省', () => {
+    expect(positiveOr(120, 0)).toBe(120)
+    expect(positiveOr(0, 7)).toBe(7)
+    expect(positiveOr(-1, 7)).toBe(7)
+    expect(positiveOr(undefined, Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY)
+    expect(positiveOr(Number.POSITIVE_INFINITY, undefined)).toBeUndefined()
+    expect(positiveOr(Number.NaN, null)).toBeNull()
   })
 })
 

@@ -9,7 +9,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { WatermarkApi, WatermarkPattern, WatermarkPatternOptions, WatermarkProps, WatermarkSchema, WatermarkState, WatermarkTile } from './watermark.types'
 import { dataAttr, DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
 import { toSafeImageSource } from '@xihan-ui/core/url'
-import { clamp } from '../shared/number'
+import { clamp, finiteOr } from '../shared/number'
 import { watermarkAnatomy } from './watermark.anatomy'
 
 const parts = watermarkAnatomy.build()
@@ -97,13 +97,8 @@ function toLines(text: string | readonly string[] | undefined): string[] {
   return raw.flatMap(item => item.split('\n')).filter(line => line.trim() !== '')
 }
 
-/** 取一个能参与计算的数：非数字与非有限值一律退回缺省。 */
-function finite(value: number | undefined, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
-}
-
 function clampOption(value: number | undefined, min: number, max: number, fallback: number): number {
-  return clamp(finite(value, fallback), min, max)
+  return clamp(finiteOr(value, fallback), min, max)
 }
 
 /** 取一段能印的字体名：空白与非字符串退回缺省。 */
@@ -149,7 +144,7 @@ export function planWatermark(options: WatermarkPatternOptions): WatermarkPatter
   const fontFamily = toFontFamily(options.fontFamily)
   const imageSource = toInlineImage(options.image)
   // 收进一圈之内：转 400 度与转 40 度画出来是同一张图，而超大的角度值会写成科学计数法，SVG 认不了
-  const rotate = round(finite(options.rotate, DEFAULT_ROTATE) % 360)
+  const rotate = round(finiteOr(options.rotate, DEFAULT_ROTATE) % 360)
 
   const state: WatermarkState = lines.length > 0 || imageSource !== undefined ? 'ready' : 'empty'
 

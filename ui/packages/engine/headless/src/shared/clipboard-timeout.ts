@@ -6,10 +6,11 @@
 // 「已复制」停留时长：剪贴板组件与 JSON 视图的复制钮共用；写剪贴板用 core/clipboard 的 writeToClipboard。
 
 /** 复制成功后指示器默认保持的毫秒数。 */
+import { positiveOr } from './number'
+
 export const CLIPBOARD_TIMEOUT = 3000
 
 /** 停留时长归一；timeout <= 0 或非有限数返回 Infinity，表示不自动回落。 */
 export function resolveClipboardTimeout(timeout: number | undefined): number {
-  const ms = timeout ?? CLIPBOARD_TIMEOUT
-  return Number.isFinite(ms) && ms > 0 ? ms : Number.POSITIVE_INFINITY
+  return positiveOr(timeout ?? CLIPBOARD_TIMEOUT, Number.POSITIVE_INFINITY)
 }

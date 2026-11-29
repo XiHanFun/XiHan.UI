@@ -16,7 +16,7 @@ import type { Scope } from '@xihan-ui/core'
 import type { VirtualizerAlign, VirtualizerMeasurement, VirtualizerMetrics, VirtualizerRange } from './virtualizer.geometry'
 import type { VirtualizerItemState, VirtualizerSnapshot } from './virtualizer.sizing'
 import { createResizeObserver } from '@xihan-ui/core'
-import { clampIndex } from '../shared/number'
+import { clampIndex, finiteOr } from '../shared/number'
 import {
   expandVirtualizerRange,
   findVirtualizerRange,
@@ -103,14 +103,10 @@ interface ScrollTarget {
   listen: (onScroll: () => void, onResize: () => void) => () => void
 }
 
-function finite(value: number): number {
-  return Number.isFinite(value) ? value : 0
-}
-
 function elementTarget(el: HTMLElement, horizontal: boolean, scope: Scope): ScrollTarget {
   return {
     node: el,
-    offset: () => finite(horizontal ? el.scrollLeft : el.scrollTop),
+    offset: () => finiteOr(horizontal ? el.scrollLeft : el.scrollTop, 0),
     viewport: () => ({ width: Math.round(el.offsetWidth), height: Math.round(el.offsetHeight) }),
     max: () => {
       const span = horizontal ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight
@@ -149,7 +145,7 @@ function windowTarget(win: Window, list: HTMLElement, horizontal: boolean): Scro
   const root = (): HTMLElement => win.document.documentElement
   return {
     node: win,
-    offset: () => finite(horizontal ? win.scrollX : win.scrollY),
+    offset: () => finiteOr(horizontal ? win.scrollX : win.scrollY, 0),
     viewport: () => ({ width: Math.round(root().clientWidth || win.innerWidth), height: Math.round(root().clientHeight || win.innerHeight) }),
     max: () => {
       const span = horizontal ? root().scrollWidth - root().clientWidth : root().scrollHeight - root().clientHeight

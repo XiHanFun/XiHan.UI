@@ -8,6 +8,7 @@
 import type { Scope } from '@xihan-ui/core'
 import type { NotificationItemSchema, NotificationPauseSource, NotificationPreset, NotificationPressedPart } from './notification.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
+import { positiveOr } from '../shared/number'
 import { notificationPresetOf } from './notification.presets'
 
 const { createMachine } = setup<NotificationItemSchema>()
@@ -36,8 +37,7 @@ export function resolveNotificationDuration(
 ): number {
   if (loading)
     return Number.POSITIVE_INFINITY
-  const ms = duration ?? notificationPresetOf(preset).duration
-  return Number.isFinite(ms) && ms > 0 ? ms : Number.POSITIVE_INFINITY
+  return positiveOr(duration ?? notificationPresetOf(preset).duration, Number.POSITIVE_INFINITY)
 }
 
 export const notificationItemMachine = createMachine({

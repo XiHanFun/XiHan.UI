@@ -6,7 +6,7 @@
 // 推动一条边之后的矩形。
 import type { DndRect } from '../dnd/types'
 import type { ResizeConstraints, ResizeEdge, ResizeRectInput } from './types'
-import { applyAspectRatio, clampSize, snapSize } from './constraints'
+import { applyAspectRatio, clampSize, finite, snapSize } from './constraints'
 
 /**
  * 推动某条边之后的矩形。
@@ -96,8 +96,4 @@ function fitInBounds(
     width: size.width,
     height: size.height,
   }
-}
-
-function finite(value: number): number {
-  return Number.isFinite(value) ? value : 0
 }

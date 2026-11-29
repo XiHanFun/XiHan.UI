@@ -9,6 +9,7 @@ import type { OverlayCloseReason, Params, PositionResult, Scope } from '@xihan-u
 import type { CloseEventLike, CloseReasonExtra } from '../shared/overlay/close-reason'
 import type { CitationSchema, CitationTriggerTarget } from './citation.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
+import { positiveOr } from '../shared/number'
 import { closeReasonOf } from '../shared/overlay/close-reason'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, overlayPositionOptions } from '../shared/overlay/overlay'
 import { dismissCloseSrc, trackOverlayLayer, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -64,8 +65,7 @@ function commitOpen({ context, prop }: Pick<Params<CitationSchema>, 'context' | 
 
 /** 接替窗口归一：没给取缺省，非有限数与负数按不接替处理。 */
 function resolveSkipDelay(ms: number | undefined): number {
-  const value = ms ?? SKIP_DELAY
-  return Number.isFinite(value) && value > 0 ? value : 0
+  return positiveOr(ms ?? SKIP_DELAY, 0)
 }
 
 export const citationMachine = createMachine({

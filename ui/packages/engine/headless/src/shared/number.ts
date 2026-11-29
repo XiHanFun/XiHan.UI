@@ -83,6 +83,16 @@ export function clamp01(value: number): number {
   return Math.min(Math.max(value, 0), 1)
 }
 
+/** 有限数原样返回；没给、NaN 与正负无穷取 fallback。 */
+export function finiteOr<F>(value: number | null | undefined, fallback: F): number | F {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+/** 有限的正数原样返回；没给、0、负数、NaN 与正负无穷取 fallback（时长、间隔、尺寸这类只认正数的量）。 */
+export function positiveOr<F>(value: number | null | undefined, fallback: F): number | F {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback
+}
+
 /**
  * 把外来的下标收成数组里真实存在的位置。
  * 小数取整、非有限值按 0，越界夹到两端；长度为 0 时给 0。

@@ -6,6 +6,7 @@
 // 提供 masonry.layout 相关实现。
 
 import type { MasonryBreakpoint, MasonryColumns } from './masonry.types'
+import { positiveOr } from '../shared/number'
 
 /** 不写列数时分几列。 */
 const DEFAULT_COLUMNS = 3
@@ -29,8 +30,7 @@ function clampColumns(value: number): number {
 
 /** 取第 index 项的高度。没量到、量成负数或非有限数一律当 0。 */
 function heightAt(heights: readonly number[], index: number): number {
-  const value = heights[index]
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
+  return positiveOr(heights[index], 0)
 }
 
 /**

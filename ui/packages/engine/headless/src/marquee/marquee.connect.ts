@@ -9,6 +9,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { MarqueeApi, MarqueeDirection, MarqueeSchema } from './marquee.types'
 import { dataAttr } from '@xihan-ui/core'
 import { MARQUEE_EN_US } from '../locale/en-US'
+import { positiveOr } from '../shared/number'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { marqueeAnatomy } from './marquee.anatomy'
@@ -25,7 +26,7 @@ const MEASURED_SPAN = '--xh-_marquee-measured-span'
 
 /** 每秒像素只收有限正数：0 与负数不是速度，往回走由 direction 表达。 */
 function speedValue(speed: number | undefined): number | undefined {
-  return typeof speed === 'number' && Number.isFinite(speed) && speed > 0 ? speed : undefined
+  return positiveOr(speed, undefined)
 }
 
 // 滚动整段交给皮肤里的 @keyframes，这里把四个档位与暂停状态摊到根上。

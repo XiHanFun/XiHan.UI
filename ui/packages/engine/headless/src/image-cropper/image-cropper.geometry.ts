@@ -6,6 +6,7 @@
 // 裁切矩形的纯几何：不碰 DOM、不认识状态机。单位一律是源图的自然像素。
 
 import type { ImageCropperFlip, ImageCropperHandlePosition, ImageCropperRect, ImageCropperSize } from './image-cropper.types'
+import { finiteOr, positiveOr } from '../shared/number'
 
 /** 八个把手的方位，顺序即皮肤与示例里铺开的顺序（先四角、后四边）。 */
 export const CROP_HANDLES: readonly ImageCropperHandlePosition[] = ['nw', 'ne', 'se', 'sw', 'n', 'e', 's', 'w']
@@ -57,11 +58,11 @@ export interface CropProjection {
 
 /** 比例只认有限的正数，其余（null / undefined / 0 / NaN）一律当作不锁比例。 */
 export function resolveAspectRatio(input: number | null | undefined): number | null {
-  return typeof input === 'number' && Number.isFinite(input) && input > 0 ? input : null
+  return positiveOr(input, null)
 }
 
 function toFinite(value: number, fallback = 0): number {
-  return Number.isFinite(value) ? value : fallback
+  return finiteOr(value, fallback)
 }
 
 /**

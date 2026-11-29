@@ -11,6 +11,7 @@ import type { TooltipAnchor, TooltipRefs, TooltipSchema } from './tooltip.types'
 import { requireOverlayKit, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { positiveOr } from '../shared/number'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, overlayPositioningOptions, overlayPositionOptions } from '../shared/overlay/overlay'
 import { setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -31,8 +32,7 @@ const SKIP_DELAY = 300
 
 /** 跳过等待的窗口归一：没给取缺省，非有限数与负数按不参与接替处理。 */
 function resolveSkipDelay(ms: number | undefined): number {
-  const value = ms ?? SKIP_DELAY
-  return Number.isFinite(value) && value > 0 ? value : 0
+  return positiveOr(ms ?? SKIP_DELAY, 0)
 }
 
 /** 所在的提示组：Provider 注入的那一组，没有 Provider 时归页面级的那一组。 */

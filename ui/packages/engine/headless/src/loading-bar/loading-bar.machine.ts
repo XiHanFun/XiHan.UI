@@ -9,6 +9,7 @@ import type { Scope } from '@xihan-ui/core'
 import type { LoadingBarSchema } from './loading-bar.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { waitForTransition } from '../shared/dom/part-presence'
+import { positiveOr } from '../shared/number'
 import {
   clampLoadingBarValue,
   isLoadingBarDeterminate,
@@ -26,8 +27,7 @@ export const LOADING_BAR_HEIGHT = 'var(--xh-stroke-strong)'
 
 /** 节拍归一。返回 0 表示不起计时器：<=0 与非有限数都按不自行爬升处理。 */
 export function resolveLoadingBarTrickleSpeed(speed: number | undefined): number {
-  const ms = speed ?? LOADING_BAR_TRICKLE_SPEED
-  return Number.isFinite(ms) && ms > 0 ? ms : 0
+  return positiveOr(speed ?? LOADING_BAR_TRICKLE_SPEED, 0)
 }
 
 /**

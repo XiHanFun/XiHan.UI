@@ -12,6 +12,7 @@ import { DIAGNOSTIC_CODES, isDev, queryItems, reportDiagnostic, setTimeoutEffect
 import { createSpringValue, projectRelease, resolveMotionPreference, rubberBand } from '@xihan-ui/motion'
 import { createMultiPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
 import { trackLiquidPart } from '../shared/liquid'
+import { positiveOr } from '../shared/number'
 import {
   carouselDragDelta,
   carouselPageCount,
@@ -49,7 +50,7 @@ export function resolveAutoplayInterval(autoplay: boolean | number | undefined):
     return 0
   if (autoplay === true)
     return CAROUSEL_AUTOPLAY_INTERVAL
-  return Number.isFinite(autoplay) && autoplay > 0 ? autoplay : 0
+  return positiveOr(autoplay, 0)
 }
 
 /**
