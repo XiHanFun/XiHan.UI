@@ -1,3 +1,4 @@
+import type { ModifierLike } from '../src/kernel/capability/modifier'
 import { describe, expect, it } from 'vitest'
 import { hasCommandModifier } from '../src/kernel/capability/modifier'
 
@@ -10,7 +11,7 @@ describe('命令修饰键探测', () => {
   })
 
   it('shift 不算：它在列表与文本里是扩展选区', () => {
-    expect(hasCommandModifier({ shiftKey: true } as { shiftKey: boolean })).toBe(false)
+    expect(hasCommandModifier({ shiftKey: true, ctrlKey: false } as ModifierLike)).toBe(false)
     expect(hasCommandModifier({ ctrlKey: false, metaKey: false, altKey: false })).toBe(false)
   })
 
