@@ -15,6 +15,7 @@ import { branchLoadSnapshotOf, resolveLazyCollection } from '../shared/collectio
 import { matchTreeNodeLabel, resolveTreeSearch } from '../shared/collection/tree-search'
 import { assertCollectionVirtualizer, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { isEditableTarget } from '../shared/dom/editable-target'
+import { fromInlineControl } from '../shared/dom/interactive-target'
 import { resolveTranslations } from '../shared/translations'
 import { treeAnatomy, treeBranchQuery, treeItemQuery } from './tree.anatomy'
 import { treeMoveCommand, treeMoveIntentFromKey } from './tree.drag'
@@ -317,10 +318,9 @@ export function connectTree<T extends PropTypes>(
   function onNodeDragStart(event: PointerEvent, value: string): void {
     if (!canDrag(value) || event.button !== 0 || event.pointerType === 'touch')
       return
-    const target = event.target as HTMLElement | null
-    if (target?.closest('input,textarea,select,button,a,[contenteditable],[role="button"],[role="checkbox"]'))
-      return
     const el = event.currentTarget as HTMLElement | null
+    if (fromInlineControl(event.target, el))
+      return
     const treeEl = el?.closest<HTMLElement>('[data-scope="tree"][data-part="tree"]')
     const session = service.refs.get('gesture')
     if (!treeEl || !session || session.points().length > 0)

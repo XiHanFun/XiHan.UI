@@ -7,8 +7,9 @@
 
 import type { Dict, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CarouselApi, CarouselPressedKey, CarouselSchema } from './carousel.types'
-import { createPressTracker, dataAttr, isHTMLElement, navIntentFromKey } from '@xihan-ui/core'
+import { createPressTracker, dataAttr, navIntentFromKey } from '@xihan-ui/core'
 import { CAROUSEL_EN_US } from '../locale/en-US'
+import { isEditableTarget } from '../shared/dom/editable-target'
 import { resolveTranslations } from '../shared/translations'
 import { carouselAnatomy } from './carousel.anatomy'
 import { resolveAutoplayInterval } from './carousel.machine'
@@ -27,13 +28,6 @@ import {
 } from './carousel.pages'
 
 const parts = carouselAnatomy.build()
-
-/** 方向键落在可编辑控件上时不归轮播管。 */
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!isHTMLElement(target))
-    return false
-  return target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]') != null
-}
 
 export function connectCarousel<T extends PropTypes>(
   service: Service<CarouselSchema>,

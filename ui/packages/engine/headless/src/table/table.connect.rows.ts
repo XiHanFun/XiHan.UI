@@ -9,6 +9,7 @@ import type { PropTypes } from '@xihan-ui/core'
 import type { TableConnectContext } from './table.connect.shared'
 import type { TableApi } from './table.types'
 import { dataAttr, ITEM_VALUE_ATTR, warn } from '@xihan-ui/core'
+import { fromInlineControl } from '../shared/dom/interactive-target'
 import { tableAnatomy } from './table.anatomy'
 import { columnSizeStyle, measureRowGroups } from './table.connect.shared'
 import { rowGroupRects, rowReorderReason } from './table.drag'
@@ -193,10 +194,9 @@ export function tableRowGetters<T extends PropTypes>(
           // 所以它不进这道守卫——否则判过一次就再也没有重新测量的机会
           if (rowReorderReason(sort.length) != null)
             return
-          const target = event.target as HTMLElement | null
-          if (target?.closest('input,textarea,select,button,a,[contenteditable],[role="button"],[role="checkbox"]'))
-            return
           const el = event.currentTarget as HTMLElement | null
+          if (fromInlineControl(event.target, el))
+            return
           const body = el?.closest<HTMLElement>('[data-scope="table"][data-part="body"]')
           if (!body)
             return

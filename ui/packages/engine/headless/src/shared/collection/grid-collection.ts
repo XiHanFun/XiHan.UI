@@ -12,7 +12,7 @@
 // （role、aria-*、data-*、tabindex）与处理器的挂载点留在各自的 connect 里。
 
 import type { Direction, NavIntent, Orientation, SelectionOrder, Typeahead } from '@xihan-ui/core'
-import { contains, focusItem, indexOfValue, isHTMLElement, isItemDisabled, itemValue, matchTypeahead, navigateItems, navIntentFromKey, toggleSelectAll } from '@xihan-ui/core'
+import { contains, focusItem, indexOfValue, isItemDisabled, itemValue, matchTypeahead, navigateItems, navIntentFromKey, toggleSelectAll } from '@xihan-ui/core'
 import { normalizeSelectionValues, toggleArrayValue } from './array'
 
 export type GridSelectionMode = 'none' | 'single' | 'multiple'
@@ -32,17 +32,6 @@ export function toggleGridSelection(current: readonly string[], value: string, m
   if (mode === 'single')
     return [value]
   return toggleArrayValue(current, value)
-}
-
-/** 行里自带键盘与点击语义的控件：它们的按键与点击归自己，不当成对这一行的操作。 */
-const INLINE_CONTROL = 'button, a[href], input, select, textarea, [contenteditable], [role="button"], [role="checkbox"], [role="link"]'
-
-/** 事件是不是落在行里的某个行内控件上；落在行自身上不算。 */
-export function fromInlineControl(target: EventTarget | null, row: Element | null): boolean {
-  if (!row || !isHTMLElement(target) || target === row)
-    return false
-  const control = target.closest(INLINE_CONTROL)
-  return control != null && control !== row && row.contains(control)
 }
 
 /** 网格认得的按键命令；导航与空格带着 Shift，交给调用方决定要不要扩选。 */
