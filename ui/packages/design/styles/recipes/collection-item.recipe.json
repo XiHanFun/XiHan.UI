@@ -388,7 +388,7 @@
     }
   },
   "fallbacks": {
-    "$description": "状态槽的回落链：皮肤没给这一态的桥接槽时先读链上那一态的槽，链上都没写才落这一态自己的缺省（按语境），皮肤只在确有差异的状态赋值。只登记逐支核过的通道：全库凡写了上游态的皮肤，这一态要么另写、要么同值。嵌在别的条目里的条目不继承外层条目的槽（配方在里层条目上复位），外层的写法不会落到里层。面与字的缺省随语境与状态变，皮肤又常只给静息态，大多不进链。",
+    "$description": "状态槽的回落链：皮肤没给这一态的桥接槽时先读链上那一态的槽，链上都没写才落这一态自己的缺省（按语境），皮肤只在确有差异的状态赋值。只登记逐支核过的通道：全库凡写了上游态的皮肤，这一态要么另写、要么同值。行里装作者内容的宿主（表格行、网格列表行）写的槽不会落到嵌在行里的集合条目：生成器另出一份 collection-nest.css 复位，由宿主皮肤引入。面与字的缺省随语境与状态变，皮肤又常只给静息态，大多不进链。",
     "indicatorColor": { "selected": "rest", "selected+hover": "selected", "selected+highlight": "selected+hover", "selected+pressed": "selected+hover", "current+hover": "current", "current+highlight": "current+hover", "current+pressed": "current+hover" },
     "fontWeight": { "selected+hover": "selected", "selected+highlight": "selected+hover", "selected+pressed": "selected+hover", "current+highlight": "current+hover", "current+pressed": "current+hover" },
     "backgroundColor": { "selected+highlight": "selected+hover" },
