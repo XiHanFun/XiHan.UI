@@ -28,7 +28,7 @@ function mount(state: 'closed' | 'open' = 'open') {
     <div data-scope="collapsible" class="xh-scope-collapsible" data-part="root">
       <button data-scope="collapsible" class="xh-scope-collapsible" data-part="trigger" data-state="${state}" ${TRIGGER_ATTRS}>
         详情
-        <span data-scope="collapsible" class="xh-scope-collapsible" data-part="indicator" data-state="${state}"></span>
+        <span data-scope="collapsible" class="xh-scope-collapsible" data-part="indicator" data-xh-glyph="" data-state="${state}"></span>
       </button>
       <div data-scope="collapsible" class="xh-scope-collapsible" data-part="content">详情内容</div>
     </div>`

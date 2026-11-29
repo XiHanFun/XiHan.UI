@@ -30,7 +30,7 @@ function mount() {
     <nav data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="root">
       <ol data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="list">
         <li data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="item"><a data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="link" data-xh-collection-item data-xh-collection-context="nav" data-xh-collection-size="md" href="#a">首页</a></li>
-        <li data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="separator" aria-hidden="true"></li>
+        <li data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="separator" data-xh-glyph="" aria-hidden="true"></li>
         <li data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="item"><a data-scope="breadcrumb" class="xh-scope-breadcrumb" data-part="link" data-current aria-current="page" aria-disabled="true" data-xh-collection-item data-xh-collection-context="nav" data-xh-collection-size="md" data-xh-collection-terminal>订单</a></li>
       </ol>
     </nav>`

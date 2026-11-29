@@ -43,7 +43,7 @@ function mount(orientation: 'horizontal' | 'vertical' = 'horizontal', tones: Rec
             <button data-scope="steps" class="xh-scope-steps" data-part="trigger" data-state="${state}"
               data-xh-action-control data-xh-action-profile="row" data-xh-action-variant="ghost"
               data-xh-action-display="always" data-xh-action-size="md">
-              <span data-scope="steps" class="xh-scope-steps" data-part="indicator" data-state="${state}">${index + 1}</span>
+              <span data-scope="steps" class="xh-scope-steps" data-part="indicator" data-xh-glyph="" data-state="${state}">${index + 1}</span>
               <span data-scope="steps" class="xh-scope-steps" data-part="title" data-state="${state}">步骤 ${index + 1}</span>
               <span data-scope="steps" class="xh-scope-steps" data-part="description" data-state="${state}">步骤说明</span>
             </button>

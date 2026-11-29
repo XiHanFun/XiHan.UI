@@ -29,9 +29,9 @@ function mount(theme?: 'dark'): Mounted {
     host.dataset.theme = theme
   const row = (state: string, name: string) => `
     <div data-scope="file-upload" class="xh-scope-file-upload" data-part="item" data-state="${state}" data-instant>
-      <div data-scope="file-upload" class="xh-scope-file-upload" data-part="item-preview" data-file-type="text/plain"></div>
+      <div data-scope="file-upload" class="xh-scope-file-upload" data-part="item-preview" data-xh-glyph="" data-file-type="text/plain"></div>
       <span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-name">${name}</span>
-      <button type="button" aria-label="删除" data-scope="file-upload" class="xh-scope-file-upload" data-part="item-delete-trigger" ${DELETE}></button>
+      <button type="button" aria-label="删除" data-scope="file-upload" class="xh-scope-file-upload" data-part="item-delete-trigger" data-xh-glyph="" ${DELETE}></button>
     </div>`
   host.innerHTML = `
     <div data-scope="file-upload" class="xh-scope-file-upload" data-part="root">

@@ -62,7 +62,7 @@ function stepsMarkup(orientation: 'horizontal' | 'vertical', titles = STEP_TITLE
   const items = titles.map((t, i) => `
     <div data-scope="steps" class="xh-scope-steps" data-part="item" data-orientation="${orientation}" id="item${i}">
       <button data-scope="steps" class="xh-scope-steps" data-part="trigger" type="button">
-        <span data-scope="steps" class="xh-scope-steps" data-part="indicator">${i + 1}</span>
+        <span data-scope="steps" class="xh-scope-steps" data-part="indicator" data-xh-glyph="">${i + 1}</span>
         <span data-scope="steps" class="xh-scope-steps" data-part="title" id="title${i}">${t}</span>
       </button>
       <span data-scope="steps" class="xh-scope-steps" data-part="separator" data-orientation="${orientation}"></span>

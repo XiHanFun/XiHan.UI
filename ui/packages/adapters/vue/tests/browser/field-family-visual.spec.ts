@@ -28,9 +28,9 @@ function markup(): string {
     <section data-family="number-field">
       <div data-scope="number-field" class="xh-scope-number-field" data-part="root">
         <div data-scope="number-field" class="xh-scope-number-field" data-part="control" data-xh-field-chrome data-xh-field-size="md">
-          <button data-scope="number-field" class="xh-scope-number-field" data-part="decrement-trigger"></button>
+          <button data-scope="number-field" class="xh-scope-number-field" data-part="decrement-trigger" data-xh-glyph=""></button>
           <input data-scope="number-field" class="xh-scope-number-field" data-part="input" />
-          <button data-scope="number-field" class="xh-scope-number-field" data-part="increment-trigger"></button>
+          <button data-scope="number-field" class="xh-scope-number-field" data-part="increment-trigger" data-xh-glyph=""></button>
         </div>
       </div>
     </section>
@@ -49,7 +49,7 @@ function markup(): string {
           <div data-scope="date-picker" class="xh-scope-date-picker" data-part="segment-group">
             <span data-scope="date-field" class="xh-scope-date-field" data-part="segment" tabindex="0"></span>
           </div>
-          <button data-scope="date-picker" class="xh-scope-date-picker" data-part="trigger"></button>
+          <button data-scope="date-picker" class="xh-scope-date-picker" data-part="trigger" data-xh-glyph=""></button>
         </div>
       </div>
     </section>
@@ -68,7 +68,7 @@ function markup(): string {
           <div data-scope="time-picker" class="xh-scope-time-picker" data-part="segment-group">
             <span data-scope="time-picker" class="xh-scope-time-picker" data-part="segment" tabindex="0"></span>
           </div>
-          <button data-scope="time-picker" class="xh-scope-time-picker" data-part="trigger"></button>
+          <button data-scope="time-picker" class="xh-scope-time-picker" data-part="trigger" data-xh-glyph=""></button>
         </div>
       </div>
     </section>

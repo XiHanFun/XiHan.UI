@@ -19,7 +19,7 @@ function mountOneWay(): { root: HTMLElement, trigger: HTMLButtonElement } {
   host.innerHTML = `
     <div data-scope="transfer" class="xh-scope-transfer" data-part="root" data-one-way style="inline-size: 520px">
       <section data-scope="transfer" class="xh-scope-transfer" data-part="source-panel" style="block-size: 240px"></section>
-      <button data-scope="transfer" class="xh-scope-transfer" data-part="to-target-trigger" type="button"></button>
+      <button data-scope="transfer" class="xh-scope-transfer" data-part="to-target-trigger" data-xh-glyph="" type="button"></button>
       <section data-scope="transfer" class="xh-scope-transfer" data-part="target-panel" style="block-size: 240px"></section>
     </div>`
   document.body.append(host)

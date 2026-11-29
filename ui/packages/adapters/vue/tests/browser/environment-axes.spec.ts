@@ -302,9 +302,9 @@ describe('安全区', () => {
       <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="content">
         <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="toolbar"></div>
         <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="counter"></div>
-        <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="prev-trigger"></div>
-        <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="next-trigger"></div>
-        <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="close-trigger"></div>
+        <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="prev-trigger" data-xh-glyph=""></div>
+        <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="next-trigger" data-xh-glyph=""></div>
+        <div data-scope="image-viewer" class="xh-scope-image-viewer" data-part="close-trigger" data-xh-glyph=""></div>
       </div>
     `)
     expect(styleOf('[data-part="toolbar"]').bottom).toBe('59px')

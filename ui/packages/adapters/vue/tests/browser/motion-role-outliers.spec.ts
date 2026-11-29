@@ -81,7 +81,7 @@ function rotateItem(style: CSSStyleDeclaration): { duration: string, ease: strin
 
 describe('table 展开箭头随详情行的高度补间转向', () => {
   it.each([['open', '--xh-motion-duration-expand'], ['closed', '--xh-motion-duration-collapse']] as const)('%s：与详情行同时长、同一条 disclosure 曲线', (state, duration) => {
-    const root = mount(`<button type="button" data-scope="table" class="xh-scope-table" data-part="expand-trigger" data-state="${state}" data-xh-action-control="" data-xh-action-profile="icon" data-xh-action-variant="ghost" data-xh-action-display="always" data-xh-action-size="md"></button>`)
+    const root = mount(`<button type="button" data-scope="table" class="xh-scope-table" data-part="expand-trigger" data-xh-glyph="" data-state="${state}" data-xh-action-control="" data-xh-action-profile="icon" data-xh-action-variant="ghost" data-xh-action-display="always" data-xh-action-size="md"></button>`)
     const turn = rotateItem(getComputedStyle(root.querySelector<HTMLElement>(`[data-part='expand-trigger']`)!))
     expect(turn.duration).toBe(token('transition-duration', duration))
     expect(turn.ease).toBe(token('transition-timing-function', '--xh-motion-ease-disclosure'))

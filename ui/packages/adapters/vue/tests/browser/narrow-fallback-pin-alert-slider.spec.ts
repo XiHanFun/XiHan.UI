@@ -81,9 +81,9 @@ describe('question-flow：页脚摆不下就换行', () => {
   const markup = `<div data-scope="question-flow" class="xh-scope-question-flow" data-part="root" data-size="lg">
     <div data-scope="question-flow" class="xh-scope-question-flow" data-part="footer">
       <div style="display:flex;align-items:center;gap:4px">
-        <button data-scope="question-flow" class="xh-scope-question-flow" data-part="prev-trigger"></button>
+        <button data-scope="question-flow" class="xh-scope-question-flow" data-part="prev-trigger" data-xh-glyph=""></button>
         <span data-scope="question-flow" class="xh-scope-question-flow" data-part="counter">第 3 题 / 共 12 题</span>
-        <button data-scope="question-flow" class="xh-scope-question-flow" data-part="next-trigger"></button>
+        <button data-scope="question-flow" class="xh-scope-question-flow" data-part="next-trigger" data-xh-glyph=""></button>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
         <button data-scope="question-flow" class="xh-scope-question-flow" data-part="skip-trigger">先跳过这一题</button>
@@ -151,7 +151,7 @@ describe('alert：图标、文本列、叉恒在同一行', () => {
       <div data-scope="alert" class="xh-scope-alert" data-part="title">磁盘快满了</div>
       <div data-scope="alert" class="xh-scope-alert" data-part="description">这台机器的系统盘只剩下不到一成的空间，构建产物再堆几次就会写不进去，建议先清一遍缓存目录。</div>
     </div>
-    <button data-scope="alert" class="xh-scope-alert" data-part="close-trigger" data-xh-action-control data-xh-action-profile="icon" data-xh-action-variant="ghost" data-xh-action-display="always" data-xh-action-size="sm"></button>
+    <button data-scope="alert" class="xh-scope-alert" data-part="close-trigger" data-xh-glyph="" data-xh-action-control data-xh-action-profile="icon" data-xh-action-variant="ghost" data-xh-action-display="always" data-xh-action-size="sm"></button>
   </div>`
 
   // 说明越长，content 那条伸缩基准取 auto 时撑得越宽；三档窄视口都要压得住

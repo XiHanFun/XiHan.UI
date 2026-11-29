@@ -96,7 +96,7 @@ describe('聚焦环公共层', () => {
 
   it('间隔线只作用于写它的那个节点：实心面里的后代落焦时不衬', async () => {
     const el = await focusVisible(`<div data-scope="tag" data-part="root" class="xh-scope-tag" data-variant="solid" data-xh-ink-surface>
-      <button type="button" data-scope="tag" data-part="close-trigger" class="xh-scope-tag">×</button>
+      <button type="button" data-scope="tag" data-part="close-trigger" data-xh-glyph="" class="xh-scope-tag">×</button>
     </div>`, 'button')
     expect(getComputedStyle(el.parentElement!).getPropertyValue('--xh-_ring-gap').trim(), '实心标签自己没开间隔线').not.toBe('')
     expect(getComputedStyle(el).getPropertyValue('--xh-_ring-gap').trim()).toBe('')

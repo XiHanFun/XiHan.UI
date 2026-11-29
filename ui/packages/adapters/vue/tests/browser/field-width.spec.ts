@@ -93,7 +93,7 @@ const NUMBER_FIELD = `
   <div data-scope="number-field" class="xh-scope-number-field" data-part="root">
     <div data-scope="number-field" class="xh-scope-number-field" data-part="control" data-xh-field-chrome data-xh-field-size="md" data-variant="outline">
       <input data-scope="number-field" class="xh-scope-number-field" data-part="input" data-xh-field-input data-xh-field-layout="single-line" />
-      <button data-scope="number-field" class="xh-scope-number-field" data-part="increment-trigger"></button>
+      <button data-scope="number-field" class="xh-scope-number-field" data-part="increment-trigger" data-xh-glyph=""></button>
     </div>
   </div>`
 

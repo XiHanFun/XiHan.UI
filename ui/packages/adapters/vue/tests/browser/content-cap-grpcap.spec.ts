@@ -66,9 +66,9 @@ describe('标签输入：标签越加越多，框不会一直长高', () => {
     mount(`
       <div data-scope="tags-input" class="xh-scope-tags-input" data-part="root">
         <div data-scope="tags-input" class="xh-scope-tags-input" data-part="control" data-xh-field-chrome data-xh-field-size="md" data-xh-field-layout="multi-tag" data-variant="outline" id="control">
-          ${rep(n, i => `<span data-scope="tags-input" class="xh-scope-tags-input" data-part="item" data-value="标签${i}"><span data-scope="tag" class="xh-scope-tag" data-part="root" data-variant="subtle" data-state="open"><span data-scope="tag" class="xh-scope-tag" data-part="label">标签${i}</span><button data-scope="tag" class="xh-scope-tag" data-part="close-trigger" type="button"></button></span></span>`)}
+          ${rep(n, i => `<span data-scope="tags-input" class="xh-scope-tags-input" data-part="item" data-value="标签${i}"><span data-scope="tag" class="xh-scope-tag" data-part="root" data-variant="subtle" data-state="open"><span data-scope="tag" class="xh-scope-tag" data-part="label">标签${i}</span><button data-scope="tag" class="xh-scope-tag" data-part="close-trigger" data-xh-glyph="" type="button"></button></span></span>`)}
           <input data-scope="tags-input" class="xh-scope-tags-input" data-part="input" />
-          <button data-scope="tags-input" class="xh-scope-tags-input" data-part="clear-trigger"></button>
+          <button data-scope="tags-input" class="xh-scope-tags-input" data-part="clear-trigger" data-xh-glyph=""></button>
         </div>
       </div>`)
     return pick('#control')
@@ -119,7 +119,7 @@ describe('文件上传：文件列表不会一直长高', () => {
       <div data-scope="file-upload" class="xh-scope-file-upload" data-part="root">
         <div data-scope="file-upload" class="xh-scope-file-upload" data-part="dropzone">拖到这里</div>
         <ul data-scope="file-upload" class="xh-scope-file-upload" data-part="list" id="list">
-          ${rep(n, i => `<li data-scope="file-upload" class="xh-scope-file-upload" data-part="item"><span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-name">文件${i}.png</span><span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-size-text">12 KB</span><button data-scope="file-upload" class="xh-scope-file-upload" data-part="item-delete-trigger"></button></li>`)}
+          ${rep(n, i => `<li data-scope="file-upload" class="xh-scope-file-upload" data-part="item"><span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-name">文件${i}.png</span><span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-size-text">12 KB</span><button data-scope="file-upload" class="xh-scope-file-upload" data-part="item-delete-trigger" data-xh-glyph=""></button></li>`)}
         </ul>`)
     return pick('#list')
   }

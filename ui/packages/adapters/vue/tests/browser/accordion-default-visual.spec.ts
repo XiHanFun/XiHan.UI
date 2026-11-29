@@ -85,7 +85,7 @@ describe('accordion 默认视觉', () => {
     host.style.inlineSize = '360px'
     const trigger = (state: string): string => `
       <button data-scope="accordion" class="xh-scope-accordion" data-part="trigger" data-state="${state}" data-xh-action-control data-xh-action-profile="disclosure-trigger" data-xh-action-variant="ghost" data-xh-action-display="always" data-xh-action-size="md">
-        <span data-scope="accordion" class="xh-scope-accordion" data-part="indicator" data-state="${state}" data-instant></span><span>标题</span>
+        <span data-scope="accordion" class="xh-scope-accordion" data-part="indicator" data-xh-glyph="" data-state="${state}" data-instant></span><span>标题</span>
       </button>`
     host.innerHTML = `<div data-scope="accordion" class="xh-scope-accordion" data-part="root">${trigger('closed')}${trigger('open')}</div>`
     document.body.append(host)
@@ -107,8 +107,8 @@ describe('accordion 默认视觉', () => {
   it('指示器与正文同时长同曲线：转向走开合档，不走强减速', () => {
     host = document.createElement('div')
     host.innerHTML = `
-      <span data-scope="accordion" class="xh-scope-accordion" data-part="indicator" data-state="closed"></span>
-      <span data-scope="accordion" class="xh-scope-accordion" data-part="indicator" data-state="open"></span>`
+      <span data-scope="accordion" class="xh-scope-accordion" data-part="indicator" data-xh-glyph="" data-state="closed"></span>
+      <span data-scope="accordion" class="xh-scope-accordion" data-part="indicator" data-xh-glyph="" data-state="open"></span>`
     document.body.append(host)
     const [closing, opening] = [...host.querySelectorAll<HTMLElement>('[data-part="indicator"]')]
     expect(getComputedStyle(closing!).transitionDuration).toBe('0.2s')

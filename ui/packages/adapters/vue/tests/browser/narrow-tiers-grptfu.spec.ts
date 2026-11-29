@@ -31,11 +31,11 @@ function itemAt(width: number, state = 'uploading'): ItemMetrics {
     <div data-scope="file-upload" class="xh-scope-file-upload" data-part="root">
       <div data-scope="file-upload" class="xh-scope-file-upload" data-part="list">
         <div data-scope="file-upload" class="xh-scope-file-upload" data-part="item" data-state="${state}">
-          <span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-preview" data-file-type="image/png"></span>
+          <span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-preview" data-xh-glyph="" data-file-type="image/png"></span>
           <span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-name">annual-report-final-v3.pdf</span>
           <span data-scope="file-upload" class="xh-scope-file-upload" data-part="item-size-text">12.4 MB</span>
           <div data-scope="file-upload" class="xh-scope-file-upload" data-part="item-progress" data-state="uploading"></div>
-          <button data-scope="file-upload" class="xh-scope-file-upload" data-part="item-delete-trigger"></button>
+          <button data-scope="file-upload" class="xh-scope-file-upload" data-part="item-delete-trigger" data-xh-glyph=""></button>
         </div>
       </div>
     </div>`

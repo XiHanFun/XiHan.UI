@@ -144,8 +144,8 @@ function transfer(): string {
     </div>`
   return `<div data-scope="transfer" class="xh-scope-transfer" data-part="root">
     ${panel('source-panel', '可选权限')}
-    <button data-scope="transfer" class="xh-scope-transfer" data-part="to-target-trigger" type="button"></button>
-    <button data-scope="transfer" class="xh-scope-transfer" data-part="to-source-trigger" type="button"></button>
+    <button data-scope="transfer" class="xh-scope-transfer" data-part="to-target-trigger" data-xh-glyph="" type="button"></button>
+    <button data-scope="transfer" class="xh-scope-transfer" data-part="to-source-trigger" data-xh-glyph="" type="button"></button>
     ${panel('target-panel', '已选权限')}
   </div>`
 }
