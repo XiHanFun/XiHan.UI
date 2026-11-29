@@ -7,7 +7,8 @@
 
 import type { RefCallback } from 'react'
 import { eventNameOf } from '@xihan-ui/core'
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useRef } from 'react'
+import { useIsomorphicLayoutEffect } from './layout-effect'
 
 // connect 产出的事件处理器改挂原生监听器。
 //
@@ -17,9 +18,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 //
 // 这一层把 connect 交下来的处理器从 React props 里摘出去、原样装到节点上，事件到达路径
 // 于是与另外两家一致。作者写在组件上的 onXxx 不动，仍走 React 合成事件。
-
-/** 服务端没有提交这一步，layout effect 替换为永不执行的 useEffect，避开 React 的警告。 */
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** 移除处理器之后剩余的 props，与要装到节点上的 ref。 */
 export interface NativeEventBinding {

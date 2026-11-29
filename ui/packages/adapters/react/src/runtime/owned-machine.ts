@@ -18,7 +18,8 @@ import { createService } from '@xihan-ui/core'
 import { useSyncExternalStore } from 'react'
 import { applyXhConfigDefaults } from './config-defaults'
 import { createReactRuntime } from './create-react-runtime'
-import { ensureDevChecks, getServerVersion, useIsomorphicLayoutEffect } from './use-machine'
+import { useIsomorphicLayoutEffect } from './layout-effect'
+import { ensureDevChecks, getServerVersion } from './use-machine'
 
 export interface OwnedMachine<T extends MachineSchema> {
   /** 建好即已 Started；宿主还没提交也照常收命令。 */

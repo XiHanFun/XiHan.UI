@@ -9,7 +9,8 @@ import type { RuntimeConfig } from '@xihan-ui/core'
 import type { ExitGate, PresenceHandle } from '@xihan-ui/core/presence'
 import type { RefObject } from 'react'
 import { createExitGate } from '@xihan-ui/core/presence'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from './layout-effect'
 
 // 退场闸门：把「几时真的收起内容」从展开态挪到 presence 上。
 //
@@ -18,9 +19,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 // 也可见，播完才真收。作者节点始终留在原地，被拉长的是「可见的时间」而不是「存在的时间」。
 //
 // 浮层族那几个走 use-overlay：它们还要连消隐层、遮罩与定位一起管。折叠族只需要这一件事。
-
-/** 服务端没有提交这一步，layout effect 替换为永不执行的 useEffect，避开 React 的警告。 */
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /**
  * 退场播完却不卸载的浮层（unmountOnExit 为 false）收起定位层用的属性。

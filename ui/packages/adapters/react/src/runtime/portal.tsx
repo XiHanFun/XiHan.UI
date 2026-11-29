@@ -7,12 +7,11 @@
 
 import type { ReactNode } from 'react'
 import { connectPortalVisualBridge } from '@xihan-ui/core'
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { XhFieldBoundary } from '../components/field/boundary'
 import { useXhConfig } from '../config/config'
-
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+import { useIsomorphicLayoutEffect } from './layout-effect'
 
 /** 浮层挂载的容器；返回 null 即挂载到 body。 */
 export type PortalContainer = (() => Element | null) | undefined

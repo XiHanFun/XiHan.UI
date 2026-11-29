@@ -9,11 +9,9 @@ import type { IdGenerator, Layer, MachineSchema, RuntimeConfig, Scope, Service }
 import type { ExitGate, PresenceHandle } from '@xihan-ui/core/presence'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { createExitGate } from '@xihan-ui/core/presence'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useXhConfig } from '../config/config'
-
-// 服务端没有提交这一步，layout effect 换成永不执行的 useEffect，避开 React 的警告
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+import { useIsomorphicLayoutEffect } from './layout-effect'
 
 /** 浮层这一层要交给状态机的内容：运行时配置、消隐层注册、进出场租约。 */
 export interface OverlayWiring {

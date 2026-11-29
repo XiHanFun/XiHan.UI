@@ -10,11 +10,12 @@ import type { ReactRuntime } from './create-react-runtime'
 import { VERSION as CORE_VERSION, createService, isDev } from '@xihan-ui/core'
 import { checkLockstepVersion, printMetadataBannerOnce, registerRuntimeHost } from '@xihan-ui/core/metadata'
 import { bindFormModel, formModelOf } from '@xihan-ui/headless'
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { version as REACT_ADAPTER_VERSION } from '../../package.json'
 import { useOptionalFormField } from '../components/form/field-context'
 import { applyXhConfigDefaults, useXhConfigDefaults } from './config-defaults'
 import { createReactRuntime, machineVersion } from './create-react-runtime'
+import { useIsomorphicLayoutEffect } from './layout-effect'
 
 // 一台机器一个 hook 实例：渲染体登记最新 props，提交后挂载机器、跑 trackers，
 // 状态变化经 useSyncExternalStore 拉回组件重渲。
@@ -35,9 +36,6 @@ export function ensureDevChecks(): void {
     printMetadataBannerOnce()
   }
 }
-
-// 服务端渲染没有提交，layout effect 换成永不执行的 useEffect，避开 React 的警告
-export const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** 服务端快照恒为初始版本号，与客户端首帧对齐。 */
 export function getServerVersion(): number {
