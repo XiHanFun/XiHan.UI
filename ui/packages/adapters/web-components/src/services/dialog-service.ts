@@ -11,9 +11,9 @@ import type { Tone } from '@xihan-ui/core'
 import type { DialogServiceBadge, DialogServiceControllerSpec, DialogServiceRequest } from '@xihan-ui/headless'
 import type { XhButtonElement } from '../elements/button'
 import type { XhDialogElement } from '../elements/dialog'
-import type { AlertOptions, ConfirmOptions, DialogActionError, DialogBody, DialogService, DialogServiceOptions, PromptOptions } from './types'
+import type { DialogActionError, DialogBody, DialogService, DialogServiceOptions, PromptOptions } from './types'
 import { ensurePortalRoot } from '@xihan-ui/core'
-import { createDialogServiceController, dialogServiceBadgeTone, dialogServiceTranslations } from '@xihan-ui/headless'
+import { createDialogServiceController, dialogServiceBadgeTone, dialogServiceCommands, dialogServiceConfirmSpec, dialogServiceTranslations } from '@xihan-ui/headless'
 import { resolveXhConfig } from '../config'
 import { spinArc } from './glyph'
 import { partNode } from './host'
@@ -211,51 +211,18 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   cancelRoot.addEventListener('click', onCancel)
   okRoot.addEventListener('click', onOk)
 
-  const alert = (badge: DialogServiceBadge, tone: Tone) => async (opts: AlertOptions): Promise<void> => {
-    await controller.request({
-      title: opts.title,
-      content: opts.content,
-      tone,
-      okText: opts.okText ?? defaults.okText,
-      cancelText: defaults.cancelText,
-      showCancel: false,
-      badge,
-      onOk: opts.onOk,
-      onActionError: opts.onActionError,
-    })
-  }
-
   return {
     get actionError() { return controller.state.actionError },
-    confirm: (opts: ConfirmOptions) => controller.request({
-      title: opts.title,
-      content: opts.content,
-      tone: opts.tone ?? 'brand',
-      okText: opts.okText ?? defaults.okText,
-      cancelText: opts.cancelText ?? defaults.cancelText,
-      showCancel: true,
-      badge: opts.badge,
-      onOk: opts.onOk,
-      onActionError: opts.onActionError,
-    }),
-    info: alert('info', 'info'),
-    success: alert('success', 'success'),
-    warning: alert('warning', 'warning'),
-    error: alert('error', 'danger'),
+    ...dialogServiceCommands(controller, defaults),
     prompt: <T extends object>(opts: PromptOptions<T>): Promise<T | null> => {
       // 正文与 onOk 拿的是同一份可写的值：表单里改了什么，确认时就读到什么
       const value = { ...opts.initialValue } as T
+      // 取消按钮、语气与按钮文案的缺省同 confirm；onOk 换成带上这份值的那一个
       return controller.request({
-        title: opts.title,
-        tone: opts.tone ?? 'brand',
-        okText: opts.okText ?? defaults.okText,
-        cancelText: opts.cancelText ?? defaults.cancelText,
-        showCancel: true,
-        badge: opts.badge,
+        ...dialogServiceConfirmSpec({ title: opts.title, tone: opts.tone, badge: opts.badge, okText: opts.okText, cancelText: opts.cancelText, onActionError: opts.onActionError }, defaults),
         initialFocus: opts.initialFocus,
         renderForm: host => opts.body(host, value),
         onOk: opts.onOk ? () => opts.onOk!(value) : undefined,
-        onActionError: opts.onActionError,
       }).then(ok => (ok ? { ...value } : null))
     },
     dispose: () => {

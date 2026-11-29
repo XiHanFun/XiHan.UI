@@ -6,8 +6,8 @@
 // 导出 dialog 模块的公共接口。
 
 export { createDialogServiceController } from './dialog-service.controller'
-export { dialogServiceBadgeTone, dialogServiceTranslations } from './dialog-service.controller'
-export type { DialogServiceActionError, DialogServiceBadge, DialogServiceController, DialogServiceControllerOptions, DialogServiceControllerSpec, DialogServiceControllerState, DialogServiceRequest } from './dialog-service.controller'
+export { dialogServiceBadgeTone, dialogServiceCommands, dialogServiceConfirmSpec, dialogServiceTranslations } from './dialog-service.controller'
+export type { DialogServiceActionError, DialogServiceAlertInput, DialogServiceBadge, DialogServiceCommands, DialogServiceConfirmInput, DialogServiceConfirmSpec, DialogServiceController, DialogServiceControllerOptions, DialogServiceControllerSpec, DialogServiceControllerState, DialogServiceRequest, DialogServiceTextDefaults } from './dialog-service.controller'
 export { dialogAnatomy } from './dialog.anatomy'
 export { connectDialog } from './dialog.connect'
 export { dialogKeyboard } from './dialog.keyboard'

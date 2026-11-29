@@ -12,7 +12,7 @@ import type { DialogServiceBadge, DialogServiceControllerSpec, DialogServiceCont
 import type { App, MaybeRefOrGetter, VNodeChild } from 'vue'
 import type { XhConfig } from '../config/config'
 import { ensurePortalRoot } from '@xihan-ui/core'
-import { createDialogServiceController, dialogServiceBadgeTone, dialogServiceTranslations } from '@xihan-ui/headless'
+import { createDialogServiceController, dialogServiceBadgeTone, dialogServiceCommands, dialogServiceConfirmSpec, dialogServiceTranslations } from '@xihan-ui/headless'
 import { createApp, defineComponent, h, reactive, shallowRef, toRaw, toValue } from 'vue'
 import { XhButton, XhButtonIndicator, XhButtonLabel } from '../components/button'
 import { XhDialogBody, XhDialogContent, XhDialogDescription, XhDialogFooter, XhDialogHeader, XhDialogIndicator, XhDialogRoot, XhDialogTitle } from '../components/dialog/dialog'
@@ -218,54 +218,21 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
     }
   }
 
-  const alert = (badge: DialogServiceBadge, tone: Tone) => async (opts: AlertOptions): Promise<void> => {
-    await controller.request({
-      title: opts.title,
-      content: opts.content,
-      tone,
-      okText: opts.okText ?? defaults.okText,
-      cancelText: defaults.cancelText,
-      showCancel: false,
-      badge,
-      onOk: opts.onOk,
-      onActionError: opts.onActionError,
-    })
-  }
-
   return {
     get actionError() { return controller.state.actionError },
-    confirm: opts => controller.request({
-      title: opts.title,
-      content: opts.content,
-      tone: opts.tone ?? 'brand',
-      okText: opts.okText ?? defaults.okText,
-      cancelText: opts.cancelText ?? defaults.cancelText,
-      showCancel: true,
-      badge: opts.badge,
-      onOk: opts.onOk,
-      onActionError: opts.onActionError,
-    }),
+    ...dialogServiceCommands(controller, defaults),
     prompt: <T extends object>(opts: PromptOptions<T>): Promise<T | null> => {
       // body 与 onOk 拿的是同一份可写代理：正文里改了什么，确认时就读到什么
       const value = reactive({ ...opts.initialValue }) as T
+      // 取消按钮、语气与按钮文案的缺省同 confirm；onOk 换成带上这份值的那一个
       return controller.request({
-        title: opts.title,
-        tone: opts.tone ?? 'brand',
-        okText: opts.okText ?? defaults.okText,
-        cancelText: opts.cancelText ?? defaults.cancelText,
-        showCancel: true,
-        badge: opts.badge,
+        ...dialogServiceConfirmSpec({ title: opts.title, tone: opts.tone, badge: opts.badge, okText: opts.okText, cancelText: opts.cancelText, onActionError: opts.onActionError }, defaults),
         initialFocus: opts.initialFocus,
         body: v => opts.body(v as T),
         value,
         onOk: opts.onOk ? () => opts.onOk!(value) : undefined,
-        onActionError: opts.onActionError,
       }).then(ok => (ok ? { ...toRaw(value) } as T : null))
     },
-    info: alert('info', 'info'),
-    success: alert('success', 'success'),
-    warning: alert('warning', 'warning'),
-    error: alert('error', 'danger'),
     setConfig: next => configSource.set(next),
     dispose: () => {
       controller.dispose()

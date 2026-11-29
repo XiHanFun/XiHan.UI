@@ -6,6 +6,8 @@
 // 导出 notification 模块的公共接口。
 
 export { notificationItemMachine, resolveNotificationDuration, resolveNotificationItemId } from './notification-item.machine'
+export { notificationServiceCommands } from './notification-service.commands'
+export type { NotificationCreateOptions, NotificationMessageOptions, NotificationPromiseOptions, NotificationServiceCommands } from './notification-service.commands'
 export { createNotificationServiceController, resolveNotificationServiceTitle } from './notification-service.controller'
 export type { NotificationServiceController, NotificationServiceControllerOptions, NotificationServiceControllerState, NotificationServiceQueue, NotificationServiceRecord, NotificationServiceTitleRecord } from './notification-service.controller'
 export { notificationAnatomy } from './notification.anatomy'

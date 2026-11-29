@@ -14,7 +14,7 @@ import type { Root } from 'react-dom/client'
 import type { XhConfig } from '../config/config'
 import type { XhConfigSource } from './service-config'
 import { ensurePortalRoot } from '@xihan-ui/core'
-import { createDialogServiceController, dialogServiceBadgeTone, dialogServiceTranslations } from '@xihan-ui/headless'
+import { createDialogServiceController, dialogServiceBadgeTone, dialogServiceCommands, dialogServiceConfirmSpec, dialogServiceTranslations } from '@xihan-ui/headless'
 import { Component, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
@@ -262,54 +262,21 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
   // 配置源换了要跟着重渲：宿主读的是 read()，重渲才拿得到新那一份
   const stopConfig = configSource.subscribe(notify)
 
-  const alert = (badge: DialogServiceBadge, tone: Tone) => async (opts: AlertOptions): Promise<void> => {
-    await controller.request({
-      title: opts.title,
-      content: opts.content,
-      tone,
-      okText: opts.okText ?? defaults.okText,
-      cancelText: defaults.cancelText,
-      showCancel: false,
-      badge,
-      onOk: opts.onOk,
-      onActionError: opts.onActionError,
-    })
-  }
-
   return {
     get actionError() { return controller.state.actionError },
-    confirm: opts => controller.request({
-      title: opts.title,
-      content: opts.content,
-      tone: opts.tone ?? 'brand',
-      okText: opts.okText ?? defaults.okText,
-      cancelText: opts.cancelText ?? defaults.cancelText,
-      showCancel: true,
-      badge: opts.badge,
-      onOk: opts.onOk,
-      onActionError: opts.onActionError,
-    }),
+    ...dialogServiceCommands(controller, defaults),
     prompt: <T extends object>(opts: PromptOptions<T>): Promise<T | null> => {
       // body 与 onOk 拿的是同一份值：正文里改了什么，确认时就读到什么
       const value = { ...opts.initialValue } as T
+      // 取消按钮、语气与按钮文案的缺省同 confirm；onOk 换成带上这份值的那一个
       return controller.request({
-        title: opts.title,
-        tone: opts.tone ?? 'brand',
-        okText: opts.okText ?? defaults.okText,
-        cancelText: opts.cancelText ?? defaults.cancelText,
-        showCancel: true,
-        badge: opts.badge,
+        ...dialogServiceConfirmSpec({ title: opts.title, tone: opts.tone, badge: opts.badge, okText: opts.okText, cancelText: opts.cancelText, onActionError: opts.onActionError }, defaults),
         initialFocus: opts.initialFocus,
         body: (v, set) => opts.body(v as T, set as (patch: Partial<T>) => void),
         value,
         onOk: opts.onOk ? () => opts.onOk!(value) : undefined,
-        onActionError: opts.onActionError,
       }).then(accepted => (accepted ? { ...value } : null))
     },
-    info: alert('info', 'info'),
-    success: alert('success', 'success'),
-    warning: alert('warning', 'warning'),
-    error: alert('error', 'danger'),
     setConfig: next => configSource.set(next),
     dispose: () => {
       controller.dispose()

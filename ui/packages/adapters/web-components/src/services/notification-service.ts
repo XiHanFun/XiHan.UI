@@ -13,14 +13,8 @@
 // 那是另一条路，两者不共享队列。
 import type { NotificationOptions, NotificationPlacement, ResolvedNotification } from '@xihan-ui/headless'
 import type { XhNotificationElement, XhNotificationItemElement } from '../elements/notification'
-import type {
-  NotificationCreateOptions,
-  NotificationMessageOptions,
-  NotificationPromiseOptions,
-  NotificationService,
-  NotificationServiceOptions,
-} from './types'
-import { createNotificationServiceController, NOTIFICATION_PLACEMENTS, notificationPresetOf, resolveNotificationServiceTitle } from '@xihan-ui/headless'
+import type { NotificationService, NotificationServiceOptions } from './types'
+import { createNotificationServiceController, NOTIFICATION_PLACEMENTS, notificationPresetOf, notificationServiceCommands, resolveNotificationServiceTitle } from '@xihan-ui/headless'
 import { createServiceHolder, partNode, reportServiceFailure } from './host'
 import { defineFeedbackElements } from './register'
 
@@ -189,51 +183,8 @@ export function createNotificationService(options: NotificationServiceOptions = 
   queue.addEventListener('status-change', onStatus)
   queue.addEventListener('action', onPress)
 
-  /** 入队一条；回调另存一张表，队列记录里只留文案。 */
-  const create = (opts: NotificationCreateOptions = {}): string => {
-    const { onAction, ...record } = opts
-    const id = controller.create(record, onAction)
-    render()
-    return id
-  }
-
-  const sugar = (tone: NotificationCreateOptions['tone']) =>
-    (title: string, opts: NotificationMessageOptions = {}): string => create({ ...opts, tone, title })
-
   return {
-    create,
-    update: (id, opts) => {
-      controller.update(id, opts)
-      render()
-    },
-    dismiss: (id) => {
-      controller.dismiss(id)
-      render()
-    },
-    dismissAll: () => {
-      controller.dismissAll()
-      render()
-    },
-    info: sugar('info'),
-    success: sugar('success'),
-    warning: sugar('warning'),
-    danger: sugar('danger'),
-    loading: (title, opts = {}) => create({ ...opts, loading: true, title }),
-    promise: <T>(input: Promise<T> | (() => Promise<T>), opts: NotificationPromiseOptions<T>): Promise<T> => {
-      const { loading, success, error, ...rest } = opts
-      const running = typeof input === 'function' ? input() : input
-      const { onAction, ...record } = rest
-      const tracked = controller.trackPromise(
-        running,
-        { ...record, loading: true, title: loading },
-        value => ({ loading: false, tone: 'success', title: typeof success === 'function' ? success(value) : success }),
-        reason => ({ loading: false, tone: 'danger', title: typeof error === 'function' ? error(reason) : error }),
-        onAction,
-      )
-      // 与 create 一样当场铺出 loading 那一条；落定后的改写经 items-change 重绘
-      render()
-      return tracked
-    },
+    ...notificationServiceCommands(controller, render),
     pauseAll: controller.pauseAll,
     resumeAll: controller.resumeAll,
     dispose: () => {

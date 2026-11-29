@@ -10,9 +10,9 @@ import type {
   DialogServiceBadge,
   LoadingBarTranslations,
   NotificationDedupe,
-  NotificationOptions,
   NotificationPlacement,
   NotificationPreset,
+  NotificationServiceCommands,
   NotificationTranslations,
 } from '@xihan-ui/headless'
 
@@ -29,22 +29,7 @@ export interface ServiceHostOptions {
 
 // —— 通知 ——
 
-/**
- * create 的入参。`actionLabel` 是卡片上行内动作按钮的文案，`onAction` 是按下它执行的动作：
- * 回调不进入队列记录（该记录要能被整份替换、序列化、比对），服务按 id 单独保存一张表。
- */
-export interface NotificationCreateOptions extends NotificationOptions {
-  onAction?: () => void
-}
-
-export type NotificationMessageOptions = Omit<NotificationCreateOptions, 'tone' | 'loading' | 'title'>
-
-/** promise 三态的标题：成功与失败可以给函数，拿到结果再拼标题。 */
-export interface NotificationPromiseOptions<T> extends Omit<NotificationMessageOptions, 'duration'> {
-  loading: string
-  success: string | ((value: T) => string)
-  error: string | ((reason: unknown) => string)
-}
+export type { NotificationCreateOptions, NotificationMessageOptions, NotificationPromiseOptions } from '@xihan-ui/headless'
 
 export interface NotificationServiceOptions extends ServiceHostOptions {
   /** 形态预设，默认 card；轻提示传 'toast'。决定下面几项没写时的缺省值与卡片排版。 */
@@ -67,24 +52,7 @@ export interface NotificationServiceOptions extends ServiceHostOptions {
   translations?: Partial<NotificationTranslations>
 }
 
-export interface NotificationService {
-  /** 入队并返回 id；同 id 已存在则就地改写，位置不动；合并掉的返回被并进的那一条。 */
-  create: (options?: NotificationCreateOptions) => string
-  update: (id: string, options: Partial<NotificationOptions>) => void
-  /** 立刻从队列里删掉，不播退场动画。卡片自己的关闭按钮先播退场动画再移出。 */
-  dismiss: (id: string) => void
-  dismissAll: () => void
-  info: (title: string, options?: NotificationMessageOptions) => string
-  success: (title: string, options?: NotificationMessageOptions) => string
-  warning: (title: string, options?: NotificationMessageOptions) => string
-  danger: (title: string, options?: NotificationMessageOptions) => string
-  /** 以 loading 态弹出一条并返回 id，之后用 update(id, { loading: false, tone: 'success', title: … }) 收尾。 */
-  loading: (title: string, options?: NotificationMessageOptions) => string
-  /**
-   * 先弹出一条 loading，Promise 落定后就地改写为 success / danger；说明等其余字段三态共用。
-   * Promise 的结果原样交回调用方，拒绝也照旧拒绝。
-   */
-  promise: <T>(input: Promise<T> | (() => Promise<T>), options: NotificationPromiseOptions<T>) => Promise<T>
+export interface NotificationService extends NotificationServiceCommands {
   /** 把当下这些卡片的计时全按住。 */
   pauseAll: () => void
   resumeAll: () => void

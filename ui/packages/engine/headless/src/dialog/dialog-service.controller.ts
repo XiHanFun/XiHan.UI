@@ -260,3 +260,98 @@ export function createDialogServiceController<TSpec extends DialogServiceControl
 
   return controller
 }
+
+/** confirm 与告知框共有的入参。文字与正文的类型由适配器决定：Vue 收 ref 与渲染函数，Web Components 收正文回调。 */
+export interface DialogServiceConfirmInput<Text, Body> {
+  title: string
+  content?: Body
+  /** 确认按钮语气，缺省 brand；危险操作传 danger。 */
+  tone?: Tone
+  /** 标题旁的类型徽记，缺省不显示。 */
+  badge?: DialogServiceBadge
+  okText?: Text
+  cancelText?: Text
+  onOk?: () => unknown
+  onActionError?: DialogServiceControllerSpec['onActionError']
+}
+
+/** 单按钮告知框的入参：没有取消按钮，徽记由预设档决定。 */
+export type DialogServiceAlertInput<Text, Body> = Omit<DialogServiceConfirmInput<Text, Body>, 'tone' | 'badge'>
+
+/** confirm 与告知框交给控制器的那一份；showCancel 区分两者。 */
+export interface DialogServiceConfirmSpec<Text, Body> extends DialogServiceControllerSpec {
+  title: string
+  content?: Body
+  tone: Tone
+  okText?: Text
+  cancelText?: Text
+  showCancel: boolean
+  badge?: DialogServiceBadge
+}
+
+/** 服务建立时给的按钮文案；调用时显式给的压在它上面。 */
+export interface DialogServiceTextDefaults<Text> {
+  okText?: Text
+  cancelText?: Text
+}
+
+/**
+ * 带取消按钮的那一份请求：语气缺省 brand，按钮文案没给就取服务的。
+ * prompt 在它上面再叠正文与取值。
+ */
+export function dialogServiceConfirmSpec<Text, Body>(
+  options: DialogServiceConfirmInput<Text, Body>,
+  defaults: DialogServiceTextDefaults<Text>,
+): DialogServiceConfirmSpec<Text, Body> {
+  return {
+    title: options.title,
+    content: options.content,
+    tone: options.tone ?? 'brand',
+    okText: options.okText ?? defaults.okText,
+    cancelText: options.cancelText ?? defaults.cancelText,
+    showCancel: true,
+    badge: options.badge,
+    onOk: options.onOk,
+    onActionError: options.onActionError,
+  }
+}
+
+export interface DialogServiceCommands<Text, Body> {
+  /** 确认经 onOk 后 resolve true；取消 / Esc resolve false。 */
+  confirm: (options: DialogServiceConfirmInput<Text, Body>) => Promise<boolean>
+  info: (options: DialogServiceAlertInput<Text, Body>) => Promise<void>
+  success: (options: DialogServiceAlertInput<Text, Body>) => Promise<void>
+  warning: (options: DialogServiceAlertInput<Text, Body>) => Promise<void>
+  error: (options: DialogServiceAlertInput<Text, Body>) => Promise<void>
+}
+
+/**
+ * 确认框服务的命令面：confirm 与四个单按钮告知框（徽记的 error 语义对应 danger 语气）。
+ * TSpec 是适配器自己的请求形状，可以多带正文渲染需要的字段；这里只填两者共有的那几项。
+ */
+export function dialogServiceCommands<Text, Body, TSpec extends DialogServiceControllerSpec>(
+  controller: DialogServiceController<TSpec>,
+  defaults: DialogServiceTextDefaults<Text>,
+): DialogServiceCommands<Text, Body> {
+  const request = (spec: DialogServiceConfirmSpec<Text, Body>): Promise<boolean> => controller.request(spec as unknown as TSpec)
+  const alert = (badge: DialogServiceBadge) => async (options: DialogServiceAlertInput<Text, Body>): Promise<void> => {
+    await request({
+      title: options.title,
+      content: options.content,
+      tone: dialogServiceBadgeTone(badge),
+      okText: options.okText ?? defaults.okText,
+      cancelText: defaults.cancelText,
+      showCancel: false,
+      badge,
+      onOk: options.onOk,
+      onActionError: options.onActionError,
+    })
+  }
+  return {
+    confirm: options => request(dialogServiceConfirmSpec(options, defaults)),
+    info: alert('info'),
+    success: alert('success'),
+    warning: alert('warning'),
+    error: alert('error'),
+  }
+}
