@@ -390,9 +390,9 @@
   }
 
   [data-xh-action-control]:focus-visible {
-    background-color: var(--xh-action-bg-focus-visible, var(--xh-_action-variant-bg-focus-visible));
-    color: var(--xh-action-fg-focus-visible, var(--xh-_action-variant-fg-focus-visible));
-    border-color: var(--xh-action-border-focus-visible, var(--xh-_action-variant-border-focus-visible));
+    background-color: var(--xh-action-bg-focus-visible, var(--xh-action-bg-rest, var(--xh-_action-variant-bg-focus-visible)));
+    color: var(--xh-action-fg-focus-visible, var(--xh-action-fg-rest, var(--xh-_action-variant-fg-focus-visible)));
+    border-color: var(--xh-action-border-focus-visible, var(--xh-action-border-rest, var(--xh-_action-variant-border-focus-visible)));
     --xh-_action-current-highlight: var(--xh-action-highlight-focus-visible, var(--xh-action-highlight-rest, transparent));
     box-shadow: var(--xh-action-shadow-focus-visible, inset 0 0 0 calc(var(--xh-ring-width) + var(--xh-ring-gap-width) - var(--xh-_ring-border, var(--xh-stroke-thin))) var(--xh-_ring-gap, transparent));
     opacity: var(--xh-action-opacity-focus-visible, 1);

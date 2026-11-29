@@ -303,6 +303,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -345,6 +346,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -389,6 +391,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -677,7 +680,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -696,6 +700,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -1546,6 +1551,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "loading",
         "xh-ink-surface"
       ],
@@ -1610,6 +1616,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -1723,6 +1730,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -1780,16 +1788,18 @@
         "deny-trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "approval 的 deny-trigger 部件 border 覆盖槽。"
+      "description": "approval 的 deny-trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-approval-deny-border-off",
@@ -1821,6 +1831,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -9369,6 +9380,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -9432,7 +9444,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"
@@ -13750,7 +13763,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-default"
@@ -13932,6 +13946,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -14995,7 +15010,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -15458,7 +15474,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-subtle"
@@ -15837,6 +15854,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -15879,6 +15897,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -15923,6 +15942,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -16096,6 +16116,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -16159,7 +16180,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"
@@ -16871,6 +16893,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -16982,7 +17005,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear",
@@ -17108,6 +17132,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -17173,6 +17198,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -19579,6 +19605,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -19645,7 +19672,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear",
@@ -23179,6 +23207,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -23242,7 +23271,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"
@@ -24011,6 +24041,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -24032,6 +24063,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -24080,7 +24112,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear",
@@ -24101,6 +24134,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -24230,6 +24264,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -24295,6 +24330,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -26021,6 +26057,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -26042,6 +26079,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -26090,7 +26128,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear",
@@ -26111,6 +26150,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -26313,6 +26353,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -26378,6 +26419,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -28709,7 +28751,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -29664,7 +29707,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -29857,7 +29901,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -30893,7 +30938,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -32531,6 +32577,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -32622,7 +32669,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -34996,6 +35044,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -35056,16 +35105,18 @@
         "add-trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "field-array 的 add-trigger 部件 border 覆盖槽。"
+      "description": "field-array 的 add-trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-field-array-add-border-disabled",
@@ -35119,6 +35170,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -35754,6 +35806,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -35826,7 +35879,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -36272,7 +36326,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -36451,7 +36506,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -37558,6 +37614,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -37618,16 +37675,18 @@
         "trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "file-upload 的 trigger 部件 border 覆盖槽。"
+      "description": "file-upload 的 trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-file-upload-trigger-fg",
@@ -37641,6 +37700,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -37801,6 +37861,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -37864,16 +37925,18 @@
         "add-group-trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "filter-builder 的 add-condition-trigger、add-group-trigger 部件 border 覆盖槽。"
+      "description": "filter-builder 的 add-condition-trigger、add-group-trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-filter-builder-add-border-disabled",
@@ -37930,6 +37993,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -38052,6 +38116,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -38118,7 +38183,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -39074,7 +39140,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-material-frosted-fg-muted"
@@ -39827,6 +39894,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -39887,16 +39955,18 @@
         "submit-trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "form 的 submit-trigger 部件 border 覆盖槽。"
+      "description": "form 的 submit-trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-form-submit-border-hover",
@@ -39959,6 +40029,7 @@
         "@media print",
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -40325,6 +40396,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -40406,16 +40478,18 @@
         "reset-trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "form 的 reset-trigger 部件 border 覆盖槽。"
+      "description": "form 的 reset-trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-form-trigger-border-disabled",
@@ -40470,6 +40544,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -45639,6 +45714,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -45699,16 +45775,18 @@
         "load-more-trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "infinite-scroll 的 load-more-trigger 部件 border 覆盖槽。"
+      "description": "infinite-scroll 的 load-more-trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-infinite-scroll-load-more-border-hover",
@@ -45747,6 +45825,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -47059,6 +47138,7 @@
         "color"
       ],
       "state": [
+        "focus-visible",
         "where(:not([data-part='status'])"
       ],
       "defaultToken": [
@@ -47758,6 +47838,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -47823,6 +47904,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -49181,6 +49263,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -55244,6 +55327,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -55310,6 +55394,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -55336,6 +55421,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -55435,6 +55521,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -55495,16 +55582,18 @@
         "item-close-trigger"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "notification 的 item-close-trigger 部件 border 覆盖槽。"
+      "description": "notification 的 item-close-trigger 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-notification-close-fg",
@@ -55516,7 +55605,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -55535,6 +55625,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -56997,6 +57088,7 @@
       "state": [
         "@media (hover: hover) and (pointer: fine)",
         "disabled",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -57116,7 +57208,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -57222,7 +57315,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -57743,6 +57837,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -57848,6 +57943,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -58119,6 +58215,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -59239,6 +59336,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -59302,7 +59400,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -61157,7 +61256,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-material-frosted-fg-muted"
@@ -62323,6 +62423,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -62408,6 +62509,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -62452,6 +62554,7 @@
         "background-color"
       ],
       "state": [
+        "focus-visible",
         "mode=stop",
         "xh-ink-surface"
       ],
@@ -62519,6 +62622,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -63195,6 +63299,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -63273,6 +63378,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -63297,6 +63403,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -63940,6 +64047,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -63980,7 +64088,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -64025,6 +64134,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -64067,7 +64177,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-subtle"
@@ -64173,6 +64284,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -64258,6 +64370,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -66744,6 +66857,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -67549,6 +67663,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -67612,7 +67727,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"
@@ -70847,7 +70963,8 @@
         "color"
       ],
       "state": [
-        "empty"
+        "empty",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -72271,7 +72388,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -76130,6 +76248,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -77847,7 +77966,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -79079,6 +79199,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -79142,7 +79263,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"
@@ -80203,6 +80325,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -80266,7 +80389,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"
@@ -81151,6 +81275,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -81214,7 +81339,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"
@@ -82006,6 +82132,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -82027,6 +82154,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -82075,7 +82203,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear",
@@ -82096,6 +82225,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -82295,6 +82425,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -82360,6 +82491,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -84072,6 +84204,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -84093,6 +84226,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -84141,7 +84275,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear",
@@ -84162,6 +84297,7 @@
       ],
       "state": [
         "disabled",
+        "focus-visible",
         "hover",
         "loading",
         "not([data-disabled])",
@@ -86436,6 +86572,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -86516,16 +86653,18 @@
         "control"
       ],
       "property": [
-        "border"
+        "border",
+        "border-color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-_action-variant-border-rest"
       ],
       "visibility": "public",
-      "description": "timer 的 control 部件 border 覆盖槽。"
+      "description": "timer 的 control 部件 border、border-color 覆盖槽。"
     },
     {
       "name": "--xh-timer-control-border-disabled",
@@ -86600,6 +86739,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -88890,7 +89030,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-default"
@@ -89078,6 +89219,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "not([aria-pressed='true'])",
         "xh-ink-surface"
       ],
@@ -89264,6 +89406,7 @@
         "@media print",
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -90048,7 +90191,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-muted"
@@ -92119,6 +92263,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -92188,6 +92333,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -92216,6 +92362,7 @@
       "state": [
         "default",
         "disabled",
+        "focus-visible",
         "hover",
         "is(:active, [data-pressed])",
         "loading",
@@ -93792,6 +93939,7 @@
       ],
       "state": [
         "default",
+        "focus-visible",
         "xh-ink-surface"
       ],
       "defaultToken": [
@@ -93855,7 +94003,8 @@
         "color"
       ],
       "state": [
-        "default"
+        "default",
+        "focus-visible"
       ],
       "defaultToken": [
         "--xh-fg-field-clear"

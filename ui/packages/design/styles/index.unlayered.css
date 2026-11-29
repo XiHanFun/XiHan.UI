@@ -844,9 +844,9 @@
 }
 
 [data-scope][data-xh-action-control]:focus-visible {
-  background-color: var(--xh-action-bg-focus-visible, var(--xh-_action-variant-bg-focus-visible));
-  color: var(--xh-action-fg-focus-visible, var(--xh-_action-variant-fg-focus-visible));
-  border-color: var(--xh-action-border-focus-visible, var(--xh-_action-variant-border-focus-visible));
+  background-color: var(--xh-action-bg-focus-visible, var(--xh-action-bg-rest, var(--xh-_action-variant-bg-focus-visible)));
+  color: var(--xh-action-fg-focus-visible, var(--xh-action-fg-rest, var(--xh-_action-variant-fg-focus-visible)));
+  border-color: var(--xh-action-border-focus-visible, var(--xh-action-border-rest, var(--xh-_action-variant-border-focus-visible)));
   --xh-_action-current-highlight: var(--xh-action-highlight-focus-visible, var(--xh-action-highlight-rest, transparent));
   box-shadow: var(--xh-action-shadow-focus-visible, inset 0 0 0 calc(var(--xh-ring-width) + var(--xh-ring-gap-width) - var(--xh-_ring-border, var(--xh-stroke-thin))) var(--xh-_ring-gap, transparent));
   opacity: var(--xh-action-opacity-focus-visible, 1);
@@ -15939,6 +15939,8 @@
   --xh-action-fg-rest: var(--xh-alert-close-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-alert-close-fg-hover, var(--xh-fg-default));
   --xh-action-fg-pressed: var(--xh-alert-close-fg-hover, var(--xh-fg-default));
+  /* 面板内关闭钮的聚焦 = 透明底 + 悬停字色：不另开覆盖槽，作者改悬停字色，聚焦跟着走 */
+  --xh-action-fg-focus-visible: var(--xh-alert-close-fg-hover, var(--xh-fg-default));
   /* 面板角上关闭钮的叉取 12px，比钮的随档字形低一档；与 root 上给指示符的 md 档分开 */
   --xh-icon-size: var(--xh-alert-icon-size, var(--xh-glyph-size-xs));
 
@@ -36656,6 +36658,8 @@
   --xh-action-fg-rest: var(--xh-notification-close-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-notification-close-fg-hover, var(--xh-fg-default));
   --xh-action-fg-pressed: var(--xh-notification-close-fg-hover, var(--xh-fg-default));
+  /* 面板内关闭钮的聚焦 = 透明底 + 悬停字色：不另开覆盖槽，作者改悬停字色，聚焦跟着走 */
+  --xh-action-fg-focus-visible: var(--xh-notification-close-fg-hover, var(--xh-fg-default));
   --xh-action-border-rest: var(--xh-notification-close-border, var(--xh-_action-variant-border-rest));
   /* 叉的字形与行首那枚类型字形分开取尺 */
   --xh-icon-size: var(--xh-notification-icon-size, var(--xh-glyph-size-xs));

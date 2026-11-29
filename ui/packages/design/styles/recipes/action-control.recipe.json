@@ -82,7 +82,10 @@
     "pressed": "var(--xh-bg-subtle-hover)"
   },
   "fallbacks": {
-    "$description": "状态槽的回落链：皮肤没给这一态的桥接槽时先读链上那一态的槽，链上都没写才落这一态自己的缺省，皮肤只在确有差异的状态赋值。只登记逐支核过的通道：全库凡写了上游态的皮肤，这一态要么另写、要么同值。面、字、边与投影的缺省随形态与状态变，皮肤又常只给静息态，不进链。",
+    "$description": "状态槽的回落链：皮肤没给这一态的桥接槽时先读链上那一态的槽，链上都没写才落这一态自己的缺省，皮肤只在确有差异的状态赋值。高光与光标只登记逐支核过的通道：全库凡写了上游态的皮肤，这一态要么另写、要么同值。面、字与边只有 focus-visible → rest 一条：键盘聚焦只加环、不换面，形态矩阵里每种形态的聚焦面都与静息面同值，皮肤只给了静息态时聚焦照样沿用；其余各态的缺省随形态与状态变，不进链。投影的聚焦缺省是环里的间隔线，不回落。",
+    "backgroundColor": { "focus-visible": "rest" },
+    "color": { "focus-visible": "rest" },
+    "borderColor": { "focus-visible": "rest" },
     "highlight": { "hover": "rest", "pressed": "hover", "focus-visible": "rest", "disabled": "rest" },
     "cursor": { "hover": "rest", "pressed": "hover", "focus-visible": "rest" }
   },

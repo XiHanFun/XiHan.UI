@@ -195,6 +195,16 @@ export function assertActionControlRecipe(source) {
         throw new Error(`[action-control-recipe] matrix.${variant}.${state}.backgroundColor 必须包含 ${expected}`)
     }
   }
+  /* 颜色通道的回落边只连缺省同值的两态：皮肤没写时两态本就一样，写了父态才由子态沿用；
+     缺省不同的两态连起来，皮肤一写父态就把子态的缺省差异抹掉了 */
+  for (const field of COLOR_FIELDS) {
+    for (const [child, parent] of Object.entries(source.fallbacks[field] ?? {})) {
+      for (const variant of VARIANTS) {
+        if (source.matrix[variant][child][field] !== source.matrix[variant][parent][field])
+          throw new Error(`[action-control-recipe] fallbacks.${field}.${child} → ${parent}：matrix.${variant} 里两态的缺省不同`)
+      }
+    }
+  }
   assertExactKeys(source.darkBrandSolid, ['$description', 'backgroundColor', 'color'], 'root.darkBrandSolid')
   assertString(source.darkBrandSolid.$description, 'root.darkBrandSolid.$description')
   assertFields(source.darkBrandSolid.backgroundColor, ['rest', 'hover', 'pressed'], 'root.darkBrandSolid.backgroundColor')

@@ -155,7 +155,7 @@ ghost 贴在页面底色上，outline 为带描边的独立面，subtle 淡底
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-page-header-back-fg` | `back-trigger` | `color` | `default` | `--xh-fg-muted` | page-header 的 back-trigger 部件 color 覆盖槽。 |
+| `--xh-page-header-back-fg` | `back-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | page-header 的 back-trigger 部件 color 覆盖槽。 |
 | `--xh-page-header-back-fg-hover` | `back-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | page-header 的 back-trigger 部件 color 覆盖槽。 |
 | `--xh-page-header-bg` | `root` | `background` | `variant=outline`<br>`variant=subtle` | `--xh-bg-subtle`<br>`--xh-bg-surface` | page-header 的 root 部件 background 覆盖槽。 |
 | `--xh-page-header-border` | `root` | `border`<br>`border-block-end` | `split`<br>`variant=ghost`<br>`variant=outline` | `--xh-border-default` | page-header 的 root 部件 border、border-block-end 覆盖槽。 |
