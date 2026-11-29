@@ -6,7 +6,7 @@
 // 计时的纯算术：间隔与起止值的归一、按已走时长求当前值、拆成五段并补零。
 // 这里不认识时钟，也不持有任何定时器——时间由调用方在事件那一刻取好交进来。
 import type { TimerSegments, TimerUnit } from './timer.types'
-import { toInteger } from '../shared/number'
+import { padInteger, toInteger } from '../shared/number'
 
 /** 刷新间隔缺省：一秒。 */
 export const TIMER_INTERVAL = 1000
@@ -154,10 +154,6 @@ export function quantizeTimer(value: number, precision: number): number {
 // 模板里其余字符原样留下，所以 'HH 小时 mm 分' 这样写是成立的。
 const TEXT_TOKEN = /D{1,2}|H{1,2}|m{1,2}|s{1,2}|S{1,3}/g
 
-function pad(value: number, width: number): string {
-  return String(value).padStart(width, '0')
-}
-
 /**
  * 按模板把显示值铺成一串字。位数不够补零，位数超了不截断——`HH` 遇上 100 小时就是 `100`，
  * 截成 `00` 会把「还早着呢」说成「到点了」。
@@ -173,15 +169,15 @@ export function formatTimerText(value: number, format?: string): string {
     const width = token.length
     switch (token[0]) {
       case 'D':
-        return pad(segments.days, width)
+        return padInteger(segments.days, width)
       case 'H':
-        return pad(hours, width)
+        return padInteger(hours, width)
       case 'm':
-        return pad(segments.minutes, width)
+        return padInteger(segments.minutes, width)
       case 's':
-        return pad(segments.seconds, width)
+        return padInteger(segments.seconds, width)
       default:
-        return pad(segments.milliseconds, TIMER_PRECISION_MAX).slice(0, width)
+        return padInteger(segments.milliseconds, TIMER_PRECISION_MAX).slice(0, width)
     }
   })
 }

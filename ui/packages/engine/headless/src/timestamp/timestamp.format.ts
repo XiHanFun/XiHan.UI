@@ -12,6 +12,7 @@
 
 import { cachedDateTimeFormat, cachedRelativeTimeFormat } from '@xihan-ui/core'
 import { isValidTimeZone, PlainDateTime, ZonedDateTime } from '@xihan-ui/core/date'
+import { padInteger } from '../shared/number'
 
 /** 三种呈现方式：只到日、到秒、以及相对现在的说法。 */
 export type TimestampDisplay = 'date' | 'datetime' | 'relative'
@@ -101,10 +102,6 @@ function wallOf(date: Date, timeZone: string | undefined): WallFields {
   }
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
 /**
  * 格式串里认得的记号，长的排在前面：正则的分支是先到先得，
  * `M` 排在 `MM` 前面的话两位月份会被拆成两次一位月份。
@@ -124,16 +121,16 @@ export function formatTimePattern(date: Date, pattern: string, timeZone?: string
   return pattern.replace(TOKEN, (token) => {
     switch (token) {
       case 'YYYY': return String(year)
-      case 'YY': return pad2(((year % 100) + 100) % 100)
-      case 'MM': return pad2(month)
+      case 'YY': return padInteger(((year % 100) + 100) % 100)
+      case 'MM': return padInteger(month)
       case 'M': return String(month)
-      case 'DD': return pad2(day)
+      case 'DD': return padInteger(day)
       case 'D': return String(day)
-      case 'HH': return pad2(hour)
+      case 'HH': return padInteger(hour)
       case 'H': return String(hour)
-      case 'mm': return pad2(minute)
+      case 'mm': return padInteger(minute)
       case 'm': return String(minute)
-      case 'ss': return pad2(second)
+      case 'ss': return padInteger(second)
       default: return String(second)
     }
   })

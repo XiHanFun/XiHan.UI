@@ -13,6 +13,7 @@ import type { AnimationHandle, SpringValue } from '@xihan-ui/motion'
 import { createResizeObserver, readDirection } from '@xihan-ui/core'
 import { isLiquidMaterial } from '@xihan-ui/core/visual-environment'
 import { animate, createSpringValue, readMotion } from '@xihan-ui/motion'
+import { roundTo } from './number'
 
 /** 指示器的盒子，逻辑方向：起始缘从行首 / 块首量起，单位 px。 */
 export interface IndicatorBox {
@@ -173,9 +174,6 @@ function edgesOf(box: IndicatorBox, axis: IndicatorAxis): [number, number] {
     : [box.blockStart, box.blockStart + box.blockSize]
 }
 
-/** 取到 0.1px：弹簧的尾数对画面没有意义，只会让每一帧都推一次更新。 */
-const tenth = (value: number): number => Math.round(value * 10) / 10
-
 /** 液态档的双沿指示器：两条边各一支弹簧，移动中拉长、停下收回。 */
 export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIndicator {
   let current: IndicatorBox | null = null
@@ -200,8 +198,8 @@ export function createLiquidIndicator(options: LiquidIndicatorOptions): LiquidIn
     const [startEdge, endEdge] = edges
     if (!target || !startEdge || !endEdge)
       return
-    const start = tenth(Math.min(startEdge.value, endEdge.value))
-    const end = tenth(Math.max(startEdge.value, endEdge.value))
+    const start = roundTo(Math.min(startEdge.value, endEdge.value), 1)
+    const end = roundTo(Math.max(startEdge.value, endEdge.value), 1)
     const [targetStart, targetEnd] = edgesOf(target, axis)
     const size = Math.max(0, end - start)
     const targetSize = targetEnd - targetStart

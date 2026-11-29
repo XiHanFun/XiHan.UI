@@ -11,6 +11,7 @@
 
 import { createResizeObserver, readDirection } from '@xihan-ui/core'
 import { graphemes } from '../shared/grapheme'
+import { cssPx } from '../shared/number'
 import { markdownStreamAnatomy } from './markdown-stream.anatomy'
 
 const parts = markdownStreamAnatomy.build()
@@ -74,10 +75,6 @@ function lastGlyph(root: HTMLElement): Glyph | undefined {
       return glyph
   }
   return undefined
-}
-
-function px(value: number): string {
-  return `${Math.round(value * 100) / 100}px`
 }
 
 /**
@@ -145,9 +142,9 @@ function place(root: HTMLElement, written: Map<string, string>): void {
     : (clamp(rect.right) - box.left) / sx - root.clientLeft
   const y = (box.bottom - rect.bottom) / sy - borderBlockEnd
   write(SLOTS.position, 'absolute')
-  write(SLOTS.x, px(x))
-  write(SLOTS.y, px(y))
-  write(SLOTS.font, font > 0 ? px(font) : null)
+  write(SLOTS.x, cssPx(x))
+  write(SLOTS.y, cssPx(y))
+  write(SLOTS.font, font > 0 ? cssPx(font) : null)
 }
 
 /**

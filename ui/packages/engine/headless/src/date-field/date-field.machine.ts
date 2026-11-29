@@ -18,6 +18,7 @@ import type {
 import { resetDeclaredValue, resolveLocale, setup } from '@xihan-ui/core'
 import { daysInMonth as daysInCalendarMonth, getLocalTimeZone, PlainDate, PlainDateTime, PlainTime, today } from '@xihan-ui/core/date'
 import { DATE_FIELD_EN_US } from '../locale/en-US'
+import { padInteger } from '../shared/number'
 import { dayPeriodLabel } from '../shared/time/day-period'
 import {
   blockRange,
@@ -250,10 +251,6 @@ export function segmentMaxDigits(type: DateSegmentType): number {
   return SEGMENT_DIGITS[type]
 }
 
-function pad(value: number, width: number): string {
-  return String(value).padStart(width, '0')
-}
-
 /** 该月有多少天；年或月还没填时给 31。 */
 function daysInMonth(year: number | undefined, month: number | undefined): number {
   if (year == null || month == null)
@@ -334,9 +331,9 @@ export function segmentsToIso(
     return day
   const time = PlainTime.from({ hour: segments.hour!, minute: segments.minute ?? 0, second: segments.second ?? 0 })
   if (granularity === 'hour')
-    return `${day}T${pad(time.hour, 2)}`
-  const hm = `${day}T${pad(time.hour, 2)}:${pad(time.minute, 2)}`
-  return granularity === 'minute' ? hm : `${hm}:${pad(time.second, 2)}`
+    return `${day}T${padInteger(time.hour, 2)}`
+  const hm = `${day}T${padInteger(time.hour, 2)}:${padInteger(time.minute, 2)}`
+  return granularity === 'minute' ? hm : `${hm}:${padInteger(time.second, 2)}`
 }
 
 /**
@@ -521,7 +518,7 @@ export function dateSegmentText(
     return `Q${value}`
   if (type === 'dayPeriod')
     return dayPeriodLabel(value >= 1 ? 'pm' : 'am', options.locale)
-  return pad(value, SEGMENT_DIGITS[type])
+  return padInteger(value, SEGMENT_DIGITS[type])
 }
 
 /**

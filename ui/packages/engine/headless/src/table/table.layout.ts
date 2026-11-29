@@ -6,6 +6,7 @@
 // 提供 table.layout 相关实现：挂载后的版面实测。
 
 import type { TableColumnBase, TableColumnPreference, TableLayout } from './table.types'
+import { roundTo } from '../shared/number'
 import { tableLeafColumns } from './table.columns'
 
 /** 还没量过、或不需要量时的版面。 */
@@ -33,10 +34,6 @@ export function tableLayoutNeeds(
   return { columns: needsColumns, rows: hasCellSpan || grouped }
 }
 
-function round(value: number): number {
-  return Math.round(value * 100) / 100
-}
-
 /** 这个节点是不是直接归这张表：详情行里可以嵌另一张完整的表，它的行与列头不算。 */
 function ownedBy(el: Element, root: HTMLElement): boolean {
   return el.closest('[data-scope="table"][data-part="root"]') === root
@@ -58,7 +55,7 @@ export function measureTableLayout(root: HTMLElement, needs: TableLayoutNeeds): 
         continue
       const id = el.getAttribute('data-value')
       if (id && !(id in columnWidths))
-        columnWidths[id] = round(el.getBoundingClientRect().width)
+        columnWidths[id] = roundTo(el.getBoundingClientRect().width, 2)
     }
   }
   const rowBoxes: Record<number, { top: number, bottom: number }> = {}
@@ -74,7 +71,7 @@ export function measureTableLayout(root: HTMLElement, needs: TableLayoutNeeds): 
       const style = win?.getComputedStyle(el)
       const borderTop = Number.parseFloat(style?.borderTopWidth ?? '') || 0
       const borderBottom = Number.parseFloat(style?.borderBottomWidth ?? '') || 0
-      rowBoxes[index] = { top: round(rect.top - rootTop + borderTop), bottom: round(rect.bottom - rootTop - borderBottom) }
+      rowBoxes[index] = { top: roundTo(rect.top - rootTop + borderTop, 2), bottom: roundTo(rect.bottom - rootTop - borderBottom, 2) }
     }
   }
   return { columnWidths, rowBoxes }

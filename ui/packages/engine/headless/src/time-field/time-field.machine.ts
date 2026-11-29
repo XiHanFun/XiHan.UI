@@ -16,6 +16,7 @@ import type {
 } from './time-field.types'
 import { cachedDateTimeFormat, resetDeclaredValue, setup } from '@xihan-ui/core'
 import { PlainTime } from '@xihan-ui/core/date'
+import { padInteger } from '../shared/number'
 import { dayPeriodLabel } from '../shared/time/day-period'
 import { parseTimeValue, TIME_FIELD_GRANULARITY, TIME_FIELD_HOUR_CYCLE, to12Hour, to24Hour } from '../shared/time/time-value'
 
@@ -29,10 +30,6 @@ const SEGMENT_WIDTH = 2
 /** 一段都没填的缓冲。每次新建一份，写进 context 的对象不可共享。 */
 export function emptyTimeDraft(): TimeDraft {
   return { hour: null, minute: null, second: null, dayPeriod: null }
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(SEGMENT_WIDTH, '0')
 }
 
 /** 数字段；上午/下午由小时决定，不在其列。 */
@@ -78,12 +75,12 @@ export function formatTimeValue(draft: TimeDraft, granularity: TimeGranularity =
     return ''
   if (granularity !== 'hour' && draft.minute == null)
     return ''
-  const hhmm = `${pad2(draft.hour)}:${pad2(draft.minute ?? 0)}`
+  const hhmm = `${padInteger(draft.hour, SEGMENT_WIDTH)}:${padInteger(draft.minute ?? 0, SEGMENT_WIDTH)}`
   if (granularity !== 'second')
     return hhmm
   if (draft.second == null)
     return ''
-  return `${hhmm}:${pad2(draft.second)}`
+  return `${hhmm}:${padInteger(draft.second, SEGMENT_WIDTH)}`
 }
 
 /** 此刻该拿哪一份逐段值显示与编辑：value 解析得动就以它为准，否则才用编辑缓冲。 */
@@ -275,7 +272,7 @@ export function timeSegmentText(draft: TimeDraft, segment: TimeSegmentType, opti
   }
   if (segment === 'dayPeriod')
     return dayPeriodLabel(num === 1 ? 'pm' : 'am', locale)
-  return pad2(num)
+  return padInteger(num, SEGMENT_WIDTH)
 }
 
 /** 已填全但落在 min/max 之外。只是标注：越界不改写用户填进去的东西。 */

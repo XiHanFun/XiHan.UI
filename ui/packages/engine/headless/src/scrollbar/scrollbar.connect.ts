@@ -9,17 +9,13 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ScrollbarApi, ScrollbarSchema } from './scrollbar.types'
 import { dataAttr, hasCommandModifier } from '@xihan-ui/core'
 import { SCROLLBAR_EN_US } from '../locale/en-US'
+import { cssPercent } from '../shared/number'
 import { resolveTranslations } from '../shared/translations'
 import { scrollbarAnatomy } from './scrollbar.anatomy'
 import { maxScrollOffset, SCROLL_MIN_THUMB_SIZE, scrollbarGeometry } from './scrollbar.geometry'
 import { SCROLLBAR_DEFAULT_REVEAL_MODE, SCROLLBAR_STEP } from './scrollbar.machine'
 
 const parts = scrollbarAnatomy.build()
-
-/** 比例转 CSS 长度，留两位小数。 */
-function pct(ratio: number): string {
-  return `${Math.round(ratio * 10000) / 100}%`
-}
 
 export function connectScrollbar<T extends PropTypes>(
   service: Service<ScrollbarSchema>,
@@ -76,14 +72,14 @@ export function connectScrollbar<T extends PropTypes>(
       ? {
           insetInlineStart: '',
           inlineSize: '',
-          insetBlockStart: pct(geometry.offset),
-          blockSize: pct(geometry.size),
+          insetBlockStart: cssPercent(geometry.offset),
+          blockSize: cssPercent(geometry.size),
         }
       : {
           insetBlockStart: '',
           blockSize: '',
-          insetInlineStart: pct(geometry.offset),
-          inlineSize: pct(geometry.size),
+          insetInlineStart: cssPercent(geometry.offset),
+          inlineSize: cssPercent(geometry.size),
         }
 
   /**

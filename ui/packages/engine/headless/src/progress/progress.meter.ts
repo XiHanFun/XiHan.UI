@@ -11,6 +11,7 @@ import type { ProgressBand, ProgressScaleOptions, ProgressThreshold, ProgressTic
 import { DIAGNOSTIC_CODES } from '@xihan-ui/core'
 import { scaleLinear } from '@xihan-ui/viz'
 import { PROGRESS_EN_US } from '../locale/en-US'
+import { roundTo } from '../shared/number'
 import { PROGRESS_VIEW } from './progress.geometry'
 
 /** 刻度数量的缺省提示。 */
@@ -48,10 +49,6 @@ export interface ProgressSegment {
   readonly y2: number
 }
 
-function round(value: number): number {
-  return Math.round(value * 1000) / 1000
-}
-
 /** 弧上占满值比例 f 处的角度（度）：从起笔处顺时针走过弧长的 f。 */
 export function ringAngle(ring: ProgressRing, gapDegree: number, f: number): number {
   return ring.rotation + f * (360 - gapDegree)
@@ -59,7 +56,7 @@ export function ringAngle(ring: ProgressRing, gapDegree: number, f: number): num
 
 function polar(angle: number, radius: number): ViewPoint {
   const rad = (angle * Math.PI) / 180
-  return { x: round(PROGRESS_VIEW / 2 + radius * Math.cos(rad)), y: round(PROGRESS_VIEW / 2 + radius * Math.sin(rad)) }
+  return { x: roundTo(PROGRESS_VIEW / 2 + radius * Math.cos(rad), 3), y: roundTo(PROGRESS_VIEW / 2 + radius * Math.sin(rad), 3) }
 }
 
 /** 分段：核上界升序、落在 (0, max] 内，换成比例。不合法时整组不画。 */
@@ -122,7 +119,7 @@ export function progressTicks(scale: boolean | ProgressScaleOptions | undefined,
 export function ringBandDash(ring: ProgressRing, band: ProgressBand): { dasharray: string, dashoffset: string } {
   const start = ring.span * band.from
   const length = ring.span * (band.to - band.from)
-  return { dasharray: `${round(length)} ${ring.circumference}`, dashoffset: String(round(-start)) }
+  return { dasharray: `${roundTo(length, 3)} ${ring.circumference}`, dashoffset: String(roundTo(-start, 3)) }
 }
 
 /** 环形的刻度线：从弧的内沿往里退一点起笔，朝圆心画一小段。 */
@@ -155,7 +152,7 @@ export function ringTargetLine(ring: ProgressRing, strokeWidth: number, gapDegre
 export function ringNeedlePath(ring: ProgressRing, strokeWidth: number): string {
   const c = PROGRESS_VIEW / 2
   const tip = c + ring.radius - strokeWidth / 2 - TICK_INSET - TICK_LENGTH
-  return `M${c} ${c - NEEDLE_HALF}L${round(tip)} ${c}L${c} ${c + NEEDLE_HALF}Z`
+  return `M${c} ${c - NEEDLE_HALF}L${roundTo(tip, 3)} ${c}L${c} ${c + NEEDLE_HALF}Z`
     + `M${c - HUB_RADIUS} ${c}a${HUB_RADIUS} ${HUB_RADIUS} 0 1 0 ${HUB_RADIUS * 2} 0a${HUB_RADIUS} ${HUB_RADIUS} 0 1 0 ${-HUB_RADIUS * 2} 0Z`
 }
 

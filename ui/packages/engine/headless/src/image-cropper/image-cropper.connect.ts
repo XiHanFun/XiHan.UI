@@ -15,6 +15,7 @@ import type {
 } from './image-cropper.types'
 import { createPressTracker, dataAttr, focusItem, hasCommandModifier } from '@xihan-ui/core'
 import { IMAGE_CROPPER_EN_US } from '../locale/en-US'
+import { cssPercent } from '../shared/number'
 import { resolveTranslations } from '../shared/translations'
 import { imageCropperAnatomy } from './image-cropper.anatomy'
 import { cropToCanvas } from './image-cropper.canvas'
@@ -68,11 +69,6 @@ const HANDLE_AXIS: Record<ImageCropperHandlePosition, 'height' | 'width'> = {
   s: 'height',
   sw: 'width',
   w: 'width',
-}
-
-/** 比例转 CSS 长度，留四位小数：裁切框常常只占图片的百分之几，两位会看得出台阶。 */
-function pct(ratio: number): string {
-  return `${Math.round(ratio * 1000000) / 10000}%`
 }
 
 export function connectImageCropper<T extends PropTypes>(
@@ -230,10 +226,10 @@ export function connectImageCropper<T extends PropTypes>(
       // 坐标用物理属性：矩形描述的是图片像素，逻辑属性会在 rtl 下把框翻到另一侧
       'style': {
         'touchAction': 'none',
-        'left': pct(leftRatio),
-        'top': pct(topRatio),
-        'width': pct(widthRatio),
-        'height': pct(heightRatio),
+        'left': cssPercent(leftRatio, 4),
+        'top': cssPercent(topRatio, 4),
+        'width': cssPercent(widthRatio, 4),
+        'height': cssPercent(heightRatio, 4),
         transform,
         'transformOrigin': cropTransformOrigin,
         // 裁切框整体被放大，描边与把手要按倍率缩回去，样式层照这个数算

@@ -3,13 +3,17 @@ import {
   clamp,
   clamp01,
   clampToBounds,
+  cssPercent,
+  cssPx,
   decodeNumber,
   encodeNumber,
   finiteOr,
   isValidValue,
   normalizeValue,
+  padInteger,
   parseValue,
   positiveOr,
+  roundTo,
   snapDecimals,
   stepValue,
   toInteger,
@@ -95,6 +99,26 @@ describe('clamp01', () => {
     expect(clamp01(2)).toBe(1)
     expect(clamp01(Number.NaN)).toBe(0)
     expect(clamp01(Number.POSITIVE_INFINITY)).toBe(0)
+  })
+})
+
+describe('取整与 CSS 长度', () => {
+  it('与原先各组件里的写法逐值一致', () => {
+    // 原先的写法：Math.round(r * 10000) / 100 + '%'、Math.round(v * 100) / 100 + 'px'、Math.round(v * 1000) / 1000
+    const samples = [0, 1, 0.07, 0.125, 0.33333, 2 / 3, 0.005, 0.015, 12.345, -0.555, 1e-7, 123456.789]
+    for (const v of samples) {
+      expect(cssPercent(v)).toBe(`${Math.round(v * 10000) / 100}%`)
+      expect(cssPercent(v, 4)).toBe(`${Math.round(v * 1000000) / 10000}%`)
+      expect(cssPx(v)).toBe(`${Math.round(v * 100) / 100}px`)
+      expect(roundTo(v, 3)).toBe(Math.round(v * 1000) / 1000)
+      expect(roundTo(v, 1)).toBe(Math.round(v * 10) / 10)
+    }
+  })
+
+  it('补零缺省两位，给了宽度按宽度', () => {
+    expect(padInteger(7)).toBe('07')
+    expect(padInteger(123)).toBe('123')
+    expect(padInteger(7, 3)).toBe('007')
   })
 })
 

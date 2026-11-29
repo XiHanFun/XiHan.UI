@@ -10,6 +10,7 @@ import type { ColorSliderApi, ColorSliderServices } from './color-slider.types'
 import { dataAttr, normalizeProps } from '@xihan-ui/core'
 import { COLOR_SLIDER_EN_US } from '../locale/en-US'
 import { colorChannelRange, colorChannelValue, colorCss, colorHsvaToRgba, colorResolveHsva, colorToChannel } from '../shared/color'
+import { cssPercent } from '../shared/number'
 import { resolveTranslations } from '../shared/translations'
 import { connectSlider } from '../slider'
 import { colorSliderAnatomy } from './color-slider.anatomy'
@@ -18,10 +19,6 @@ import { colorSliderAlpha, colorSliderTrackGradient } from './color-slider.machi
 const parts = colorSliderAnatomy.build()
 
 type Dict = Record<string, unknown>
-
-function pct(ratio: number): string {
-  return `${Math.round(ratio * 10000) / 100}%`
-}
 
 export function connectColorSlider<T extends PropTypes>(
   services: ColorSliderServices,
@@ -75,8 +72,8 @@ export function connectColorSlider<T extends PropTypes>(
    * 两条轴的键每帧都写全（用不上的写空串清掉）：WC 侧 Object.assign 到 style 上不会撤掉旧键。
    */
   const thumbStyle = (): Record<string, string> => vertical
-    ? { insetInlineStart: '', insetBlockEnd: pct(percent) }
-    : { insetBlockEnd: '', insetInlineStart: pct(percent) }
+    ? { insetInlineStart: '', insetBlockEnd: cssPercent(percent) }
+    : { insetBlockEnd: '', insetInlineStart: cssPercent(percent) }
 
   // 渐变方向没有逻辑关键字可用：水平按文字方向分流，竖直恒是自下而上
   const gradientDirection = vertical ? 'top' : dir === 'rtl' ? 'left' : 'right'

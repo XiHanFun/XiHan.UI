@@ -9,7 +9,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { WatermarkApi, WatermarkPattern, WatermarkPatternOptions, WatermarkProps, WatermarkSchema, WatermarkState, WatermarkTile } from './watermark.types'
 import { dataAttr, DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
 import { toSafeImageSource } from '@xihan-ui/core/url'
-import { clamp, finiteOr } from '../shared/number'
+import { clamp, finiteOr, roundTo } from '../shared/number'
 import { watermarkAnatomy } from './watermark.anatomy'
 
 const parts = watermarkAnatomy.build()
@@ -52,11 +52,6 @@ const IMAGE_PREFIX = 'data:image/'
 
 /** 窄字按这个比例折算成字宽，宽字按一个字宽算。 */
 const NARROW_ADVANCE = 0.55
-
-/** 几何值保留两位小数，同一份 props 每次算出逐字相同的图样。 */
-function round(value: number): number {
-  return Math.round(value * 100) / 100
-}
 
 /** 占满一个字宽的码位：汉字、假名、谚文、全角标点与绘文字。 */
 function isWide(cp: number): boolean {
@@ -144,7 +139,7 @@ export function planWatermark(options: WatermarkPatternOptions): WatermarkPatter
   const fontFamily = toFontFamily(options.fontFamily)
   const imageSource = toInlineImage(options.image)
   // 收进一圈之内：转 400 度与转 40 度画出来是同一张图，而超大的角度值会写成科学计数法，SVG 认不了
-  const rotate = round(finiteOr(options.rotate, DEFAULT_ROTATE) % 360)
+  const rotate = roundTo(finiteOr(options.rotate, DEFAULT_ROTATE) % 360, 2)
 
   const state: WatermarkState = lines.length > 0 || imageSource !== undefined ? 'ready' : 'empty'
 
@@ -156,7 +151,7 @@ export function planWatermark(options: WatermarkPatternOptions): WatermarkPatter
   const imageWidth = imageSource === undefined ? 0 : clampOption(options.imageSize?.width, 1, MAX_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
   const imageHeight = imageSource === undefined ? 0 : clampOption(options.imageSize?.height, 1, MAX_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
   // 图与字同时在场才留中间那道空白
-  const imageGap = imageSource !== undefined && lines.length > 0 ? round(fontSize * IMAGE_TEXT_GAP_RATIO) : 0
+  const imageGap = imageSource !== undefined && lines.length > 0 ? roundTo(fontSize * IMAGE_TEXT_GAP_RATIO, 2) : 0
   // 图摞在字上面：整块的宽取两者较宽的那个，高是两者相加再加中间的空白
   const blockWidth = Math.max(textWidth, imageWidth)
   const blockHeight = imageHeight + imageGap + textHeight
@@ -309,19 +304,19 @@ interface ImageGeometry {
  * 作者写进 text 的任何字符都出不了自己的那对标签。
  */
 function buildImage(lines: readonly string[], tile: WatermarkTile, geom: ImageGeometry): string {
-  const cx = round(tile.width / 2)
-  const cy = round(tile.height / 2)
+  const cx = roundTo(tile.width / 2, 2)
+  const cy = roundTo(tile.height / 2, 2)
   // 图与字合起来那一整块居中，图在上、字在下；没有图时整块就是文字块，落点与从前逐值相同
   const top = cy - geom.blockHeight / 2
   const textCenter = top + geom.imageHeight + geom.imageGap + (lines.length * geom.lineHeight) / 2
   const first = textCenter - ((lines.length - 1) * geom.lineHeight) / 2 + geom.fontSize * BASELINE_SHIFT
   const texts = lines
-    .map((line, i) => `<text x="${cx}" y="${round(first + i * geom.lineHeight)}">${escapeXml(line)}</text>`)
+    .map((line, i) => `<text x="${cx}" y="${roundTo(first + i * geom.lineHeight, 2)}">${escapeXml(line)}</text>`)
     .join('')
   // 遮罩只取透明度，图印出来是它自己的剪影；透明度写在这个节点上，fill-opacity 管不到图片
   const picture = geom.imageSource === undefined
     ? ''
-    : `<image href="${escapeXml(geom.imageSource)}" x="${round(cx - geom.imageWidth / 2)}" y="${round(top)}" `
+    : `<image href="${escapeXml(geom.imageSource)}" x="${roundTo(cx - geom.imageWidth / 2, 2)}" y="${roundTo(top, 2)}" `
       + `width="${geom.imageWidth}" height="${geom.imageHeight}" opacity="${geom.opacity}" `
       + `preserveAspectRatio="xMidYMid meet"/>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tile.width}" height="${tile.height}" `

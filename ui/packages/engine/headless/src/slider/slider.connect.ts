@@ -8,6 +8,7 @@
 import type { ItemQuery, NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { SliderApi, SliderMarkMeta, SliderSchema, SliderThumbState } from './slider.types'
 import { dataAttr, focusItem, hasCommandModifier, queryItems } from '@xihan-ui/core'
+import { cssPercent } from '../shared/number'
 import { sliderAnatomy } from './slider.anatomy'
 import { closestThumb, displayPercent, normalizeMarkValues, rangeExtent, thumbBounds, valueToPercent } from './slider.geometry'
 import { SLIDER_MAX, SLIDER_MIN, SLIDER_STEP } from './slider.machine'
@@ -16,11 +17,6 @@ const parts = sliderAnatomy.build()
 
 // 拇指集合只在事件那一刻查活 DOM，不缓存节点数组，顺序即文档序。
 const THUMB_QUERY: ItemQuery = { scope: sliderAnatomy.name, part: 'thumb' }
-
-/** 比例转 CSS 长度，留两位小数。 */
-function pct(ratio: number): string {
-  return `${Math.round(ratio * 10000) / 100}%`
-}
 
 export function connectSlider<T extends PropTypes>(
   service: Service<SliderSchema>,
@@ -103,8 +99,8 @@ export function connectSlider<T extends PropTypes>(
    * 换 orientation 时两轴会同时被钉死。
    */
   const axisStyle = (start: number, size?: number): Record<string, string> => vertical
-    ? { insetInlineStart: '', inlineSize: '', insetBlockEnd: pct(start), blockSize: size == null ? '' : pct(size) }
-    : { insetBlockEnd: '', blockSize: '', insetInlineStart: pct(start), inlineSize: size == null ? '' : pct(size) }
+    ? { insetInlineStart: '', inlineSize: '', insetBlockEnd: cssPercent(start), blockSize: size == null ? '' : cssPercent(size) }
+    : { insetBlockEnd: '', blockSize: '', insetInlineStart: cssPercent(start), inlineSize: size == null ? '' : cssPercent(size) }
 
   // 刻度：夹进区间、升序去重；active 供分段上色（单滑块＝小于等于当前值，多滑块＝落在区间里）
   const markDefs = prop('marks') ?? []

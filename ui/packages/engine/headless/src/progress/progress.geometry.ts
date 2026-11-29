@@ -6,7 +6,7 @@
 // 提供 progress.geometry 相关实现。
 
 import type { ProgressGapPosition } from './progress.types'
-import { clampToBounds } from '../shared/number'
+import { clampToBounds, roundTo } from '../shared/number'
 
 // 环形进度的几何：全部在一个 100×100 的 viewBox 里算，作者改直径只改 CSS 尺寸，数不用重算。
 
@@ -42,11 +42,6 @@ export interface ProgressRing {
   rotation: number
 }
 
-/** 统一到 3 位小数：两个适配器产出的属性要逐字相同，浮点尾差会让快照对不上。 */
-function round(value: number): number {
-  return Math.round(value * 1000) / 1000
-}
-
 /**
  * 算出一个环该怎么画。
  *
@@ -67,12 +62,12 @@ export function progressRing(
   const span = circumference * (360 - gap) / 360
   const progress = clampToBounds(Number.isFinite(ratio) ? ratio : 0, 0, 1)
   return {
-    radius: round(radius),
-    circumference: round(circumference),
-    span: round(span),
-    offset: round(span * (1 - progress)),
+    radius: roundTo(radius, 3),
+    circumference: roundTo(circumference, 3),
+    span: roundTo(span, 3),
+    offset: roundTo(span * (1 - progress), 3),
     // 先转到起笔那一侧，再把缺口的一半让回去，缺口才以该侧为中心
-    rotation: round(START_ANGLE[gapPosition] + gap / 2),
+    rotation: roundTo(START_ANGLE[gapPosition] + gap / 2, 3),
   }
 }
 

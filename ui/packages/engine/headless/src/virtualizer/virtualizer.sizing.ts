@@ -9,6 +9,7 @@
  * 定下快照形状、判两次快照等不等、把快照翻成内联样式串。
  */
 
+import { cssPercent, cssPx } from '../shared/number'
 import { resolveVirtualizerLanes } from './virtualizer.geometry'
 
 /** 一条被渲出来的条目。位移已折算成"距 content 起点"，作者不必再减 scrollMargin。 */
@@ -84,11 +85,6 @@ export function findVirtualizerItem(
   return items.find(item => item.index === index)
 }
 
-/** 像素长度转 CSS 串，留两位小数。 */
-function px(value: number): string {
-  return `${Math.round(value * 100) / 100}px`
-}
-
 /**
  * content 的内联样式：主轴写总长，交叉轴清空交还给样式表。
  * 两条轴的键每帧都写全（用不上的写空串）：WC 侧 Object.assign 到 style 上不会撤掉旧键，
@@ -96,22 +92,13 @@ function px(value: number): string {
  */
 export function virtualizerContentStyle(totalSize: number, horizontal: boolean): Record<string, string> {
   return horizontal
-    ? { blockSize: '', inlineSize: px(totalSize) }
-    : { inlineSize: '', blockSize: px(totalSize) }
-}
-
-/**
- * 比例转百分比，留两位小数。
- * 不用 calc(100% / N)：CSS 解析器会归一化它，且各实现归一化的结果不一样，
- * 同一份产出落到不同引擎的 DOM 上会成为不同的串。
- */
-function pct(ratio: number): string {
-  return `${Math.round(ratio * 10000) / 100}%`
+    ? { blockSize: '', inlineSize: cssPx(totalSize) }
+    : { inlineSize: '', blockSize: cssPx(totalSize) }
 }
 
 /** 某一道在交叉轴上的起点与宽度。 */
 function laneSpan(lane: number, lanes: number): { start: string, size: string } {
-  return { start: pct(lane / lanes), size: pct(1 / lanes) }
+  return { start: cssPercent(lane / lanes), size: cssPercent(1 / lanes) }
 }
 
 /**
@@ -130,7 +117,7 @@ export function virtualizerItemStyle(
 
   const lanes = resolveVirtualizerLanes(options.lanes)
   const cross = lanes > 1 ? laneSpan(item.lane, lanes) : { start: '', size: '' }
-  const main = item.sticky ? '' : px(item.start)
+  const main = item.sticky ? '' : cssPx(item.start)
   return options.horizontal
     ? {
         insetInlineStart: main,

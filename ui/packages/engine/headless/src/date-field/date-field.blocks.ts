@@ -7,6 +7,7 @@
 
 import type { DateSegments, DateSegmentSet, DateSegmentType } from './date-field.types'
 import { fromIsoWeek, PlainDate, PlainDateTime, isoWeeksInYear as weeksInIsoYear } from '@xihan-ui/core/date'
+import { padInteger } from '../shared/number'
 
 // 段位当积木用的那一层：段集是一份有序清单，作者要哪几块就写哪几块，
 // 不再由一个 granularity 阶梯替他决定。
@@ -207,11 +208,11 @@ export function blocksToIso(segments: DateSegments, set: DateSegmentSet, locale:
   const hour = normalized.includes('dayPeriod')
     ? applyDayPeriod(segments.hour ?? 0, segments.dayPeriod)
     : (segments.hour ?? 0)
-  const parts = [pad2(hour)]
+  const parts = [padInteger(hour)]
   if (normalized.includes('minute') || normalized.includes('second'))
-    parts.push(pad2(segments.minute ?? 0))
+    parts.push(padInteger(segments.minute ?? 0))
   if (normalized.includes('second'))
-    parts.push(pad2(segments.second ?? 0))
+    parts.push(padInteger(segments.second ?? 0))
   return `${day}T${parts.join(':')}`
 }
 
@@ -329,8 +330,4 @@ export function constrainBlocks(segments: DateSegments, set: DateSegmentSet, _lo
     return segments
   const max = isoWeeksInYear(year)
   return week <= max ? segments : { ...segments, week: max }
-}
-
-function pad2(value: number): string {
-  return String(value).padStart(2, '0')
 }

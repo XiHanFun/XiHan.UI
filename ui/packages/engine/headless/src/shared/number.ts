@@ -83,6 +83,27 @@ export function clamp01(value: number): number {
   return Math.min(Math.max(value, 0), 1)
 }
 
+/** 四舍五入到小数点后 digits 位，交给样式与读屏的数不带一长串浮点尾巴。 */
+export function roundTo(value: number, digits: number): number {
+  const scale = 10 ** digits
+  return Math.round(value * scale) / scale
+}
+
+/** 比例写成 CSS 百分比，缺省保留两位小数：0.12345 → '12.35%'。 */
+export function cssPercent(ratio: number, digits = 2): string {
+  return `${Math.round(ratio * 10 ** (digits + 2)) / 10 ** digits}%`
+}
+
+/** 像素写成 CSS 长度，缺省保留两位小数。 */
+export function cssPx(value: number, digits = 2): string {
+  return `${roundTo(value, digits)}px`
+}
+
+/** 整数左侧补零到 width 位，缺省两位：7 → '07'。 */
+export function padInteger(value: number, width = 2): string {
+  return String(value).padStart(width, '0')
+}
+
 /** 有限数原样返回；没给、NaN 与正负无穷取 fallback。 */
 export function finiteOr<F>(value: number | null | undefined, fallback: F): number | F {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
