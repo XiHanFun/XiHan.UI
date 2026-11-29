@@ -41,6 +41,8 @@ const discovered = await discoverFamilies()
 const FAMILIES = discovered.filter(name => !(name in NOT_ENGINE_POSITIONED))
 const overlayProjection = await read(`${HEADLESS}/shared/overlay/overlay.ts`)
 const helperProjectsFixed = /function overlayFixedStyle[\s\S]*?position:\s*'fixed'/.test(overlayProjection ?? '')
+// 机器侧的定位参数也可能经共享函数组装：函数体里写死了 strategy: 'fixed' 才算数
+const helperPassesFixed = /function overlayPositionOptions[\s\S]*?strategy:\s*'fixed'/.test(overlayProjection ?? '')
 
 for (const name of Object.keys(NOT_ENGINE_POSITIONED)) {
   if (!discovered.includes(name))
@@ -63,7 +65,9 @@ for (const name of FAMILIES) {
   if (connect == null)
     problems.push(`${name}：找不到 connect`)
 
-  if (machine && !machine.includes('strategy: \'fixed\''))
+  const machinePassesFixed = machine?.includes('strategy: \'fixed\'')
+    || (helperPassesFixed && machine?.includes('overlayPositionOptions('))
+  if (machine && !machinePassesFixed)
     problems.push(`${name}：机器（${machineOwner}）没给引擎传 strategy: 'fixed'`)
 
   const connectProjectsFixed = connect?.includes('position: \'fixed\'')

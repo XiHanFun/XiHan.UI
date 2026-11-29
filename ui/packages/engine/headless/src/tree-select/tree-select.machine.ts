@@ -29,7 +29,7 @@ import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosur
 import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { dismissCloseSrc, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { flattenTree } from '../tree'
 import { TREE_SELECT_TAG_LIST_SELECTOR, treeSelectAnatomy, treeSelectBranchQuery, treeSelectItemQuery } from './tree-select.anatomy'
@@ -687,14 +687,10 @@ export const treeSelectMachine = createMachine({
         clear: () => context.set('position', null),
         getAnchor: () => refs.get('getAnchorEl')(),
         getFloating: () => refs.get('getFloatingEl')(),
-        options: () => ({
+        options: () => overlayPositionOptions({
           placement: prop('placement') ?? TREE_SELECT_DEFAULT_PLACEMENT,
           offset: prop('offset') ?? OVERLAY_OFFSET,
-          // positioner 渲染成 fixed，坐标系必须跟着走视口系
-          strategy: 'fixed',
-          // start / end 是逻辑对齐，RTL 下行内轴要翻过来
           dir: prop('dir'),
-          // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
           size: true,
         }),
         onResult: result => context.set('position', result),

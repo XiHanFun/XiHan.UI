@@ -10,7 +10,7 @@ import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { MentionRange, MentionSchema, MentionTrigger } from './mention.types'
 import { caretClientRect, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
 import { closeReasonOf } from '../shared/overlay/close-reason'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { mentionItemQuery } from './mention.anatomy'
 import { findMentionTrigger, insertMention, normalizeMentionPrefixes, remapMentionRanges } from './mention.trigger'
@@ -379,14 +379,10 @@ export const mentionMachine = createMachine({
             return { getBoundingClientRect: () => caretClientRect(input, context.get('trigger')?.index ?? input.selectionEnd ?? 0) ?? input.getBoundingClientRect() }
           },
           getFloating: () => refs.get('getFloatingEl')(),
-          options: () => ({
+          options: () => overlayPositionOptions({
             placement: prop('placement') ?? MENTION_DEFAULT_PLACEMENT,
             offset: prop('offset') ?? OVERLAY_OFFSET,
-            // positioner 渲染成 fixed，坐标系必须跟着走视口系
-            strategy: 'fixed',
-            // start / end 是逻辑对齐，RTL 下行内轴要翻过来
             dir: prop('dir'),
-            // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
             size: true,
           }),
           onResult: result => context.set('position', result),

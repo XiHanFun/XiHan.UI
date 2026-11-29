@@ -20,7 +20,7 @@ import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { alignColumnsOnOpen, followColumnSelection } from '../shared/time/column-scroll'
 import { resolveHourCycle } from '../time-field'
@@ -484,14 +484,10 @@ export const datePickerMachine = createMachine({
         clear: () => context.set('position', null),
         getAnchor: () => refs.get('getAnchorEl')(),
         getFloating: () => refs.get('getFloatingEl')(),
-        options: () => ({
+        options: () => overlayPositionOptions({
           placement: prop('placement') ?? DATE_PICKER_DEFAULT_PLACEMENT,
           offset: prop('offset') ?? OVERLAY_OFFSET,
-          // positioner 渲染成 fixed，坐标系必须跟着走视口系
-          strategy: 'fixed',
-          // start / end 是逻辑对齐，RTL 下行内轴要翻过来
           dir: prop('dir'),
-          // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
           size: true,
         }),
         onResult: result => context.set('position', result),

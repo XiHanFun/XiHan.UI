@@ -12,7 +12,7 @@ import { caretClientRect, readDirection, resetDeclaredValue, setTimeoutEffect, s
 import { DEFAULT_FUNCTION_TABLE } from '@xihan-ui/expression'
 import { EXPRESSION_INPUT_EN_US } from '../locale/en-US'
 import { closeReasonOf } from '../shared/overlay/close-reason'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { resolveTranslations } from '../shared/translations'
 import { autoSizeTextarea } from '../text-field/text-field.autosize'
@@ -350,10 +350,9 @@ export const expressionInputMachine = createMachine({
             return { getBoundingClientRect: () => caretClientRect(input, context.get('caret')) ?? input.getBoundingClientRect() }
           },
           getFloating: () => refs.get('getFloatingEl')(),
-          options: () => ({
+          options: () => overlayPositionOptions({
             placement: prop('placement') ?? EXPRESSION_INPUT_DEFAULT_PLACEMENT,
             offset: prop('offset') ?? OVERLAY_OFFSET,
-            strategy: 'fixed',
             dir: prop('dir'),
             size: true,
           }),

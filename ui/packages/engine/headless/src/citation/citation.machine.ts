@@ -10,7 +10,7 @@ import type { CloseEventLike, CloseReasonExtra } from '../shared/overlay/close-r
 import type { CitationSchema, CitationTriggerTarget } from './citation.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { closeReasonOf } from '../shared/overlay/close-reason'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, overlayPositionOptions } from '../shared/overlay/overlay'
 import { dismissCloseSrc, trackOverlayLayer, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { citationAnatomy } from './citation.anatomy'
 
@@ -396,15 +396,12 @@ export const citationMachine = createMachine({
             stop = engine.attach(
               anchor,
               floating,
-              {
+              overlayPositionOptions({
                 placement: prop('placement') ?? CITATION_DEFAULT_PLACEMENT,
                 offset: prop('offset') ?? OVERLAY_OFFSET,
-                // positioner 渲染成 fixed，坐标系跟着走视口系
-                strategy: 'fixed',
                 dir: prop('dir'),
-                // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
                 size: true,
-              },
+              }),
               result => context.set('position', result),
             )
           })

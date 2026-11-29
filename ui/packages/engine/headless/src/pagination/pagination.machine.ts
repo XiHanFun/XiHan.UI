@@ -11,7 +11,7 @@ import type { PaginationEllipsisSide } from './pagination.range'
 import type { PaginationPressedKey, PaginationSchema, PaginationTranslations } from './pagination.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { PAGINATION_EN_US } from '../locale/en-US'
-import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { resolveTranslations } from '../shared/translations'
 import { clampPage, normalizePageSize, pageForResize, pageSizeOptionsOf, totalPagesOf } from './pagination.range'
@@ -197,13 +197,10 @@ export const paginationMachine = createMachine({
         clear: () => context.set('position', null),
         getAnchor: () => refs.get('getAnchorEl')(),
         getFloating: () => refs.get('getFloatingEl')(),
-        options: () => ({
+        options: () => overlayPositionOptions({
           placement: prop('placement') ?? OVERLAY_PLACEMENT_LIST,
           offset: prop('offset') ?? OVERLAY_OFFSET,
-          // positioner 渲染成 fixed，坐标系必须跟着走视口系
-          strategy: 'fixed',
           dir: prop('dir'),
-          // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
           size: true,
         }),
         onResult: result => context.set('position', result),

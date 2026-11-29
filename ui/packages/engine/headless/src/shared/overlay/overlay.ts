@@ -5,7 +5,7 @@
 
 // 提供 overlay 相关实现。
 
-import type { Anchor, Placement, PositionOptions, VirtualAnchor } from '@xihan-ui/core'
+import type { Anchor, Direction, Placement, PositionOptions, VirtualAnchor } from '@xihan-ui/core'
 
 // 浮层交给定位引擎的默认落点与间距；各族机器统一引这里，不靠引擎自己的兜底。
 
@@ -28,6 +28,32 @@ export const OVERLAY_ARROW_SIZE = 8 * Math.SQRT2
 
 /** 箭头中心距浮层两端的最小距离，让开浮层圆角 --xh-shape-overlay（8px）。 */
 export const OVERLAY_ARROW_PADDING = 8
+
+/** 浮层交给定位引擎的公共那几项；各族多出来的（定位微调、tour 的盖住锚点、碰撞边界）摊在调用处。 */
+export interface OverlayPositionInput {
+  placement: Placement
+  offset: number
+  dir: Direction | undefined
+  /** 画箭头的族才要：引擎量不到箭头，尺寸与让开圆角的余量由这里交进去。 */
+  arrow?: boolean
+  /** 要按可用空间限高限宽的族才要：落定那一侧的可用空间由 connect 转成内联自定义属性给皮肤。 */
+  size?: boolean
+}
+
+/**
+ * 浮层的定位参数。positioner 渲染成 fixed，坐标系必须跟着走视口系；start / end 是逻辑对齐，
+ * RTL 下行内轴要翻过来，所以方向一并交进去。
+ */
+export function overlayPositionOptions(o: OverlayPositionInput): PositionOptions {
+  return {
+    placement: o.placement,
+    offset: o.offset,
+    strategy: 'fixed',
+    dir: o.dir,
+    ...(o.arrow ? { arrow: { size: OVERLAY_ARROW_SIZE, padding: OVERLAY_ARROW_PADDING } } : {}),
+    ...(o.size ? { size: true } : {}),
+  }
+}
 
 /**
  * 锚定浮层（popover / popconfirm / hover-card / tooltip）共有的定位微调，原样交给定位引擎。

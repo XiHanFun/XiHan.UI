@@ -13,7 +13,7 @@ import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosur
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { trackExternalAnchorAria } from '../shared/overlay/external-anchor'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
-import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, overlayAnchorElement, overlayPositioningOptions } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_ANCHORED, overlayAnchorElement, overlayPositioningOptions, overlayPositionOptions } from '../shared/overlay/overlay'
 import { createModalLayerResources, overlayCloseOnDismiss, setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { popoverAnatomy } from './popover.anatomy'
 
@@ -178,17 +178,13 @@ export const popoverMachine = createMachine({
         },
         getFloating: () => refs.get('getFloatingEl')(),
         options: () => ({
-          placement: prop('placement') ?? POPOVER_DEFAULT_PLACEMENT,
-          offset: prop('offset') ?? OVERLAY_OFFSET,
-          // positioner 渲染成 fixed，坐标系必须跟着走视口系
-          strategy: 'fixed',
-          // start / end 是逻辑对齐，RTL 下行内轴要翻过来
-          dir: prop('dir'),
-          // 引擎量不到箭头，尺寸与让开圆角的余量由这里交进去
-          arrow: { size: OVERLAY_ARROW_SIZE, padding: OVERLAY_ARROW_PADDING },
-          // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高。
-          // 这台机器由 popconfirm 共用，落不落槽各自的 connect 说了算
-          size: true,
+          ...overlayPositionOptions({
+            placement: prop('placement') ?? POPOVER_DEFAULT_PLACEMENT,
+            offset: prop('offset') ?? OVERLAY_OFFSET,
+            dir: prop('dir'),
+            arrow: true,
+            size: true,
+          }),
           // 作者写了的翻面开关与碰撞边界原样交给引擎
           ...overlayPositioningOptions({ crossOffset: prop('crossOffset'), flip: prop('flip'), boundary: prop('boundary') }),
         }),

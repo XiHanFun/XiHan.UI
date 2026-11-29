@@ -13,7 +13,7 @@ import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from 
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
-import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
+import { OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { contextMenuAnatomy, contextMenuItemQuery } from './context-menu.anatomy'
 import { watchInnerTabStop } from './context-menu.inner-tab-stop'
@@ -393,16 +393,11 @@ export const contextMenuMachine = createMachine({
           return anchor
         },
         getFloating: () => refs.get('getFloatingEl')(),
-        options: () => ({
+        options: () => overlayPositionOptions({
           placement: prop('placement') ?? CONTEXT_MENU_DEFAULT_PLACEMENT,
           offset: prop('offset') ?? CONTEXT_MENU_DEFAULT_OFFSET,
-          // positioner 渲染成 fixed，坐标系必须跟着走视口系
-          strategy: 'fixed',
-          // start / end 是逻辑对齐，RTL 下行内轴要翻过来
           dir: prop('dir'),
-          // 引擎量不到箭头，尺寸与让开圆角的余量由这里交进去
-          arrow: { size: OVERLAY_ARROW_SIZE, padding: OVERLAY_ARROW_PADDING },
-          // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
+          arrow: true,
           size: true,
         }),
         onResult: result => context.set('position', result),

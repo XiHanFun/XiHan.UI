@@ -10,7 +10,7 @@ import type { SideNavNode, SideNavPressedPart, SideNavSchema } from './side-nav.
 import { focusItem, HOVER_INTENT_OPEN_DELAY, isShadowRoot, navigateItems, setTimeoutEffect, setup, trackHoverIntent } from '@xihan-ui/core'
 import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
 import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
-import { OVERLAY_OFFSET } from '../shared/overlay/overlay'
+import { OVERLAY_OFFSET, overlayPositionOptions } from '../shared/overlay/overlay'
 import { createOverlayKitGate, dismissCloseSrc, trackOverlayLayer, trackOverlayPosition } from '../shared/overlay/overlay-shell'
 import { indexTree } from '../tree'
 import { isSideNavSearching, resolveSideNavSearch } from './side-nav.search'
@@ -659,12 +659,10 @@ export const sideNavMachine = createMachine({
           flush,
           getAnchor: () => ofPopout(refs.get('getPopoutAnchorEl')),
           getFloating: () => ofPopout(refs.get('getPopoutPositionerEl')),
-          options: () => ({
+          options: () => overlayPositionOptions({
             placement: prop('dir') === 'rtl' ? 'left-start' : 'right-start',
             offset: OVERLAY_OFFSET,
-            strategy: 'fixed',
             dir: prop('dir'),
-            // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
             size: true,
           }),
           // 记到正弹出的那一枝名下

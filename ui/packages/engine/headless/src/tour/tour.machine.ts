@@ -13,7 +13,7 @@ import { animate, readMotion } from '@xihan-ui/motion'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { clampIndex } from '../shared/number'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
-import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_PLACEMENT_ANCHORED } from '../shared/overlay/overlay'
+import { OVERLAY_PLACEMENT_ANCHORED, overlayPositionOptions } from '../shared/overlay/overlay'
 import { setupLayerTransaction, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { sameTourSpotlight, tourSpotlightBox } from './tour.spotlight'
 
@@ -369,16 +369,13 @@ export const tourMachine = createMachine({
           getFloating: () => orClear(refs.get('getFloatingEl')()),
           getAnchor: () => orClear(resolveTourTarget(scope, stepNow())),
           options: () => ({
-            placement: stepNow()?.placement ?? prop('placement') ?? TOUR_DEFAULT_PLACEMENT,
-            offset: prop('offset') ?? TOUR_DEFAULT_OFFSET,
-            // positioner 渲染成 fixed（见 connect），坐标系必须跟着走视口系，
-            // 否则页面一滚气泡就整体偏掉一个 scrollY
-            strategy: 'fixed',
-            dir: prop('dir'),
-            // 引擎量不到箭头，尺寸与让开圆角的余量由这里交进去
-            arrow: { size: OVERLAY_ARROW_SIZE, padding: OVERLAY_ARROW_PADDING },
-            // 落定那一侧的可用空间，connect 转成内联自定义属性给皮肤限高
-            size: true,
+            ...overlayPositionOptions({
+              placement: stepNow()?.placement ?? prop('placement') ?? TOUR_DEFAULT_PLACEMENT,
+              offset: prop('offset') ?? TOUR_DEFAULT_OFFSET,
+              dir: prop('dir'),
+              arrow: true,
+              size: true,
+            }),
             // 两侧都窄得放不下时宁可盖住目标的一部分，也不让标题或按钮伸到视口外；
             // 盖住时可用空间按整个视口（或限定区域）算，气泡与它取小
             overlap: { minSize: TOUR_MIN_SIDE_SPACE },
