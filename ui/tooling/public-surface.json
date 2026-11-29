@@ -25,7 +25,8 @@
       "./custom-elements.json",
       "./define",
       "./locale",
-      "./services"
+      "./services",
+      "./sound"
     ],
     "@xihan-ui/icons": [
       ".",
@@ -12844,6 +12845,7 @@
       "BUILTIN_SOUND_NAMES",
       "BuiltinSoundName",
       "DialogSoundKey",
+      "DialogSoundOptions",
       "DialogSoundServiceOptions",
       "DialogSoundServicePort",
       "EnvelopePoint",
@@ -12857,6 +12859,7 @@
       "MIN_PERIOD",
       "NoiseLayer",
       "NotificationSoundKey",
+      "NotificationSoundOptions",
       "NotificationSoundServiceOptions",
       "NotificationSoundServicePort",
       "OscillatorLayer",
@@ -12864,6 +12867,7 @@
       "ResolvedSoundPressOptions",
       "SharedSoundPlayerController",
       "SoundChoice",
+      "SoundEntry",
       "SoundLayer",
       "SoundLoop",
       "SoundPlayer",
@@ -12878,6 +12882,7 @@
       "attachDocumentSoundUnlock",
       "clampSpec",
       "createSharedSoundPlayerController",
+      "createSoundEntry",
       "createSoundPlayer",
       "createSoundServiceController",
       "defaultSoundTheme",

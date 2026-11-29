@@ -338,7 +338,7 @@
     "name": "react/sound",
     "path": "packages/adapters/react/dist/sound.js",
     "gzip": true,
-    "limit": "6.5 kB",
+    "limit": "6.1 kB",
     "ignore": [
       "react",
       "react-dom"
@@ -348,7 +348,7 @@
     "name": "vue/sound",
     "path": "packages/adapters/vue/dist/sound.js",
     "gzip": true,
-    "limit": "6.4 kB",
+    "limit": "6 kB",
     "ignore": [
       "vue"
     ]
@@ -384,6 +384,12 @@
     "path": "packages/adapters/web-components/dist/backgrounds.js",
     "gzip": true,
     "limit": "22 kB"
+  },
+  {
+    "name": "web-components/sound",
+    "path": "packages/adapters/web-components/dist/sound.js",
+    "gzip": true,
+    "limit": "6 kB"
   },
   {
     "name": "web-components/services",

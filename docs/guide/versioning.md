@@ -50,14 +50,14 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 
 ## 一、JS / TS 导出面
 
-23 个包中 23 个出 JS 或类型入口，共 70 个带类型的入口。
+23 个包中 23 个出 JS 或类型入口，共 71 个带类型的入口。
 
 ### 受约束
 
 | 类别 | 数量 | 说明 |
 | --- | --- | --- |
 | 包名 | 23 | 把代码从一个包移到另一个包 = major |
-| `exports` 子路径 | 70 个 JS 入口 | 如 `@xihan-ui/vue/backgrounds`、`@xihan-ui/web-components/define`、`@xihan-ui/core/metadata`。没有 `./*` 通配，深路径引用（`.../dist/xxx.js`）会被 Node 与打包器拒绝，这些路径不是 API |
+| `exports` 子路径 | 71 个 JS 入口 | 如 `@xihan-ui/vue/backgrounds`、`@xihan-ui/web-components/define`、`@xihan-ui/core/metadata`。没有 `./*` 通配，深路径引用（`.../dist/xxx.js`）会被 Node 与打包器拒绝，这些路径不是 API |
 | Vue 组件导出 `Xh*` | 1269（148 个家族） | `XhButton`、`XhSelectRoot`、`XhSelectItemIndicator` |
 | Vue 组件 props 类型 `Xh*Props` | 1265 | `XhSelectRootProps`、`XhDialogContentProps`。每个组件一个，名字与 React 一一对应，内容随下方 prop 名与 emit 名两行走；带类型参数的几个根组件，参数的个数与缺省同样受约束 |
 | Vue 组合式函数 `use<家族>` | 114 | `useSelect`、`useCombobox`。不使用库内部件、自行编写标记时的唯一入口 |
@@ -377,7 +377,7 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 | `@xihan-ui/react` | `react: ^19.0.0`、`react-dom: ^19.0.0` | 收窄为 major，放宽为 minor |
 | `@xihan-ui/vue`、`@xihan-ui/react`、`@xihan-ui/web-components` | `@xihan-ui/backgrounds`（optional） | 不使用背景效果时无需安装 |
 | `@xihan-ui/vue`、`@xihan-ui/react`、`@xihan-ui/web-components` | `@xihan-ui/code-highlight`（optional） | 安装后代码视图自动着色；不安装时渲染纯文本，不报错 |
-| `@xihan-ui/vue`、`@xihan-ui/react` | `@xihan-ui/sound`（optional） | 不使用音效时无需安装 |
+| `@xihan-ui/vue`、`@xihan-ui/react`、`@xihan-ui/web-components` | `@xihan-ui/sound`（optional） | 不使用音效时无需安装 |
 | `@xihan-ui/web-components` | 无框架 peer | 原生自定义元素，不要求任何框架 |
 | 其余各包 | 无 | — |
 
@@ -433,10 +433,10 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 ### 已由门禁保证
 
 六种介质的改名即 major 已有门禁保证。`pnpm gate:surface` 运行的 `check-public-surface`
-以入库基线（`ui/tooling/public-surface.json`，22477 个名字）比对当前状态：
+以入库基线（`ui/tooling/public-surface.json`，22481 个名字）比对当前状态：
 基线中有而当前没有，即为删除或改名，构建失败。新增一律放行，因为新增是 minor。
 
-覆盖：包名与 251 条子入口、12602 个导出名、148 个 `data-scope` 与 1439 条部件配对、
+覆盖：包名与 252 条子入口、12606 个导出名、148 个 `data-scope` 与 1439 条部件配对、
 148 个组件的 2448 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
 5 个 `@layer` 名、4852 个组件覆盖槽、152 个自定义元素及其 attribute 与事件。
 

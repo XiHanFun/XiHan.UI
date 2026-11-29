@@ -49,6 +49,10 @@
       "types": "./dist/services.d.ts",
       "import": "./dist/services.js"
     },
+    "./sound": {
+      "types": "./dist/sound.d.ts",
+      "import": "./dist/sound.js"
+    },
     "./custom-elements.json": "./custom-elements.json"
   },
   "main": "./dist/index.js",
@@ -77,13 +81,17 @@
   },
   "peerDependencies": {
     "@xihan-ui/backgrounds": "workspace:^",
-    "@xihan-ui/code-highlight": "workspace:^"
+    "@xihan-ui/code-highlight": "workspace:^",
+    "@xihan-ui/sound": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@xihan-ui/backgrounds": {
       "optional": true
     },
     "@xihan-ui/code-highlight": {
+      "optional": true
+    },
+    "@xihan-ui/sound": {
       "optional": true
     }
   },
@@ -104,6 +112,7 @@
     "@xihan-ui/backgrounds": "workspace:*",
     "@xihan-ui/build": "workspace:*",
     "@xihan-ui/code-highlight": "workspace:*",
+    "@xihan-ui/sound": "workspace:*",
     "@xihan-ui/styles": "workspace:*",
     "@xihan-ui/testing": "workspace:*",
     "@xihan-ui/tokens": "workspace:*",

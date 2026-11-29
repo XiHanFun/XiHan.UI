@@ -13,32 +13,28 @@
 //   withNotificationSound  给命令式通知服务配上声音，调用点一行都不用改
 //   getSoundPlayer   自己拿播放器，接偏好开关或调音面板
 
-import type { DialogSoundServiceOptions, NotificationSoundServiceOptions, NotificationSoundServicePort, SoundPressOptions as SharedSoundPressOptions, SoundPlayer } from '@xihan-ui/sound'
+import type { Cleanup } from '@xihan-ui/core'
+import type { DialogSoundOptions, NotificationSoundOptions, NotificationSoundServicePort, SoundPressOptions as SharedSoundPressOptions, SoundPlayer } from '@xihan-ui/sound'
 import type { RefCallback } from 'react'
 import type { DialogService } from './services/dialog-service'
-import { attachDocumentSoundUnlock, createSharedSoundPlayerController, isSoundTargetDisabled, resolveSoundPressOptions, withDialogSoundService, withNotificationSoundService } from '@xihan-ui/sound'
+import { createSoundEntry, resolveSoundPressOptions } from '@xihan-ui/sound'
 import { useCallback, useRef } from 'react'
 
-export type { DialogSoundKey, NotificationSoundKey, SoundChoice } from '@xihan-ui/sound'
+export type { DialogSoundKey, DialogSoundOptions, NotificationSoundKey, NotificationSoundOptions, SoundChoice } from '@xihan-ui/sound'
 
-const shared = createSharedSoundPlayerController()
+const entry = createSoundEntry()
 
 /**
  * 取共享播放器，没有时建立一个默认的。
  * 播放器本身很轻，音频上下文要等第一次真正发声才建立，取用后不使用不产生开销。
  */
 export function getSoundPlayer(): SoundPlayer {
-  return shared.getPlayer()
+  return entry.getSoundPlayer()
 }
 
 /** 换为自行配置的播放器（更换主题、接入用户偏好）。自动建立的播放器会被销毁。 */
 export function setSoundPlayer(player: SoundPlayer): void {
-  shared.setPlayer(player)
-}
-
-export interface NotificationSoundOptions extends Omit<NotificationSoundServiceOptions, 'player' | 'attachUnlock'> {
-  /** 使用哪个播放器，默认共享播放器。 */
-  player?: SoundPlayer
+  entry.setSoundPlayer(player)
 }
 
 /**
@@ -53,15 +49,7 @@ export interface NotificationSoundOptions extends Omit<NotificationSoundServiceO
  * 修改文案不应发声。
  */
 export function withNotificationSound<Service extends NotificationSoundServicePort>(service: Service, options: NotificationSoundOptions = {}): Service {
-  return withNotificationSoundService(service, {
-    ...options,
-    player: options.player ?? getSoundPlayer(),
-    attachUnlock: attachDocumentSoundUnlock,
-  })
-}
-
-export interface DialogSoundOptions extends Omit<DialogSoundServiceOptions, 'player' | 'attachUnlock'> {
-  player?: SoundPlayer
+  return entry.withNotificationSound(service, options)
 }
 
 /**
@@ -69,11 +57,7 @@ export interface DialogSoundOptions extends Omit<DialogSoundServiceOptions, 'pla
  * （按钮的按下声与随后的通知已经表明了结果）。
  */
 export function withDialogSound(service: DialogService, options: DialogSoundOptions = {}): DialogService {
-  return withDialogSoundService(service, {
-    ...options,
-    player: options.player ?? getSoundPlayer(),
-    attachUnlock: attachDocumentSoundUnlock,
-  })
+  return entry.withDialogSound(service, options)
 }
 
 export interface SoundPressOptions extends SharedSoundPressOptions {}
@@ -98,27 +82,18 @@ export function useSoundOnPress(value?: SoundPressValue): RefCallback<HTMLElemen
   // 每渲染现读一份：换语义名、换音量、换播放器都不必解绑重绑，按下那一刻取当前值
   const latest = useRef(resolveSoundPressOptions(value))
   latest.current = resolveSoundPressOptions(value)
-  const bound = useRef<{ el: HTMLElement, handler: () => void } | null>(null)
+  const bound = useRef<Cleanup | null>(null)
 
   // 回调常驻：跟着渲染换新的会让 React 每次提交都解绑重绑一遍
   return useCallback((el: HTMLElement | null) => {
     const detach = (): void => {
-      if (!bound.current)
-        return
-      bound.current.el.removeEventListener('click', bound.current.handler)
+      bound.current?.()
       bound.current = null
     }
     detach()
     if (!el)
       return
-    const handler = (): void => {
-      if (isSoundTargetDisabled(el))
-        return
-      const { sound, volume, player } = latest.current
-      ;(player ?? getSoundPlayer()).play(sound, volume === undefined ? undefined : { volume })
-    }
-    el.addEventListener('click', handler)
-    bound.current = { el, handler }
+    bound.current = entry.bindSoundPress(el, () => latest.current)
     // 回调式 ref 返回清理函数是 React 19 的解绑通道；与组件自己的 ref 合成之后，
     // 传 null 那一路不再走，只剩这一条
     return detach

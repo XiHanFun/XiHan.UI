@@ -7,6 +7,7 @@ export default defineXihanPackage({
     backgrounds: 'src/backgrounds.ts',
     locale: 'src/locale.ts',
     services: 'src/services.ts',
+    sound: 'src/sound.ts',
     authoring: 'src/authoring.ts',
   },
 })

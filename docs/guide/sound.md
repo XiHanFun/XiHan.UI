@@ -209,6 +209,39 @@ import { useSoundOnPress } from "@xihan-ui/react/sound";
 
 给库内组件配声时，把回调挂到它转发的 ref 上；组件不转发 ref 时，包一层自己的元素，声音随该次点击的冒泡触发。
 
+## 在 Web Components 中使用
+
+自定义元素这一侧的适配放在子入口 `@xihan-ui/web-components/sound`。服务层与 Vue、React 同名同形，包装的是 `@xihan-ui/web-components/services` 建出来的服务：
+
+```ts
+import { createSoundPlayer, softSoundTheme } from "@xihan-ui/sound";
+import { createDialogService, createNotificationService } from "@xihan-ui/web-components/services";
+import { setSoundPlayer, withDialogSound, withNotificationSound } from "@xihan-ui/web-components/sound";
+
+// 更换主题、接入用户偏好；不设置时使用默认播放器
+setSoundPlayer(createSoundPlayer({ theme: softSoundTheme, enabled: userPrefs.sound }));
+
+export const toast = withNotificationSound(createNotificationService({ preset: "toast" }));
+export const dialog = withDialogSound(createDialogService());
+```
+
+默认映射、逐项改写与 `autoUnlock` 的口径与上表一致。
+
+给单个元素配声用 `bindSoundOnPress`，返回撤销函数。挂到库内元素（如 `<xh-button>`）的宿主上即可，里面按钮的 click 冒泡上来就发声：
+
+```ts
+import { bindSoundOnPress } from "@xihan-ui/web-components/sound";
+
+bindSoundOnPress(document.querySelector("#submit"));
+bindSoundOnPress(document.querySelector("#send"), "send");
+const off = bindSoundOnPress(panel, { sound: "toggle-on", volume: 0.6 });
+off(); // 撤掉监听
+```
+
+监听同样挂在 `click` 上，禁用的元素不发声。值在绑定时定下，要换语义名或音量就撤掉重绑一次。
+
+三个子入口各持一只共享播放器：同一页面里同时用了两种框架时，各自的 `setSoundPlayer` 只管自己这一侧。
+
 ## 自动播放策略
 
 浏览器要求用户先与页面交互，音频上下文才允许发声。播放器的处理：

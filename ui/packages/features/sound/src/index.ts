@@ -14,6 +14,9 @@
 
 // 引擎
 export { isAudioSupported } from './engine/context'
+// 适配器子入口的共用件
+export { createSoundEntry } from './entry'
+export type { DialogSoundOptions, NotificationSoundOptions, SoundEntry } from './entry'
 // 播放器
 export { createSoundPlayer } from './player'
 // 按压接线原语

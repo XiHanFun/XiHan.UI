@@ -6,7 +6,7 @@
 
 ## 依赖
 
-没有框架 peer：原生自定义元素，不要求任何框架。`@xihan-ui/backgrounds` 与 `@xihan-ui/code-highlight` 是可选 peer，不使用背景效果与代码着色时不需要安装。
+没有框架 peer：原生自定义元素，不要求任何框架。`@xihan-ui/backgrounds`、`@xihan-ui/sound` 与 `@xihan-ui/code-highlight` 是可选 peer，不使用背景效果、音效与代码着色时不需要安装。
 
 ## 引入与注册
 
@@ -133,6 +133,7 @@ document.querySelector("xh-dialog")
 | --- | --- |
 | `@xihan-ui/web-components/define` | 全量注册 `defineXhElements()`、按需注册 `defineXhElement(tag, ctor)` 与全部元素类，见[引入与注册](#引入与注册) |
 | `@xihan-ui/web-components/backgrounds` | `defineXhBackground()` 注册背景层元素，不引入就不会把 WebGL 引擎打进包，见[背景层](../guide/backgrounds#在自定义元素里用) |
+| `@xihan-ui/web-components/sound` | `withNotificationSound` / `withDialogSound` 给命令式服务配声，`bindSoundOnPress` 给单个元素配声，见[声音层](../guide/sound#在-web-components-中使用) |
 | `@xihan-ui/web-components/locale` | 十份内建语言包，见[国际化](../guide/i18n#内建语言包) |
 | `@xihan-ui/web-components/services` | 对话框、通知与顶部进度条三个命令式服务，见[命令式服务](../runtime/services#web-components-侧) |
 | `@xihan-ui/web-components/authoring` | 第三方编写同形态元素的基础件，见[编写自己的元素](./authoring) |

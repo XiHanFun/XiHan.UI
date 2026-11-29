@@ -50,7 +50,7 @@ Vue 与 React 里支持 `asChild` 的部件可以把行为接到作者提供的�
 | --- | --- | --- | --- | --- |
 | `behavior` | 有 | 有 | — | 滚动锁、悬停意图、滚动观察、贴底、连敲检索与当前断点的包装，见[行为原语](../guide/behavior#在-vue-react-中使用) |
 | `backgrounds` | 有 | 有 | 有 | 背景层，`@xihan-ui/backgrounds` 是可选 peer，见[背景层](../guide/backgrounds) |
-| `sound` | 有 | 有 | — | 声音层，`@xihan-ui/sound` 是可选 peer，见[声音层](../guide/sound) |
+| `sound` | 有 | 有 | 有 | 声音层，`@xihan-ui/sound` 是可选 peer，见[声音层](../guide/sound) |
 | `locale` | 有 | 有 | 有 | 十份内建语言包，见[国际化](../guide/i18n#内建语言包) |
 
 各端其余的子入口列在各自页面的「子入口一览」里。
