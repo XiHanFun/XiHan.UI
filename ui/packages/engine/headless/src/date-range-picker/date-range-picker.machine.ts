@@ -31,7 +31,7 @@ import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
-import { alignColumnsOnOpen, followColumnSelection } from '../shared/time/column-scroll'
+import { alignColumnsOnOpen, columnScrollTargetOf, followColumnSelection } from '../shared/time/column-scroll'
 import { resolveHourCycle } from '../time-field'
 import { dateRangePickerAnatomy } from './date-range-picker.anatomy'
 
@@ -295,12 +295,7 @@ export function findDateRangePickerCellEl(container: HTMLElement | null, value: 
 
 /** 时间列的滚动定位：打开时各列停到选中的那一格，选中换格时那一列平滑滚过去。 */
 function columnScrollTarget(params: Params<DateRangePickerSchema>): ColumnScrollTarget {
-  return {
-    scope: params.scope,
-    flush: params.flush,
-    content: () => params.refs.get('getContentEl')(),
-    columns: content => [...content.querySelectorAll<HTMLElement>(TIME_COLUMN_SELECTOR)],
-  }
+  return columnScrollTargetOf(params, content => [...content.querySelectorAll<HTMLElement>(TIME_COLUMN_SELECTOR)])
 }
 
 // 这台机器只管开合、值同步与焦点去处；日期数学由日历算好后以 ISO 串送进来。

@@ -23,6 +23,23 @@ export interface ColumnScrollTarget {
   columns: (content: HTMLElement) => HTMLElement[]
 }
 
+/** 机器里取列滚动目标要的那几样：作用域、提交后推迟与内容节点的取法。 */
+export interface ColumnScrollParams {
+  scope: Scope
+  flush: (fn: () => void) => void
+  refs: { get: (key: 'getContentEl') => () => HTMLElement | null }
+}
+
+/** 浮层机器的列滚动目标：内容节点经 getContentEl 现取，列怎么查由组件给。 */
+export function columnScrollTargetOf(params: ColumnScrollParams, columns: (content: HTMLElement) => HTMLElement[]): ColumnScrollTarget {
+  return {
+    scope: params.scope,
+    flush: params.flush,
+    content: () => params.refs.get('getContentEl')(),
+    columns,
+  }
+}
+
 /** 每一列上次对齐时选中的是哪一格；还没对齐过的列不在表里。 */
 const alignedOption = new WeakMap<HTMLElement, HTMLElement | null>()
 

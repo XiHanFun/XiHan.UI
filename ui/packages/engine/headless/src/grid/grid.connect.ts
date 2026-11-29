@@ -7,13 +7,10 @@
 
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { GridApi, GridBreakpoint, GridColumns, GridColumnsByBreakpoint, GridOffset, GridProps, GridRowSpan, GridSpan } from './grid.types'
-import { dataAttr } from '@xihan-ui/core'
+import { BREAKPOINT_TIERS, dataAttr } from '@xihan-ui/core'
 import { gridAnatomy } from './grid.anatomy'
 
 const parts = gridAnatomy.build()
-
-/** 断点档位，自窄到宽。 */
-const BREAKPOINTS: readonly GridBreakpoint[] = ['sm', 'md', 'lg', 'xl']
 
 /** 列数与跨列的取值上限，与皮肤逐值写出的那一批规则同一个范围。 */
 const MAX_COLUMN_COUNT = 12
@@ -43,7 +40,7 @@ type Tiers = Record<'base' | GridBreakpoint, string | undefined>
 function tiers(value: GridColumns | GridSpan | GridOffset | GridRowSpan | undefined, max: number): Tiers {
   const byTier: GridColumnsByBreakpoint = value != null && typeof value === 'object' ? value : { base: value }
   const out = { base: tier(byTier.base, max) } as Tiers
-  for (const at of BREAKPOINTS)
+  for (const at of BREAKPOINT_TIERS)
     out[at] = tier(byTier[at], max)
   return out
 }

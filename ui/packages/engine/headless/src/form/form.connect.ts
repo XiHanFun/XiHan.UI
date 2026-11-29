@@ -5,10 +5,10 @@
 
 // 提供 form 相关实现。
 
-import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
+import type { BreakpointTier, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { FormPath } from './form.path'
 import type { FormApi, FormColumns, FormColumnsByBreakpoint, FormFieldSpan, FormPressedKey, FormSchema, FormValidateResult } from './form.types'
-import { contains, createPressTracker, dataAttr } from '@xihan-ui/core'
+import { BREAKPOINT_TIERS, contains, createPressTracker, dataAttr } from '@xihan-ui/core'
 import { FORM_FIELD_NAME_ATTR, formAnatomy, formFieldId } from './form.anatomy'
 import { formErrorNames } from './form.errors'
 import { formValidateOn, formValuesDirty, sameFormFieldValue } from './form.machine'
@@ -18,7 +18,6 @@ import { hasRequiredRule } from './form.rules'
 const parts = formAnatomy.build()
 
 /** 断点档位，自窄到宽。 */
-const COLUMN_BREAKPOINTS = ['sm', 'md', 'lg', 'xl'] as const
 
 /** 列数与跨列的取值上限，与皮肤逐值写出的那一批规则同一个范围。 */
 const MAX_COLUMN_COUNT = 4
@@ -36,7 +35,7 @@ function columnTier(value: number | undefined): string | undefined {
 }
 
 /** 逐档落到 DOM 上的字符串，档位名与断点令牌同名。 */
-type ColumnTiers = Record<'base' | typeof COLUMN_BREAKPOINTS[number], string | undefined>
+type ColumnTiers = Record<'base' | BreakpointTier, string | undefined>
 
 /**
  * 列数归一成五档字符串：给整数或不给时只有 base 那一格有值；
@@ -45,7 +44,7 @@ type ColumnTiers = Record<'base' | typeof COLUMN_BREAKPOINTS[number], string | u
 function columnTiers(value: FormColumns | undefined): ColumnTiers {
   const byTier: FormColumnsByBreakpoint = value != null && typeof value === 'object' ? value : { base: value }
   const out = { base: columnTier(byTier.base) } as ColumnTiers
-  for (const at of COLUMN_BREAKPOINTS)
+  for (const at of BREAKPOINT_TIERS)
     out[at] = columnTier(byTier[at])
   return out
 }

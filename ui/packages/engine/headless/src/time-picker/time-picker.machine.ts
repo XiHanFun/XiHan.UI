@@ -24,7 +24,7 @@ import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
-import { alignColumnsOnOpen, followColumnSelection } from '../shared/time/column-scroll'
+import { alignColumnsOnOpen, columnScrollTargetOf, followColumnSelection } from '../shared/time/column-scroll'
 import { timeColumnsFor, timeItemValue } from '../shared/time/time-constraint'
 import {
   appendSegmentDigit,
@@ -129,12 +129,7 @@ function commitDraft(params: Params<TimePickerSchema>, next: TimeDraft): void {
  */
 /** 时间列的滚动定位：打开时各列停到选中的那一格，选中换格时那一列平滑滚过去。 */
 function columnScrollTarget(params: Params<TimePickerSchema>): ColumnScrollTarget {
-  return {
-    scope: params.scope,
-    flush: params.flush,
-    content: () => params.refs.get('getContentEl')(),
-    columns: content => queryItems(content, timePickerColumnQuery),
-  }
+  return columnScrollTargetOf(params, content => queryItems(content, timePickerColumnQuery))
 }
 
 export const timePickerMachine = createMachine({

@@ -6,6 +6,7 @@
 // 提供 masonry.layout 相关实现。
 
 import type { MasonryBreakpoint, MasonryColumns } from './masonry.types'
+import { BREAKPOINT_TIERS } from '@xihan-ui/core'
 import { positiveOr } from '../shared/number'
 
 /** 不写列数时分几列。 */
@@ -19,9 +20,6 @@ const DEFAULT_COLUMNS = 3
  * --xh-breakpoint-sm/-md/-lg/-xl 逐档对账，改了令牌不同步这里即构建失败。
  */
 const BREAKPOINTS: Readonly<Record<MasonryBreakpoint, number>> = { sm: 640, md: 768, lg: 1024, xl: 1280 }
-
-/** 断点档位名，自窄到宽依次接管。 */
-const TIERS: readonly MasonryBreakpoint[] = ['sm', 'md', 'lg', 'xl']
 
 /** 列数至少一列且取整；不是有限数时退回缺省列数。 */
 function clampColumns(value: number): number {
@@ -46,7 +44,7 @@ export function resolveMasonryColumns(columns: MasonryColumns | undefined, width
   if (typeof columns === 'number')
     return clampColumns(columns)
   let picked = columns.base ?? DEFAULT_COLUMNS
-  for (const tier of TIERS) {
+  for (const tier of BREAKPOINT_TIERS) {
     const value = columns[tier]
     if (value != null && width >= BREAKPOINTS[tier])
       picked = value

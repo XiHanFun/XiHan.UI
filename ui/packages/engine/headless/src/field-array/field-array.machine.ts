@@ -10,6 +10,7 @@ import type { FormArrayMutation } from '../form'
 import type { SortableSchema } from '../sortable/sortable.types'
 import type { FieldArrayFocusTarget, FieldArrayPendingKeys, FieldArrayPressedKey, FieldArraySchema } from './field-array.types'
 import { createResizeObserver, focusSafely, readDirection, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
+import { moveItem } from '@xihan-ui/pointer'
 import { getFormPathValue } from '../form'
 import { inlineScrollEdges } from '../shared/dom/scroll-edges'
 import { toInteger } from '../shared/number'
@@ -67,12 +68,7 @@ export function fieldArrayInsertIndex(raw: number | undefined, length: number): 
 
 /** 把一项从 from 挪到 to；下标越界就原样返回一份拷贝。 */
 export function moveRow<T>(list: readonly T[], from: number, to: number): T[] {
-  const out = [...list]
-  if (from < 0 || from >= out.length || to < 0 || to >= out.length)
-    return out
-  const [row] = out.splice(from, 1)
-  out.splice(to, 0, row as T)
-  return out
+  return moveItem(list, from, to)
 }
 
 /** 本组发起的那几次写值各是哪一种行变更：按新数组的身份记，落值的 onChange 取出来附上。 */

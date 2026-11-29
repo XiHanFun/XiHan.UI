@@ -7,13 +7,10 @@
 
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { FlexApi, FlexBreakpoint, FlexByBreakpoint, FlexProps, FlexResponsive } from './flex.types'
-import { dataAttr } from '@xihan-ui/core'
+import { BREAKPOINT_TIERS, dataAttr } from '@xihan-ui/core'
 import { flexAnatomy } from './flex.anatomy'
 
 const parts = flexAnatomy.build()
-
-/** 断点档位，自窄到宽。 */
-const BREAKPOINTS: readonly FlexBreakpoint[] = ['sm', 'md', 'lg', 'xl']
 
 /**
  * 一个可逐档写的取值归一成五档：给单值或不给时只有 base 那一格有值；给断点对象时逐档取，没写的档是 undefined。
@@ -22,7 +19,7 @@ const BREAKPOINTS: readonly FlexBreakpoint[] = ['sm', 'md', 'lg', 'xl']
 function tiers<V extends string>(value: FlexResponsive<V> | undefined): Required<Record<'base' | FlexBreakpoint, V | undefined>> {
   const byTier: FlexByBreakpoint<V> = value != null && typeof value === 'object' ? value : { base: value }
   const out = { base: byTier.base } as Required<Record<'base' | FlexBreakpoint, V | undefined>>
-  for (const at of BREAKPOINTS)
+  for (const at of BREAKPOINT_TIERS)
     out[at] = byTier[at]
   return out
 }
