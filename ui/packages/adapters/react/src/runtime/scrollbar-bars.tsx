@@ -12,7 +12,7 @@ import type { Orientation, Scope, Service } from '@xihan-ui/core'
 import type { ScrollbarAnchor, ScrollbarSchema } from '@xihan-ui/headless'
 import type { ReactNode } from 'react'
 import type { ScrollbarsOptions, ScrollbarsProps } from './scrollbars-types'
-import { connectScrollbar, isOverflowing, SCROLLBAR_DEFAULT_REVEAL_MODE, scrollbarMachine } from '@xihan-ui/headless'
+import { connectScrollbar, scrollbarMachine, scrollbarsShareCorner, scrollbarStanding } from '@xihan-ui/headless'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { reactNormalize } from './normalize-props'
 import { useMachine } from './use-machine'
@@ -50,16 +50,6 @@ export function createRegistry(scope: Scope, options: () => ScrollbarsOptions): 
     for (const fn of subscribers) fn()
   }
 
-  /**
-   * 该轴的滚动条当前常驻在场。判据不经 api：api 中就要读 gutter，读回来会形成循环，
-   * 因此直接读作者提供的 props 与状态机测得的尺寸。
-   */
-  const standing = (service: Service<ScrollbarSchema>): boolean => {
-    const given = options().props?.()
-    const native = service.context.get('coarse') && !given?.forceVisible
-    const revealMode = given?.revealMode ?? SCROLLBAR_DEFAULT_REVEAL_MODE
-    return !native && (revealMode === 'always' || isOverflowing(service.context.get('metrics')))
-  }
 
   return {
     scope,
@@ -76,9 +66,8 @@ export function createRegistry(scope: Scope, options: () => ScrollbarsOptions): 
       notify()
     },
     services: () => [...services.values()],
-    standing,
-    // 各自在末端让出交叉口那一格，只有一条时不让，免得滑块行程平白短一截
-    both: () => axes.length > 1 && services.size === axes.length && [...services.values()].every(standing),
+    standing: service => scrollbarStanding(service, options().props?.()),
+    both: () => scrollbarsShareCorner([...services.values()], axes.length, options().props?.()),
     subscribe: (fn) => {
       subscribers.add(fn)
       return () => void subscribers.delete(fn)

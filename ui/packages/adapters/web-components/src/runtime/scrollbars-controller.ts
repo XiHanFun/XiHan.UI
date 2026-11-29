@@ -9,7 +9,7 @@ import type { Orientation, Service } from '@xihan-ui/core'
 import type { ScrollbarAnchor, ScrollbarSchema } from '@xihan-ui/headless'
 import type { ReactiveControllerHost } from '../reactive'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
-import { connectScrollbar, isOverflowing, SCROLLBAR_DEFAULT_REVEAL_MODE, scrollbarMachine } from '@xihan-ui/headless'
+import { connectScrollbar, scrollbarMachine, scrollbarsShareCorner } from '@xihan-ui/headless'
 import { wcNormalize } from '../dom/normalize'
 import { createSpreader } from '../dom/spread'
 import { MachineController } from './machine-controller'
@@ -191,24 +191,9 @@ export class ScrollbarsController {
     }
   }
 
-  /**
-   * 两条轴都在场：各自在末端让出交叉口那一格，只有一条时不让，免得滑块行程平白短一截。
-   * 判据不走 connect：那里就要读 gutter，读回来会绕成环，所以直接读作者给的 props 与量到的尺寸。
-   */
+  /** 两条轴都建起来且都在场：各自在末端让出交叉口那一格。 */
   private both(): boolean {
-    if (this.axes.length < 2)
-      return false
-    const given = this.options.props?.()
-    const revealMode = given?.revealMode ?? SCROLLBAR_DEFAULT_REVEAL_MODE
-    for (const axis of this.axes) {
-      const service = this.serviceOf(axis)
-      if (!service)
-        return false
-      const native = service.context.get('coarse') && !given?.forceVisible
-      if (native || !(revealMode === 'always' || isOverflowing(service.context.get('metrics'))))
-        return false
-    }
-    return true
+    return scrollbarsShareCorner(this.axes.map(axis => this.serviceOf(axis)), this.axes.length, this.options.props?.())
   }
 
   private injectRefs(service: Service<ScrollbarSchema>, axis: Orientation): void {

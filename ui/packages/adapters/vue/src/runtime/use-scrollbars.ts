@@ -9,7 +9,7 @@ import type { Orientation, Scope, Service } from '@xihan-ui/core'
 import type { ScrollbarAnchor, ScrollbarApi, ScrollbarSchema } from '@xihan-ui/headless'
 import type { ComputedRef, MaybeRefOrGetter, Ref, VNode } from 'vue'
 import { createScope } from '@xihan-ui/core'
-import { connectScrollbar, isOverflowing, SCROLLBAR_DEFAULT_REVEAL_MODE, scrollbarMachine } from '@xihan-ui/headless'
+import { connectScrollbar, scrollbarMachine, scrollbarsShareCorner } from '@xihan-ui/headless'
 import { computed, h, ref, toValue } from 'vue'
 import { vueNormalize } from './normalize-props'
 import { useMachine } from './use-machine'
@@ -70,19 +70,8 @@ export function useScrollbars(options: ScrollbarsOptions): ScrollbarsHandle {
   // props 取值器读到的一切都要能让依赖它的计算失效，普通数组的长度做不到。
   const built = ref(0)
 
-  /**
-   * 该轴的滚动条当前常驻在场。判据不经 api：api 中就要读 gutter，读回来会形成循环，
-   * 因此直接读作者提供的 props 与状态机测得的尺寸。
-   */
-  const standing = (bar: Bar): boolean => {
-    const given = toValue(options.props)
-    const native = bar.service.context.get('coarse') && !given?.forceVisible
-    const revealMode = given?.revealMode ?? SCROLLBAR_DEFAULT_REVEAL_MODE
-    return !native && (revealMode === 'always' || isOverflowing(bar.service.context.get('metrics')))
-  }
-
-  /** 两条轴都在场：各自在末端让出交叉口一格，只有一条时不让，避免滑块行程无故缩短。 */
-  const both = (): boolean => axes.length > 1 && built.value === axes.length && bars.every(standing)
+  /** 两条轴都在场：各自在末端让出交叉口一格。先读 built，轴建齐时依赖它的计算才会失效重算。 */
+  const both = (): boolean => built.value === axes.length && scrollbarsShareCorner(bars.map(bar => bar.service), axes.length, toValue(options.props))
 
   for (const axis of axes) {
     const rootRef = ref<HTMLElement | null>(null)

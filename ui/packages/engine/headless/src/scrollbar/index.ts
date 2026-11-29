@@ -17,6 +17,8 @@ export {
   scrollbarMachine,
 } from './scrollbar.machine'
 export { scrollbarMeta } from './scrollbar.meta'
+export { scrollbarsShareCorner, scrollbarStanding } from './scrollbar.standing'
+export type { ScrollbarStandingProps } from './scrollbar.standing'
 export type {
   ScrollbarAnchor,
   ScrollbarApi,
