@@ -10,6 +10,7 @@ import type { MatrixCodeApi, MatrixCodeEyeShape, MatrixCodeFormat, MatrixCodeLev
 import type { Pdf417Level } from './pdf417-encode'
 import type { QrLevel } from './qr-encode'
 import { dataAttr, DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
+import { toInteger } from '../shared/number'
 import { aztecEncode } from './aztec-encode'
 import { dmEncode } from './dm-encode'
 import { matrixCodeAnatomy } from './matrix-code.anatomy'
@@ -335,7 +336,7 @@ function warnIgnored(format: MatrixCodeFormat, option: string, onlyFor: MatrixCo
  * 得到的是一个不报错也不显示的 `viewBox="0 0 NaN NaN"`。
  */
 function resolveNumber(value: number | undefined, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : fallback
+  return toInteger(value, { fallback, min: 0 })
 }
 
 /**

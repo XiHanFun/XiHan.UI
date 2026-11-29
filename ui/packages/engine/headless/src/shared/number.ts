@@ -59,6 +59,16 @@ export function clamp(value: number, min?: number, max?: number): number {
 }
 
 /**
+ * 外来的整数选项归一：缺省或非有限值取 fallback（fallback 原样给出，不再夹），小数截掉，再夹进 [min, max]；
+ * 哪一端不给就不限。条数、页长、精度、外边距这类「至少 0 / 至少 1」的选项都走这一条。
+ */
+export function toInteger(value: number | undefined, o: { fallback: number, min?: number, max?: number }): number {
+  if (value == null || !Number.isFinite(value))
+    return o.fallback
+  return clamp(Math.trunc(value), o.min, o.max)
+}
+
+/**
  * 把盒的位置夹进可用范围。区间颠倒（盒比可用空间还大）时一律取下界：起始缘留在范围里，
  * 标题栏、把手这些起始一侧的东西够得着。
  */

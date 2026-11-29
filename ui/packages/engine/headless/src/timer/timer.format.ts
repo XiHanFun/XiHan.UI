@@ -6,6 +6,7 @@
 // 计时的纯算术：间隔与起止值的归一、按已走时长求当前值、拆成五段并补零。
 // 这里不认识时钟，也不持有任何定时器——时间由调用方在事件那一刻取好交进来。
 import type { TimerSegments, TimerUnit } from './timer.types'
+import { toInteger } from '../shared/number'
 
 /** 刷新间隔缺省：一秒。 */
 export const TIMER_INTERVAL = 1000
@@ -134,9 +135,7 @@ export const TIMER_PRECISION_MAX = 3
 
 /** 取值粒度归一：取整并夹进 [0, 3]，缺省或非有限数退回毫秒档。 */
 export function resolveTimerPrecision(precision: number | undefined): number {
-  if (precision == null || !Number.isFinite(precision))
-    return TIMER_PRECISION_MAX
-  return Math.min(Math.max(Math.trunc(precision), 0), TIMER_PRECISION_MAX)
+  return toInteger(precision, { fallback: TIMER_PRECISION_MAX, min: 0, max: TIMER_PRECISION_MAX })
 }
 
 /**

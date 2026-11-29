@@ -12,6 +12,8 @@
  * 默认过扫描条数：可视区前后各多渲这么多条。
  * 给 0 的话快速滚动时边缘会露白。
  */
+import { toInteger } from '../shared/number'
+
 export const VIRTUALIZER_DEFAULT_OVERSCAN = 5
 
 /** 一条的绝对几何。start / end 与滚动量同一坐标系，已含 scrollMargin 与 paddingStart。 */
@@ -68,23 +70,17 @@ function finiteLength(value: number): number {
 
 /** 过扫描条数：给了就用，没给用默认；负数按 0 收。 */
 export function resolveVirtualizerOverscan(overscan: number | undefined): number {
-  if (overscan == null || !Number.isFinite(overscan))
-    return VIRTUALIZER_DEFAULT_OVERSCAN
-  return Math.max(0, Math.trunc(overscan))
+  return toInteger(overscan, { fallback: VIRTUALIZER_DEFAULT_OVERSCAN, min: 0 })
 }
 
 /** 分道数：至少 1；0 与负数会让分道数组长度为 0，整份列表算不出区间。 */
 export function resolveVirtualizerLanes(lanes: number | undefined): number {
-  if (lanes == null || !Number.isFinite(lanes))
-    return 1
-  return Math.max(1, Math.trunc(lanes))
+  return toInteger(lanes, { fallback: 1, min: 1 })
 }
 
 /** 总条数：非有限值与负数按 0 收，小数取整。 */
 export function resolveVirtualizerCount(count: number | undefined): number {
-  if (count == null || !Number.isFinite(count))
-    return 0
-  return Math.max(0, Math.trunc(count))
+  return toInteger(count, { fallback: 0, min: 0 })
 }
 
 /**

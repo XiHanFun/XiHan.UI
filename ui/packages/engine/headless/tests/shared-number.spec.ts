@@ -10,7 +10,24 @@ import {
   parseValue,
   snapDecimals,
   stepValue,
+  toInteger,
 } from '../src/shared/number'
+
+describe('toInteger', () => {
+  it('缺省与非有限值取 fallback，fallback 原样给出不再夹', () => {
+    expect(toInteger(undefined, { fallback: 3, min: 0 })).toBe(3)
+    expect(toInteger(Number.NaN, { fallback: 3, min: 0 })).toBe(3)
+    expect(toInteger(Number.POSITIVE_INFINITY, { fallback: -1, min: 0 })).toBe(-1)
+  })
+
+  it('小数截掉再夹进区间，哪端不给就不限', () => {
+    expect(toInteger(2.9, { fallback: 0, min: 0 })).toBe(2)
+    expect(toInteger(-2.9, { fallback: 0, min: 0 })).toBe(0)
+    expect(toInteger(0.5, { fallback: 1, min: 1 })).toBe(1)
+    expect(toInteger(99, { fallback: 0, min: 0, max: 20 })).toBe(20)
+    expect(toInteger(1e9, { fallback: 0, min: 0 })).toBe(1e9)
+  })
+})
 
 describe('parseValue', () => {
   it('空串与纯空白算"没有值"，不是 0', () => {

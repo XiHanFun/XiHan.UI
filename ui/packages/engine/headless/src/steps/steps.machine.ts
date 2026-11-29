@@ -8,14 +8,13 @@
 import type { PropFn } from '@xihan-ui/core'
 import type { StepsSchema } from './steps.types'
 import { setup } from '@xihan-ui/core'
+import { toInteger } from '../shared/number'
 
 const { createMachine } = setup<StepsSchema>()
 
 /** 总步数：负数、小数、NaN 一律收成非负整数。 */
 export function normalizeStepCount(value: number | undefined): number {
-  if (value == null || !Number.isFinite(value))
-    return 0
-  return Math.max(0, Math.trunc(value))
+  return toInteger(value, { fallback: 0, min: 0 })
 }
 
 /**

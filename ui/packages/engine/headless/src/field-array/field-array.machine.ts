@@ -11,6 +11,7 @@ import type { SortableSchema } from '../sortable/sortable.types'
 import type { FieldArrayFocusTarget, FieldArrayPendingKeys, FieldArrayPressedKey, FieldArraySchema } from './field-array.types'
 import { focusSafely, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
 import { getFormPathValue } from '../form'
+import { toInteger } from '../shared/number'
 import { fieldArrayTriggerId } from './field-array.anatomy'
 
 const { createMachine } = setup<FieldArraySchema>()
@@ -60,9 +61,7 @@ function mintKeys(refs: RefsFacade<FieldArraySchema>, n: number): string[] {
 
 /** 插入位置的归一：取整后夹到 0 到行数之间；没给或不是有限数即追加在末尾。 */
 export function fieldArrayInsertIndex(raw: number | undefined, length: number): number {
-  if (raw == null || !Number.isFinite(raw))
-    return length
-  return Math.min(length, Math.max(0, Math.trunc(raw)))
+  return toInteger(raw, { fallback: length, min: 0, max: length })
 }
 
 /** 把一项从 from 挪到 to；下标越界就原样返回一份拷贝。 */

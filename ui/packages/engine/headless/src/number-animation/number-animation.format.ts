@@ -7,6 +7,7 @@
 // 纯字符串处理，不认识动画也不认识 DOM。
 
 import { XH_FALLBACK_LOCALE } from '@xihan-ui/core'
+import { toInteger } from '../shared/number'
 
 /**
  * 交给 Intl.NumberFormat 的选项：样式（货币、百分比、单位）、记数法（紧凑）、符号与数字系统。
@@ -45,9 +46,7 @@ export const NUMBER_ANIMATION_PRECISION_MAX = 20
 
 /** 小数位归一：取整并夹进 [0, 20]，缺省或非有限数退回 0。 */
 export function resolveNumberAnimationPrecision(precision: number | undefined): number {
-  if (precision == null || !Number.isFinite(precision))
-    return NUMBER_ANIMATION_PRECISION
-  return Math.min(Math.max(Math.trunc(precision), 0), NUMBER_ANIMATION_PRECISION_MAX)
+  return toInteger(precision, { fallback: NUMBER_ANIMATION_PRECISION, min: 0, max: NUMBER_ANIMATION_PRECISION_MAX })
 }
 
 /**

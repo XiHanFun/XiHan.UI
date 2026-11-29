@@ -9,6 +9,7 @@ import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { BarCodeApi, BarCodeFormat, BarCodeProps, BarCodeState, BarCodeTextRun } from './bar-code.types'
 import type { BarCodeValueIssue, BarEncodeOptions, BarSymbol } from './bar-encode'
 import { DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
+import { toInteger } from '../shared/number'
 import { barCodeAnatomy } from './bar-code.anatomy'
 import { barEncode, BarValueError } from './bar-encode'
 
@@ -86,7 +87,7 @@ function resolvePositive(value: number | undefined, fallback: number): number {
 
 /** 静区可以是 0（作者自己在外面留白）；负数按 0，NaN 落回缺省——与二维码的静区同一条规则。 */
 function resolveMargin(value: number | undefined, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : fallback
+  return toInteger(value, { fallback, min: 0 })
 }
 
 /** 一根条的矩形，与二维码的游程矩形同一种写法。 */

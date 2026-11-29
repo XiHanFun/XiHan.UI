@@ -6,7 +6,7 @@
 // 分页算术的纯函数：页码夹取、条目区间、页码序列折叠。不碰 DOM、不认识状态机。
 
 /** 页码序列里的一项：页码本身，或一段被折叠掉的页。 */
-import { clampPage } from '../shared/number'
+import { clampPage, toInteger } from '../shared/number'
 
 export { clampPage } from '../shared/number'
 
@@ -42,16 +42,12 @@ function range(start: number, end: number): number[] {
 
 /** 负数、小数、NaN 一律收成非负整数。 */
 export function normalizeCount(value: number | undefined): number {
-  if (value == null || !Number.isFinite(value))
-    return 0
-  return Math.max(0, Math.trunc(value))
+  return toInteger(value, { fallback: 0, min: 0 })
 }
 
 /** 每页条数至少为 1：0 或负数会让 ceil 除法给出 Infinity / 负页数。 */
 export function normalizePageSize(value: number | undefined): number {
-  if (value == null || !Number.isFinite(value))
-    return 1
-  return Math.max(1, Math.trunc(value))
+  return toInteger(value, { fallback: 1, min: 1 })
 }
 
 /** 档位表：升序去重，每档至少 1。只做取值来源，不决定长相。 */

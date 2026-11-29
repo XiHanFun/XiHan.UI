@@ -8,6 +8,8 @@
 // 页码与条目下标一律 0 基。
 
 /** 一页覆盖的条目下标区间，0 基闭区间；空集用 end < start 表达（没有条目可指）。 */
+import { toInteger } from '../shared/number'
+
 export interface CarouselSlideRange {
   start: number
   end: number
@@ -15,16 +17,12 @@ export interface CarouselSlideRange {
 
 /** 条目总数。负数、小数、NaN 一律收成非负整数。 */
 export function normalizeSlideCount(value: number | undefined): number {
-  if (value == null || !Number.isFinite(value))
-    return 0
-  return Math.max(0, Math.trunc(value))
+  return toInteger(value, { fallback: 0, min: 0 })
 }
 
 /** 一屏放几张，至少 1（0 会让除法给出 Infinity，负数给出反向位移）。 */
 export function normalizeSlidesPerPage(value: number | undefined): number {
-  if (value == null || !Number.isFinite(value))
-    return 1
-  return Math.max(1, Math.trunc(value))
+  return toInteger(value, { fallback: 1, min: 1 })
 }
 
 /** 一次走几张。缺省即跟随 slidesPerPage（整屏翻页），给了就按给的走。 */
