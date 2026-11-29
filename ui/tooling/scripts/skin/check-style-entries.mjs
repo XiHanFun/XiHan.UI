@@ -7,6 +7,7 @@
 //   源入口重复引     → 同一份规则进两遍，等特异性下的胜负由第二遍说了算
 //   扁平主入口漏段   → 生成物过期，发布出去的 index.css 少一份皮肤
 //   全量入口指回包根 → 发出去的又是带注释、未压缩的那份，安装体积与开发服务器的加载量翻倍
+//   @import 写在规则后 → 规范规定整条作废，浏览器不报错，只引这一份皮肤时被引的那份文件不在场
 //
 // 顺带把「按需产物的顺序只能由 index.source.css 过滤得来」这条钉在这里：同层内等特异性的规则靠源序
 // 定胜负，另起一套排序（例如按目录读取序）会让按需与全量渲染分叉，而且分叉看不出来。
@@ -103,6 +104,19 @@ for (const file of imported) {
   if (seen.has(file))
     errors.push(`index.source.css 重复引入 css/${file}`)
   seen.add(file)
+}
+
+// @import 只能写在一切规则之前（@charset 与只声明层序的 @layer 语句除外）；写在后面的那条整条作废
+const FIRST_RULE = /^\s*(?:@(?!import\b|charset\b|layer\s[\w.,\s-]+;)[a-z-][^;{]*\{|[^@\s][^\n]*\{)/m
+for (const dir of ['css', 'family']) {
+  for (const file of (await readdir(`${PKG}/${dir}`)).filter(name => name.endsWith('.css'))) {
+    const text = (await readFile(`${PKG}/${dir}/${file}`, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
+    const firstRule = text.search(FIRST_RULE)
+    if (firstRule < 0)
+      continue
+    for (const hit of text.slice(firstRule).matchAll(/^\s*@import\s[^;]+;/gm))
+      errors.push(`${dir}/${file} 的 ${hit[0].trim()} 写在规则之后，按规范整条作废：挪到文件最前（版权块之后、第一条规则之前）`)
+  }
 }
 
 if (errors.length > 0) {

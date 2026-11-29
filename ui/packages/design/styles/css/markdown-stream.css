@@ -5,6 +5,8 @@
 
 /* 定义 markdown stream 样式。 */
 
+@import './visually-hidden.css';
+
 @layer xihan.motion {
   /* 光标的两段动效都定义在本文件里。皮肤可以按需单独引入，
      引用别处文件里的动画名时那份文件不一定在场，动画会静默地整个不跑 */
@@ -20,8 +22,6 @@
     }
   }
 }
-
-@import './visually-hidden.css';
 
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
