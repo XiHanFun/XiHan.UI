@@ -170,14 +170,10 @@
     --xh-collection-fg-selected-highlight: var(--xh-tree-row-fg-selected, var(--xh-tree-row-fg, var(--xh-fg-default)));
     --xh-collection-fg-selected-pressed: var(--xh-tree-row-fg-selected, var(--xh-tree-row-fg, var(--xh-fg-default)));
     --xh-collection-font-weight-selected: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
-    --xh-collection-font-weight-selected-hover: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
-    --xh-collection-font-weight-selected-highlight: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
-    --xh-collection-font-weight-selected-pressed: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
     --xh-collection-bg-hover: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
     --xh-collection-bg-keyboard-highlight: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
     --xh-collection-bg-pressed: var(--xh-tree-row-bg-pressed, var(--xh-bg-subtle-hover));
     --xh-collection-bg-selected-hover: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
-    --xh-collection-bg-selected-highlight: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
     --xh-collection-bg-selected-pressed: var(--xh-tree-row-bg-pressed, var(--xh-bg-subtle-hover));
     /* data-highlighted 跟的是连接层记的焦点行（指针点选也会落焦）：只换面，焦点环在 :focus-visible 下再接回 */
     --xh-collection-outline-keyboard-highlight: transparent;
@@ -185,10 +181,6 @@
     /* 行尾对号：槽按本部件取名（item-check-fg） */
     --xh-collection-indicator-fg-rest: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
     --xh-collection-indicator-fg-checked: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-    --xh-collection-indicator-fg-selected: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-    --xh-collection-indicator-fg-selected-hover: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-    --xh-collection-indicator-fg-selected-highlight: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-    --xh-collection-indicator-fg-selected-pressed: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
 
     display: flex;
     align-items: center;
@@ -217,11 +209,7 @@
     --xh-collection-fg-selected-highlight: initial;
     --xh-collection-fg-selected-pressed: initial;
     --xh-collection-font-weight-selected: initial;
-    --xh-collection-font-weight-selected-hover: initial;
-    --xh-collection-font-weight-selected-highlight: initial;
-    --xh-collection-font-weight-selected-pressed: initial;
     --xh-collection-bg-selected-hover: initial;
-    --xh-collection-bg-selected-highlight: initial;
     --xh-collection-bg-selected-pressed: initial;
   }
 

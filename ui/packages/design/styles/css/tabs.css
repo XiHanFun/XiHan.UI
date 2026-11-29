@@ -280,8 +280,6 @@
     --xh-collection-bg-current-hover: var(--xh-tabs-trigger-bg-current-hover, var(--xh-bg-subtle));
     --xh-collection-fg-current: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text));
     --xh-collection-fg-current-hover: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text-strong));
-    --xh-collection-fg-current-highlight: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text-strong));
-    --xh-collection-fg-current-pressed: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text-strong));
     --xh-collection-font-weight-current: var(--xh-tabs-trigger-font-weight-current, var(--xh-font-weight-medium));
   }
 

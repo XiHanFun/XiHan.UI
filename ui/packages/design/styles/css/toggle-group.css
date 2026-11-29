@@ -192,14 +192,6 @@
     --xh-action-border-pressed: var(--xh-toggle-group-item-border, var(--xh-_toggle-group-item-border));
     --xh-action-border-focus-visible: var(--xh-toggle-group-item-border, var(--xh-_toggle-group-item-border));
     --xh-action-border-disabled: var(--xh-toggle-group-item-border-disabled, var(--xh-border-subtle));
-    --xh-action-highlight-rest: transparent;
-    --xh-action-highlight-hover: transparent;
-    --xh-action-highlight-pressed: transparent;
-    --xh-action-highlight-focus-visible: transparent;
-    --xh-action-highlight-disabled: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     --xh-action-shadow-focus-visible: none;
     --xh-action-shadow-disabled: none;
     /* 共边相接的分段按下只换面不缩放：相邻两段靠负外边距压成一条边，缩放任一段都会把接缝拉开 */
@@ -312,9 +304,6 @@
     --xh-action-bg-hover: var(--xh-toggle-group-item-bg, var(--xh-_toggle-group-item-bg));
     --xh-action-bg-pressed: var(--xh-toggle-group-item-bg, var(--xh-_toggle-group-item-bg));
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   [data-scope='toggle-group'][data-part='item'][data-readonly][data-state='on']:not([data-disabled]) {

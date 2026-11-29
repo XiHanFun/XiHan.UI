@@ -143,9 +143,6 @@
     --xh-action-bg-hover: transparent;
     --xh-action-bg-pressed: transparent;
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   /* 全选格与条目格共用同一套盒子，并成一条规则写：分开写迟早只改到一半，两个方框就此走形。
@@ -314,9 +311,6 @@
     --xh-action-bg-hover: transparent;
     --xh-action-bg-pressed: transparent;
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   /* 家族 row 档在粗指针下用 ::after 把热区扩到 44px 高：条目按 24px 行 + 8px 间距密排，热区会压进相邻条目 2px、

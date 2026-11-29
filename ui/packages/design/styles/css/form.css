@@ -337,10 +337,6 @@
     --xh-action-border-rest: var(--xh-form-trigger-border, var(--xh-_action-variant-border-rest));
     --xh-action-border-hover: var(--xh-form-trigger-border-hover, var(--xh-_action-variant-border-hover));
     --xh-action-border-disabled: var(--xh-form-trigger-border-disabled, var(--xh-_action-variant-border-disabled));
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
   }
 
   /* 提交钮：品牌实心，顶边一条极浅的内高光把这块面衬出厚度（三态同一支，禁用面由家族收掉） */
@@ -356,7 +352,6 @@
     --xh-action-border-hover: var(--xh-form-submit-border-hover, var(--xh-_action-variant-border-hover));
     --xh-action-border-pressed: var(--xh-form-submit-border-pressed, var(--xh-_action-variant-border-pressed));
     --xh-action-border-disabled: var(--xh-form-trigger-border-disabled, var(--xh-_action-variant-border-disabled));
-    --xh-action-highlight-rest: transparent;
     --xh-action-shadow-rest: var(--xh-form-submit-shadow, var(--xh-_highlight-brand));
     --xh-action-shadow-hover: var(--xh-form-submit-shadow, var(--xh-_highlight-brand));
     --xh-action-shadow-pressed: var(--xh-form-submit-shadow, var(--xh-_highlight-brand));

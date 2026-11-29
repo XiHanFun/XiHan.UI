@@ -213,7 +213,23 @@ describe('action Control Family Recipe', () => {
     // disabled 同时降级前景与表面，不再只靠 opacity
     expect(css).toContain('color: var(--xh-action-fg-disabled, var(--xh-_action-variant-fg-disabled));')
     expect(css).toContain('opacity: var(--xh-action-opacity-disabled, 1);')
-    expect(css).toContain('cursor: var(--xh-action-cursor-focus-visible, pointer);')
+    expect(css).toContain('cursor: var(--xh-action-cursor-disabled, not-allowed);')
+  })
+
+  it('登记了回落链的通道：没给这一态时沿链读上游态的槽，链上都没写才落这一态自己的缺省', async () => {
+    const recipe = await source()
+    const css = compileActionControlRecipe(recipe)
+    expect(css).toContain('--xh-_action-current-highlight: var(--xh-action-highlight-pressed, var(--xh-action-highlight-hover, var(--xh-action-highlight-rest, transparent)));')
+    expect(css).toContain('cursor: var(--xh-action-cursor-focus-visible, var(--xh-action-cursor-rest, pointer));')
+    expect(css).toContain('cursor: var(--xh-action-cursor-pressed, var(--xh-action-cursor-hover, var(--xh-action-cursor-rest, pointer)));')
+    // 没登记的通道不回落：颜色三通道与投影的缺省随形态与状态变
+    expect(css).toContain('color: var(--xh-action-fg-hover, var(--xh-_action-variant-fg-hover));')
+    expect(css).toContain('box-shadow: var(--xh-action-shadow-hover, none);')
+    // 静息态是链的终点
+    expect(css).toContain('cursor: var(--xh-action-cursor-rest, pointer);')
+    expect(() => compileActionControlRecipe({ ...recipe, fallbacks: { ...recipe.fallbacks, cursor: { hover: 'pressed', pressed: 'hover' } } })).toThrow(/成环/)
+    expect(() => compileActionControlRecipe({ ...recipe, fallbacks: { ...recipe.fallbacks, cursor: { rest: 'hover' } } })).toThrow(/不是可回落的状态/)
+    expect(() => compileActionControlRecipe({ ...recipe, fallbacks: { ...recipe.fallbacks, ring: { hover: 'rest' } } })).toThrow(/不是状态通道/)
   })
 
   it('compact 只复用密度轴语义令牌，RTL 只使用逻辑轴', async () => {

@@ -155,11 +155,6 @@
     --xh-action-fg-rest: var(--xh-alert-close-fg, var(--xh-fg-muted));
     --xh-action-fg-hover: var(--xh-alert-close-fg-hover, var(--xh-fg-default));
     --xh-action-fg-pressed: var(--xh-alert-close-fg-hover, var(--xh-fg-default));
-    --xh-action-border-rest: transparent;
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     /* 面板角上关闭钮的叉取 12px，比钮的随档字形低一档；与 root 上给指示符的 md 档分开 */
     --xh-icon-size: var(--xh-alert-icon-size, var(--xh-glyph-size-xs));
 

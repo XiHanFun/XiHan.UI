@@ -134,9 +134,6 @@
     --xh-action-bg-hover: transparent;
     --xh-action-bg-pressed: transparent;
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   /* 圆圈是控件盒：透明底 + --xh-border-strong 描边（与 Checkbox 方框同一重量）+ 无影。

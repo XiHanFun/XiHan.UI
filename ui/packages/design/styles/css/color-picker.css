@@ -211,11 +211,6 @@
     /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
     --xh-action-fg-rest: var(--xh-color-picker-action-fg, var(--xh-fg-field-clear));
     --xh-action-fg-hover: var(--xh-color-picker-action-fg-hover, var(--xh-fg-default));
-    --xh-action-border-rest: transparent;
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     /* 字号钉死：继承页面字号会让行框高过按钮，字形被基线顶离正中 */
     --xh-action-font-size: var(--xh-color-picker-action-font-size, var(--xh-text-secondary-size));
     /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
@@ -599,8 +594,6 @@
     --xh-action-fg-rest: var(--xh-color-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-rest));
     --xh-action-fg-hover: var(--xh-color-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-hover));
     --xh-action-fg-pressed: var(--xh-color-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-pressed));
-    --xh-action-border-rest: transparent;
-    --xh-action-highlight-rest: transparent;
     --xh-action-shadow-rest: var(--xh-color-picker-confirm-trigger-shadow, none);
     --xh-action-shadow-hover: var(--xh-color-picker-confirm-trigger-shadow, none);
     --xh-action-shadow-pressed: var(--xh-color-picker-confirm-trigger-shadow, none);

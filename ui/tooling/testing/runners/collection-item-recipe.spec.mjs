@@ -147,6 +147,22 @@ describe('collection Item recipe', () => {
     }
   })
 
+  it('登记了回落链的通道：没给这一态时沿链读上游态的槽，链上都没写才落这一态在这一语境下的缺省', async () => {
+    const recipe = await source()
+    const css = compileCollectionItemRecipe(recipe)
+    const overlayHighlight = ruleBody(css, contextSelector('overlay', 'selected', 'highlight'))
+    expect(overlayHighlight).toContain('--xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-highlight, var(--xh-collection-indicator-fg-selected-hover, var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-brand)))));')
+    expect(overlayHighlight).toContain('--xh-_collection-bg: var(--xh-collection-bg-selected-highlight, var(--xh-collection-bg-selected-hover, var(--xh-bg-subtle)));')
+    // 同一条链在 page 语境里落 page 自己的缺省
+    expect(ruleBody(css, contextSelector('page', 'selected', 'highlight'))).toContain('--xh-_collection-bg: var(--xh-collection-bg-selected-highlight, var(--xh-collection-bg-selected-hover, var(--xh-bg-brand-subtle-hover)));')
+    expect(ruleBody(css, `[data-xh-collection-item]${GUARD}${PRESSED}`)).toContain('--xh-_collection-cursor: var(--xh-collection-cursor-pressed, var(--xh-collection-cursor-hover, pointer));')
+    // 没登记的通道不回落
+    expect(ruleBody(css, `[data-xh-collection-item]${GUARD}:hover`)).toContain('--xh-_collection-fg: var(--xh-collection-fg-hover, var(--xh-material-frosted-fg));')
+    expect(() => compileCollectionItemRecipe({ ...recipe, fallbacks: { ...recipe.fallbacks, cursor: { hover: 'pressed', pressed: 'hover' } } })).toThrow(/成环/)
+    expect(() => compileCollectionItemRecipe({ ...recipe, fallbacks: { ...recipe.fallbacks, cursor: { checked: 'rest' } } })).toThrow(/不是可回落的状态/)
+    expect(() => compileCollectionItemRecipe({ ...recipe, fallbacks: { ...recipe.fallbacks, ring: { hover: 'rest' } } })).toThrow(/不是状态通道/)
+  })
+
   it('open-path 与 hover 同档', async () => {
     const css = compileCollectionItemRecipe(await source())
     const fallback = body => body.match(/--xh-_collection-bg: var\(--xh-collection-bg-[\w-]+, ([^)]+\))\);/)[1]

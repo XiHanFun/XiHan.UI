@@ -136,7 +136,6 @@
     --xh-action-fg-pressed: var(--xh-rating-item-fg, var(--xh-fg-subtle));
     --xh-action-fg-focus-visible: var(--xh-rating-item-fg, var(--xh-fg-subtle));
     --xh-action-fg-disabled: var(--xh-rating-item-fg, var(--xh-fg-subtle));
-    --xh-action-border-rest: transparent;
     --xh-action-border-hover: transparent;
     --xh-action-border-pressed: transparent;
     --xh-action-border-focus-visible: transparent;
@@ -243,9 +242,6 @@
     --xh-action-scale-hover: none;
     --xh-action-scale-pressed: none;
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   /* 表单影子的视觉隐藏（绝对定位 + 1px + clip-path）连接层内联给全了，这里不重复也不覆盖，

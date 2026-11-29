@@ -102,9 +102,6 @@
     --xh-_switch-track-bg-pressed: var(--xh-_switch-track-bg);
     --xh-action-scale-pressed: none;
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   [data-scope='switch'][data-part='root'][data-readonly][data-state='checked'] {
@@ -227,9 +224,6 @@
      家族按压块已排除 data-loading，这里只换各态手型 */
   [data-scope='switch'][data-part='root'][data-loading]:not([data-disabled]) {
     --xh-action-cursor-rest: progress;
-    --xh-action-cursor-hover: progress;
-    --xh-action-cursor-pressed: progress;
-    --xh-action-cursor-focus-visible: progress;
   }
 
   /* 滑块里那枚环由加载环配方画在 ::before 上（连接层投影 data-xh-loading-ring），随 data-loading 淡入淡出、

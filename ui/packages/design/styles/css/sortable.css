@@ -105,14 +105,7 @@
     --xh-action-fg-hover: var(--xh-sortable-drag-fg-hover, var(--xh-fg-default));
     --xh-action-fg-pressed: var(--xh-sortable-drag-fg-hover, var(--xh-fg-default));
     --xh-action-fg-disabled: var(--xh-sortable-drag-fg-disabled, var(--xh-fg-disabled));
-    --xh-action-border-rest: transparent;
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     --xh-action-cursor-rest: grab;
-    --xh-action-cursor-hover: grab;
-    --xh-action-cursor-focus-visible: grab;
     --xh-action-cursor-pressed: grabbing;
     /* 作者塞进把手的图标按档取字形尺（xs → 16px）；皮肤画的兜底抓手是两条描边线，不走这把尺 */
     --xh-icon-size: var(--xh-sortable-drag-icon-size, var(--xh-_action-profile-glyph-size));
@@ -165,9 +158,6 @@
      家族的悬停 / 按下块比这条特指度高，直接写 cursor 会被盖回去 */
   [data-scope='sortable'][data-part='item-drag-trigger'][data-dragging] {
     --xh-action-cursor-rest: grabbing;
-    --xh-action-cursor-hover: grabbing;
-    --xh-action-cursor-focus-visible: grabbing;
-    --xh-action-cursor-pressed: grabbing;
   }
 
   /* 落点线：容器的绝对定位子节点，起点与长度由连接层每帧写内联，这里只给粗细与颜色。

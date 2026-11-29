@@ -130,9 +130,6 @@
     --xh-_checkbox-border-hover: var(--xh-_checkbox-border);
     --xh-action-scale-pressed: none;
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   [data-scope='checkbox'][data-part='label'][data-readonly]:not([data-disabled]) {

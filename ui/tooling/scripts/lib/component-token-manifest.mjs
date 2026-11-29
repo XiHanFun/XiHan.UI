@@ -345,12 +345,18 @@ export async function buildComponentTokenManifest(options = {}) {
   }
 
   /* 与 actionProfiles 同形：Collection Item 家族按组件投影的 data-xh-collection-context 过滤上下文声明。
-     一份 connect 可以给不同部件投不同语境（menubar / navigation-menu 的 item 走 overlay、trigger 走 nav），逐处投影都算。 */
+     一份 connect 可以给不同部件投不同语境（menubar / navigation-menu 的 item 走 overlay、trigger 走 nav），逐处投影都算。
+     投影的是一个局部变量时（tree 按 checkable 在 overlay / page 间切），到它的定义里取字面量：
+     配方的回落链让选中叠加态读选中态的槽，语境识别不出来就追不到这些消费点。 */
   async function collectionContexts(component) {
     const source = await readConnectSource(component, HEADLESS_DIR).catch(() => '')
     const contexts = new Set()
     for (const projection of source.matchAll(/['"]data-xh-collection-context['"]\s*:\s*([^,\n]+)/g)) {
       for (const match of projection[1].matchAll(/['"]([a-z-]+)['"]/g))
+        contexts.add(match[1])
+      const name = /^\s*([A-Z_$][\w$]*)\s*$/i.exec(projection[1])?.[1]
+      const definition = name ? new RegExp(`(?:const|let)\\s+${name}\\s*=\\s*([^\\n]+)`).exec(source) : null
+      for (const match of definition?.[1].matchAll(/['"]([a-z-]+)['"]/g) ?? [])
         contexts.add(match[1])
     }
     return contexts

@@ -393,10 +393,10 @@
     background-color: var(--xh-action-bg-focus-visible, var(--xh-_action-variant-bg-focus-visible));
     color: var(--xh-action-fg-focus-visible, var(--xh-_action-variant-fg-focus-visible));
     border-color: var(--xh-action-border-focus-visible, var(--xh-_action-variant-border-focus-visible));
-    --xh-_action-current-highlight: var(--xh-action-highlight-focus-visible, transparent);
+    --xh-_action-current-highlight: var(--xh-action-highlight-focus-visible, var(--xh-action-highlight-rest, transparent));
     box-shadow: var(--xh-action-shadow-focus-visible, inset 0 0 0 calc(var(--xh-ring-width) + var(--xh-ring-gap-width) - var(--xh-_ring-border, var(--xh-stroke-thin))) var(--xh-_ring-gap, transparent));
     opacity: var(--xh-action-opacity-focus-visible, 1);
-    cursor: var(--xh-action-cursor-focus-visible, pointer);
+    cursor: var(--xh-action-cursor-focus-visible, var(--xh-action-cursor-rest, pointer));
     scale: var(--xh-action-scale-focus-visible, none);
     --xh-_ring-color: var(--xh-action-ring-color-focus-visible, var(--xh-ring-focus));
   }
@@ -405,10 +405,10 @@
     background-color: var(--xh-action-bg-hover, var(--xh-_action-variant-bg-hover));
     color: var(--xh-action-fg-hover, var(--xh-_action-variant-fg-hover));
     border-color: var(--xh-action-border-hover, var(--xh-_action-variant-border-hover));
-    --xh-_action-current-highlight: var(--xh-action-highlight-hover, transparent);
+    --xh-_action-current-highlight: var(--xh-action-highlight-hover, var(--xh-action-highlight-rest, transparent));
     box-shadow: var(--xh-action-shadow-hover, none);
     opacity: var(--xh-action-opacity-hover, 1);
-    cursor: var(--xh-action-cursor-hover, pointer);
+    cursor: var(--xh-action-cursor-hover, var(--xh-action-cursor-rest, pointer));
     scale: var(--xh-action-scale-hover, none);
   }
 
@@ -416,10 +416,10 @@
     background-color: var(--xh-action-bg-pressed, var(--xh-_action-variant-bg-pressed));
     color: var(--xh-action-fg-pressed, var(--xh-_action-variant-fg-pressed));
     border-color: var(--xh-action-border-pressed, var(--xh-_action-variant-border-pressed));
-    --xh-_action-current-highlight: var(--xh-action-highlight-pressed, transparent);
+    --xh-_action-current-highlight: var(--xh-action-highlight-pressed, var(--xh-action-highlight-hover, var(--xh-action-highlight-rest, transparent)));
     box-shadow: var(--xh-action-shadow-pressed, none);
     opacity: var(--xh-action-opacity-pressed, 1);
-    cursor: var(--xh-action-cursor-pressed, pointer);
+    cursor: var(--xh-action-cursor-pressed, var(--xh-action-cursor-hover, var(--xh-action-cursor-rest, pointer)));
     scale: var(--xh-action-scale-pressed, var(--xh-motion-scale-press));
     transition-duration: var(--xh-motion-duration-press);
     transition-timing-function: var(--xh-motion-ease-press);
@@ -433,7 +433,7 @@
     background-color: var(--xh-action-bg-disabled, var(--xh-_action-variant-bg-disabled));
     color: var(--xh-action-fg-disabled, var(--xh-_action-variant-fg-disabled));
     border-color: var(--xh-action-border-disabled, var(--xh-_action-variant-border-disabled));
-    --xh-_action-current-highlight: var(--xh-action-highlight-disabled, transparent);
+    --xh-_action-current-highlight: var(--xh-action-highlight-disabled, var(--xh-action-highlight-rest, transparent));
     box-shadow: var(--xh-action-shadow-disabled, none);
     opacity: var(--xh-action-opacity-disabled, 1);
     cursor: var(--xh-action-cursor-disabled, not-allowed);

@@ -257,7 +257,6 @@
     --xh-action-bg-pressed: var(--xh-_calendar-picker-cell-bg-pressed);
     --xh-action-bg-focus-visible: var(--xh-_calendar-picker-cell-bg);
     --xh-action-bg-disabled: var(--xh-_calendar-picker-cell-bg);
-    --xh-action-border-rest: transparent;
     --xh-action-border-hover: transparent;
     --xh-action-border-pressed: transparent;
     --xh-action-border-focus-visible: transparent;
@@ -348,7 +347,6 @@
     --xh-action-bg-hover: var(--xh-calendar-picker-cell-bg-selected, var(--xh-bg-brand));
     --xh-action-bg-pressed: var(--xh-calendar-picker-cell-bg-selected-pressed, var(--xh-bg-brand-active));
     --xh-action-bg-focus-visible: var(--xh-calendar-picker-cell-bg-selected, var(--xh-bg-brand));
-    --xh-action-border-rest: transparent;
     --xh-action-border-hover: transparent;
     --xh-action-border-pressed: transparent;
     --xh-action-border-focus-visible: transparent;
@@ -392,9 +390,6 @@
   [data-scope='calendar-picker'][data-part='grid'][data-readonly][data-view='day']
     [data-part='cell-trigger']:where([data-scope='calendar-picker']):not([data-disabled]) {
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */

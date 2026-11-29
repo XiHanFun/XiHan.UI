@@ -81,6 +81,11 @@
     "hover": "var(--xh-bg-subtle)",
     "pressed": "var(--xh-bg-subtle-hover)"
   },
+  "fallbacks": {
+    "$description": "状态槽的回落链：皮肤没给这一态的桥接槽时先读链上那一态的槽，链上都没写才落这一态自己的缺省，皮肤只在确有差异的状态赋值。只登记逐支核过的通道：全库凡写了上游态的皮肤，这一态要么另写、要么同值。面、字、边与投影的缺省随形态与状态变，皮肤又常只给静息态，不进链。",
+    "highlight": { "hover": "rest", "pressed": "hover", "focus-visible": "rest", "disabled": "rest" },
+    "cursor": { "hover": "rest", "pressed": "hover", "focus-visible": "rest" }
+  },
   "matrix": {
     "solid": {
       "rest": { "backgroundColor": "var(--xh-_tone, var(--xh-bg-brand))", "color": "var(--xh-_tone-on, var(--xh-fg-on-brand))", "borderColor": "transparent" },

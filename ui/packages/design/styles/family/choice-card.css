@@ -63,9 +63,6 @@
     --xh-action-border-hover: var(--xh-border-control);
     --xh-action-border-pressed: var(--xh-border-control);
     --xh-action-cursor-rest: default;
-    --xh-action-cursor-hover: default;
-    --xh-action-cursor-pressed: default;
-    --xh-action-cursor-focus-visible: default;
   }
 
   [data-scope][data-part][data-xh-choice-card][data-readonly][data-state='checked']:not([data-disabled]) {

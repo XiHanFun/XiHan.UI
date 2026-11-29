@@ -148,10 +148,6 @@
     --xh-action-shadow-focus-visible: var(--xh-carousel-trigger-shadow, var(--xh-_material-shadow));
     --xh-action-shadow-disabled: var(--xh-carousel-trigger-shadow, var(--xh-_material-shadow));
     --xh-action-highlight-rest: var(--xh-_material-highlight);
-    --xh-action-highlight-hover: var(--xh-_material-highlight);
-    --xh-action-highlight-pressed: var(--xh-_material-highlight);
-    --xh-action-highlight-focus-visible: var(--xh-_material-highlight);
-    --xh-action-highlight-disabled: var(--xh-_material-highlight);
     --xh-action-bg-hover: var(--xh-carousel-trigger-bg-hover, var(--xh-bg-subtle-opaque));
     --xh-action-bg-pressed: var(--xh-carousel-trigger-bg-pressed, var(--xh-bg-subtle-hover-opaque));
     /* M2 顶光走配方的高光通道 */

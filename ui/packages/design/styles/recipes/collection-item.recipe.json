@@ -387,6 +387,14 @@
       "color": "var(--xh-tone-fg)"
     }
   },
+  "fallbacks": {
+    "$description": "状态槽的回落链：皮肤没给这一态的桥接槽时先读链上那一态的槽，链上都没写才落这一态自己的缺省（按语境），皮肤只在确有差异的状态赋值。只登记逐支核过的通道：全库凡写了上游态的皮肤，这一态要么另写、要么同值；表格行包着的作者内容会继承行上的槽，也一并核过。面与字的缺省随语境与状态变，皮肤又常只给静息态，大多不进链。",
+    "indicatorColor": { "selected": "rest", "selected+hover": "selected", "selected+highlight": "selected+hover", "selected+pressed": "selected+hover", "current+hover": "current", "current+highlight": "current+hover", "current+pressed": "current+hover" },
+    "fontWeight": { "selected+hover": "selected", "selected+highlight": "selected+hover", "selected+pressed": "selected+hover", "current+highlight": "current+hover", "current+pressed": "current+hover" },
+    "backgroundColor": { "selected+highlight": "selected+hover" },
+    "color": { "current+highlight": "current+hover", "current+pressed": "current+hover" },
+    "cursor": { "keyboard-highlight": "hover", "pressed": "hover", "selected+highlight": "selected+hover", "selected+pressed": "selected+hover" }
+  },
   "separator": {
     "thickness": "var(--xh-stroke-thin)",
     "blockMargin": "var(--xh-space-0_5)",

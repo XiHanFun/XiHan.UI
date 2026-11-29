@@ -155,6 +155,7 @@ export function assertCollectionItemRecipe(source) {
     'stateValues',
     'contextValues',
     'toneValues',
+    'fallbacks',
     'separator',
     'motion',
     'direction',
@@ -209,6 +210,8 @@ export function assertCollectionItemRecipe(source) {
   for (const state of TONE_STATES)
     assertFields(source.toneValues[state], TONE_FIELDS, `toneValues.${state}`)
 
+  assertFallbacks(source.fallbacks)
+
   assertFields(source.separator, ['thickness', 'blockMargin', 'inlineMargin', 'radius', 'color'], 'root.separator')
   if (source.separator.blockMargin.startsWith('-') || source.separator.inlineMargin.startsWith('-'))
     fail('separator margin 不允许使用负值')
@@ -229,18 +232,63 @@ export function assertCollectionItemRecipe(source) {
   }
 }
 
-function stateVarsFrom(values, state, indent) {
+/** 回落链能登记的状态：基础态与各语境的上下文态（叠加态写成 selected+hover，与 contextStates 同名）。 */
+const FALLBACK_STATES = [...new Set([...STATES, ...Object.values(CONTEXT_STATES).flat()])]
+
+/**
+ * 回落链：通道 → { 子态: 父态 }。皮肤没给子态的槽时先读父态的槽，链上都没写才落子态自己的缺省（按语境）。
+ * 只能是有向无环的；rest 是链的终点。checked 只有 indicator-fg 一支被读，不进链。
+ */
+function assertFallbacks(value) {
+  assertRecord(value, 'root.fallbacks')
+  assertString(value.$description, 'fallbacks.$description')
+  for (const [field, chain] of Object.entries(value)) {
+    if (field === '$description')
+      continue
+    if (!STATE_FIELDS.includes(field))
+      fail(`fallbacks.${field} 不是状态通道`)
+    assertRecord(chain, `fallbacks.${field}`)
+    for (const [child, parent] of Object.entries(chain)) {
+      if (!FALLBACK_STATES.includes(child) || child === 'rest' || child === 'checked')
+        fail(`fallbacks.${field}.${child} 不是可回落的状态`)
+      if (!FALLBACK_STATES.includes(parent) || parent === 'checked')
+        fail(`fallbacks.${field}.${child} 的父态 ${parent} 不是可回落到的状态`)
+      const seen = new Set([child])
+      for (let at = parent; at; at = chain[at]) {
+        if (seen.has(at))
+          fail(`fallbacks.${field} 从 ${child} 起成环`)
+        seen.add(at)
+      }
+    }
+  }
+}
+
+/** 这一态读槽的顺序：自己，再沿回落链往上。 */
+function fallbackPath(source, state, field) {
+  const chain = source.fallbacks[field] ?? {}
+  const path = [state]
+  for (let at = chain[state]; at; at = chain[at])
+    path.push(at)
+  return path
+}
+
+function stateVarsFrom(source, values, state, indent) {
   return STATE_FIELDS
-    .map(field => `${indent}--xh-_collection-${STATE_SLOT[field]}: var(--xh-collection-${STATE_SLOT[field]}-${stateName(state)}, ${values[field]});`)
+    .map((field) => {
+      const slot = STATE_SLOT[field]
+      const value = fallbackPath(source, state, field)
+        .reduceRight((inner, at) => `var(--xh-collection-${slot}-${stateName(at)}, ${inner})`, values[field])
+      return `${indent}--xh-_collection-${slot}: ${value};`
+    })
     .join('\n')
 }
 
 function stateVars(source, state, indent = '    ') {
-  return stateVarsFrom(source.stateValues[state], state, indent)
+  return stateVarsFrom(source, source.stateValues[state], state, indent)
 }
 
 function contextStateVars(source, context, state, indent = '    ') {
-  return stateVarsFrom(source.contextValues[context][state], state, indent)
+  return stateVarsFrom(source, source.contextValues[context][state], state, indent)
 }
 
 /**

@@ -27,8 +27,6 @@
     --xh-action-fg-pressed: var(--xh-button-fg, var(--xh-_action-variant-fg-pressed));
     --xh-action-fg-focus-visible: var(--xh-button-fg, var(--xh-_action-variant-fg-focus-visible));
     --xh-action-fg-loading: var(--xh-button-fg, var(--xh-_action-variant-fg-loading));
-    --xh-action-highlight-rest: transparent;
-    --xh-action-highlight-pressed: transparent;
     /* 海拔只有 solid 一档有：其余形态无影，私有槽在下面的 solid 块里才被赋值 */
     --xh-_button-shadow-rest: var(--xh-button-shadow, none);
     --xh-_button-shadow-hover: var(--xh-button-shadow-hover, none);

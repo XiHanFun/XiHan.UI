@@ -691,10 +691,6 @@
     --xh-action-border-rest: var(--xh-notification-action-border, var(--xh-border-control));
     --xh-action-border-hover: var(--xh-notification-action-border, var(--xh-border-control-hover));
     --xh-action-border-pressed: var(--xh-notification-action-border, var(--xh-border-control-hover));
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     /* 作者塞进钮里的图标按按钮档取字形尺寸 */
     --xh-icon-size: var(--xh-notification-icon-size, var(--xh-_action-profile-glyph-size));
 
@@ -724,10 +720,6 @@
     --xh-action-fg-hover: var(--xh-notification-close-fg-hover, var(--xh-fg-default));
     --xh-action-fg-pressed: var(--xh-notification-close-fg-hover, var(--xh-fg-default));
     --xh-action-border-rest: var(--xh-notification-close-border, var(--xh-_action-variant-border-rest));
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     /* 叉的字形与行首那枚类型字形分开取尺 */
     --xh-icon-size: var(--xh-notification-icon-size, var(--xh-glyph-size-xs));
   }

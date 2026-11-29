@@ -216,12 +216,8 @@
     --xh-collection-font-size: var(--xh-table-font-size, var(--xh-_table-font-size));
     --xh-collection-cursor-rest: var(--xh-table-row-cursor, default);
     --xh-collection-cursor-hover: var(--xh-table-row-cursor, default);
-    --xh-collection-cursor-keyboard-highlight: var(--xh-table-row-cursor, default);
-    --xh-collection-cursor-pressed: var(--xh-table-row-cursor, default);
     --xh-collection-cursor-selected: var(--xh-table-row-cursor, default);
     --xh-collection-cursor-selected-hover: var(--xh-table-row-cursor, default);
-    --xh-collection-cursor-selected-highlight: var(--xh-table-row-cursor, default);
-    --xh-collection-cursor-selected-pressed: var(--xh-table-row-cursor, default);
     --xh-collection-cursor-disabled: var(--xh-table-row-cursor, default);
     /* data-highlighted 跟的是连接层记的焦点行（指针点选也会落焦）：只换面；键盘焦点环由 :focus-visible 下的 ::after 画 */
     --xh-collection-outline-keyboard-highlight: transparent;

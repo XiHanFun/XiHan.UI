@@ -285,7 +285,6 @@
     --xh-collection-bg-keyboard-highlight: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
     --xh-collection-bg-selected: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
     --xh-collection-bg-selected-hover: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
-    --xh-collection-bg-selected-highlight: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
     --xh-collection-bg-pressed: var(--xh-command-item-bg-pressed, var(--xh-bg-subtle-hover));
     --xh-collection-bg-selected-pressed: var(--xh-command-item-bg-pressed, var(--xh-bg-subtle-hover));
     --xh-collection-outline-keyboard-highlight: transparent;

@@ -847,10 +847,10 @@
   background-color: var(--xh-action-bg-focus-visible, var(--xh-_action-variant-bg-focus-visible));
   color: var(--xh-action-fg-focus-visible, var(--xh-_action-variant-fg-focus-visible));
   border-color: var(--xh-action-border-focus-visible, var(--xh-_action-variant-border-focus-visible));
-  --xh-_action-current-highlight: var(--xh-action-highlight-focus-visible, transparent);
+  --xh-_action-current-highlight: var(--xh-action-highlight-focus-visible, var(--xh-action-highlight-rest, transparent));
   box-shadow: var(--xh-action-shadow-focus-visible, inset 0 0 0 calc(var(--xh-ring-width) + var(--xh-ring-gap-width) - var(--xh-_ring-border, var(--xh-stroke-thin))) var(--xh-_ring-gap, transparent));
   opacity: var(--xh-action-opacity-focus-visible, 1);
-  cursor: var(--xh-action-cursor-focus-visible, pointer);
+  cursor: var(--xh-action-cursor-focus-visible, var(--xh-action-cursor-rest, pointer));
   scale: var(--xh-action-scale-focus-visible, none);
   --xh-_ring-color: var(--xh-action-ring-color-focus-visible, var(--xh-ring-focus));
 }
@@ -859,10 +859,10 @@
   background-color: var(--xh-action-bg-hover, var(--xh-_action-variant-bg-hover));
   color: var(--xh-action-fg-hover, var(--xh-_action-variant-fg-hover));
   border-color: var(--xh-action-border-hover, var(--xh-_action-variant-border-hover));
-  --xh-_action-current-highlight: var(--xh-action-highlight-hover, transparent);
+  --xh-_action-current-highlight: var(--xh-action-highlight-hover, var(--xh-action-highlight-rest, transparent));
   box-shadow: var(--xh-action-shadow-hover, none);
   opacity: var(--xh-action-opacity-hover, 1);
-  cursor: var(--xh-action-cursor-hover, pointer);
+  cursor: var(--xh-action-cursor-hover, var(--xh-action-cursor-rest, pointer));
   scale: var(--xh-action-scale-hover, none);
 }
 
@@ -870,10 +870,10 @@
   background-color: var(--xh-action-bg-pressed, var(--xh-_action-variant-bg-pressed));
   color: var(--xh-action-fg-pressed, var(--xh-_action-variant-fg-pressed));
   border-color: var(--xh-action-border-pressed, var(--xh-_action-variant-border-pressed));
-  --xh-_action-current-highlight: var(--xh-action-highlight-pressed, transparent);
+  --xh-_action-current-highlight: var(--xh-action-highlight-pressed, var(--xh-action-highlight-hover, var(--xh-action-highlight-rest, transparent)));
   box-shadow: var(--xh-action-shadow-pressed, none);
   opacity: var(--xh-action-opacity-pressed, 1);
-  cursor: var(--xh-action-cursor-pressed, pointer);
+  cursor: var(--xh-action-cursor-pressed, var(--xh-action-cursor-hover, var(--xh-action-cursor-rest, pointer)));
   scale: var(--xh-action-scale-pressed, var(--xh-motion-scale-press));
   transition-duration: var(--xh-motion-duration-press);
   transition-timing-function: var(--xh-motion-ease-press);
@@ -887,7 +887,7 @@
   background-color: var(--xh-action-bg-disabled, var(--xh-_action-variant-bg-disabled));
   color: var(--xh-action-fg-disabled, var(--xh-_action-variant-fg-disabled));
   border-color: var(--xh-action-border-disabled, var(--xh-_action-variant-border-disabled));
-  --xh-_action-current-highlight: var(--xh-action-highlight-disabled, transparent);
+  --xh-_action-current-highlight: var(--xh-action-highlight-disabled, var(--xh-action-highlight-rest, transparent));
   box-shadow: var(--xh-action-shadow-disabled, none);
   opacity: var(--xh-action-opacity-disabled, 1);
   cursor: var(--xh-action-cursor-disabled, not-allowed);
@@ -1596,7 +1596,7 @@
   --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-keyboard-highlight, var(--xh-fg-brand));
   --xh-_collection-outline: var(--xh-collection-outline-keyboard-highlight, var(--xh-ring-focus));
   --xh-_collection-font-weight: var(--xh-collection-font-weight-keyboard-highlight, var(--xh-font-weight-regular));
-  --xh-_collection-cursor: var(--xh-collection-cursor-keyboard-highlight, pointer);
+  --xh-_collection-cursor: var(--xh-collection-cursor-keyboard-highlight, var(--xh-collection-cursor-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-keyboard-highlight, 1);
 }
 
@@ -1608,7 +1608,7 @@
   --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-pressed, var(--xh-fg-brand));
   --xh-_collection-outline: var(--xh-collection-outline-pressed, transparent);
   --xh-_collection-font-weight: var(--xh-collection-font-weight-pressed, var(--xh-font-weight-regular));
-  --xh-_collection-cursor: var(--xh-collection-cursor-pressed, pointer);
+  --xh-_collection-cursor: var(--xh-collection-cursor-pressed, var(--xh-collection-cursor-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-pressed, 1);
 
   transition-duration: var(--xh-motion-duration-press);
@@ -1644,7 +1644,7 @@
   --xh-_collection-bg: var(--xh-collection-bg-selected, transparent);
   --xh-_collection-fg: var(--xh-collection-fg-selected, var(--xh-material-frosted-fg));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected, var(--xh-fg-brand));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-brand)));
   --xh-_collection-outline: var(--xh-collection-outline-selected, transparent);
   --xh-_collection-font-weight: var(--xh-collection-font-weight-selected, var(--xh-font-weight-medium));
   --xh-_collection-cursor: var(--xh-collection-cursor-selected, pointer);
@@ -1655,21 +1655,21 @@
   --xh-_collection-bg: var(--xh-collection-bg-selected-hover, var(--xh-bg-subtle));
   --xh-_collection-fg: var(--xh-collection-fg-selected-hover, var(--xh-material-frosted-fg));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected-hover, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-hover, var(--xh-fg-brand));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-hover, var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-brand))));
   --xh-_collection-outline: var(--xh-collection-outline-selected-hover, transparent);
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-hover, var(--xh-font-weight-medium));
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-hover, var(--xh-collection-font-weight-selected, var(--xh-font-weight-medium)));
   --xh-_collection-cursor: var(--xh-collection-cursor-selected-hover, pointer);
   --xh-_collection-opacity: var(--xh-collection-opacity-selected-hover, 1);
 }
 
 [data-scope][data-xh-collection-item][data-xh-collection-context='overlay']:is([aria-selected='true'], [data-selected]):not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:focus-visible, [data-highlighted]) {
-  --xh-_collection-bg: var(--xh-collection-bg-selected-highlight, var(--xh-bg-subtle));
+  --xh-_collection-bg: var(--xh-collection-bg-selected-highlight, var(--xh-collection-bg-selected-hover, var(--xh-bg-subtle)));
   --xh-_collection-fg: var(--xh-collection-fg-selected-highlight, var(--xh-material-frosted-fg));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected-highlight, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-highlight, var(--xh-fg-brand));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-highlight, var(--xh-collection-indicator-fg-selected-hover, var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-brand)))));
   --xh-_collection-outline: var(--xh-collection-outline-selected-highlight, var(--xh-ring-focus));
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-highlight, var(--xh-font-weight-medium));
-  --xh-_collection-cursor: var(--xh-collection-cursor-selected-highlight, pointer);
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-highlight, var(--xh-collection-font-weight-selected-hover, var(--xh-collection-font-weight-selected, var(--xh-font-weight-medium))));
+  --xh-_collection-cursor: var(--xh-collection-cursor-selected-highlight, var(--xh-collection-cursor-selected-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-selected-highlight, 1);
 }
 
@@ -1677,10 +1677,10 @@
   --xh-_collection-bg: var(--xh-collection-bg-selected-pressed, var(--xh-bg-subtle-hover));
   --xh-_collection-fg: var(--xh-collection-fg-selected-pressed, var(--xh-material-frosted-fg));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected-pressed, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-pressed, var(--xh-fg-brand));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-pressed, var(--xh-collection-indicator-fg-selected-hover, var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-brand)))));
   --xh-_collection-outline: var(--xh-collection-outline-selected-pressed, transparent);
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-pressed, var(--xh-font-weight-medium));
-  --xh-_collection-cursor: var(--xh-collection-cursor-selected-pressed, pointer);
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-pressed, var(--xh-collection-font-weight-selected-hover, var(--xh-collection-font-weight-selected, var(--xh-font-weight-medium))));
+  --xh-_collection-cursor: var(--xh-collection-cursor-selected-pressed, var(--xh-collection-cursor-selected-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-selected-pressed, 1);
 }
 
@@ -1688,7 +1688,7 @@
   --xh-_collection-bg: var(--xh-collection-bg-selected, var(--xh-bg-brand-subtle));
   --xh-_collection-fg: var(--xh-collection-fg-selected, var(--xh-fg-on-brand-subtle));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-on-brand-subtle)));
   --xh-_collection-outline: var(--xh-collection-outline-selected, transparent);
   --xh-_collection-font-weight: var(--xh-collection-font-weight-selected, var(--xh-font-weight-regular));
   --xh-_collection-cursor: var(--xh-collection-cursor-selected, pointer);
@@ -1699,21 +1699,21 @@
   --xh-_collection-bg: var(--xh-collection-bg-selected-hover, var(--xh-bg-brand-subtle-hover));
   --xh-_collection-fg: var(--xh-collection-fg-selected-hover, var(--xh-fg-on-brand-subtle));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected-hover, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-hover, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-hover, var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-on-brand-subtle))));
   --xh-_collection-outline: var(--xh-collection-outline-selected-hover, transparent);
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-hover, var(--xh-font-weight-regular));
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-hover, var(--xh-collection-font-weight-selected, var(--xh-font-weight-regular)));
   --xh-_collection-cursor: var(--xh-collection-cursor-selected-hover, pointer);
   --xh-_collection-opacity: var(--xh-collection-opacity-selected-hover, 1);
 }
 
 [data-scope][data-xh-collection-item][data-xh-collection-context='page']:is([aria-selected='true'], [data-selected]):not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:focus-visible, [data-highlighted]) {
-  --xh-_collection-bg: var(--xh-collection-bg-selected-highlight, var(--xh-bg-brand-subtle-hover));
+  --xh-_collection-bg: var(--xh-collection-bg-selected-highlight, var(--xh-collection-bg-selected-hover, var(--xh-bg-brand-subtle-hover)));
   --xh-_collection-fg: var(--xh-collection-fg-selected-highlight, var(--xh-fg-on-brand-subtle));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected-highlight, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-highlight, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-highlight, var(--xh-collection-indicator-fg-selected-hover, var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-on-brand-subtle)))));
   --xh-_collection-outline: var(--xh-collection-outline-selected-highlight, var(--xh-ring-focus));
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-highlight, var(--xh-font-weight-regular));
-  --xh-_collection-cursor: var(--xh-collection-cursor-selected-highlight, pointer);
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-highlight, var(--xh-collection-font-weight-selected-hover, var(--xh-collection-font-weight-selected, var(--xh-font-weight-regular))));
+  --xh-_collection-cursor: var(--xh-collection-cursor-selected-highlight, var(--xh-collection-cursor-selected-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-selected-highlight, 1);
 }
 
@@ -1721,10 +1721,10 @@
   --xh-_collection-bg: var(--xh-collection-bg-selected-pressed, var(--xh-bg-brand-subtle-active));
   --xh-_collection-fg: var(--xh-collection-fg-selected-pressed, var(--xh-fg-on-brand-subtle));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-selected-pressed, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-pressed, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-selected-pressed, var(--xh-collection-indicator-fg-selected-hover, var(--xh-collection-indicator-fg-selected, var(--xh-collection-indicator-fg-rest, var(--xh-fg-on-brand-subtle)))));
   --xh-_collection-outline: var(--xh-collection-outline-selected-pressed, transparent);
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-pressed, var(--xh-font-weight-regular));
-  --xh-_collection-cursor: var(--xh-collection-cursor-selected-pressed, pointer);
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-selected-pressed, var(--xh-collection-font-weight-selected-hover, var(--xh-collection-font-weight-selected, var(--xh-font-weight-regular))));
+  --xh-_collection-cursor: var(--xh-collection-cursor-selected-pressed, var(--xh-collection-cursor-selected-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-selected-pressed, 1);
 }
 
@@ -1743,7 +1743,7 @@
   --xh-_collection-bg: var(--xh-collection-bg-current-hover, var(--xh-bg-brand-subtle-hover));
   --xh-_collection-fg: var(--xh-collection-fg-current-hover, var(--xh-fg-on-brand-subtle));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-current-hover, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-hover, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-hover, var(--xh-collection-indicator-fg-current, var(--xh-fg-on-brand-subtle)));
   --xh-_collection-outline: var(--xh-collection-outline-current-hover, transparent);
   --xh-_collection-font-weight: var(--xh-collection-font-weight-current-hover, var(--xh-font-weight-regular));
   --xh-_collection-cursor: var(--xh-collection-cursor-current-hover, pointer);
@@ -1752,22 +1752,22 @@
 
 [data-scope][data-xh-collection-item][data-xh-collection-context='page'][data-current]:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:focus-visible, [data-highlighted]) {
   --xh-_collection-bg: var(--xh-collection-bg-current-highlight, var(--xh-bg-brand-subtle-hover));
-  --xh-_collection-fg: var(--xh-collection-fg-current-highlight, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-fg: var(--xh-collection-fg-current-highlight, var(--xh-collection-fg-current-hover, var(--xh-fg-on-brand-subtle)));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-current-highlight, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-highlight, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-highlight, var(--xh-collection-indicator-fg-current-hover, var(--xh-collection-indicator-fg-current, var(--xh-fg-on-brand-subtle))));
   --xh-_collection-outline: var(--xh-collection-outline-current-highlight, var(--xh-ring-focus));
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-highlight, var(--xh-font-weight-regular));
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-highlight, var(--xh-collection-font-weight-current-hover, var(--xh-font-weight-regular)));
   --xh-_collection-cursor: var(--xh-collection-cursor-current-highlight, pointer);
   --xh-_collection-opacity: var(--xh-collection-opacity-current-highlight, 1);
 }
 
 [data-scope][data-xh-collection-item][data-xh-collection-context='page'][data-current]:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed]) {
   --xh-_collection-bg: var(--xh-collection-bg-current-pressed, var(--xh-bg-brand-subtle-active));
-  --xh-_collection-fg: var(--xh-collection-fg-current-pressed, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-fg: var(--xh-collection-fg-current-pressed, var(--xh-collection-fg-current-hover, var(--xh-fg-on-brand-subtle)));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-current-pressed, var(--xh-material-frosted-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-pressed, var(--xh-fg-on-brand-subtle));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-pressed, var(--xh-collection-indicator-fg-current-hover, var(--xh-collection-indicator-fg-current, var(--xh-fg-on-brand-subtle))));
   --xh-_collection-outline: var(--xh-collection-outline-current-pressed, transparent);
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-pressed, var(--xh-font-weight-regular));
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-pressed, var(--xh-collection-font-weight-current-hover, var(--xh-font-weight-regular)));
   --xh-_collection-cursor: var(--xh-collection-cursor-current-pressed, pointer);
   --xh-_collection-opacity: var(--xh-collection-opacity-current-pressed, 1);
 }
@@ -1801,7 +1801,7 @@
   --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-keyboard-highlight, var(--xh-fg-brand));
   --xh-_collection-outline: var(--xh-collection-outline-keyboard-highlight, var(--xh-ring-focus));
   --xh-_collection-font-weight: var(--xh-collection-font-weight-keyboard-highlight, var(--xh-font-weight-regular));
-  --xh-_collection-cursor: var(--xh-collection-cursor-keyboard-highlight, pointer);
+  --xh-_collection-cursor: var(--xh-collection-cursor-keyboard-highlight, var(--xh-collection-cursor-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-keyboard-highlight, 1);
 }
 
@@ -1812,7 +1812,7 @@
   --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-pressed, var(--xh-fg-brand));
   --xh-_collection-outline: var(--xh-collection-outline-pressed, transparent);
   --xh-_collection-font-weight: var(--xh-collection-font-weight-pressed, var(--xh-font-weight-regular));
-  --xh-_collection-cursor: var(--xh-collection-cursor-pressed, pointer);
+  --xh-_collection-cursor: var(--xh-collection-cursor-pressed, var(--xh-collection-cursor-hover, pointer));
   --xh-_collection-opacity: var(--xh-collection-opacity-pressed, 1);
 
   transition-duration: var(--xh-motion-duration-press);
@@ -1845,7 +1845,7 @@
   --xh-_collection-bg: var(--xh-collection-bg-current-hover, var(--xh-bg-subtle));
   --xh-_collection-fg: var(--xh-collection-fg-current-hover, var(--xh-fg-brand));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-current-hover, var(--xh-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-hover, var(--xh-fg-brand));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-hover, var(--xh-collection-indicator-fg-current, var(--xh-fg-brand)));
   --xh-_collection-outline: var(--xh-collection-outline-current-hover, transparent);
   --xh-_collection-font-weight: var(--xh-collection-font-weight-current-hover, var(--xh-font-weight-medium));
   --xh-_collection-cursor: var(--xh-collection-cursor-current-hover, pointer);
@@ -1854,22 +1854,22 @@
 
 [data-scope][data-xh-collection-item][data-xh-collection-context='nav'][data-current]:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:focus-visible, [data-highlighted]) {
   --xh-_collection-bg: var(--xh-collection-bg-current-highlight, var(--xh-bg-subtle));
-  --xh-_collection-fg: var(--xh-collection-fg-current-highlight, var(--xh-fg-brand));
+  --xh-_collection-fg: var(--xh-collection-fg-current-highlight, var(--xh-collection-fg-current-hover, var(--xh-fg-brand)));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-current-highlight, var(--xh-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-highlight, var(--xh-fg-brand));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-highlight, var(--xh-collection-indicator-fg-current-hover, var(--xh-collection-indicator-fg-current, var(--xh-fg-brand))));
   --xh-_collection-outline: var(--xh-collection-outline-current-highlight, var(--xh-ring-focus));
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-highlight, var(--xh-font-weight-medium));
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-highlight, var(--xh-collection-font-weight-current-hover, var(--xh-font-weight-medium)));
   --xh-_collection-cursor: var(--xh-collection-cursor-current-highlight, pointer);
   --xh-_collection-opacity: var(--xh-collection-opacity-current-highlight, 1);
 }
 
 [data-scope][data-xh-collection-item][data-xh-collection-context='nav'][data-current]:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed]) {
   --xh-_collection-bg: var(--xh-collection-bg-current-pressed, var(--xh-bg-subtle-hover));
-  --xh-_collection-fg: var(--xh-collection-fg-current-pressed, var(--xh-fg-brand));
+  --xh-_collection-fg: var(--xh-collection-fg-current-pressed, var(--xh-collection-fg-current-hover, var(--xh-fg-brand)));
   --xh-_collection-description-fg: var(--xh-collection-description-fg-current-pressed, var(--xh-fg-muted));
-  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-pressed, var(--xh-fg-brand));
+  --xh-_collection-indicator-fg: var(--xh-collection-indicator-fg-current-pressed, var(--xh-collection-indicator-fg-current-hover, var(--xh-collection-indicator-fg-current, var(--xh-fg-brand))));
   --xh-_collection-outline: var(--xh-collection-outline-current-pressed, transparent);
-  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-pressed, var(--xh-font-weight-medium));
+  --xh-_collection-font-weight: var(--xh-collection-font-weight-current-pressed, var(--xh-collection-font-weight-current-hover, var(--xh-font-weight-medium)));
   --xh-_collection-cursor: var(--xh-collection-cursor-current-pressed, pointer);
   --xh-_collection-opacity: var(--xh-collection-opacity-current-pressed, 1);
 }
@@ -2437,9 +2437,6 @@
   --xh-action-border-hover: var(--xh-border-control);
   --xh-action-border-pressed: var(--xh-border-control);
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 [data-scope][data-part][data-xh-choice-card][data-readonly][data-state='checked']:not([data-disabled]) {
@@ -3980,10 +3977,6 @@
   --xh-action-shadow-focus-visible: var(--xh-back-top-shadow, var(--xh-_material-shadow));
   --xh-action-shadow-disabled: var(--xh-back-top-shadow, var(--xh-_material-shadow));
   --xh-action-highlight-rest: var(--xh-_material-highlight);
-  --xh-action-highlight-hover: var(--xh-_material-highlight);
-  --xh-action-highlight-pressed: var(--xh-_material-highlight);
-  --xh-action-highlight-focus-visible: var(--xh-_material-highlight);
-  --xh-action-highlight-disabled: var(--xh-_material-highlight);
   /* M2 顶光走配方的高光通道：实心、淡色与透空形态各有自身表面，不能把磨砂高光误铺上去 */
 }
 
@@ -5310,11 +5303,6 @@
   --xh-action-fg-rest: var(--xh-field-array-trigger-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-field-array-trigger-fg-hover, var(--xh-fg-default));
   --xh-action-fg-pressed: var(--xh-field-array-trigger-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-field-array-trigger-font-size, var(--xh-text-secondary-size));
   /* 作者塞进把手的图标与皮肤画的兜底字形同一把尺：按档取字形尺寸。
      配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 icon 档逐钮取值 */
@@ -5326,16 +5314,11 @@
 /* 拖动把手：抓起来拖的东西给 grab，按住拖动中给 grabbing；家族的手型槽逐态映射 */
 .xh-scope-field-array[data-part='item-drag-trigger'] {
   --xh-action-cursor-rest: grab;
-  --xh-action-cursor-hover: grab;
-  --xh-action-cursor-focus-visible: grab;
   --xh-action-cursor-pressed: grabbing;
 }
 
 .xh-scope-field-array[data-part='item-drag-trigger'][data-dragging] {
   --xh-action-cursor-rest: grabbing;
-  --xh-action-cursor-hover: grabbing;
-  --xh-action-cursor-focus-visible: grabbing;
-  --xh-action-cursor-pressed: grabbing;
 }
 
 /* 删除把手悬停转危险色：它是这一行里唯一不可撤销的动作 */
@@ -5361,10 +5344,6 @@
   --xh-action-border-rest: var(--xh-field-array-add-border, var(--xh-_action-variant-border-rest));
   --xh-action-border-hover: var(--xh-field-array-add-border-hover, var(--xh-_action-variant-border-hover));
   --xh-action-border-disabled: var(--xh-field-array-add-border-disabled, var(--xh-_action-variant-border-disabled));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-field-array-add-font-size, var(--xh-text-label-size));
   --xh-icon-size: var(--xh-field-array-icon-size, var(--xh-_action-profile-glyph-size));
 
@@ -6463,10 +6442,6 @@
   --xh-action-shadow-focus-visible: var(--xh-float-button-shadow, var(--xh-_material-shadow));
   --xh-action-shadow-disabled: var(--xh-float-button-shadow, var(--xh-_material-shadow));
   --xh-action-highlight-rest: var(--xh-_material-highlight);
-  --xh-action-highlight-hover: var(--xh-_material-highlight);
-  --xh-action-highlight-pressed: var(--xh-_material-highlight);
-  --xh-action-highlight-focus-visible: var(--xh-_material-highlight);
-  --xh-action-highlight-disabled: var(--xh-_material-highlight);
   /* M2 顶光走配方的高光通道：实心、淡色与透空形态各有自身表面，不能把磨砂高光误铺上去 */
 }
 
@@ -10910,10 +10885,6 @@
   --xh-action-shadow-focus-visible: var(--xh-log-scroll-to-end-trigger-shadow, var(--xh-_material-shadow));
   --xh-action-shadow-disabled: var(--xh-log-scroll-to-end-trigger-shadow, var(--xh-_material-shadow));
   --xh-action-highlight-rest: var(--xh-_material-highlight);
-  --xh-action-highlight-hover: var(--xh-_material-highlight);
-  --xh-action-highlight-pressed: var(--xh-_material-highlight);
-  --xh-action-highlight-focus-visible: var(--xh-_material-highlight);
-  --xh-action-highlight-disabled: var(--xh-_material-highlight);
   --xh-action-visual-size: var(--xh-log-scroll-to-end-trigger-size, var(--xh-_action-profile-visual-size));
   --xh-action-radius: var(--xh-log-scroll-to-end-trigger-radius, var(--xh-shape-circle));
   --xh-icon-size: var(--xh-log-icon-size, var(--xh-_action-profile-glyph-size));
@@ -11842,12 +11813,8 @@
   --xh-collection-fg-selected-pressed: var(--xh-mention-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-fg-pressed: var(--xh-mention-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-font-weight-selected: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-highlight: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-hover: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-pressed: var(--xh-font-weight-regular);
   --xh-collection-bg-hover: var(--xh-mention-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-mention-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-mention-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-mention-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-mention-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-mention-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -12325,11 +12292,6 @@
   --xh-action-bg-pressed: var(--xh-password-input-trigger-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-password-input-trigger-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-password-input-trigger-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-password-input-trigger-font-size, var(--xh-_password-input-trigger-font-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -12924,7 +12886,6 @@
   --xh-action-fg-hover: var(--xh-prompt-input-send-fg, var(--xh-_action-variant-fg-hover));
   --xh-action-fg-pressed: var(--xh-prompt-input-send-fg, var(--xh-_action-variant-fg-pressed));
   --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
   /* 发送身份是实心底，顶边画一条极浅的内高光把这块面衬出厚度；三态同一支，禁用面由家族收掉 */
   --xh-action-shadow-rest: var(--xh-prompt-input-submit-shadow, var(--xh-_highlight-tone));
   --xh-action-shadow-hover: var(--xh-prompt-input-submit-shadow, var(--xh-_highlight-tone));
@@ -14674,8 +14635,6 @@
   --xh-action-border-pressed: var(--xh-timer-control-border-hover, var(--xh-_action-variant-border-pressed));
   --xh-action-border-focus-visible: var(--xh-timer-control-border-focus, var(--xh-_action-variant-border-focus-visible));
   --xh-action-border-disabled: var(--xh-timer-control-border-disabled, var(--xh-_action-variant-border-disabled));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
   --xh-action-shadow-hover: var(--xh-timer-control-shadow-hover, none);
   --xh-action-shadow-pressed: var(--xh-timer-control-shadow-pressed, none);
   --xh-action-font-size: var(--xh-text-label-size);
@@ -15835,11 +15794,6 @@
   --xh-action-fg-rest: var(--xh-alert-close-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-alert-close-fg-hover, var(--xh-fg-default));
   --xh-action-fg-pressed: var(--xh-alert-close-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   /* 面板角上关闭钮的叉取 12px，比钮的随档字形低一档；与 root 上给指示符的 md 档分开 */
   --xh-icon-size: var(--xh-alert-icon-size, var(--xh-glyph-size-xs));
 
@@ -17393,7 +17347,6 @@
   --xh-action-fg-hover: var(--xh-approval-approve-fg, var(--xh-_action-variant-fg-hover));
   --xh-action-fg-pressed: var(--xh-approval-approve-fg, var(--xh-_action-variant-fg-pressed));
   --xh-action-fg-loading: var(--xh-approval-approve-fg, var(--xh-_action-variant-fg-loading));
-  --xh-action-highlight-rest: transparent;
   --xh-action-shadow-rest: var(--xh-approval-approve-shadow, var(--xh-_highlight-tone));
   --xh-action-shadow-hover: var(--xh-approval-approve-shadow, var(--xh-_highlight-tone));
   --xh-action-shadow-pressed: var(--xh-approval-approve-shadow, var(--xh-_highlight-tone));
@@ -17411,10 +17364,6 @@
   --xh-action-fg-pressed: var(--xh-approval-deny-fg, var(--xh-_action-variant-fg-pressed));
   --xh-action-border-rest: var(--xh-approval-deny-border, var(--xh-_action-variant-border-rest));
   --xh-action-border-disabled: var(--xh-approval-deny-border-off, var(--xh-_action-variant-border-disabled));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
 }
 
 /* 判定在途：两颗钮那一行里转一枚圆环（指针 progress 由家族的在途面给）。
@@ -18218,8 +18167,6 @@
   --xh-action-fg-pressed: var(--xh-button-fg, var(--xh-_action-variant-fg-pressed));
   --xh-action-fg-focus-visible: var(--xh-button-fg, var(--xh-_action-variant-fg-focus-visible));
   --xh-action-fg-loading: var(--xh-button-fg, var(--xh-_action-variant-fg-loading));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-highlight-pressed: transparent;
   /* 海拔只有 solid 一档有：其余形态无影，私有槽在下面的 solid 块里才被赋值 */
   --xh-_button-shadow-rest: var(--xh-button-shadow, none);
   --xh-_button-shadow-hover: var(--xh-button-shadow-hover, none);
@@ -18834,7 +18781,6 @@
   --xh-action-bg-pressed: var(--xh-_calendar-picker-cell-bg-pressed);
   --xh-action-bg-focus-visible: var(--xh-_calendar-picker-cell-bg);
   --xh-action-bg-disabled: var(--xh-_calendar-picker-cell-bg);
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -18925,7 +18871,6 @@
   --xh-action-bg-hover: var(--xh-calendar-picker-cell-bg-selected, var(--xh-bg-brand));
   --xh-action-bg-pressed: var(--xh-calendar-picker-cell-bg-selected-pressed, var(--xh-bg-brand-active));
   --xh-action-bg-focus-visible: var(--xh-calendar-picker-cell-bg-selected, var(--xh-bg-brand));
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -18969,9 +18914,6 @@
 .xh-scope-calendar-picker[data-part='grid'][data-readonly][data-view='day']
   [data-part='cell-trigger']:where(.xh-scope-calendar-picker):not([data-disabled]) {
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
@@ -19364,7 +19306,6 @@
   --xh-action-bg-pressed: var(--xh-_calendar-range-picker-cell-bg-pressed);
   --xh-action-bg-focus-visible: var(--xh-_calendar-range-picker-cell-bg);
   --xh-action-bg-disabled: var(--xh-_calendar-range-picker-cell-bg);
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -19468,7 +19409,6 @@
   --xh-action-bg-hover: var(--xh-calendar-range-picker-cell-bg-selected, var(--xh-bg-brand));
   --xh-action-bg-pressed: var(--xh-calendar-range-picker-cell-bg-selected-pressed, var(--xh-bg-brand-active));
   --xh-action-bg-focus-visible: var(--xh-calendar-range-picker-cell-bg-selected, var(--xh-bg-brand));
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -19520,7 +19460,6 @@
 .xh-scope-calendar-range-picker[data-part='cell-trigger'][data-outside-month][data-in-range] {
   --xh-action-bg-rest: transparent;
   --xh-action-bg-focus-visible: transparent;
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -19532,9 +19471,6 @@
 .xh-scope-calendar-range-picker[data-part='grid'][data-readonly][data-view='day']
   [data-part='cell-trigger']:where(.xh-scope-calendar-range-picker):not([data-disabled]) {
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中 */
@@ -19999,10 +19935,6 @@
   --xh-action-shadow-focus-visible: var(--xh-carousel-trigger-shadow, var(--xh-_material-shadow));
   --xh-action-shadow-disabled: var(--xh-carousel-trigger-shadow, var(--xh-_material-shadow));
   --xh-action-highlight-rest: var(--xh-_material-highlight);
-  --xh-action-highlight-hover: var(--xh-_material-highlight);
-  --xh-action-highlight-pressed: var(--xh-_material-highlight);
-  --xh-action-highlight-focus-visible: var(--xh-_material-highlight);
-  --xh-action-highlight-disabled: var(--xh-_material-highlight);
   --xh-action-bg-hover: var(--xh-carousel-trigger-bg-hover, var(--xh-bg-subtle-opaque));
   --xh-action-bg-pressed: var(--xh-carousel-trigger-bg-pressed, var(--xh-bg-subtle-hover-opaque));
   /* M2 顶光走配方的高光通道 */
@@ -21588,11 +21520,6 @@
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-cascader-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-cascader-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-cascader-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -21742,13 +21669,9 @@
   --xh-collection-fg-pressed: var(--xh-cascader-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-font-weight-open-path: var(--xh-cascader-item-font-weight-open, var(--xh-font-weight-regular));
   --xh-collection-font-weight-selected: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-open-path: var(--xh-cascader-item-bg-open, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-cascader-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-cascader-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -21756,10 +21679,6 @@
   --xh-collection-outline-selected-highlight: transparent;
   --xh-collection-indicator-fg-rest: var(--xh-cascader-item-check-fg, var(--xh-cascader-item-indicator-fg, var(--xh-_cascader-accent)));
   --xh-collection-indicator-fg-checked: var(--xh-cascader-item-check-fg, var(--xh-cascader-item-indicator-fg, var(--xh-_cascader-accent)));
-  --xh-collection-indicator-fg-selected: var(--xh-cascader-item-check-fg, var(--xh-cascader-item-indicator-fg, var(--xh-_cascader-accent)));
-  --xh-collection-indicator-fg-selected-hover: var(--xh-cascader-item-check-fg, var(--xh-cascader-item-indicator-fg, var(--xh-_cascader-accent)));
-  --xh-collection-indicator-fg-selected-highlight: var(--xh-cascader-item-check-fg, var(--xh-cascader-item-indicator-fg, var(--xh-_cascader-accent)));
-  --xh-collection-indicator-fg-selected-pressed: var(--xh-cascader-item-check-fg, var(--xh-cascader-item-indicator-fg, var(--xh-_cascader-accent)));
   --xh-collection-indicator-fg-open-path: var(--xh-cascader-item-check-fg, var(--xh-cascader-item-indicator-fg, var(--xh-_cascader-accent)));
 
   max-inline-size: var(--xh-cascader-item-max-w, var(--xh-overlay-max-w));
@@ -22055,12 +21974,8 @@
   --xh-collection-fg-selected-pressed: var(--xh-cascader-item-fg-selected, var(--xh-cascader-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-pressed: var(--xh-cascader-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-font-weight-selected: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-cascader-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-cascader-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-cascader-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-cascader-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -22382,9 +22297,6 @@
   --xh-_checkbox-border-hover: var(--xh-_checkbox-border);
   --xh-action-scale-pressed: none;
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 .xh-scope-checkbox[data-part='label'][data-readonly]:not([data-disabled]) {
@@ -22651,9 +22563,6 @@
   --xh-action-bg-hover: transparent;
   --xh-action-bg-pressed: transparent;
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 /* 全选格与条目格共用同一套盒子，并成一条规则写：分开写迟早只改到一半，两个方框就此走形。
@@ -22822,9 +22731,6 @@
   --xh-action-bg-hover: transparent;
   --xh-action-bg-pressed: transparent;
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 /* 家族 row 档在粗指针下用 ::after 把热区扩到 44px 高：条目按 24px 行 + 8px 间距密排，热区会压进相邻条目 2px、
@@ -24230,11 +24136,6 @@
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-color-field-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-color-field-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-color-field-action-font-size, var(--xh-_color-field-action-font-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -24471,11 +24372,6 @@
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-color-picker-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-color-picker-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   /* 字号钉死：继承页面字号会让行框高过按钮，字形被基线顶离正中 */
   --xh-action-font-size: var(--xh-color-picker-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
@@ -24859,8 +24755,6 @@
   --xh-action-fg-rest: var(--xh-color-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-rest));
   --xh-action-fg-hover: var(--xh-color-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-hover));
   --xh-action-fg-pressed: var(--xh-color-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-pressed));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
   --xh-action-shadow-rest: var(--xh-color-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-hover: var(--xh-color-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-pressed: var(--xh-color-picker-confirm-trigger-shadow, none);
@@ -25678,11 +25572,6 @@
   --xh-action-bg-pressed: var(--xh-combobox-action-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-combobox-action-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-combobox-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-combobox-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -25867,12 +25756,8 @@
   --xh-collection-fg-selected-pressed: var(--xh-combobox-item-fg-selected, var(--xh-combobox-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-pressed: var(--xh-combobox-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-font-weight-selected: var(--xh-combobox-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-combobox-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-combobox-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-combobox-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-combobox-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-combobox-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-combobox-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-combobox-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-combobox-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-combobox-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -25881,10 +25766,6 @@
   --xh-collection-outline-selected-highlight: transparent;
   --xh-collection-indicator-fg-rest: var(--xh-combobox-item-check-fg, var(--xh-_combobox-accent));
   --xh-collection-indicator-fg-checked: var(--xh-combobox-item-check-fg, var(--xh-_combobox-accent));
-  --xh-collection-indicator-fg-selected: var(--xh-combobox-item-check-fg, var(--xh-_combobox-accent));
-  --xh-collection-indicator-fg-selected-hover: var(--xh-combobox-item-check-fg, var(--xh-_combobox-accent));
-  --xh-collection-indicator-fg-selected-highlight: var(--xh-combobox-item-check-fg, var(--xh-_combobox-accent));
-  --xh-collection-indicator-fg-selected-pressed: var(--xh-combobox-item-check-fg, var(--xh-_combobox-accent));
 
   /* 行高留出文字的上下伸展空间，行内那层 overflow:hidden 才不会把字削掉 */
   line-height: var(--xh-combobox-item-leading, var(--xh-leading-normal));
@@ -26301,7 +26182,6 @@
   --xh-collection-bg-keyboard-highlight: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-command-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-command-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-command-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-outline-keyboard-highlight: transparent;
@@ -27132,11 +27012,6 @@
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-date-field-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-date-field-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-date-field-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -27467,11 +27342,6 @@
   --xh-action-bg-pressed: var(--xh-date-picker-action-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-date-picker-action-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-date-picker-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-date-picker-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -27710,14 +27580,10 @@
   --xh-collection-fg-selected-pressed: var(--xh-date-picker-preset-fg-hover, var(--xh-fg-default));
   --xh-collection-fg-disabled: var(--xh-date-picker-preset-fg-disabled, var(--xh-fg-disabled));
   --xh-collection-font-weight-selected: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-highlight: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-hover: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-pressed: var(--xh-font-weight-regular);
   --xh-collection-bg-rest: var(--xh-date-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-selected: var(--xh-date-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-hover: var(--xh-date-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-keyboard-highlight: var(--xh-date-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
-  --xh-collection-bg-selected-highlight: var(--xh-date-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-hover: var(--xh-date-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-pressed: var(--xh-date-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
   --xh-collection-bg-selected-pressed: var(--xh-date-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
@@ -27835,12 +27701,8 @@
   --xh-collection-fg-selected-hover: var(--xh-date-picker-time-item-fg-selected, var(--xh-date-picker-time-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-selected-pressed: var(--xh-date-picker-time-item-fg-selected, var(--xh-date-picker-time-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-font-weight-selected: var(--xh-date-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-date-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-date-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-date-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-date-picker-time-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-date-picker-time-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-date-picker-time-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-date-picker-time-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-date-picker-time-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-date-picker-time-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -27936,12 +27798,9 @@
   --xh-collection-bg-keyboard-highlight: transparent;
   --xh-collection-bg-pressed: transparent;
   --xh-collection-bg-selected-hover: transparent;
-  --xh-collection-bg-selected-highlight: transparent;
   --xh-collection-bg-selected-pressed: transparent;
   --xh-collection-cursor-rest: not-allowed;
   --xh-collection-cursor-hover: not-allowed;
-  --xh-collection-cursor-keyboard-highlight: not-allowed;
-  --xh-collection-cursor-pressed: not-allowed;
   --xh-collection-cursor-selected: not-allowed;
 }
 
@@ -27961,8 +27820,6 @@
   --xh-action-fg-rest: var(--xh-date-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-rest));
   --xh-action-fg-hover: var(--xh-date-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-hover));
   --xh-action-fg-pressed: var(--xh-date-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-pressed));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
   --xh-action-shadow-rest: var(--xh-date-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-hover: var(--xh-date-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-pressed: var(--xh-date-picker-confirm-trigger-shadow, none);
@@ -28361,11 +28218,6 @@
   --xh-action-bg-pressed: var(--xh-date-range-picker-action-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-date-range-picker-action-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-date-range-picker-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-date-range-picker-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -28572,14 +28424,10 @@
   --xh-collection-fg-selected-pressed: var(--xh-date-range-picker-preset-fg-hover, var(--xh-fg-default));
   --xh-collection-fg-disabled: var(--xh-date-range-picker-preset-fg-disabled, var(--xh-fg-disabled));
   --xh-collection-font-weight-selected: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-highlight: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-hover: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-pressed: var(--xh-font-weight-regular);
   --xh-collection-bg-rest: var(--xh-date-range-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-selected: var(--xh-date-range-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-hover: var(--xh-date-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-keyboard-highlight: var(--xh-date-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
-  --xh-collection-bg-selected-highlight: var(--xh-date-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-hover: var(--xh-date-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-pressed: var(--xh-date-range-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
   --xh-collection-bg-selected-pressed: var(--xh-date-range-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
@@ -28744,12 +28592,8 @@
   --xh-collection-fg-selected-hover: var(--xh-date-range-picker-time-item-fg-selected, var(--xh-date-range-picker-time-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-selected-pressed: var(--xh-date-range-picker-time-item-fg-selected, var(--xh-date-range-picker-time-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-font-weight-selected: var(--xh-date-range-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-date-range-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-date-range-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-date-range-picker-time-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-date-range-picker-time-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-date-range-picker-time-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-date-range-picker-time-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-date-range-picker-time-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-date-range-picker-time-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-date-range-picker-time-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -28844,12 +28688,9 @@
   --xh-collection-bg-keyboard-highlight: transparent;
   --xh-collection-bg-pressed: transparent;
   --xh-collection-bg-selected-hover: transparent;
-  --xh-collection-bg-selected-highlight: transparent;
   --xh-collection-bg-selected-pressed: transparent;
   --xh-collection-cursor-rest: not-allowed;
   --xh-collection-cursor-hover: not-allowed;
-  --xh-collection-cursor-keyboard-highlight: not-allowed;
-  --xh-collection-cursor-pressed: not-allowed;
   --xh-collection-cursor-selected: not-allowed;
 }
 
@@ -28869,8 +28710,6 @@
   --xh-action-fg-rest: var(--xh-date-range-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-rest));
   --xh-action-fg-hover: var(--xh-date-range-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-hover));
   --xh-action-fg-pressed: var(--xh-date-range-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-pressed));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
   --xh-action-shadow-rest: var(--xh-date-range-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-hover: var(--xh-date-range-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-pressed: var(--xh-date-range-picker-confirm-trigger-shadow, none);
@@ -30238,11 +30077,6 @@
   --xh-action-bg-disabled: var(--xh-editable-trigger-bg-disabled, var(--xh-_action-variant-bg-disabled));
   --xh-action-fg-rest: var(--xh-editable-trigger-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-editable-trigger-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-editable-trigger-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -30590,12 +30424,8 @@
   --xh-collection-fg-selected-pressed: var(--xh-expression-input-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-fg-pressed: var(--xh-expression-input-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-font-weight-selected: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-highlight: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-hover: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-pressed: var(--xh-font-weight-regular);
   --xh-collection-bg-hover: var(--xh-expression-input-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-expression-input-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-expression-input-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-expression-input-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-expression-input-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-expression-input-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -31426,11 +31256,6 @@
   --xh-action-fg-rest: var(--xh-filter-builder-delete-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-filter-builder-delete-fg-hover, var(--xh-fg-danger-hover));
   --xh-action-fg-pressed: var(--xh-filter-builder-delete-fg-hover, var(--xh-fg-danger-hover));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-icon-size: var(--xh-filter-builder-icon-size, var(--xh-_action-profile-glyph-size));
 
   flex: none;
@@ -31458,10 +31283,6 @@
   --xh-action-border-rest: var(--xh-filter-builder-add-border, var(--xh-_action-variant-border-rest));
   --xh-action-border-hover: var(--xh-filter-builder-add-border-hover, var(--xh-_action-variant-border-hover));
   --xh-action-border-disabled: var(--xh-filter-builder-add-border-disabled, var(--xh-_action-variant-border-disabled));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-filter-builder-add-font-size, var(--xh-text-label-size));
 
   border-style: dashed;
@@ -31852,10 +31673,6 @@
   --xh-action-border-rest: var(--xh-form-trigger-border, var(--xh-_action-variant-border-rest));
   --xh-action-border-hover: var(--xh-form-trigger-border-hover, var(--xh-_action-variant-border-hover));
   --xh-action-border-disabled: var(--xh-form-trigger-border-disabled, var(--xh-_action-variant-border-disabled));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
 }
 
 /* 提交钮：品牌实心，顶边一条极浅的内高光把这块面衬出厚度（三态同一支，禁用面由家族收掉） */
@@ -31871,7 +31688,6 @@
   --xh-action-border-hover: var(--xh-form-submit-border-hover, var(--xh-_action-variant-border-hover));
   --xh-action-border-pressed: var(--xh-form-submit-border-pressed, var(--xh-_action-variant-border-pressed));
   --xh-action-border-disabled: var(--xh-form-trigger-border-disabled, var(--xh-_action-variant-border-disabled));
-  --xh-action-highlight-rest: transparent;
   --xh-action-shadow-rest: var(--xh-form-submit-shadow, var(--xh-_highlight-brand));
   --xh-action-shadow-hover: var(--xh-form-submit-shadow, var(--xh-_highlight-brand));
   --xh-action-shadow-pressed: var(--xh-form-submit-shadow, var(--xh-_highlight-brand));
@@ -33635,7 +33451,6 @@
   --xh-action-fg-pressed: var(--xh-fg-muted);
   --xh-action-fg-focus-visible: var(--xh-fg-muted);
   --xh-action-fg-disabled: var(--xh-fg-disabled);
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -33688,7 +33503,6 @@
   --xh-action-fg-pressed: currentColor;
   --xh-action-fg-focus-visible: currentColor;
   --xh-action-fg-disabled: var(--xh-fg-disabled);
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -33728,7 +33542,6 @@
   --xh-action-fg-pressed: var(--xh-image-viewer-close-fg, currentColor);
   --xh-action-fg-focus-visible: var(--xh-image-viewer-close-fg, currentColor);
   --xh-action-fg-disabled: var(--xh-fg-disabled);
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -33973,12 +33786,8 @@
   .xh-scope-listbox[data-part='item']:not([data-disabled]) {
   --xh-collection-cursor-rest: default;
   --xh-collection-cursor-hover: default;
-  --xh-collection-cursor-keyboard-highlight: default;
-  --xh-collection-cursor-pressed: default;
   --xh-collection-cursor-selected: default;
   --xh-collection-cursor-selected-hover: default;
-  --xh-collection-cursor-selected-highlight: default;
-  --xh-collection-cursor-selected-pressed: default;
 }
 
 .xh-scope-listbox[data-part='label'] {
@@ -34138,14 +33947,10 @@
   --xh-collection-fg-selected-highlight: var(--xh-listbox-item-fg-selected, var(--xh-listbox-item-fg, var(--xh-fg-default)));
   --xh-collection-fg-selected-pressed: var(--xh-listbox-item-fg-selected, var(--xh-listbox-item-fg, var(--xh-fg-default)));
   --xh-collection-font-weight-selected: var(--xh-listbox-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-listbox-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-listbox-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-listbox-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-listbox-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-listbox-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-listbox-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-hover: var(--xh-listbox-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-listbox-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-pressed: var(--xh-listbox-item-bg-pressed, var(--xh-bg-subtle-hover));
   /* data-highlighted 跟的是连接层记的焦点条目（指针点选也会落焦）：只换面，焦点环在 :focus-visible 下再接回 */
   --xh-collection-outline-keyboard-highlight: transparent;
@@ -34153,10 +33958,6 @@
   /* 对号随语气走：没写 data-tone 时退回品牌色；槽按本部件取名（item-check-fg） */
   --xh-collection-indicator-fg-rest: var(--xh-listbox-item-check-fg, var(--xh-_listbox-accent));
   --xh-collection-indicator-fg-checked: var(--xh-listbox-item-check-fg, var(--xh-_listbox-accent));
-  --xh-collection-indicator-fg-selected: var(--xh-listbox-item-check-fg, var(--xh-_listbox-accent));
-  --xh-collection-indicator-fg-selected-hover: var(--xh-listbox-item-check-fg, var(--xh-_listbox-accent));
-  --xh-collection-indicator-fg-selected-highlight: var(--xh-listbox-item-check-fg, var(--xh-_listbox-accent));
-  --xh-collection-indicator-fg-selected-pressed: var(--xh-listbox-item-check-fg, var(--xh-_listbox-accent));
 
   /* 行高留出文字的上下伸展空间，行内那层 overflow:hidden 才不会把字削掉 */
   line-height: var(--xh-listbox-item-leading, var(--xh-leading-normal));
@@ -35423,10 +35224,6 @@
   --xh-action-shadow-focus-visible: var(--xh-message-feed-scroll-to-end-trigger-shadow, var(--xh-_material-shadow));
   --xh-action-shadow-disabled: var(--xh-message-feed-scroll-to-end-trigger-shadow, var(--xh-_material-shadow));
   --xh-action-highlight-rest: var(--xh-_material-highlight);
-  --xh-action-highlight-hover: var(--xh-_material-highlight);
-  --xh-action-highlight-pressed: var(--xh-_material-highlight);
-  --xh-action-highlight-focus-visible: var(--xh-_material-highlight);
-  --xh-action-highlight-disabled: var(--xh-_material-highlight);
   --xh-action-visual-size: var(--xh-message-feed-scroll-to-end-trigger-size, var(--xh-_action-profile-visual-size));
   --xh-action-radius: var(--xh-message-feed-scroll-to-end-trigger-radius, var(--xh-shape-circle));
   --xh-icon-size: var(--xh-message-feed-icon-size, var(--xh-_action-profile-glyph-size));
@@ -36714,10 +36511,6 @@
   --xh-action-border-rest: var(--xh-notification-action-border, var(--xh-border-control));
   --xh-action-border-hover: var(--xh-notification-action-border, var(--xh-border-control-hover));
   --xh-action-border-pressed: var(--xh-notification-action-border, var(--xh-border-control-hover));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   /* 作者塞进钮里的图标按按钮档取字形尺寸 */
   --xh-icon-size: var(--xh-notification-icon-size, var(--xh-_action-profile-glyph-size));
 
@@ -36747,10 +36540,6 @@
   --xh-action-fg-hover: var(--xh-notification-close-fg-hover, var(--xh-fg-default));
   --xh-action-fg-pressed: var(--xh-notification-close-fg-hover, var(--xh-fg-default));
   --xh-action-border-rest: var(--xh-notification-close-border, var(--xh-_action-variant-border-rest));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   /* 叉的字形与行首那枚类型字形分开取尺 */
   --xh-icon-size: var(--xh-notification-icon-size, var(--xh-glyph-size-xs));
 }
@@ -36982,11 +36771,6 @@
   --xh-action-bg-pressed: var(--xh-number-field-trigger-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-number-field-trigger-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-number-field-trigger-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-number-field-trigger-font-size, var(--xh-_number-field-trigger-font-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -39046,7 +38830,6 @@
   --xh-action-fg-rest: var(--xh-question-flow-submit-fg, var(--xh-_action-variant-fg-rest));
   --xh-action-fg-hover: var(--xh-question-flow-submit-fg, var(--xh-_action-variant-fg-hover));
   --xh-action-fg-pressed: var(--xh-question-flow-submit-fg, var(--xh-_action-variant-fg-pressed));
-  --xh-action-highlight-rest: transparent;
   --xh-action-shadow-rest: var(--xh-question-flow-submit-shadow, var(--xh-_highlight-tone));
   --xh-action-shadow-hover: var(--xh-question-flow-submit-shadow, var(--xh-_highlight-tone));
   --xh-action-shadow-pressed: var(--xh-question-flow-submit-shadow, var(--xh-_highlight-tone));
@@ -39462,9 +39245,6 @@
   --xh-action-bg-hover: transparent;
   --xh-action-bg-pressed: transparent;
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 /* 圆圈是控件盒：透明底 + --xh-border-strong 描边（与 Checkbox 方框同一重量）+ 无影。
@@ -40109,7 +39889,6 @@
   --xh-action-fg-pressed: var(--xh-rating-item-fg, var(--xh-fg-subtle));
   --xh-action-fg-focus-visible: var(--xh-rating-item-fg, var(--xh-fg-subtle));
   --xh-action-fg-disabled: var(--xh-rating-item-fg, var(--xh-fg-subtle));
-  --xh-action-border-rest: transparent;
   --xh-action-border-hover: transparent;
   --xh-action-border-pressed: transparent;
   --xh-action-border-focus-visible: transparent;
@@ -40216,9 +39995,6 @@
   --xh-action-scale-hover: none;
   --xh-action-scale-pressed: none;
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 /* 表单影子的视觉隐藏（绝对定位 + 1px + clip-path）连接层内联给全了，这里不重复也不覆盖，
@@ -40886,11 +40662,6 @@
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-select-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-select-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   /* 字号钉死：继承页面字号会让行框高过按钮，字形被基线顶离正中 */
   --xh-action-font-size: var(--xh-select-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
@@ -41159,12 +40930,8 @@
   --xh-collection-fg-selected-pressed: var(--xh-select-item-fg-selected, var(--xh-select-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-pressed: var(--xh-select-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-font-weight-selected: var(--xh-select-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-select-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-select-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-select-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-select-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-select-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-select-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-select-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-select-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-select-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -41173,10 +40940,6 @@
   --xh-collection-outline-selected-highlight: transparent;
   --xh-collection-indicator-fg-rest: var(--xh-select-item-check-fg, var(--xh-_select-accent));
   --xh-collection-indicator-fg-checked: var(--xh-select-item-check-fg, var(--xh-_select-accent));
-  --xh-collection-indicator-fg-selected: var(--xh-select-item-check-fg, var(--xh-_select-accent));
-  --xh-collection-indicator-fg-selected-hover: var(--xh-select-item-check-fg, var(--xh-_select-accent));
-  --xh-collection-indicator-fg-selected-highlight: var(--xh-select-item-check-fg, var(--xh-_select-accent));
-  --xh-collection-indicator-fg-selected-pressed: var(--xh-select-item-check-fg, var(--xh-_select-accent));
 
   /* 行高留出文字的上下伸展空间，行内那层 overflow:hidden 才不会把字削掉 */
   line-height: var(--xh-select-item-leading, var(--xh-leading-normal));
@@ -41873,16 +41636,9 @@
   --xh-collection-bg-current: var(--xh-side-nav-row-bg-current, var(--xh-bg-brand-subtle));
   --xh-collection-fg-current: var(--xh-side-nav-row-fg-current, var(--xh-fg-on-brand-subtle));
   --xh-collection-fg-current-hover: var(--xh-side-nav-row-fg-current, var(--xh-fg-on-brand-subtle));
-  --xh-collection-fg-current-highlight: var(--xh-side-nav-row-fg-current, var(--xh-fg-on-brand-subtle));
-  --xh-collection-fg-current-pressed: var(--xh-side-nav-row-fg-current, var(--xh-fg-on-brand-subtle));
   --xh-collection-font-weight-current: var(--xh-side-nav-row-font-weight-current, var(--xh-font-weight-semibold));
   --xh-collection-font-weight-current-hover: var(--xh-side-nav-row-font-weight-current, var(--xh-font-weight-semibold));
-  --xh-collection-font-weight-current-highlight: var(--xh-side-nav-row-font-weight-current, var(--xh-font-weight-semibold));
-  --xh-collection-font-weight-current-pressed: var(--xh-side-nav-row-font-weight-current, var(--xh-font-weight-semibold));
   --xh-collection-indicator-fg-current: var(--xh-side-nav-indicator-fg, var(--xh-fg-brand));
-  --xh-collection-indicator-fg-current-hover: var(--xh-side-nav-indicator-fg, var(--xh-fg-brand));
-  --xh-collection-indicator-fg-current-highlight: var(--xh-side-nav-indicator-fg, var(--xh-fg-brand));
-  --xh-collection-indicator-fg-current-pressed: var(--xh-side-nav-indicator-fg, var(--xh-fg-brand));
   /* 展开路径：中性面，字色缺省由品牌色改回行的常态色 */
   --xh-collection-bg-open-path: var(--xh-side-nav-row-bg-in-path, var(--xh-bg-subtle));
   --xh-collection-fg-open-path: var(--xh-side-nav-row-fg-in-path, var(--xh-side-nav-row-fg, currentColor));
@@ -42601,14 +42357,7 @@
   --xh-action-fg-hover: var(--xh-sortable-drag-fg-hover, var(--xh-fg-default));
   --xh-action-fg-pressed: var(--xh-sortable-drag-fg-hover, var(--xh-fg-default));
   --xh-action-fg-disabled: var(--xh-sortable-drag-fg-disabled, var(--xh-fg-disabled));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-cursor-rest: grab;
-  --xh-action-cursor-hover: grab;
-  --xh-action-cursor-focus-visible: grab;
   --xh-action-cursor-pressed: grabbing;
   /* 作者塞进把手的图标按档取字形尺（xs → 16px）；皮肤画的兜底抓手是两条描边线，不走这把尺 */
   --xh-icon-size: var(--xh-sortable-drag-icon-size, var(--xh-_action-profile-glyph-size));
@@ -42661,9 +42410,6 @@
    家族的悬停 / 按下块比这条特指度高，直接写 cursor 会被盖回去 */
 .xh-scope-sortable[data-part='item-drag-trigger'][data-dragging] {
   --xh-action-cursor-rest: grabbing;
-  --xh-action-cursor-hover: grabbing;
-  --xh-action-cursor-focus-visible: grabbing;
-  --xh-action-cursor-pressed: grabbing;
 }
 
 /* 落点线：容器的绝对定位子节点，起点与长度由连接层每帧写内联，这里只给粗细与颜色。
@@ -43730,9 +43476,6 @@
   --xh-_switch-track-bg-pressed: var(--xh-_switch-track-bg);
   --xh-action-scale-pressed: none;
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 .xh-scope-switch[data-part='root'][data-readonly][data-state='checked'] {
@@ -43855,9 +43598,6 @@
    家族按压块已排除 data-loading，这里只换各态手型 */
 .xh-scope-switch[data-part='root'][data-loading]:not([data-disabled]) {
   --xh-action-cursor-rest: progress;
-  --xh-action-cursor-hover: progress;
-  --xh-action-cursor-pressed: progress;
-  --xh-action-cursor-focus-visible: progress;
 }
 
 /* 滑块里那枚环由加载环配方画在 ::before 上（连接层投影 data-xh-loading-ring），随 data-loading 淡入淡出、
@@ -44184,12 +43924,8 @@
   --xh-collection-font-size: var(--xh-table-font-size, var(--xh-_table-font-size));
   --xh-collection-cursor-rest: var(--xh-table-row-cursor, default);
   --xh-collection-cursor-hover: var(--xh-table-row-cursor, default);
-  --xh-collection-cursor-keyboard-highlight: var(--xh-table-row-cursor, default);
-  --xh-collection-cursor-pressed: var(--xh-table-row-cursor, default);
   --xh-collection-cursor-selected: var(--xh-table-row-cursor, default);
   --xh-collection-cursor-selected-hover: var(--xh-table-row-cursor, default);
-  --xh-collection-cursor-selected-highlight: var(--xh-table-row-cursor, default);
-  --xh-collection-cursor-selected-pressed: var(--xh-table-row-cursor, default);
   --xh-collection-cursor-disabled: var(--xh-table-row-cursor, default);
   /* data-highlighted 跟的是连接层记的焦点行（指针点选也会落焦）：只换面；键盘焦点环由 :focus-visible 下的 ::after 画 */
   --xh-collection-outline-keyboard-highlight: transparent;
@@ -45468,8 +45204,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-bg-current-hover: var(--xh-tabs-trigger-bg-current-hover, var(--xh-bg-subtle));
   --xh-collection-fg-current: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text));
   --xh-collection-fg-current-hover: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text-strong));
-  --xh-collection-fg-current-highlight: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text-strong));
-  --xh-collection-fg-current-pressed: var(--xh-tabs-trigger-fg-current, var(--xh-_tabs-accent-text-strong));
   --xh-collection-font-weight-current: var(--xh-tabs-trigger-font-weight-current, var(--xh-font-weight-medium));
 }
 
@@ -46718,11 +46452,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-tags-input-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-tags-input-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-tags-input-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -46912,11 +46641,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-text-field-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-text-field-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-text-field-action-font-size, var(--xh-_text-field-action-font-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -47183,11 +46907,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-time-field-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-time-field-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-time-field-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -47524,11 +47243,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-action-bg-pressed: var(--xh-time-picker-action-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-time-picker-action-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-time-picker-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-time-picker-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -47659,8 +47373,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-action-fg-rest: var(--xh-time-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-rest));
   --xh-action-fg-hover: var(--xh-time-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-hover));
   --xh-action-fg-pressed: var(--xh-time-picker-confirm-trigger-fg, var(--xh-_action-variant-fg-pressed));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
   --xh-action-shadow-rest: var(--xh-time-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-hover: var(--xh-time-picker-confirm-trigger-shadow, none);
   --xh-action-shadow-pressed: var(--xh-time-picker-confirm-trigger-shadow, none);
@@ -47749,14 +47461,10 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-fg-selected-pressed: var(--xh-time-picker-preset-fg-hover, var(--xh-fg-default));
   --xh-collection-fg-disabled: var(--xh-time-picker-preset-fg-disabled, var(--xh-fg-disabled));
   --xh-collection-font-weight-selected: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-highlight: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-hover: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-pressed: var(--xh-font-weight-regular);
   --xh-collection-bg-rest: var(--xh-time-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-selected: var(--xh-time-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-hover: var(--xh-time-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-keyboard-highlight: var(--xh-time-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
-  --xh-collection-bg-selected-highlight: var(--xh-time-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-hover: var(--xh-time-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-pressed: var(--xh-time-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
   --xh-collection-bg-selected-pressed: var(--xh-time-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
@@ -47876,12 +47584,8 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-fg-selected-hover: var(--xh-time-picker-item-fg-selected, var(--xh-time-picker-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-selected-pressed: var(--xh-time-picker-item-fg-selected, var(--xh-time-picker-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-font-weight-selected: var(--xh-time-picker-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-time-picker-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-time-picker-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-time-picker-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-time-picker-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-time-picker-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-time-picker-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-time-picker-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-time-picker-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-time-picker-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -48304,11 +48008,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-action-bg-pressed: var(--xh-time-range-picker-action-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-time-range-picker-action-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-time-range-picker-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-time-range-picker-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -48453,14 +48152,10 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-fg-selected-pressed: var(--xh-time-range-picker-preset-fg-hover, var(--xh-fg-default));
   --xh-collection-fg-disabled: var(--xh-time-range-picker-preset-fg-disabled, var(--xh-fg-disabled));
   --xh-collection-font-weight-selected: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-highlight: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-hover: var(--xh-font-weight-regular);
-  --xh-collection-font-weight-selected-pressed: var(--xh-font-weight-regular);
   --xh-collection-bg-rest: var(--xh-time-range-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-selected: var(--xh-time-range-picker-preset-bg, var(--xh-bg-subtle));
   --xh-collection-bg-hover: var(--xh-time-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-keyboard-highlight: var(--xh-time-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
-  --xh-collection-bg-selected-highlight: var(--xh-time-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-hover: var(--xh-time-range-picker-preset-bg-hover, var(--xh-bg-subtle-hover));
   --xh-collection-bg-pressed: var(--xh-time-range-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
   --xh-collection-bg-selected-pressed: var(--xh-time-range-picker-preset-bg-pressed, var(--xh-bg-subtle-active));
@@ -48634,12 +48329,8 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-fg-selected-hover: var(--xh-time-range-picker-item-fg-selected, var(--xh-time-range-picker-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-selected-pressed: var(--xh-time-range-picker-item-fg-selected, var(--xh-time-range-picker-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-font-weight-selected: var(--xh-time-range-picker-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-time-range-picker-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-time-range-picker-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-time-range-picker-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-time-range-picker-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-time-range-picker-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-time-range-picker-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-time-range-picker-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-time-range-picker-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-time-range-picker-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -49070,14 +48761,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-action-border-pressed: var(--xh-toggle-group-item-border, var(--xh-_toggle-group-item-border));
   --xh-action-border-focus-visible: var(--xh-toggle-group-item-border, var(--xh-_toggle-group-item-border));
   --xh-action-border-disabled: var(--xh-toggle-group-item-border-disabled, var(--xh-border-subtle));
-  --xh-action-highlight-rest: transparent;
-  --xh-action-highlight-hover: transparent;
-  --xh-action-highlight-pressed: transparent;
-  --xh-action-highlight-focus-visible: transparent;
-  --xh-action-highlight-disabled: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-shadow-focus-visible: none;
   --xh-action-shadow-disabled: none;
   /* 共边相接的分段按下只换面不缩放：相邻两段靠负外边距压成一条边，缩放任一段都会把接缝拉开 */
@@ -49190,9 +48873,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-action-bg-hover: var(--xh-toggle-group-item-bg, var(--xh-_toggle-group-item-bg));
   --xh-action-bg-pressed: var(--xh-toggle-group-item-bg, var(--xh-_toggle-group-item-bg));
   --xh-action-cursor-rest: default;
-  --xh-action-cursor-hover: default;
-  --xh-action-cursor-pressed: default;
-  --xh-action-cursor-focus-visible: default;
 }
 
 .xh-scope-toggle-group[data-part='item'][data-readonly][data-state='on']:not([data-disabled]) {
@@ -51326,14 +51006,10 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-fg-selected-highlight: var(--xh-tree-row-fg-selected, var(--xh-tree-row-fg, var(--xh-fg-default)));
   --xh-collection-fg-selected-pressed: var(--xh-tree-row-fg-selected, var(--xh-tree-row-fg, var(--xh-fg-default)));
   --xh-collection-font-weight-selected: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
-  --xh-collection-font-weight-selected-hover: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
-  --xh-collection-font-weight-selected-highlight: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
-  --xh-collection-font-weight-selected-pressed: var(--xh-tree-row-selected-font-weight, var(--xh-font-weight-regular));
   --xh-collection-bg-hover: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-tree-row-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-hover: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-tree-row-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-pressed: var(--xh-tree-row-bg-pressed, var(--xh-bg-subtle-hover));
   /* data-highlighted 跟的是连接层记的焦点行（指针点选也会落焦）：只换面，焦点环在 :focus-visible 下再接回 */
   --xh-collection-outline-keyboard-highlight: transparent;
@@ -51341,10 +51017,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   /* 行尾对号：槽按本部件取名（item-check-fg） */
   --xh-collection-indicator-fg-rest: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
   --xh-collection-indicator-fg-checked: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-  --xh-collection-indicator-fg-selected: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-  --xh-collection-indicator-fg-selected-hover: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-  --xh-collection-indicator-fg-selected-highlight: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
-  --xh-collection-indicator-fg-selected-pressed: var(--xh-tree-item-check-fg, var(--xh-fg-brand));
 
   display: flex;
   align-items: center;
@@ -51373,11 +51045,7 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-fg-selected-highlight: initial;
   --xh-collection-fg-selected-pressed: initial;
   --xh-collection-font-weight-selected: initial;
-  --xh-collection-font-weight-selected-hover: initial;
-  --xh-collection-font-weight-selected-highlight: initial;
-  --xh-collection-font-weight-selected-pressed: initial;
   --xh-collection-bg-selected-hover: initial;
-  --xh-collection-bg-selected-highlight: initial;
   --xh-collection-bg-selected-pressed: initial;
 }
 
@@ -52245,11 +51913,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   /* 清空钮（设计真源 §8.3）：圆形钮，静息字形取次级前景兑 50%，指到钮上换满色 */
   --xh-action-fg-rest: var(--xh-tree-select-action-fg, var(--xh-fg-field-clear));
   --xh-action-fg-hover: var(--xh-tree-select-action-fg-hover, var(--xh-fg-default));
-  --xh-action-border-rest: transparent;
-  --xh-action-highlight-rest: transparent;
-  --xh-action-shadow-rest: none;
-  --xh-action-shadow-hover: none;
-  --xh-action-shadow-pressed: none;
   --xh-action-font-size: var(--xh-tree-select-action-font-size, var(--xh-text-secondary-size));
   /* 配方尚未把 profile 字形档灌进 --xh-icon-size，钮内字形先按 field-inset 档逐钮取值 */
   --xh-icon-size: var(--xh-_action-profile-glyph-size);
@@ -52444,12 +52107,8 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-fg-selected-pressed: var(--xh-tree-select-item-fg-selected, var(--xh-tree-select-item-fg, var(--xh-material-frosted-fg)));
   --xh-collection-fg-pressed: var(--xh-tree-select-item-fg, var(--xh-material-frosted-fg));
   --xh-collection-font-weight-selected: var(--xh-tree-select-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-highlight: var(--xh-tree-select-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-hover: var(--xh-tree-select-item-font-weight-selected, var(--xh-font-weight-medium));
-  --xh-collection-font-weight-selected-pressed: var(--xh-tree-select-item-font-weight-selected, var(--xh-font-weight-medium));
   --xh-collection-bg-hover: var(--xh-tree-select-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-keyboard-highlight: var(--xh-tree-select-item-bg-hover, var(--xh-bg-subtle));
-  --xh-collection-bg-selected-highlight: var(--xh-tree-select-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-selected-hover: var(--xh-tree-select-item-bg-hover, var(--xh-bg-subtle));
   --xh-collection-bg-pressed: var(--xh-tree-select-item-bg-pressed, var(--xh-bg-subtle-hover));
   --xh-collection-bg-selected-pressed: var(--xh-tree-select-item-bg-pressed, var(--xh-bg-subtle-hover));
@@ -52457,10 +52116,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-outline-selected-highlight: transparent;
   --xh-collection-indicator-fg-rest: var(--xh-tree-select-item-check-fg, var(--xh-_tree-select-accent));
   --xh-collection-indicator-fg-checked: var(--xh-tree-select-item-check-fg, var(--xh-_tree-select-accent));
-  --xh-collection-indicator-fg-selected: var(--xh-tree-select-item-check-fg, var(--xh-_tree-select-accent));
-  --xh-collection-indicator-fg-selected-hover: var(--xh-tree-select-item-check-fg, var(--xh-_tree-select-accent));
-  --xh-collection-indicator-fg-selected-highlight: var(--xh-tree-select-item-check-fg, var(--xh-_tree-select-accent));
-  --xh-collection-indicator-fg-selected-pressed: var(--xh-tree-select-item-check-fg, var(--xh-_tree-select-accent));
 
   /* 行高留出文字的上下伸展空间，行内那层 overflow:hidden 才不会把字削掉 */
   line-height: var(--xh-tree-select-item-leading, var(--xh-leading-normal));
@@ -52500,8 +52155,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-collection-bg-pressed: transparent;
   --xh-collection-cursor-rest: not-allowed;
   --xh-collection-cursor-hover: not-allowed;
-  --xh-collection-cursor-keyboard-highlight: not-allowed;
-  --xh-collection-cursor-pressed: not-allowed;
 }
 
 /* 懒分支取数失败不预设错误面（文案与重试归作者结构接线）：家族按 data-error 给的告警面在这里映射回常态 */

@@ -352,7 +352,6 @@
     --xh-action-fg-hover: var(--xh-approval-approve-fg, var(--xh-_action-variant-fg-hover));
     --xh-action-fg-pressed: var(--xh-approval-approve-fg, var(--xh-_action-variant-fg-pressed));
     --xh-action-fg-loading: var(--xh-approval-approve-fg, var(--xh-_action-variant-fg-loading));
-    --xh-action-highlight-rest: transparent;
     --xh-action-shadow-rest: var(--xh-approval-approve-shadow, var(--xh-_highlight-tone));
     --xh-action-shadow-hover: var(--xh-approval-approve-shadow, var(--xh-_highlight-tone));
     --xh-action-shadow-pressed: var(--xh-approval-approve-shadow, var(--xh-_highlight-tone));
@@ -370,10 +369,6 @@
     --xh-action-fg-pressed: var(--xh-approval-deny-fg, var(--xh-_action-variant-fg-pressed));
     --xh-action-border-rest: var(--xh-approval-deny-border, var(--xh-_action-variant-border-rest));
     --xh-action-border-disabled: var(--xh-approval-deny-border-off, var(--xh-_action-variant-border-disabled));
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
   }
 
   /* 判定在途：两颗钮那一行里转一枚圆环（指针 progress 由家族的在途面给）。

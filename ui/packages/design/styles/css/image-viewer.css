@@ -239,7 +239,6 @@
     --xh-action-fg-pressed: var(--xh-fg-muted);
     --xh-action-fg-focus-visible: var(--xh-fg-muted);
     --xh-action-fg-disabled: var(--xh-fg-disabled);
-    --xh-action-border-rest: transparent;
     --xh-action-border-hover: transparent;
     --xh-action-border-pressed: transparent;
     --xh-action-border-focus-visible: transparent;
@@ -292,7 +291,6 @@
     --xh-action-fg-pressed: currentColor;
     --xh-action-fg-focus-visible: currentColor;
     --xh-action-fg-disabled: var(--xh-fg-disabled);
-    --xh-action-border-rest: transparent;
     --xh-action-border-hover: transparent;
     --xh-action-border-pressed: transparent;
     --xh-action-border-focus-visible: transparent;
@@ -332,7 +330,6 @@
     --xh-action-fg-pressed: var(--xh-image-viewer-close-fg, currentColor);
     --xh-action-fg-focus-visible: var(--xh-image-viewer-close-fg, currentColor);
     --xh-action-fg-disabled: var(--xh-fg-disabled);
-    --xh-action-border-rest: transparent;
     --xh-action-border-hover: transparent;
     --xh-action-border-pressed: transparent;
     --xh-action-border-focus-visible: transparent;

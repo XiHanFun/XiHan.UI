@@ -169,11 +169,6 @@
     --xh-action-fg-rest: var(--xh-filter-builder-delete-fg, var(--xh-fg-muted));
     --xh-action-fg-hover: var(--xh-filter-builder-delete-fg-hover, var(--xh-fg-danger-hover));
     --xh-action-fg-pressed: var(--xh-filter-builder-delete-fg-hover, var(--xh-fg-danger-hover));
-    --xh-action-border-rest: transparent;
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     --xh-icon-size: var(--xh-filter-builder-icon-size, var(--xh-_action-profile-glyph-size));
 
     flex: none;
@@ -201,10 +196,6 @@
     --xh-action-border-rest: var(--xh-filter-builder-add-border, var(--xh-_action-variant-border-rest));
     --xh-action-border-hover: var(--xh-filter-builder-add-border-hover, var(--xh-_action-variant-border-hover));
     --xh-action-border-disabled: var(--xh-filter-builder-add-border-disabled, var(--xh-_action-variant-border-disabled));
-    --xh-action-highlight-rest: transparent;
-    --xh-action-shadow-rest: none;
-    --xh-action-shadow-hover: none;
-    --xh-action-shadow-pressed: none;
     --xh-action-font-size: var(--xh-filter-builder-add-font-size, var(--xh-text-label-size));
 
     border-style: dashed;

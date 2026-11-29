@@ -121,6 +121,7 @@ export function assertActionControlRecipe(source) {
     'profiles',
     'states',
     'host',
+    'fallbacks',
     'matrix',
     'darkBrandSolid',
     'coarsePointer',
@@ -178,6 +179,7 @@ export function assertActionControlRecipe(source) {
     assertFields(source.states[state], state === 'focus-visible' ? [...STATE_FIELDS, 'ringColor'] : STATE_FIELDS, `states.${state}`)
 
   assertFields(source.host, ['$description', 'hover', 'pressed'], 'root.host')
+  assertFallbacks(source.fallbacks)
   /* variants 是有序名单，matrix 是每形态 × 每状态的颜色三通道。 */
   assertExactKeys(source.matrix, VARIANTS, 'root.matrix')
   for (const variant of VARIANTS) {
@@ -223,12 +225,48 @@ export function assertActionControlRecipe(source) {
     throw new Error('[action-control-recipe] direction 只能声明 logical/row；物理方向不属于 Action Control')
 }
 
+/**
+ * 回落链：通道 → { 子态: 父态 }。皮肤没给子态的槽时先读父态的槽，链上都没写才落子态自己的配方缺省。
+ * 只能是有向无环的；rest 是链的终点，不往别处回落。
+ */
+function assertFallbacks(value) {
+  assertRecord(value, 'root.fallbacks')
+  assertString(value.$description, 'root.fallbacks.$description')
+  for (const [field, chain] of Object.entries(value)) {
+    if (field === '$description')
+      continue
+    if (!STATE_SLOT[field])
+      throw new Error(`[action-control-recipe] fallbacks.${field} 不是状态通道`)
+    assertRecord(chain, `fallbacks.${field}`)
+    for (const [child, parent] of Object.entries(chain)) {
+      if (!STATES.includes(child) || child === 'rest')
+        throw new Error(`[action-control-recipe] fallbacks.${field}.${child} 不是可回落的状态`)
+      if (!STATES.includes(parent))
+        throw new Error(`[action-control-recipe] fallbacks.${field}.${child} 的父态 ${parent} 不是已登记的状态`)
+      const seen = new Set([child])
+      for (let at = parent; at; at = chain[at]) {
+        if (seen.has(at))
+          throw new Error(`[action-control-recipe] fallbacks.${field} 从 ${child} 起成环`)
+        seen.add(at)
+      }
+    }
+  }
+}
+
+/** 这一态读槽的顺序：自己，再沿回落链往上。 */
+function fallbackPath(source, state, field) {
+  const chain = source.fallbacks[field] ?? {}
+  const path = [state]
+  for (let at = chain[state]; at; at = chain[at])
+    path.push(at)
+  return path
+}
+
 /* 颜色通道的公开桥接槽名不变（--xh-action-bg-hover 等），缺省改指形态矩阵的私有槽。 */
 function stateValue(source, state, field) {
   const slot = STATE_SLOT[field]
-  if (COLOR_FIELDS.includes(field))
-    return `var(--xh-action-${slot}-${state}, var(--xh-_action-variant-${slot}-${state}))`
-  return `var(--xh-action-${slot}-${state}, ${source.states[state][field]})`
+  const fallback = COLOR_FIELDS.includes(field) ? `var(--xh-_action-variant-${slot}-${state})` : source.states[state][field]
+  return fallbackPath(source, state, field).reduceRight((inner, at) => `var(--xh-action-${slot}-${at}, ${inner})`, fallback)
 }
 
 function variantDeclarations(source, variant) {
