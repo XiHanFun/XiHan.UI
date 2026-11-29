@@ -8,7 +8,7 @@
 import type { ExpressionInputIssue, PositionResult, PropFn } from '@xihan-ui/core'
 import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { ExpressionInputItem, ExpressionInputSchema, ExpressionInputTranslations, ExpressionInputWord } from './expression-input.types'
-import { caretClientRect, readDirection, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
+import { caretClientRect, createResizeObserver, readDirection, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { DEFAULT_FUNCTION_TABLE } from '@xihan-ui/expression'
 import { EXPRESSION_INPUT_EN_US } from '../locale/en-US'
 import { closeReasonOf } from '../shared/overlay/close-reason'
@@ -439,10 +439,8 @@ export const expressionInputMachine = createMachine({
           input = field
           field.addEventListener('scroll', sync, { passive: true })
           field.addEventListener('input', sync)
-          if (typeof ResizeObserver !== 'undefined') {
-            observer = new ResizeObserver(sync)
-            observer.observe(field)
-          }
+          observer = createResizeObserver(field.ownerDocument.defaultView, sync)
+          observer?.observe(field)
           sync()
         }
         flush(attach)

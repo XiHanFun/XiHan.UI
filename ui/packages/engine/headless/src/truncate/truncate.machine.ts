@@ -7,7 +7,7 @@
 
 import type { Params } from '@xihan-ui/core'
 import type { TruncateMetrics, TruncateSchema } from './truncate.types'
-import { setup, tweenBlockSize } from '@xihan-ui/core'
+import { createResizeObserver, setup, tweenBlockSize } from '@xihan-ui/core'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 
 const { createMachine } = setup<TruncateSchema>()
@@ -163,9 +163,7 @@ export const truncateMachine = createMachine({
             return
           const win = scope.getWin()
           // 盒子变宽变窄会改一行装得下多少字。无布局环境没有 ResizeObserver，退回只靠内容变化触发
-          const resize = typeof win.ResizeObserver === 'function'
-            ? new win.ResizeObserver(requestMeasure)
-            : null
+          const resize = createResizeObserver(win, requestMeasure)
           resize?.observe(el)
           // 文字换了而盒子尺寸没变时 ResizeObserver 不响：夹住的盒子宽高是定死的，变的只有内容
           const mutate = typeof win.MutationObserver === 'function'

@@ -10,7 +10,7 @@
 
 import type { Direction } from '@xihan-ui/core'
 import type { AnimationHandle, SpringValue } from '@xihan-ui/motion'
-import { readDirection } from '@xihan-ui/core'
+import { createResizeObserver, readDirection } from '@xihan-ui/core'
 import { isLiquidMaterial } from '@xihan-ui/core/visual-environment'
 import { animate, createSpringValue, readMotion } from '@xihan-ui/motion'
 
@@ -101,8 +101,7 @@ export function trackIndicatorLayout(win: Window & typeof globalThis, options: I
     })
   }
 
-  const ResizeObserverCtor = win.ResizeObserver
-  const resizeObserver = typeof ResizeObserverCtor === 'function' ? new ResizeObserverCtor(schedule) : null
+  const resizeObserver = createResizeObserver(win, schedule)
   const observeAll = (): void => {
     if (!resizeObserver)
       return

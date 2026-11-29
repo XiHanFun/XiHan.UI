@@ -13,7 +13,7 @@ import type {
   QuestionFlowSchema,
   QuestionFlowViewport,
 } from './question-flow.types'
-import { queryItems, setTimeoutEffect, setup } from '@xihan-ui/core'
+import { createResizeObserver, queryItems, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { toggleItemValue } from '../checkbox-group'
 import { sameArray } from '../shared/collection/array'
 import { questionFlowQuestionQuery } from './question-flow.anatomy'
@@ -331,9 +331,7 @@ export const questionFlowMachine = createMachine({
             return
           // 无布局环境没有 ResizeObserver：不再跟随尺寸变化，换题与显式 measure() 仍会重量
           const win = scope.getWin()
-          const observer = typeof win.ResizeObserver === 'function'
-            ? new win.ResizeObserver(() => send({ type: 'VIEWPORT.MEASURE' }))
-            : null
+          const observer = createResizeObserver(win, () => send({ type: 'VIEWPORT.MEASURE' }))
           observer?.observe(track)
           stop = () => observer?.disconnect()
         })

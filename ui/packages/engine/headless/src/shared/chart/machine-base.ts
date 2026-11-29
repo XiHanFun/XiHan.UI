@@ -19,7 +19,7 @@ import type {
   ChartSize,
   ChartTranslations,
 } from './types'
-import { DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
+import { createResizeObserver, DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
 import { sameArray, toggleArrayValue } from '../collection/array'
 import { CHART_ESTIMATING_MEASURER, createCanvasMeasurer } from './measure'
 import { CHART_METRICS, readChartMetrics, sameChartMetrics } from './metrics'
@@ -574,7 +574,7 @@ export function trackChartViewport<S extends ChartViewportSchema>(options: { rea
           measure()
       }
 
-      const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(schedule) : null
+      const resize = createResizeObserver(win, schedule)
       resize?.observe(viewport)
       resize?.observe(root)
 

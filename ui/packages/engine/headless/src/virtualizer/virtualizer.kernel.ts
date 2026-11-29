@@ -15,6 +15,7 @@
 import type { Scope } from '@xihan-ui/core'
 import type { VirtualizerAlign, VirtualizerMeasurement, VirtualizerMetrics, VirtualizerRange } from './virtualizer.geometry'
 import type { VirtualizerItemState, VirtualizerSnapshot } from './virtualizer.sizing'
+import { createResizeObserver } from '@xihan-ui/core'
 import { clampIndex } from '../shared/number'
 import {
   expandVirtualizerRange,
@@ -130,7 +131,7 @@ function elementTarget(el: HTMLElement, horizontal: boolean, scope: Scope): Scro
       el.addEventListener('scroll', onScroll, { passive: true })
       // 无布局环境没有 ResizeObserver：视口尺寸不再自动跟随，显式重排仍会重量
       const win = scope.getWin()
-      const observer = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(onResize) : null
+      const observer = createResizeObserver(win, onResize)
       observer?.observe(el)
       return () => {
         el.removeEventListener('scroll', onScroll)

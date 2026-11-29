@@ -9,7 +9,7 @@
 // 出字之后它绝对定位到正文最后一个字后面，落点从字的矩形量出、写进外壳上的私有槽；
 // 量字不往已消毒的 html 里注入节点，「原生 HTML 一律不透传」照样成立。
 
-import { readDirection } from '@xihan-ui/core'
+import { createResizeObserver, readDirection } from '@xihan-ui/core'
 import { graphemes } from '../shared/grapheme'
 import { markdownStreamAnatomy } from './markdown-stream.anatomy'
 
@@ -184,8 +184,7 @@ export function trackMarkdownStreamCaret(root: HTMLElement): () => void {
 
   const mutationObserver = new MutationObserverCtor(sync)
   mutationObserver.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-caret'] })
-  const ResizeObserverCtor = win.ResizeObserver
-  const resizeObserver = typeof ResizeObserverCtor === 'function' ? new ResizeObserverCtor(sync) : null
+  const resizeObserver = createResizeObserver(win, sync)
   resizeObserver?.observe(root)
   // 块各自横滚，滚动不冒泡，在外壳上按捕获接
   root.addEventListener('scroll', sync, { capture: true, passive: true })

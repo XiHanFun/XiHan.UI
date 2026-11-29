@@ -9,7 +9,7 @@ import type { Params, RefsFacade, Service } from '@xihan-ui/core'
 import type { FormArrayMutation } from '../form'
 import type { SortableSchema } from '../sortable/sortable.types'
 import type { FieldArrayFocusTarget, FieldArrayPendingKeys, FieldArrayPressedKey, FieldArraySchema } from './field-array.types'
-import { focusSafely, readDirection, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
+import { createResizeObserver, focusSafely, readDirection, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
 import { getFormPathValue } from '../form'
 import { toInteger } from '../shared/number'
 import { fieldArrayTriggerId } from './field-array.anatomy'
@@ -304,7 +304,7 @@ export const fieldArrayMachine = createMachine({
               }
               context.set('scrollEdges', scrollEdgesOf(table, readDirection(table) === 'rtl'))
             }
-            const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(read) : null
+            const resize = createResizeObserver(win, read)
             const attach = (): void => {
               const next = ownTable(root)
               if (next !== table) {

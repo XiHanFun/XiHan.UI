@@ -9,6 +9,7 @@
 // 收进去的条目怎样藏、入口弹出什么、条目的身份与文字，都归使用它的组件。
 
 import type { Direction } from '../../kernel'
+import { createResizeObserver } from '../../kernel/capability/resize-observer'
 import { readDirection } from '../collection/direction'
 
 /** 主轴：横排量行向，竖排量块向。 */
@@ -204,8 +205,7 @@ export function trackOverflowLayout(win: Window & typeof globalThis, options: Tr
   }
   const scheduleMeasure = (): void => schedule(true)
 
-  const ResizeObserverCtor = win.ResizeObserver
-  const resizeObserver = typeof ResizeObserverCtor === 'function' ? new ResizeObserverCtor(scheduleMeasure) : null
+  const resizeObserver = createResizeObserver(win, scheduleMeasure)
   const observeAll = (): void => {
     if (!resizeObserver)
       return

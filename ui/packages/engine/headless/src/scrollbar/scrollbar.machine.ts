@@ -8,7 +8,7 @@
 import type { Direction, Orientation, Params, Transition } from '@xihan-ui/core'
 import type { ScrollAxisMetrics } from './scrollbar.geometry'
 import type { ScrollbarLayerBox, ScrollbarRevealMode, ScrollbarSchema } from './scrollbar.types'
-import { DIAGNOSTIC_CODES, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
+import { createResizeObserver, DIAGNOSTIC_CODES, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
 import { clamp } from '../shared/number'
 import { watchCoarsePointer } from './scrollbar.coarse-pointer'
@@ -447,9 +447,7 @@ export const scrollbarMachine = createMachine({
           scrollable.addEventListener('pointerleave', onLeave)
 
           // 无布局环境没有 ResizeObserver：不再跟随尺寸变化，滚动与显式 measure() 仍会重量
-          const resize = typeof win.ResizeObserver === 'function'
-            ? new win.ResizeObserver(() => send({ type: 'MEASURE' }))
-            : null
+          const resize = createResizeObserver(win, () => send({ type: 'MEASURE' }))
           resize?.observe(scrollable)
           // 贴在滚动层上时，层在壳内的位置还随并排的兄弟伸缩、增减而变：壳与每个兄弟的尺寸一变、
           // 兄弟一增减，都重量一次偏移盒（兄弟增减后把新来的也盯上）

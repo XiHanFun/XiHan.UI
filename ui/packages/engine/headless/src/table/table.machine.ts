@@ -24,7 +24,7 @@ import type {
   TableSelectionMode,
   TableSortDescriptor,
 } from './table.types'
-import { applySelection, cascadeState, cascadeToggle, collapseChecked, focusItem, ITEM_VALUE_ATTR, readDirection, setup, trackDisclosureMotion, trackListMotion, trackReorder } from '@xihan-ui/core'
+import { applySelection, cascadeState, cascadeToggle, collapseChecked, createResizeObserver, focusItem, ITEM_VALUE_ATTR, readDirection, setup, trackDisclosureMotion, trackListMotion, trackReorder } from '@xihan-ui/core'
 import { clampSize, createPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
 import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
 import { hitAlong, hitAlongNested, insertionIndex } from '../shared/drag/drag'
@@ -365,7 +365,7 @@ export const tableMachine = createMachine({
             return
           const win = scope.getWin()
           const observed = new Set<Element>()
-          const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(schedule) : null
+          const resize = createResizeObserver(win, schedule)
           // 行与列头是一批批进出的：只盯需要的那一类，新来的补上观察
           const observeParts = (): void => {
             const need = needs()
@@ -448,7 +448,7 @@ export const tableMachine = createMachine({
           }
           root.addEventListener('scroll', read, { passive: true })
           // 两端的位置还随内容宽度变：区段容器按最宽的一行撑开，盯住它们的尺寸
-          const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(read) : null
+          const resize = createResizeObserver(win, read)
           resize?.observe(root)
           for (const section of root.children)
             resize?.observe(section)

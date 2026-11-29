@@ -29,6 +29,9 @@ export { isComposingEvent } from './capability/ime'
 // 能力：命令修饰键
 export type { ModifierLike } from './capability/modifier'
 export { hasCommandModifier } from './capability/modifier'
+// 能力：尺寸观察
+export type { ResizeObserverHost } from './capability/resize-observer'
+export { createResizeObserver } from './capability/resize-observer'
 export type { ComposeEventHandlerOptions, PossibleRef } from './compose'
 export { callAll, composeEventHandlers, composeRefs, isDict, isEventHandlerKey } from './compose'
 // 常量
@@ -56,10 +59,10 @@ export type {
 // 锁步版本检查与框架元数据同在 ./metadata 子路径,主入口只留结构原语与 VERSION
 // 守卫与探测
 export { contains, isDocument, isElement, isFunction, isHTMLElement, isShadowRoot, isSSR, isWindow } from './guards'
+
 // 环境抽象
 export type { IdGenerator } from './id-generator'
 export { createCounterIdGenerator } from './id-generator'
-
 // 能力：Intl 格式化器复用
 export { cachedDateTimeFormat, cachedNumberFormat, cachedRelativeTimeFormat } from './intl-cache'
 // locale 解析链
