@@ -5,21 +5,16 @@
 
 // 提供 dialog 相关实现。
 
-import type { IdGenerator, OverlayBackdropVariant, Service, Size } from '@xihan-ui/core'
-import type { DialogActionIntents, DialogConfirmErrorDetails, DialogOpenChangeDetails, DialogSchema, DialogStructureActions } from '@xihan-ui/headless'
+import type { OverlayBackdropVariant, Service, Size } from '@xihan-ui/core'
+import type { DialogActionIntents, DialogApi, DialogConfirmErrorDetails, DialogOpenChangeDetails, DialogSchema, DialogStructureActions } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'
-import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { connectDialog, dialogAnatomy, dialogMachine, dialogMeta, dialogStructure } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
-import { createNamingContentWatch } from '../dom/naming-watch'
 import { wcNormalize } from '../dom/normalize'
 import { renderedTitleDescription } from '../dom/title-description'
 import { withoutHidden } from '../overlay-exit'
-import { LazyContent } from '../runtime/lazy-content'
-import { MachineController } from '../runtime/machine-controller'
-import { OverlayController } from '../runtime/overlay-controller'
-import { XhPortalHostElement } from '../runtime/portal-host'
+import { XhModalSurfaceElement } from '../runtime/modal-surface-element'
 
 /**
  * `<xh-dialog>`：Light-DOM 行为宿主，运行 dialog 状态机并把 connect 产出接到角色节点上，
@@ -71,7 +66,7 @@ import { XhPortalHostElement } from '../runtime/portal-host'
  * @csspart cancel-trigger - 取消钮：页脚的次要出口
  * @csspart close-trigger - 关闭按钮
  */
-export class XhDialogElement extends XhPortalHostElement {
+export class XhDialogElement extends XhModalSurfaceElement<DialogSchema, DialogApi> {
   /** 本实例的 Portal 容器；显式解析失败不回退配置默认。 */
   declare portalContainer?: () => Element | null
 
@@ -145,88 +140,23 @@ export class XhDialogElement extends XhPortalHostElement {
    */
   declare confirmAction?: () => void | PromiseLike<unknown>
 
-  /** 异步确认进行中；Escape 与层外交互此时不收起。 */
-  private pendingState = false
-  /** 最近一次确认动作的错误。 */
-  private actionErrorState: DialogConfirmErrorDetails | null = null
-
-  get pending(): boolean {
-    return this.pendingState
+  override get pending(): boolean {
+    return super.pending
   }
 
-  get actionError(): DialogConfirmErrorDetails | null {
-    return this.actionErrorState
+  override get actionError(): DialogConfirmErrorDetails | null {
+    return super.actionError
   }
 
-  private actionIntents(): DialogActionIntents {
-    return {
-      onConfirm: () => {
-        emitEvent(this, 'confirm')
-        return this.confirmAction?.()
-      },
-      onConfirmError: (details) => {
-        emitEvent<DialogConfirmErrorDetails>(this, 'confirm-error', details)
-      },
-      onCancelPress: () => {
-        emitEvent(this, 'cancel-press')
-      },
-      pending: this.pendingState,
-      onPendingChange: (next) => {
-        this.pendingState = next
-        this.requestUpdate()
-      },
-      actionError: this.actionErrorState,
-      onActionErrorChange: (next) => {
-        this.actionErrorState = next
-        this.requestUpdate()
-      },
-    }
+  protected override emitConfirmError(error: DialogConfirmErrorDetails): void {
+    emitEvent<DialogConfirmErrorDetails>(this, 'confirm-error', error)
   }
 
-  private readonly idGen: IdGenerator = createCounterIdGenerator()
-  // 运行时环境必须始终取宿主当前所属 Document：iframe 创建或 adopt 之后不能继续用构造时的全局 realm。
-  private readonly dialogScope = createScope(() => this, this.idGen)
-  private contentNode: HTMLElement | null = null
-  private backdropNode: HTMLElement | null = null
-  private readonly lazyContent = new LazyContent({ stash: false })
-  private readonly portal = this.createPortalLeaseController({
-    name: 'Dialog 视口模态',
-    config: () => this.overlay.currentConfig,
-    source: () => this,
-    roots: () => {
-      const positioner = this.getPart('positioner')
-      return this.backdropNode && positioner ? [this.backdropNode, positioner] : []
-    },
-    onChange: () => this.requestUpdate(),
-  })
-
-  private readonly notify = (details: DialogOpenChangeDetails): void => {
-    emitEvent(this, 'open-change', details)
+  constructor() {
+    super(dialogMachine, 'Dialog 视口模态')
   }
 
-  /** 配置、消隐层与退场闸门：收起从跟着 open 走改成跟着 presence 走，退场动画播完才真收。 */
-  private readonly overlay = new OverlayController(this, {
-    scope: this.dialogScope,
-    idGenerator: this.idGen,
-    layer: () => ({
-      kind: 'modal',
-      node: () => this.contentNode,
-      branches: () => [],
-      isModal: () => this.machineProps().modal ?? true,
-      surfaces: () => [this.backdropNode].filter(Boolean) as Element[],
-    }),
-    // 不靠落位藏面板：焦点陷阱与滚动锁所在的浮层按需块到了才露出内容
-    awaitOverlayKit: true,
-  })
-
-  private readonly ctrl = new MachineController<DialogSchema>(
-    this,
-    dialogMachine,
-    () => this.machineProps(),
-    { scope: this.dialogScope, onBuilt: svc => this.injectRefs(svc) },
-  )
-
-  private machineProps(): Partial<DialogSchema['props']> {
+  protected override machineProps(): Partial<DialogSchema['props']> {
     return {
       open: this.open,
       defaultOpen: this.defaultOpen ?? false,
@@ -245,35 +175,16 @@ export class XhDialogElement extends XhPortalHostElement {
       // content 只引用作者写了的标题与说明
       parts: renderedTitleDescription(this.getPart('title'), this.getPart('description')),
       translations: this.translations,
-      onOpenChange: this.notify,
+      onOpenChange: details => emitEvent<DialogOpenChangeDetails>(this, 'open-change', details),
       onExitComplete: () => emitEvent(this, 'exit-complete'),
     }
   }
 
-  protected override externalPartRoots(): readonly HTMLElement[] {
-    return this.portal.roots
+  protected override connectSurface(svc: Service<DialogSchema>, intents: DialogActionIntents): DialogApi {
+    return connectDialog(svc, wcNormalize, intents)
   }
 
-  // onBuilt 在 ctrl 构造期就跑，service 由参数传入。
-  private injectRefs(svc: Service<DialogSchema>): void {
-    this.overlay.inject(svc.refs, svc.state.get() === 'open')
-    svc.refs.set('getContentEl', () => this.contentNode)
-    svc.refs.set('getTriggerEl', () => this.getPart('trigger'))
-    svc.refs.set('branches', () => [])
-  }
-
-  /** 说明部件的内容从无到有、从有到无时重新接线：读不出一句话的说明不进 content 的描述链。 */
-  private readonly descriptionWatch = createNamingContentWatch(() => this.requestUpdate())
-
-  protected wire(): void {
-    this.descriptionWatch.watch(this.getPart('description'))
-    const svc = this.ctrl.service
-    const api = connectDialog(svc, wcNormalize, this.actionIntents())
-    const open = svc.state.get() === 'open'
-
-    this.contentNode = this.getPart('content')
-    this.backdropNode = this.getPart('backdrop')
-
+  protected override wireParts(api: DialogApi): void {
     this.put('trigger', api.getTriggerProps())
     this.put('backdrop', api.getBackdropProps())
     this.put('positioner', api.getPositionerProps())
@@ -288,39 +199,5 @@ export class XhDialogElement extends XhPortalHostElement {
     this.put('confirm-trigger', api.getConfirmTriggerProps())
     this.put('cancel-trigger', api.getCancelTriggerProps())
     this.put('close-trigger', api.getCloseTriggerProps())
-
-    // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
-    const exit = this.overlay.ensureExit(open)
-    const modal = this.machineProps().modal ?? true
-    exit.track(this.contentNode, modal ? this.backdropNode : null)
-    exit.update(open)
-    const visible = exit.visible
-
-    const positioner = this.getPart('positioner')
-    // 非模态不领取视口租约；缺一个根时共享控制器保持既有 Light-DOM 结构。
-    this.portal.sync(modal && (open || visible))
-
-    // 收起用内联 display，优先级高于样式表对 [hidden] 的覆盖
-    if (positioner)
-      this.setPartHidden(positioner, !visible)
-    if (this.backdropNode)
-      this.setPartHidden(this.backdropNode, !visible || !modal)
-    // positioner 不是必需部件，content 自己也要收起
-    this.setPartHidden(this.contentNode, !visible, { attribute: true })
-
-    // 写在 content 里 <template> 中的内容按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性
-    this.lazyContent.sync(this.contentNode, api.isContentMounted(visible))
-  }
-
-  override disconnectedCallback(): void {
-    this.descriptionWatch.disconnect()
-    super.disconnectedCallback()
-    // 退场没播完就离场：立刻结清并把子树收起，否则作者的节点会带着已被撤掉的 data-state 留在页面上。
-    // 只在机器已经收起时才强收——元素被移动（remove 后立刻 append）时展开态不该被打断
-    this.overlay.dispose()
-    this.portal.dispose()
-    if (this.ctrl.service.state.get() !== 'open')
-      this.setPartHidden(this.contentNode, true, { attribute: true })
   }
 }
