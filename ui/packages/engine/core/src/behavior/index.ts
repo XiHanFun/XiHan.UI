@@ -19,7 +19,7 @@ export { inlineArrowKeys, navIntentFromKey, stepIndex } from './collection/navig
 export type { InlineArrowKeys, NavAxis, NavIntent, NavKeyOptions, StepOptions } from './collection/navigate'
 export { groupAdjacentRuns } from './collection/runs'
 export type { AdjacentRun } from './collection/runs'
-export { createTypeahead, matchTypeahead } from './collection/typeahead'
+export { createTypeahead, matchTypeahead, matchTypeaheadIndex } from './collection/typeahead'
 export type { ItemTextFn, Typeahead, TypeaheadMatchOptions, TypeaheadOptions } from './collection/typeahead'
 export { createDismissLayer, createEscapeFallback } from './dismissable-layer'
 export type { DismissLayerOptions, DismissReason, EscapeFallbackOptions } from './dismissable-layer'

@@ -70,6 +70,37 @@ export interface TypeaheadMatchOptions {
 }
 
 /**
+ * 连打检索的匹配规则，与条目是 DOM 节点还是数据无关：在 count 个条目里自 `from` 起绕一圈，
+ * 找第一个文本（去掉首尾空白、不分大小写）以查询串开头的条目。普通输入允许命中当前项，
+ * 同一字符连打从下一项起轮换；from 为负表示还没有当前项。
+ *
+ * @returns 命中的下标；找不到返回 -1
+ */
+export function matchTypeaheadIndex(
+  count: number,
+  from: number,
+  query: string,
+  textAt: (index: number) => string,
+  skip?: (index: number) => boolean,
+): number {
+  if (!count || !query)
+    return -1
+  const { needle, cycling } = normalize(query)
+  const target = needle.toLowerCase()
+
+  // 连打轮换从下一个起步，正常输入允许命中当前项
+  const start = cycling || from < 0 ? from + 1 : from
+  for (let i = 0; i < count; i++) {
+    const index = (start + i + count) % count
+    if (skip?.(index))
+      continue
+    if (textAt(index).trim().toLowerCase().startsWith(target))
+      return index
+  }
+  return -1
+}
+
+/**
  * 在条目里找查询串的落点，自 `from` 起绕一圈回来。
  * 找不到返回 null。
  */
@@ -79,20 +110,7 @@ export function matchTypeahead(
   query: string,
   options: TypeaheadMatchOptions = {},
 ): HTMLElement | null {
-  if (!items.length || !query)
-    return null
   const { text = el => el.textContent ?? '', skip } = options
-  const { needle, cycling } = normalize(query)
-  const target = needle.toLowerCase()
-
-  // 连打轮换从下一个起步，正常输入允许命中当前项
-  const start = cycling || from < 0 ? from + 1 : from
-  for (let i = 0; i < items.length; i++) {
-    const el = items[(start + i + items.length) % items.length]!
-    if (skip?.(el))
-      continue
-    if (text(el).trim().toLowerCase().startsWith(target))
-      return el
-  }
-  return null
+  const index = matchTypeaheadIndex(items.length, from, query, i => text(items[i]!), skip && (i => skip(items[i]!)))
+  return index < 0 ? null : items[index]!
 }

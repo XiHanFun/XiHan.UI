@@ -7904,6 +7904,7 @@
       "logicallyContains",
       "markGhost",
       "matchTypeahead",
+      "matchTypeaheadIndex",
       "matchesHotkey",
       "measureOverflowLayout",
       "mergeProps",

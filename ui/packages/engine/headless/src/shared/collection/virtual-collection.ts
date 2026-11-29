@@ -7,7 +7,7 @@
 
 import type { NavIntent } from '@xihan-ui/core'
 import type { CollectionVirtualizer } from '../../virtualizer/index'
-import { stepIndex } from '@xihan-ui/core'
+import { matchTypeaheadIndex, stepIndex } from '@xihan-ui/core'
 
 export interface VirtualCollectionOptions<T> {
   value: (item: T) => string
@@ -54,7 +54,7 @@ export function virtualCollectionTarget<T>(
   return { index, item, value: options.value(item) }
 }
 
-/** 与 Core typeahead 同规则：普通前缀允许命中当前项，同一字符连打从下一项轮换。 */
+/** 数据条目上的连打检索，规则即 Core 的 matchTypeaheadIndex：普通前缀允许命中当前项，同一字符连打从下一项轮换。 */
 export function virtualCollectionMatch<T>(
   items: readonly T[],
   from: string | null,
@@ -64,18 +64,12 @@ export function virtualCollectionMatch<T>(
   if (!items.length || !query)
     return null
   const fromIndex = from == null ? -1 : items.findIndex(item => options.value(item) === from)
-  const cycling = query.length > 1 && [...query].every(char => char === query[0])
-  const needle = (cycling ? query[0]! : query).toLowerCase()
-  const start = cycling || fromIndex < 0 ? fromIndex + 1 : fromIndex
-  for (let offset = 0; offset < items.length; offset++) {
-    const index = (start + offset + items.length) % items.length
-    const item = items[index]!
-    if (options.disabled?.(item))
-      continue
-    if (options.text(item).trim().toLowerCase().startsWith(needle))
-      return { index, item, value: options.value(item) }
-  }
-  return null
+  const { disabled } = options
+  const index = matchTypeaheadIndex(items.length, fromIndex, query, i => options.text(items[i]!), disabled && (i => disabled(items[i]!)))
+  if (index < 0)
+    return null
+  const item = items[index]!
+  return { index, item, value: options.value(item) }
 }
 
 /** 虚拟列表里 DOM 条数不等于语义总数，集合条目必须显式报告其全局位置。 */

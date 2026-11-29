@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest'
-import { createTypeahead, matchTypeahead } from '../src/behavior/collection/typeahead'
+import { createTypeahead, matchTypeahead, matchTypeaheadIndex } from '../src/behavior/collection/typeahead'
 
 /** 可控时钟：缓冲区过期是时间相关的，别让用例去睡。 */
 function clock(): { now: () => number, advance: (ms: number) => void } {
@@ -106,5 +106,32 @@ describe('matchTypeahead 落点', () => {
     els[1]!.dataset.label = 'Yak'
     const text = (el: HTMLElement): string => el.dataset.label ?? ''
     expect(matchTypeahead(els, -1, 'ze', { text })?.dataset.label).toBe('Zebra')
+  })
+})
+
+describe('matchTypeaheadIndex 与条目类型无关的规则', () => {
+  const words = ['Apple', 'apricot', ' banana', 'Avocado', 'blueberry']
+  const at = (i: number): string => words[i]!
+
+  it('普通前缀允许命中当前项，不分大小写、去掉首尾空白', () => {
+    expect(matchTypeaheadIndex(words.length, 0, 'ap', at)).toBe(0)
+    expect(matchTypeaheadIndex(words.length, 1, 'ap', at)).toBe(1)
+    expect(matchTypeaheadIndex(words.length, 0, 'ban', at)).toBe(2)
+  })
+
+  it('同一字符连打从下一项轮换，绕一圈回来', () => {
+    expect(matchTypeaheadIndex(words.length, 0, 'aa', at)).toBe(1)
+    expect(matchTypeaheadIndex(words.length, 3, 'aa', at)).toBe(0)
+  })
+
+  it('还没有当前项时从头找；跳过不可停留的', () => {
+    expect(matchTypeaheadIndex(words.length, -1, 'a', at)).toBe(0)
+    expect(matchTypeaheadIndex(words.length, -1, 'a', at, i => i === 0)).toBe(1)
+  })
+
+  it('找不到、没有条目或查询为空给 -1', () => {
+    expect(matchTypeaheadIndex(words.length, 0, 'z', at)).toBe(-1)
+    expect(matchTypeaheadIndex(0, 0, 'a', at)).toBe(-1)
+    expect(matchTypeaheadIndex(words.length, 0, '', at)).toBe(-1)
   })
 })
