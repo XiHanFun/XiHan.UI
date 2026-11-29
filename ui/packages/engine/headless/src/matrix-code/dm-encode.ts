@@ -19,6 +19,7 @@
  * 内容里的 GS（U+001D）也编成 FNC1，即变长 AI 之间的分隔。
  */
 
+import { utf8Bytes } from './bytes'
 import { MatrixValueError } from './matrix-value-error'
 import { createReedSolomon } from './reed-solomon'
 
@@ -177,25 +178,6 @@ const UPPER_SHIFT = 235
 const ECI = 241
 /** UTF-8 的 ECI 编号 26，按单字节编成 27。 */
 const ECI_UTF8 = 27
-
-/** 按 UTF-8 取字节。 */
-function utf8Bytes(text: string): number[] {
-  const out: number[] = []
-  for (const char of text) {
-    let code = char.codePointAt(0) ?? 0
-    if (code >= 0xD800 && code <= 0xDFFF)
-      code = 0xFFFD
-    if (code < 0x80)
-      out.push(code)
-    else if (code < 0x800)
-      out.push(0xC0 | (code >>> 6), 0x80 | (code & 0x3F))
-    else if (code < 0x10000)
-      out.push(0xE0 | (code >>> 12), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-    else
-      out.push(0xF0 | (code >>> 18), 0x80 | ((code >>> 12) & 0x3F), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-  }
-  return out
-}
 
 /**
  * 内容取成字节：全在 Latin-1 内就逐字符取码点，否则 UTF-8 并声明 ECI。

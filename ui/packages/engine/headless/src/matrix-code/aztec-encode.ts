@@ -18,6 +18,7 @@
  * 纠错是 GF(2^m) 上的里德-所罗门，m 随层数取 6 / 8 / 10 / 12，模式信息用 GF(16)。
  */
 
+import { utf8Bytes } from './bytes'
 import { MatrixValueError } from './matrix-value-error'
 import { createReedSolomon } from './reed-solomon'
 
@@ -132,25 +133,6 @@ class BitWriter {
     for (let i = length - 1; i >= 0; i--)
       this.bits.push((value >>> i) & 1)
   }
-}
-
-/** 按 UTF-8 取字节。 */
-function utf8Bytes(text: string): number[] {
-  const out: number[] = []
-  for (const char of text) {
-    let code = char.codePointAt(0) ?? 0
-    if (code >= 0xD800 && code <= 0xDFFF)
-      code = 0xFFFD
-    if (code < 0x80)
-      out.push(code)
-    else if (code < 0x800)
-      out.push(0xC0 | (code >>> 6), 0x80 | (code & 0x3F))
-    else if (code < 0x10000)
-      out.push(0xE0 | (code >>> 12), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-    else
-      out.push(0xF0 | (code >>> 18), 0x80 | ((code >>> 12) & 0x3F), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-  }
-  return out
 }
 
 /** 全在 Latin-1 内就逐字符取码点，否则 UTF-8。 */

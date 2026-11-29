@@ -18,6 +18,7 @@
  * 纠错是 GF(929) 上的里德-所罗门，素域，跟 GF(2^m) 那套不通用，在本文件内自算。
  */
 
+import { utf8Bytes } from './bytes'
 import { MatrixValueError } from './matrix-value-error'
 
 /** 纠错级别 0–8，纠错码字数依次是 2、4、8、…、512。 */
@@ -136,25 +137,6 @@ export function pdf417RecommendedLevel(dataCodewords: number): Pdf417Level {
   if (dataCodewords <= 863)
     return 5
   return 6
-}
-
-/** 按 UTF-8 取字节。 */
-function utf8Bytes(text: string): number[] {
-  const out: number[] = []
-  for (const char of text) {
-    let code = char.codePointAt(0) ?? 0
-    if (code >= 0xD800 && code <= 0xDFFF)
-      code = 0xFFFD
-    if (code < 0x80)
-      out.push(code)
-    else if (code < 0x800)
-      out.push(0xC0 | (code >>> 6), 0x80 | (code & 0x3F))
-    else if (code < 0x10000)
-      out.push(0xE0 | (code >>> 12), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-    else
-      out.push(0xF0 | (code >>> 18), 0x80 | ((code >>> 12) & 0x3F), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-  }
-  return out
 }
 
 /**

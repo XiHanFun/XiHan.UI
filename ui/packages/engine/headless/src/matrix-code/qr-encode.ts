@@ -16,6 +16,7 @@
  * 变长 AI 之间的分隔就是内容里的 GS（U+001D）字节，字节模式原样带过去。
  */
 
+import { utf8Bytes } from './bytes'
 import { MatrixValueError } from './matrix-value-error'
 import { createReedSolomon } from './reed-solomon'
 
@@ -90,29 +91,6 @@ function bitAt(value: number, index: number): boolean {
 function appendBits(bits: number[], value: number, length: number): void {
   for (let i = length - 1; i >= 0; i--)
     bits.push((value >>> i) & 1)
-}
-
-/**
- * 按 UTF-8 把字符串取成字节。
- * `for...of` 按码点走，成对的代理项合成一个码点；落单的代理项换成 U+FFFD——
- * 半个代理项不是合法码点，原样编出去得到的是一串解不开的字节。
- */
-function utf8Bytes(text: string): number[] {
-  const out: number[] = []
-  for (const char of text) {
-    let code = char.codePointAt(0) ?? 0
-    if (code >= 0xD800 && code <= 0xDFFF)
-      code = 0xFFFD
-    if (code < 0x80)
-      out.push(code)
-    else if (code < 0x800)
-      out.push(0xC0 | (code >>> 6), 0x80 | (code & 0x3F))
-    else if (code < 0x10000)
-      out.push(0xE0 | (code >>> 12), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-    else
-      out.push(0xF0 | (code >>> 18), 0x80 | ((code >>> 12) & 0x3F), 0x80 | ((code >>> 6) & 0x3F), 0x80 | (code & 0x3F))
-  }
-  return out
 }
 
 // ── 容量 ──
