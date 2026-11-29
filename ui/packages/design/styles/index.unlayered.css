@@ -2212,7 +2212,8 @@
   transition: opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
 }
 
-[data-scope][data-xh-menu-choice-indicator='checkbox']:empty::before {
+/* 标记位只当对号：勾选与单选同一枚字形，单选不画圆点。盒读标记位自己改接过的 --xh-icon-size，与盒同边长 */
+[data-scope][data-xh-menu-choice-indicator]:empty::before {
   content: '';
   display: inline-block;
   inline-size: var(--xh-icon-size, var(--xh-control-indicator-size));
@@ -2222,16 +2223,7 @@
   mask: var(--xh-glyph-mark-check) center / contain no-repeat;
 }
 
-[data-scope][data-xh-menu-choice-indicator='radio']:empty::before {
-  content: '';
-  display: inline-block;
-  inline-size: var(--xh-space-2);
-  block-size: var(--xh-space-2);
-  border-radius: var(--xh-shape-circle);
-  background-color: currentColor;
-}
-
-/* 强制色：勾与圆点都是伪元素上的一块底色，这一档里会被换成 Canvas 而消失；退出强制换色、直接写系统前景。
+/* 强制色：对号是伪元素上 mask 挖出的一块底色，这一档里会被换成 Canvas 而消失；退出强制换色、直接写系统前景。
    标记坐在菜单条目里，按下与没被高亮时的悬停，家族把条目涂成 Highlight，标记跟着换 HighlightText；禁用取 GrayText */
 @media (forced-colors: active) {
   [data-scope][data-xh-menu-choice-indicator]:empty::before {
@@ -26738,37 +26730,23 @@
   border: var(--xh-stroke-thin) solid var(--xh-context-menu-border, var(--xh-material-frosted-border));
 }
 
-/* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中。
-   尺寸读标记位自己改接过的 --xh-icon-size：与盒同边长，随指示符档换档（见上面标记位那块） */
-.xh-scope-context-menu[data-part='item-indicator']:empty::before {
-  content: '';
-  display: inline-block;
-  inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-  block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-  vertical-align: var(--xh-glyph-baseline-shift);
-  background-color: currentColor;
-  -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-  mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-}
+/* 标记位的对号（勾选与单选同一枚）与它的强制色档由菜单选择配方画，这里只给盒的尺寸与颜色（见上面标记位那块） */
 
 @media (forced-colors: active) {
-  /* 兜底字形是 mask 挖出来的一块底色，这一档里底色被系统换成 Canvas，字形跟着消失。
-     字形退出强制换色、直接写系统色（不能取 currentColor：退出强制换色的伪元素读到的是被系统换掉之前的作者色）：
-     条目面上取 CanvasText；按下与没被高亮时的悬停，家族把条目涂成 Highlight，字形换 HighlightText；
+  /* 子菜单箭头是 mask 挖出来的一块底色，这一档里底色被系统换成 Canvas，箭头跟着消失。
+     箭头退出强制换色、直接写系统色（不能取 currentColor：退出强制换色的伪元素读到的是被系统换掉之前的作者色）：
+     条目面上取 CanvasText；按下与没被高亮时的悬停，家族把条目涂成 Highlight，箭头换 HighlightText；
      禁用取 GrayText */
-  .xh-scope-context-menu[data-part='item'][aria-haspopup='menu']::after,
-  .xh-scope-context-menu[data-part='item-indicator']:empty::before {
+  .xh-scope-context-menu[data-part='item'][aria-haspopup='menu']::after {
     forced-color-adjust: none;
     background-color: CanvasText;
   }
 
-  .xh-scope-context-menu[data-part='item'][aria-haspopup='menu']:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed], :hover:not(:focus-visible, [data-highlighted]))::after,
-  .xh-scope-context-menu[data-part='item']:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed], :hover:not(:focus-visible, [data-highlighted])) .xh-scope-context-menu[data-part='item-indicator']:empty::before {
+  .xh-scope-context-menu[data-part='item'][aria-haspopup='menu']:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed], :hover:not(:focus-visible, [data-highlighted]))::after {
     background-color: HighlightText;
   }
 
-  .xh-scope-context-menu[data-part='item'][aria-haspopup='menu']:is([aria-disabled='true'], [data-disabled])::after,
-  .xh-scope-context-menu[data-part='item']:is([aria-disabled='true'], [data-disabled]) .xh-scope-context-menu[data-part='item-indicator']:empty::before {
+  .xh-scope-context-menu[data-part='item'][aria-haspopup='menu']:is([aria-disabled='true'], [data-disabled])::after {
     background-color: GrayText;
   }
 }
@@ -35048,18 +35026,7 @@
   --xh-collection-separator-color: var(--xh-menubar-separator-bg, var(--xh-material-frosted-separator));
 }
 
-/* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中。
-   尺寸读标记位自己改接过的 --xh-icon-size：与盒同边长，随指示符档换档（见上面标记位那块） */
-.xh-scope-menubar[data-part='item-indicator']:empty::before {
-  content: '';
-  display: inline-block;
-  inline-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-  block-size: var(--xh-icon-size, var(--xh-glyph-size-text));
-  vertical-align: var(--xh-glyph-baseline-shift);
-  background-color: currentColor;
-  -webkit-mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-  mask: var(--xh-glyph-mark-check) center / contain no-repeat;
-}
+/* 标记位的对号（勾选与单选同一枚）与它的强制色档由菜单选择配方画，这里只给盒的尺寸与颜色（见上面标记位那块） */
 
 @media print {
   /* 打印：定位层与遮罩是交互期才存在的东西，落到纸上只会盖住底下的正文。
@@ -35070,23 +35037,20 @@
 }
 
 @media (forced-colors: active) {
-  /* 兜底字形是 mask 挖出来的一块底色，这一档里底色被系统换成 Canvas，字形跟着消失。
-     字形退出强制换色、直接写系统色（不能取 currentColor：退出强制换色的伪元素读到的是被系统换掉之前的作者色）：
-     条目面上取 CanvasText；按下与没被高亮时的悬停，家族把条目涂成 Highlight，字形换 HighlightText；
+  /* 子菜单箭头是 mask 挖出来的一块底色，这一档里底色被系统换成 Canvas，箭头跟着消失。
+     箭头退出强制换色、直接写系统色（不能取 currentColor：退出强制换色的伪元素读到的是被系统换掉之前的作者色）：
+     条目面上取 CanvasText；按下与没被高亮时的悬停，家族把条目涂成 Highlight，箭头换 HighlightText；
      禁用取 GrayText */
-  .xh-scope-menubar[data-part='item'][aria-haspopup='menu']::after,
-  .xh-scope-menubar[data-part='item-indicator']:empty::before {
+  .xh-scope-menubar[data-part='item'][aria-haspopup='menu']::after {
     forced-color-adjust: none;
     background-color: CanvasText;
   }
 
-  .xh-scope-menubar[data-part='item'][aria-haspopup='menu']:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed], :hover:not(:focus-visible, [data-highlighted]))::after,
-  .xh-scope-menubar[data-part='item']:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed], :hover:not(:focus-visible, [data-highlighted])) .xh-scope-menubar[data-part='item-indicator']:empty::before {
+  .xh-scope-menubar[data-part='item'][aria-haspopup='menu']:not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error]):is(:active, [data-pressed], :hover:not(:focus-visible, [data-highlighted]))::after {
     background-color: HighlightText;
   }
 
-  .xh-scope-menubar[data-part='item'][aria-haspopup='menu']:is([aria-disabled='true'], [data-disabled])::after,
-  .xh-scope-menubar[data-part='item']:is([aria-disabled='true'], [data-disabled]) .xh-scope-menubar[data-part='item-indicator']:empty::before {
+  .xh-scope-menubar[data-part='item'][aria-haspopup='menu']:is([aria-disabled='true'], [data-disabled])::after {
     background-color: GrayText;
   }
 }

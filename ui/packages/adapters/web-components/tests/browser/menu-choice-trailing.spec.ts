@@ -61,6 +61,14 @@ function trailingEdge(value: string): number {
 }
 
 async function expectTrailingChoice(): Promise<void> {
+  // 菜单族的标记位只画对号：单选与勾选同一枚字形，不画圆点
+  const checkbox = getComputedStyle(item('pan').querySelector('[data-part=\'item-indicator\']')!, '::before')
+  const radio = getComputedStyle(item('design').querySelector('[data-part=\'item-indicator\']')!, '::before')
+  expect(checkbox.maskImage).toMatch(/^url\(/)
+  expect(radio.maskImage).toBe(checkbox.maskImage)
+  expect(radio.width).toBe(checkbox.width)
+  expect(radio.borderRadius).toBe(checkbox.borderRadius)
+
   // 文档序：对号是勾选与单选条目的最后一个部件，读屏先念正文与快捷键
   for (const value of ['pan', 'grid', 'design'])
     expect([...item(value).children].map(child => child.getAttribute('data-part'))).toEqual(['item-icon', 'item-text', 'item-shortcut', 'item-indicator'])

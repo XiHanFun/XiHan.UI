@@ -22,7 +22,8 @@
     transition: opacity var(--xh-motion-duration-micro) var(--xh-motion-ease-enter);
   }
 
-  [data-xh-menu-choice-indicator='checkbox']:empty::before {
+  /* 标记位只当对号：勾选与单选同一枚字形，单选不画圆点。盒读标记位自己改接过的 --xh-icon-size，与盒同边长 */
+  [data-xh-menu-choice-indicator]:empty::before {
     content: '';
     display: inline-block;
     inline-size: var(--xh-icon-size, var(--xh-control-indicator-size));
@@ -32,16 +33,7 @@
     mask: var(--xh-glyph-mark-check) center / contain no-repeat;
   }
 
-  [data-xh-menu-choice-indicator='radio']:empty::before {
-    content: '';
-    display: inline-block;
-    inline-size: var(--xh-space-2);
-    block-size: var(--xh-space-2);
-    border-radius: var(--xh-shape-circle);
-    background-color: currentColor;
-  }
-
-  /* 强制色：勾与圆点都是伪元素上的一块底色，这一档里会被换成 Canvas 而消失；退出强制换色、直接写系统前景。
+  /* 强制色：对号是伪元素上 mask 挖出的一块底色，这一档里会被换成 Canvas 而消失；退出强制换色、直接写系统前景。
      标记坐在菜单条目里，按下与没被高亮时的悬停，家族把条目涂成 Highlight，标记跟着换 HighlightText；禁用取 GrayText */
   @media (forced-colors: active) {
     [data-xh-menu-choice-indicator]:empty::before {

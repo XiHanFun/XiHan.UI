@@ -8,6 +8,7 @@ import { cdp, userEvent } from 'vitest/browser'
 import { createApp, h, nextTick } from 'vue'
 import {
   XhIcon,
+  XhMenubarCheckboxItem,
   XhMenubarContent,
   XhMenubarItem,
   XhMenubarItemIndicator,
@@ -61,16 +62,16 @@ async function mount(density: 'comfortable' | 'compact'): Promise<void> {
   host = document.createElement('div')
   document.body.append(host)
   app = createApp({
-    // copy：标记位里塞作者的 XhIcon（与盒同尺）；paste：空标记位，皮肤画兜底的勾；
+    // copy：标记位里塞作者的 XhIcon（与盒同尺）；paste：勾上的勾选条目，空标记位由菜单选择配方画勾；
     // cut：作者图标直接放进条目（不在标记位里，仍按家族下发的 --xh-icon-size 20）；more：带子菜单，行尾画 chevron
-    render: () => h(XhMenubarRoot, null, () => [
+    render: () => h(XhMenubarRoot, { defaultCheckboxValue: ['paste'] }, () => [
       h(XhMenubarTrigger, { value: 'edit' }, () => '编辑'),
       h(XhMenubarPositioner, { value: 'edit' }, () => h(XhMenubarContent, { style: { inlineSize: '220px' } }, () => [
         h(XhMenubarItem, { value: 'copy' }, () => [
           h(XhMenubarItemIndicator, null, () => authorIcon('标记位图标')),
           h(XhMenubarItemText, null, () => '复制'),
         ]),
-        h(XhMenubarItem, { value: 'paste' }, () => [
+        h(XhMenubarCheckboxItem, { value: 'paste' }, () => [
           h(XhMenubarItemIndicator),
           h(XhMenubarItemText, null, () => '粘贴'),
         ]),

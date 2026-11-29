@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cdp, userEvent } from 'vitest/browser'
 import { createApp, h, nextTick } from 'vue'
 import {
+  XhContextMenuCheckboxItem,
   XhContextMenuContent,
   XhContextMenuItem,
   XhContextMenuItemIndicator,
@@ -61,16 +62,16 @@ async function mount(density: 'comfortable' | 'compact'): Promise<void> {
   host = document.createElement('div')
   document.body.append(host)
   app = createApp({
-    // copy：标记位里塞作者的 XhIcon（与盒同尺）；paste：空标记位，皮肤画兜底的勾；
+    // copy：标记位里塞作者的 XhIcon（与盒同尺）；paste：勾上的勾选条目，空标记位由菜单选择配方画勾；
     // cut：作者图标直接放进条目（不在标记位里，仍按家族下发的 --xh-icon-size 20）；more：带子菜单，行尾画 chevron
-    render: () => h(XhContextMenuRoot, null, () => [
+    render: () => h(XhContextMenuRoot, { defaultCheckboxValue: ['paste'] }, () => [
       h(XhContextMenuTrigger, { style: { display: 'block', inlineSize: '200px', blockSize: '80px' } }, () => '右键目标'),
       h(XhContextMenuPositioner, null, () => h(XhContextMenuContent, { style: { inlineSize: '220px' } }, () => [
         h(XhContextMenuItem, { value: 'copy' }, () => [
           h(XhContextMenuItemIndicator, null, () => authorIcon('标记位图标')),
           h(XhContextMenuItemText, null, () => '复制'),
         ]),
-        h(XhContextMenuItem, { value: 'paste' }, () => [
+        h(XhContextMenuCheckboxItem, { value: 'paste' }, () => [
           h(XhContextMenuItemIndicator),
           h(XhContextMenuItemText, null, () => '粘贴'),
         ]),
