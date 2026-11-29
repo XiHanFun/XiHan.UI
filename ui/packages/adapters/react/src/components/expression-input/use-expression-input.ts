@@ -14,6 +14,7 @@ import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef, useState } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
@@ -68,12 +69,7 @@ export function useExpressionInput(props: ExpressionInputSchema['props']): Expre
     },
   })
 
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
+  const { present: labelled, register: registerLabel } = usePartPresence()
   const [issuesCount, setIssuesCount] = useState(0)
   const registerIssues = useCallback(() => {
     setIssuesCount(n => n + 1)
@@ -83,7 +79,7 @@ export function useExpressionInput(props: ExpressionInputSchema['props']): Expre
   const multiline = inputMultiline ?? !!props.multiline
   const service = useMachine(expressionInputMachine, () => ({
     ...props,
-    labelled: labelCount > 0,
+    labelled,
     issuesRendered: issuesCount > 0,
     multiline,
   }), {

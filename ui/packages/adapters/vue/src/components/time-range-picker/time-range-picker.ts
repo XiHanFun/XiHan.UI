@@ -24,8 +24,9 @@ import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { resolveTimeRangePickerEndIndex, timeRangePickerStructure } from '@xihan-ui/headless'
-import { computed, defineComponent, h, mergeProps, onUnmounted, onUpdated, ref } from 'vue'
+import { computed, defineComponent, h, mergeProps, onUpdated, ref } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -183,10 +184,7 @@ export const XhTimeRangePickerLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useTimeRangePickerContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     // 仍用原生 label 保持表单语义，点标题聚焦第一段由连接层的 click 接管
     return () => h('label', ctx.api.value.getLabelProps(), slots.default?.())
   },

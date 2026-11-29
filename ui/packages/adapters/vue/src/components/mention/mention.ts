@@ -13,6 +13,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { mentionStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onMounted, onUnmounted, onUpdated, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { renderStructure } from '../../runtime/structure'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
@@ -140,10 +141,7 @@ export const XhMentionLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useMentionContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     return () => h('label', ctx.api.value.getLabelProps(), slots.default?.())
   },
 })

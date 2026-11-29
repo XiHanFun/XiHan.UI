@@ -9,9 +9,9 @@ import type { HighlighterPort, Size } from '@xihan-ui/core'
 import type { CodeLine, CodeViewApi, CodeViewProps, CodeViewTranslations } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
-import { useEffect } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { CodeViewProvider, useCodeViewContext } from './context'
 import { useCodeView, useDefaultHighlighter } from './use-code-view'
@@ -152,8 +152,7 @@ export interface XhCodeViewFileNameProps extends ComponentPropsWithRef<'span'> {
 export function XhCodeViewFileName({ children, fileName, ...rest }: XhCodeViewFileNameProps): ReactNode {
   const ctx = useCodeViewContext()
   // 渲出来了才登记：pre 的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerFileName } = ctx
-  useEffect(() => registerFileName(), [registerFileName])
+  usePartRegistration(ctx.registerFileName)
   return (
     <span {...mergeReactProps(ctx.api.getFileNameProps(), rest)}>
       {children ?? fileName ?? ctx.api.fileName}

@@ -33,6 +33,7 @@ import { withXhConfig } from '../../config/config'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { StructureVirtualProvider, useStructureVirtualParts } from '../virtualizer/structure-slot'
@@ -543,8 +544,7 @@ export interface XhTableCaptionProps extends ComponentPropsWithRef<'div'> {}
 export function XhTableCaption({ children, ...rest }: XhTableCaptionProps): ReactNode {
   const ctx = useTableContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerCaption } = ctx
-  useEffect(() => registerCaption(), [registerCaption])
+  usePartRegistration(ctx.registerCaption)
   return <div {...mergeReactProps(ctx.api.getCaptionProps(), rest)}>{children}</div>
 }
 

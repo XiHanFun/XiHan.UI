@@ -11,8 +11,9 @@ import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { hasNamingContent, ratingStructure } from '@xihan-ui/headless'
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
@@ -104,10 +105,7 @@ export const XhRatingLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useRatingContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
   },
 })

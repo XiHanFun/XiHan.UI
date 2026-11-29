@@ -10,8 +10,9 @@ import type { TimeFieldApi, TimeFieldSchema, TimeGranularity, TimeHourCycle, Tim
 import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
-import { defineComponent, h, onUnmounted } from 'vue'
+import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { withHandlers } from '../../runtime/with-handlers'
 import { useFormControlProps } from '../form/use-form-control'
 import { provideTimeField, useTimeFieldContext } from './context'
@@ -88,10 +89,7 @@ export const XhTimeFieldLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useTimeFieldContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     // 仍用原生 label 保持表单语义，点标题聚焦第一段由连接层的 click 接管
     return () => h('label', ctx.api.value.getLabelProps(), slots.default?.())
   },

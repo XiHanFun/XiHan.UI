@@ -11,9 +11,10 @@ import type { FormatInputApi, FormatInputKind, FormatInputOption, FormatInputSch
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { formatInputItemLabelTag, formatInputItemTag, formatInputStructure } from '@xihan-ui/headless'
-import { createElement, useEffect } from 'react'
+import { createElement } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { XhComboboxRoot } from '../combobox/combobox'
@@ -140,8 +141,7 @@ export interface XhFormatInputLabelProps extends ComponentPropsWithRef<'span'> {
 export function XhFormatInputLabel({ children, ...rest }: XhFormatInputLabelProps): ReactNode {
   const ctx = useFormatInputContext()
   // 渲出来了才登记：根的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return <span {...mergeReactProps(ctx.api.getLabelProps(), rest)}>{children}</span>
 }
 

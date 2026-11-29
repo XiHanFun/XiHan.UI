@@ -12,7 +12,8 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { normalizeItemIndex } from '@xihan-ui/core'
 import { sliderStructure } from '@xihan-ui/headless'
-import { computed, defineComponent, h, onUnmounted } from 'vue'
+import { computed, defineComponent, h } from 'vue'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
@@ -106,10 +107,7 @@ export const XhSliderLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useSliderContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     return () => h('label', ctx.api.value.getLabelProps(), slots.default?.())
   },
 })

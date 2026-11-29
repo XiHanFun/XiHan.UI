@@ -8,8 +8,8 @@
 import type { Service } from '@xihan-ui/core'
 import type { ClipboardApi, ClipboardSchema } from '@xihan-ui/headless'
 import { clipboardMachine, connectClipboard } from '@xihan-ui/headless'
-import { useCallback, useState } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -26,12 +26,7 @@ export interface ClipboardContext {
 export function useClipboard(props: ClipboardSchema['props']): ClipboardContext {
   // connect 要派生 label 与 input 的 id，因此建 scope：同页多份 IDREF 才不会相撞
   const scope = useReactScope()
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
-  const service = useMachine(clipboardMachine, () => ({ ...props, labelled: labelCount > 0 }), { scope })
+  const { present: labelled, register: registerLabel } = usePartPresence()
+  const service = useMachine(clipboardMachine, () => ({ ...props, labelled }), { scope })
   return { registerLabel, api: connectClipboard(service, reactNormalize), service }
 }

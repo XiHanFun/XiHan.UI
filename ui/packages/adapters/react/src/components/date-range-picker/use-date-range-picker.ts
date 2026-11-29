@@ -19,9 +19,10 @@ import {
   dateRangePickerMachine,
 } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
@@ -82,13 +83,8 @@ export function useDateRangePicker(props: DateRangePickerSchema['props']): DateR
   })
 
   // 三台内嵌机器的 props 都从编排机现读，编排机须先建立
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
-  const root = useMachine(dateRangePickerMachine, () => ({ ...props, labelled: labelCount > 0 }), {
+  const { present: labelled, register: registerLabel } = usePartPresence()
+  const root = useMachine(dateRangePickerMachine, () => ({ ...props, labelled }), {
     scope,
     onCreate: overlay.onCreate as never,
   })

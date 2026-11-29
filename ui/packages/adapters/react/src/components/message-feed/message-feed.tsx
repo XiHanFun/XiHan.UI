@@ -9,11 +9,12 @@ import type { Service, Size } from '@xihan-ui/core'
 import type { MessageFeedApi, MessageFeedItemRole, MessageFeedSchema, MessageFeedStatus, MessageFeedTranslations } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode, RefObject } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { withXhConfig } from '../../config/config'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
+import { usePartPresence, usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import {
   MessageFeedItemProvider,
@@ -189,12 +190,7 @@ export function XhMessageFeedItem({
 }: XhMessageFeedItemProps): ReactNode {
   const ctx = useMessageFeedContext()
   const el = useRef<HTMLElement | null>(null)
-  // 用状态而不是 ref：登记数要能把本条重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
+  const { present: labelled, register: registerLabel } = usePartPresence()
   const item = useMemo(() => ({ id: itemId, registerLabel }), [itemId, registerLabel])
   // 条目的聚焦上报不冒泡，改装成原生监听器
   const bind = useNativeEvents(ctx.api.getItemProps({
@@ -202,7 +198,7 @@ export function XhMessageFeedItem({
     index: Number(itemIndex),
     role: itemRole,
     streaming: itemStreaming,
-    labelled: labelCount > 0,
+    labelled,
   }), ['onFocus'])
   useItemFocusReport(ctx.service, el, itemId)
   return (
@@ -226,8 +222,7 @@ export function XhMessageFeedItemLabel({ children, ...rest }: XhMessageFeedItemL
   const ctx = useMessageFeedContext()
   const item = useMessageFeedItemContext()
   // 渲出来了才登记：条目的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = item
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(item.registerLabel)
   return (
     <span
       {...mergeReactProps(

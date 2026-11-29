@@ -10,8 +10,9 @@ import type { ClipboardApi, ClipboardSchema, ClipboardTranslations } from '@xiha
 import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
-import { defineComponent, h, onUnmounted } from 'vue'
+import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { provideClipboard, useClipboardContext } from './context'
 import { useClipboard } from './use-clipboard'
 
@@ -60,10 +61,7 @@ export const XhClipboardLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useClipboardContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     // 必须是原生 <label>，connect 把 for 写向 input
     return () => h('label', ctx.api.value.getLabelProps(), slots.default?.())
   },

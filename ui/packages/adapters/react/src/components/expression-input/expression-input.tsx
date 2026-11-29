@@ -14,6 +14,7 @@ import { expressionInputStructure } from '@xihan-ui/headless'
 import { useEffect } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -181,8 +182,7 @@ export interface XhExpressionInputLabelProps extends ComponentPropsWithRef<'labe
 /** 使用原生 label，connect 给出的 for 恒指向输入框。 */
 export function XhExpressionInputLabel({ children, ...rest }: XhExpressionInputLabelProps): ReactNode {
   const ctx = useExpressionInputContext()
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return <label {...mergeReactProps(ctx.api.getLabelProps(), rest)}>{children}</label>
 }
 
@@ -349,8 +349,7 @@ export interface XhExpressionInputIssuesProps extends ComponentPropsWithRef<'div
 /** 问题列表；渲染了它，输入框的描述链才引用它。 */
 export function XhExpressionInputIssues({ children, ...rest }: XhExpressionInputIssuesProps): ReactNode {
   const ctx = useExpressionInputContext()
-  const { registerIssues } = ctx
-  useEffect(() => registerIssues(), [registerIssues])
+  usePartRegistration(ctx.registerIssues)
   return <div {...mergeReactProps(ctx.api.getIssuesProps(), rest)}>{children}</div>
 }
 

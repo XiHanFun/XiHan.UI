@@ -10,10 +10,11 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { AsChildProps } from '../../runtime/as-child'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { fileUploadStructure } from '@xihan-ui/headless'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { withXhConfig } from '../../config/config'
 import { renderAsChild } from '../../runtime/as-child'
 import { mergePartProps, mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -219,8 +220,7 @@ export interface XhFileUploadLabelProps extends ComponentPropsWithRef<'label'> {
 export function XhFileUploadLabel({ children, ...rest }: XhFileUploadLabelProps): ReactNode {
   const ctx = useFileUploadContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return (
     <label {...mergeReactProps(ctx.api.getLabelProps(), rest)}>
       {children}

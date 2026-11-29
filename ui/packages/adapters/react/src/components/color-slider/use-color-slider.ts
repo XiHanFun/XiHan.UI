@@ -9,9 +9,10 @@ import type { Service } from '@xihan-ui/core'
 import type { ColorSliderApi, ColorSliderSchema, ColorSliderServices, SliderSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { colorSliderMachine, colorSliderSliderProps, connectColorSlider, sliderMachine } from '@xihan-ui/headless'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -34,13 +35,8 @@ export function useColorSlider(props: ColorSliderSchema['props']): ColorSliderCo
   const trackRef = useRef<HTMLElement | null>(null)
   const rootRef = useRef<HTMLElement | null>(null)
 
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
-  const service = useMachine(colorSliderMachine, () => ({ ...props, labelled: labelCount > 0 }), { scope })
+  const { present: labelled, register: registerLabel } = usePartPresence()
+  const service = useMachine(colorSliderMachine, () => ({ ...props, labelled }), { scope })
 
   // 轨道的矩形归内嵌那台滑杆量；机器的挂载效应会立刻读 refs，交在 onCreate 里才赶得上
   const onSliderCreate = useCallback((slider: Service<SliderSchema>) => {

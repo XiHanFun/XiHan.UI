@@ -14,6 +14,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { comboboxStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onMounted, onUnmounted, onUpdated, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -214,10 +215,7 @@ export const XhComboboxLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useComboboxContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     // 用原生 label，connect 给的 for 指向输入框
     return () => h('label', ctx.api.value.getLabelProps(), slots.default?.())
   },

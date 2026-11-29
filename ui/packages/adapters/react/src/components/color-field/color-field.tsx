@@ -11,9 +11,9 @@ import type { ColorFieldApi, ColorFieldSchema } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { colorFieldStructure } from '@xihan-ui/headless'
-import { useEffect } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldLabelWiring, useFieldStateWiring } from '../field/use-field-control'
@@ -138,8 +138,7 @@ export interface XhColorFieldLabelProps extends ComponentPropsWithRef<'label'> {
 export function XhColorFieldLabel({ children, ...rest }: XhColorFieldLabelProps): ReactNode {
   const ctx = useColorFieldContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   // 必须是原生 <label>，connect 把 for 写向 input
   return (
     <label {...mergeReactProps(ctx.api.getLabelProps(), rest)}>

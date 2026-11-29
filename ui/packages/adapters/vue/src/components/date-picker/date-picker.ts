@@ -28,8 +28,9 @@ import type { ComputedRef, InjectionKey, PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { datePickerStructure, resolveDatePickerPanelIndex } from '@xihan-ui/headless'
-import { computed, defineComponent, h, inject, mergeProps, onUnmounted, onUpdated, provide, ref } from 'vue'
+import { computed, defineComponent, h, inject, mergeProps, onUpdated, provide, ref } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText, slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -241,10 +242,7 @@ export const XhDatePickerLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useDatePickerContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     // 渲染为 span 而非 label，点击聚焦由连接层接管
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
   },

@@ -11,9 +11,10 @@ import type { RefObject } from 'react'
 import type { OverlayWiring } from '../../runtime/use-overlay'
 import { connectTimeRangePicker, timeRangePickerMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
@@ -72,13 +73,8 @@ export function useTimeRangePicker(props: TimeRangePickerSchema['props']): TimeR
     },
   })
 
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
-  const service = useMachine(timeRangePickerMachine, () => ({ ...props, labelled: labelCount > 0 }), {
+  const { present: labelled, register: registerLabel } = usePartPresence()
+  const service = useMachine(timeRangePickerMachine, () => ({ ...props, labelled }), {
     scope,
     onCreate: overlay.onCreate as never,
   })

@@ -14,6 +14,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { expressionInputStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onUnmounted, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { renderStructure } from '../../runtime/structure'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
@@ -127,10 +128,7 @@ export const XhExpressionInputLabel = defineComponent({
   name: 'XhExpressionInputLabel',
   setup(_, { slots }) {
     const ctx = useExpressionInputContext()
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     return () => h('label', ctx.api.value.getLabelProps(), slots.default?.())
   },
 })

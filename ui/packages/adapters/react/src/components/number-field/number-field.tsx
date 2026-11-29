@@ -10,9 +10,9 @@ import type { NumberFieldApi, NumberFieldSchema } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { numberFieldStructure } from '@xihan-ui/headless'
-import { useEffect } from 'react'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldLabelWiring, useFieldStateWiring } from '../field/use-field-control'
@@ -166,8 +166,7 @@ export interface XhNumberFieldLabelProps extends ComponentPropsWithRef<'label'> 
 export function XhNumberFieldLabel({ children, ...rest }: XhNumberFieldLabelProps): ReactNode {
   const ctx = useNumberFieldContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return (
     <label {...mergeReactProps(ctx.api.getLabelProps(), rest)}>
       {children}

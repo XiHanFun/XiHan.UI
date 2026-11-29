@@ -11,7 +11,8 @@ import type { PropType, VNode } from 'vue'
 import type { BivariantCallback } from '../../runtime/bivariant'
 import type { PropsOf } from '../../runtime/props-of'
 import { radioGroupStructure, valueKeyOf } from '@xihan-ui/headless'
-import { computed, defineComponent, h, onBeforeUnmount, onUnmounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
@@ -111,10 +112,7 @@ export const XhRadioGroupLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useRadioGroupContext()
     // 渲出来就登记，在 setup 里同步做：排在条目之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
   },
 })

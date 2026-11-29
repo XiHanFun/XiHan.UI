@@ -10,8 +10,9 @@ import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { signaturePadStructure } from '@xihan-ui/headless'
-import { defineComponent, h, onUnmounted } from 'vue'
+import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { withHandlers } from '../../runtime/with-handlers'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -107,10 +108,7 @@ export const XhSignaturePadLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useSignaturePadContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     // 不用原生 label：画布是 svg、不是可被 label 关联的表单控件，名字经 aria-labelledby 挂过去
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
   },

@@ -12,8 +12,9 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import type { TreeSelectContext } from './use-tree-select'
 import { treeSelectStructure } from '@xihan-ui/headless'
-import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -236,10 +237,7 @@ export const XhTreeSelectLabel = defineComponent({
   setup(_, { slots }) {
     const ctx = useTreeSelectContext()
     // 渲出来就登记，在 setup 里同步做：排在输入之前时首帧与服务端直出就带上名字
-    ctx.labelCount.value++
-    onUnmounted(() => {
-      ctx.labelCount.value--
-    })
+    usePartRegistration(ctx.labelCount)
     return () => h('span', ctx.api.value.getLabelProps(), slots.default?.())
   },
 })

@@ -15,6 +15,7 @@ import { withXhConfig } from '../../config/config'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot, slotIsPlainText } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -307,8 +308,7 @@ export interface XhTreeSelectLabelProps extends ComponentPropsWithRef<'span'> {}
 export function XhTreeSelectLabel({ children, ...rest }: XhTreeSelectLabelProps): ReactNode {
   const ctx = useTreeSelectContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return <span {...mergeReactProps(ctx.api.getLabelProps(), rest)}>{children}</span>
 }
 

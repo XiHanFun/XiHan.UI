@@ -10,9 +10,9 @@ import type { PasswordInputApi, PasswordInputSchema, PasswordInputTranslations }
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { passwordInputStructure } from '@xihan-ui/headless'
-import { useEffect } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldLabelWiring, useFieldStateWiring } from '../field/use-field-control'
@@ -139,8 +139,7 @@ export interface XhPasswordInputLabelProps extends ComponentPropsWithRef<'label'
 export function XhPasswordInputLabel({ children, ...rest }: XhPasswordInputLabelProps): ReactNode {
   const ctx = usePasswordInputContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return (
     <label {...mergeReactProps(ctx.api.getLabelProps(), rest)}>
       {children}

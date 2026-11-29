@@ -10,9 +10,10 @@ import type { DiffChange, DiffModel, DiffSide, DiffViewApi, DiffViewCommentReque
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { diffViewSides } from '@xihan-ui/headless'
-import { Fragment, useEffect } from 'react'
+import { Fragment } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { DiffViewProvider, useDiffViewContext } from './context'
 import { useDiffView } from './use-diff-view'
@@ -133,8 +134,7 @@ export interface XhDiffViewHeaderProps extends ComponentPropsWithRef<'div'> {}
 export function XhDiffViewHeader({ children, ...rest }: XhDiffViewHeaderProps): ReactNode {
   const ctx = useDiffViewContext()
   // 渲出来了才登记：表格的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerHeader } = ctx
-  useEffect(() => registerHeader(), [registerHeader])
+  usePartRegistration(ctx.registerHeader)
   return <div {...mergeReactProps(ctx.api.getHeaderProps(), rest)}>{children}</div>
 }
 

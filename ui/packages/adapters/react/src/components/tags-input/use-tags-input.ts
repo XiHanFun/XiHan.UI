@@ -9,9 +9,10 @@ import type { Service } from '@xihan-ui/core'
 import type { TagsInputApi, TagsInputSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectTagsInput, tagsInputMachine } from '@xihan-ui/headless'
-import { useCallback, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -35,13 +36,8 @@ export function useTagsInput(props: TagsInputSchema['props']): TagsInputContext 
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
   const controlRef = useRef<HTMLElement | null>(null)
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
-  const service = useMachine(tagsInputMachine, () => ({ ...props, labelled: labelCount > 0 }), {
+  const { present: labelled, register: registerLabel } = usePartPresence()
+  const service = useMachine(tagsInputMachine, () => ({ ...props, labelled }), {
     scope,
     // 列表动效在机器的挂载效应里取容器，取值口得赶在那之前交出去
     onCreate: (svc: Service<TagsInputSchema>) => {

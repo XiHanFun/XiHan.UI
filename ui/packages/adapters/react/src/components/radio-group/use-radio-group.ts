@@ -9,9 +9,10 @@ import type { PropTypes, Service } from '@xihan-ui/core'
 import type { RadioGroupApi, RadioGroupSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectRadioGroup, radioGroupMachine } from '@xihan-ui/headless'
-import { useCallback, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -33,13 +34,8 @@ export function useRadioGroup(props: RadioGroupSchema['props']): RadioGroupConte
   // connect 要按 scope 派生 label 的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
-  const service = useMachine(radioGroupMachine, () => ({ ...props, labelled: labelCount > 0 }), {
+  const { present: labelled, register: registerLabel } = usePartPresence()
+  const service = useMachine(radioGroupMachine, () => ({ ...props, labelled }), {
     scope,
     // 滑块的量测在机器的挂载效应里跑，DOM 侧的取值口要赶在那之前交出去
     onCreate: (svc: Service<RadioGroupSchema>) => {

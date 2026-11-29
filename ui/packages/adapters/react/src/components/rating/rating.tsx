@@ -16,6 +16,7 @@ import { useFormReset } from '../../runtime/attach-form-reset'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -160,8 +161,7 @@ export interface XhRatingLabelProps extends ComponentPropsWithRef<'span'> {}
 export function XhRatingLabel({ children, ...rest }: XhRatingLabelProps): ReactNode {
   const ctx = useRatingContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return (
     <span {...mergeReactProps(ctx.api.getLabelProps(), rest)}>
       {children}

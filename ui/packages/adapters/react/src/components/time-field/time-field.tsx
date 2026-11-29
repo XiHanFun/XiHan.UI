@@ -9,10 +9,10 @@ import type { ControlVariant, Size, Tone } from '@xihan-ui/core'
 import type { TimeFieldApi, TimeFieldSchema, TimeGranularity, TimeHourCycle, TimeSegmentType } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
-import { useEffect } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { useFormControlProps } from '../form/use-form-control'
 import { TimeFieldProvider, useTimeFieldContext } from './context'
@@ -140,8 +140,7 @@ export interface XhTimeFieldLabelProps extends ComponentPropsWithRef<'label'> {}
 export function XhTimeFieldLabel({ children, ...rest }: XhTimeFieldLabelProps): ReactNode {
   const ctx = useTimeFieldContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return <label {...mergeReactProps(ctx.api.getLabelProps(), rest)}>{children}</label>
 }
 

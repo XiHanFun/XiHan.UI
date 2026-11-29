@@ -8,8 +8,8 @@
 import type { Service } from '@xihan-ui/core'
 import type { GridListApi, GridListSchema } from '@xihan-ui/headless'
 import { connectGridList, gridListMachine } from '@xihan-ui/headless'
-import { useCallback, useState } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { usePartPresence } from '../../runtime/part-presence'
 import { useMachine } from '../../runtime/use-machine'
 
 export interface GridListContext {
@@ -23,12 +23,7 @@ export interface GridListContext {
 }
 
 export function useGridList(props: GridListSchema['props']): GridListContext {
-  // 用状态而不是 ref：登记数要能把根重渲一次，connect 在渲染期求值
-  const [labelCount, setLabelCount] = useState(0)
-  const registerLabel = useCallback(() => {
-    setLabelCount(n => n + 1)
-    return () => setLabelCount(n => n - 1)
-  }, [])
-  const service = useMachine(gridListMachine, () => ({ ...props, labelled: labelCount > 0 }))
+  const { present: labelled, register: registerLabel } = usePartPresence()
+  const service = useMachine(gridListMachine, () => ({ ...props, labelled }))
   return { registerLabel, api: connectGridList(service, reactNormalize), service }
 }

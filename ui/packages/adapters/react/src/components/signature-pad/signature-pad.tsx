@@ -9,9 +9,9 @@ import type { SignaturePadApi, SignaturePadDrawingOptions, SignaturePadSchema, S
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { signaturePadStructure } from '@xihan-ui/headless'
-import { useEffect } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot, slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -140,8 +140,7 @@ export interface XhSignaturePadLabelProps extends ComponentPropsWithRef<'span'> 
 export function XhSignaturePadLabel({ children, ...rest }: XhSignaturePadLabelProps): ReactNode {
   const ctx = useSignaturePadContext()
   // 渲出来了才登记：可聚焦部件的 aria-labelledby 只在这个节点真在场时才指过来
-  const { registerLabel } = ctx
-  useEffect(() => registerLabel(), [registerLabel])
+  usePartRegistration(ctx.registerLabel)
   return (
     <span {...mergeReactProps(ctx.api.getLabelProps(), rest)}>
       {children}
