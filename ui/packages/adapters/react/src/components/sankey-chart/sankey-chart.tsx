@@ -26,6 +26,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { createElement } from 'react'
 import { withXhConfig } from '../../config/config'
+import { ChartA11y } from '../../runtime/chart-a11y'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
 import { renderSlot } from '../../runtime/slot-content'
@@ -74,34 +75,6 @@ function TooltipContent({ api }: { api: SankeyChartApi }): ReactNode {
           <span {...api.getTooltipNameProps(row)}>{row.name}</span>
         </div>
       ))}
-    </>
-  )
-}
-
-/** 摘要与数据表：由根自动生成、视觉隐藏，保证无障碍等价物始终存在。 */
-function A11y({ api }: { api: SankeyChartApi }): ReactNode {
-  const { columns, rows } = api.table
-  return (
-    <>
-      <p {...api.getSummaryProps()}>{api.summary}</p>
-      {/* 视觉隐藏落在包着表格的区域上，表格在里面照常排版：隐藏写在表格上收不住它的高度 */}
-      <div {...api.getTableRegionProps()}>
-        <table {...api.getTableProps()}>
-          <caption>{api.tableCaption}</caption>
-          <thead>
-            <tr>{columns.map(column => <th key={column.id} scope="col">{column.label}</th>)}</tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i}>
-                {row.cells.map((cell, c) => c === 0
-                  ? <th key={c} scope="row">{cell.text}</th>
-                  : <td key={c}>{cell.text}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </>
   )
 }
@@ -328,7 +301,7 @@ export function XhSankeyChartRoot({
         )}
       >
         {body}
-        <A11y api={api} />
+        <ChartA11y api={api} />
       </figure>
     </SankeyChartProvider>
   )

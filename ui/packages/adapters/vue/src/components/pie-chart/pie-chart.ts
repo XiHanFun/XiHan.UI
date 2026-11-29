@@ -27,6 +27,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { renderChartA11y } from '../../runtime/chart-a11y'
 import { providePieChart, usePieChartContext } from './context'
 import { usePieChart } from './use-pie-chart'
 
@@ -77,23 +78,6 @@ function renderTooltipContent(api: PieChartApi): VNode[] {
       h('span', api.getTooltipValueProps(row), row.value),
       h('span', api.getTooltipNameProps(row), row.name),
     ])),
-  ]
-}
-
-/** 摘要与数据表：由根自动生成、视觉隐藏，保证无障碍等价物始终存在。 */
-function renderA11y(api: PieChartApi): VNode[] {
-  const { columns, rows } = api.table
-  return [
-    h('p', api.getSummaryProps(), api.summary),
-    // 视觉隐藏落在包着表格的区域上，表格在里面照常排版：隐藏写在表格上收不住它的高度
-    h('div', api.getTableRegionProps(), [
-      h('table', api.getTableProps(), [
-        h('caption', api.tableCaption),
-        h('thead', [h('tr', columns.map(column => h('th', { key: column.id, scope: 'col' }, column.label)))]),
-        h('tbody', rows.map((row, i) => h('tr', { key: i }, row.cells.map((cell, c) =>
-          c === 0 ? h('th', { key: c, scope: 'row' }, cell.text) : h('td', { key: c }, cell.text))))),
-      ]),
-    ]),
   ]
 }
 
@@ -282,7 +266,7 @@ export const XhPieChartRoot = defineComponent({
       return h('figure', {
         ...api.getRootProps(),
         ref: (el: unknown) => { ctx.rootRef.value = el as HTMLElement },
-      }, [...content, ...renderA11y(api)])
+      }, [...content, ...renderChartA11y(api)])
     }
   },
 })

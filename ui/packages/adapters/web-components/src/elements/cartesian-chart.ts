@@ -37,6 +37,7 @@ import type {
 } from '@xihan-ui/headless'
 import type { KeyedChildren } from '../dom/generated-nodes'
 import { cartesianChartAnatomy, cartesianChartMachine, cartesianChartMeta, connectCartesianChart } from '@xihan-ui/headless'
+import { ChartA11yPainter } from '../dom/chart-a11y'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { createGeneratedElement, GEN_ATTR, generatedChildren, hasAuthorContent, reconcile, SVG_NS } from '../dom/generated-nodes'
@@ -52,29 +53,6 @@ const UNDERLAY = 'underlay'
 const CANVAS = 'canvas'
 
 // 属性缺席翻成 undefined，缺省值由机器与 connect 决定。
-
-/** 一行单元格按位置复用：个数对齐、文字变了才写。scope 为 col 时整行是列头，为 row 时首格是行头。 */
-function syncTableRow(tr: Element, texts: readonly string[], scope: 'col' | 'row'): void {
-  const doc = tr.ownerDocument
-  while (tr.children.length > texts.length)
-    tr.lastElementChild!.remove()
-  texts.forEach((text, c) => {
-    const tag = scope === 'col' || c === 0 ? 'th' : 'td'
-    let cell = tr.children[c] as HTMLTableCellElement | undefined
-    if (!cell || cell.localName !== tag) {
-      const next = doc.createElement(tag)
-      if (tag === 'th')
-        next.scope = scope
-      if (cell)
-        cell.replaceWith(next)
-      else
-        tr.append(next)
-      cell = next
-    }
-    if (cell.textContent !== text)
-      cell.textContent = text
-  })
-}
 
 /**
  * `<xh-cartesian-chart>`：直角坐标图宿主，柱、折线与散点共用一根自变量轴与一根数值轴。
@@ -326,8 +304,7 @@ export class XhCartesianChartElement extends XhElement {
   readonly #keys: KeyedChildren = new WeakMap()
   /** 上一次写进提示框与数据表的内容：没变就不重建。 */
   #tooltipKey = ''
-  #table: CartesianChartApi['table'] | null = null
-  #tableHost: Element | null = null
+  readonly #a11y = new ChartA11yPainter()
   /** 画布模式下生成的画布；svg 模式为 null。 */
   #canvas: HTMLCanvasElement | null = null
 
@@ -360,7 +337,7 @@ export class XhCartesianChartElement extends XhElement {
       this.#paintOwnText(empty, api.emptyText)
 
     if (root)
-      this.#paintA11y(root, api)
+      this.#a11y.paint(root, api, this.spreader)
   }
 
   /**
@@ -576,44 +553,5 @@ export class XhCartesianChartElement extends XhElement {
     const span = own ?? host.appendChild(createGeneratedElement(host.ownerDocument, 'span'))
     if (span.textContent !== text)
       span.textContent = text
-  }
-
-  /** 摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。 */
-  #paintA11y(root: HTMLElement, api: CartesianChartApi): void {
-    const doc = root.ownerDocument
-    // 摘要之后是数据表的隐藏区域，表格放在区域里：视觉隐藏写在表格上收不住它的高度
-    let [summary, region] = generatedChildren(root) as HTMLElement[]
-    if (!summary || !region || region.firstElementChild?.localName !== 'table') {
-      for (const node of generatedChildren(root)) node.remove()
-      summary = root.appendChild(createGeneratedElement(doc, 'p'))
-      region = root.appendChild(createGeneratedElement(doc, 'div'))
-      region.appendChild(doc.createElement('table'))
-      this.#table = null
-    }
-    const table = region.firstElementChild as HTMLElement
-    this.spreader.spread(summary, api.getSummaryProps())
-    if (summary.textContent !== api.summary)
-      summary.textContent = api.summary
-    this.spreader.spread(region, api.getTableRegionProps())
-    this.spreader.spread(table, api.getTableProps())
-    if (this.#table === api.table && this.#tableHost === table)
-      return
-    this.#table = api.table
-    this.#tableHost = table
-    // 表格按位置复用行与单元格，文字变了才写：流式追加时只有末尾几行在变，整张表不重建，读屏的浏览缓冲不被整个换掉
-    let [caption, head, body] = [...table.children] as HTMLElement[]
-    if (table.children.length !== 3 || !caption || !head || !body) {
-      caption = doc.createElement('caption')
-      head = doc.createElement('thead')
-      body = doc.createElement('tbody')
-      table.replaceChildren(caption, head, body)
-    }
-    if (caption.textContent !== api.tableCaption)
-      caption.textContent = api.tableCaption
-    syncTableRow(head.firstElementChild ?? head.appendChild(doc.createElement('tr')), api.table.columns.map(column => column.label), 'col')
-    const rows = api.table.rows
-    while (body.children.length > rows.length)
-      body.lastElementChild!.remove()
-    rows.forEach((row, i) => syncTableRow(body.children[i] ?? body.appendChild(doc.createElement('tr')), row.cells.map(cell => cell.text), 'row'))
   }
 }

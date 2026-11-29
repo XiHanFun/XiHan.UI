@@ -6900,21 +6900,10 @@
             },
             {
               "kind": "field",
-              "name": "#table",
+              "name": "#a11y",
               "privacy": "private",
-              "type": {
-                "text": "CartesianChartApi['table'] | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tableHost",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
+              "readonly": true,
+              "default": "new ChartA11yPainter()"
             },
             {
               "kind": "field",
@@ -7245,31 +7234,6 @@
                 }
               ],
               "description": "作者没写内容的部件里放一段缺省文字。"
-            },
-            {
-              "kind": "method",
-              "name": "#paintA11y",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "root",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "api",
-                  "type": {
-                    "text": "CartesianChartApi"
-                  }
-                }
-              ],
-              "description": "摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。"
             }
           ],
           "events": [
@@ -33490,21 +33454,10 @@
             },
             {
               "kind": "field",
-              "name": "#table",
+              "name": "#a11y",
               "privacy": "private",
-              "type": {
-                "text": "FunnelChartApi['table'] | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tableHost",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
+              "readonly": true,
+              "default": "new ChartA11yPainter()"
             },
             {
               "kind": "method",
@@ -33638,31 +33591,6 @@
                 }
               ],
               "description": "提示框留空时写缺省内容：头部是阶段名，下面是数值与两种转化率。"
-            },
-            {
-              "kind": "method",
-              "name": "#paintA11y",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "root",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "api",
-                  "type": {
-                    "text": "FunnelChartApi"
-                  }
-                }
-              ],
-              "description": "摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。"
             }
           ],
           "events": [
@@ -34282,21 +34210,10 @@
             },
             {
               "kind": "field",
-              "name": "#table",
+              "name": "#a11y",
               "privacy": "private",
-              "type": {
-                "text": "GraphChartApi['table'] | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tableHost",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
+              "readonly": true,
+              "default": "new ChartA11yPainter()"
             },
             {
               "kind": "method",
@@ -34424,31 +34341,6 @@
                 }
               ],
               "description": "提示框留空时写缺省内容：头部是节点名，下面是数值与连线数；激活的节点换了就重写。"
-            },
-            {
-              "kind": "method",
-              "name": "#paintA11y",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "root",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "api",
-                  "type": {
-                    "text": "GraphChartApi"
-                  }
-                }
-              ],
-              "description": "摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。"
             }
           ],
           "events": [
@@ -36600,21 +36492,10 @@
             },
             {
               "kind": "field",
-              "name": "#table",
+              "name": "#a11y",
               "privacy": "private",
-              "type": {
-                "text": "HierarchyChartApi['table'] | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tableHost",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
+              "readonly": true,
+              "default": "new ChartA11yPainter()"
             },
             {
               "kind": "method",
@@ -36767,31 +36648,6 @@
                 }
               ],
               "description": "提示框留空时写缺省内容：头部是从当前的根到节点的路径，下面是数值与两种占比。"
-            },
-            {
-              "kind": "method",
-              "name": "#paintA11y",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "root",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "api",
-                  "type": {
-                    "text": "HierarchyChartApi"
-                  }
-                }
-              ],
-              "description": "摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。"
             }
           ],
           "events": [
@@ -52062,21 +51918,10 @@
             },
             {
               "kind": "field",
-              "name": "#table",
+              "name": "#a11y",
               "privacy": "private",
-              "type": {
-                "text": "PieChartApi['table'] | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tableHost",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
+              "readonly": true,
+              "default": "new ChartA11yPainter()"
             },
             {
               "kind": "method",
@@ -52291,31 +52136,6 @@
                 }
               ],
               "description": "提示框留空时写缺省内容：头部是扇区名，下面是数值与占比。"
-            },
-            {
-              "kind": "method",
-              "name": "#paintA11y",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "root",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "api",
-                  "type": {
-                    "text": "PieChartApi"
-                  }
-                }
-              ],
-              "description": "摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。"
             }
           ],
           "events": [
@@ -56786,21 +56606,10 @@
             },
             {
               "kind": "field",
-              "name": "#table",
+              "name": "#a11y",
               "privacy": "private",
-              "type": {
-                "text": "RadarChartApi['table'] | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tableHost",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
+              "readonly": true,
+              "default": "new ChartA11yPainter()"
             },
             {
               "kind": "method",
@@ -56990,31 +56799,6 @@
                 }
               ],
               "description": "提示框留空时写缺省内容：头部是指标名，每个可见实体一行；激活的实体换了也要重写，那一行带着 data-current。"
-            },
-            {
-              "kind": "method",
-              "name": "#paintA11y",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "root",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "api",
-                  "type": {
-                    "text": "RadarChartApi"
-                  }
-                }
-              ],
-              "description": "摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。"
             }
           ],
           "events": [
@@ -59629,21 +59413,10 @@
             },
             {
               "kind": "field",
-              "name": "#table",
+              "name": "#a11y",
               "privacy": "private",
-              "type": {
-                "text": "SankeyChartApi['table'] | null"
-              },
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "#tableHost",
-              "privacy": "private",
-              "type": {
-                "text": "Element | null"
-              },
-              "default": "null"
+              "readonly": true,
+              "default": "new ChartA11yPainter()"
             },
             {
               "kind": "method",
@@ -59833,31 +59606,6 @@
                 }
               ],
               "description": "提示框留空时写缺省内容：节点写合计与流入流出的明细，流带写流量与占比；激活的对象换了就重写。"
-            },
-            {
-              "kind": "method",
-              "name": "#paintA11y",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "root",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "api",
-                  "type": {
-                    "text": "SankeyChartApi"
-                  }
-                }
-              ],
-              "description": "摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。"
             }
           ],
           "events": [

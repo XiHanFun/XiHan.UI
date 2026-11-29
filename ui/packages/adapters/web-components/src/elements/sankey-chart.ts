@@ -27,6 +27,7 @@ import type {
 } from '@xihan-ui/headless'
 import type { KeyedChildren } from '../dom/generated-nodes'
 import { connectSankeyChart, sankeyChartAnatomy, sankeyChartMachine, sankeyChartMeta } from '@xihan-ui/headless'
+import { ChartA11yPainter } from '../dom/chart-a11y'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { createGeneratedElement, GEN_ATTR, generatedChildren, hasAuthorContent, reconcile, SVG_NS } from '../dom/generated-nodes'
@@ -217,8 +218,7 @@ export class XhSankeyChartElement extends XhElement {
   readonly #keys: KeyedChildren = new WeakMap()
   /** 上一次写进提示框与数据表的内容：没变就不重建。 */
   #tooltipKey = ''
-  #table: SankeyChartApi['table'] | null = null
-  #tableHost: Element | null = null
+  readonly #a11y = new ChartA11yPainter()
 
   protected wire(): void {
     const api = connectSankeyChart(this.ctrl.service, wcNormalize)
@@ -247,7 +247,7 @@ export class XhSankeyChartElement extends XhElement {
     }
 
     if (root)
-      this.#paintA11y(root, api)
+      this.#a11y.paint(root, api, this.spreader)
   }
 
   /** 绘图区：渐变定义排在最前，其后是场景标记；两者同一次排序，重画时一起复用。 */
@@ -346,53 +346,5 @@ export class XhSankeyChartElement extends XhElement {
       return line
     })
     tooltip.append(header, ...rows)
-  }
-
-  /** 摘要与数据表追加在 root 末尾，视觉隐藏：无障碍等价物始终存在。 */
-  #paintA11y(root: HTMLElement, api: SankeyChartApi): void {
-    const doc = root.ownerDocument
-    // 摘要之后是数据表的隐藏区域，表格放在区域里：视觉隐藏写在表格上收不住它的高度
-    let [summary, region] = generatedChildren(root) as HTMLElement[]
-    if (!summary || !region || region.firstElementChild?.localName !== 'table') {
-      for (const node of generatedChildren(root)) node.remove()
-      summary = root.appendChild(createGeneratedElement(doc, 'p'))
-      region = root.appendChild(createGeneratedElement(doc, 'div'))
-      region.appendChild(doc.createElement('table'))
-      this.#table = null
-    }
-    const table = region.firstElementChild as HTMLElement
-    this.spreader.spread(summary, api.getSummaryProps())
-    if (summary.textContent !== api.summary)
-      summary.textContent = api.summary
-    this.spreader.spread(region, api.getTableRegionProps())
-    this.spreader.spread(table, api.getTableProps())
-    if (this.#table === api.table && this.#tableHost === table)
-      return
-    this.#table = api.table
-    this.#tableHost = table
-    const caption = doc.createElement('caption')
-    caption.textContent = api.tableCaption
-    const head = doc.createElement('thead')
-    const headRow = doc.createElement('tr')
-    for (const column of api.table.columns) {
-      const th = doc.createElement('th')
-      th.scope = 'col'
-      th.textContent = column.label
-      headRow.append(th)
-    }
-    head.append(headRow)
-    const body = doc.createElement('tbody')
-    for (const row of api.table.rows) {
-      const tr = doc.createElement('tr')
-      row.cells.forEach((cell, c) => {
-        const td = doc.createElement(c === 0 ? 'th' : 'td')
-        if (c === 0)
-          (td as HTMLTableCellElement).scope = 'row'
-        td.textContent = cell.text
-        tr.append(td)
-      })
-      body.append(tr)
-    }
-    table.replaceChildren(caption, head, body)
   }
 }
