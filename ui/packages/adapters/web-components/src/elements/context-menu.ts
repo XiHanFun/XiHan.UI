@@ -373,26 +373,16 @@ export class XhContextMenuElement extends XhPortalHostElement {
       send({ type: 'ITEM.LOST' })
   }
 
-  // 条目/分组内的子部件：getParts 收的是整个元素范围，按子树过滤才归得对。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected wire(): void {
     const api = connectContextMenu(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('trigger', api.getTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('trigger', api.getTriggerProps())
     // positioner 的 style 是对象（position/insetInlineStart/insetBlockStart），
     // spreader 见对象 style 会逐条写内联样式，直接 spread 即可。
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('arrow', api.getArrowProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('arrow', api.getArrowProps())
 
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
@@ -452,7 +442,7 @@ export class XhContextMenuElement extends XhPortalHostElement {
     // 展开时还回作者原本写的内联值，不把他自己的 style="display:grid" 抹掉。
     const content = this.getPart('content')
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, content)
     this.setPartHidden(content, !visible, { attribute: true })
     // 手写在 content 里 <template> 中的条目按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性

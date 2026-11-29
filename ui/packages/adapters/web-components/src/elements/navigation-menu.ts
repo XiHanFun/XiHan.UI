@@ -231,13 +231,8 @@ export class XhNavigationMenuElement extends XhElement {
   protected wire(): void {
     const api = connectNavigationMenu(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('list', api.getListProps())
+    this.put('root', api.getRootProps())
+    this.put('list', api.getListProps())
 
     for (const el of this.getParts('item'))
       this.spreader.spread(el, api.getItemProps())

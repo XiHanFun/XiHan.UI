@@ -123,23 +123,18 @@ export class XhToolCallElement extends XhElement {
   protected wire(): void {
     const api = connectToolCall(this.ctrl.service, this.configured('tool-call', this.viewProps()), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('trigger', api.getTriggerProps())
-    put('indicator', api.getIndicatorProps())
-    put('label', api.getLabelProps())
-    put('summary', api.getSummaryProps())
-    put('status', api.getStatusProps())
-    put('duration', api.getDurationProps())
-    put('approval', api.getApprovalProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('input', api.getInputProps())
-    put('output', api.getOutputProps())
-    put('error', api.getErrorProps())
+    this.put('root', api.getRootProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('indicator', api.getIndicatorProps())
+    this.put('label', api.getLabelProps())
+    this.put('summary', api.getSummaryProps())
+    this.put('status', api.getStatusProps())
+    this.put('duration', api.getDurationProps())
+    this.put('approval', api.getApprovalProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('input', api.getInputProps())
+    this.put('output', api.getOutputProps())
+    this.put('error', api.getErrorProps())
 
     // 收起跟着退场闸门走：hidden 与内联 display 都等退场播完才落。宿主的
     // [hidden]{display:none!important}（Tailwind preflight）压得过皮肤，hidden 跟着开合走退场就一帧都播不出来

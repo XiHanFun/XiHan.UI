@@ -13,6 +13,7 @@ import { connectFieldArray, fieldArrayAnatomy, fieldArrayDragContainer, fieldArr
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -230,47 +231,27 @@ export class XhFieldArrayElement extends XhElement {
   }
 
   /** 元素代填的文字：首次见到该节点时若已有内容则归作者，之后不再改写。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
-
-  private fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (owned && el.textContent !== text)
-      el.textContent = text
-  }
-
-  // 行内的子部件：getParts 收的是整个元素范围，按子树过滤才归得对。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
+  private readonly ownsText = createOwnedText()
 
   protected wire(): void {
     const form = this.closest('xh-form') as FormHost | null
     this.ctrl.service.refs.set('form', form?.[FORM_SERVICE] ?? null)
     const api = connectFieldArray(this.ctrl.service, wcNormalize, this.drag.service)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
+    this.put('root', api.getRootProps())
     // 作者在表格节点上自己写了名字时不覆盖
     const tableEl = this.getPart('table')
     if (tableEl)
       this.spreader.spread(tableEl, this.withAuthoredName(tableEl, api.getTableProps()))
-    put('header', api.getHeaderProps())
+    this.put('header', api.getHeaderProps())
     for (const el of this.getParts('column-header')) {
       const value = el.getAttribute('value') ?? ''
       this.spreader.spread(el, api.getColumnHeaderProps({ value }))
       const label = api.columns.find(column => column.id === value)?.label
       if (label != null)
-        this.fillText(el, label)
+        this.ownsText.fill(el, label)
     }
-    put('add-trigger', api.getAddTriggerProps())
+    this.put('add-trigger', api.getAddTriggerProps())
 
     // 行是多实例 part，逐个打：身份取作者写在节点上的 index，缺省按文档序
     this.getParts('item').forEach((el, position) => {

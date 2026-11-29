@@ -175,19 +175,14 @@ export class XhImageElement extends XhElement {
   protected wire(): void {
     const api = connectImage(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
+    this.put('root', api.getRootProps())
     // src 写在 onLoad/onError 之前也不漏事件：图片的 load/error 一律异步派发，
     // 而这两个监听器在同一段同步代码里就挂上了。
     const imageProps = api.getImageProps()
     const fallbackProps = api.getFallbackProps()
-    put('image', imageProps)
-    put('placeholder', api.getPlaceholderProps())
-    put('fallback', fallbackProps)
+    this.put('image', imageProps)
+    this.put('placeholder', api.getPlaceholderProps())
+    this.put('fallback', fallbackProps)
 
     // 两个节点都常挂、互斥显隐，WC 自管可见性。connect 已置 hidden，但宿主不能指望作者装了
     // styles 那份样式：任何一句 `img { display: block }`、`[data-part=fallback] { display: flex }`

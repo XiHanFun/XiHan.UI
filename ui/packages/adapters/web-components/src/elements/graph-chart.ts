@@ -248,29 +248,23 @@ export class XhGraphChartElement extends XhElement {
 
   protected wire(): void {
     const api = connectGraphChart(this.ctrl.service, wcNormalize)
-    const put = (name: string, props: Record<string, unknown>): HTMLElement | null => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-      return el
-    }
-    const root = put('root', api.getRootProps())
-    put('caption', api.getCaptionProps())
-    put('viewport', api.getViewportProps())
+    const root = this.put('root', api.getRootProps())
+    this.put('caption', api.getCaptionProps())
+    this.put('viewport', api.getViewportProps())
 
-    const legend = put('legend', api.getLegendProps())
+    const legend = this.put('legend', api.getLegendProps())
     if (legend)
       this.#paintLegend(legend, api)
 
-    const plot = put('plot', api.getPlotProps())
+    const plot = this.put('plot', api.getPlotProps())
     if (plot)
       this.#paintMarks(plot, [...api.scene.layers.data, ...api.scene.layers.front, ...api.overlay.over], api)
 
-    const tooltip = put('tooltip', api.getTooltipProps())
+    const tooltip = this.put('tooltip', api.getTooltipProps())
     if (tooltip)
       this.#paintTooltip(tooltip, api)
 
-    const empty = put('empty', api.getEmptyProps())
+    const empty = this.put('empty', api.getEmptyProps())
     if (empty && !hasAuthorContent(empty)) {
       const [own] = generatedChildren(empty)
       const span = own ?? empty.appendChild(createGeneratedElement(empty.ownerDocument, 'span'))

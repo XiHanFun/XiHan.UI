@@ -297,28 +297,23 @@ export class XhDrawerElement extends XhPortalHostElement {
     this.contentNode = this.getPart('content')
     this.backdropNode = this.getPart('backdrop')
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('trigger', api.getTriggerProps())
-    put('backdrop', api.getBackdropProps())
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('header', api.getHeaderProps())
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('body', api.getBodyProps())
-    put('footer', api.getFooterProps())
-    put('confirm-trigger', api.getConfirmTriggerProps())
-    put('cancel-trigger', api.getCancelTriggerProps())
-    put('close-trigger', api.getCloseTriggerProps())
-    put('resize-trigger', api.getResizeTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('backdrop', api.getBackdropProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('header', api.getHeaderProps())
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('body', api.getBodyProps())
+    this.put('footer', api.getFooterProps())
+    this.put('confirm-trigger', api.getConfirmTriggerProps())
+    this.put('cancel-trigger', api.getCancelTriggerProps())
+    this.put('close-trigger', api.getCloseTriggerProps())
+    this.put('resize-trigger', api.getResizeTriggerProps())
 
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const exit = this.overlay.ensureExit(open)
     const modal = this.machineProps().modal ?? true
     exit.track(this.contentNode, modal ? this.backdropNode : null)

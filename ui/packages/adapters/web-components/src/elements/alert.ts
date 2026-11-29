@@ -117,19 +117,14 @@ export class XhAlertElement extends XhElement {
     this.descriptionWatch.watch(this.getPart('description'))
     const api = connectAlert(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
     const rootProps = api.getRootProps()
-    put('root', rootProps)
-    put('indicator', api.getIndicatorProps())
-    put('content', api.getContentProps())
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('action', api.getActionProps())
-    put('close-trigger', api.getCloseTriggerProps())
+    this.put('root', rootProps)
+    this.put('indicator', api.getIndicatorProps())
+    this.put('content', api.getContentProps())
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('action', api.getActionProps())
+    this.put('close-trigger', api.getCloseTriggerProps())
 
     // 收起时用内联 display 隐藏整块提示：显隐照连接层给的 hidden，退场动画播完之前根还留着
     this.setPartHidden(this.getPart('root'), rootProps.hidden === true)

@@ -323,16 +323,11 @@ export class XhTreeElement extends XhElement {
   protected wire(): void {
     const api = connectTree(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('tree', api.getTreeProps())
-    put('empty', api.getEmptyProps())
-    put('loading', api.getLoadingProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('tree', api.getTreeProps())
+    this.put('empty', api.getEmptyProps())
+    this.put('loading', api.getLoadingProps())
 
     // 播报区收作者写的那个节点：root 自己不带角色，作者把它放在 root 里、与 tree 部件平级即可，
     // 不必由元素代建。没写就是不要读屏播报，跳过。

@@ -139,18 +139,13 @@ export class XhReasoningElement extends XhElement {
   protected wire(): void {
     const api = connectReasoning(this.ctrl.service, this.configured('reasoning', this.viewProps()), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('trigger', api.getTriggerProps())
-    put('icon', api.getIconProps())
-    put('indicator', api.getIndicatorProps())
-    put('label', api.getLabelProps())
-    put('duration', api.getDurationProps())
-    put('content', withoutHidden(api.getContentProps()))
+    this.put('root', api.getRootProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('icon', api.getIconProps())
+    this.put('indicator', api.getIndicatorProps())
+    this.put('label', api.getLabelProps())
+    this.put('duration', api.getDurationProps())
+    this.put('content', withoutHidden(api.getContentProps()))
 
     // 收起跟着退场闸门走：hidden 与内联 display 都等退场播完才落。宿主的
     // [hidden]{display:none!important}（Tailwind preflight）压得过皮肤，hidden 跟着开合走退场就一帧都播不出来

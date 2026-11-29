@@ -94,16 +94,11 @@ export class XhClipboardElement extends XhElement {
   protected wire(): void {
     const api = connectClipboard(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('input', api.getInputProps())
-    put('copy-trigger', api.getCopyTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('input', api.getInputProps())
+    this.put('copy-trigger', api.getCopyTriggerProps())
 
     // 播报区是可选角色节点；作者没写内容时由宿主填那一句，写了就以作者的为准。
     // 「作者写没写」只认头一回见到它那一刻——第二帧起读到的可能是宿主自己填的

@@ -123,17 +123,12 @@ export class XhStatisticElement extends XhElement {
   protected wire(): void {
     const api = this.api()
 
-    const put = (name: string, attrs: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, attrs)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('value', api.getValueProps())
-    put('prefix', api.getPrefixProps())
-    put('suffix', api.getSuffixProps())
-    put('trend', api.getTrendProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('value', api.getValueProps())
+    this.put('prefix', api.getPrefixProps())
+    this.put('suffix', api.getSuffixProps())
+    this.put('trend', api.getTrendProps())
 
     const value = this.getPart('value')
     if (value)

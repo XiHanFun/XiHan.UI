@@ -133,19 +133,13 @@ export class XhLayoutElement extends XhElement {
     // 读响应式 property，不回读 DOM 特性
     const api = connectLayout(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('header', api.getHeaderProps())
-    put('sider-backdrop', api.getSiderBackdropProps())
-    put('sider', api.getSiderProps())
-    put('content', api.getContentProps())
-    put('footer', api.getFooterProps())
-    put('sider-trigger', api.getSiderTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('header', api.getHeaderProps())
+    this.put('sider-backdrop', api.getSiderBackdropProps())
+    this.put('sider', api.getSiderProps())
+    this.put('content', api.getContentProps())
+    this.put('footer', api.getFooterProps())
+    this.put('sider-trigger', api.getSiderTriggerProps())
   }
 
   override disconnectedCallback(): void {

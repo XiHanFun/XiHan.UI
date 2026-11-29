@@ -243,30 +243,25 @@ export class XhTooltipElement extends XhPortalHostElement {
   protected wire(): void {
     const api = connectTooltip(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('trigger', api.getTriggerProps())
+    this.put('trigger', api.getTriggerProps())
     // positioner 的 style 是坐标对象，spreader 会逐条写成内联样式
-    put('positioner', api.getPositionerProps())
+    this.put('positioner', api.getPositionerProps())
     // 提示内容常挂，收起时由 connect 输出 hidden。这里不做内联 display 兜底：
     // styles 的 [data-part=content] 只设 pointer-events/尺寸/配色，
     // [data-part=positioner] 只设 position/inset/z-index/pointer-events，两处都没有 display 声明，
     // UA 的 [hidden]{display:none} 压得住（collapsible/dialog 那两处 author 层给了 display，
     // 才必须用内联样式盖过）。
-    put('content', withoutHidden(api.getContentProps()))
-    put('arrow', api.getArrowProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('arrow', api.getArrowProps())
     // 标准结构里装提示文字的 text；委托模式下的 text 由 syncDelegated 自己铺、自己接线
-    put('text', api.getTextProps())
+    this.put('text', api.getTextProps())
 
     // 本仓自带的 tooltip.css 确实没给 content 设 display，但宿主不该指望作者装了这份样式：
     // 作者层只要给 content 来一句 display（Tailwind 的 flex/block 也算），
     // 就会盖过 UA 的 [hidden]{display:none}，收起态的提示框会永久悬在页面上。
     // 与 dialog/collapsible/popover 一致，用内联样式兜底。
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const content = this.getPart('content')
     const visible = this.overlay.sync(api.open, content)
     if (content)

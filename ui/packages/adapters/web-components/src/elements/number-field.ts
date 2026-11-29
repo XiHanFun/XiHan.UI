@@ -190,20 +190,15 @@ export class XhNumberFieldElement extends XhElement {
   protected wire(): void {
     const api = connectNumberField(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('prefix', api.getPrefixProps())
-    put('input', api.getInputProps())
-    put('suffix', api.getSuffixProps())
-    put('increment-trigger', api.getIncrementTriggerProps())
-    put('decrement-trigger', api.getDecrementTriggerProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('prefix', api.getPrefixProps())
+    this.put('input', api.getInputProps())
+    this.put('suffix', api.getSuffixProps())
+    this.put('increment-trigger', api.getIncrementTriggerProps())
+    this.put('decrement-trigger', api.getDecrementTriggerProps())
+    this.put('hidden-input', api.getHiddenInputProps())
     // 输入框的 value 不需要在这里另外回写：spreader 把 value/checked/selected 三个键
     // 当 property 写（dom/spread.ts 的 PROP_KEYS），属性写法只管初值、盖不住用户输入过的框
   }

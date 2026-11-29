@@ -226,11 +226,6 @@ export class XhTagGroupElement extends XhElement {
     return { value, disabled: this.collection ? declared : declared ?? false, deletable }
   }
 
-  // 条目内的子部件：getParts 收的是整个元素范围，按子树过滤才归得对。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   /**
    * 取数口与命令共用的取法。状态机在进入文档后才建立，
    * 而这些都是公开面，作者拿到元素后随时可能读取、调用：尚未进入文档时如实返回空值，不抛错。
@@ -286,15 +281,10 @@ export class XhTagGroupElement extends XhElement {
   protected wire(): void {
     const api = connectTagGroup(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('list', api.getListProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('list', api.getListProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     // 条目是多实例 part，逐个打：身份取作者写的 value，禁用取作者在条目上的声明。
     // 条目节点接成 tag 的 root，文字与摘除钮接成同一份 tag 的 label 与 close-trigger

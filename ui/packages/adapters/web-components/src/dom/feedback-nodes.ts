@@ -7,10 +7,11 @@
 // 作者写了同名部件就用作者的，并撤掉此前补的那个；作者没写时在容器末尾补一个。
 // 文字只在节点原本为空时由元素写入缺省文案，作者自己写的文字不动。
 
+import { createOwnedText } from './owned-text'
 import { PART_ATTR } from './parts'
 
 export class FeedbackNodes {
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownedText = createOwnedText()
   private readonly generated = new WeakSet<HTMLElement>()
 
   /**
@@ -41,12 +42,6 @@ export class FeedbackNodes {
 
   /** 节点第一次经手时原本为空，文字就归元素，之后照缺省文案改写；原本有字的归作者，不动。 */
   fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (owned && el.textContent !== text)
-      el.textContent = text
+    this.ownedText.fill(el, text)
   }
 }

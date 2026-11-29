@@ -12,6 +12,7 @@ import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -154,44 +155,24 @@ export class XhTimeFieldElement extends XhElement {
   }
 
   /** 段上的文字归谁写：作者首次被看到时就写了内容，之后一概不碰。 */
-  private readonly ownsSegmentText = new WeakMap<HTMLElement, boolean>()
-
-  /**
-   * 填段上的文字。每帧回读分不清"作者写的"还是"上一帧自己写的"，
-   * 所以归属只在第一次见到这个节点时定一次，一旦写过就再也让不回去。
-   */
-  private fillSegmentText(el: HTMLElement, text: string): void {
-    let owned = this.ownsSegmentText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsSegmentText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
+  private readonly ownsSegmentText = createOwnedText()
 
   protected wire(): void {
     const api = connectTimeField(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('segment-group', api.getSegmentGroupProps())
-    put('clear-trigger', api.getClearTriggerProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('segment-group', api.getSegmentGroupProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     // 段是多实例 part，逐个打。打上去的 data-scope/data-part/data-value 正是换段与
     // 自动跳段在事件那一刻现查 DOM 的依据，所以 wire 必须先于事件跑过——updated() 已保证。
     this.getParts('segment').forEach((el, position) => {
       const segment = declaredSegment(el, position)
       this.spreader.spread(el, api.getSegmentProps({ segment }))
-      this.fillSegmentText(el, api.getSegmentText({ segment }))
+      this.ownsSegmentText.fill(el, api.getSegmentText({ segment }))
       // 收起不参与显示的段只写 hidden 属性是不够的：作者层给这个 part 声明的任何一条
       // display 都会盖过 UA 的 [hidden]{display:none}，只有内联 style.display 压得住
       this.setPartHidden(el, !api.segments.includes(segment))

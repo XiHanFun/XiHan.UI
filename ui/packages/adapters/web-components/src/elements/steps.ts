@@ -180,13 +180,8 @@ export class XhStepsElement extends XhElement {
   protected wire(): void {
     const api = connectSteps(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('list', api.getListProps())
+    this.put('root', api.getRootProps())
+    this.put('list', api.getListProps())
 
     // 集合类 part 逐个 spread：身份由节点自报，不依赖下标，条目增删无需记账。
     // wire 跑在事件之前（element-base 的 updated），因此按键那一刻 data-scope/data-part/data-value

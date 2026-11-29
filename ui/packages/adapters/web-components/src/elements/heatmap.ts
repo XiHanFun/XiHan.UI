@@ -287,16 +287,11 @@ export class XhHeatmapElement extends XhElement {
     const api = connectHeatmap(this.ctrl.service, wcNormalize)
     const variant = api.variant
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('grid', api.getGridProps())
-    put('tooltip', api.getTooltipProps())
-    put('legend', api.getLegendProps())
-    put('empty', api.getEmptyProps())
+    this.put('root', api.getRootProps())
+    this.put('grid', api.getGridProps())
+    this.put('tooltip', api.getTooltipProps())
+    this.put('legend', api.getLegendProps())
+    this.put('empty', api.getEmptyProps())
 
     // 空态留空时写入文案：取数中是加载文案，否则是空态文案
     const empty = this.getPart('empty')

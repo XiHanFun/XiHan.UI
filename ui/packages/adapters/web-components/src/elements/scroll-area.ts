@@ -144,11 +144,6 @@ export class XhScrollAreaElement extends XhElement {
     return this.getParts('scrollbar').find(el => this.barOrientation(el) === axis) ?? null
   }
 
-  // 轨道住在挂载点里：getParts 收的是整个元素范围，按子树过滤才归得对轴。
-  private partsIn(owner: HTMLElement | null, name: string): HTMLElement[] {
-    return owner ? this.getParts(name).filter(el => owner.contains(el)) : []
-  }
-
   // onBuilt 在 ctrl 构造期就跑（此刻 this.ctrl 尚未赋值），故 service 由参数传入。
   // 三个 getter 都懒读：角色节点要等首次 updated 才发现得到，机器建起来的那一刻 partMap 还空着
   private injectRefs(svc: Service<ScrollbarSchema>, axis: Orientation): void {

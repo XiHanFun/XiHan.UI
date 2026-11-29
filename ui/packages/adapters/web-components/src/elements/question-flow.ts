@@ -178,26 +178,16 @@ export class XhQuestionFlowElement extends XhElement {
     }
   }
 
-  /** 按子树过滤：getParts 收的是整个元素范围，要按所属节点归位。 */
-  private partsIn(host: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => host.contains(el))
-  }
-
   protected wire(): void {
     const api = connectQuestionFlow(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('viewport', api.getViewportProps())
-    put('track', api.getTrackProps())
-    put('footer', api.getFooterProps())
-    put('prev-trigger', api.getPrevTriggerProps())
-    put('next-trigger', api.getNextTriggerProps())
-    put('result', api.getResultProps())
+    this.put('root', api.getRootProps())
+    this.put('viewport', api.getViewportProps())
+    this.put('track', api.getTrackProps())
+    this.put('footer', api.getFooterProps())
+    this.put('prev-trigger', api.getPrevTriggerProps())
+    this.put('next-trigger', api.getNextTriggerProps())
+    this.put('result', api.getResultProps())
 
     const skip = this.getPart('skip-trigger')
     if (skip) {
@@ -207,7 +197,7 @@ export class XhQuestionFlowElement extends XhElement {
       this.setPartHidden(skip, props.hidden === true)
     }
 
-    put('submit-trigger', api.getSubmitTriggerProps())
+    this.put('submit-trigger', api.getSubmitTriggerProps())
 
     const counter = this.getPart('counter')
     if (counter) {

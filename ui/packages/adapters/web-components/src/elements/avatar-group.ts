@@ -44,13 +44,7 @@ export class XhAvatarGroupElement extends XhElement {
       size: this.size,
     } satisfies AvatarGroupProps), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('overflow-item', api.getOverflowItemProps())
+    this.put('root', api.getRootProps())
+    this.put('overflow-item', api.getOverflowItemProps())
   }
 }

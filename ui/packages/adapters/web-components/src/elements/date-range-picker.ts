@@ -600,7 +600,7 @@ export class XhDateRangePickerElement extends XhDatePickerBaseElement<DateRangeP
       this.spreader.spread(groupEl, api.getColumnGroupProps({ index }))
       for (const labelEl of this.partsIn(groupEl, 'column-group-label')) {
         this.spreader.spread(labelEl, api.getColumnGroupLabelProps({ index }))
-        this.fillText(labelEl, api.timeColumnGroups[index].label)
+        this.ownsText.fill(labelEl, api.timeColumnGroups[index].label)
       }
       for (const columnEl of this.partsIn(groupEl, 'time-column')) {
         const unit = declaredTimeUnit(columnEl)
@@ -609,7 +609,7 @@ export class XhDateRangePickerElement extends XhDatePickerBaseElement<DateRangeP
           const value = itemEl.getAttribute('value') ?? ''
           this.spreader.spread(itemEl, api.getTimeItemProps({ index, unit, value }))
           // 上下午那一格的字按 locale 现译；作者自己写了内容的不动
-          this.fillText(itemEl, api.getTimeItemText({ unit, value }))
+          this.ownsText.fill(itemEl, api.getTimeItemText({ unit, value }))
         }
       }
     })

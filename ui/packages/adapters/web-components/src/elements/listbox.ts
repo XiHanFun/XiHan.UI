@@ -227,25 +227,15 @@ export class XhListboxElement<V = string> extends XhElement {
     return { value, disabled: this.collection ? declared : declared ?? false }
   }
 
-  // 条目/分组内的子部件：getParts 收的是整个元素范围，按子树过滤才归得对。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected wire(): void {
     const api = connectListbox(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('content', api.getContentProps())
-    put('empty', api.getEmptyProps())
-    put('loading', api.getLoadingProps())
-    put('load-more-trigger', api.getLoadMoreTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('content', api.getContentProps())
+    this.put('empty', api.getEmptyProps())
+    this.put('loading', api.getLoadingProps())
+    this.put('load-more-trigger', api.getLoadMoreTriggerProps())
 
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }

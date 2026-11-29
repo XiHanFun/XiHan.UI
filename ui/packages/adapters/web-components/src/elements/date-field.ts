@@ -223,17 +223,12 @@ export class XhDateFieldElement extends XhElement {
   protected wire(): void {
     const api = connectDateField(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('segment-group', api.getSegmentGroupProps())
-    put('clear-trigger', api.getClearTriggerProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('segment-group', api.getSegmentGroupProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     // 段位是多实例 part，逐个打。打上去的 data-scope/data-part 正是换段在事件那一刻
     // 现查 DOM 的依据，所以 wire 必须先于事件跑过——updated() 已保证。

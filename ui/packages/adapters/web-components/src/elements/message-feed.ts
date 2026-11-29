@@ -142,16 +142,11 @@ export class XhMessageFeedElement extends XhElement {
     // 角色节点可能晚一拍才填进来，每次接线都让句柄按当前节点重绑
     this.ctrl.service.refs.get('stick')?.retarget()
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('viewport', api.getViewportProps())
-    put('list', api.getListProps())
-    put('scroll-to-end-trigger', api.getScrollToEndTriggerProps())
-    put('live-region', api.getLiveRegionProps())
+    this.put('root', api.getRootProps())
+    this.put('viewport', api.getViewportProps())
+    this.put('list', api.getListProps())
+    this.put('scroll-to-end-trigger', api.getScrollToEndTriggerProps())
+    this.put('live-region', api.getLiveRegionProps())
     for (const el of this.getParts('separator'))
       this.spreader.spread(el, api.getSeparatorProps())
     const unread = this.getPart('unread-count')

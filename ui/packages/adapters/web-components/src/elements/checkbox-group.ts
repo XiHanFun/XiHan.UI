@@ -166,11 +166,6 @@ export class XhCheckboxGroupElement<V = string> extends XhElement {
     return { value, disabled: this.collection ? declared : declared ?? false }
   }
 
-  /** 取指定角色节点在 item 子树内的实例。 */
-  private partsIn(item: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => item.contains(el))
-  }
-
   /** 选中数到了 maxSelected：未选的条目改不动；还没进文档时为 false。 */
   get atMax(): boolean {
     return this.ctrl.service ? connectCheckboxGroup(this.ctrl.service, wcNormalize).atMax : false
@@ -191,13 +186,8 @@ export class XhCheckboxGroupElement<V = string> extends XhElement {
   protected wire(): void {
     const api = connectCheckboxGroup(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
     // trigger 是多实例 part，逐个接线；root/label 只认头一个（label 的 id 是 aria-labelledby 的唯一目标）
     for (const el of this.getParts('select-all-trigger'))
       this.spreader.spread(el, api.getSelectAllTriggerProps())

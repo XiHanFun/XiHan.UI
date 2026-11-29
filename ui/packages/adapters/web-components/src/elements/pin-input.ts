@@ -174,14 +174,9 @@ export class XhPinInputElement extends XhElement {
   protected wire(): void {
     const api = connectPinInput(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('hidden-input', api.getHiddenInputProps())
     // 分段与分隔都是纯排版角色，可以有多个，逐个打
     this.getParts('group').forEach(el => this.spreader.spread(el, api.getGroupProps()))
     this.getParts('separator').forEach(el => this.spreader.spread(el, api.getSeparatorProps()))

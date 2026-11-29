@@ -82,16 +82,11 @@ export class XhAvatarElement extends XhElement {
   protected wire(): void {
     const api = connectAvatar(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
     const imageProps = api.getImageProps()
     const fallbackProps = api.getFallbackProps()
-    put('root', api.getRootProps())
-    put('image', imageProps)
-    put('fallback', fallbackProps)
+    this.put('root', api.getRootProps())
+    this.put('image', imageProps)
+    this.put('fallback', fallbackProps)
 
     // 用内联 display 收起，照连接层给的 hidden：回退内容等过 fallbackDelay 才露面，
     // 图片载好后它先淡出、与图片的淡入交叉，淡出播完 hidden 才落下

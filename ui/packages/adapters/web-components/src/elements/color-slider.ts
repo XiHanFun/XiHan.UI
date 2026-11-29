@@ -13,6 +13,7 @@ import { colorSliderAnatomy, colorSliderMachine, colorSliderMeta, colorSliderSli
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -144,40 +145,23 @@ export class XhColorSliderElement extends XhElement {
   }
 
   /** 值气泡的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
-  private readonly ownsValueText = new WeakMap<HTMLElement, boolean>()
-
-  /** 填入值气泡的文本；首次见到该节点时若已有内容则归作者，之后不再改写。 */
-  private fillValueText(el: HTMLElement, text: string): void {
-    let owned = this.ownsValueText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsValueText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
+  private readonly ownsValueText = createOwnedText()
 
   protected wire(): void {
     const api = connectColorSlider(this.services(), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('track', api.getTrackProps())
-    put('thumb', api.getThumbProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('track', api.getTrackProps())
+    this.put('thumb', api.getThumbProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写
     const bubble = this.getPart('value-text')
     if (bubble) {
       this.spreader.spread(bubble, api.getValueTextProps())
-      this.fillValueText(bubble, String(api.channelValue))
+      this.ownsValueText.fill(bubble, String(api.channelValue))
     }
   }
 }

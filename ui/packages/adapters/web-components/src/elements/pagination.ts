@@ -390,18 +390,13 @@ export class XhPaginationElement extends XhPortalHostElement {
       wcNormalize,
     )
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('summary', api.getSummaryProps())
-    put('jumper', api.getJumperProps())
-    put('first-trigger', api.getFirstTriggerProps())
-    put('prev-trigger', api.getPrevTriggerProps())
-    put('next-trigger', api.getNextTriggerProps())
-    put('last-trigger', api.getLastTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('summary', api.getSummaryProps())
+    this.put('jumper', api.getJumperProps())
+    this.put('first-trigger', api.getFirstTriggerProps())
+    this.put('prev-trigger', api.getPrevTriggerProps())
+    this.put('next-trigger', api.getNextTriggerProps())
+    this.put('last-trigger', api.getLastTriggerProps())
 
     // 页码是多实例 part，逐个打：身份取作者写的 value。
     // 漏写时给 NaN 而不是 Number(null) 的 0：NaN 与任何页都不相等，按钮点了会被机器
@@ -420,14 +415,14 @@ export class XhPaginationElement extends XhPortalHostElement {
     }
 
     // positioner 的 style 是坐标对象，spreader 会逐条写成内联样式
-    put('page-size-select', api.getPageSizeSelectProps())
+    this.put('page-size-select', api.getPageSizeSelectProps())
     this.wirePageSizeSelect(api.pageSizeSelect)
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
 
     // Light DOM 的 content 常驻，可见性由宿主自管：皮肤给 content 设了 display，
     // 会盖过 UA 的 [hidden]{display:none}；换别家样式同理，只有内联 style 压得住。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const content = this.getPart('content')
     const anchor = this.openEllipsisEl(api.openEllipsis)
     if (anchor)

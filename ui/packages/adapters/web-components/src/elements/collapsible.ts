@@ -106,16 +106,11 @@ export class XhCollapsibleElement extends XhElement {
     const svc = this.ctrl.service
     const api = connectCollapsible(svc, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('header', api.getHeaderProps())
-    put('trigger', api.getTriggerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('indicator', api.getIndicatorProps())
+    this.put('root', api.getRootProps())
+    this.put('header', api.getHeaderProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('indicator', api.getIndicatorProps())
 
     // 收起跟着退场闸门走：hidden 与内联 display 都等退场播完才落。宿主的
     // [hidden]{display:none!important}（Tailwind preflight）压得过皮肤，hidden 跟着开合走退场就一帧都播不出来

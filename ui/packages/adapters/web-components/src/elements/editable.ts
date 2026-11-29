@@ -19,6 +19,7 @@ import { connectEditable, editableAnatomy, editableMachine, editableMeta } from 
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -112,7 +113,7 @@ export class XhEditableElement extends XhElement {
   declare size?: Size
 
   /** preview 的文字是否归元素填：首次见到该节点时定，之后不再回读。 */
-  private readonly ownsPreviewText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownsPreviewText = createOwnedText()
 
   private readonly notifyValue = (details: EditableValueChangeDetails): void => {
     emitEvent(this, 'value-change', details)
@@ -189,44 +190,23 @@ export class XhEditableElement extends XhElement {
     super.connectedCallback()
   }
 
-  /**
-   * 预览区的文字由元素填入（值，或值为空时的 placeholder）。
-   * 作者若自己写了内容（自定义渲染），首次见到时就判定归作者，之后一概不修改：
-   * 每帧回读无法区分作者写的还是上一帧自己写的，一旦写过就无法交还。
-   */
-  private fillPreviewText(el: HTMLElement, text: string): void {
-    let owned = this.ownsPreviewText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsPreviewText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
   protected wire(): void {
     const api = connectEditable(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('preview', api.getPreviewProps())
-    put('input', api.getInputProps())
-    put('control', api.getControlProps())
-    put('edit-trigger', api.getEditTriggerProps())
-    put('submit-trigger', api.getSubmitTriggerProps())
-    put('cancel-trigger', api.getCancelTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('preview', api.getPreviewProps())
+    this.put('input', api.getInputProps())
+    this.put('control', api.getControlProps())
+    this.put('edit-trigger', api.getEditTriggerProps())
+    this.put('submit-trigger', api.getSubmitTriggerProps())
+    this.put('cancel-trigger', api.getCancelTriggerProps())
     // 输入框的 value 不必在这里另外回写：spreader 把 value 当 property 写
     // （dom/spread.ts 的 PROP_KEYS），属性写法只管初值、盖不住用户输入过的框
 
     const preview = this.getPart('preview')
     if (preview)
-      this.fillPreviewText(preview, api.displayValue)
+      this.ownsPreviewText.fill(preview, api.displayValue)
 
     // 收起只写 hidden 属性是不够的：作者层给这些 part 声明的任何一条 display
     // 都会盖过 UA 的 [hidden]{display:none}，只有内联 style.display 压得住

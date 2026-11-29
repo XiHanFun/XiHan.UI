@@ -54,19 +54,13 @@ export class XhPageHeaderElement extends XhElement {
       variant: this.variant,
     } satisfies PageHeaderProps), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('breadcrumb', api.getBreadcrumbProps())
-    put('back-trigger', api.getBackTriggerProps())
-    put('media', api.getMediaProps())
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('extra', api.getExtraProps())
-    put('footer', api.getFooterProps())
+    this.put('root', api.getRootProps())
+    this.put('breadcrumb', api.getBreadcrumbProps())
+    this.put('back-trigger', api.getBackTriggerProps())
+    this.put('media', api.getMediaProps())
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('extra', api.getExtraProps())
+    this.put('footer', api.getFooterProps())
   }
 }

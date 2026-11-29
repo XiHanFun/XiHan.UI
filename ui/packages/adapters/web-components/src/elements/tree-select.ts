@@ -29,7 +29,9 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { emitEvent } from '../dom/emit-event'
 import { FeedbackNodes } from '../dom/feedback-nodes'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { createRepeatedHiddenInputs } from '../dom/repeated-hidden-inputs'
+import { createTagLabels } from '../dom/tag-label'
 import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
@@ -256,9 +258,9 @@ export class XhTreeSelectElement extends XhPortalHostElement {
   })
 
   /** value-text 是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
-  private readonly ownsValueText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownsValueText = createOwnedText()
   /** 每枚标签里由元素补出来的那层 label。 */
-  private readonly tagLabels = new WeakMap<HTMLElement, HTMLElement>()
+  private readonly tagLabels = createTagLabels()
   private readonly feedback = new FeedbackNodes()
   private renderedNodeCount = -1
 
@@ -375,23 +377,6 @@ export class XhTreeSelectElement extends XhPortalHostElement {
   /** 收起全部分支；状态机尚未建立时不做任何事。 */
   collapseAll(): void {
     this.api()?.collapseAll()
-  }
-
-  /**
-   * 标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，
-   * 返回 null。补出来的那层不打 data-xh-part，不进角色节点表。
-   */
-  private ensureTagLabel(tag: HTMLElement): HTMLElement | null {
-    const existing = this.tagLabels.get(tag)
-    if (existing && existing.parentNode === tag)
-      return existing
-    if (tag.children.length > 0)
-      return null
-    const label = this.ownerDocument.createElement('span')
-    label.append(...Array.from(tag.childNodes))
-    tag.append(label)
-    this.tagLabels.set(tag, label)
-    return label
   }
 
   /** content 里 `<template>` 写的树与搜索框按 headless 的挂卸判定克隆进来或撤走；没写模板的作者节点照旧常驻 */
@@ -540,18 +525,6 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     return { value: source.getAttribute('value') ?? '' }
   }
 
-  /** 填入选中项显示文字；首次见到该节点时若已有内容则归作者，之后不再改写。 */
-  private fillValueText(el: HTMLElement, text: string): void {
-    let owned = this.ownsValueText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsValueText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
   protected wire(): void {
     const nodes = [...this.getParts('branch'), ...this.getParts('item')]
     if (nodes.length !== this.renderedNodeCount) {
@@ -563,21 +536,16 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     }
     const api = connectTreeSelect(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('trigger', api.getTriggerProps())
-    put('tag-list', api.getTagListProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
-      const label = this.ensureTagLabel(el)
+      const label = this.tagLabels.ensure(el)
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -590,20 +558,20 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     const overflowTag = this.getPart('overflow-tag')
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
-      const label = this.ensureTagLabel(overflowTag)
+      const label = this.tagLabels.ensure(overflowTag)
       if (label) {
         this.spreader.spread(label, tagLabelProps)
         this.feedback.fillText(label, api.overflowText)
       }
     }
-    put('indicator', api.getIndicatorProps())
-    put('clear-trigger', api.getClearTriggerProps())
+    this.put('indicator', api.getIndicatorProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
     // positioner 的 style 是对象，spreader 会逐条写成内联样式
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('input', api.getInputProps())
-    put('tree', api.getTreeProps())
-    put('footer', api.getFooterProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('input', api.getInputProps())
+    this.put('tree', api.getTreeProps())
+    this.put('footer', api.getFooterProps())
     const empty = this.feedback.ensure(this.getPart('content'), 'empty')
     if (empty) {
       this.spreader.spread(empty, api.getEmptyProps())
@@ -624,7 +592,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
     const valueText = this.getPart('value-text')
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
-      this.fillValueText(valueText, api.displayText)
+      this.ownsValueText.fill(valueText, api.displayText)
     }
 
     // 集合类 part 逐个 spread，身份由节点自报，不依赖下标。
@@ -667,7 +635,7 @@ export class XhTreeSelectElement extends XhPortalHostElement {
 
     // 节点常驻，用内联 display 收起（作者层的 display 声明会盖过 [hidden]）
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, this.getPart('content'))
     this.setPartHidden(this.getPart('content'), !visible, { attribute: true })
     // 手写在 content 里 <template> 中的树与搜索框按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性

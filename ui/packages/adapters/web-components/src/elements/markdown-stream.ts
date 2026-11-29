@@ -86,13 +86,8 @@ export class XhMarkdownStreamElement extends XhElement {
   protected wire(): void {
     const api = connectMarkdownStream(this.configured('markdown-stream', this.viewProps()), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('content', api.getContentProps())
+    this.put('root', api.getRootProps())
+    this.put('content', api.getContentProps())
 
     // 流式光标挂在外壳上，跟着正文贴到最后一个字后面
     const root = this.getPart('root')

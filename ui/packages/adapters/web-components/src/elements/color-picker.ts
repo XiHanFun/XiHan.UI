@@ -47,7 +47,9 @@ import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER, STRING_LIST_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { createRepeatedHiddenInputs } from '../dom/repeated-hidden-inputs'
+import { createTagLabels } from '../dom/tag-label'
 import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
@@ -520,47 +522,14 @@ export class XhColorPickerElement extends XhPortalHostElement {
   }
 
   /** value-text 是否归元素填：首次见到该节点时定，之后不再回读（读到的会是自己写的字）。 */
-  private readonly ownsValueText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownsValueText = createOwnedText()
   /** 每枚标签里由元素补出来的那层 label。 */
-  private readonly tagLabels = new WeakMap<HTMLElement, HTMLElement>()
+  private readonly tagLabels = createTagLabels()
   /** 多选时一个选中值一份同名隐藏输入：首值用作者的节点，其余由元素补在它后面。 */
   private readonly hiddenInputs = createRepeatedHiddenInputs(this.spreader)
 
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
-  }
-
-  /**
-   * 标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，
-   * 返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。
-   */
-  private ensureTagLabel(tag: HTMLElement): HTMLElement | null {
-    const existing = this.tagLabels.get(tag)
-    if (existing && existing.parentNode === tag)
-      return existing
-    if (tag.children.length > 0)
-      return null
-    const label = this.ownerDocument.createElement('span')
-    label.append(...Array.from(tag.childNodes))
-    tag.append(label)
-    this.tagLabels.set(tag, label)
-    return label
-  }
-
-  private fillValueText(el: HTMLElement, text: string): void {
-    let owned = this.ownsValueText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsValueText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
-  // 挂载点内的子部件：getParts 收的是整个元素范围，按挂载点子树过滤才归得对内嵌组件。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
   }
 
   // hidden-input 的 style 是对象、checked 只认 DOM property，走 spread 都会写坏，两者绕开 spread 单独落
@@ -590,7 +559,7 @@ export class XhColorPickerElement extends XhPortalHostElement {
     // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写
     for (const el of this.partsIn(mount, 'value-text')) {
       this.spreader.spread(el, slider.getValueTextProps())
-      this.fillValueText(el, String(slider.channelValue))
+      this.ownsValueText.fill(el, String(slider.channelValue))
     }
   }
 
@@ -631,7 +600,7 @@ export class XhColorPickerElement extends XhPortalHostElement {
     const tagLabelProps = api.getTagLabelProps()
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
-      const label = this.ensureTagLabel(el)
+      const label = this.tagLabels.ensure(el)
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -646,10 +615,10 @@ export class XhColorPickerElement extends XhPortalHostElement {
     const overflowTag = this.getPart('overflow-tag')
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
-      const label = this.ensureTagLabel(overflowTag)
+      const label = this.tagLabels.ensure(overflowTag)
       if (label) {
         this.spreader.spread(label, tagLabelProps)
-        this.fillValueText(label, api.overflowText)
+        this.ownsValueText.fill(label, api.overflowText)
       }
     }
     put('trigger', api.getTriggerProps())
@@ -672,7 +641,7 @@ export class XhColorPickerElement extends XhPortalHostElement {
     const valueText = this.ownPart('value-text')
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
-      this.fillValueText(valueText, api.valueText)
+      this.ownsValueText.fill(valueText, api.valueText)
     }
 
     // 两条内嵌颜色滑块

@@ -164,17 +164,11 @@ export class XhProgressElement extends XhElement {
       translations: this.translations,
     }), wcNormalize)
 
-    const put = (name: 'root' | 'canvas' | 'track' | 'range' | 'label', props: unknown): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props as Record<string, unknown>)
-    }
-
-    put('root', api.getRootProps())
-    put('canvas', api.getCanvasProps())
-    put('track', api.getTrackProps())
-    put('range', api.getRangeProps())
-    put('label', api.getLabelProps())
+    this.put('root', api.getRootProps())
+    this.put('canvas', api.getCanvasProps())
+    this.put('track', api.getTrackProps())
+    this.put('range', api.getRangeProps())
+    this.put('label', api.getLabelProps())
     this.#paintMeter(api)
   }
 

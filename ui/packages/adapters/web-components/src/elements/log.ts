@@ -150,17 +150,12 @@ export class XhLogElement extends XhElement {
     // 角色节点可能晚一拍才填进来，每次接线都让句柄按当前节点重绑
     this.ctrl.service.refs.get('stick')?.retarget()
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('viewport', api.getViewportProps())
-    put('content', api.getContentProps())
+    this.put('root', api.getRootProps())
+    this.put('viewport', api.getViewportProps())
+    this.put('content', api.getContentProps())
     const triggerProps = api.getScrollToEndTriggerProps()
-    put('scroll-to-end-trigger', triggerProps)
-    put('live-region', api.getLiveRegionProps())
+    this.put('scroll-to-end-trigger', triggerProps)
+    this.put('live-region', api.getLiveRegionProps())
 
     // 多实例 part 逐个打，行有几条打几条；级别取作者写在节点上的 level
     for (const el of this.getParts('line')) {

@@ -141,18 +141,13 @@ export class XhCarouselElement extends XhElement {
   protected wire(): void {
     const api = connectCarousel(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('viewport', api.getViewportProps())
-    put('list', api.getListProps())
-    put('prev-trigger', api.getPrevTriggerProps())
-    put('next-trigger', api.getNextTriggerProps())
-    put('autoplay-trigger', api.getAutoplayTriggerProps())
-    put('indicator-group', api.getIndicatorGroupProps())
+    this.put('root', api.getRootProps())
+    this.put('viewport', api.getViewportProps())
+    this.put('list', api.getListProps())
+    this.put('prev-trigger', api.getPrevTriggerProps())
+    this.put('next-trigger', api.getNextTriggerProps())
+    this.put('autoplay-trigger', api.getAutoplayTriggerProps())
+    this.put('indicator-group', api.getIndicatorGroupProps())
 
     // 条目与指示点是多实例 part，逐个打：身份取作者写的 index，缺省按文档序。
     this.getParts('item').forEach((el, position) => {

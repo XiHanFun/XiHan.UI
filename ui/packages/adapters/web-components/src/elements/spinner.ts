@@ -80,15 +80,10 @@ export class XhSpinnerElement extends XhElement {
   protected wire(): void {
     const api = connectSpinner(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, attrs: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, attrs)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('container', api.getContainerProps())
-    put('content', api.getContentProps())
-    put('mask', api.getMaskProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('container', api.getContainerProps())
+    this.put('content', api.getContentProps())
+    this.put('mask', api.getMaskProps())
   }
 }

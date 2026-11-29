@@ -20,6 +20,7 @@ import { connectTagsInput, tagsInputAnatomy, tagsInputMachine, tagsInputMeta, ta
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER, STRING_LIST_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -242,44 +243,23 @@ export class XhTagsInputElement extends XhElement {
       send({ type: 'ITEM.FOCUS_LOST' })
   }
 
-  // 标签内的子部件：getParts 收的是整个元素范围，按子树过滤才归得对。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   /** 首次见到该节点时若已有内容则判为归作者，之后一概不碰。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
-
-  private fillOwnedText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
+  private readonly ownsText = createOwnedText()
 
   protected wire(): void {
     const api = connectTagsInput(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('input', api.getInputProps())
-    put('clear-trigger', api.getClearTriggerProps())
-    put('count', api.getCountProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('input', api.getInputProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
+    this.put('count', api.getCountProps())
     // 计数的数字由元素填；作者第一次就写了内容的节点判为归作者，之后一概不碰
     const countEl = this.getPart('count')
     if (countEl)
-      this.fillOwnedText(countEl, api.maxTags === undefined ? String(api.count) : `${api.count} / ${api.maxTags}`)
-    put('hidden-input', api.getHiddenInputProps())
+      this.ownsText.fill(countEl, api.maxTags === undefined ? String(api.count) : `${api.count} / ${api.maxTags}`)
+    this.put('hidden-input', api.getHiddenInputProps())
     // 输入框的 value 不必另外回写：spreader 把 value/checked/selected 三个键当 property 写
     // （dom/spread.ts 的 PROP_KEYS），属性写法只管初值、盖不住用户输入过的框
 

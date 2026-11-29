@@ -270,12 +270,6 @@ export class XhTransferElement extends XhElement {
     }
   }
 
-  // 面板内的子部件：getParts 收的是整个元素范围，按子树过滤才归得对
-  // （两侧共用同一套 part 名，不过滤就会把对面那份也算进来）。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   /**
    * 某一侧当前可见的条目（先分侧、再套用本侧的搜索串），顺序恒为 collection 原序。
    * 作者据此自行渲染列表（分组、只渲染可视区一段都经此路径）。状态机尚未建立时返回空数组。

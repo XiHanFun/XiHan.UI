@@ -188,19 +188,14 @@ export class XhCodeViewElement extends XhElement {
       defaultHighlighter.request()
     const api = connectCodeView(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('header', api.getHeaderProps())
-    put('file-name', api.getFileNameProps())
+    this.put('root', api.getRootProps())
+    this.put('header', api.getHeaderProps())
+    this.put('file-name', api.getFileNameProps())
     this.#fillFileName(api)
-    put('lang-label', api.getLangLabelProps())
-    put('pre', api.getPreProps())
-    put('code', api.getCodeProps())
-    put('fold-trigger', api.getFoldTriggerProps())
+    this.put('lang-label', api.getLangLabelProps())
+    this.put('pre', api.getPreProps())
+    this.put('code', api.getCodeProps())
+    this.put('fold-trigger', api.getFoldTriggerProps())
 
     this.#paint(api)
   }

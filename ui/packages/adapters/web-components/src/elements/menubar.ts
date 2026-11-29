@@ -399,11 +399,6 @@ export class XhMenubarElement extends XhPortalHostElement {
       send({ type: 'MENUBAR.BLUR' })
   }
 
-  // 取 owner 子树内指定名字的角色节点。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected wire(): void {
     const api = connectMenubar(this.ctrl.service, wcNormalize)
     const open = this.openValue()

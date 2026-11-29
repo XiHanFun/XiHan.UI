@@ -176,19 +176,14 @@ export class XhColorFieldElement extends XhElement {
   protected wire(): void {
     const api = connectColorField(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('swatch', api.getSwatchProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('swatch', api.getSwatchProps())
     // 输入框的 value 不必另外回写：spreader 把 value 当 property 写，盖得住用户输入过的框
-    put('input', api.getInputProps())
-    put('clear-trigger', api.getClearTriggerProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('input', api.getInputProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     // 收起清空按钮只写 hidden 属性是不够的：作者层给这个 part 声明的任何一条 display
     // 都会盖过 UA 的 [hidden]{display:none}，只有内联 style.display 压得住

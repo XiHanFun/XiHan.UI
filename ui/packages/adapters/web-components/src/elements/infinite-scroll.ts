@@ -82,14 +82,8 @@ export class XhInfiniteScrollElement extends XhElement {
   protected wire(): void {
     const api = connectInfiniteScroll(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('sentinel', api.getSentinelProps())
-    put('load-more-trigger', api.getLoadMoreTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('sentinel', api.getSentinelProps())
+    this.put('load-more-trigger', api.getLoadMoreTriggerProps())
   }
 }

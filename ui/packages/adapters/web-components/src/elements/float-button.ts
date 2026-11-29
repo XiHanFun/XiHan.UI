@@ -166,14 +166,8 @@ export class XhFloatButtonElement extends XhElement {
   protected wire(): void {
     const api = connectFloatButton(this.ctrl.service, this.configured('float-button', this.appearance()), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('trigger', api.getTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('trigger', api.getTriggerProps())
 
     const list = this.getPart('list')
     if (list) {

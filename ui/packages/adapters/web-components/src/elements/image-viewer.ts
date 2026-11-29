@@ -189,29 +189,24 @@ export class XhImageViewerElement extends XhPortalHostElement {
     this.contentNode = this.getPart('content')
     this.backdropNode = this.getPart('backdrop')
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('trigger', api.getTriggerProps())
-    put('backdrop', api.getBackdropProps())
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('viewport', api.getViewportProps())
-    put('image', api.getImageProps())
-    put('toolbar', api.getToolbarProps())
-    put('zoom-in-trigger', api.getZoomInTriggerProps())
-    put('zoom-out-trigger', api.getZoomOutTriggerProps())
-    put('rotate-left-trigger', api.getRotateLeftTriggerProps())
-    put('rotate-right-trigger', api.getRotateRightTriggerProps())
-    put('flip-horizontal-trigger', api.getFlipHorizontalTriggerProps())
-    put('flip-vertical-trigger', api.getFlipVerticalTriggerProps())
-    put('reset-trigger', api.getResetTriggerProps())
-    put('prev-trigger', api.getPrevTriggerProps())
-    put('next-trigger', api.getNextTriggerProps())
-    put('counter', api.getCounterProps())
-    put('close-trigger', api.getCloseTriggerProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('backdrop', api.getBackdropProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('viewport', api.getViewportProps())
+    this.put('image', api.getImageProps())
+    this.put('toolbar', api.getToolbarProps())
+    this.put('zoom-in-trigger', api.getZoomInTriggerProps())
+    this.put('zoom-out-trigger', api.getZoomOutTriggerProps())
+    this.put('rotate-left-trigger', api.getRotateLeftTriggerProps())
+    this.put('rotate-right-trigger', api.getRotateRightTriggerProps())
+    this.put('flip-horizontal-trigger', api.getFlipHorizontalTriggerProps())
+    this.put('flip-vertical-trigger', api.getFlipVerticalTriggerProps())
+    this.put('reset-trigger', api.getResetTriggerProps())
+    this.put('prev-trigger', api.getPrevTriggerProps())
+    this.put('next-trigger', api.getNextTriggerProps())
+    this.put('counter', api.getCounterProps())
+    this.put('close-trigger', api.getCloseTriggerProps())
 
     // counter 首帧为空才代填；作者写过内容就归作者
     const counter = this.getPart('counter')
@@ -226,7 +221,7 @@ export class XhImageViewerElement extends XhPortalHostElement {
     }
 
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(open, this.contentNode, this.backdropNode)
 
     const positioner = this.getPart('positioner')

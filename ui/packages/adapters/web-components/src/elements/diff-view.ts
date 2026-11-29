@@ -146,16 +146,11 @@ export class XhDiffViewElement extends XhElement {
   protected wire(): void {
     const api = connectDiffView(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('header', api.getHeaderProps())
-    put('viewport', api.getViewportProps())
-    put('body', api.getBodyProps())
-    put('empty', api.getEmptyProps())
+    this.put('root', api.getRootProps())
+    this.put('header', api.getHeaderProps())
+    this.put('viewport', api.getViewportProps())
+    this.put('body', api.getBodyProps())
+    this.put('empty', api.getEmptyProps())
     // 提示条的文字由本元素填：留给作者填的话，作者不填就又变回一份看着完整的残缺差异
     const truncation = this.getPart('truncation')
     if (truncation) {

@@ -272,11 +272,6 @@ export class XhMentionElement extends XhPortalHostElement {
     super.connectedCallback()
   }
 
-  // 取 owner 子树内指定名字的角色节点。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   /** 正文里插入过、仍然完整的提及（值、文本、前缀与起止下标），按出现先后排列；状态机尚未建立时为空数组。 */
   get mentions(): readonly MentionRange[] {
     return this.ctrl.service ? connectMention(this.ctrl.service, wcNormalize).mentions : []
@@ -285,16 +280,10 @@ export class XhMentionElement extends XhPortalHostElement {
   protected wire(): void {
     const api = connectMention(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('empty', api.getEmptyProps())
-    put('loading', api.getLoadingProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('empty', api.getEmptyProps())
+    this.put('loading', api.getLoadingProps())
 
     const inputEl = this.getPart('input') as MentionInputEl | null
     // 宿主标签直接读作者写的标记：作者摆的是 input 还是 textarea，DOM 已经说明白了
@@ -302,11 +291,11 @@ export class XhMentionElement extends XhPortalHostElement {
     // 值一样就别重写：给 value 重新赋值会把光标弹到末尾，正文中间的提及就插不进去了
     if (inputEl && inputEl.value === inputProps.value)
       delete inputProps.value
-    put('input', inputProps)
+    this.put('input', inputProps)
 
     // positioner 的 style 是对象，spreader 会逐条写成内联样式
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
 
     // 候选逐个打：身份取作者写的 value，禁用取作者在条目上的声明。
     // wire 跑在事件之前，按键时 data-scope/data-part/data-value 已在 DOM 上供方向键现查。
@@ -329,7 +318,7 @@ export class XhMentionElement extends XhPortalHostElement {
 
     // 节点常驻，用内联 display 收起（作者层的 display 声明会盖过 [hidden]）
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, this.getPart('content'))
     this.setPartHidden(this.getPart('content'), !visible, { attribute: true })
 

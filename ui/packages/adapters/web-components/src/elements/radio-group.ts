@@ -195,11 +195,6 @@ export class XhRadioGroupElement<V = string> extends XhElement {
     return { value, disabled: this.collection ? declared : declared ?? false }
   }
 
-  // 条目内的子部件：getParts 收的是整个元素范围，按 item 子树过滤才归得对条目。
-  private partsIn(item: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => item.contains(el))
-  }
-
   // hidden-input 的 style 是对象、checked 只认 DOM property，走 spread 都会写坏，两者绕开 spread 单独落
   private spreadHiddenInput(input: HTMLInputElement, props: Record<string, unknown>): void {
     const { style, checked, ...attrs } = props
@@ -211,13 +206,8 @@ export class XhRadioGroupElement<V = string> extends XhElement {
   protected wire(): void {
     const api = connectRadioGroup(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
 
     for (const el of this.getParts('item')) {
       const item = this.itemProps(el)

@@ -86,14 +86,9 @@ export class XhButtonElement extends XhElement {
     this.spreader.spread(root, this.withAsChild(api.getRootProps()))
 
     // label / prefix / suffix / indicator 都是可选角色节点，作者写了才接
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('label', api.getLabelProps())
-    put('prefix', api.getPrefixProps())
-    put('suffix', api.getSuffixProps())
-    put('indicator', api.getIndicatorProps())
+    this.put('label', api.getLabelProps())
+    this.put('prefix', api.getPrefixProps())
+    this.put('suffix', api.getSuffixProps())
+    this.put('indicator', api.getIndicatorProps())
   }
 }

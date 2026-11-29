@@ -143,17 +143,12 @@ export class XhFieldElement extends XhElement {
     // 字段集压下来的作用域禁用也落到字段上：标题与说明随组内控件一起变淡
     const api = connectField(this.configured('field', props), this.fieldScope, wcNormalize)
 
-    const put = (name: string, attrs: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, attrs)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
     // 控件上只落 data-disabled，原生 disabled 归作者自己写
-    put('control', api.getControlProps())
-    put('description', api.getDescriptionProps())
-    put('error-text', api.getErrorTextProps())
+    this.put('control', api.getControlProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('error-text', api.getErrorTextProps())
 
     // Field 套库内控件时，状态必须进那台控件机器；只把 ARIA 铺在包装根上不足以挡住输入。
     const wiring = fieldControlWiring(api)

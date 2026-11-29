@@ -93,13 +93,8 @@ export class XhBreadcrumbElement extends XhElement {
   protected wire(): void {
     const api = connectBreadcrumb(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, attrs: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, attrs)
-    }
-    put('root', api.getRootProps())
-    put('list', api.getListProps())
+    this.put('root', api.getRootProps())
+    this.put('list', api.getListProps())
 
     // 多实例 part 逐个打，link 的当前页事实取作者写的 current；
     // 身份取作者写的 value，没写就按文档序派生（只作按压通道的键，不写回 DOM）

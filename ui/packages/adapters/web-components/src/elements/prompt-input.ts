@@ -111,15 +111,10 @@ export class XhPromptInputElement extends XhElement {
   protected wire(): void {
     const api = connectPromptInput(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('control', api.getControlProps())
-    put('input', api.getInputProps())
-    put('submit-trigger', api.getSubmitTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('control', api.getControlProps())
+    this.put('input', api.getInputProps())
+    this.put('submit-trigger', api.getSubmitTriggerProps())
     // value 无需另行回写，spreader 已把它按 property 写入
   }
 }

@@ -16,7 +16,9 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { createDisabledDeclarations } from '../dom/declared-disabled'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { unwrapDelegated } from '../dom/structure'
+import { createTagLabels } from '../dom/tag-label'
 import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
@@ -236,9 +238,9 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
   })
 
   /** value-text / overflow-tag 的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownsText = createOwnedText()
   /** 每枚标签里由元素补出来的那层 label。 */
-  private readonly tagLabels = new WeakMap<HTMLElement, HTMLElement>()
+  private readonly tagLabels = createTagLabels()
   /** 表单影子当前这批选项对应的值与文字，同一份不重建。 */
   private readonly hiddenOptionKey = new WeakMap<HTMLElement, string>()
 
@@ -423,40 +425,6 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
       send({ type: 'ITEM.LOST' })
   }
 
-  // 取 item 子树内指定名字的角色节点。
-  private partsIn(item: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => item.contains(el))
-  }
-
-  /** 填入元素代管的文字（value-text 的显示文字、overflow-tag 的 +N）；首次见到该节点时若已有内容则归作者，之后不再改写。 */
-  private fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
-  /**
-   * 标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，
-   * 返回 null。补出来的那层不打 data-xh-part，不进角色节点表。
-   */
-  private ensureTagLabel(tag: HTMLElement): HTMLElement | null {
-    const existing = this.tagLabels.get(tag)
-    if (existing && existing.parentNode === tag)
-      return existing
-    if (tag.children.length > 0)
-      return null
-    const label = this.ownerDocument.createElement('span')
-    label.append(...Array.from(tag.childNodes))
-    tag.append(label)
-    this.tagLabels.set(tag, label)
-    return label
-  }
-
   /**
    * 给表单影子补齐选项：空串选项是无选中时的落点，每个选中值一个 selected 选项。
    * 必须晚于属性写入：multiple 还没落到元素上时，单选 select 每收下一个 selected 选项
@@ -528,24 +496,19 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     // 新克隆进来的条目由部件观察器补一轮 wire 接上属性
     this.lazyList.sync(this.getPart('list'), this.listMounted(api))
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('trigger', api.getTriggerProps())
-    put('indicator', api.getIndicatorProps())
-    put('clear-trigger', api.getClearTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('indicator', api.getIndicatorProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
 
-    put('tag-list', api.getTagListProps())
+    this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己（或所在 tag）的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
-      const label = this.ensureTagLabel(el)
+      const label = this.tagLabels.ensure(el)
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -558,21 +521,21 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     const overflowTag = this.getPart('overflow-tag')
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
-      const label = this.ensureTagLabel(overflowTag)
+      const label = this.tagLabels.ensure(overflowTag)
       if (label) {
         this.spreader.spread(label, tagLabelProps)
-        this.fillText(label, api.overflowText)
+        this.ownsText.fill(label, api.overflowText)
       }
     }
     // positioner 的 style 是对象，spreader 会逐条写成内联样式
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('list', api.getListProps())
-    put('footer', api.getFooterProps())
-    put('empty', api.getEmptyProps())
-    put('loading', api.getLoadingProps())
-    put('error', api.getErrorProps())
-    put('retry-trigger', api.getRetryTriggerProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('list', api.getListProps())
+    this.put('footer', api.getFooterProps())
+    this.put('empty', api.getEmptyProps())
+    this.put('loading', api.getLoadingProps())
+    this.put('error', api.getErrorProps())
+    this.put('retry-trigger', api.getRetryTriggerProps())
     // 四个部件留空时由元素填文字：作者写了就归作者
     const texts: readonly (readonly [string, string])[] = [
       ['empty', api.translations.empty],
@@ -583,7 +546,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     for (const [name, text] of texts) {
       const el = this.getPart(name)
       if (el)
-        this.fillText(el, text)
+        this.ownsText.fill(el, text)
     }
 
     // 分组是多实例 part：身份取自己的 value 属性，组内标题跟着同一份身份
@@ -598,7 +561,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     const valueText = this.getPart('value-text')
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
-      this.fillText(valueText, api.displayText)
+      this.ownsText.fill(valueText, api.displayText)
     }
 
     // 表单影子可缺省
@@ -635,7 +598,7 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
     // content 常驻，用内联 display 收起（作者层的 display 声明会盖过 [hidden]）
     const content = this.getPart('content')
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, content)
     this.setPartHidden(content, !visible, { attribute: true })
     this.bars.wire()

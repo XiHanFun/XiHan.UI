@@ -28,7 +28,9 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { createDisabledDeclarations } from '../dom/declared-disabled'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { createRepeatedHiddenInputs } from '../dom/repeated-hidden-inputs'
+import { createTagLabels } from '../dom/tag-label'
 import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
@@ -312,9 +314,9 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
 
   private readonly hiddenInputs = createRepeatedHiddenInputs(this.spreader)
   /** overflow-tag 的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownsText = createOwnedText()
   /** 每枚标签里由元素补出来的那层 label。 */
-  private readonly tagLabels = new WeakMap<HTMLElement, HTMLElement>()
+  private readonly tagLabels = createTagLabels()
 
   private machineProps(): Partial<ComboboxSchema['props']> {
     const control = this.resolveControlState({
@@ -396,42 +398,8 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
     super.connectedCallback()
   }
 
-  // 取 owner 子树内指定名字的角色节点。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
-  }
-
-  /** 填入元素代管的文字（overflow-tag 的 +N）；首次见到该节点时若已有内容则归作者，之后不再改写。 */
-  private fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
-  /**
-   * 标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，
-   * 返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。
-   */
-  private ensureTagLabel(tag: HTMLElement): HTMLElement | null {
-    const existing = this.tagLabels.get(tag)
-    if (existing && existing.parentNode === tag)
-      return existing
-    if (tag.children.length > 0)
-      return null
-    const label = this.ownerDocument.createElement('span')
-    label.append(...Array.from(tag.childNodes))
-    tag.append(label)
-    this.tagLabels.set(tag, label)
-    return label
   }
 
   /**
@@ -461,20 +429,15 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
   protected wire(): void {
     const api = connectCombobox(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('tag-list', api.getTagListProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
-      const label = this.ensureTagLabel(el)
+      const label = this.tagLabels.ensure(el)
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -490,26 +453,26 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
     const overflowTag = this.getPart('overflow-tag')
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
-      const label = this.ensureTagLabel(overflowTag)
+      const label = this.tagLabels.ensure(overflowTag)
       if (label) {
         this.spreader.spread(label, tagLabelProps)
-        this.fillText(label, api.overflowText)
+        this.ownsText.fill(label, api.overflowText)
       }
     }
     // 宿主标签直接读作者写的标记：作者摆的是 input 还是 textarea，DOM 已经说明白了
     const inputHost: ComboboxInputHost = this.getPart('input')?.tagName === 'TEXTAREA' ? 'textarea' : 'input'
-    put('input', api.getInputProps({ as: inputHost }))
-    put('trigger', api.getTriggerProps())
-    put('clear-trigger', api.getClearTriggerProps())
+    this.put('input', api.getInputProps({ as: inputHost }))
+    this.put('trigger', api.getTriggerProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
     // positioner 的 style 是对象，spreader 会逐条写成内联样式
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('empty', api.getEmptyProps())
-    put('loading', api.getLoadingProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('empty', api.getEmptyProps())
+    this.put('loading', api.getLoadingProps())
     // 留空时由元素填文字：作者写了就归作者
     const loadingEl = this.getPart('loading')
     if (loadingEl)
-      this.fillText(loadingEl, api.translations.loading)
+      this.ownsText.fill(loadingEl, api.translations.loading)
     // 必填且没选值时补一份空值占位，原生 required 才拦得住空表单
     this.hiddenInputs.sync(this.getPart('hidden-input'), api.value.length === 0 && api.required
       ? [api.getHiddenInputProps()]
@@ -546,7 +509,7 @@ export class XhComboboxElement<V = string> extends XhPortalHostElement {
 
     // 节点常驻，用内联 display 收起（作者层的 display 声明会盖过 [hidden]）
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, this.getPart('content'))
     // 手写在 content 里 <template> 中的候选按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性
     const remounted = this.lazyContent.sync(this.getPart('content'), api.isContentMounted(visible))

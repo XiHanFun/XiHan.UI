@@ -94,14 +94,8 @@ export class XhMarqueeElement extends XhElement {
     // 读响应式 property，不回读 DOM 特性
     const api = connectMarquee(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('content', api.getContentProps())
-    put('autoplay-trigger', api.getAutoplayTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('content', api.getContentProps())
+    this.put('autoplay-trigger', api.getAutoplayTriggerProps())
   }
 }

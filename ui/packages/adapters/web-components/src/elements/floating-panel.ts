@@ -233,20 +233,15 @@ export class XhFloatingPanelElement extends XhElement {
   protected wire(): void {
     const api = connectFloatingPanel(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('trigger', api.getTriggerProps())
-    put('positioner', withoutHidden(api.getPositionerProps()))
-    put('content', api.getContentProps())
-    put('header', api.getHeaderProps())
-    put('title', api.getTitleProps())
-    put('drag-trigger', api.getDragTriggerProps())
-    put('close-trigger', api.getCloseTriggerProps())
-    put('body', api.getBodyProps())
+    this.put('root', api.getRootProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('positioner', withoutHidden(api.getPositionerProps()))
+    this.put('content', api.getContentProps())
+    this.put('header', api.getHeaderProps())
+    this.put('title', api.getTitleProps())
+    this.put('drag-trigger', api.getDragTriggerProps())
+    this.put('close-trigger', api.getCloseTriggerProps())
+    this.put('body', api.getBodyProps())
 
     // 把手与形态按钮是多实例 part，逐个打：身份取作者写在节点上的声明
     for (const el of this.getParts('resize-trigger'))
@@ -257,7 +252,7 @@ export class XhFloatingPanelElement extends XhElement {
     // 收起用内联 display，优先级高于样式表对 [hidden] 的覆盖：
     // 作者给这两个节点写了 display 时，光靠 hidden 属性压不住。
     // 定位层的收起还要再押后一程：进退场动画挂在它身上，presence 读它的 animationName
-    // 决定要不要多留一会儿。必须排在 put('positioner') 之后——data-state 得先落进 DOM，
+    // 决定要不要多留一会儿。必须排在 this.put('positioner') 之后——data-state 得先落进 DOM，
     // 探测器才读得到退场那支动画
     const positioner = this.getPart('positioner')
     this.ensureConfig()

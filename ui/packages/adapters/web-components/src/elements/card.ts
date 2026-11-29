@@ -58,18 +58,12 @@ export class XhCardElement extends XhElement {
       interactive: this.interactive,
     } satisfies CardProps), wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('header', api.getHeaderProps())
-    put('title', api.getTitleProps())
-    put('trigger', api.getTriggerProps())
-    put('description', api.getDescriptionProps())
-    put('content', api.getContentProps())
-    put('footer', api.getFooterProps())
+    this.put('root', api.getRootProps())
+    this.put('header', api.getHeaderProps())
+    this.put('title', api.getTitleProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('content', api.getContentProps())
+    this.put('footer', api.getFooterProps())
   }
 }

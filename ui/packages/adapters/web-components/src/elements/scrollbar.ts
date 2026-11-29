@@ -149,15 +149,10 @@ export class XhScrollbarElement extends XhElement {
   protected wire(): void {
     const api = connectScrollbar(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('track', api.getTrackProps())
+    this.put('root', api.getRootProps())
+    this.put('track', api.getTrackProps())
     // 滑块的 style 是对象（两条轴的键每帧写全），spreader 见对象 style 会逐条写内联样式
-    put('thumb', api.getThumbProps())
-    put('corner', api.getCornerProps())
+    this.put('thumb', api.getThumbProps())
+    this.put('corner', api.getCornerProps())
   }
 }

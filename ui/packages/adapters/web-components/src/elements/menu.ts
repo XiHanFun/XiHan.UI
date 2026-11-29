@@ -431,19 +431,9 @@ export class XhMenuElement extends XhPortalHostElement {
       send({ type: 'ITEM.LOST' })
   }
 
-  /** 落在某个角色节点子树里的同名部件。 */
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected wire(): void {
     const api = connectMenu(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
     // 子菜单形态的触发器是父菜单里的一条 item（双重身份），身份取节点自报的 value
     const triggerEl = this.getPart('trigger')
     this.syncParentTrigger(triggerEl)
@@ -455,13 +445,13 @@ export class XhMenuElement extends XhPortalHostElement {
       this.spreader.spread(triggerEl, api.getSubmenuTriggerProps({ value: triggerEl.getAttribute('value') ?? '' }))
     }
     else {
-      put('trigger', api.getTriggerProps())
+      this.put('trigger', api.getTriggerProps())
     }
     // positioner 的 style 是对象（position/insetInlineStart/insetBlockStart），
     // spreader 见对象 style 会逐条写内联样式，直接 spread 即可。
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('arrow', api.getArrowProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('arrow', api.getArrowProps())
 
     const itemDeclaration = (el: HTMLElement): MenuAnyItemProps => {
       const value = el.getAttribute('value') ?? ''
@@ -540,7 +530,7 @@ export class XhMenuElement extends XhPortalHostElement {
     // [hidden]{display:none}，只有内联 style.display 压得住。展开时置空串即撤掉内联声明。
     const content = this.getPart('content')
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, content)
     this.setPartHidden(content, !visible, { attribute: true })
     // 手写在 content 里 <template> 中的条目按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性

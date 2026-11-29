@@ -21,6 +21,7 @@ import { connectSignaturePad, EMPTY_SIGNATURE, signaturePadAnatomy, signaturePad
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -218,40 +219,24 @@ export class XhSignaturePadElement extends XhElement {
    * 状态文本是否归元素填入：节点非空即判定为作者自己写了内容。
    * 首次见到时固定，之后不再回读：回读无法区分内容是作者写的还是上一帧自己写的。
    */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
-
-  private fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
+  private readonly ownsText = createOwnedText()
 
   protected wire(): void {
     const api = connectSignaturePad(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('guide', api.getGuideProps())
-    put('path', api.getPathProps())
-    put('undo-trigger', api.getUndoTriggerProps())
-    put('redo-trigger', api.getRedoTriggerProps())
-    put('clear-trigger', api.getClearTriggerProps())
-    put('status', api.getStatusProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('guide', api.getGuideProps())
+    this.put('path', api.getPathProps())
+    this.put('undo-trigger', api.getUndoTriggerProps())
+    this.put('redo-trigger', api.getRedoTriggerProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
+    this.put('status', api.getStatusProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     const status = this.getPart('status')
     if (status)
-      this.fillText(status, api.statusText)
+      this.ownsText.fill(status, api.statusText)
   }
 }

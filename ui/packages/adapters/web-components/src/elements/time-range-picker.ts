@@ -28,6 +28,7 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { emitEvent } from '../dom/emit-event'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { TIME_STEP_CONVERTER } from '../dom/time-step'
 import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
@@ -374,19 +375,7 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
   }
 
   /** 段与格子上的文字是否归元素填，首次见到该节点时定。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
-
-  /** 填节点上的文字，归属只在第一次见到这个节点时定一次。 */
-  private fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
+  private readonly ownsText = createOwnedText()
 
   /**
    * 起止两组各自当前应排列的列及每列的可选值：落在 min/max 之外的、不在步进上的、
@@ -399,29 +388,19 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
       : [{ index: 0, columns: [] as TimePickerColumn[] }, { index: 1, columns: [] as TimePickerColumn[] }]
   }
 
-  /** 取指定角色节点在 owner 子树内的实例：段、列与格子按所在的那一组切分。 */
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected wire(): void {
     const api = connectTimeRangePicker(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('range-separator', api.getRangeSeparatorProps())
-    put('trigger', api.getTriggerProps())
-    put('clear-trigger', api.getClearTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('range-separator', api.getRangeSeparatorProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
     // positioner 的 style 是对象，spreader 会逐条写成内联样式
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('preset-group', api.getPresetGroupProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('preset-group', api.getPresetGroupProps())
     // 表单出口起止各一份：写了 index 按 index，没写按文档序
     this.getParts('hidden-input').forEach((el, position) => {
       this.spreader.spread(el, api.getHiddenInputProps({ index: declaredEnd(el, position) }))
@@ -440,7 +419,7 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
       for (const segmentEl of this.partsIn(groupEl, 'segment')) {
         const segment = declaredSegment(segmentEl, position++)
         this.spreader.spread(segmentEl, api.getSegmentProps({ index, segment }))
-        this.fillText(segmentEl, api.getSegmentText({ index, segment }))
+        this.ownsText.fill(segmentEl, api.getSegmentText({ index, segment }))
         // 用内联 display 收起不参与显示的段（作者层的 display 声明会盖过 [hidden]）
         this.setPartHidden(segmentEl, !api.segments.includes(segment))
       }
@@ -461,14 +440,14 @@ export class XhTimeRangePickerElement extends XhPortalHostElement {
         for (const itemEl of this.partsIn(columnEl, 'item')) {
           const value = itemEl.getAttribute('value') ?? ''
           this.spreader.spread(itemEl, api.getItemProps({ index, unit, value }))
-          this.fillText(itemEl, api.getItemText({ unit, value }))
+          this.ownsText.fill(itemEl, api.getItemText({ unit, value }))
         }
       }
     })
 
     // 节点常驻，用内联 display 收起（作者层的 display 声明会盖过 [hidden]）
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, this.getPart('content'))
     this.setPartHidden(this.getPart('content'), !visible, { attribute: true })
     // 手写在 content 里 <template> 中的面板按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性

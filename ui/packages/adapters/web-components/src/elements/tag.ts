@@ -86,15 +86,10 @@ export class XhTagElement extends XhElement {
   protected wire(): void {
     const api = connectTag(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
     const rootProps = api.getRootProps()
-    put('root', rootProps)
-    put('label', api.getLabelProps())
-    put('close-trigger', api.getCloseTriggerProps())
+    this.put('root', rootProps)
+    this.put('label', api.getLabelProps())
+    this.put('close-trigger', api.getCloseTriggerProps())
 
     // 收起时用内联 display 隐藏整块标签：光靠 hidden 属性压不住作者层的 display。
     // 照连接层给的 hidden：退场动画播完它才落下

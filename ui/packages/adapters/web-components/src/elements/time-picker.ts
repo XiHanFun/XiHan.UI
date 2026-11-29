@@ -27,7 +27,9 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { emitEvent } from '../dom/emit-event'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { createRepeatedHiddenInputs } from '../dom/repeated-hidden-inputs'
+import { createTagLabels } from '../dom/tag-label'
 import { TIME_STEP_CONVERTER } from '../dom/time-step'
 import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
@@ -367,31 +369,14 @@ export class XhTimePickerElement extends XhPortalHostElement {
   }
 
   /** 段与格子上的文字是否归元素填，首次见到该节点时定。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownsText = createOwnedText()
   /** 每枚标签里由元素补出来的那层 label。 */
-  private readonly tagLabels = new WeakMap<HTMLElement, HTMLElement>()
+  private readonly tagLabels = createTagLabels()
   /** 多选时一个选中值一份同名隐藏输入：首值用作者的节点，其余由元素补在它后面。 */
   private readonly hiddenInputs = createRepeatedHiddenInputs(this.spreader)
 
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
-  }
-
-  /**
-   * 标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，
-   * 返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。
-   */
-  private ensureTagLabel(tag: HTMLElement): HTMLElement | null {
-    const existing = this.tagLabels.get(tag)
-    if (existing && existing.parentNode === tag)
-      return existing
-    if (tag.children.length > 0)
-      return null
-    const label = this.ownerDocument.createElement('span')
-    label.append(...Array.from(tag.childNodes))
-    tag.append(label)
-    this.tagLabels.set(tag, label)
-    return label
   }
 
   /** 多选时应显示的标签（值 + 显示文本），已按 max-tag-count 截断，与选中值同序；单选恒为空数组。状态机尚未建立时为空数组。 */
@@ -426,18 +411,6 @@ export class XhTimePickerElement extends XhPortalHostElement {
       connectTimePicker(this.ctrl.service, wcNormalize).deselect(value)
   }
 
-  /** 填节点上的文字，归属只在第一次见到这个节点时定一次。 */
-  private fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
   /**
    * 当前应排列的列及每列的可选值：落在 min/max 之外的、不在步进上的、
    * 以及随已选的时（分）收窄后排除的值都已剔除。作者据此渲染列与格子。
@@ -450,20 +423,15 @@ export class XhTimePickerElement extends XhPortalHostElement {
   protected wire(): void {
     const api = connectTimePicker(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('tag-list', api.getTagListProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('tag-list', api.getTagListProps())
     // 标签是多实例 part，接的是 tag 的 root：身份取自己的 value 属性；只有文字的补一层 label
     const tagLabelProps = api.getTagLabelProps()
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
-      const label = this.ensureTagLabel(el)
+      const label = this.tagLabels.ensure(el)
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -478,25 +446,25 @@ export class XhTimePickerElement extends XhPortalHostElement {
     const overflowTag = this.getPart('overflow-tag')
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
-      const label = this.ensureTagLabel(overflowTag)
+      const label = this.tagLabels.ensure(overflowTag)
       if (label) {
         this.spreader.spread(label, tagLabelProps)
-        this.fillText(label, api.overflowText)
+        this.ownsText.fill(label, api.overflowText)
       }
     }
-    put('segment-group', api.getSegmentGroupProps())
-    put('footer', api.getFooterProps())
-    put('confirm-trigger', api.getConfirmTriggerProps())
-    put('trigger', api.getTriggerProps())
-    put('clear-trigger', api.getClearTriggerProps())
+    this.put('segment-group', api.getSegmentGroupProps())
+    this.put('footer', api.getFooterProps())
+    this.put('confirm-trigger', api.getConfirmTriggerProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
     // positioner 的 style 是对象，spreader 会逐条写成内联样式
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
     // 多选时一个选中值一份同名输入，单选仍是一份
     this.hiddenInputs.sync(this.getPart('hidden-input'), api.multiple
       ? api.value.map(value => api.getHiddenInputProps({ value }))
       : [api.getHiddenInputProps()])
-    put('preset-group', api.getPresetGroupProps())
+    this.put('preset-group', api.getPresetGroupProps())
 
     // 快捷选项是多实例 part：条目自报 value
     for (const el of this.getParts('preset'))
@@ -506,7 +474,7 @@ export class XhTimePickerElement extends XhPortalHostElement {
     this.getParts('segment').forEach((el, position) => {
       const segment = declaredSegment(el, position)
       this.spreader.spread(el, api.getSegmentProps({ segment }))
-      this.fillText(el, api.getSegmentText({ segment }))
+      this.ownsText.fill(el, api.getSegmentText({ segment }))
       // 用内联 display 收起不参与显示的段（作者层的 display 声明会盖过 [hidden]）
       this.setPartHidden(el, !api.segments.includes(segment))
     })
@@ -519,13 +487,13 @@ export class XhTimePickerElement extends XhPortalHostElement {
       for (const itemEl of this.getParts('item').filter(el => columnEl.contains(el))) {
         const value = itemEl.getAttribute('value') ?? ''
         this.spreader.spread(itemEl, api.getItemProps({ unit, value }))
-        this.fillText(itemEl, api.getItemText({ unit, value }))
+        this.ownsText.fill(itemEl, api.getItemText({ unit, value }))
       }
     })
 
     // 节点常驻，用内联 display 收起（作者层的 display 声明会盖过 [hidden]）
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, this.getPart('content'))
     this.setPartHidden(this.getPart('content'), !visible, { attribute: true })
     // 手写在 content 里 <template> 中的面板按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性

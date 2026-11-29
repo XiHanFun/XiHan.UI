@@ -16,6 +16,7 @@ import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { withoutHidden } from '../overlay-exit'
 import { MachineController } from '../runtime/machine-controller'
 import { XhPortalHostElement } from '../runtime/portal-host'
@@ -313,17 +314,7 @@ export class XhSideNavElement extends XhPortalHostElement {
   }
 
   /** 空态节点首次见到时是空的才归元素填字；作者写了内容就一直归作者。 */
-  private readonly ownsEmptyText = new WeakMap<HTMLElement, boolean>()
-
-  private fillEmptyText(el: HTMLElement, text: string): void {
-    let owned = this.ownsEmptyText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsEmptyText.set(el, owned)
-    }
-    if (owned && el.textContent !== text)
-      el.textContent = text
-  }
+  private readonly ownsEmptyText = createOwnedText()
 
   /** WC 只报告真实面板 Presence 的接入与离场，资源会话由 Headless 按 value 记账。 */
   private setPresence(value: string, presence: ExitGate['presence'], connected: boolean): void {
@@ -388,18 +379,13 @@ export class XhSideNavElement extends XhPortalHostElement {
     const hint = hintPositioner && hintContent ? this.hintCtrl.service : undefined
     const api = connectSideNav(this.ctrl.service, wcNormalize, hint)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('input', api.getInputProps())
-    put('list', api.getListProps())
+    this.put('root', api.getRootProps())
+    this.put('input', api.getInputProps())
+    this.put('list', api.getListProps())
     const empty = this.getPart('empty')
     if (empty) {
       this.spreader.spread(empty, api.getEmptyProps())
-      this.fillEmptyText(empty, api.translations.noMatch)
+      this.ownsEmptyText.fill(empty, api.translations.noMatch)
     }
     // 列表项的身份取它包着的那条链接：搜索时没命中就整行收起
     const links = this.getParts(LINK)

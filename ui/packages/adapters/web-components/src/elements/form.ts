@@ -380,16 +380,11 @@ export class XhFormElement<TValues extends object = FormValues> extends XhElemen
   protected wire(): void {
     const api = connectForm(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
+    this.put('root', api.getRootProps())
     const summaryProps = api.getErrorSummaryProps()
-    put('error-summary', summaryProps)
-    put('submit-trigger', api.getSubmitTriggerProps())
-    put('reset-trigger', api.getResetTriggerProps())
+    this.put('error-summary', summaryProps)
+    this.put('submit-trigger', api.getSubmitTriggerProps())
+    this.put('reset-trigger', api.getResetTriggerProps())
 
     // 字段容器与摘要条目都是多实例 part，逐个打：身份取 name 或严格 data-path。
     for (const el of this.getParts('field-group')) {

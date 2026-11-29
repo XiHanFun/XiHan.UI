@@ -39,6 +39,7 @@ import { emitEvent } from '../dom/emit-event'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
 import { createRepeatedHiddenInputs } from '../dom/repeated-hidden-inputs'
+import { createTagLabels } from '../dom/tag-label'
 import { TIME_STEP_CONVERTER } from '../dom/time-step'
 import { withoutHidden } from '../overlay-exit'
 import { declaredTimeUnit, XhDatePickerBaseElement } from '../runtime/date-picker-base'
@@ -508,29 +509,12 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
   }
 
   /** 每枚标签里由元素补出来的那层 label。 */
-  private readonly tagLabels = new WeakMap<HTMLElement, HTMLElement>()
+  private readonly tagLabels = createTagLabels()
   /** 多选时一个选中值一份同名隐藏输入：首值用作者的节点，其余由元素补在它后面。 */
   private readonly hiddenInputs = createRepeatedHiddenInputs(this.spreader)
 
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
     this.hiddenInputs.release(nodes)
-  }
-
-  /**
-   * 标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，
-   * 返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。
-   */
-  private ensureTagLabel(tag: HTMLElement): HTMLElement | null {
-    const existing = this.tagLabels.get(tag)
-    if (existing && existing.parentNode === tag)
-      return existing
-    if (tag.children.length > 0)
-      return null
-    const label = this.ownerDocument.createElement('span')
-    label.append(...Array.from(tag.childNodes))
-    tag.append(label)
-    this.tagLabels.set(tag, label)
-    return label
   }
 
   /**
@@ -575,7 +559,7 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
     const tagLabelProps = api.getTagLabelProps()
     for (const el of this.getParts('tag')) {
       this.spreader.spread(el, api.getTagProps({ value: el.getAttribute('value') ?? '' }))
-      const label = this.ensureTagLabel(el)
+      const label = this.tagLabels.ensure(el)
       if (label)
         this.spreader.spread(label, tagLabelProps)
     }
@@ -591,10 +575,10 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
     const overflowTag = this.getPart('overflow-tag')
     if (overflowTag) {
       this.spreader.spread(overflowTag, api.getOverflowTagProps())
-      const label = this.ensureTagLabel(overflowTag)
+      const label = this.tagLabels.ensure(overflowTag)
       if (label) {
         this.spreader.spread(label, tagLabelProps)
-        this.fillText(label, api.overflowText)
+        this.ownsText.fill(label, api.overflowText)
       }
     }
     this.putPart('clear-trigger', api.getClearTriggerProps())
@@ -619,7 +603,7 @@ export class XhDatePickerElement extends XhDatePickerBaseElement<DatePickerSchem
       const value = el.getAttribute('value') ?? ''
       this.spreader.spread(el, api.getTimeItemProps({ unit, value }))
       // 上下午那一格的字按 locale 现译；作者自己写了内容的不动
-      this.fillText(el, api.getTimeItemText({ unit, value }))
+      this.ownsText.fill(el, api.getTimeItemText({ unit, value }))
     }
 
     // segment-group 可缺省，作者没写就拿宿主自身当归组容器

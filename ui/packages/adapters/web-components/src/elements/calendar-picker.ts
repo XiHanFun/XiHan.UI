@@ -224,21 +224,11 @@ export class XhCalendarPickerElement extends XhElement {
     return this.ctrl.service ? connectCalendarPicker(this.ctrl.service, wcNormalize).headingLabel : ''
   }
 
-  /** 取指定角色节点在 owner 子树内的实例。 */
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected wire(): void {
     const api = connectCalendarPicker(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('header', api.getHeaderProps())
+    this.put('root', api.getRootProps())
+    this.put('header', api.getHeaderProps())
     // 四颗翻页钮：作者在按钮上写了名字时以作者的为准
     for (const [name, props] of [
       ['prev-year-trigger', api.getPrevYearTriggerProps()],

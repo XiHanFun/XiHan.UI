@@ -364,19 +364,14 @@ export class XhNotificationItemElement extends XhElement {
     this.descriptionWatch.watch(this.getPart('item-description'))
     const api = connectNotificationItem(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('item', api.getItemProps())
-    put('item-indicator', api.getItemIndicatorProps())
-    put('item-content', api.getItemContentProps())
-    put('item-title', api.getItemTitleProps())
-    put('item-description', api.getItemDescriptionProps())
-    put('item-action-trigger', api.getItemActionTriggerProps())
-    put('item-progress', api.getItemProgressProps())
-    put('item-close-trigger', api.getItemCloseTriggerProps())
+    this.put('item', api.getItemProps())
+    this.put('item-indicator', api.getItemIndicatorProps())
+    this.put('item-content', api.getItemContentProps())
+    this.put('item-title', api.getItemTitleProps())
+    this.put('item-description', api.getItemDescriptionProps())
+    this.put('item-action-trigger', api.getItemActionTriggerProps())
+    this.put('item-progress', api.getItemProgressProps())
+    this.put('item-close-trigger', api.getItemCloseTriggerProps())
 
     this.fillText(this.getPart('item-title'), api.title)
     this.fillText(this.getPart('item-description'), api.description)

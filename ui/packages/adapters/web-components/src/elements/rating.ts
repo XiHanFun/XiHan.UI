@@ -13,6 +13,7 @@ import { connectRating, hasNamingContent, ratingAnatomy, ratingMachine, ratingMe
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -161,19 +162,7 @@ export class XhRatingElement extends XhElement {
   }
 
   /** 分值文本是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
-  private readonly ownsValueText = new WeakMap<HTMLElement, boolean>()
-
-  /** 填入分值文本；首次见到该节点时若已有内容则归作者，之后不再改写。 */
-  private fillValueText(el: HTMLElement, text: string): void {
-    let owned = this.ownsValueText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsValueText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
+  private readonly ownsValueText = createOwnedText()
 
   /** 每颗星首次同步时，作者是否已在星节点自己身上写了 aria-label / aria-labelledby。 */
   private readonly namedItems = new WeakMap<Element, boolean>()
@@ -199,21 +188,16 @@ export class XhRatingElement extends XhElement {
   protected wire(): void {
     const api = connectRating(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写
     const valueText = this.getPart('value-text')
     if (valueText) {
       this.spreader.spread(valueText, api.getValueTextProps())
-      this.fillValueText(valueText, api.valueText)
+      this.ownsValueText.fill(valueText, api.valueText)
     }
 
     for (const el of this.getParts('item'))

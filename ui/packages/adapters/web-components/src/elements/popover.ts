@@ -223,20 +223,15 @@ export class XhPopoverElement extends XhPortalHostElement {
     this.descriptionWatch.watch(this.getPart('description'))
     const api = connectPopover(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('trigger', api.getTriggerProps())
+    this.put('trigger', api.getTriggerProps())
     // positioner 的 style 是对象（position/insetInlineStart/insetBlockStart），
     // spreader 见对象 style 会逐条写内联样式，直接 spread 即可。
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('close-trigger', api.getCloseTriggerProps())
-    put('arrow', api.getArrowProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('close-trigger', api.getCloseTriggerProps())
+    this.put('arrow', api.getArrowProps())
 
     // Light DOM content 常驻，WC 自管可见性。读 styles/css/popover.css 的结论：
     // content 是 display:flex，positioner 只声明 position/z-index/pointer-events、没有 display，
@@ -245,7 +240,7 @@ export class XhPopoverElement extends XhPortalHostElement {
     // 但宿主不能指望作者装了这份样式：换别家样式给 content 设 display 就又盖过 UA 的
     // [hidden]{display:none}，只有内联 style.display 压得住。open 时置空串即撤掉内联声明。
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const content = this.getPart('content')
     const visible = this.overlay.sync(api.open, content)
     if (content)

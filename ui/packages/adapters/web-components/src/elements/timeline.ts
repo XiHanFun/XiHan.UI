@@ -92,12 +92,7 @@ export class XhTimelineElement extends XhElement {
   protected wire(): void {
     const api = this.api()
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
+    this.put('root', api.getRootProps())
 
     // 集合类 part 逐个 spread：条目数由作者的 DOM 决定，不依赖下标，增删无需记账
     const putAll = (name: string, get: (el: HTMLElement) => unknown): void => {

@@ -90,13 +90,7 @@ export class XhWatermarkElement extends XhElement {
   protected wire(): void {
     const api = connectWatermark(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('content', api.getContentProps())
+    this.put('root', api.getRootProps())
+    this.put('content', api.getContentProps())
   }
 }

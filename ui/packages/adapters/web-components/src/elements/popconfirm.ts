@@ -300,28 +300,23 @@ export class XhPopconfirmElement extends XhPortalHostElement {
       actionError: this.actionErrorState,
     }, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('trigger', api.getTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('trigger', api.getTriggerProps())
     // positioner 的 style 是对象（position/insetInlineStart/insetBlockStart），
     // spreader 见对象 style 会逐条写内联样式，直接 spread 即可。
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('confirm-trigger', api.getConfirmTriggerProps())
-    put('cancel-trigger', api.getCancelTriggerProps())
-    put('arrow', api.getArrowProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('confirm-trigger', api.getConfirmTriggerProps())
+    this.put('cancel-trigger', api.getCancelTriggerProps())
+    this.put('arrow', api.getArrowProps())
 
     // content 常驻 Light DOM，收起态由宿主用内联 display 兜住：皮肤给 content 设了 display，
     // 会盖过 UA 的 [hidden]{display:none}，只有内联 style.display 压得住。
     const content = this.getPart('content')
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, content)
     this.setPartHidden(content, !visible, { attribute: true })
     // 写在 content 里 <template> 中的内容按 headless 的判定克隆或撤走；新挂上的部件由部件观察器补一轮 wire 接上属性

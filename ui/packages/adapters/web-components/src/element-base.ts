@@ -215,6 +215,19 @@ export abstract class XhElement extends XhReactiveElement {
     return el ? this.resolvePart(el) : null
   }
 
+  /** 把一份 connect 产出铺到这个名字的第一个角色节点上；节点不在就什么都不做。返回那个节点。 */
+  protected put(name: string, props: Record<string, unknown>): HTMLElement | null {
+    const el = this.getPart(name)
+    if (el)
+      this.spreader.spread(el, props)
+    return el
+  }
+
+  /** 这个名字的角色节点里，落在 owner 之内的那些；owner 不在就是空的。 */
+  protected partsIn(owner: Element | null | undefined, name: string): HTMLElement[] {
+    return owner ? this.getParts(name).filter(el => owner.contains(el)) : []
+  }
+
   protected getParts(name: string): HTMLElement[] {
     const out: HTMLElement[] = []
     for (const el of this.partMap.get(name) ?? []) {

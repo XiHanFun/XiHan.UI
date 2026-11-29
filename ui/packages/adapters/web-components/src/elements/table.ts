@@ -603,25 +603,20 @@ export class XhTableElement<TRow extends object = TableRecord> extends XhElement
     this.structureBuilt = false
     const api = connectTable(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', this.hostNaming(api.getRootProps()))
-    put('caption', api.getCaptionProps())
+    this.put('root', this.hostNaming(api.getRootProps()))
+    this.put('caption', api.getCaptionProps())
     // 工具条与列设置区都写在 root 之外：root 是 role=grid，子节点只能是 row 与 rowgroup
-    put('toolbar', api.getToolbarProps())
-    put('column-list', api.getColumnListProps())
-    put('header', api.getHeaderProps())
-    put('body', api.getBodyProps())
-    put('footer', api.getFooterProps())
+    this.put('toolbar', api.getToolbarProps())
+    this.put('column-list', api.getColumnListProps())
+    this.put('header', api.getHeaderProps())
+    this.put('body', api.getBodyProps())
+    this.put('footer', api.getFooterProps())
     // 两个状态节点的显隐直接读连接层给的 hidden
     const emptyProps = api.getEmptyProps()
     const loadingProps = api.getLoadingProps()
-    put('empty', emptyProps)
-    put('loading', loadingProps)
-    put('load-more-trigger', api.getLoadMoreTriggerProps())
+    this.put('empty', emptyProps)
+    this.put('loading', loadingProps)
+    this.put('load-more-trigger', api.getLoadMoreTriggerProps())
 
     // 集合类 part 逐个 spread，身份由节点自报，不依赖下标。
     // wire 跑在事件之前，按键时 data-scope/data-part/data-value 已在 DOM 上供连接层现查。

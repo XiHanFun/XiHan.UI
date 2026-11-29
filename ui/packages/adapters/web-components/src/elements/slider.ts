@@ -13,6 +13,7 @@ import { connectSlider, sliderAnatomy, sliderMachine, sliderMeta, sliderStructur
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, NUMBER_LIST_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -210,39 +211,17 @@ export class XhSliderElement extends XhElement {
   }
 
   /** 值气泡的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。 */
-  private readonly ownsValueText = new WeakMap<HTMLElement, boolean>()
-
-  /** 填入拇指的值文本；首次见到该节点时若已有内容则归作者，之后不再改写。 */
-  private fillValueText(el: HTMLElement, text: string): void {
-    let owned = this.ownsValueText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsValueText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
-  // 拇指内的子部件：getParts 收的是整个元素范围，按拇指子树过滤才归得对下标。
-  private partsIn(thumb: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => thumb.contains(el))
-  }
+  private readonly ownsValueText = createOwnedText()
 
   protected wire(): void {
     const api = connectSlider(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('track', api.getTrackProps())
-    put('range', api.getRangeProps())
-    put('tick-group', api.getTickGroupProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('track', api.getTrackProps())
+    this.put('range', api.getRangeProps())
+    this.put('tick-group', api.getTickGroupProps())
 
     // 刻度是多实例 part：身份取节点自报的 value 属性
     for (const el of this.getParts('tick'))
@@ -258,7 +237,7 @@ export class XhSliderElement extends XhElement {
       // 属性先落，再填显示文字；作者自己写了内容就归作者，元素不再改写
       for (const bubble of this.partsIn(el, 'value-text')) {
         this.spreader.spread(bubble, api.getValueTextProps(index))
-        this.fillValueText(bubble, api.valueText(index))
+        this.ownsValueText.fill(bubble, api.valueText(index))
       }
     }
   }

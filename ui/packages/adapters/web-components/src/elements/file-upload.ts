@@ -331,11 +331,6 @@ export class XhFileUploadElement extends XhElement {
     el.textContent = text
   }
 
-  /** 取 owner 子树内指定名字的角色节点。 */
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   /** 条目内的子部件名，交还与逐个打属性都按这一份走。 */
   private static readonly ITEM_PARTS = ['item-preview', 'item-progress', 'item-name', 'item-link', 'item-size-text', 'item-delete-trigger'] as const
 
@@ -357,18 +352,13 @@ export class XhFileUploadElement extends XhElement {
   protected wire(): void {
     const api = connectFileUpload(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('dropzone', api.getDropzoneProps())
-    put('trigger', api.getTriggerProps())
-    put('hidden-input', api.getHiddenInputProps())
-    put('list', api.getListProps())
-    put('clear-trigger', api.getClearTriggerProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('dropzone', api.getDropzoneProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('hidden-input', api.getHiddenInputProps())
+    this.put('list', api.getListProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
 
     // 条目逐个打，身份取 allFiles 里对应位置的那个文件：远程附件在前，上传后转入远程的那一条行照样在
     const files = api.allFiles

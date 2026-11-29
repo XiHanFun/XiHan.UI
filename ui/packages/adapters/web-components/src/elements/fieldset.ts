@@ -134,21 +134,16 @@ export class XhFieldsetElement extends XhElement {
 
     this.#checkLegendPosition()
 
-    const put = (name: string, attrs: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, attrs)
-    }
-    put('root', api.getRootProps())
-    put('legend', api.getLegendProps())
-    put('description', api.getDescriptionProps())
+    this.put('root', api.getRootProps())
+    this.put('legend', api.getLegendProps())
+    this.put('description', api.getDescriptionProps())
     // 一段与一行按钮都可以有多个，逐个打
     for (const el of this.getParts('field-group'))
       this.spreader.spread(el, api.getFieldGroupProps())
     for (const el of this.getParts('actions'))
       this.spreader.spread(el, api.getActionsProps())
     // 错误文案常挂，非 invalid 时由 connect 给的 hidden 属性收起
-    put('error-text', api.getErrorTextProps())
+    this.put('error-text', api.getErrorTextProps())
   }
 
   /**

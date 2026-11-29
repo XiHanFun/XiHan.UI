@@ -17,6 +17,7 @@ import type { OverlayController, OverlayRefs } from './overlay-controller'
 import type { OverlayScrollbarsController } from './overlay-scrollbars-controller'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
+import { createOwnedText } from '../dom/owned-text'
 import { LazyContent } from './lazy-content'
 import { XhPortalHostElement } from './portal-host'
 
@@ -103,7 +104,7 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
   protected readonly lazyContent = new LazyContent({ stash: false })
 
   /** 时间格、小标题与 +N 标签这类节点上的文字是否归元素填，首次见到该节点时定。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
+  protected readonly ownsText = createOwnedText()
 
   protected override externalPartRoots(): readonly HTMLElement[] {
     return this.portal.roots
@@ -135,23 +136,6 @@ export abstract class XhDatePickerBaseElement<Root extends MachineSchema> extend
   protected putParts(name: string, props: Record<string, unknown>): void {
     for (const el of this.getParts(name))
       this.spreader.spread(el, props)
-  }
-
-  /** 填节点上的文字，归属只在第一次见到这个节点时定一次。 */
-  protected fillText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
-
-  /** 取 owner 子树内指定名字的角色节点。 */
-  protected partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
   }
 
   /** 打一组段位：下标在组内从 0 数起，段位文字与收起态一并落。 */

@@ -314,19 +314,14 @@ export class XhImageCropperElement extends XhElement {
   protected wire(): void {
     const api = connectImageCropper(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('viewport', api.getViewportProps())
-    put('image', api.getImageProps())
-    put('crop-area', api.getCropAreaProps())
-    put('grid', api.getGridProps())
-    put('zoom-slider', api.getZoomSliderProps())
-    put('rotate-slider', api.getRotateSliderProps())
-    put('hidden-input', api.getHiddenInputProps())
+    this.put('root', api.getRootProps())
+    this.put('viewport', api.getViewportProps())
+    this.put('image', api.getImageProps())
+    this.put('crop-area', api.getCropAreaProps())
+    this.put('grid', api.getGridProps())
+    this.put('zoom-slider', api.getZoomSliderProps())
+    this.put('rotate-slider', api.getRotateSliderProps())
+    this.put('hidden-input', api.getHiddenInputProps())
 
     // 把手是多实例 part：身份取节点自报的 position 属性。
     // 报不出合法方位就整个不铺——退回某个缺省方位的话八个把手会全拉同一个角，界面看着正常、拖谁都一样

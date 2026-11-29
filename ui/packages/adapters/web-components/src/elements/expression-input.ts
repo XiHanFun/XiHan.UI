@@ -347,36 +347,25 @@ export class XhExpressionInputElement extends XhPortalHostElement {
     api.close()
   }
 
-  // 取 owner 子树内指定名字的角色节点。
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   protected wire(): void {
     const api = connectExpressionInput(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
-    put('highlight', api.getHighlightProps())
-    put('empty', api.getEmptyProps())
-    put('issues', api.getIssuesProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
+    this.put('highlight', api.getHighlightProps())
+    this.put('empty', api.getEmptyProps())
+    this.put('issues', api.getIssuesProps())
 
     const inputEl = this.getPart('input') as ExpressionInputEl | null
     const inputProps = api.getInputProps({ as: inputEl?.tagName === 'TEXTAREA' ? 'textarea' : 'input' })
     // 值一样就别重写：给 value 重新赋值会把光标弹到末尾，补全就插不到中间去了
     if (inputEl && inputEl.value === inputProps.value)
       delete inputProps.value
-    put('input', inputProps)
+    this.put('input', inputProps)
 
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
 
     // 生成的节点按身份属性找回自己那份数据：条目是 value（条目 key），分段与问题行是 index
     const itemOf = (el: HTMLElement): ExpressionInputItem | undefined => api.items.find(item => item.key === el.getAttribute('value'))
@@ -405,7 +394,7 @@ export class XhExpressionInputElement extends XhPortalHostElement {
         this.spreader.spread(el, api.getIssueProps({ issue }))
     }
 
-    // 退场动画播完之前先别收：必须排在 put('content') 之后，data-state 得先落进 DOM
+    // 退场动画播完之前先别收：必须排在 this.put('content') 之后，data-state 得先落进 DOM
     const visible = this.overlay.sync(api.open, this.getPart('content'))
     this.setPartHidden(this.getPart('content'), !visible, { attribute: true })
 

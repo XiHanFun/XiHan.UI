@@ -12,6 +12,7 @@ import { autoSizeTextarea, connectTextField, textFieldAnatomy, textFieldMachine,
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
+import { createOwnedText } from '../dom/owned-text'
 import { XhElement } from '../element-base'
 import { MachineController } from '../runtime/machine-controller'
 
@@ -210,35 +211,19 @@ export class XhTextFieldElement extends XhElement {
   }
 
   /** 首次见到该节点时若已有内容则判为归作者，之后一概不碰。 */
-  private readonly ownsText = new WeakMap<HTMLElement, boolean>()
+  private readonly ownsText = createOwnedText()
   private autoSizeEl: HTMLTextAreaElement | null = null
-
-  private fillOwnedText(el: HTMLElement, text: string): void {
-    let owned = this.ownsText.get(el)
-    if (owned === undefined) {
-      owned = (el.textContent ?? '').trim() === ''
-      this.ownsText.set(el, owned)
-    }
-    if (!owned || el.textContent === text)
-      return
-    el.textContent = text
-  }
 
   protected wire(): void {
     const api = connectTextField(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('control', api.getControlProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('control', api.getControlProps())
     // 作者把 input 部件写成 <textarea> 即多行宿主：connect 撤掉 type、接上自动高度
     const inputEl = this.getPart('input')
     const host = inputEl?.tagName === 'TEXTAREA' ? 'textarea' as const : 'input' as const
-    put('input', api.getInputProps({ as: host }))
+    this.put('input', api.getInputProps({ as: host }))
     // 程序化写值不触发 input 事件，spread 后补量一次
     const nextAutoSizeEl = host === 'textarea' && inputEl ? inputEl as HTMLTextAreaElement : null
     if (this.autoSizeEl && this.autoSizeEl !== nextAutoSizeEl)
@@ -246,15 +231,15 @@ export class XhTextFieldElement extends XhElement {
     this.autoSizeEl = nextAutoSizeEl
     if (this.autoSizeEl)
       autoSizeTextarea(this.autoSizeEl, api.autoSize)
-    put('prefix', api.getPrefixProps())
-    put('suffix', api.getSuffixProps())
-    put('loading', api.getLoadingProps())
-    put('clear-trigger', api.getClearTriggerProps())
-    put('count', api.getCountProps())
+    this.put('prefix', api.getPrefixProps())
+    this.put('suffix', api.getSuffixProps())
+    this.put('loading', api.getLoadingProps())
+    this.put('clear-trigger', api.getClearTriggerProps())
+    this.put('count', api.getCountProps())
     // 字数的数字由元素填；作者第一次就写了内容的节点判为归作者，之后一概不碰
     const countEl = this.getPart('count')
     if (countEl)
-      this.fillOwnedText(countEl, api.maxLength === undefined ? `${api.count}` : `${api.count} / ${api.maxLength}`)
+      this.ownsText.fill(countEl, api.maxLength === undefined ? `${api.count}` : `${api.count} / ${api.maxLength}`)
     // 输入框的 value 不必在这里另外回写：spreader 把 value/checked/selected 三个键
     // 当 property 写（dom/spread.ts 的 PROP_KEYS），属性写法只管初值、盖不住用户输入过的框
 

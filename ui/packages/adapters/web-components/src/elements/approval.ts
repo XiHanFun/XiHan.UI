@@ -167,16 +167,11 @@ export class XhApprovalElement extends XhElement {
     this.descriptionWatch.watch(this.getPart('description'))
     const api = connectApproval(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('group', api.getGroupProps())
-    put('note', api.getNoteProps())
+    this.put('root', api.getRootProps())
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('group', api.getGroupProps())
+    this.put('note', api.getNoteProps())
     const indicator = this.getPart('pending-indicator')
     if (indicator) {
       const props = api.getPendingIndicatorProps()
@@ -184,11 +179,11 @@ export class XhApprovalElement extends XhElement {
       // Light DOM 常驻，WC 自管可见性：作者层声明了 display 时光靠 hidden 属性收不起来
       this.setPartHidden(indicator, props.hidden === true)
     }
-    put('timer', api.getTimerProps())
-    put('result', api.getResultProps())
-    put('footer', api.getFooterProps())
-    put('approve-trigger', api.getApproveTriggerProps())
-    put('deny-trigger', api.getDenyTriggerProps())
+    this.put('timer', api.getTimerProps())
+    this.put('result', api.getResultProps())
+    this.put('footer', api.getFooterProps())
+    this.put('approve-trigger', api.getApproveTriggerProps())
+    this.put('deny-trigger', api.getDenyTriggerProps())
 
     const live = this.getPart('live-region')
     if (live) {

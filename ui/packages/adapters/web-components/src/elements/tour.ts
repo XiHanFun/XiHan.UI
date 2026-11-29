@@ -277,27 +277,22 @@ export class XhTourElement extends XhPortalHostElement {
     this.contentNode = this.getPart('content')
     this.backdropNode = this.getPart('backdrop')
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('backdrop', api.getBackdropProps())
+    this.put('root', api.getRootProps())
+    this.put('backdrop', api.getBackdropProps())
     // spotlight 与 positioner 的 style 是对象（position/inset/尺寸），
     // spreader 见对象 style 会逐条写内联样式，直接 spread 即可
-    put('spotlight', api.getSpotlightProps())
-    put('positioner', api.getPositionerProps())
-    put('content', api.getContentProps())
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('progress-text', api.getProgressTextProps())
-    put('progress-indicator', api.getProgressIndicatorProps())
-    put('prev-trigger', api.getPrevTriggerProps())
-    put('next-trigger', api.getNextTriggerProps())
-    put('skip-trigger', api.getSkipTriggerProps())
-    put('close-trigger', api.getCloseTriggerProps())
-    put('arrow', api.getArrowProps())
+    this.put('spotlight', api.getSpotlightProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', api.getContentProps())
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('progress-text', api.getProgressTextProps())
+    this.put('progress-indicator', api.getProgressIndicatorProps())
+    this.put('prev-trigger', api.getPrevTriggerProps())
+    this.put('next-trigger', api.getNextTriggerProps())
+    this.put('skip-trigger', api.getSkipTriggerProps())
+    this.put('close-trigger', api.getCloseTriggerProps())
+    this.put('arrow', api.getArrowProps())
 
     // 圆点是多实例 part，逐个打：身份取作者写的 index，缺省按文档序
     this.getParts('progress-dot').forEach((el, position) => {
@@ -313,7 +308,7 @@ export class XhTourElement extends XhPortalHostElement {
     // 只有内联 style.display 压得住；展开时还回作者原本写的内联值。
     // 收起跟着退场闸门走：presence 读 content 的 animationName 决定要不要多留一会儿，
     // 遮罩、高亮框与定位层与气泡一起收——定位层先 display:none 的话里面的退场一帧都播不出来。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const positioner = this.getPart('positioner')
     const spotlight = this.getPart('spotlight')
     // 本轮逻辑已收起、但上一帧 Presence 仍在时，connect 会先给这些节点落 hidden。

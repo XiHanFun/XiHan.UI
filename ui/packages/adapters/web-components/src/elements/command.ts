@@ -315,11 +315,6 @@ export class XhCommandElement extends XhPortalHostElement {
     super.connectedCallback()
   }
 
-  /** 取 owner 子树内指定名字的角色节点。 */
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(el => owner.contains(el))
-  }
-
   private visibilityList: HTMLElement | null = null
 
   protected override onPartsReleased(nodes: readonly HTMLElement[]): void {
@@ -341,20 +336,15 @@ export class XhCommandElement extends XhPortalHostElement {
     }
     const api = connectCommand(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('trigger', api.getTriggerProps())
-    put('backdrop', api.getBackdropProps())
-    put('positioner', api.getPositionerProps())
-    put('content', withoutHidden(api.getContentProps()))
-    put('input', api.getInputProps())
-    put('list', api.getListProps())
-    put('empty', api.getEmptyProps())
-    put('loading', api.getLoadingProps())
-    put('footer', api.getFooterProps())
+    this.put('trigger', api.getTriggerProps())
+    this.put('backdrop', api.getBackdropProps())
+    this.put('positioner', api.getPositionerProps())
+    this.put('content', withoutHidden(api.getContentProps()))
+    this.put('input', api.getInputProps())
+    this.put('list', api.getListProps())
+    this.put('empty', api.getEmptyProps())
+    this.put('loading', api.getLoadingProps())
+    this.put('footer', api.getFooterProps())
 
     for (const el of this.getParts('group')) {
       const group = { value: el.getAttribute('value') ?? '' }
@@ -386,7 +376,7 @@ export class XhCommandElement extends XhPortalHostElement {
 
     // 节点常驻，用内联 display 收起（作者层的 display 声明会盖过 [hidden]）。
     // 退场动画播完之前先别收：presence 读 content 的 animationName 决定要不要多留一会儿。
-    // 必须排在 put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
+    // 必须排在 this.put('content') 之后——data-state 得先落进 DOM，探测器才读得到退场那支动画
     const visible = this.overlay.sync(api.open, this.getPart('content'), this.getPart('backdrop'))
     const modal = this.modal ?? true
     this.portal.sync(visible)

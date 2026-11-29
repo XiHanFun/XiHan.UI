@@ -143,13 +143,8 @@ export class XhTimerElement extends XhElement {
   protected wire(): void {
     const api = connectTimer(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, props)
-    }
-    put('root', api.getRootProps())
-    put('display', api.getDisplayProps())
+    this.put('root', api.getRootProps())
+    this.put('display', api.getDisplayProps())
 
     for (const el of this.getParts('separator'))
       this.spreader.spread(el, api.getSeparatorProps())

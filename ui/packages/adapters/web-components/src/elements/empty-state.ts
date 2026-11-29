@@ -85,16 +85,11 @@ export class XhEmptyStateElement extends XhElement {
     // 读响应式 property，不回读 DOM 特性
     const api = connectEmptyState(this.ctrl.service, wcNormalize)
 
-    const put = (name: string, attrs: Record<string, unknown>): void => {
-      const el = this.getPart(name)
-      if (el)
-        this.spreader.spread(el, attrs)
-    }
-    put('root', api.getRootProps())
-    put('media', api.getMediaProps())
-    put('indicator', api.getIndicatorProps())
-    put('title', api.getTitleProps())
-    put('description', api.getDescriptionProps())
-    put('action', api.getActionProps())
+    this.put('root', api.getRootProps())
+    this.put('media', api.getMediaProps())
+    this.put('indicator', api.getIndicatorProps())
+    this.put('title', api.getTitleProps())
+    this.put('description', api.getDescriptionProps())
+    this.put('action', api.getActionProps())
   }
 }

@@ -143,10 +143,6 @@ export class XhGridListElement extends XhElement {
     }
   }
 
-  private partsIn(owner: HTMLElement, name: string): HTMLElement[] {
-    return this.getParts(name).filter(part => owner.contains(part))
-  }
-
   /**
    * 无 collection 时行的禁用声明。原生 disabled 每轮接线都会被摘掉，还留在节点上就只能是作者刚写的；
    * aria-disabled 只有在「头一回见到这行」（本帧写回尚未发生）或「本帧与上一帧都没整体禁用」时才等于作者声明，
@@ -173,15 +169,10 @@ export class XhGridListElement extends XhElement {
 
   protected wire(): void {
     const api = connectGridList(this.ctrl.service, wcNormalize)
-    const put = (name: string, props: Record<string, unknown>): void => {
-      const part = this.getPart(name)
-      if (part)
-        this.spreader.spread(part, props)
-    }
-    put('root', api.getRootProps())
-    put('label', api.getLabelProps())
-    put('empty', api.getEmptyProps())
-    put('loading', api.getLoadingProps())
+    this.put('root', api.getRootProps())
+    this.put('label', api.getLabelProps())
+    this.put('empty', api.getEmptyProps())
+    this.put('loading', api.getLoadingProps())
 
     for (const rowElement of this.getParts('row')) {
       const row = this.rowProps(rowElement)
