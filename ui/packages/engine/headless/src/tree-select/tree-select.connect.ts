@@ -13,6 +13,7 @@ import { TREE_SELECT_EN_US } from '../locale/en-US'
 import { expandableBranches } from '../shared/collection/expand-all'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
+import { treeArrowIntent } from '../shared/collection/tree-nav'
 import { assertCollectionVirtualizer, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
@@ -612,39 +613,16 @@ export function connectTreeSelect<T extends PropTypes>(
         // rtl 下左右键对调，展开始终是「往子层去」的方向
         const { forward, backward } = inlineArrowKeys(dir)
 
-        if (key === forward) {
-          if (!row?.branch)
-            return
-          if (!row.expanded) {
-            // 禁用分支展不开，放行给页面
-            if (row.disabled)
-              return
-            event.preventDefault()
-            send({ type: 'BRANCH.EXPAND', value: row.value })
-            return
-          }
-          // 已展开：进入首个子节点，禁用分支也可进入
-          const child = rows.find(r => r.parent === row.value)
-          if (!child)
+        // 往里：收起的分支展开、展开的分支进首个子节点；往外：展开的分支收起、其余回父节点。禁用分支展不开也收不起，无事可做就放行
+        if (key === forward || key === backward) {
+          const arrow = treeArrowIntent(key === forward ? 'forward' : 'backward', row, value => rows.find(r => r.parent === value)?.value)
+          if (!arrow)
             return
           event.preventDefault()
-          focusOn(container, child.value)
-          return
-        }
-
-        if (key === backward) {
-          if (row?.branch && row.expanded) {
-            if (row.disabled)
-              return
-            event.preventDefault()
-            send({ type: 'BRANCH.COLLAPSE', value: row.value })
-            return
-          }
-          // 收起的分支与叶子都跳回父节点；根层无父则不动作
-          if (row?.parent == null)
-            return
-          event.preventDefault()
-          focusOn(container, row.parent)
+          if (arrow.kind === 'focus')
+            focusOn(container, arrow.value)
+          else
+            send({ type: arrow.kind === 'expand' ? 'BRANCH.EXPAND' : 'BRANCH.COLLAPSE', value: arrow.value })
           return
         }
 

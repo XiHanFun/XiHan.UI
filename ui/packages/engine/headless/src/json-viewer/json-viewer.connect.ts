@@ -11,6 +11,7 @@ import type { JsonViewerApi, JsonViewerNode, JsonViewerSchema, JsonViewerToolTri
 import { contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, inlineArrowKeys, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { splitHighlight } from '../highlight/highlight.split'
 import { JSON_VIEWER_EN_US } from '../locale/en-US'
+import { treeArrowIntent } from '../shared/collection/tree-nav'
 import { resolveTranslations } from '../shared/translations'
 import { jsonViewerAnatomy, jsonViewerBranchQuery, jsonViewerItemQuery } from './json-viewer.anatomy'
 import { flattenJson, jsonExpandedPathsToDepth, jsonSearch, jsonSearchQuery, jsonSeedExpanded, jsonViewerText, resolveJsonViewerTools, tokenizeJsonText } from './json-viewer.machine'
@@ -336,34 +337,16 @@ export function connectJsonViewer<T extends PropTypes>(
         // 这个守卫不能提到上面去，'*' 在多数键盘布局上就得按住 Shift 才打得出来
         const plain = !event.shiftKey
 
-        if (plain && key === forward) {
-          if (!row?.branch)
-            return
-          if (!isExpanded(row.value)) {
-            event.preventDefault()
-            send({ type: 'BRANCH.EXPAND', value: row.value })
-            return
-          }
-          // 已展开：进入首个子行
-          const child = rows.find(r => r.parent === row.value)
-          if (!child)
+        // 往里：收起的分支展开、展开的分支进首个子节点；往外：展开的分支收起、其余回父节点。禁用分支展不开也收不起，无事可做就放行
+        if (plain && (key === forward || key === backward)) {
+          const arrow = treeArrowIntent(key === forward ? 'forward' : 'backward', row && { ...row, expanded: isExpanded(row.value) }, value => rows.find(r => r.parent === value)?.value)
+          if (!arrow)
             return
           event.preventDefault()
-          focusOn(tree, child.value)
-          return
-        }
-
-        if (plain && key === backward) {
-          if (row?.branch && isExpanded(row.value)) {
-            event.preventDefault()
-            send({ type: 'BRANCH.COLLAPSE', value: row.value })
-            return
-          }
-          // 收起的分支与叶子都是跳回父行；根行没有父，什么也不做
-          if (row?.parent == null)
-            return
-          event.preventDefault()
-          focusOn(tree, row.parent)
+          if (arrow.kind === 'focus')
+            focusOn(tree, arrow.value)
+          else
+            send({ type: arrow.kind === 'expand' ? 'BRANCH.EXPAND' : 'BRANCH.COLLAPSE', value: arrow.value })
           return
         }
 
