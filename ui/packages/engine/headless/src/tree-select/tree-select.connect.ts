@@ -15,7 +15,7 @@ import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { assertCollectionVirtualizer, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
-import { overlayPositioned } from '../shared/overlay/overlay'
+import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { flattenTree, indexTree } from '../tree'
 import { treeSelectAnatomy } from './tree-select.anatomy'
@@ -23,35 +23,6 @@ import { findTreeSelectNode, isTreeSelectLazyBranch, resolveTreeSelectCollection
 import { resolveTreeSelectSearch } from './tree-select.search'
 
 const parts = treeSelectAnatomy.build()
-
-// 落定那一侧的可用高度。贴边时引擎会回报 0，直接写进 min() 会把面板压成零高，
-// 所以低于这个下限就当作没算出来：空串撤掉声明，退回皮肤 positioner 上那档 100vh
-const AVAILABLE_H_FLOOR = 96
-
-// 行内轴同理：贴边时引擎回报 0，写进 min() 会把面板压成零宽
-const AVAILABLE_W_FLOOR = 96
-
-/** 引擎回报的可用尺寸转成 CSS 长度；低于下限当作没算出来，空串撤掉声明。 */
-function availablePx(available: number | undefined, floor: number): string {
-  return available != null && available >= floor ? `${available}px` : ''
-}
-
-function availableSpaceVars(
-  placed: { availableWidth?: number, availableHeight?: number } | null | undefined,
-): Record<string, string> {
-  return {
-    '--xh-_tree-select-available-w': availablePx(placed?.availableWidth, AVAILABLE_W_FLOOR),
-    '--xh-_tree-select-available-h': availablePx(placed?.availableHeight, AVAILABLE_H_FLOOR),
-  }
-}
-
-// 锚点实测宽度。content 拿它做最小宽的下界，浮层因此不窄于触发器；
-// 引擎没算出来时空串撤掉声明，退回皮肤 positioner 上那档 0
-function anchorWidthVar(width: number | undefined): Record<string, string> {
-  return {
-    '--xh-_tree-select-anchor-w': width != null ? `${width}px` : '',
-  }
-}
 
 export function connectTreeSelect<T extends PropTypes>(
   service: Service<TreeSelectSchema>,
@@ -582,13 +553,11 @@ export function connectTreeSelect<T extends PropTypes>(
       // 落位才露：皮肤基线把定位层藏着，带这个才显示。展开那几帧坐标还没算出来时就是藏的
       'data-positioned': dataAttr(overlayPositioned(position)),
       'style': {
-        position: 'fixed',
-        left: `${position?.x ?? 0}px`,
-        top: `${position?.y ?? 0}px`,
-        // content 继承这个高度上限，超出的条目在浮层内部滚
-        ...availableSpaceVars(position),
+        ...overlayFixedStyle(position),
+        // content 继承这个高度上限，超出的条目在浮层内部滚；贴边时引擎回报的 0 低于下限，撤掉声明退回皮肤那档
+        ...overlayAvailableSpaceVars('tree-select', position),
         // content 继承这个宽度下界，浮层至少与触发器同宽
-        ...anchorWidthVar(position?.anchorWidth),
+        ...overlayAnchorWidthVar('tree-select', position?.anchorWidth),
       },
     }),
 
