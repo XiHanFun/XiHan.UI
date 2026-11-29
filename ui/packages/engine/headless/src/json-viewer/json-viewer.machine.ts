@@ -19,7 +19,7 @@ import type {
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { writeToClipboard } from '@xihan-ui/core/clipboard'
 import { resolveClipboardTimeout } from '../shared/clipboard-timeout'
-import { uniqueArray as unique } from '../shared/collection/array'
+import { sameArray, uniqueArray as unique } from '../shared/collection/array'
 import { attachDisclosureMotion } from '../shared/disclosure/disclosure-motion'
 
 const { createMachine } = setup<JsonViewerSchema>()
@@ -486,9 +486,7 @@ export function jsonSearch(value: unknown, search: string | undefined, options: 
 
 /** 路径集合按元素比：受控时 cell 每次读都产出新数组，默认的 Object.is 恒不相等。 */
 function samePaths(a: string[] | null, b: string[] | null | undefined): boolean {
-  if (a == null || b == null)
-    return a === b
-  return a.length === b.length && a.every((v, i) => v === b[i])
+  return a == null || b == null ? a === b : sameArray(a, b)
 }
 
 // 展开集合住在 context 的 cell 里，受控/非受控在 cell 收口，不需要影子事件与受控守卫。

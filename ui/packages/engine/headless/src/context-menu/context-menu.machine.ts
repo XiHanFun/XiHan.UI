@@ -8,6 +8,7 @@
 import type { Layer, PositionResult, VirtualAnchor } from '@xihan-ui/core'
 import type { ContextMenuFocusIntent, ContextMenuPoint, ContextMenuSchema } from './context-menu.types'
 import { createTypeahead, DIAGNOSTIC_CODES, itemValue, navigateItems, queryItems, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
+import { sameArray } from '../shared/collection/array'
 import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from '../shared/collection/menu-choice'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
@@ -71,7 +72,7 @@ export const contextMenuMachine = createMachine({
     checkboxValue: cell<string[]>(() => ({
       value: prop('checkboxValue'),
       defaultValue: prop('defaultCheckboxValue') ?? [],
-      isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((value, index) => value === b[index]),
+      isEqual: sameArray,
       onChange: value => prop('onCheckboxValueChange')?.({ value }),
     })),
     radioValue: cell<Record<string, string>>(() => ({

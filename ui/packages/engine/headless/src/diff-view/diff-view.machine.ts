@@ -8,6 +8,7 @@
 import type { DiffViewSchema } from './diff-view.types'
 import { setup } from '@xihan-ui/core'
 import { toggleItemValue } from '../checkbox-group'
+import { sameArray } from '../shared/collection/array'
 
 const { createMachine } = setup<DiffViewSchema>()
 
@@ -23,7 +24,7 @@ export const diffViewMachine = createMachine({
       value: prop('expandedValue') as string[] | undefined,
       defaultValue: (prop('defaultExpandedValue') as string[] | undefined) ?? [],
       // 数组要逐项比：不给的话受控父组件写回一份等价数组就会多派一次回调
-      isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]),
+      isEqual: sameArray,
       onChange: value => prop('onExpandedValueChange')?.({ value }),
     })),
     pressedValue: cell<string | null>(() => ({ defaultValue: null })),

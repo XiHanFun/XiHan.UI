@@ -8,6 +8,7 @@
 import type { SliderPoint, SliderSchema } from './slider.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
+import { sameArray } from '../shared/collection/array'
 import { clamp, clampIndex } from '../shared/number'
 import { closestThumb, normalizeMarkValues, pointToValue, setThumbValue, shiftThumbValues, snapToMarkValues, snapToStep, stepMarkValue } from './slider.geometry'
 
@@ -74,7 +75,7 @@ export const sliderMachine = createMachine({
       value: prop('value') ? normalizeValues(prop('value')!, bounds(prop)) : undefined,
       defaultValue: normalizeValues(prop('defaultValue') ?? [prop('min') ?? SLIDER_MIN], bounds(prop)),
       // 数组每帧都是新引用，默认的 Object.is 会把"没变"也判成变了
-      isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]),
+      isEqual: sameArray,
       // 通知必须挂在 cell 上：受控时 set 不写内部值，只有这条回调能把用户意图送出去
       onChange: value => prop('onValueChange')?.({ value }),
     })),

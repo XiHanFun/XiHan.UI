@@ -9,6 +9,7 @@ import type { PanelConstraint } from './splitter.sizing'
 import type { SplitterSchema } from './splitter.types'
 import { setup } from '@xihan-ui/core'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
+import { sameArray } from '../shared/collection/array'
 import { clampIndex } from '../shared/number'
 import {
   collapsePanel,
@@ -73,7 +74,7 @@ export const splitterMachine = createMachine({
         value: controlled == null ? undefined : normalizeSizes(controlled, constraints),
         defaultValue: normalizeSizes(prop('defaultSizes') ?? equalSizes(panelCount(prop)), constraints),
         // 数组每帧都是新引用，默认的 Object.is 会把"没变"也判成变了
-        isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]),
+        isEqual: sameArray,
         // 通知必须挂在 cell 上：受控时 set 不写内部值，只有这条回调能把用户意图送出去
         onChange: sizes => prop('onSizesChange')?.({ sizes }),
       }

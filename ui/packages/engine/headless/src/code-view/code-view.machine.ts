@@ -7,13 +7,10 @@
 
 import type { CodeViewSchema } from './code-view.types'
 import { setup } from '@xihan-ui/core'
+import { sameArray } from '../shared/collection/array'
 import { isCodeViewFoldable } from './code-view.types'
 
 const { createMachine } = setup<CodeViewSchema>()
-
-function sameLines(a: readonly number[], b: readonly number[] | undefined): boolean {
-  return b !== undefined && a.length === b.length && a.every((line, i) => line === b[i])
-}
 
 // 代码块没有业务状态：整段收起纯受控，着色与切行都是纯函数。
 // 机器承载两件事：一是按压通道——Space / Enter 与触屏按住期间的 context.pressed（fold-trigger 投影 data-pressed），
@@ -28,7 +25,7 @@ export const codeViewMachine = createMachine({
       value: prop('folded'),
       defaultValue: prop('defaultFolded') ?? [],
       // 每次翻转都产出新数组，逐项比内容，不给 isEqual 会重复通知宿主
-      isEqual: sameLines,
+      isEqual: sameArray,
       onChange: folded => prop('onFoldedChange')?.({ folded: [...folded] }),
     })),
     foldFocus: cell<number | null>(() => ({ defaultValue: null })),

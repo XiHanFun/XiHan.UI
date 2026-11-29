@@ -15,6 +15,7 @@ import type {
 } from './question-flow.types'
 import { queryItems, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { toggleItemValue } from '../checkbox-group'
+import { sameArray } from '../shared/collection/array'
 import { questionFlowQuestionQuery } from './question-flow.anatomy'
 import { clampQuestionIndex, questionSelectionLimits } from './question-flow.types'
 
@@ -48,7 +49,7 @@ function sameAnswers(a: QuestionFlowAnswers, b: QuestionFlowAnswers | undefined)
   return keys.every((key) => {
     const left = a[key]!
     const right = b[key]
-    return Array.isArray(right) && left.length === right.length && left.every((v, i) => v === right[i])
+    return sameArray(left, right)
   })
 }
 

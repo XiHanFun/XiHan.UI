@@ -20,6 +20,7 @@ import type {
   ChartTranslations,
 } from './types'
 import { DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
+import { sameArray } from '../collection/array'
 import { CHART_ESTIMATING_MEASURER, createCanvasMeasurer } from './measure'
 import { CHART_METRICS, readChartMetrics, sameChartMetrics } from './metrics'
 import { advanceChartTransition, syncChartTransition } from './transition'
@@ -218,10 +219,6 @@ function sameOffset(a: ChartOffset, b: ChartOffset | undefined): boolean {
   return b != null && a.x === b.x && a.y === b.y
 }
 
-function sameStrings(a: string[], b: string[] | undefined): boolean {
-  return b != null && a.length === b.length && a.every((value, i) => value === b[i])
-}
-
 /** 两个自变量键是否相同：日期按时间值比。 */
 export function sameChartKey(a: ChartKey | null, b: ChartKey | null | undefined): boolean {
   if (a instanceof Date && b instanceof Date)
@@ -276,7 +273,7 @@ export function chartBaseContext<S extends ChartBaseSchema>(
     hiddenSeries: cell<string[]>(() => ({
       value: prop('hiddenSeries'),
       defaultValue: prop('defaultHiddenSeries') ?? [],
-      isEqual: sameStrings,
+      isEqual: sameArray,
       onChange: hiddenSeries => prop('onHiddenSeriesChange')?.({ hiddenSeries }),
     })),
     activeKey: cell<ChartKey | null>(() => ({

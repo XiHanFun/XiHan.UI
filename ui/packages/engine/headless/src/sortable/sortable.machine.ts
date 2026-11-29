@@ -21,6 +21,7 @@ import {
   resolveSessionDoc,
   shouldActivate,
 } from '@xihan-ui/pointer'
+import { sameArray } from '../shared/collection/array'
 import { sortableAnatomy } from './sortable.anatomy'
 import { sortableAnnouncement } from './sortable.announce'
 import { joinSortableGroup, measureSortableGroup, peerAt, sortableListName } from './sortable.group'
@@ -180,7 +181,7 @@ export const sortableMachine = createMachine({
     rects: cell<DndRect[]>(() => ({
       defaultValue: [],
       // 每帧都是新数组，默认的 Object.is 会把「没变」也判成变了
-      isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((r, i) => r === b.at(i)),
+      isEqual: sameArray,
     })),
     rootOrigin: cell<SortableSchema['context']['rootOrigin']>(() => ({
       defaultValue: null,

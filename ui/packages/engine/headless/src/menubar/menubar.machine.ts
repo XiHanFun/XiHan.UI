@@ -15,6 +15,7 @@ import {
   queryItems,
   setup,
 } from '@xihan-ui/core'
+import { sameArray } from '../shared/collection/array'
 import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from '../shared/collection/menu-choice'
 import { clearOpenedAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_ARROW_PADDING, OVERLAY_ARROW_SIZE, OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST } from '../shared/overlay/overlay'
@@ -77,7 +78,7 @@ export const menubarMachine = createMachine({
     checkboxValue: cell<string[]>(() => ({
       value: prop('checkboxValue'),
       defaultValue: prop('defaultCheckboxValue') ?? [],
-      isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((value, index) => value === b[index]),
+      isEqual: sameArray,
       onChange: value => prop('onCheckboxValueChange')?.({ value }),
     })),
     radioValue: cell<Record<string, string>>(() => ({

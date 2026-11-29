@@ -8,6 +8,7 @@
 import type { ApprovalPressedKey, ApprovalSchema } from './approval.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { toggleItemValue } from '../checkbox-group'
+import { sameArray } from '../shared/collection/array'
 import { trackPartPresence } from '../shared/dom/part-presence'
 import { canApproveScopes } from './approval.types'
 
@@ -38,7 +39,7 @@ export const approvalMachine = createMachine({
       value: prop('grantedScopes') as string[] | undefined,
       defaultValue: (prop('defaultGrantedScopes') as string[] | undefined) ?? [],
       // 数组要逐项比：不给的话受控父组件写回一份等价数组就会多派一次回调
-      isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]),
+      isEqual: sameArray,
       onChange: value => prop('onGrantedScopesChange')?.({ value }),
     })),
     note: cell<string>(() => ({

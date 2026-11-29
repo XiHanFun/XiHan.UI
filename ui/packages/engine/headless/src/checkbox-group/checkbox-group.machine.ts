@@ -7,6 +7,7 @@
 
 import type { CheckboxGroupPressedPart, CheckboxGroupSchema } from './checkbox-group.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
+import { sameArray } from '../shared/collection/array'
 import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 
 const { createMachine } = setup<CheckboxGroupSchema>()
@@ -84,7 +85,7 @@ export const checkboxGroupMachine = createMachine({
       defaultValue: prop('defaultValue') ?? [],
       // 每次翻转都产出新数组，默认的 Object.is 会把"内容没变"也判成变了，
       // 于是受控父组件写回一份等价数组就会多派一次 onValueChange
-      isEqual: (a, b) => Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]),
+      isEqual: sameArray,
       // 通知必须挂在 cell 上：受控时 set 不写内部值，只有这条回调能把用户意图送出去
       onChange: value => prop('onValueChange')?.({ value }),
     })),
