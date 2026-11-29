@@ -13,15 +13,13 @@
 
 import type { Direction, NavIntent, Orientation, SelectionOrder, Typeahead } from '@xihan-ui/core'
 import { contains, focusItem, indexOfValue, isHTMLElement, isItemDisabled, itemValue, matchTypeahead, navigateItems, navIntentFromKey, toggleSelectAll } from '@xihan-ui/core'
-import { toggleArrayValue } from './array'
+import { normalizeSelectionValues, toggleArrayValue } from './array'
 
 export type GridSelectionMode = 'none' | 'single' | 'multiple'
 
 /** 选中集归一：none 清空，single 截到长度 ≤ 1，multiple 去重。 */
 export function normalizeGridSelection(next: readonly string[], mode: GridSelectionMode): string[] {
-  if (mode === 'none')
-    return []
-  return mode === 'single' ? next.slice(0, 1) : [...new Set(next)]
+  return mode === 'none' ? [] : normalizeSelectionValues(next, mode === 'multiple')
 }
 
 /**

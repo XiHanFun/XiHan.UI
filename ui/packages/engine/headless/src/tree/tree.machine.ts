@@ -11,7 +11,7 @@ import type { DragAnnounceKind, DropTarget } from '../shared/drag/drag'
 import type { TreeNode, TreeNodeMeta, TreeNodeMoveDetails, TreePressedPart, TreeSchema, TreeSelectionMode, TreeVisibleNode } from './tree.types'
 import { applySelection, cascadeToggle, collapseChecked, createTypeahead, ITEM_VALUE_ATTR, setup, trackReorder } from '@xihan-ui/core'
 import { createMultiPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
-import { sameArray as sameValues, toggleArrayValue, uniqueArray as unique } from '../shared/collection/array'
+import { normalizeSelectionValues, sameArray as sameValues, toggleArrayValue, uniqueArray as unique } from '../shared/collection/array'
 import { awaitsExpandAll, expandableBranches, seedExpandedValue } from '../shared/collection/expand-all'
 import {
   abortBranchLoads,
@@ -108,7 +108,7 @@ export function indexTree(collection: readonly TreeNode[]): Map<string, TreeNode
 
 /** 选中集合的不变量：单选恒为长度 ≤ 1，复选去重。公开 API 与内部写入都经这里收口。 */
 function normalizeSelection(next: readonly string[], mode: TreeSelectionMode): string[] {
-  return mode === 'single' ? next.slice(0, 1) : unique(next)
+  return normalizeSelectionValues(next, mode !== 'single')
 }
 
 type TreeActionParams = Parameters<ActionFn<TreeSchema>>[0]

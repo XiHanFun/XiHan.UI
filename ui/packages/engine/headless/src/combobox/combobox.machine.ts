@@ -8,7 +8,7 @@
 import type { Params, PositionResult } from '@xihan-ui/core'
 import type { ComboboxFocusIntent, ComboboxNode, ComboboxPressedPart, ComboboxSchema } from './combobox.types'
 import { isItemDisabled, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toggleArrayValue, toArray as toValues } from '../shared/collection/array'
+import { normalizeSelectionValues, sameArray as sameValues, toggleArrayValue, toArray as toValues } from '../shared/collection/array'
 import { trackOverlayLoadMore } from '../shared/collection/load-more'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
@@ -36,11 +36,6 @@ function visibleCollection({ prop, context }: Pick<Params<ComboboxSchema>, 'prop
   if (!collection)
     return undefined
   return filterComboboxNodes(collection, comboboxFilterQuery(context.get('inputValue'), context.get('filterQuery')), prop('filter'))
-}
-
-/** 选中集合的不变量：单选恒为长度 ≤ 1，多选去重。公开 API 与退格删末项都经这里收口。 */
-function normalizeSelection(next: readonly string[], multiple: boolean): string[] {
-  return multiple ? [...new Set(next)] : next.slice(0, 1)
 }
 
 // 选中值与输入串走 cell 原生受控（给定 prop 即受控），不需要影子事件；
@@ -572,7 +567,7 @@ export const comboboxMachine = createMachine({
         const e = event.current()
         if (e.type !== 'VALUE.SET')
           return
-        context.set('value', normalizeSelection(e.value, !!prop('multiple')))
+        context.set('value', normalizeSelectionValues(e.value, !!prop('multiple')))
       },
 
       clearValue: ({ context }) => {

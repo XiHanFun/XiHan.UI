@@ -26,3 +26,8 @@ export function toArray<T>(value: T | readonly T[] | null | undefined): T[] | un
 export function uniqueArray<T>(values: readonly T[]): T[] {
   return [...new Set(values)]
 }
+
+/** 选中集归一：多选去重并保留先后，单选只留第一项。 */
+export function normalizeSelectionValues(next: readonly string[], multiple: boolean): string[] {
+  return multiple ? uniqueArray(next) : next.slice(0, 1)
+}

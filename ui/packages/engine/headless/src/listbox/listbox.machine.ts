@@ -7,14 +7,14 @@
 
 import type { ListboxSchema, ListboxSelectionMode } from './listbox.types'
 import { createTypeahead, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toggleArrayValue, toArray as toValues } from '../shared/collection/array'
+import { normalizeSelectionValues, sameArray as sameValues, toggleArrayValue, toArray as toValues } from '../shared/collection/array'
 import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-codec'
 
 const { createMachine } = setup<ListboxSchema>()
 
 /** 选中集合归一：单选截到长度 ≤ 1，复选去重。 */
 function normalizeSelection(next: readonly string[], mode: ListboxSelectionMode): string[] {
-  return mode === 'single' ? next.slice(0, 1) : [...new Set(next)]
+  return normalizeSelectionValues(next, mode !== 'single')
 }
 
 // 选中集合存放在 context cell，受控/非受控由 cell 收口；机器只有 idle 一个状态。

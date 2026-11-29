@@ -8,7 +8,7 @@
 import type { PositionResult } from '@xihan-ui/core'
 import type { SelectFocusIntent, SelectNode, SelectSchema } from './select.types'
 import { createTypeahead, focusFirst, getTabbables, isItemDisabled, itemQuerySelector, itemValue, navigateItems, queryItems, removeLinks, resetDeclaredValue, setup } from '@xihan-ui/core'
-import { sameArray as sameValues, toArray as toValues } from '../shared/collection/array'
+import { normalizeSelectionValues, sameArray as sameValues, toArray as toValues } from '../shared/collection/array'
 import { trackOverlayLoadMore } from '../shared/collection/load-more'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { SELECTION_TAG_DEFAULT_MAX, trackSelectionTagMotion } from '../shared/collection/selection-tags'
@@ -29,14 +29,9 @@ export const SELECT_DEFAULT_PLACEMENT = OVERLAY_PLACEMENT_LIST
 /** 未指定 maxTagCount 时多选标签最多摆几枚，其余折进 +N 那一枚；与其余多选控件同一个数。 */
 export const SELECT_DEFAULT_MAX_TAG_COUNT = SELECTION_TAG_DEFAULT_MAX
 
-/** 选中集合的不变量：单选恒为长度 ≤ 1，多选去重。公开 API 与受控入参都经这里收口。 */
-function normalizeSelection(next: readonly string[], multiple: boolean): string[] {
-  return multiple ? [...new Set(next)] : next.slice(0, 1)
-}
-
 // 受控缺席时原样透传 undefined，cell 据此判非受控
 function normalizeInput(next: string[] | undefined, multiple: boolean): string[] | undefined {
-  return next === undefined ? undefined : normalizeSelection(next, multiple)
+  return next === undefined ? undefined : normalizeSelectionValues(next, multiple)
 }
 
 const VIRTUAL_NODE_ACCESS = { value: (item: SelectNode) => item.value, disabled: (item: SelectNode) => !!item.disabled }
@@ -71,7 +66,7 @@ export const selectMachine = createMachine({
     // 值住在 cell 里，受控/非受控在此收口，不需要影子事件
     value: cell<string[]>(() => ({
       value: normalizeInput(toValues(prop('value')), !!prop('multiple')),
-      defaultValue: normalizeSelection(toValues(prop('defaultValue')) ?? [], !!prop('multiple')),
+      defaultValue: normalizeSelectionValues(toValues(prop('defaultValue')) ?? [], !!prop('multiple')),
       isEqual: sameValues,
       onChange: value => prop('onValueChange')?.({ value }),
     })),
@@ -235,7 +230,7 @@ export const selectMachine = createMachine({
       setValue: ({ context, prop, event }) => {
         const e = event.current()
         if (e.type === 'VALUE.SET') {
-          context.set('value', normalizeSelection(toValues(e.value) ?? [], !!prop('multiple')))
+          context.set('value', normalizeSelectionValues(toValues(e.value) ?? [], !!prop('multiple')))
           return
         }
         if (e.type !== 'ITEM.SELECT')
@@ -260,7 +255,7 @@ export const selectMachine = createMachine({
       // 多选关掉时把集合截回单选的不变量，顺带把这次收缩通知出去
       normalizeValue: ({ context, prop }) => {
         const current = context.get('value')
-        const next = normalizeSelection(current, !!prop('multiple'))
+        const next = normalizeSelectionValues(current, !!prop('multiple'))
         if (!sameValues(current, next))
           context.set('value', next)
       },
