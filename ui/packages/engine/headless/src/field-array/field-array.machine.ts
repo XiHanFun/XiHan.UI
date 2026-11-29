@@ -11,6 +11,7 @@ import type { SortableSchema } from '../sortable/sortable.types'
 import type { FieldArrayFocusTarget, FieldArrayPendingKeys, FieldArrayPressedKey, FieldArraySchema } from './field-array.types'
 import { createResizeObserver, focusSafely, readDirection, resetDeclaredValue, setup, trackListMotion } from '@xihan-ui/core'
 import { getFormPathValue } from '../form'
+import { inlineScrollEdges } from '../shared/dom/scroll-edges'
 import { toInteger } from '../shared/number'
 import { fieldArrayTriggerId } from './field-array.anatomy'
 
@@ -122,19 +123,9 @@ function restoreFocus(params: Params<FieldArraySchema>, target: FieldArrayFocusT
 const FIELD_ARRAY_TABLE_SELECTOR = '[data-scope="field-array"][data-part="table"]'
 const FIELD_ARRAY_ROOT_SELECTOR = '[data-scope="field-array"][data-part="root"]'
 
-/** 滚动位置离一端不到这么多像素就算贴着这一端：小数缩放下 scrollLeft 到不了整数端点。 */
-const EDGE_EPSILON = 1
-
 type ScrollEdges = FieldArraySchema['context']['scrollEdges']
 
 const sameEdges = (a: ScrollEdges, b: ScrollEdges | undefined): boolean => !!b && a.atStart === b.atStart && a.atEnd === b.atEnd
-
-/** 滚动容器横向离两端的远近；RTL 下 scrollLeft 从 0 往负数走，按绝对值算。 */
-function scrollEdgesOf(el: HTMLElement, rtl: boolean): ScrollEdges {
-  const offset = rtl ? Math.abs(el.scrollLeft) : el.scrollLeft
-  const max = el.scrollWidth - el.clientWidth
-  return { atStart: offset <= EDGE_EPSILON, atEnd: offset >= max - EDGE_EPSILON }
-}
 
 /** 根节点自己的表格本体：嵌套的另一个字段数组里的表格不算。 */
 function ownTable(root: HTMLElement): HTMLElement | null {
@@ -302,7 +293,7 @@ export const fieldArrayMachine = createMachine({
                 context.set('scrollEdges', { atStart: true, atEnd: true })
                 return
               }
-              context.set('scrollEdges', scrollEdgesOf(table, readDirection(table) === 'rtl'))
+              context.set('scrollEdges', inlineScrollEdges(table, readDirection(table) === 'rtl'))
             }
             const resize = createResizeObserver(win, read)
             const attach = (): void => {

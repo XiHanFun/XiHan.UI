@@ -27,6 +27,7 @@ import type {
 import { applySelection, cascadeState, cascadeToggle, collapseChecked, createResizeObserver, focusItem, ITEM_VALUE_ATTR, readDirection, setup, trackDisclosureMotion, trackListMotion, trackReorder } from '@xihan-ui/core'
 import { clampSize, createPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-ui/pointer'
 import { sameArray as sameValues, uniqueArray as unique } from '../shared/collection/array'
+import { inlineScrollEdges } from '../shared/dom/scroll-edges'
 import { hitAlong, hitAlongNested, insertionIndex } from '../shared/drag/drag'
 import { dragAnnouncement } from '../shared/drag/drag-announce'
 import { snapshotDrift } from '../shared/drag/drag-drift'
@@ -34,7 +35,7 @@ import { TABLE_BODY_ROW_SELECTOR, TABLE_BODY_SELECTOR, TABLE_CELL_SELECTOR, TABL
 import { createCellWidgetLock } from './table.cell-widgets'
 import { orderColumnIds, resolveTableColumns, tableLeafColumns } from './table.columns'
 import { canOwnChildren, draggableColumnIds, reorderTableRows, tableRowMoveOf, toColumnPreferenceIndex } from './table.drag'
-import { measureTableLayout, sameTableLayout, TABLE_EMPTY_LAYOUT, tableLayoutNeeds, tableScrollEdges } from './table.layout'
+import { measureTableLayout, sameTableLayout, TABLE_EMPTY_LAYOUT, tableLayoutNeeds } from './table.layout'
 import { TABLE_DEFAULT_PAGE_SIZE, tableRowDefs } from './table.pipeline'
 import { expandableTableRows, flattenTableRows, tableCascadeRoots, tableCascadeSelectableLeaves, tableRowCanExpand, tableSelectableRowIds, tableSelectionIds, tableToggleRowSelection, tableToggleSelectAll } from './table.rows'
 import { tableNormalizeSort, tableToggleSort } from './table.sort'
@@ -444,7 +445,7 @@ export const tableMachine = createMachine({
           const read = (): void => {
             if (!frozen())
               return
-            context.set('scrollEdges', tableScrollEdges(root, readDirection(root) === 'rtl'))
+            context.set('scrollEdges', inlineScrollEdges(root, readDirection(root) === 'rtl'))
           }
           root.addEventListener('scroll', read, { passive: true })
           // 两端的位置还随内容宽度变：区段容器按最宽的一行撑开，盯住它们的尺寸

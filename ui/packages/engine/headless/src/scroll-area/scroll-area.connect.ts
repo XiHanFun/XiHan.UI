@@ -11,12 +11,10 @@ import type { ScrollAreaApi, ScrollAreaAxisState, ScrollAreaProps, ScrollAreaSer
 import { dataAttr, resolveScrollBehavior } from '@xihan-ui/core'
 import { connectScrollbar } from '../scrollbar/scrollbar.connect'
 import { SCROLLBAR_DEFAULT_REVEAL_MODE } from '../scrollbar/scrollbar.machine'
+import { SCROLL_EDGE_EPSILON } from '../shared/dom/scroll-edges'
 import { scrollAreaAnatomy } from './scroll-area.anatomy'
 
 const parts = scrollAreaAnatomy.build()
-
-/** 判定「已经贴着一端」的容差（px）：滚动量是小数，差半像素不算还能滚。 */
-const EDGE_EPSILON = 1
 
 /** 哪几条轴归这块滚动区管。 */
 function axisEnabled(props: Pick<ScrollAreaProps, 'orientation'>, axis: Orientation): boolean {
@@ -74,8 +72,8 @@ export function connectScrollArea<T extends PropTypes>(
       size: bar.thumbSize,
       offset: bar.thumbOffset,
       // 判据取滚动量而不是滑块起点：滑块长度有像素下限，贴着末端时那个比例到不了 1
-      atMin: !scrollable || bar.scroll <= EDGE_EPSILON,
-      atMax: !scrollable || bar.scroll >= bar.max - EDGE_EPSILON,
+      atMin: !scrollable || bar.scroll <= SCROLL_EDGE_EPSILON,
+      atMax: !scrollable || bar.scroll >= bar.max - SCROLL_EDGE_EPSILON,
     }
   }
   const vertical = axisState('vertical')
