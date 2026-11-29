@@ -6,6 +6,7 @@
 // 提供 progress.geometry 相关实现。
 
 import type { ProgressGapPosition } from './progress.types'
+import { clampToBounds } from '../shared/number'
 
 // 环形进度的几何：全部在一个 100×100 的 viewBox 里算，作者改直径只改 CSS 尺寸，数不用重算。
 
@@ -41,10 +42,6 @@ export interface ProgressRing {
   rotation: number
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(value, max))
-}
-
 /** 统一到 3 位小数：两个适配器产出的属性要逐字相同，浮点尾差会让快照对不上。 */
 function round(value: number): number {
   return Math.round(value * 1000) / 1000
@@ -62,13 +59,13 @@ export function progressRing(
   gapDegree: number,
   gapPosition: ProgressGapPosition,
 ): ProgressRing {
-  const width = clamp(Number.isFinite(strokeWidth) ? strokeWidth : 6, STROKE_MIN, STROKE_MAX)
-  const gap = clamp(Number.isFinite(gapDegree) ? gapDegree : 0, GAP_MIN, GAP_MAX)
+  const width = clampToBounds(Number.isFinite(strokeWidth) ? strokeWidth : 6, STROKE_MIN, STROKE_MAX)
+  const gap = clampToBounds(Number.isFinite(gapDegree) ? gapDegree : 0, GAP_MIN, GAP_MAX)
   // 描边沿中线两侧各铺半个线宽，半径减掉半个才不会溢出 viewBox
   const radius = PROGRESS_VIEW / 2 - width / 2
   const circumference = 2 * Math.PI * radius
   const span = circumference * (360 - gap) / 360
-  const progress = clamp(Number.isFinite(ratio) ? ratio : 0, 0, 1)
+  const progress = clampToBounds(Number.isFinite(ratio) ? ratio : 0, 0, 1)
   return {
     radius: round(radius),
     circumference: round(circumference),
@@ -86,5 +83,5 @@ export function resolveMax(max: number | undefined): number {
 
 /** 当前值：非有限回落 0，再夹进 [0, max]。 */
 export function resolveValue(value: number | undefined, max: number): number {
-  return clamp(Number.isFinite(value) ? (value as number) : 0, 0, max)
+  return clampToBounds(Number.isFinite(value) ? (value as number) : 0, 0, max)
 }

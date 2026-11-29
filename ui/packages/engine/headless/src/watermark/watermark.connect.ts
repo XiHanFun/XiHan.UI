@@ -9,6 +9,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { WatermarkApi, WatermarkPattern, WatermarkPatternOptions, WatermarkProps, WatermarkSchema, WatermarkState, WatermarkTile } from './watermark.types'
 import { dataAttr, DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
 import { toSafeImageSource } from '@xihan-ui/core/url'
+import { clamp } from '../shared/number'
 import { watermarkAnatomy } from './watermark.anatomy'
 
 const parts = watermarkAnatomy.build()
@@ -101,8 +102,8 @@ function finite(value: number | undefined, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
 
-function clamp(value: number | undefined, min: number, max: number, fallback: number): number {
-  return Math.min(max, Math.max(min, finite(value, fallback)))
+function clampOption(value: number | undefined, min: number, max: number, fallback: number): number {
+  return clamp(finite(value, fallback), min, max)
 }
 
 /** 取一段能印的字体名：空白与非字符串退回缺省。 */
@@ -141,10 +142,10 @@ export function toWatermarkImageAddress(value: string | undefined): string | und
  */
 export function planWatermark(options: WatermarkPatternOptions): WatermarkPattern {
   const lines = toLines(options.text)
-  const fontSize = clamp(options.fontSize, MIN_FONT_SIZE, MAX_FONT_SIZE, DEFAULT_FONT_SIZE)
-  const gapX = clamp(options.gapX, 0, MAX_GAP, DEFAULT_GAP)
-  const gapY = clamp(options.gapY, 0, MAX_GAP, DEFAULT_GAP)
-  const opacity = clamp(options.opacity, 0, 1, DEFAULT_OPACITY)
+  const fontSize = clampOption(options.fontSize, MIN_FONT_SIZE, MAX_FONT_SIZE, DEFAULT_FONT_SIZE)
+  const gapX = clampOption(options.gapX, 0, MAX_GAP, DEFAULT_GAP)
+  const gapY = clampOption(options.gapY, 0, MAX_GAP, DEFAULT_GAP)
+  const opacity = clampOption(options.opacity, 0, 1, DEFAULT_OPACITY)
   const fontFamily = toFontFamily(options.fontFamily)
   const imageSource = toInlineImage(options.image)
   // 收进一圈之内：转 400 度与转 40 度画出来是同一张图，而超大的角度值会写成科学计数法，SVG 认不了
@@ -157,8 +158,8 @@ export function planWatermark(options: WatermarkPatternOptions): WatermarkPatter
   const lineHeight = fontSize * LINE_HEIGHT_RATIO
   const textWidth = lines.reduce((max, line) => Math.max(max, advance(line)), 0) * fontSize
   const textHeight = lines.length * lineHeight
-  const imageWidth = imageSource === undefined ? 0 : clamp(options.imageSize?.width, 1, MAX_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
-  const imageHeight = imageSource === undefined ? 0 : clamp(options.imageSize?.height, 1, MAX_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
+  const imageWidth = imageSource === undefined ? 0 : clampOption(options.imageSize?.width, 1, MAX_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
+  const imageHeight = imageSource === undefined ? 0 : clampOption(options.imageSize?.height, 1, MAX_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
   // 图与字同时在场才留中间那道空白
   const imageGap = imageSource !== undefined && lines.length > 0 ? round(fontSize * IMAGE_TEXT_GAP_RATIO) : 0
   // 图摞在字上面：整块的宽取两者较宽的那个，高是两者相加再加中间的空白

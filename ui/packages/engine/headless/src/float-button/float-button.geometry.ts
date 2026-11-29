@@ -14,6 +14,7 @@ import type {
   FloatButtonSnap,
 } from './float-button.types'
 import { projectRelease } from '@xihan-ui/motion'
+import { clampToBounds } from '../shared/number'
 
 /** 不给 snap 时贴左右两边里近的那条。 */
 export const FLOAT_BUTTON_DEFAULT_SNAP: FloatButtonSnap = 'inline'
@@ -86,11 +87,6 @@ export interface FloatButtonSnapResult {
   position: FloatButtonPosition
 }
 
-function clamp(value: number, min: number, max: number): number {
-  // 视口比触发器加两侧间距还窄时下界说了算：贴着起始那一侧
-  return Math.max(min, Math.min(value, max))
-}
-
 type Side = 'left' | 'right' | 'top' | 'bottom'
 
 function sideOf(snap: Exclude<FloatButtonSnap, 'none'>, cx: number, cy: number, width: number, height: number): Side {
@@ -119,8 +115,8 @@ export function resolveFloatButtonSnap(input: FloatButtonSnapInput): FloatButton
   const maxX = width - size - gap
   const minY = gap
   const maxY = height - size - gap
-  const x = clamp(at.x, minX, maxX)
-  const y = clamp(at.y, minY, maxY)
+  const x = clampToBounds(at.x, minX, maxX)
+  const y = clampToBounds(at.y, minY, maxY)
   if (snap === 'none')
     return { target: { x, y }, position: { x, y } }
 
@@ -128,11 +124,11 @@ export function resolveFloatButtonSnap(input: FloatButtonSnapInput): FloatButton
   const cy = projectRelease(at.y, velocity.y, PROJECTION_SECONDS) + size / 2
   const side = sideOf(snap, cx, cy, width, height)
   if (side === 'left' || side === 'right') {
-    const target = { x: side === 'left' ? minX : clamp(maxX, minX, maxX), y }
+    const target = { x: side === 'left' ? minX : clampToBounds(maxX, minX, maxX), y }
     const edge: FloatButtonEdge = (side === 'left') !== rtl ? 'inline-start' : 'inline-end'
     return { target, position: { edge, ratio: height > 0 ? (y + size / 2) / height : 0 } }
   }
-  const target = { x, y: side === 'top' ? minY : clamp(maxY, minY, maxY) }
+  const target = { x, y: side === 'top' ? minY : clampToBounds(maxY, minY, maxY) }
   const along = width > 0 ? (x + size / 2) / width : 0
   const edge: FloatButtonEdge = side === 'top' ? 'block-start' : 'block-end'
   return { target, position: { edge, ratio: rtl ? 1 - along : along } }

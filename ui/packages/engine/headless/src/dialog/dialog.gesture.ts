@@ -8,6 +8,7 @@
 
 import type { DialogBounds, DialogOffset, DialogPoint } from './dialog.types'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
+import { clampToBounds } from '../shared/number'
 
 /** 方向键挪一步的像素。与浮动面板同一档：面板级的挪动，一步要看得出来。 */
 export const DIALOG_DRAG_STEP = 10
@@ -50,11 +51,6 @@ export function dialogDragBounds(rect: DialogRect, offset: DialogOffset, viewpor
     minY: -top,
     maxY: viewport.height - (top + rect.height),
   }
-}
-
-/** 夹进边界。下界高过上界（面板比视口还大）时取下界：起始缘留在视口里，标题栏够得着。 */
-export function clampToBounds(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(value, max))
 }
 
 /**

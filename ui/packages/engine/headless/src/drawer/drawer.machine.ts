@@ -10,7 +10,8 @@ import type { DialogGestureSession } from '../dialog'
 import type { DrawerPlacement, DrawerSchema } from './drawer.types'
 import { setup } from '@xihan-ui/core'
 import { dialogMachine } from '../dialog'
-import { clampToBounds, startGesturePointer } from '../dialog/dialog.gesture'
+import { startGesturePointer } from '../dialog/dialog.gesture'
+import { clampToBounds } from '../shared/number'
 
 const { createMachine } = setup<DrawerSchema>()
 

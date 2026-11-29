@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   clamp,
+  clamp01,
+  clampToBounds,
   decodeNumber,
   encodeNumber,
   isValidValue,
@@ -45,6 +47,35 @@ describe('clamp', () => {
   it('min 为 0 时不被当成"没给"', () => {
     // 0 是假值，用 `min &&` 判断会让 min=0 整个失效
     expect(clamp(-5, 0, 10)).toBe(0)
+  })
+
+  it('区间颠倒时看落在哪一侧：低于下界取下界，否则取上界', () => {
+    // 多滑块整组归位挤满时，后面的滑块停在区间上端，不越出去
+    expect(clamp(3, 8, 5)).toBe(8)
+    expect(clamp(9, 8, 5)).toBe(5)
+  })
+})
+
+describe('clampToBounds', () => {
+  it('区间正常时与 clamp 一样', () => {
+    expect(clampToBounds(-5, 0, 10)).toBe(0)
+    expect(clampToBounds(15, 0, 10)).toBe(10)
+    expect(clampToBounds(4, 0, 10)).toBe(4)
+  })
+
+  it('区间颠倒（盒比可用空间还大）时一律取下界，起始缘留在范围里', () => {
+    expect(clampToBounds(3, 8, 5)).toBe(8)
+    expect(clampToBounds(9, 8, 5)).toBe(8)
+  })
+})
+
+describe('clamp01', () => {
+  it('夹进 [0, 1]，非有限值按 0', () => {
+    expect(clamp01(-0.5)).toBe(0)
+    expect(clamp01(0.25)).toBe(0.25)
+    expect(clamp01(2)).toBe(1)
+    expect(clamp01(Number.NaN)).toBe(0)
+    expect(clamp01(Number.POSITIVE_INFINITY)).toBe(0)
   })
 })
 

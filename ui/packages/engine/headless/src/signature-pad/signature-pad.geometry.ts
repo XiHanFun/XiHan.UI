@@ -6,6 +6,7 @@
 // 提供 signature pad.geometry 相关实现。
 
 import type { SignaturePadDrawingOptions, SignaturePadPoint, SignaturePadStroke, SignaturePadSurface } from './signature-pad.types'
+import { clamp01 } from '../shared/number'
 
 /** 笔画宽度的缺省值，单位像素。 */
 export const SIGNATURE_PAD_SIZE = 4
@@ -19,12 +20,6 @@ const MIN_RADIUS = 0.1
 interface Vec {
   x: number
   y: number
-}
-
-function clamp01(value: number): number {
-  if (!Number.isFinite(value))
-    return 0
-  return Math.min(Math.max(value, 0), 1)
 }
 
 /** 路径里的数字统一保留两位小数：再多的位数只是浮点尾巴，白撑大 d 串。 */

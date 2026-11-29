@@ -13,6 +13,7 @@ import { createPointerSession, resolveSessionDoc, shouldActivate } from '@xihan-
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { waitForSubtreeAnimations } from '../shared/dom/part-presence'
 import { trackLiquidPart } from '../shared/liquid'
+import { clampToBounds } from '../shared/number'
 import { clearOpenedAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { trackOverlayLayer, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { resolveFloatButtonOffset } from './float-button.connect'
@@ -38,10 +39,6 @@ function stopSettle(refs: RefsFacade<FloatButtonSchema>): void {
 function commitPosition(context: ContextFacade<FloatButtonSchema>, position: FloatButtonPosition): void {
   context.set('position', position)
   context.set('movingPoint', null)
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(value, max))
 }
 
 /** 挂载时开没开：受控值始终由父级决定；非受控 defaultOpen 在禁用时不建立展开态。 */
@@ -217,8 +214,8 @@ export const floatButtonMachine = createMachine({
             send({ type: 'CLOSE', src: 'drag' })
         }
         context.set('movingPoint', {
-          x: clamp(drag.origin.x + dx, drag.gap, drag.width - drag.size - drag.gap),
-          y: clamp(drag.origin.y + dy, drag.gap, drag.height - drag.size - drag.gap),
+          x: clampToBounds(drag.origin.x + dx, drag.gap, drag.width - drag.size - drag.gap),
+          y: clampToBounds(drag.origin.y + dy, drag.gap, drag.height - drag.size - drag.gap),
         })
       },
 

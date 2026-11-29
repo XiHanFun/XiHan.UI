@@ -46,12 +46,31 @@ export function encodeNumber(value: number, codec?: NumberCodec): string {
   return typeof s === 'string' ? s : String(value)
 }
 
+/**
+ * 夹进区间，两端都可不给。区间颠倒（下界高过上界）时看 value 落在哪一侧：低于下界取下界，否则取上界——
+ * 多滑块整组归位挤满时靠这一条把后面的滑块停在区间上端，不越出去。
+ */
 export function clamp(value: number, min?: number, max?: number): number {
   if (min != null && value < min)
     return min
   if (max != null && value > max)
     return max
   return value
+}
+
+/**
+ * 把盒的位置夹进可用范围。区间颠倒（盒比可用空间还大）时一律取下界：起始缘留在范围里，
+ * 标题栏、把手这些起始一侧的东西够得着。
+ */
+export function clampToBounds(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(value, max))
+}
+
+/** 夹进 [0, 1]；非有限值按 0。 */
+export function clamp01(value: number): number {
+  if (!Number.isFinite(value))
+    return 0
+  return Math.min(Math.max(value, 0), 1)
 }
 
 /**
