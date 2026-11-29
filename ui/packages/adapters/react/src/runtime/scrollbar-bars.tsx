@@ -50,7 +50,6 @@ export function createRegistry(scope: Scope, options: () => ScrollbarsOptions): 
     for (const fn of subscribers) fn()
   }
 
-
   return {
     scope,
     axes,
