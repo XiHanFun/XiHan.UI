@@ -55,6 +55,44 @@ export function isEventHandlerKey(key: string): boolean {
   return /^on[A-Z]/.test(key)
 }
 
+/** 处理器键对应的 DOM 事件名：onPointerDown → pointerdown；不是处理器键返回 null。 */
+export function eventNameOf(key: string): string | null {
+  return isEventHandlerKey(key) ? key.slice(2).toLowerCase() : null
+}
+
+/**
+ * 处理器键归成一种写法：onKeyDown 与 onKeydown 落到同一个事件上，都写成 onKeydown；
+ * 不是处理器键原样返回。合并两份属性前先归一，同一事件的两个处理器才对得上。
+ */
+export function normalizeEventKey(key: string): string {
+  return isEventHandlerKey(key) ? `on${key[2]}${key.slice(3).toLowerCase()}` : key
+}
+
+/** 第一个参数是已被 preventDefault 的事件。 */
+function prevented(args: readonly unknown[]): boolean {
+  return (args[0] as { defaultPrevented?: boolean } | null | undefined)?.defaultPrevented === true
+}
+
+/** 包一层：第一个参数已被 preventDefault 时不调 handler。参数原样转交。 */
+export function unlessPrevented<A extends unknown[]>(handler: (...args: A) => void): (...args: A) => void {
+  return (...args: A) => {
+    if (!prevented(args))
+      handler(...args)
+  }
+}
+
+/**
+ * 先跑 first，它没有 preventDefault 才跑 second；参数原样转交两边。
+ * 作者的处理器排在 first、部件的排在 second，作者因此能拦下部件的默认行为。
+ */
+export function chainCancelable<A extends unknown[]>(first: (...args: A) => void, second: (...args: A) => void): (...args: A) => void {
+  return (...args: A) => {
+    first(...args)
+    if (!prevented(args))
+      second(...args)
+  }
+}
+
 /** 判断某个值是否是 Dict（用于 style 合并）。 */
 export function isDict(v: unknown): v is Dict {
   return typeof v === 'object' && v !== null && !Array.isArray(v)

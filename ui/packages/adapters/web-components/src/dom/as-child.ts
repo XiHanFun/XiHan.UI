@@ -11,17 +11,7 @@
 // - 其余普通值部件说了算（id 与 aria 接线是部件的身份）；
 // - 同名处理器节点自己的先跑，它 preventDefault 了，部件的就不跑。
 
-import { isEventHandlerKey, stripScopeClass } from '@xihan-ui/core'
-
-/** 解剖两位、家族标记与随视觉盒走的形态轴。 */
-function isRoleMarker(key: string): boolean {
-  return key === 'data-scope' || key === 'data-part' || key === 'data-variant' || key.startsWith('data-xh-')
-}
-
-/** onKeyDown 与 onKeydown 落到同一个事件上，合并前归成一种写法。 */
-function eventKey(key: string): string {
-  return `on${key[2]}${key.slice(3).toLowerCase()}`
-}
+import { chainCancelable, isEventHandlerKey, normalizeEventKey, withoutRoleMarkers } from '@xihan-ui/core'
 
 type Handler = (event: Event) => void
 
@@ -34,7 +24,8 @@ export function mergeAsChildProps(part: Record<string, unknown>, own: Record<str
   const merged: Record<string, unknown> = {}
   const handlers = new Map<string, { own?: Handler, part?: Handler }>()
   const collect = (key: string, value: unknown, side: 'own' | 'part'): void => {
-    const name = eventKey(key)
+    // onKeyDown 与 onKeydown 落到同一个事件上，合并前归成一种写法
+    const name = normalizeEventKey(key)
     const slot = handlers.get(name) ?? {}
     if (typeof value === 'function')
       slot[side] = value as Handler
@@ -46,13 +37,9 @@ export function mergeAsChildProps(part: Record<string, unknown>, own: Record<str
     else
       merged[key] = value
   }
-  for (const [key, value] of Object.entries(part)) {
-    if (isRoleMarker(key))
-      continue
+  for (const [key, value] of Object.entries(withoutRoleMarkers(part, 'class'))) {
     if (key === 'class') {
-      const extra = typeof value === 'string' ? stripScopeClass(value) : ''
-      if (extra)
-        merged.class = typeof merged.class === 'string' && merged.class ? `${merged.class} ${extra}` : extra
+      merged.class = typeof merged.class === 'string' && merged.class ? `${merged.class} ${value as string}` : value
       continue
     }
     if (isEventHandlerKey(key))
@@ -61,16 +48,7 @@ export function mergeAsChildProps(part: Record<string, unknown>, own: Record<str
       merged[key] = value
   }
   for (const [name, { own: first, part: second }] of handlers) {
-    if (first && second) {
-      merged[name] = (event: Event) => {
-        first(event)
-        if (!event.defaultPrevented)
-          second(event)
-      }
-    }
-    else {
-      merged[name] = first ?? second
-    }
+    merged[name] = first && second ? chainCancelable(first, second) : first ?? second
   }
   return merged
 }

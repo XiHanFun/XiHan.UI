@@ -7,7 +7,7 @@
 
 import type { Dict } from '@xihan-ui/core'
 import type { Ref } from 'react'
-import { isEventHandlerKey, mergeProps, stripScopeClass } from '@xihan-ui/core'
+import { chainCancelable, isEventHandlerKey, mergeProps, stripScopeClass } from '@xihan-ui/core'
 
 /** React 19 的 ref 是普通 prop，同名合并时两边都要收到节点。 */
 type AnyRef = Ref<unknown> | undefined
@@ -62,14 +62,7 @@ export function mergePartProps<T extends Dict>(part: Partial<T>, author: Partial
     const theirs = (author as Dict | undefined)?.[key]
     const ours = (part as Dict | undefined)?.[key]
     if (typeof theirs === 'function' && typeof ours === 'function') {
-      const a = theirs as (...args: unknown[]) => void
-      const b = ours as (...args: unknown[]) => void
-      merged[key] = (...args: unknown[]) => {
-        a(...args)
-        if ((args[0] as { defaultPrevented?: boolean } | null | undefined)?.defaultPrevented)
-          return
-        b(...args)
-      }
+      merged[key] = chainCancelable(theirs as (...args: unknown[]) => void, ours as (...args: unknown[]) => void)
     }
   }
   return merged as T
@@ -85,12 +78,4 @@ export function withoutScopeClass<T extends Dict>(props: T): T {
   const { className, ...others } = props
   const rest = stripScopeClass(className)
   return (rest ? { ...others, className: rest } : others) as unknown as T
-}
-
-/**
- * 去掉值为 undefined 的键。两层的产出合到同一个节点上时套在后合的那一层上：它没给的键不盖掉先合那一层给的，
- * 与 Web Components 的属性铺设同一口径（连接层给 undefined 只表示这一条不给）。
- */
-export function withoutUndefined<T extends Record<string, unknown>>(props: T): T {
-  return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T
 }

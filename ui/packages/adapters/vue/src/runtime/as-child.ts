@@ -6,7 +6,7 @@
 // 提供 as child 相关实现。
 
 import type { VNode, VNodeChild } from 'vue'
-import { isEventHandlerKey, stripScopeClass } from '@xihan-ui/core'
+import { isEventHandlerKey, withoutRoleMarkers } from '@xihan-ui/core'
 import { cloneVNode, Comment, Fragment, normalizeClass, Text } from 'vue'
 import { mergePartProps } from './merge-props'
 
@@ -53,15 +53,6 @@ export function carriesOwnAnatomy(node: VNode): boolean {
 }
 
 /**
- * 角色标记：解剖两位、家族标记（data-xh-*）与随视觉盒走的形态轴（data-variant）。
- * 子节点自带解剖时这些都不该落到它身上：家族标记会在封装自己的视觉盒外再画一层壳，
- * 形态轴会盖掉封装根上作者写的那一档。
- */
-export function isRoleMarker(key: string): boolean {
-  return key === 'data-scope' || key === 'data-part' || key === 'data-variant' || key.startsWith('data-xh-')
-}
-
-/**
  * 元素 ref 解包：子节点是组件时 ref 得到的是组件实例，触发器需要的是它的根元素。
  * 组件多根时 $el 是占位注释，该类子节点本就不适合作为触发器，原样交出由定位层报错。
  */
@@ -98,21 +89,10 @@ export function mergeIntoChild(
     throw new Error(`[xh] ${scope} asChild 需要恰好一个可挂载子节点，实际是 ${candidates.length} 个`)
   const child = candidates[0]!
 
-  // 子节点自带解剖标记时不覆盖它，只落接线属性；否则整套属性都给它
-  const merged: Record<string, unknown> = {}
+  // 子节点自带解剖标记时不覆盖它，只落接线属性；否则整套属性都给它。
+  // 挂载类随 data-scope 一起让位：作者写的类照合，部件那份的 xh-scope-* 不落到别人的根上
   const keepAnatomy = !!options.applyAnatomy || !carriesOwnAnatomy(child)
-  for (const [key, value] of Object.entries(props)) {
-    if (!keepAnatomy && isRoleMarker(key))
-      continue
-    // 挂载类随 data-scope 一起让位：作者写的类照合，部件那份的 xh-scope-* 不落到别人的根上
-    if (!keepAnatomy && key === 'class') {
-      const extra = stripScopeClass(normalizeClass(value))
-      if (extra)
-        merged.class = extra
-      continue
-    }
-    merged[key] = value
-  }
+  const merged = keepAnatomy ? { ...props } : withoutRoleMarkers(props, 'class', normalizeClass)
   if (typeof merged.ref === 'function') {
     const inner = merged.ref as (el: unknown) => void
     merged.ref = (value: unknown) => inner(unwrapElement(value))

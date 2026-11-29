@@ -33,7 +33,7 @@ export { hasCommandModifier } from './capability/modifier'
 export type { ResizeObserverHost } from './capability/resize-observer'
 export { createResizeObserver } from './capability/resize-observer'
 export type { ComposeEventHandlerOptions, PossibleRef } from './compose'
-export { callAll, composeEventHandlers, composeRefs, isDict, isEventHandlerKey } from './compose'
+export { callAll, chainCancelable, composeEventHandlers, composeRefs, eventNameOf, isDict, isEventHandlerKey, normalizeEventKey, unlessPrevented } from './compose'
 // 常量
 export * from './constants'
 // 诊断通道
@@ -67,7 +67,7 @@ export { createCounterIdGenerator } from './id-generator'
 export { cachedDateTimeFormat, cachedNumberFormat, cachedRelativeTimeFormat } from './intl-cache'
 // locale 解析链
 export { hostLocale, resolveLocale, XH_FALLBACK_LOCALE } from './locale'
-export { mergeProps } from './merge-props'
+export { mergeProps, withoutUndefined } from './merge-props'
 // 框架元数据在 ./metadata 子路径:与 Framework 的独立 Metadata 包同理,主入口只留
 // 结构原语与 VERSION(见 .size-limit.json 里 core 主入口的棘轮)
 export type { NormalizeProps, PropTypes } from './normalize-props'

@@ -5,7 +5,7 @@
 
 // 提供 merge props 相关实现。
 
-import { isEventHandlerKey, stripScopeClass } from '@xihan-ui/core'
+import { isEventHandlerKey, stripScopeClass, unlessPrevented } from '@xihan-ui/core'
 import { mergeProps as mergeVueProps, normalizeClass } from 'vue'
 
 type Props = Record<string, unknown>
@@ -33,11 +33,7 @@ export function mergePartProps(part: Props, author: Props): Props {
     const ours = handlers(part[key])
     if (theirs.length > 0 && ours.length > 0) {
       // 保留数组形态，让 Vue 继续处理每个回调的异常及 stopImmediatePropagation。
-      merged[key] = [...theirs, ...ours.map(handler => (...args: unknown[]) => {
-        if ((args[0] as { defaultPrevented?: boolean } | null | undefined)?.defaultPrevented)
-          return
-        (handler as (...args: unknown[]) => void)(...args)
-      })]
+      merged[key] = [...theirs, ...ours.map(handler => unlessPrevented(handler as (...args: unknown[]) => void))]
     }
   }
   return merged
@@ -53,12 +49,4 @@ export function withoutScopeClass(props: Props): Props {
   const { class: value, ...others } = props
   const rest = stripScopeClass(normalizeClass(value))
   return rest ? { ...others, class: rest } : others
-}
-
-/**
- * 去掉值为 undefined 的键。两层的产出合到同一个节点上时套在后合的那一层上：它没给的键不盖掉先合那一层给的，
- * 与 Web Components 的属性铺设同一口径（连接层给 undefined 只表示这一条不给）。
- */
-export function withoutUndefined<T extends Record<string, unknown>>(props: T): T {
-  return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T
 }

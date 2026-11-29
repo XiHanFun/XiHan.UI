@@ -30,6 +30,42 @@ export function stripScopeClass(value: string): string {
   return value.split(/\s+/).filter(token => token && !token.startsWith(SCOPE_CLASS_PREFIX)).join(' ')
 }
 
+/**
+ * 角色标记：解剖两位、家族标记（data-xh-*）与随视觉盒走的形态轴（data-variant）。
+ * 部件属性合进自带解剖的节点时这些都要让位：家族标记会在封装自己的视觉盒外再画一层壳，
+ * 形态轴会盖掉封装根上作者写的那一档。
+ */
+export function isRoleMarker(key: string): boolean {
+  return key === DATA_SCOPE || key === DATA_PART || key === 'data-variant' || key.startsWith('data-xh-')
+}
+
+/**
+ * 摘掉一份部件属性里的角色标记，挂载类随 data-scope 一起让位：classKey 那一项只留作者写的类。
+ *
+ * @param props 部件属性
+ * @param classKey 这一端放类名的键（Vue 与 Web Components 是 class，React 是 className）
+ * @param toClassString 把类名值换成串；Vue 的类名可以是数组或对象，交它自己的 normalizeClass。缺省只认字符串
+ */
+export function withoutRoleMarkers(
+  props: Record<string, unknown>,
+  classKey: 'class' | 'className',
+  toClassString: (value: unknown) => string = value => (typeof value === 'string' ? value : ''),
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(props)) {
+    if (isRoleMarker(key))
+      continue
+    if (key === classKey) {
+      const extra = stripScopeClass(toClassString(value))
+      if (extra)
+        out[key] = extra
+      continue
+    }
+    out[key] = value
+  }
+  return out
+}
+
 // —— core 自用的内部标记（不作为公共样式接口）——
 export const DATA_FOCUS_GUARD = 'data-xh-focus-guard'
 /**

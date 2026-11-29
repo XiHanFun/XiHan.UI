@@ -7,10 +7,11 @@
 
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
+import { isRoleMarker } from '@xihan-ui/core'
 import { fieldStructure, hasNamingContent } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { withXhConfig } from '../../config/config'
-import { isRoleMarker, mergeIntoChild } from '../../runtime/as-child'
+import { mergeIntoChild } from '../../runtime/as-child'
 import { mergeReactProps, withoutScopeClass } from '../../runtime/merge-props'
 import { renderSlot, slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'

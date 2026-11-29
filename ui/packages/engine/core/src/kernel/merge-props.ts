@@ -51,3 +51,11 @@ export function mergeProps<T extends Dict>(...sources: (Partial<T> | undefined)[
   }
   return result as T
 }
+
+/**
+ * 去掉值为 undefined 的键。两层的产出合到同一个节点上时套在后合的那一层上：它没给的键不盖掉先合那一层给的，
+ * 与 Web Components 的属性铺设同一口径（连接层给 undefined 只表示这一条不给）。
+ */
+export function withoutUndefined<T extends Record<string, unknown>>(props: T): T {
+  return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T
+}

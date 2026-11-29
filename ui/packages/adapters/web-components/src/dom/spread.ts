@@ -5,18 +5,14 @@
 
 // 把 connect 产出的 prop 字典打到 Light-DOM 角色节点上；事件每帧移旧加新，class 按词增删、不整串覆盖。
 
+import { eventNameOf } from '@xihan-ui/core'
+
 const BOOLEAN_ATTRS = new Set(['disabled', 'hidden', 'inert', 'readonly', 'required', 'checked', 'selected', 'open', 'multiple'])
 const PROP_KEYS = new Set(['value', 'checked', 'selected'])
 
 interface NodeState {
   listeners: Map<string, EventListener>
   attrs: Set<string>
-}
-
-function eventName(key: string): string | null {
-  if (key.length > 2 && key.startsWith('on') && key[2]! >= 'A' && key[2]! <= 'Z')
-    return key.slice(2).toLowerCase()
-  return null
 }
 
 // 值相同则不写，避免多余的属性变更记录。
@@ -82,7 +78,7 @@ export function createSpreader(): Spreader {
     const nextClasses = new Set<string>()
 
     for (const [key, value] of Object.entries(props)) {
-      const ev = eventName(key)
+      const ev = eventNameOf(key)
       if (ev) {
         nextEvents.add(ev)
         const prev = s.listeners.get(ev)

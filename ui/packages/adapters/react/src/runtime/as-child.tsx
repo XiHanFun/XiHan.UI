@@ -6,7 +6,7 @@
 // 提供 as child 相关实现。
 
 import type { ReactElement, ReactNode } from 'react'
-import { isEventHandlerKey, stripScopeClass } from '@xihan-ui/core'
+import { isEventHandlerKey, withoutRoleMarkers } from '@xihan-ui/core'
 import { Children, cloneElement, Fragment, isValidElement } from 'react'
 import { mergePartProps, mergeReactProps } from './merge-props'
 
@@ -39,15 +39,6 @@ export function carriesOwnAnatomy(node: ReactElement): boolean {
   return typeof node.type !== 'string' || (node.props as Record<string, unknown>)['data-scope'] != null
 }
 
-/**
- * 角色标记：解剖两位、家族标记（data-xh-*）与随视觉盒走的形态轴（data-variant）。
- * 子节点自带解剖时这些都不该落到它身上：家族标记会在封装自己的视觉盒外再画一层壳，
- * 形态轴会盖掉封装根上作者写的那一档。
- */
-export function isRoleMarker(key: string): boolean {
-  return key === 'data-scope' || key === 'data-part' || key === 'data-variant' || key.startsWith('data-xh-')
-}
-
 export interface MergeIntoChildOptions {
   /**
    * 子节点是组件时缺省视作自带解剖，只落接线属性。路由链接这类只把属性转交给自己渲出元素的封装没有自己的解剖，
@@ -76,21 +67,10 @@ export function mergeIntoChild(
     throw new Error(`[xh] ${scope} asChild 需要恰好一个可挂载子节点，实际是 ${candidates.length} 个`)
   const child = candidates[0]!
 
-  // 子节点自带解剖标记时不覆盖它，只落接线属性；否则整套属性都给它
+  // 子节点自带解剖标记时不覆盖它，只落接线属性；否则整套属性都给它。
+  // 挂载类随 data-scope 一起让位：作者写的类照合，部件那份的 xh-scope-* 不落到别人的根上
   const keepAnatomy = !!options.applyAnatomy || !carriesOwnAnatomy(child)
-  const own: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(props)) {
-    if (!keepAnatomy && isRoleMarker(key))
-      continue
-    // 挂载类随 data-scope 一起让位：作者写的类照合，部件那份的 xh-scope-* 不落到别人的根上
-    if (!keepAnatomy && key === 'className') {
-      const extra = typeof value === 'string' ? stripScopeClass(value) : ''
-      if (extra)
-        own.className = extra
-      continue
-    }
-    own[key] = value
-  }
+  const own = keepAnatomy ? { ...props } : withoutRoleMarkers(props, 'className')
 
   // 作者的那一份排在前：同名处理器串起来时作者先跑，部件后跑。传进来的 props 已经把
   // 写在部件上的那一份按同一个先后合过（mergePartProps），所以写在子节点上还是写在部件上，

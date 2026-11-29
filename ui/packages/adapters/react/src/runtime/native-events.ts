@@ -6,6 +6,7 @@
 // 提供 native events 相关实现。
 
 import type { RefCallback } from 'react'
+import { eventNameOf } from '@xihan-ui/core'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
 // connect 产出的事件处理器改挂原生监听器。
@@ -28,16 +29,6 @@ export interface NativeEventBinding {
   ref: RefCallback<HTMLElement>
 }
 
-/** props 中的该项是否为事件处理器。 */
-function isHandler(key: string, value: unknown): boolean {
-  return typeof value === 'function' && /^on[A-Z]/.test(key)
-}
-
-/** onPointerDown → pointerdown。 */
-function eventName(key: string): string {
-  return key.slice(2).toLowerCase()
-}
-
 /**
  * @param props connect 交下来的那一份 props。
  * @param only 只把这几个处理器改装成原生监听器，其余留在 attrs 里继续走 React 合成事件；
@@ -49,8 +40,9 @@ export function useNativeEvents(props: Record<string, unknown>, only?: readonly 
   const handlers = new Map<string, (event: Event) => void>()
   const wanted = only ? new Set(only) : null
   for (const [key, value] of Object.entries(props)) {
-    if (isHandler(key, value) && (!wanted || wanted.has(key)))
-      handlers.set(eventName(key), value as (event: Event) => void)
+    const name = eventNameOf(key)
+    if (name !== null && typeof value === 'function' && (!wanted || wanted.has(key)))
+      handlers.set(name, value as (event: Event) => void)
     else
       attrs[key] = value
   }
