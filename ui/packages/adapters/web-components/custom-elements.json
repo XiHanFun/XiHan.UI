@@ -4566,31 +4566,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取指定角色节点在 owner 子树内的实例。"
-            },
-            {
-              "kind": "method",
               "name": "wire",
               "privacy": "protected",
               "return": {
@@ -5357,31 +5332,6 @@
               },
               "description": "区间选择进行到一半时的起点（周期首日的 ISO 串）；其余情况为 null。",
               "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取指定角色节点在 owner 子树内的实例。"
             },
             {
               "kind": "method",
@@ -8174,7 +8124,6 @@
               "name": "tagLabels",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, HTMLElement>()",
               "description": "每枚标签里由元素补出来的那层 label。"
             },
             {
@@ -8258,25 +8207,6 @@
                 }
               ],
               "description": "从角色节点的 value 属性读整条路径（JSON 数组串，与 cascaderPathKey 同构）；读不出按空路径算。"
-            },
-            {
-              "kind": "method",
-              "name": "ensureTagLabel",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "tag",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，\n返回 null。补出来的那层不打 data-xh-part，不进角色节点表。"
             },
             {
               "kind": "field",
@@ -8467,31 +8397,6 @@
                 }
               ],
               "description": "承载焦点的条目被移出 DOM 时上报 ITEM.LOST，让状态机按当前数据重新选择锚点。\n判据是焦点已不在浮层内且离场的正是持有锚点的条目。"
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "某个容器内的同名角色节点：getParts 收的是整个元素范围，按子树过滤才归得对身份。"
             },
             {
               "kind": "method",
@@ -9567,31 +9472,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "item",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取指定角色节点在 item 子树内的实例。"
             },
             {
               "kind": "field",
@@ -13747,7 +13627,6 @@
               "name": "ownsValueText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "value-text 是否归元素填：首次见到该节点时定，之后不再回读（读到的会是自己写的字）。"
             },
             {
@@ -13755,7 +13634,6 @@
               "name": "tagLabels",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, HTMLElement>()",
               "description": "每枚标签里由元素补出来的那层 label。"
             },
             {
@@ -13779,73 +13657,6 @@
                   "name": "nodes",
                   "type": {
                     "text": "readonly HTMLElement[]"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "ensureTagLabel",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "tag",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，\n返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。"
-            },
-            {
-              "kind": "method",
-              "name": "fillValueText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
                   }
                 }
               ]
@@ -14747,33 +14558,7 @@
               "name": "ownsValueText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "值气泡的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。"
-            },
-            {
-              "kind": "method",
-              "name": "fillValueText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填入值气泡的文本；首次见到该节点时若已有内容则归作者，之后不再改写。"
             },
             {
               "kind": "method",
@@ -15308,30 +15093,6 @@
                   "name": "el",
                   "type": {
                     "text": "HTMLElement"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "item",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
                   }
                 }
               ]
@@ -16260,7 +16021,6 @@
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "overflow-tag 的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。"
             },
             {
@@ -16268,7 +16028,6 @@
               "name": "tagLabels",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, HTMLElement>()",
               "description": "每枚标签里由元素补出来的那层 label。"
             },
             {
@@ -16311,30 +16070,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "onPartsReleased",
               "privacy": "protected",
               "return": {
@@ -16350,50 +16085,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填入元素代管的文字（overflow-tag 的 +N）；首次见到该节点时若已有内容则归作者，之后不再改写。"
-            },
-            {
-              "kind": "method",
-              "name": "ensureTagLabel",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "tag",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，\n返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。"
             },
             {
               "kind": "field",
@@ -17533,31 +17224,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取 owner 子树内指定名字的角色节点。"
             },
             {
               "kind": "field",
@@ -18874,30 +18540,6 @@
                 }
               ],
               "description": "承载焦点的条目被移出 DOM 时浏览器不派发 focusout，锚点会停在一个已消失的值上：\n没有条目认领 tabindex=0、方向键也失去起点。这里替 DOM 把焦点离场如实上报，\n状态机就地按当前活动条目重新选择锚点。"
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -20600,7 +20242,6 @@
               "name": "tagLabels",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, HTMLElement>()",
               "description": "每枚标签里由元素补出来的那层 label。"
             },
             {
@@ -20627,25 +20268,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "ensureTagLabel",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "tag",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，\n返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。"
             },
             {
               "kind": "field",
@@ -25930,7 +25552,6 @@
               "name": "ownsPreviewText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "preview 的文字是否归元素填：首次见到该节点时定，之后不再回读。"
             },
             {
@@ -25991,31 +25612,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "fillPreviewText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "预览区的文字由元素填入（值，或值为空时的 placeholder）。\n作者若自己写了内容（自定义渲染），首次见到时就判定归作者，之后一概不修改：\n每帧回读无法区分作者写的还是上一帧自己写的，一旦写过就无法交还。"
             },
             {
               "kind": "method",
@@ -27197,30 +26793,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "wire",
               "privacy": "protected",
               "return": {
@@ -28034,56 +27606,7 @@
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "元素代填的文字：首次见到该节点时若已有内容则归作者，之后不再改写。"
-            },
-            {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -29543,31 +29066,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取 owner 子树内指定名字的角色节点。"
             },
             {
               "kind": "field",
@@ -35560,30 +35058,6 @@
                   "text": "Partial<GridListSchema['props']>"
                 }
               }
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -42995,30 +42469,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "wire",
               "privacy": "protected",
               "return": {
@@ -45517,30 +44967,6 @@
               ]
             },
             {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
               "kind": "field",
               "name": "mentions",
               "type": {
@@ -46605,31 +46031,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "落在某个角色节点子树里的同名部件。"
-            },
-            {
-              "kind": "method",
               "name": "wire",
               "privacy": "protected",
               "return": {
@@ -47570,30 +46971,6 @@
                 }
               ],
               "description": "承载焦点的条目被移出 DOM 时上报 ITEM.LOST，让状态机按当前数据重新选择焦点锚点；\n承载焦点的入口被移出 DOM 时上报 MENUBAR.BLUR：焦点落回 body，等于离开整条菜单栏，\nroving 锚点随之清掉，根节点重新留在 Tab 序列里。与 Vue、React 卸载入口时上报的是同一件事。"
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -56726,31 +56103,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "host",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "按子树过滤：getParts 收的是整个元素范围，要按所属节点归位。"
-            },
-            {
-              "kind": "method",
               "name": "wire",
               "privacy": "protected",
               "return": {
@@ -58334,30 +57686,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "item",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "spreadHiddenInput",
               "privacy": "private",
               "return": {
@@ -58965,33 +58293,7 @@
               "name": "ownsValueText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "分值文本是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。"
-            },
-            {
-              "kind": "method",
-              "name": "fillValueText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填入分值文本；首次见到该节点时若已有内容则归作者，之后不再改写。"
             },
             {
               "kind": "field",
@@ -61149,30 +60451,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement | null"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "injectRefs",
               "privacy": "private",
               "return": {
@@ -62209,7 +61487,6 @@
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "value-text / overflow-tag 的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。"
             },
             {
@@ -62217,7 +61494,6 @@
               "name": "tagLabels",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, HTMLElement>()",
               "description": "每枚标签里由元素补出来的那层 label。"
             },
             {
@@ -62404,74 +61680,6 @@
                 }
               ],
               "description": "承载焦点的条目被移出 DOM 时上报 ITEM.LOST，让状态机按当前数据重新选择高亮锚点。\n判据是焦点已不在列表内且离场的正是持有锚点的条目。"
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "item",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填入元素代管的文字（value-text 的显示文字、overflow-tag 的 +N）；首次见到该节点时若已有内容则归作者，之后不再改写。"
-            },
-            {
-              "kind": "method",
-              "name": "ensureTagLabel",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "tag",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，\n返回 null。补出来的那层不打 data-xh-part，不进角色节点表。"
             },
             {
               "kind": "method",
@@ -63825,32 +63033,7 @@
               "name": "ownsEmptyText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "空态节点首次见到时是空的才归元素填字；作者写了内容就一直归作者。"
-            },
-            {
-              "kind": "method",
-              "name": "fillEmptyText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -64537,32 +63720,7 @@
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "状态文本是否归元素填入：节点非空即判定为作者自己写了内容。\n首次见到时固定，之后不再回读：回读无法区分内容是作者写的还是上一帧自己写的。"
-            },
-            {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -65314,57 +64472,7 @@
               "name": "ownsValueText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "值气泡的文字是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。"
-            },
-            {
-              "kind": "method",
-              "name": "fillValueText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填入拇指的值文本；首次见到该节点时若已有内容则归作者，之后不再改写。"
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "thumb",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -71144,30 +70252,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "api",
               "privacy": "private",
               "return": {
@@ -72175,60 +71259,11 @@
               "description": "承载焦点的标签被移出 DOM 时浏览器不派发 focusout（Chrome 如此），状态机无法得知：\n就地编辑框会连同标签一起消失，状态机却仍停在 editing，光标锚点指向一个已经不存在的标签，\n从此既无法进入编辑框、也无法回到输入框。这里替 DOM 把焦点离场如实上报。\n\n判据在这一侧只能按锚点值判断，不能按当前是否持有焦点：回调是在节点已经离开文档之后调用的，\n此时 activeElement 早已退回 body。Vue 侧有 onBeforeUnmount（节点仍在），故按焦点判断。"
             },
             {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
               "kind": "field",
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "首次见到该节点时若已有内容则判为归作者，之后一概不碰。"
-            },
-            {
-              "kind": "method",
-              "name": "fillOwnedText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -72992,7 +72027,6 @@
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "首次见到该节点时若已有内容则判为归作者，之后一概不碰。"
             },
             {
@@ -73003,30 +72037,6 @@
               },
               "privacy": "private",
               "default": "null"
-            },
-            {
-              "kind": "method",
-              "name": "fillOwnedText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -73630,33 +72640,7 @@
               "name": "ownsSegmentText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "段上的文字归谁写：作者首次被看到时就写了内容，之后一概不碰。"
-            },
-            {
-              "kind": "method",
-              "name": "fillSegmentText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填段上的文字。每帧回读分不清\"作者写的\"还是\"上一帧自己写的\"，\n所以归属只在第一次见到这个节点时定一次，一旦写过就再也让不回去。"
             },
             {
               "kind": "method",
@@ -74528,7 +73512,6 @@
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "段与格子上的文字是否归元素填，首次见到该节点时定。"
             },
             {
@@ -74536,7 +73519,6 @@
               "name": "tagLabels",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, HTMLElement>()",
               "description": "每枚标签里由元素补出来的那层 label。"
             },
             {
@@ -74563,25 +73545,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "ensureTagLabel",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "tag",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，\n返回 null——带删除钮的标签由作者用 tag-label 包住文字。补出来的那层不打 data-xh-part，不进角色节点表。"
             },
             {
               "kind": "field",
@@ -74646,31 +73609,6 @@
                 }
               ],
               "description": "多选：摘掉一个选中值；状态机尚未建立时不做任何事。"
-            },
-            {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填节点上的文字，归属只在第一次见到这个节点时定一次。"
             },
             {
               "kind": "field",
@@ -75813,33 +74751,7 @@
               "name": "ownsText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "段与格子上的文字是否归元素填，首次见到该节点时定。"
-            },
-            {
-              "kind": "method",
-              "name": "fillText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填节点上的文字，归属只在第一次见到这个节点时定一次。"
             },
             {
               "kind": "field",
@@ -75849,31 +74761,6 @@
               },
               "description": "起止两组各自当前应排列的列及每列的可选值：落在 min/max 之外的、不在步进上的、\n被另一端限制的、以及随已选的时（分）收窄后排除的值都已剔除。作者据此渲染两组列与格子。\n状态机尚未建立时两组都是空数组。",
               "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "取指定角色节点在 owner 子树内的实例：段、列与格子按所在的那一组切分。"
             },
             {
               "kind": "method",
@@ -81030,30 +79917,6 @@
             },
             {
               "kind": "method",
-              "name": "partsIn",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement[]"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "owner",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "visibleItems",
               "return": {
                 "type": {
@@ -82111,7 +80974,6 @@
               "name": "ownsValueText",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, boolean>()",
               "description": "value-text 是否归元素填：首次见到该节点时定，之后不再回读（回读到的会是自己写的字）。"
             },
             {
@@ -82119,7 +80981,6 @@
               "name": "tagLabels",
               "privacy": "private",
               "readonly": true,
-              "default": "new WeakMap<HTMLElement, HTMLElement>()",
               "description": "每枚标签里由元素补出来的那层 label。"
             },
             {
@@ -82332,25 +81193,6 @@
               "description": "收起全部分支；状态机尚未建立时不做任何事。"
             },
             {
-              "kind": "method",
-              "name": "ensureTagLabel",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "HTMLElement | null"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "tag",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "标签里只有文字时替它包一层 tag 的 label：截断规则挂在 label 上。作者自己写了子节点就原样放行，\n返回 null。补出来的那层不打 data-xh-part，不进角色节点表。"
-            },
-            {
               "kind": "field",
               "name": "lazyContent",
               "privacy": "private",
@@ -82494,31 +81336,6 @@
                 }
               ],
               "description": "取角色节点所属的节点身份：value 写在 item / branch 上，行内的文本、标记、箭头与子层容器\n向上找本宿主内最近的那个，没有则读节点自身。"
-            },
-            {
-              "kind": "method",
-              "name": "fillValueText",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "el",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                },
-                {
-                  "name": "text",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "填入选中项显示文字；首次见到该节点时若已有内容则归作者，之后不再改写。"
             },
             {
               "kind": "method",
