@@ -32,7 +32,7 @@ export { canTakeFocus } from './focus-scope/can-take-focus'
 export { acquireFocusGuards } from './focus-scope/focus-guards'
 export { focusFirst, focusSafely, getTabbables, removeLinks } from './focus-scope/tabbable'
 export type { FocusOptions } from './focus-scope/tabbable'
-export { createFormResetBridge } from './form-reset'
+export { createFormResetBridge, createServiceFormResetBridge } from './form-reset'
 export type { FormResetBridgeOptions } from './form-reset'
 
 export { HOVER_INTENT_CLOSE_DELAY, HOVER_INTENT_OPEN_DELAY, pointInPolygon, safeTriangle, trackHoverIntent } from './hover-intent'

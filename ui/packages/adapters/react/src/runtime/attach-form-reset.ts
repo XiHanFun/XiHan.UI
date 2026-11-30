@@ -7,7 +7,7 @@
 
 import type { Disposable, MachineSchema, Service } from '@xihan-ui/core'
 import type { RefObject } from 'react'
-import { createFormResetBridge, declaresFormReset, FORM_RESET_EVENT } from '@xihan-ui/core'
+import { createServiceFormResetBridge, declaresFormReset } from '@xihan-ui/core'
 import { useEffect } from 'react'
 
 /**
@@ -23,14 +23,7 @@ export function useFormReset<T extends MachineSchema>(
   useEffect(() => {
     if (!declares)
       return
-    let bridge: Disposable | null = createFormResetBridge({
-      getNode: () => nodeRef.current,
-      getFormId: () => service.prop('form') as string | undefined,
-      onReset: () => {
-        if (service.getStatus() === 'Started')
-          service.send({ type: FORM_RESET_EVENT } as T['event'])
-      },
-    })
+    let bridge: Disposable | null = createServiceFormResetBridge(() => service, () => nodeRef.current)
     return () => {
       bridge?.dispose()
       bridge = null

@@ -62,7 +62,7 @@ export { contains, isDocument, isElement, isFunction, isHTMLElement, isShadowRoo
 
 // 环境抽象
 export type { IdGenerator } from './id-generator'
-export { createCounterIdGenerator } from './id-generator'
+export { createCounterIdGenerator, createFixedIdGenerator } from './id-generator'
 // 能力：Intl 格式化器复用
 export { cachedDateTimeFormat, cachedNumberFormat, cachedRelativeTimeFormat } from './intl-cache'
 // locale 解析链
@@ -127,3 +127,5 @@ export { isDev } from './utils/dev'
 export { onFirstInteraction } from './utils/first-interaction'
 // 工具
 export { invariant, warn } from './utils/invariant'
+export { createLazyChunk } from './utils/lazy-chunk'
+export type { LazyChunk } from './utils/lazy-chunk'

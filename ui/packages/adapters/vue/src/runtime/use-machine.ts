@@ -8,8 +8,8 @@
 import type { MachineConfig, MachineSchema, Scope, Service } from '@xihan-ui/core'
 import type { MaybeRefOrGetter } from 'vue'
 import type { VueRuntimeOptions } from './create-vue-runtime'
-import { VERSION as CORE_VERSION, createService, isDev } from '@xihan-ui/core'
-import { checkLockstepVersion, printMetadataBannerOnce, registerRuntimeHost } from '@xihan-ui/core/metadata'
+import { createService } from '@xihan-ui/core'
+import { startRuntimeHost } from '@xihan-ui/core/metadata'
 import { bindFormModel, formModelOf } from '@xihan-ui/headless'
 import { computed, toValue } from 'vue'
 import { version as VUE_VERSION } from '../../package.json'
@@ -27,13 +27,8 @@ function ensureDevChecks(): void {
   if (devChecksStarted)
     return
   devChecksStarted = true
-  // 宿主登记不分 dev/prod:元数据要能报出运行在哪个适配器上
-  registerRuntimeHost('vue', VUE_VERSION)
-  if (isDev()) {
-    checkLockstepVersion('vue', VUE_VERSION, CORE_VERSION)
-    // 引用即打印:首个组件建机器时打一次启动横幅(整页一次,生产静默)
-    printMetadataBannerOnce()
-  }
+  // 首个组件建机器时登记宿主、核对锁步版本并打一次启动横幅（整页一次，生产静默）
+  startRuntimeHost('vue', VUE_VERSION, { banner: true })
 }
 
 export interface UseMachineOptions {

@@ -5,8 +5,7 @@
 
 // 提供 define 相关实现。
 
-import { VERSION as CORE_VERSION, isDev } from '@xihan-ui/core'
-import { checkLockstepVersion, printMetadataBannerOnce, registerRuntimeHost } from '@xihan-ui/core/metadata'
+import { printMetadataBannerOnce, startRuntimeHost } from '@xihan-ui/core/metadata'
 import { version as VERSION } from '../package.json'
 import { XhAccordionElement } from './elements/accordion'
 import { XhAffixElement } from './elements/affix'
@@ -326,10 +325,8 @@ function registerHost(): void {
   if (hostRegistered)
     return
   hostRegistered = true
-  // 宿主登记不分 dev/prod：元数据要能报出运行在哪个适配器上
-  registerRuntimeHost('web-components', VERSION)
-  if (isDev())
-    checkLockstepVersion('web-components', VERSION, CORE_VERSION)
+  // 宿主登记不分 dev/prod：元数据要能报出运行在哪个适配器上；dev 下再核对锁步版本
+  startRuntimeHost('web-components', VERSION)
 }
 
 /**

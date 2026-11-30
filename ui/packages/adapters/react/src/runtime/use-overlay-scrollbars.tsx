@@ -14,7 +14,7 @@
 
 import type { BarRegistry } from './scrollbar-bars'
 import type { ScrollbarsHandle, ScrollbarsOptions } from './use-scrollbars'
-import { onFirstInteraction } from '@xihan-ui/core'
+import { createLazyChunk } from '@xihan-ui/core'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useReactScope } from './react-id'
 import { useLatest } from './use-latest'
@@ -27,29 +27,15 @@ export interface OverlayScrollbarsOptions extends ScrollbarsOptions {
 type BarsModule = typeof import('./scrollbar-bars')
 
 /** 条子的实现到了没有：整页共用一份，到了通知每个订阅的浮层重渲。 */
-let bars: BarsModule | null = null
-let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
+const chunk = createLazyChunk<BarsModule>(() => import('./scrollbar-bars'), () => {
+  for (const listener of [...listeners])
+    listener()
+})
 
 /** 加载条子的实现，可以重复调用；失败不缓存，下一次重新取。 */
 export function loadOverlayScrollbars(): Promise<void> {
-  loading ??= import('./scrollbar-bars').then(
-    (module) => {
-      bars = module
-      for (const listener of [...listeners])
-        listener()
-    },
-    (error: unknown) => {
-      loading = null
-      throw error
-    },
-  )
-  return loading
-}
-
-/** 预取不报错：浮层呈现时还会再取一次，到那时再报。 */
-function prefetch(): void {
-  loadOverlayScrollbars().catch(() => {})
+  return chunk.load().then(() => {})
 }
 
 function subscribe(listener: () => void): () => void {
@@ -57,7 +43,7 @@ function subscribe(listener: () => void): () => void {
   return () => void listeners.delete(listener)
 }
 
-const loaded = (): BarsModule | null => bars
+const loaded = (): BarsModule | null => chunk.get()
 const serverLoaded = (): BarsModule | null => null
 
 /** 给浮层里的滚动层配一套自绘滚动条；条子的实现在浮层第一次呈现时才加载。 */
@@ -76,7 +62,7 @@ export function useOverlayScrollbars(options: OverlayScrollbarsOptions): Scrollb
     if (latest.current.present())
       void loadOverlayScrollbars()
     else
-      onFirstInteraction(document, prefetch)
+      chunk.prefetchOnInteraction(document)
   })
 
   return {

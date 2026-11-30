@@ -6,7 +6,7 @@
 // 提供 attach form reset 相关实现。
 
 import type { Disposable, MachineSchema, Service } from '@xihan-ui/core'
-import { createFormResetBridge, declaresFormReset, FORM_RESET_EVENT } from '@xihan-ui/core'
+import { createServiceFormResetBridge, declaresFormReset } from '@xihan-ui/core'
 import { getCurrentInstance, onBeforeUnmount, onMounted } from 'vue'
 
 /**
@@ -23,14 +23,7 @@ export function attachFormReset<T extends MachineSchema>(service: Service<T>): v
   let bridge: Disposable | null = null
   // 注册在 createService 那次 onMounted 之后，因此跑在它之后，status 已经是 Started
   onMounted(() => {
-    bridge = createFormResetBridge({
-      getNode: () => instance.vnode.el as Node | null,
-      getFormId: () => service.prop('form') as string | undefined,
-      onReset: () => {
-        if (service.getStatus() === 'Started')
-          service.send({ type: FORM_RESET_EVENT } as T['event'])
-      },
-    })
+    bridge = createServiceFormResetBridge(() => service, () => instance.vnode.el as Node | null)
   })
   onBeforeUnmount(() => {
     bridge?.dispose()

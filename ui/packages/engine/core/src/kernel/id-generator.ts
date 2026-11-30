@@ -24,6 +24,14 @@ let counter = 0
  * 基于自增计数器的 IdGenerator，用于测试与 vanilla 场景；计数不跨端一致，不可用于 SSR。
  * @param prefix scope id 前缀，默认 'xh'。
  */
+/** 基名由宿主给定的生成器：Vue 与 React 拿框架的 useId 作基名，服务端直出与水合时两边的 id 一致。 */
+export function createFixedIdGenerator(base: string): IdGenerator {
+  return {
+    scopeId: () => base,
+    partId: partIdOf,
+  }
+}
+
 export function createCounterIdGenerator(prefix = 'xh'): IdGenerator {
   return {
     scopeId: () => `${prefix}-${++counter}`,

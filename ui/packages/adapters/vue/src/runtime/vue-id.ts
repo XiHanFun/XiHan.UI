@@ -6,15 +6,12 @@
 // 提供 vue id 相关实现。
 
 import type { IdGenerator } from '@xihan-ui/core'
+import { createFixedIdGenerator } from '@xihan-ui/core'
 import { useId } from 'vue'
 
 let fallbackSeq = 0
 
 // 基于 Vue useId 生成 scope id，须在 setup 期调用
 export function createVueIdGenerator(): IdGenerator {
-  const base = useId() ?? `xh-f${++fallbackSeq}`
-  return {
-    scopeId: () => base,
-    partId: (component, scopeId, part) => `${component}:${scopeId}:${part}`,
-  }
+  return createFixedIdGenerator(useId() ?? `xh-f${++fallbackSeq}`)
 }

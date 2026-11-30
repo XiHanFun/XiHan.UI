@@ -170,6 +170,24 @@ export function checkLockstepVersion(name: string, version: string, coreVersion:
   })
 }
 
+const startedHosts = new Set<string>()
+
+/**
+ * 适配器第一次建机器（或注册第一个元素）时调一次：登记运行时宿主（不分 dev / prod，元数据要能报出运行在哪个
+ * 适配器上），dev 下再与 core 核对锁步版本，banner 为真时顺带打印启动横幅。同一适配器重复调用是空操作。
+ */
+export function startRuntimeHost(name: string, hostVersion: string, options: { banner?: boolean } = {}): void {
+  if (startedHosts.has(name))
+    return
+  startedHosts.add(name)
+  registerRuntimeHost(name, hostVersion)
+  if (isDev()) {
+    checkLockstepVersion(name, hostVersion, version)
+    if (options.banner)
+      printMetadataBannerOnce()
+  }
+}
+
 export function getRuntimeHost(): Readonly<RuntimeHostInfo> | null {
   return runtimeHost
 }

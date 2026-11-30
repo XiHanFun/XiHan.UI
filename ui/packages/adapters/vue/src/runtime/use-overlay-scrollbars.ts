@@ -14,7 +14,7 @@
 
 import type { Component, VNode } from 'vue'
 import type { ScrollbarsHandle, ScrollbarsOptions } from './use-scrollbars'
-import { onFirstInteraction } from '@xihan-ui/core'
+import { createLazyChunk } from '@xihan-ui/core'
 import { h, shallowRef } from 'vue'
 
 export interface OverlayScrollbarsOptions extends ScrollbarsOptions {
@@ -24,31 +24,19 @@ export interface OverlayScrollbarsOptions extends ScrollbarsOptions {
 
 /** 条子的实现到了没有：整页共用一份，到了之后每个读过它的浮层各自重渲一次。 */
 const host = shallowRef<Component | null>(null)
-let loading: Promise<void> | null = null
+const chunk = createLazyChunk(() => import('./scrollbars-host'), (module) => {
+  host.value = module.XhOverlayScrollbars
+})
 
 /** 加载条子的实现，可以重复调用；失败不缓存，下一次重新取。 */
 export function loadOverlayScrollbars(): Promise<void> {
-  loading ??= import('./scrollbars-host').then(
-    (module) => {
-      host.value = module.XhOverlayScrollbars
-    },
-    (error: unknown) => {
-      loading = null
-      throw error
-    },
-  )
-  return loading
-}
-
-/** 预取不报错：浮层呈现时还会再取一次，到那时再报。 */
-function prefetch(): void {
-  loadOverlayScrollbars().catch(() => {})
+  return chunk.load().then(() => {})
 }
 
 /** 给浮层里的滚动层配一套自绘滚动条；条子的实现在浮层第一次呈现时才加载。 */
 export function useOverlayScrollbars(options: OverlayScrollbarsOptions): ScrollbarsHandle {
-  if (typeof document !== 'undefined' && !host.value)
-    onFirstInteraction(document, prefetch)
+  if (typeof document !== 'undefined')
+    chunk.prefetchOnInteraction(document)
   const instance = shallowRef<{ measure: () => void } | null>(null)
   return {
     render: (): VNode[] => {

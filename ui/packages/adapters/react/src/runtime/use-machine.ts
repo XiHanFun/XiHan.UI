@@ -7,8 +7,8 @@
 
 import type { MachineConfig, MachineSchema, Scope, Service, ServiceOptions } from '@xihan-ui/core'
 import type { ReactRuntime } from './create-react-runtime'
-import { VERSION as CORE_VERSION, createService, isDev } from '@xihan-ui/core'
-import { checkLockstepVersion, printMetadataBannerOnce, registerRuntimeHost } from '@xihan-ui/core/metadata'
+import { createService } from '@xihan-ui/core'
+import { startRuntimeHost } from '@xihan-ui/core/metadata'
 import { bindFormModel, formModelOf } from '@xihan-ui/headless'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { version as REACT_ADAPTER_VERSION } from '../../package.json'
@@ -30,12 +30,8 @@ export function ensureDevChecks(): void {
   if (devChecksStarted)
     return
   devChecksStarted = true
-  // 宿主登记不分 dev/prod：元数据要能报出运行在哪个适配器上
-  registerRuntimeHost('react', REACT_ADAPTER_VERSION)
-  if (isDev()) {
-    checkLockstepVersion('react', REACT_ADAPTER_VERSION, CORE_VERSION)
-    printMetadataBannerOnce()
-  }
+  // 登记宿主、核对锁步版本并打一次启动横幅（整页一次，生产静默）
+  startRuntimeHost('react', REACT_ADAPTER_VERSION, { banner: true })
 }
 
 /** 服务端快照恒为初始版本号，与客户端首帧对齐。 */

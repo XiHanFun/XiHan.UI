@@ -6,16 +6,13 @@
 // 提供 react id 相关实现。
 
 import type { IdGenerator, Scope } from '@xihan-ui/core'
-import { createScope } from '@xihan-ui/core'
+import { createFixedIdGenerator, createScope } from '@xihan-ui/core'
 import { useId, useMemo } from 'react'
 
 /** 用 React 的 useId 作为 scope 的基名。 */
 export function useReactIdGenerator(): IdGenerator {
   const base = useId()
-  return useMemo<IdGenerator>(() => ({
-    scopeId: () => base,
-    partId: (component, scopeId, part) => `${component}:${scopeId}:${part}`,
-  }), [base])
+  return useMemo<IdGenerator>(() => createFixedIdGenerator(base), [base])
 }
 
 /**

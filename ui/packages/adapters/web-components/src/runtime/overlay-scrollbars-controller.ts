@@ -13,7 +13,7 @@
 
 import type { ReactiveControllerHost } from '../reactive'
 import type { ScrollbarsController, ScrollbarsControllerOptions } from './scrollbars-controller'
-import { onFirstInteraction } from '@xihan-ui/core'
+import { createLazyChunk } from '@xihan-ui/core'
 
 export type OverlayScrollbarsControllerOptions = ScrollbarsControllerOptions & {
   /** 浮层此刻是否呈现（展开中，或退场还没播完）：第一次为真时开始加载条子的实现。 */
@@ -22,26 +22,11 @@ export type OverlayScrollbarsControllerOptions = ScrollbarsControllerOptions & {
 
 type ControllerModule = typeof import('./scrollbars-controller')
 
-let loaded: ControllerModule | null = null
-let loading: Promise<void> | null = null
+const chunk = createLazyChunk<ControllerModule>(() => import('./scrollbars-controller'))
 
 /** 加载条子的实现，可以重复调用；失败不缓存，下一次重新取。 */
 export function loadOverlayScrollbars(): Promise<void> {
-  loading ??= import('./scrollbars-controller').then(
-    (module) => {
-      loaded = module
-    },
-    (error: unknown) => {
-      loading = null
-      throw error
-    },
-  )
-  return loading
-}
-
-/** 预取不报错：浮层呈现时还会再取一次，到那时再报。 */
-function prefetch(): void {
-  loadOverlayScrollbars().catch(() => {})
+  return chunk.load().then(() => {})
 }
 
 export class OverlayScrollbarsController {
@@ -51,12 +36,13 @@ export class OverlayScrollbarsController {
     private readonly host: ReactiveControllerHost & HTMLElement,
     private readonly options: OverlayScrollbarsControllerOptions,
   ) {
-    if (typeof document !== 'undefined' && !loaded)
-      onFirstInteraction(document, prefetch)
+    if (typeof document !== 'undefined')
+      chunk.prefetchOnInteraction(document)
   }
 
   /** 宿主在自己的 wire() 末尾调用：实现到了就转给它，还没到且浮层已呈现就去取，到了排一轮更新。 */
   wire(): void {
+    const loaded = chunk.get()
     if (!this.impl && loaded)
       this.impl = new loaded.ScrollbarsController(this.host, this.options)
     if (this.impl) {

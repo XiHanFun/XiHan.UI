@@ -6,7 +6,9 @@
 // 导出 form reset 模块的公共接口。
 
 import type { Disposable } from '../../kernel'
+import type { MachineSchema, Service } from '../../machine/types'
 import { isDocument, isElement, isHTMLElement, isShadowRoot } from '../../kernel'
+import { FORM_RESET_EVENT } from '../../machine/form-reset'
 
 export interface FormResetBridgeOptions {
   /** 组件在文档里的锚点，每次用时现取：重渲会换掉它。 */
@@ -70,4 +72,21 @@ export function createFormResetBridge(options: FormResetBridgeOptions): Disposab
       target.removeEventListener('reset', handler)
     },
   }
+}
+
+/**
+ * 把宿主表单的重置转成状态机的 FORM.RESET：表单 id 读机器的 form prop，机器已启动才发。
+ * 机器可能重建（自定义元素重连），所以经 getService 现取；锚点经 getNode 现取（重渲会替换它）。
+ * 机器声不声明表单重置由调用方先判（declaresFormReset），没声明的不必架桥。
+ */
+export function createServiceFormResetBridge<T extends MachineSchema>(getService: () => Service<T>, getNode: () => Node | null): Disposable {
+  return createFormResetBridge({
+    getNode,
+    getFormId: () => getService().prop('form') as string | undefined,
+    onReset: () => {
+      const service = getService()
+      if (service.getStatus() === 'Started')
+        service.send({ type: FORM_RESET_EVENT } as T['event'])
+    },
+  })
 }

@@ -10,7 +10,7 @@ import type { FormFieldModel } from '@xihan-ui/headless'
 import type { XhConfig } from '../config'
 import type { ReactiveController, ReactiveControllerHost } from '../reactive'
 import type { ElementRuntime } from './element-runtime'
-import { createFormResetBridge, createService, declaresFormReset, FORM_RESET_EVENT } from '@xihan-ui/core'
+import { createService, createServiceFormResetBridge, declaresFormReset } from '@xihan-ui/core'
 import { isPlainObject } from '@xihan-ui/core/json'
 import { bindFormModel, formModelOf, withXhConfigBase } from '@xihan-ui/headless'
 import { resolveXhConfig, xhConfigGeneration } from '../config'
@@ -190,14 +190,7 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
     const host = this.host as unknown
     if (!(host instanceof Element))
       return
-    this.formReset = createFormResetBridge({
-      getNode: () => host,
-      getFormId: () => this.service.prop('form') as string | undefined,
-      onReset: () => {
-        if (this.service.getStatus() === 'Started')
-          this.service.send({ type: FORM_RESET_EVENT } as T['event'])
-      },
-    })
+    this.formReset = createServiceFormResetBridge(() => this.service, () => host)
   }
 
   hostUpdate(): void {
