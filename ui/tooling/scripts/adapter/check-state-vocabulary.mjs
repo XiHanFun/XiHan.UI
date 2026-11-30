@@ -30,7 +30,7 @@
 // 大面积假阳性，要落地得先解析并内联同文件顶部的助手字面量。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isConnectFile } from '../lib/connect-getters.mjs'
+import { isConnectFile, readConnectFile } from '../lib/connect-getters.mjs'
 
 const HEADLESS_SRC = 'packages/engine/headless/src'
 const STYLES_DIR = 'packages/design/styles/css'
@@ -195,7 +195,7 @@ for (const entry of entries) {
     if (!isConnectFile(name))
       continue
     const path = join(HEADLESS_SRC, entry.name, name)
-    const source = await readFile(path, 'utf8')
+    const source = await readConnectFile(path)
     files++
 
     for (const match of source.matchAll(RE_DATA_KEY)) {

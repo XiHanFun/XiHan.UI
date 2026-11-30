@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { componentOfConnectFile, isConnectFile } from '../../scripts/lib/connect-getters.mjs'
+import { componentOfConnectFile, isConnectFile, SHARED_ATTR_HELPERS } from '../../scripts/lib/connect-getters.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const SCRIPTS = join(ROOT, 'tooling/scripts')
@@ -24,7 +24,7 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true })
 })
 
-/** 复制门禁读的输入到临时根：皮肤、家族配方、每个组件的 connect 与 anatomy、登记表与豁免表。 */
+/** 复制门禁读的输入到临时根：皮肤、家族配方、每个组件的 connect 与 anatomy、登记的共享属性函数、登记表与豁免表。 */
 function createFixture() {
   const root = mkdtempSync(join(tmpdir(), 'xihan-family-gates-'))
   temporaryRoots.push(root)
@@ -43,6 +43,11 @@ function createFixture() {
       }
       catch {}
     }
+  }
+  // 登记的共享属性函数：门禁读 connect 时把调用处展开成它们的字面量，副本里也得有
+  for (const rel of Object.values(SHARED_ATTR_HELPERS)) {
+    mkdirSync(dirname(join(root, 'packages/engine/headless/src', rel)), { recursive: true })
+    cpSync(join(headless, rel), join(root, 'packages/engine/headless/src', rel))
   }
   for (const file of ['visual/family-backlog.json', 'overlay/scroll-surface-registry.json']) {
     mkdirSync(dirname(join(root, 'tooling/scripts', file)), { recursive: true })

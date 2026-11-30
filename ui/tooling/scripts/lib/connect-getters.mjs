@@ -8,9 +8,154 @@
 // 各组的取属性函数落在 `<名>.connect.<组>.ts`。按路径读 connect 的门禁一律经这里读全这几份：
 // 整份查找用 readConnectSource（按文件顺序拼成一份），按 getter 切片逐份切（readConnectSources），
 // 切片不越过文件边界——跨过去会把下一份文件开头的辅助算进上一份文件的最后一个 getter。
+import { readFileSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 
 export const HEADLESS_SRC = 'packages/engine/headless/src'
+
+/**
+ * 共享属性函数：几个组件逐字相同的一段属性字典（内嵌清空钮、表单隐藏输入、带键的按压通道）收进
+ * headless/src/shared 后，在这里登记函数名与所在文件（相对 headless/src）。
+ *
+ * 读 connect 的门禁看到的是展开后的源码：调用处 `名(实参)` 换成函数里 `return { … }` 那个对象字面量，
+ * 实参原样跟在 `__args:` 后面。逐组件核的属性键与处理器因此一条不少，组件自己写的回调（发什么事件、
+ * 焦点送回哪儿）也还在调用处被看见。登记的函数必须写成 `export function 名(…) { … return { … } }`，
+ * 字面量里只放属性键与处理器；读不到就抛错，名单不会悄悄失效。
+ */
+export const SHARED_ATTR_HELPERS = {}
+
+/** 去掉注释，字符串里的内容不动。 */
+function stripTsComments(text) {
+  let out = ''
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '\'' || ch === '"' || ch === '`') {
+      const end = skipString(text, i)
+      out += text.slice(i, end)
+      i = end - 1
+    }
+    else if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n')
+        i++
+      out += '\n'
+    }
+    else if (ch === '/' && text[i + 1] === '*') {
+      i = text.indexOf('*/', i + 2) + 1
+    }
+    else {
+      out += ch
+    }
+  }
+  return out
+}
+
+/** 从字符串起始引号起，返回字符串结束后一位（模板字符串里的 ${…} 按括号配对跳过）。 */
+function skipString(text, start) {
+  const quote = text[start]
+  for (let i = start + 1; i < text.length; i++) {
+    if (text[i] === '\\') {
+      i++
+    }
+    else if (quote === '`' && text[i] === '$' && text[i + 1] === '{') {
+      i = matchClose(text, i + 1) - 1
+    }
+    else if (text[i] === quote) {
+      return i + 1
+    }
+  }
+  return text.length
+}
+
+/** 从开括号（( 或 {）起配对，返回闭括号后一位；跳过字符串与注释。 */
+function matchClose(text, open) {
+  const pairs = { '(': ')', '{': '}', '[': ']' }
+  const stack = [pairs[text[open]]]
+  for (let i = open + 1; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '\'' || ch === '"' || ch === '`') {
+      i = skipString(text, i) - 1
+    }
+    else if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n')
+        i++
+    }
+    else if (ch === '/' && text[i + 1] === '*') {
+      i = text.indexOf('*/', i + 2) + 1
+    }
+    else if (pairs[ch]) {
+      stack.push(pairs[ch])
+    }
+    else if (ch === stack.at(-1)) {
+      stack.pop()
+      if (stack.length === 0)
+        return i + 1
+    }
+  }
+  throw new Error(`[connect-getters] 括号没配上（起点 ${open}）`)
+}
+
+const literalCache = new Map()
+
+/** 登记的共享属性函数返回的那个对象字面量（去掉注释）；找不到就抛错。 */
+export function sharedAttrLiteral(name, root = HEADLESS_SRC) {
+  const key = `${root}|${name}`
+  if (literalCache.has(key))
+    return literalCache.get(key)
+  const rel = SHARED_ATTR_HELPERS[name]
+  const file = `${root}/${rel}`
+  const fail = why => new Error(`[connect-getters] 登记的共享属性函数 ${name}（${rel}）${why}——函数改名或挪走了就把 SHARED_ATTR_HELPERS 一起改`)
+  let source
+  try {
+    source = stripTsComments(readFileSync(file, 'utf8'))
+  }
+  catch {
+    throw fail('所在文件读不到')
+  }
+  const declared = source.search(new RegExp(`export function ${name}\\s*[<(]`))
+  if (declared < 0)
+    throw fail('没有 export function 声明')
+  const bodyOpen = source.indexOf('{', matchClose(source, source.indexOf('(', declared)))
+  const body = source.slice(bodyOpen, matchClose(source, bodyOpen))
+  const returns = [...body.matchAll(/\breturn\s*\{/g)]
+  if (returns.length !== 1)
+    throw fail(`函数体里要恰有一个 return { … }，现在有 ${returns.length} 个`)
+  const open = returns[0].index + returns[0][0].length - 1
+  const literal = body.slice(open, matchClose(body, open))
+  literalCache.set(key, literal)
+  return literal
+}
+
+/**
+ * 把源码里对登记的共享属性函数的调用就地展开成它返回的对象字面量，实参跟在 `__args:` 后面。
+ * 函数自己的声明与 import 不动（import 里没有括号，声明前面是 function）。
+ */
+export function expandSharedAttrHelpers(source, root = HEADLESS_SRC) {
+  let out = source
+  for (const name of Object.keys(SHARED_ATTR_HELPERS)) {
+    const call = new RegExp(`(?<![\\w$])(?<!function\\s)${name}\\s*\\(`, 'g')
+    for (let match = call.exec(out); match != null; match = call.exec(out)) {
+      // 成员访问（x.名(…)）不是这个函数；展开写法 ...名(…) 前面那三个点照算
+      if (out[match.index - 1] === '.' && out.slice(match.index - 3, match.index) !== '...')
+        continue
+      const open = match.index + match[0].length - 1
+      const close = matchClose(out, open)
+      const args = out.slice(open + 1, close - 1)
+      const literal = sharedAttrLiteral(name, root)
+      const inner = literal.slice(1, -1).trim().replace(/,$/, '')
+      const replacement = `{ ${inner}, __args: (${args}) }`
+      out = out.slice(0, match.index) + replacement + out.slice(close)
+      call.lastIndex = match.index + replacement.length
+    }
+  }
+  return out
+}
+
+/** 读一份源码：是 connect 文件就展开共享属性函数，其余原样返回。按路径自己读 connect 的门禁一律经这里。 */
+export async function readConnectFile(path, root = HEADLESS_SRC) {
+  const source = await readFile(path, 'utf8')
+  return isConnectFile(basename(path)) ? expandSharedAttrHelpers(source, root) : source
+}
 
 /** connect 的文件名：主文件 `<名>.connect.ts`，或按部件组拆出去的 `<名>.connect.<组>.ts`。 */
 const CONNECT_FILE = /\.connect(?:\.[a-z][a-z0-9-]*)?\.ts$/
@@ -46,7 +191,7 @@ export async function readConnectSources(comp, root = HEADLESS_SRC) {
   const files = await connectFilesOf(comp, root)
   if (files.length === 0)
     await readFile(`${root}/${comp}/${comp}.connect.ts`, 'utf8')
-  return Promise.all(files.map(async file => ({ file, source: await readFile(file, 'utf8') })))
+  return Promise.all(files.map(async file => ({ file, source: expandSharedAttrHelpers(await readFile(file, 'utf8'), root) })))
 }
 
 /** 某组件 connect 的全部源码按文件顺序拼成一份，供整份查找；主文件读不到时与 readFile 一样抛错。 */

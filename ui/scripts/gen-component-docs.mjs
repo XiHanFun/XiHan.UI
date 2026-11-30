@@ -22,7 +22,7 @@ import {
   componentTokensByComponent,
   renderComponentTokenDocs,
 } from '../tooling/scripts/lib/component-token-manifest.mjs'
-import { componentOfConnectFile, isConnectFile } from '../tooling/scripts/lib/connect-getters.mjs'
+import { componentOfConnectFile, isConnectFile, SHARED_ATTR_HELPERS } from '../tooling/scripts/lib/connect-getters.mjs'
 import { SHARED_RELATION } from '../tooling/scripts/lib/keyframe-relations.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -438,11 +438,61 @@ function spreadHelper(expr, locals, expanding) {
     return null
   const decl = locals.get(name)
   if (!decl)
-    return null
+    return sharedAttrHelper(name)
   const fn = ts.isFunctionDeclaration(decl) ? decl : decl.initializer
   if (!(ts.isFunctionDeclaration(fn) || ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) || !fn.body)
     return null
   return { name, body: fn.body }
+}
+
+const sharedAttrHelpers = new Map()
+
+/**
+ * 登记在 SHARED_ATTR_HELPERS 里的共享属性函数（门禁 lib/connect-getters.mjs 把它们就地展开）：名字与它
+ * `return { … }` 的那个对象字面量；不是登记的名字返回 null。几个组件共用的清空钮、隐藏输入与带键按压通道
+ * 收进 shared 以后，表里的属性照旧按组件列出，与门禁看见的一致。
+ */
+function sharedAttrHelper(name) {
+  if (!Object.hasOwn(SHARED_ATTR_HELPERS, name))
+    return null
+  if (!sharedAttrHelpers.has(name)) {
+    const file = path.join(headlessSrc, SHARED_ATTR_HELPERS[name])
+    const sf = connectProgram.getSourceFile(file) ?? ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
+    const fn = sf.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === name)
+    const returned = fn?.body?.statements.findLast(s => ts.isReturnStatement(s) && s.expression && ts.isObjectLiteralExpression(s.expression))
+    if (!returned)
+      throw new Error(`[gen-component-docs] 共享属性函数 ${name} 在 ${SHARED_ATTR_HELPERS[name]} 里找不到 return { … }`)
+    sharedAttrHelpers.set(name, { name, body: returned.expression })
+  }
+  return sharedAttrHelpers.get(name)
+}
+
+/**
+ * 一次对共享属性函数的调用（`clearTriggerProps({ label: label.clearTrigger, … })`）铺出的属性表；不是这种调用返回 null。
+ * 函数里取值恰好是 `o.字段` 的，换成调用处给这个字段的那段表达式：表里写的是组件自己的取值，与改写前一致。
+ */
+function sharedCallAttrs(n, locals, expanding) {
+  if (!ts.isCallExpression(n) || !ts.isIdentifier(n.expression) || expanding.has(n.expression.text))
+    return null
+  const shared = sharedAttrHelper(n.expression.text)
+  if (!shared)
+    return null
+  const fields = new Map()
+  const arg = n.arguments[0]
+  for (const p of arg && ts.isObjectLiteralExpression(arg) ? arg.properties : []) {
+    if (ts.isPropertyAssignment(p) && p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)))
+      fields.set(p.name.text, p.initializer)
+    else if (ts.isShorthandPropertyAssignment(p))
+      fields.set(p.name.text, p.name)
+  }
+  expanding.add(shared.name)
+  const out = new Map()
+  for (const [key, value] of literalAttrs(shared.body, locals, expanding)) {
+    const field = ts.isPropertyAccessExpression(value) && ts.isIdentifier(value.expression) && value.expression.text === 'o' ? value.name.text : null
+    out.set(key, field && fields.has(field) ? fields.get(field) : value)
+  }
+  expanding.delete(shared.name)
+  return out
 }
 
 /** 键是铺到 DOM 上的 data-* / aria-* / role 之一才进表；其余是事件、id、style 这类。 */
@@ -463,9 +513,23 @@ function attrBucket(key) {
 function literalAttrs(node, locals, expanding) {
   const out = new Map()
   const visit = (n) => {
+    // 本地辅助的函数体直接是一次共享属性函数调用（`const press = key => keyedPressProps({ … })`）：并进它的表
+    const shared = sharedCallAttrs(n, locals, expanding)
+    if (shared) {
+      for (const [key, value] of shared) {
+        if (!out.has(key))
+          out.set(key, value)
+      }
+    }
     if (ts.isObjectLiteralExpression(n)) {
       const own = new Map()
       for (const m of n.properties) {
+        const sharedSpread = ts.isSpreadAssignment(m) ? sharedCallAttrs(m.expression, locals, expanding) : null
+        if (sharedSpread) {
+          for (const [key, value] of sharedSpread)
+            own.set(key, value)
+          continue
+        }
         if (ts.isSpreadAssignment(m)) {
           const helper = spreadHelper(m.expression, locals, expanding)
           if (!helper)

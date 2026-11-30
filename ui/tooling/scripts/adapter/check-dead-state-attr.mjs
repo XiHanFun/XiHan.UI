@@ -23,7 +23,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { isConnectFile } from '../lib/connect-getters.mjs'
+import { isConnectFile, readConnectFile } from '../lib/connect-getters.mjs'
 
 const uiRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const HEADLESS_SRC = join(uiRoot, 'packages/engine/headless/src')
@@ -294,7 +294,7 @@ for (const entry of await readdir(HEADLESS_SRC, { withFileTypes: true })) {
     // 主文件与按部件组拆出去的 `<名>.connect.<组>.ts` 都算这个组件的 connect
     if (!isConnectFile(name))
       continue
-    const source = await readFile(join(HEADLESS_SRC, entry.name, name), 'utf8')
+    const source = await readConnectFile(join(HEADLESS_SRC, entry.name, name))
     connectFiles++
     for (const match of source.matchAll(RE_DATA_KEY)) {
       if (!emitted.has(entry.name))
