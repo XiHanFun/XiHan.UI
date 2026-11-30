@@ -4190,10 +4190,7 @@
      后者是使用者的入口，写死它，进了组的胶囊按钮就再也圆不起来 */
   --xh-_button-group-radius: 0;
 
-  /* 段与段共边焊成一条，solid 段悬停那一档不抬：抬起其中一段，投影会压到左右两段的面上。
-     其余形态的影本来就是 none，这一支只被 button.css 的 solid 块消费。颜色不在这里灌：段自带
-     data-xh-action-variant，底 / 前景 / 描边由家族形态矩阵按段自己的形态给出 */
-  --xh-_button-group-shadow-hover: none;
+  /* 颜色不在这里灌：段自带 data-xh-action-variant，底 / 前景 / 描边由家族形态矩阵按段自己的形态给出 */
   --xh-_group-separator-size: calc(var(--xh-_button-group-h, var(--xh-control-h-md)) / 2);
 
   display: inline-flex;
@@ -18212,7 +18209,7 @@
   --xh-action-fg-pressed: var(--xh-button-fg, var(--xh-_action-variant-fg-pressed));
   --xh-action-fg-focus-visible: var(--xh-button-fg, var(--xh-_action-variant-fg-focus-visible));
   --xh-action-fg-loading: var(--xh-button-fg, var(--xh-_action-variant-fg-loading));
-  /* 海拔只有 solid 一档有：其余形态无影，私有槽在下面的 solid 块里才被赋值 */
+  /* 按钮是平面，各形态都无影、悬停也不抬起，层级只靠面色；两支阴影槽只作使用者的覆盖入口 */
   --xh-_button-shadow-rest: var(--xh-button-shadow, none);
   --xh-_button-shadow-hover: var(--xh-button-shadow-hover, none);
   --xh-_button-shadow-pressed: none;
@@ -18245,13 +18242,6 @@
 
 .xh-scope-button[data-part='root'][data-xh-action-size='lg'] {
   --xh-_button-group-px: var(--xh-_button-group-px-lg);
-}
-
-/* Button 是登记在册的 raised 消费者：solid 一档悬停抬到 raised。raised 缺省 none，实心钮是平的——
-   不画顶光、不落软影，层级只靠面色（主题给 raised 一层影，悬停才抬起来）。
-   成组时段与段共边焊成一条，悬停不抬起：投影会压到左右两段的面上，ButtonGroup 用 --xh-_button-group-shadow-hover 关掉 */
-.xh-scope-button[data-part='root'][data-variant='solid'] {
-  --xh-_button-shadow-hover: var(--xh-_button-group-shadow-hover, var(--xh-elevation-raised));
 }
 
 /* liquid 档的交互光：实心钮进入悬停时，一道光沿 1px 描边环扫过一次。环与焦点环同法，用透明描边画，

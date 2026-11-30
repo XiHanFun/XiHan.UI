@@ -193,6 +193,17 @@ describe('action Control 状态与命中区', () => {
     await release(button)
   })
 
+  it('实心钮是平面：悬停只换底色，不抬起、不落影', async () => {
+    mount(() => h(XhButton, { variant: 'solid' }, () => '按钮'))
+    freezeMotion()
+    const button = action()
+    const rest = getComputedStyle(button).backgroundColor
+    expect(getComputedStyle(button).boxShadow).toBe('none')
+    await userEvent.hover(button)
+    expect(getComputedStyle(button).backgroundColor).not.toBe(rest)
+    expect(getComputedStyle(button).boxShadow).toBe('none')
+  })
+
   it('形态矩阵由 data-xh-action-variant 选择，无属性等价 subtle', () => {
     document.documentElement.dataset.theme = 'light'
     mount(() => h('div'))
