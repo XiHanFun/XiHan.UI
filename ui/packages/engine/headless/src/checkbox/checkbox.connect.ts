@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { CheckboxApi, CheckboxCheckedState, CheckboxSchema } from './checkbox.types'
 import { dataAttr } from '@xihan-ui/core'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { checkboxAnatomy } from './checkbox.anatomy'
 
@@ -86,14 +87,13 @@ export function connectCheckbox<T extends PropTypes>(
     }),
 
     getHiddenInputProps: () => normalize.input({
-      // type 先于 value 写入：改 type 会重置输入的值
-      type: 'hidden',
       ...parts['hidden-input'].attrs,
-      // 半选按未勾处理：原生里 indeterminate 只是外观，提交与否看 checked
-      name: checked === true ? prop('name') : undefined,
-      value: prop('value') ?? 'on',
-      // 单体控件用原生 disabled，禁用时不提交值
-      disabled: disabled || undefined,
+      ...hiddenInputProps({
+        // 半选按未勾处理：原生里 indeterminate 只是外观，提交与否看 checked
+        name: checked === true ? prop('name') : undefined,
+        value: prop('value') ?? 'on',
+        disabled,
+      }),
     }),
     // <label> 包住 <button>：button 是 labelable 元素，点文字即激活它，可及名也从这里取
     getLabelProps: () => normalize.label({

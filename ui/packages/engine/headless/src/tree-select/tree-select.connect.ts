@@ -15,6 +15,7 @@ import { treeArrowIntent } from '../shared/collection/tree-nav'
 import { assertCollectionVirtualizer, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { flattenTree, indexTree } from '../tree'
@@ -971,16 +972,14 @@ export function connectTreeSelect<T extends PropTypes>(
     // 表单出口：选中值随表单提交，对键盘与读屏不存在
     getHiddenInputProps: input => input
       ? normalize.input({
-          // type 先于 value 写入：改 type 会重置输入的值
-          type: 'hidden',
           ...parts['hidden-input'].attrs,
-          // name 缺省即不产出该属性，此时不参与提交
-          name: prop('name'),
-          form: prop('form'),
-          // 每个选中值对应一个同名原生控件，值内的逗号保持原样。
-          value: input.value,
-          // 单体控件用原生 disabled，禁用时不提交值
-          disabled: disabled || undefined,
+          ...hiddenInputProps({
+            name: prop('name'),
+            // 每个选中值对应一个同名原生控件，值内的逗号保持原样。
+            value: input.value,
+            disabled,
+            form: prop('form'),
+          }),
         })
       // 空值占位：hidden 不参与约束校验，写成视觉隐藏的文本输入，required 才拦得住
       : normalize.input({

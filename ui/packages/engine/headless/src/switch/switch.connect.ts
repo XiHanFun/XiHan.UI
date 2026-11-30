@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { SwitchApi, SwitchSchema } from './switch.types'
 import { dataAttr } from '@xihan-ui/core'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { switchAnatomy } from './switch.anatomy'
 
@@ -109,14 +110,13 @@ export function connectSwitch<T extends PropTypes>(
     }),
 
     getHiddenInputProps: () => normalize.input({
-      // type 先于 value 写入：改 type 会重置输入的值
-      type: 'hidden',
       ...parts['hidden-input'].attrs,
-      // 没勾上就不带 name，整条不参与提交——与原生复选框一致
-      name: checked ? prop('name') : undefined,
-      value: prop('value') ?? 'on',
-      // 单体控件用原生 disabled，禁用时不提交值
-      disabled: disabled || undefined,
+      ...hiddenInputProps({
+        // 没勾上就不带 name，整条不参与提交——与原生复选框一致
+        name: checked ? prop('name') : undefined,
+        value: prop('value') ?? 'on',
+        disabled,
+      }),
     }),
     // <label> 包住 <button>：button 是 labelable 元素，点文字即激活它，可及名也从这里取
     getLabelProps: () => normalize.label({

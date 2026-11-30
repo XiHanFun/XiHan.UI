@@ -11,6 +11,7 @@ import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { cascaderAnatomy } from './cascader.anatomy'
@@ -381,12 +382,13 @@ export function connectCascader<T extends PropTypes>(
 
     getHiddenInputProps: input => input
       ? normalize.input({
-          type: 'hidden',
           ...parts['hidden-input'].attrs,
-          name: prop('name'),
-          form: prop('form'),
-          value: encodeCascaderPath(input.path),
-          disabled: disabled || undefined,
+          ...hiddenInputProps({
+            name: prop('name'),
+            value: encodeCascaderPath(input.path),
+            disabled,
+            form: prop('form'),
+          }),
         })
       // 空值占位：hidden 不参与约束校验，写成视觉隐藏的文本输入，required 才拦得住
       : normalize.input({

@@ -11,6 +11,7 @@ import { TIME_PICKER_EN_US } from '../locale/en-US'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { createTimePickerFrame, keepFocus, timeDraftDirty } from '../shared/time/picker-frame'
 import { timeColumnsFor } from '../shared/time/time-constraint'
@@ -676,13 +677,12 @@ export function connectTimePicker<T extends PropTypes>(
     getHiddenInputProps: input => normalize.input({
       ...parts['hidden-input'].attrs,
       'data-xh-visually-hidden': '',
-      // type 先于 value 写入：改 type 会重置输入的值；多选时一个选中值一份同名输入
-      'type': 'hidden',
-      // name 缺省即不产出该属性，此时这份输入不参与提交
-      'name': prop('name'),
-      'value': input ? input.value : (values[0] ?? ''),
-      // 禁用的控件不该提交出值
-      'disabled': disabled || undefined,
+      ...hiddenInputProps({
+        // 多选时一个选中值一份同名输入
+        name: prop('name'),
+        value: input ? input.value : (values[0] ?? ''),
+        disabled,
+      }),
     }),
   }
 }

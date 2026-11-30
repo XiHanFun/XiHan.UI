@@ -9,6 +9,7 @@ import { dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { COLOR_FIELD_EN_US } from '../locale/en-US'
 import { colorCss, colorParse, colorToRgba } from '../shared/color'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { colorFieldAnatomy } from './color-field.anatomy'
@@ -200,13 +201,11 @@ export function connectColorField<T extends PropTypes>(
     // 表单出口：提交的是收下的值
     getHiddenInputProps: () => normalize.input({
       ...parts['hidden-input'].attrs,
-      // type 先于 value 写：改 type 会重置输入的值
-      type: 'hidden',
-      // name 缺省即不产出该属性，此时这份输入不参与提交
-      name: prop('name'),
-      value,
-      // 禁用的控件不该提交出值
-      disabled: disabled || undefined,
+      ...hiddenInputProps({
+        name: prop('name'),
+        value,
+        disabled,
+      }),
     }),
   }
 }

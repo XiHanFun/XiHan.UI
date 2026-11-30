@@ -9,6 +9,7 @@ import type { TagsInputApi, TagsInputItemProps, TagsInputSchema } from './tags-i
 import { contains, dataAttr, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, mergeProps } from '@xihan-ui/core'
 import { TAGS_INPUT_EN_US } from '../locale/en-US'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { connectStaticTag, tagVariantForControl } from '../tag'
@@ -488,14 +489,12 @@ export function connectTagsInput<T extends PropTypes>(
 
     getHiddenInputProps: () => normalize.input({
       ...parts['hidden-input'].attrs,
-      // type 先于 value 写入：改 type 会重置输入的值
-      type: 'hidden',
-      // name 缺省即不产出该属性，此时这份输入不参与提交
-      name: prop('name'),
-      // 按断词符拼成一串，后端按同一个符号拆回
-      value: value.join(joiner),
-      // 禁用的控件不该提交出值
-      disabled: disabled || undefined,
+      ...hiddenInputProps({
+        name: prop('name'),
+        // 按断词符拼成一串，后端按同一个符号拆回
+        value: value.join(joiner),
+        disabled,
+      }),
     }),
   }
 }

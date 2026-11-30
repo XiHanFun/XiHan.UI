@@ -8,6 +8,7 @@ import type { ColorSliderApi, ColorSliderServices } from './color-slider.types'
 import { dataAttr, normalizeProps } from '@xihan-ui/core'
 import { COLOR_SLIDER_EN_US } from '../locale/en-US'
 import { colorChannelRange, colorChannelValue, colorCss, colorHsvaToRgba, colorResolveHsva, colorToChannel } from '../shared/color'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { cssPercent } from '../shared/number'
 import { resolveTranslations } from '../shared/translations'
 import { connectSlider } from '../slider'
@@ -172,13 +173,11 @@ export function connectColorSlider<T extends PropTypes>(
     // 表单出口：颜色串靠这份原生输入随表单提交
     getHiddenInputProps: () => normalize.input({
       ...parts['hidden-input'].attrs,
-      // type 先于 value 写：改 type 会重置输入的值
-      type: 'hidden',
-      // name 缺省即不产出该属性，此时这份输入不参与提交
-      name: prop('name'),
-      value,
-      // 禁用的控件不该提交出值
-      disabled: disabled || undefined,
+      ...hiddenInputProps({
+        name: prop('name'),
+        value,
+        disabled,
+      }),
     }),
   }
 }

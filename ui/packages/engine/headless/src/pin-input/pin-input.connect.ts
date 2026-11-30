@@ -7,6 +7,7 @@ import type { ItemQuery, NormalizeProps, PropTypes, Service } from '@xihan-ui/co
 import type { PinInputApi, PinInputSchema } from './pin-input.types'
 import { dataAttr, focusSafely, hasCommandModifier, isComposingEvent, navIntentFromKey, queryItems, readDirection, stepIndex } from '@xihan-ui/core'
 import { PIN_INPUT_EN_US } from '../locale/en-US'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { resolveTranslations } from '../shared/translations'
 import { pinInputAnatomy, pinInputCellId } from './pin-input.anatomy'
 import { firstEmptyPinIndex, isPinComplete, padPinValue, pinLength, sanitizePin } from './pin-input.machine'
@@ -268,13 +269,11 @@ export function connectPinInput<T extends PropTypes>(
     getHiddenInputProps: () => normalize.input({
       ...parts['hidden-input'].attrs,
       'data-xh-visually-hidden': '',
-      // type 先于 value 写入：改 type 会重置输入的值
-      'type': 'hidden',
-      // name 缺省即不产出该属性，此时这份输入不参与提交
-      'name': prop('name'),
-      'value': valueAsString,
-      // 禁用的控件不该提交出值
-      'disabled': disabled || undefined,
+      ...hiddenInputProps({
+        name: prop('name'),
+        value: valueAsString,
+        disabled,
+      }),
     }),
   }
 }

@@ -12,6 +12,7 @@ import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { virtualCollectionAria } from '../shared/collection/virtual-collection'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { comboboxAnatomy, comboboxItemQuery, comboboxItemText } from './combobox.anatomy'
@@ -695,16 +696,14 @@ function connectComboboxKeys<T extends PropTypes>(
 
     getHiddenInputProps: input => input
       ? normalize.input({
-          // type 先于 value 写入：改 type 会重置输入的值
-          type: 'hidden',
           ...parts['hidden-input'].attrs,
-          // name 缺省即不产出该属性，此时不参与提交
-          name: prop('name'),
-          form: prop('form'),
-          // 每个选中值对应一个同名原生控件，值内的逗号保持原样。
-          value: input.value,
-          // 单体控件用原生 disabled，禁用时不提交值
-          disabled: disabled || undefined,
+          ...hiddenInputProps({
+            name: prop('name'),
+            // 每个选中值对应一个同名原生控件，值内的逗号保持原样。
+            value: input.value,
+            disabled,
+            form: prop('form'),
+          }),
         })
       // 空值占位：hidden 不参与约束校验，写成视觉隐藏的文本输入，required 才拦得住
       : normalize.input({

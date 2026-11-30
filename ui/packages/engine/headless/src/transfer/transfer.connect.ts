@@ -16,6 +16,7 @@ import type {
 import { contains, createPressTracker, dataAttr, focusItem, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TRANSFER_EN_US } from '../locale/en-US'
 import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { resolveTranslations } from '../shared/translations'
 import { transferAnatomy, transferItemQuery } from './transfer.anatomy'
 import { transferFocusKey, transferOppositeSide, transferPageKey, transferQueryKey } from './transfer.machine'
@@ -264,11 +265,12 @@ export function connectTransfer<T extends PropTypes>(
     getHiddenInputProps: input => input
       ? normalize.input({
           ...parts['hidden-input'].attrs,
-          type: 'hidden',
-          name: prop('name'),
-          form: prop('form'),
-          disabled: disabled || undefined,
-          value: input.value,
+          ...hiddenInputProps({
+            name: prop('name'),
+            value: input.value,
+            disabled,
+            form: prop('form'),
+          }),
         })
       // 空值占位：hidden 不参与约束校验，写成视觉隐藏的文本输入，required 才拦得住
       : normalize.input({

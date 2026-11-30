@@ -17,6 +17,7 @@ import type {
 import { createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { TIME_RANGE_PICKER_EN_US } from '../locale/en-US'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { createTimePickerFrame, timeDraftDirty } from '../shared/time/picker-frame'
 import { timeColumns, timeDraftPeriod } from '../shared/time/time-constraint'
@@ -641,14 +642,13 @@ export function connectTimeRangePicker<T extends PropTypes>(
     getHiddenInputProps: ({ index }) => normalize.input({
       ...parts['hidden-input'].attrs,
       'data-xh-visually-hidden': '',
-      // type 先于 value 写入：改 type 会重置输入的值
-      'type': 'hidden',
       'data-index': String(index),
-      // name 缺省即不产出该属性，此时这份输入不参与提交；终点那份走 endName
-      'name': index === 1 ? prop('endName') : prop('name'),
-      'value': ends[index],
-      // 禁用的控件不该提交出值
-      'disabled': disabled || undefined,
+      ...hiddenInputProps({
+        // 终点那份走 endName
+        name: index === 1 ? prop('endName') : prop('name'),
+        value: ends[index],
+        disabled,
+      }),
     }),
   }
 }

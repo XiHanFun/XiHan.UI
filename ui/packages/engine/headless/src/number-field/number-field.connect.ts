@@ -6,6 +6,7 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { NumberFieldApi, NumberFieldPressedPart, NumberFieldSchema } from './number-field.types'
 import { createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, resolveLocale } from '@xihan-ui/core'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { decodeNumber } from '../shared/number'
 import { numberFieldAnatomy } from './number-field.anatomy'
 import { formatNumberFieldValue, resolveNumberFieldPrecision } from './number-field.format'
@@ -256,12 +257,11 @@ export function connectNumberField<T extends PropTypes>(
     // 表单出口：只在给了 formatOptions 时接 name，提交的是原值；没给时提交照旧走输入框，这一份不参与
     getHiddenInputProps: () => normalize.input({
       ...parts['hidden-input'].attrs,
-      // type 先于 value 写：改 type 会重置输入的值
-      type: 'hidden',
-      name: formatted ? prop('name') : undefined,
-      value,
-      // 禁用的控件不该提交出值
-      disabled: disabled || undefined,
+      ...hiddenInputProps({
+        name: formatted ? prop('name') : undefined,
+        value,
+        disabled,
+      }),
     }),
   }
 }

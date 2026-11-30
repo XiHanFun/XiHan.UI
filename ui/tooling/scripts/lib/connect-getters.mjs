@@ -25,6 +25,7 @@ export const HEADLESS_SRC = 'packages/engine/headless/src'
  */
 export const SHARED_ATTR_HELPERS = {
   clearTriggerProps: 'shared/dom/clear-trigger.ts',
+  hiddenInputProps: 'shared/dom/hidden-input.ts',
 }
 
 /** 去掉注释，字符串里的内容不动。 */

@@ -6,6 +6,7 @@
 import type { ItemQuery, NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { SliderApi, SliderMarkMeta, SliderSchema, SliderThumbState } from './slider.types'
 import { dataAttr, focusItem, hasCommandModifier, queryItems } from '@xihan-ui/core'
+import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { cssPercent } from '../shared/number'
 import { sliderAnatomy } from './slider.anatomy'
 import { closestThumb, displayPercent, normalizeMarkValues, rangeExtent, thumbBounds, valueToPercent } from './slider.geometry'
@@ -275,14 +276,13 @@ export function connectSlider<T extends PropTypes>(
       const thumb = thumbAt(index)
       return normalize.input({
         ...parts['hidden-input'].attrs,
-        // type 先于 value 写：改 type 会重置输入的值
-        'type': 'hidden',
-        // name 缺省即不产出该属性，此时这份输入不参与提交
-        'name': prop('name'),
-        'value': String(thumb.value),
-        // 禁用的控件不该提交出值（与原生 input[type=range][disabled] 一致）
-        'disabled': disabled || undefined,
         'data-index': String(thumb.index),
+        ...hiddenInputProps({
+          name: prop('name'),
+          value: String(thumb.value),
+          // 与原生 input[type=range][disabled] 一致：禁用时不提交值
+          disabled,
+        }),
       })
     },
   }
