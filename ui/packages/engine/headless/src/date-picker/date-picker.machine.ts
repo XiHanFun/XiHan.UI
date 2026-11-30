@@ -456,7 +456,8 @@ export const datePickerMachine = createMachine({
       /** 展开那一刻把聚焦日拉回当前选中值；没有选中就落作者给的起始页，再没有才落到今天。 */
       focusSelectedDay: ({ context, prop }) => {
         const first = firstValue(context.get('value'))
-        context.set('focusedValue', first ?? prop('defaultFocusedValue') ?? today(prop('timeZone') ?? getLocalTimeZone()).toString())
+        // showTime 下选中值带时刻，聚焦日只要日期段：日历按日期比对格子
+        context.set('focusedValue', (first != null ? datePickerDatePart(first) : null) ?? prop('defaultFocusedValue') ?? today(prop('timeZone') ?? getLocalTimeZone()).toString())
       },
     },
     effects: {
