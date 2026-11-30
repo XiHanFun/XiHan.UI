@@ -8,7 +8,7 @@
 // 皮肤写 :is(:active, [data-pressed])，指针、键盘与触屏看见同一副按压面。
 
 import type { PressHandlers } from '@xihan-ui/core'
-import { createPressTracker } from '@xihan-ui/core'
+import { createPressTracker, dataAttr } from '@xihan-ui/core'
 
 /** 按压事件：Space / Enter 或粗指针按住与松开。 */
 export type PressEvent = { type: 'PRESS.START' } | { type: 'PRESS.END' }
@@ -39,4 +39,36 @@ interface PressChannelParams {
 export const pressChannelActions = {
   startPress: ({ context }: PressChannelParams): void => context.set('pressed', true),
   endPress: ({ context }: PressChannelParams): void => context.set('pressed', false),
+}
+
+/** 带键按压通道一项的处理器：按住的是哪一项由机器 context 记，connect 只给出这一项的判定与两条事件。 */
+export interface KeyedPressOptions {
+  /** 这一项此刻被按住（本轮渲染读到的 context）：投影 data-pressed。 */
+  pressed: boolean
+  /** 跟踪器在事件里回读：这一项是否仍被按住，每次现读 context。 */
+  isPressed: () => boolean
+  /** 按下：发 PRESS.START，带上这一项的键与禁用。 */
+  start: () => void
+  /** 松开或取消：发 PRESS.END。 */
+  end: () => void
+}
+
+/**
+ * 带键按压通道（浮层的几颗按钮、分页的各页、表格的排序钮……）合成到某一项上的处理器与 data-pressed。
+ * 门禁经 tooling/scripts/lib/connect-getters.mjs 的 SHARED_ATTR_HELPERS 把这里的字面量展开回各组件逐个核。
+ */
+export function keyedPressProps(o: KeyedPressOptions): PressHandlers & { 'data-pressed': '' | undefined } {
+  const handlers = createPressTracker({
+    isPressed: o.isPressed,
+    onChange: down => (down ? o.start() : o.end()),
+  })
+  return {
+    'data-pressed': dataAttr(o.pressed),
+    'onKeyDown': handlers.onKeyDown,
+    'onKeyUp': handlers.onKeyUp,
+    'onBlur': handlers.onBlur,
+    'onPointerDown': handlers.onPointerDown,
+    'onPointerUp': handlers.onPointerUp,
+    'onPointerCancel': handlers.onPointerCancel,
+  }
 }

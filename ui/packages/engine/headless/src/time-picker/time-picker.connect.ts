@@ -6,13 +6,14 @@
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TimeGranularity, TimeHourCycle } from '../time-field'
 import type { TimePickerApi, TimePickerColumnUnit, TimePickerPresetState, TimePickerPressedKey, TimePickerSchema, TimePickerTagMeta } from './time-picker.types'
-import { cachedDateTimeFormat, createPressTracker, dataAttr, focusItem, hasCommandModifier, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, queryItems } from '@xihan-ui/core'
+import { cachedDateTimeFormat, dataAttr, focusItem, hasCommandModifier, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, navigateItems, queryItems } from '@xihan-ui/core'
 import { TIME_PICKER_EN_US } from '../locale/en-US'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
+import { keyedPressProps } from '../shared/press'
 import { createTimePickerFrame, keepFocus, timeDraftDirty } from '../shared/time/picker-frame'
 import { timeColumnsFor } from '../shared/time/time-constraint'
 import { resolveTranslations } from '../shared/translations'
@@ -103,21 +104,12 @@ export function connectTimePicker<T extends PropTypes>(
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档。
   // 逐条禁用（越界 / 作者禁用的快捷选项与格、清不了的清空钮）随 PRESS.START 带给机器的守卫
   const pressed = context.get('pressed')
-  const press = (key: TimePickerPressedKey, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: TimePickerPressedKey, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   // 位置由引擎写进 context，这里只读结果，不量 DOM、不调引擎
   const position = context.get('position')

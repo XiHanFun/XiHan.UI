@@ -6,10 +6,11 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { PopoverPressedPart, PopoverSchema } from '../popover'
 import type { PopconfirmApi, PopconfirmIntents } from './popconfirm.types'
-import { createPressTracker, dataAttr } from '@xihan-ui/core'
+import { dataAttr } from '@xihan-ui/core'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { createConfirmGate } from '../shared/overlay/confirm-gate'
 import { OVERLAY_PLACEMENT_ANCHORED, overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
+import { keyedPressProps } from '../shared/press'
 import { popconfirmAnatomy } from './popconfirm.anatomy'
 
 /** 没传 placement 时浮层交给定位引擎的落点。 */
@@ -55,21 +56,12 @@ export function connectPopconfirm<T extends PropTypes>(
   // （两颗动作钮并排，只记一个布尔分不清按住的是哪颗）；Space / Enter 与触屏按住投影 data-pressed，
   // 指针按住由 :active 表出，皮肤两者同一档；浮层收起时机器一并松开
   const pressed = context.get('pressed')
-  const press = (part: PopoverPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === part,
-      onChange: down => send({ type: down ? 'PRESS.START' : 'PRESS.END', part }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === part),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (part: PopoverPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === part,
+    isPressed: () => context.get('pressed') === part,
+    start: () => send({ type: 'PRESS.START', part }),
+    end: () => send({ type: 'PRESS.END', part }),
+  })
 
   return {
     open,

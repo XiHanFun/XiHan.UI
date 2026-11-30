@@ -5,9 +5,10 @@
 
 import type { Dict, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CarouselApi, CarouselPressedKey, CarouselSchema } from './carousel.types'
-import { createPressTracker, dataAttr, navIntentFromKey } from '@xihan-ui/core'
+import { dataAttr, navIntentFromKey } from '@xihan-ui/core'
 import { CAROUSEL_EN_US } from '../locale/en-US'
 import { isEditableTarget } from '../shared/dom/editable-target'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { carouselAnatomy } from './carousel.anatomy'
 import { resolveAutoplayInterval } from './carousel.machine'
@@ -129,21 +130,12 @@ export function connectCarousel<T extends PropTypes>(
   // 到边界的翻页钮与没配自动播放的开关是原生 disabled（不派 keydown / pointerdown），那份事实仍随 PRESS.START
   // 带给机器的守卫
   const pressed = context.get('pressed')
-  const press = (key: CarouselPressedKey, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: CarouselPressedKey, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   return {
     page,

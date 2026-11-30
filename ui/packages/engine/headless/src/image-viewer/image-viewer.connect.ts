@@ -5,8 +5,9 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { ImageViewerApi, ImageViewerPressedPart, ImageViewerSchema, ImageViewerTransform } from './image-viewer.types'
-import { createPressTracker, dataAttr } from '@xihan-ui/core'
+import { dataAttr } from '@xihan-ui/core'
 import { IMAGE_VIEWER_EN_US } from '../locale/en-US'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { imageViewerAnatomy } from './image-viewer.anatomy'
 import {
@@ -61,21 +62,12 @@ export function connectImageViewer<T extends PropTypes>(
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，家族配方两者同一档。
   // 贴住端点的缩放钮与到边界的翻页钮是原生 disabled（不派 keydown / pointerdown），那份事实仍随 PRESS.START 带给守卫
   const pressed = context.get('pressed')
-  const press = (part: ImageViewerPressedPart, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === part,
-      onChange: down => send(down ? { type: 'PRESS.START', part, disabled } : { type: 'PRESS.END', part }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === part),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (part: ImageViewerPressedPart, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === part,
+    isPressed: () => context.get('pressed') === part,
+    start: () => send({ type: 'PRESS.START', part, disabled }),
+    end: () => send({ type: 'PRESS.END', part }),
+  })
 
   /**
    * 工具条按钮共用的骨架：type / 禁用与关闭态一次给齐。

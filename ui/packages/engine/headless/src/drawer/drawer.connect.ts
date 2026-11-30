@@ -6,11 +6,12 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DialogPressedPart } from '../dialog'
 import type { DrawerActionIntents, DrawerApi, DrawerPlacement, DrawerSchema } from './drawer.types'
-import { createPressTracker, dataAttr, hasCommandModifier } from '@xihan-ui/core'
+import { dataAttr, hasCommandModifier } from '@xihan-ui/core'
 import { DRAWER_EN_US } from '../locale/en-US'
 import { RESIZABLE_LARGE_STEP, RESIZABLE_STEP } from '../resizable'
 import { disclosureContentMounted } from '../shared/disclosure/disclosure-mount'
 import { createConfirmGate } from '../shared/overlay/confirm-gate'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { drawerAnatomy } from './drawer.anatomy'
 import { DRAWER_MIN_PANEL_SIZE } from './drawer.machine'
@@ -67,21 +68,12 @@ export function connectDrawer<T extends PropTypes>(
   // 按压通道：两颗按钮各自合成一份跟踪器，真源是（与对话框共用的）机器 context 里「正被按住的那颗」；
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档
   const pressed = context.get('pressed')
-  const press = (part: DialogPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === part,
-      onChange: down => send({ type: down ? 'PRESS.START' : 'PRESS.END', part }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === part),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (part: DialogPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === part,
+    isPressed: () => context.get('pressed') === part,
+    start: () => send({ type: 'PRESS.START', part }),
+    end: () => send({ type: 'PRESS.END', part }),
+  })
 
   return {
     open,

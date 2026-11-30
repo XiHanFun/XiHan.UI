@@ -286,9 +286,9 @@ describe('check-press-feedback.mjs ⑧ data-pressed 投影', () => {
       expect(result.stderr).not.toContain(line)
   }, SPAWN_TIMEOUT)
 
-  it('隔层解到底仍没写 data-pressed 判红：把 table 的 press 辅助里的键摘掉，经绑定展开的四个部件一并红', () => {
+  it('隔层解到底仍没写 data-pressed 判红：把 table 的 press 辅助换成不投影它的跟踪器，经绑定展开的四个部件一并红', () => {
     const root = createFixture()
-    rewriteConnect(root, 'table', '\'data-pressed\': dataAttr(pressedKey === key),', '')
+    rewriteConnect(root, 'table', 'PressHandlers & { \'data-pressed\': \'\' | undefined } => keyedPressProps({', 'PressHandlers => createPressTracker({')
     const result = run('check-press-feedback.mjs', root)
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('table 的 row 登记为可按，connect 的 getter 却没投影 data-pressed')
@@ -298,11 +298,23 @@ describe('check-press-feedback.mjs ⑧ data-pressed 投影', () => {
 
   it('展开的本地辅助没写 data-pressed 判红', () => {
     const root = createFixture()
-    rewriteConnect(root, 'dialog', '\'data-pressed\': dataAttr(pressed === part),', '')
+    rewriteConnect(root, 'dialog', 'PressHandlers & { \'data-pressed\': \'\' | undefined } => keyedPressProps({', 'PressHandlers => createPressTracker({')
     const result = run('check-press-feedback.mjs', root)
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('dialog 的 trigger 登记为可按，connect 的 getter 却没投影 data-pressed')
     expect(result.stderr).toContain('dialog 的 close-trigger 登记为可按')
+  }, SPAWN_TIMEOUT)
+
+  it('登记的共享属性函数摘掉 data-pressed：经它合成按压通道的组件一并判红', () => {
+    const root = createFixture()
+    const shared = join(root, 'packages/engine/headless/src/shared/press.ts')
+    const source = readFileSync(shared, 'utf8')
+    expect(source).toContain('\'data-pressed\': dataAttr(o.pressed),')
+    writeFileSync(shared, source.replace('\'data-pressed\': dataAttr(o.pressed),', ''), 'utf8')
+    const result = run('check-press-feedback.mjs', root)
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('dialog 的 close-trigger 登记为可按，connect 的 getter 却没投影 data-pressed')
+    expect(result.stderr).toContain('table 的 sort-trigger 登记为可按')
   }, SPAWN_TIMEOUT)
 
   it('只展开处理器（pressHandlers）不算投影', () => {

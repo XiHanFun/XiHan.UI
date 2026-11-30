@@ -5,8 +5,9 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { FloatingPanelApi, FloatingPanelPressedPart, FloatingPanelSchema } from './floating-panel.types'
-import { createPressTracker, dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'
+import { dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'
 import { FLOATING_PANEL_EN_US } from '../locale/en-US'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { floatingPanelAnatomy } from './floating-panel.anatomy'
 import {
@@ -53,21 +54,12 @@ export function connectFloatingPanel<T extends PropTypes>(
   // 按压通道：三种按钮各自合成一份跟踪器，真源是机器 context 里「正被按住的那颗」；
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档
   const pressed = context.get('pressed')
-  const press = (part: FloatingPanelPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === part,
-      onChange: down => send({ type: down ? 'PRESS.START' : 'PRESS.END', part }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === part),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (part: FloatingPanelPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === part,
+    isPressed: () => context.get('pressed') === part,
+    start: () => send({ type: 'PRESS.START', part }),
+    end: () => send({ type: 'PRESS.END', part }),
+  })
   const stateAttr = open ? 'open' : 'closed'
 
   const label = resolveTranslations(FLOATING_PANEL_EN_US, prop('translations'))

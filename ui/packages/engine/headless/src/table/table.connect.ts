@@ -8,7 +8,6 @@ import type { SpanCover, SpanOrigin, TableConnectContext } from './table.connect
 import type { TableApi, TableColumn, TableColumnBase, TableColumnSetting, TableHeaderCell, TablePressedKey, TableSchema, TableVisibleRow } from './table.types'
 import {
   cascadeState,
-  createPressTracker,
   dataAttr,
   focusItem,
   hasCommandModifier,
@@ -18,6 +17,7 @@ import {
 import { TABLE_EN_US } from '../locale/en-US'
 import { pageForResize } from '../pagination/pagination.range'
 import { assertCollectionVirtualizer } from '../shared/collection/virtual-collection'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { tableAnatomy } from './table.anatomy'
 import { buildTableHeaderRows, orderColumnIds, resolveTableColumns, tableColumnAncestors, tableLeafColumns } from './table.columns'
@@ -540,21 +540,12 @@ export function connectTable<T extends PropTypes>(
   // 跟踪器；Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，家族配方两者同一档。
   // 部件自身的禁用（行禁用、列不可排序、全选无基数）只有 connect 知道，随 PRESS.START 带给机器的 canPress 守卫
   const pressedKey = context.get('pressed')
-  const press = (key: TablePressedKey, disabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressedKey === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: TablePressedKey, disabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressedKey === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   /** 排序把手与全选把手共用：确认键要拦下默认行为。 */
   const isCommitKey = (event: KeyboardEvent): boolean =>

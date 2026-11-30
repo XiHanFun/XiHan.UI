@@ -14,7 +14,7 @@ import type {
   DateRangePickerServices,
   DateRangePickerTimeColumnGroup,
 } from './date-range-picker.types'
-import { createPressTracker, dataAttr, normalizeProps } from '@xihan-ui/core'
+import { dataAttr, normalizeProps } from '@xihan-ui/core'
 import { connectCalendarRangePicker } from '../calendar-range-picker'
 import { connectDateField } from '../date-field'
 import { datePickerDatePart, datePickerJoinDateTime, datePickerTimePart } from '../date-picker'
@@ -24,6 +24,7 @@ import { createDatePickerFrame } from '../shared/calendar/picker-frame'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { dateRangePickerAnatomy } from './date-range-picker.anatomy'
 import {
@@ -55,21 +56,12 @@ export function connectDateRangePicker<T extends PropTypes>(
   // 日历里的翻页钮、标题与日期格由 calendar-range-picker 自己的机器记。
   // 逐条禁用（作者禁用 / 不成一对 / 不可用的快捷选项、清不了的清空钮）随 PRESS.START 带给守卫
   const pressed = context.get('pressed')
-  const press = (key: DateRangePickerPressedKey, pressDisabled = false): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled: pressDisabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: DateRangePickerPressedKey, pressDisabled = false): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled: pressDisabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
   // connect 在 render 期求值，不得读 DOM：位置只读引擎写进 context 的结果
   const position = context.get('position')
   const placement = position?.placement ?? prop('placement') ?? DATE_RANGE_PICKER_DEFAULT_PLACEMENT

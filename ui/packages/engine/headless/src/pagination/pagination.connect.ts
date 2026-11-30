@@ -6,9 +6,10 @@
 import type { NormalizeProps, PressHandlers, PropTypes } from '@xihan-ui/core'
 import type { SelectApi } from '../select'
 import type { PaginationApi, PaginationPressedKey, PaginationServices } from './pagination.types'
-import { createPressTracker, dataAttr, isComposingEvent, ITEM_VALUE_ATTR } from '@xihan-ui/core'
+import { dataAttr, isComposingEvent, ITEM_VALUE_ATTR } from '@xihan-ui/core'
 import { connectSelect } from '../select'
 import { OVERLAY_PLACEMENT_LIST, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
+import { keyedPressProps } from '../shared/press'
 import { paginationAnatomy } from './pagination.anatomy'
 import { PAGINATION_PAGE_SIZE_OPTIONS, PAGINATION_SIBLING_COUNT, paginationLabels } from './pagination.machine'
 import { buildPageItems, buildPageSequence, clampPage, normalizeCount, normalizePageSize, pageRangeOf, pageSizeOptionsOf, totalPagesOf } from './pagination.range'
@@ -48,21 +49,12 @@ export function connectPagination<T extends PropTypes>(
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档。
   // 到边界的翻页钮是原生 disabled（不派 keydown / pointerdown），那份事实仍随 PRESS.START 带给机器的守卫
   const pressed = context.get('pressed')
-  const press = (key: PaginationPressedKey, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: PaginationPressedKey, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   // 展开态是复合状态，state.get() 拿到的是叶子路径，一律用 matches 判
   const open = state.matches('visible')

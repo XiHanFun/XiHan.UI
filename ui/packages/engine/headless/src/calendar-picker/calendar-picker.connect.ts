@@ -6,9 +6,10 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CalendarCellBaseState, CalendarCellProps, CalendarPeriod } from '../shared/calendar'
 import type { CalendarPickerApi, CalendarPickerPressedKey, CalendarPickerSchema } from './calendar-picker.types'
-import { createPressTracker, dataAttr, ITEM_VALUE_ATTR } from '@xihan-ui/core'
+import { dataAttr, ITEM_VALUE_ATTR } from '@xihan-ui/core'
 import { CALENDAR_PICKER_EN_US } from '../locale/en-US'
 import { createCalendarFrame } from '../shared/calendar'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { calendarPickerAnatomy } from './calendar-picker.anatomy'
 import { calendarPickerMaxSelected } from './calendar-picker.machine'
@@ -88,21 +89,12 @@ export function connectCalendarPicker<T extends PropTypes>(
   // 到界的翻页钮与到顶的标题是原生 disabled（不派 keydown / pointerdown），不可选的格子是 aria-disabled（照样派），
   // 这份事实一律随 PRESS.START 带给机器的守卫；整张禁用与只读由机器按 prop 自己判
   const pressed = context.get('pressed')
-  const press = (key: CalendarPickerPressedKey, disabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: CalendarPickerPressedKey, disabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   /** 确认键：选中聚焦日。只读与不可用的日子不认，禁用的日历整条不进来。 */
   const commit = (): void => {

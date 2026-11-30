@@ -11,8 +11,9 @@ import type {
   QuestionFlowQuestion,
   QuestionFlowSchema,
 } from './question-flow.types'
-import { createPressTracker, dataAttr, focusItem, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
+import { dataAttr, focusItem, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
 import { QUESTION_FLOW_EN_US } from '../locale/en-US'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { questionFlowAnatomy, questionFlowItemQuery } from './question-flow.anatomy'
 import { canAdvanceQuestion, clampQuestionIndex, questionSelectionLimits } from './question-flow.types'
@@ -105,21 +106,12 @@ export function connectQuestionFlow<T extends PropTypes>(
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，家族配方两者同一档。
   // 部件自身的禁用只有 connect 知道，随 PRESS.START 带给机器的 canPress 守卫
   const pressed = context.get('pressed')
-  const press = (key: QuestionFlowPressedKey, disabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: QuestionFlowPressedKey, disabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   const counter = `${count === 0 ? 0 : index + 1} / ${count}`
   const announcement = submitted ? translations.submitted : translations.progress(index + 1, count)

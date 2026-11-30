@@ -5,10 +5,11 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DialogActionIntents, DialogApi, DialogPressedPart, DialogSchema } from './dialog.types'
-import { createPressTracker, dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'
+import { dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'
 import { DIALOG_EN_US } from '../locale/en-US'
 import { disclosureContentMounted } from '../shared/disclosure/disclosure-mount'
 import { createConfirmGate } from '../shared/overlay/confirm-gate'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { dialogAnatomy } from './dialog.anatomy'
 import { DIALOG_ARROW_DELTA, DIALOG_DRAG_LARGE_STEP, DIALOG_DRAG_STEP } from './dialog.gesture'
@@ -71,21 +72,12 @@ export function connectDialog<T extends PropTypes>(
   // 按压通道：两颗按钮各自合成一份跟踪器，真源是机器 context 里「正被按住的那颗」；
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档
   const pressed = context.get('pressed')
-  const press = (part: DialogPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === part,
-      onChange: down => send({ type: down ? 'PRESS.START' : 'PRESS.END', part }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === part),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (part: DialogPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === part,
+    isPressed: () => context.get('pressed') === part,
+    start: () => send({ type: 'PRESS.START', part }),
+    end: () => send({ type: 'PRESS.END', part }),
+  })
 
   return {
     open,

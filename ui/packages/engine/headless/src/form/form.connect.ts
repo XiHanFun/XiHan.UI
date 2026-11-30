@@ -6,7 +6,8 @@
 import type { BreakpointTier, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { FormPath } from './form.path'
 import type { FormApi, FormColumns, FormColumnsByBreakpoint, FormFieldSpan, FormPressedKey, FormSchema, FormValidateResult } from './form.types'
-import { BREAKPOINT_TIERS, contains, createPressTracker, dataAttr } from '@xihan-ui/core'
+import { BREAKPOINT_TIERS, contains, dataAttr } from '@xihan-ui/core'
+import { keyedPressProps } from '../shared/press'
 import { FORM_FIELD_NAME_ATTR, formAnatomy, formFieldId } from './form.anatomy'
 import { formErrorNames } from './form.errors'
 import { formValidateOn, formValuesDirty, sameFormFieldValue } from './form.machine'
@@ -91,21 +92,12 @@ export function connectForm<T extends PropTypes>(
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档。
   // 逐个部件的「按不动」（重置钮只读、条目所指字段没有错误）随 PRESS.START 带给守卫
   const pressed = context.get('pressed')
-  const press = (key: FormPressedKey, pressDisabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled: pressDisabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: FormPressedKey, pressDisabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled: pressDisabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   return {
     values,

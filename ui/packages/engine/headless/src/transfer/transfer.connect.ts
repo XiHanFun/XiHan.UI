@@ -13,10 +13,11 @@ import type {
   TransferSchema,
   TransferSide,
 } from './transfer.types'
-import { contains, createPressTracker, dataAttr, focusItem, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, focusItem, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TRANSFER_EN_US } from '../locale/en-US'
 import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { transferAnatomy, transferItemQuery } from './transfer.anatomy'
 import { transferFocusKey, transferOppositeSide, transferPageKey, transferQueryKey } from './transfer.machine'
@@ -129,21 +130,12 @@ export function connectTransfer<T extends PropTypes>(
   // 部件自身的禁用（条目禁用或被藏起、全选格无可操作条目、搬运按钮没有勾中的条目）只有 connect 知道，
   // 随 PRESS.START 带给机器的 canPress 守卫
   const pressedKey = context.get('pressed')
-  const press = (key: TransferPressedKey, off: boolean): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled: off } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressedKey === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: TransferPressedKey, off: boolean): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressedKey === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled: off }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   /** 条目一系（item / item-text / item-checkbox）共用的状态标记。 */
   const itemState = (item: TransferItemProps): Record<string, string | undefined> => {

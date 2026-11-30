@@ -26,6 +26,7 @@ export const HEADLESS_SRC = 'packages/engine/headless/src'
 export const SHARED_ATTR_HELPERS = {
   clearTriggerProps: 'shared/dom/clear-trigger.ts',
   hiddenInputProps: 'shared/dom/hidden-input.ts',
+  keyedPressProps: 'shared/press.ts',
 }
 
 /** 去掉注释，字符串里的内容不动。 */
@@ -118,7 +119,12 @@ export function sharedAttrLiteral(name, root = HEADLESS_SRC) {
   const declared = source.search(new RegExp(`export function ${name}\\s*[<(]`))
   if (declared < 0)
     throw fail('没有 export function 声明')
-  const bodyOpen = source.indexOf('{', matchClose(source, source.indexOf('(', declared)))
+  // 返回类型里也可能有对象类型（`): A & { … } {`）：紧跟在 & | : < , 后面的那对花括号属于类型，跳过
+  let bodyOpen = source.indexOf('{', matchClose(source, source.indexOf('(', declared)))
+  while (bodyOpen >= 0 && /[&|:<,]$/.test(source.slice(0, bodyOpen).trimEnd()))
+    bodyOpen = source.indexOf('{', matchClose(source, bodyOpen))
+  if (bodyOpen < 0)
+    throw fail('找不到函数体')
   const body = source.slice(bodyOpen, matchClose(source, bodyOpen))
   const returns = [...body.matchAll(/\breturn\s*\{/g)]
   if (returns.length !== 1)

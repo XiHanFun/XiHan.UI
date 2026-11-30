@@ -5,10 +5,11 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { PopoverApi, PopoverPressedPart, PopoverSchema } from './popover.types'
-import { createPressTracker, dataAttr } from '@xihan-ui/core'
+import { dataAttr } from '@xihan-ui/core'
 import { POPOVER_EN_US } from '../locale/en-US'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { popoverAnatomy } from './popover.anatomy'
 import { POPOVER_DEFAULT_PLACEMENT } from './popover.machine'
@@ -41,21 +42,12 @@ export function connectPopover<T extends PropTypes>(
   // 按压通道：两颗按钮各自合成一份跟踪器，真源是机器 context 里「正被按住的那颗」；
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档
   const pressed = context.get('pressed')
-  const press = (part: PopoverPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === part,
-      onChange: down => send({ type: down ? 'PRESS.START' : 'PRESS.END', part }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === part),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (part: PopoverPressedPart): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === part,
+    isPressed: () => context.get('pressed') === part,
+    start: () => send({ type: 'PRESS.START', part }),
+    end: () => send({ type: 'PRESS.END', part }),
+  })
 
   return {
     open,

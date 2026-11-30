@@ -6,9 +6,10 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { SortableSchema } from '../sortable/sortable.types'
 import type { FieldArrayApi, FieldArrayColumn, FieldArrayItem, FieldArrayItemProps, FieldArrayPressedKey, FieldArraySchema } from './field-array.types'
-import { contains, createPressTracker, dataAttr, ITEM_VALUE_ATTR, normalizeProps } from '@xihan-ui/core'
+import { contains, dataAttr, ITEM_VALUE_ATTR, normalizeProps } from '@xihan-ui/core'
 import { formArrayItemPath } from '../form'
 import { FIELD_ARRAY_EN_US } from '../locale/en-US'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { connectSortable } from '../sortable/sortable.connect'
 import { fieldArrayAnatomy, fieldArrayTriggerId } from './field-array.anatomy'
@@ -91,21 +92,12 @@ export function connectFieldArray<T extends PropTypes>(
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，家族配方两者同一档。
   // 把手用 aria-disabled 而非原生 disabled，按不动的那一下随 PRESS.START 带给守卫
   const pressed = context.get('pressed')
-  const press = (key: FieldArrayPressedKey, pressDisabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key, disabled: pressDisabled } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: FieldArrayPressedKey, pressDisabled: boolean): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled: pressDisabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   /**
    * 本节点当下是不是正持有焦点。

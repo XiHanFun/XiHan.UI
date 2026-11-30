@@ -5,9 +5,10 @@
 
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { FileUploadApi, FileUploadFile, FileUploadPressedKey, FileUploadSchema, FileUploadSnapshot } from './file-upload.types'
-import { contains, createPressTracker, dataAttr, isHTMLElement, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { contains, dataAttr, isHTMLElement, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { toSafeLinkHref } from '@xihan-ui/core/url'
 import { FILE_UPLOAD_EN_US } from '../locale/en-US'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { fileUploadAnatomy, fileUploadHiddenInputId, fileUploadListId, fileUploadProgressId } from './file-upload.anatomy'
 import { acceptAttr, fileUploadFileKey, fileUploadPressKey, formatFileSize, normalizeMaxFiles } from './file-upload.machine'
@@ -57,21 +58,12 @@ export function connectFileUpload<T extends PropTypes>(
   // Space / Enter 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档。
   // 投放区是作者的整块内容，按下回执由拖入态给出，不进这一路
   const pressed = context.get('pressed')
-  const press = (key: FileUploadPressedKey): PressHandlers & { 'data-pressed': '' | undefined } => {
-    const handlers = createPressTracker({
-      isPressed: () => context.get('pressed') === key,
-      onChange: down => send(down ? { type: 'PRESS.START', key } : { type: 'PRESS.END', key }),
-    })
-    return {
-      'data-pressed': dataAttr(pressed === key),
-      'onKeyDown': handlers.onKeyDown,
-      'onKeyUp': handlers.onKeyUp,
-      'onBlur': handlers.onBlur,
-      'onPointerDown': handlers.onPointerDown,
-      'onPointerUp': handlers.onPointerUp,
-      'onPointerCancel': handlers.onPointerCancel,
-    }
-  }
+  const press = (key: FileUploadPressedKey): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   /** 本节点当下是不是正持有焦点（含它的后代）；删掉它之前据此决定焦点去处。 */
   const holdsFocus = (el: HTMLElement): boolean => {
