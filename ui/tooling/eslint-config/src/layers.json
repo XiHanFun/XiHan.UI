@@ -39,7 +39,6 @@
       "level": 3,
       "canDependOn": [
         "engine/core",
-        "design/tokens",
         "engine/motion",
         "engine/pointer",
         "engine/viz",
@@ -81,6 +80,7 @@
         "features/code-highlight",
         "design/tokens",
         "features/backgrounds",
+        "features/sound",
         "engine/motion",
         "engine/pointer",
         "engine/expression"

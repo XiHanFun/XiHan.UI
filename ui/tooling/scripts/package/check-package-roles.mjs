@@ -12,7 +12,8 @@
 // 垃圾桶，features 变成「不知道放哪」的垃圾桶，而两个组名都还挂在那儿骗人。
 //
 // 判据只看 package.json 的依赖声明，不看 import——一个包是不是强制来的，
-// 由声明决定，不由谁 import 了它决定。
+// 由声明决定，不由谁 import 了它决定。声明按传递闭包算：适配器 → headless → viz，
+// 装了适配器 viz 一样躲不掉，适配器自己不必为了过门禁再声明一遍源码不引用的包。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -48,14 +49,33 @@ if (adapters.length === 0) {
   process.exit(1)
 }
 
-/** 每个适配器都把它写进 dependencies —— 「使用者做不了取舍」的机读定义。 */
-function hardDependencyOfEveryAdapter(packageName) {
-  return adapters.every(({ pkg }) => pkg.dependencies?.[packageName] !== undefined)
+/** 包名 -> 清单，用来沿 dependencies 往下走。 */
+const byName = new Map([...members.values()].flat().map(({ pkg }) => [pkg.name, pkg]))
+
+/** 一个包沿 dependencies 能到达的全部库内包（不含自己）；peer 与 dev 不算，它们不随安装自动到来。 */
+function hardClosure(pkg) {
+  const seen = new Set()
+  const queue = Object.keys(pkg.dependencies ?? {})
+  while (queue.length) {
+    const name = queue.shift()
+    if (seen.has(name) || !byName.has(name))
+      continue
+    seen.add(name)
+    queue.push(...Object.keys(byName.get(name).dependencies ?? {}))
+  }
+  return seen
 }
 
-/** 任何一个适配器把它写进 dependencies。 */
+const adapterClosures = adapters.map(({ pkg }) => hardClosure(pkg))
+
+/** 每个适配器的依赖闭包里都有它 —— 「使用者做不了取舍」的机读定义。 */
+function hardDependencyOfEveryAdapter(packageName) {
+  return adapterClosures.every(closure => closure.has(packageName))
+}
+
+/** 任何一个适配器的依赖闭包里有它。 */
 function hardDependencyOfAnyAdapter(packageName) {
-  return adapters.some(({ pkg }) => pkg.dependencies?.[packageName] !== undefined)
+  return adapterClosures.some(closure => closure.has(packageName))
 }
 
 const offenders = []
