@@ -612,11 +612,6 @@ export class XhSelectElement<V = string> extends XhPortalHostElement {
         this.setPartHidden(el, !binding.inWindow(el))
       binding.wire()
     }
-
-    // 首次键盘展开时，旧帧的 content 仍带 inert，connect 当场 focus 会被浏览器拒绝。
-    // 开态属性与 Portal 都落定后，仅在焦点尚未进入浮层时补到已高亮项；正常行间移动不抢焦点。
-    if (api.open && content && !content.contains(content.ownerDocument.activeElement))
-      items.find(item => item.hasAttribute('data-highlighted'))?.focus()
   }
 
   override disconnectedCallback(): void {
