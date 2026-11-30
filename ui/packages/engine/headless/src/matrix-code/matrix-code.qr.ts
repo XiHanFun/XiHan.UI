@@ -16,9 +16,9 @@
  * 变长 AI 之间的分隔就是内容里的 GS（U+001D）字节，字节模式原样带过去。
  */
 
-import { utf8Bytes } from './bytes'
-import { MatrixValueError } from './matrix-value-error'
-import { createReedSolomon } from './reed-solomon'
+import { utf8Bytes } from './matrix-code.bytes'
+import { createReedSolomon } from './matrix-code.reed-solomon'
+import { MatrixValueError } from './matrix-code.value-error'
 
 /** 纠错级别，可恢复的码字比例依次约为 7% / 15% / 25% / 30%。 */
 export type QrLevel = 'L' | 'M' | 'Q' | 'H'

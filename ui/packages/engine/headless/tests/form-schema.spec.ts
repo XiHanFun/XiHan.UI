@@ -5,7 +5,7 @@ import type { FormSchema, FormStandardIssue, FormStandardSchema, FormValues } fr
 import { createService, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { describe, expect, it, vi } from 'vitest'
-import { formIssuePath, formSchemaInput } from '../src/form/form.schema'
+import { formIssuePath, formSchemaInput } from '../src/form/form.standard-schema'
 import { connectForm, createFormPathRecord, formMachine, getFormPathValue } from '../src/form/index'
 
 /** 按一个检查函数造一份 Standard Schema；async 为真时结果晚一拍交回。 */

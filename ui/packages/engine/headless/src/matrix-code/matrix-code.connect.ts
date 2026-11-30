@@ -4,17 +4,17 @@
  */
 
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
+import type { Pdf417Level } from './matrix-code.pdf417'
+import type { QrLevel } from './matrix-code.qr'
 import type { MatrixCodeApi, MatrixCodeEyeShape, MatrixCodeFormat, MatrixCodeLevel, MatrixCodeLevelFit, MatrixCodeLevelRange, MatrixCodeLogoArea, MatrixCodeLogoDamage, MatrixCodeModuleShape, MatrixCodeProps, MatrixCodeState, MatrixCodeValueIssue, MatrixCodeValueOptions } from './matrix-code.types'
-import type { Pdf417Level } from './pdf417-encode'
-import type { QrLevel } from './qr-encode'
 import { dataAttr, DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
 import { toInteger } from '../shared/number'
-import { aztecEncode } from './aztec-encode'
-import { dmEncode } from './dm-encode'
 import { matrixCodeAnatomy } from './matrix-code.anatomy'
-import { MatrixValueError } from './matrix-value-error'
-import { pdf417Encode } from './pdf417-encode'
-import { qrAlignmentPositions, qrDamage, qrEncode } from './qr-encode'
+import { aztecEncode } from './matrix-code.aztec'
+import { dmEncode } from './matrix-code.data-matrix'
+import { pdf417Encode } from './matrix-code.pdf417'
+import { qrAlignmentPositions, qrDamage, qrEncode } from './matrix-code.qr'
+import { MatrixValueError } from './matrix-code.value-error'
 
 const parts = matrixCodeAnatomy.build()
 

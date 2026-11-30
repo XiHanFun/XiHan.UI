@@ -4,12 +4,12 @@
  */
 
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
+import type { BarCodeValueIssue, BarEncodeOptions, BarSymbol } from './bar-code.encode'
 import type { BarCodeApi, BarCodeFormat, BarCodeProps, BarCodeState, BarCodeTextRun } from './bar-code.types'
-import type { BarCodeValueIssue, BarEncodeOptions, BarSymbol } from './bar-encode'
 import { DIAGNOSTIC_CODES, reportDiagnostic } from '@xihan-ui/core'
 import { toInteger } from '../shared/number'
 import { barCodeAnatomy } from './bar-code.anatomy'
-import { barEncode, BarValueError } from './bar-encode'
+import { barEncode, BarValueError } from './bar-code.encode'
 
 const parts = barCodeAnatomy.build()
 

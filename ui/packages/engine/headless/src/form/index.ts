@@ -3,10 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-export { resolveFormControlState } from './form-control'
-export type { FormControlState, ResolvedFormControlState } from './form-control'
-export { bindFormModel, formFieldModel, formModelOf } from './form-model'
-export type { FormFieldModel, FormModel } from './form-model'
 export {
   FORM_FIELD_NAME_ATTR,
   formAnatomy,
@@ -15,6 +11,8 @@ export {
   formFieldName,
 } from './form.anatomy'
 export { connectForm } from './form.connect'
+export { resolveFormControlState } from './form.control'
+export type { FormControlState, ResolvedFormControlState } from './form.control'
 export {
   firstFormErrorName,
   formErrorNames,
@@ -40,3 +38,5 @@ export { compileFormPattern } from './form.pattern'
 export type { CompiledFormPattern, CompileFormPatternOptions, FormPatternIssueCode } from './form.pattern'
 export { isEmptyFormValue, runFieldRules, runFormRules } from './form.rules'
 export type { FormApi, FormColumnCount, FormColumns, FormColumnsByBreakpoint, FormErrorPatchOf, FormErrorsChangeDetails, FormErrorSummaryItemProps, FormFieldGroupProps, FormFieldName, FormFieldPath, FormFieldSpan, FormInvalidDetails, FormLayout, FormPathValue, FormPressedKey, FormRefs, FormRule, FormRules, FormRuleType, FormSchema, FormStandardIssue, FormStandardResult, FormStandardSchema, FormSubmitDetails, FormSubmitErrorDetails, FormTranslations, FormValidateMessages, FormValidateOn, FormValidateResult, FormValidationErrorDetails, FormValidationTask, FormValues, FormValuesChangeDetails } from './form.types'
+export { bindFormModel, formFieldModel, formModelOf } from './form.value-channel'
+export type { FormFieldModel, FormModel } from './form.value-channel'

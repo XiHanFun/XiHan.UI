@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 门禁：表单字段组按字段名绑定控件的值，这条通道三处都要对得上。
 //
-// 一、headless 的值通道表（form-model.ts）：带 name 参与表单提交的组件都登记了，或写明为什么不接；
+// 一、headless 的值通道表（form.value-channel.ts）：带 name 参与表单提交的组件都登记了，或写明为什么不接；
 //     登记的值 prop、初值 prop、改动回调与回调细节里的新值字段，在那个组件的类型里都真有。
 // 二、三个适配器跑机器的那一处都把值端口并进 props，表单字段组都交出值端口：桥一拆，
 //     所有控件同时退回非受控，而每条登记看着都还在。
@@ -13,7 +13,7 @@ import process from 'node:process'
 import { ADAPTERS } from '../lib/adapters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
-const MODEL_FILE = `${HEADLESS}/form/form-model.ts`
+const MODEL_FILE = `${HEADLESS}/form/form.value-channel.ts`
 
 /** 带 name 却不接字段值的组件，必须写明理由。 */
 const EXEMPT = {

@@ -5,7 +5,7 @@
 
 // 通知服务的命令面：create、四个语气糖、loading 与 promise 三态。三端的服务只差宿主怎么渲染，命令本身共用这一份。
 
-import type { NotificationServiceController } from './notification-service.controller'
+import type { NotificationServiceController } from './notification.service'
 import type { NotificationOptions, NotificationTone } from './notification.types'
 
 /**

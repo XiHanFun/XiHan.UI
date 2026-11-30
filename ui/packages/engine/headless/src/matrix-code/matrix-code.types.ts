@@ -4,8 +4,8 @@
  */
 
 import type { PropTypes } from '@xihan-ui/core'
-import type { Pdf417Level } from './pdf417-encode'
-import type { QrLevel } from './qr-encode'
+import type { Pdf417Level } from './matrix-code.pdf417'
+import type { QrLevel } from './matrix-code.qr'
 
 /**
  * 码制。

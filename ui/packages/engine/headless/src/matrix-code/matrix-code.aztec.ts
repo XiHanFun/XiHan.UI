@@ -18,9 +18,9 @@
  * 纠错是 GF(2^m) 上的里德-所罗门，m 随层数取 6 / 8 / 10 / 12，模式信息用 GF(16)。
  */
 
-import { utf8Bytes } from './bytes'
-import { MatrixValueError } from './matrix-value-error'
-import { createReedSolomon } from './reed-solomon'
+import { utf8Bytes } from './matrix-code.bytes'
+import { createReedSolomon } from './matrix-code.reed-solomon'
+import { MatrixValueError } from './matrix-code.value-error'
 
 export interface AztecEncodeOptions {
   /** 纠错码字至少占总字数的百分比，缺省 33（规范推荐不低于 23% 再加 3 个字）。 */

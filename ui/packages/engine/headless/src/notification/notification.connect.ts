@@ -18,8 +18,8 @@ import type {
 import { createPressTracker, DATA_INERT_EXEMPT, dataAttr } from '@xihan-ui/core'
 import { NOTIFICATION_EN_US } from '../locale/en-US'
 import { resolveTranslations } from '../shared/translations'
-import { countdownSteps, resolveNotificationDuration, resolveNotificationItemId } from './notification-item.machine'
 import { notificationAnatomy } from './notification.anatomy'
+import { countdownSteps, resolveNotificationDuration, resolveNotificationItemId } from './notification.item-machine'
 import {
   NOTIFICATION_PLACEMENTS,
   notificationMergeTarget,

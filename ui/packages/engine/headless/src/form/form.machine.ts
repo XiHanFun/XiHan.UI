@@ -13,7 +13,7 @@ import { formFieldGroupQuery, formFieldName } from './form.anatomy'
 import { firstFormErrorName, formErrorNames, mergeFormErrors, normalizeFormErrors, sameFormErrors } from './form.errors'
 import { cloneFormPathRecord, deleteFormPathValue, formPathEntries, formPathKey, getFormPathValue, rebaseFormArrayPath, rebaseFormPathRecord, sameFormPathRecords, setFormPathValue } from './form.path'
 import { formValidateMessages, runFormRules } from './form.rules'
-import { formValidateWithSchema } from './form.schema'
+import { formValidateWithSchema } from './form.standard-schema'
 
 const { createMachine, guards } = setup<FormSchema>()
 const { not } = guards

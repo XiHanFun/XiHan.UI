@@ -18,8 +18,8 @@
  * 纠错是 GF(929) 上的里德-所罗门，素域，跟 GF(2^m) 那套不通用，在本文件内自算。
  */
 
-import { utf8Bytes } from './bytes'
-import { MatrixValueError } from './matrix-value-error'
+import { utf8Bytes } from './matrix-code.bytes'
+import { MatrixValueError } from './matrix-code.value-error'
 
 /** 纠错级别 0–8，纠错码字数依次是 2、4、8、…、512。 */
 export type Pdf417Level = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8

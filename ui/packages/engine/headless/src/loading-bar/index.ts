@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-export { createLoadingBarServiceController } from './loading-bar-service.controller'
-export type { LoadingBarServiceController, LoadingBarServiceControllerOptions, LoadingBarServiceControllerState } from './loading-bar-service.controller'
 export { loadingBarAnatomy } from './loading-bar.anatomy'
 export { connectLoadingBar } from './loading-bar.connect'
 export { loadingBarKeyboard } from './loading-bar.keyboard'
@@ -16,6 +14,8 @@ export {
   resolveLoadingBarTrickleSpeed,
 } from './loading-bar.machine'
 export { loadingBarMeta } from './loading-bar.meta'
+export { createLoadingBarServiceController } from './loading-bar.service'
+export type { LoadingBarServiceController, LoadingBarServiceControllerOptions, LoadingBarServiceControllerState } from './loading-bar.service'
 export {
   clampLoadingBarValue,
   isLoadingBarDeterminate,

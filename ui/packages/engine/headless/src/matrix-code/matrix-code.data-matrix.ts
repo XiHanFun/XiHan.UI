@@ -19,9 +19,9 @@
  * 内容里的 GS（U+001D）也编成 FNC1，即变长 AI 之间的分隔。
  */
 
-import { utf8Bytes } from './bytes'
-import { MatrixValueError } from './matrix-value-error'
-import { createReedSolomon } from './reed-solomon'
+import { utf8Bytes } from './matrix-code.bytes'
+import { createReedSolomon } from './matrix-code.reed-solomon'
+import { MatrixValueError } from './matrix-code.value-error'
 
 export interface DmEncodeOptions {
   /** GS1 DataMatrix：最前面放 FNC1。 */

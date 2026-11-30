@@ -19,7 +19,6 @@ export {
 export type { HeatmapWeekDayMeta } from './heatmap.date'
 export { heatmapCellKey, heatmapDetailsOf, sameHeatmapCell } from './heatmap.grid'
 export type { HeatmapCellRef, HeatmapDatumDetails } from './heatmap.grid'
-export { normalizeHeatmapNumber, normalizeHeatmapString } from './heatmap.input'
 export { heatmapKeyboard } from './heatmap.keyboard'
 export { heatmapActiveCell, heatmapActiveSource, heatmapActiveTip, heatmapGridOptions, heatmapMachine } from './heatmap.machine'
 export type { HeatmapActiveContext, HeatmapActiveSource } from './heatmap.machine'
@@ -36,6 +35,7 @@ export { buildHeatmapMonthGrid } from './heatmap.month'
 export type { HeatmapMonthBlockMeta, HeatmapMonthGrid, HeatmapMonthWeekMeta } from './heatmap.month'
 export { heatmapMatrixNavTarget, heatmapMonthNavTarget, heatmapNavIntentFromKey, heatmapNavTarget } from './heatmap.nav'
 export type { HeatmapNavIntent, HeatmapNavKeyEventLike } from './heatmap.nav'
+export { normalizeHeatmapNumber, normalizeHeatmapString } from './heatmap.normalize'
 export type { HeatmapAxisInput, HeatmapDatum, HeatmapGridOptions, HeatmapMatrixDatum, HeatmapScaleMode, HeatmapValue, HeatmapVariant } from './heatmap.options'
 export {
   buildHeatmapThresholds,

@@ -4,7 +4,7 @@
  */
 
 import type { PropTypes } from '@xihan-ui/core'
-import type { BarFormat } from './bar-encode'
+import type { BarFormat } from './bar-code.encode'
 
 /**
  * 码制。
