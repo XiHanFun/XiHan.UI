@@ -26,6 +26,7 @@ const DRAWER = `
 let stop: (() => void) | null = null
 
 afterEach(() => {
+  document.documentElement.style.removeProperty('--xh-motion-duration-exit')
   stop?.()
   stop = null
   document.body.replaceChildren()
@@ -60,10 +61,14 @@ async function openSelectThenDrawer(): Promise<void> {
   expect(registry.list()).toHaveLength(before + 1)
   const select = registry.top()
 
+  // 点按与轮询各要一趟往返，按真实时长播，下拉的退场可能在读到两层之前就播完了：拉长退场，末尾再手动播完
+  document.documentElement.style.setProperty('--xh-motion-duration-exit', '10s')
   await userEvent.click(document.querySelector<HTMLElement>('[data-open-drawer]')!)
   // 抽屉入栈时下拉的层还在播退场：压在它上面
   await expect.poll(() => registry.list().length).toBe(before + 2)
   expect(registry.list()[before]).toBe(select)
+  for (const animation of document.querySelector('[data-scope="tree-select"][data-part="content"]')!.getAnimations())
+    animation.finish()
   await expect.poll(() => registry.list().length).toBe(before + 1)
   expect(registry.list()).not.toContain(select)
   expect(document.querySelector('[data-scope="drawer"][data-part="content"]')?.getAttribute('data-state')).toBe('open')
