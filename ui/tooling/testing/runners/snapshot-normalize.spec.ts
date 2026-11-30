@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { normalizeAttrs } from './normalize'
+import { normalizeAttrs } from '../src/snapshot/normalize'
 
 function el(html: string): HTMLElement {
   const d = document.createElement('div')

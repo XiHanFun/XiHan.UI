@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scanScopedTags } from './markup'
+import { scanScopedTags } from '../src/ssr/markup'
 
 describe('scanScopedTags', () => {
   it('按属性名取 scope 与 part，与属性顺序无关', () => {
