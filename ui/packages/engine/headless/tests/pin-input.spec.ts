@@ -52,13 +52,16 @@ interface Mounted {
   api: () => ReturnType<typeof connectPinInput>
   /** 宿主重渲：受控值写回后由宿主自己重打一遍，机器不会替它通知。 */
   render: () => void
+  /** 启动机器；挂载时传了 started: false 才需要手动调。 */
+  start: () => void
   destroy: () => void
 }
 
-function mount(props: Props = {}): Mounted {
+function mount(props: Props = {}, { started = true }: { started?: boolean } = {}): Mounted {
   const runtime = createVanillaRuntime()
   const service = createService(pinInputMachine, { props: () => props, runtime })
-  runtime.start()
+  if (started)
+    runtime.start()
 
   const root = document.createElement('div')
   document.body.appendChild(root)
@@ -98,6 +101,7 @@ function mount(props: Props = {}): Mounted {
     hidden,
     api: () => connectPinInput(service, normalizeProps),
     render,
+    start: () => runtime.start(),
     destroy: () => {
       runtime.stop()
       root.remove()
@@ -135,8 +139,8 @@ function focusedIndex(m: Mounted): number {
 }
 
 const mounted: Mounted[] = []
-function open(props: Props = {}): Mounted {
-  const m = mount(props)
+function open(props: Props = {}, options?: { started?: boolean }): Mounted {
+  const m = mount(props, options)
   mounted.push(m)
   return m
 }
@@ -863,6 +867,48 @@ describe('connectPinInput 按顺序录入', () => {
     paste(m.boxes[focusedIndex(m)]!, '23')
     expect(boxValues(m)).toEqual(['1', '2', '3', ''])
     expect(focusedIndex(m)).toBe(3)
+  })
+})
+
+// 格子先于机器可聚焦：Vue 里由同一次改动触发的父组件 post 侦听排在新挂组件的 onMounted 之前，
+// 作者在那里聚焦刚渲出的格子时机器还没启动
+describe('connectPinInput 机器启动前拿到焦点', () => {
+  it('连接层不派事件也不撤焦点，启动时记下这一格', () => {
+    const m = open({ length: 4 }, { started: false })
+    m.boxes[0]!.focus()
+    expect(focusedIndex(m)).toBe(0)
+    expect(m.api().focusedIndex).toBe(-1)
+    m.start()
+    expect(focusedIndex(m)).toBe(0)
+    expect(m.api().focusedIndex).toBe(0)
+    expect(m.boxes[0]!.getAttribute('data-focus')).toBe('')
+  })
+
+  it('落在还轮不到的格子上：启动时连同焦点收回第一个空格', () => {
+    const m = open({ length: 4, defaultValue: ['1', '', '', ''] }, { started: false })
+    m.boxes[3]!.focus()
+    m.start()
+    expect(focusedIndex(m)).toBe(1)
+    expect(m.api().focusedIndex).toBe(1)
+    expect(m.boxes[3]!.getAttribute('data-focus')).toBeNull()
+  })
+
+  it('只读不按顺序录入：落在哪格就认哪格', () => {
+    const m = open({ length: 4, readOnly: true }, { started: false })
+    m.boxes[2]!.focus()
+    m.start()
+    expect(focusedIndex(m)).toBe(2)
+    expect(m.api().focusedIndex).toBe(2)
+  })
+
+  it('焦点不在组里时启动不抢焦点', () => {
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    outside.focus()
+    const m = open({ length: 4 }, { started: false })
+    m.start()
+    expect(document.activeElement).toBe(outside)
+    expect(m.api().focusedIndex).toBe(-1)
   })
 })
 

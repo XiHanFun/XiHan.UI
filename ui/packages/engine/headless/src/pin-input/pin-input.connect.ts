@@ -214,6 +214,11 @@ export function connectPinInput<T extends PropTypes>(
         fillFrom(el, index, chars)
       },
       'onFocus': (event: FocusEvent) => {
+        // 格子先于机器可聚焦：Vue 里由同一次改动触发的父组件 post 侦听排在新挂组件的 onMounted 之前，
+        // 作者在那里聚焦刚渲出的格子时机器还没启动。这时派的事件被丢弃、锚点仍是 -1，照它搬就把这一格失焦了。
+        // 这一下不接，机器启动时认领焦点所在的格子
+        if (service.getStatus() !== 'Started')
+          return
         send({ type: 'INPUT.FOCUS', index })
         // 机器裁定的落点与点中的那一格不同（前面还空着）时，把焦点交过去。
         // 裁定过的落点自己再裁一次仍是它，所以这一步至多搬一次，不会来回弹

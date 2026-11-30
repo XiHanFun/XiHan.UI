@@ -133,6 +133,17 @@ function anchorAfterWrite(params: Params<PinInputSchema>, next: string[], index:
   context.set('focusedIndex', pinFocusTarget(next, index))
 }
 
+/**
+ * 焦点落到某一格时的裁定：按顺序录入时越不过第一个空格。只读与禁用点哪格就是哪格——
+ * 值本来就改不动，再把焦点往回拽只会挡住读与复制。
+ */
+function focusRuling(params: Params<PinInputSchema>, index: number): number {
+  const { context, prop } = params
+  if (prop('disabled') || prop('readOnly'))
+    return index
+  return pinFocusTarget(padPinValue(context.get('value'), pinLength(prop('length'))), index)
+}
+
 /** 值存在 context 的 cell 里由其收口受控/非受控；机器只有一个状态，逻辑全在 context 与 actions。 */
 export const pinInputMachine = createMachine({
   name: 'pin-input',
@@ -148,6 +159,8 @@ export const pinInputMachine = createMachine({
     focusedIndex: cell<number>(() => ({ defaultValue: -1 })),
   }),
   initialState: () => 'idle',
+  // 启动前格子就可能拿到了焦点，那一下连接层没接，启动时补上
+  entry: ['adoptFocus'],
   // 值一变就核对锚点：宿主改写受控值、setValue / clear、表单重置都不经过逐格编辑那一路，
   // 没人替它们挪锚点与焦点
   watch: ({ track, context, action }) => {
@@ -222,23 +235,43 @@ export const pinInputMachine = createMachine({
       clearValue: (params) => {
         commitValue(params, padPinValue([], pinLength(params.prop('length'))))
       },
-      setFocusedIndex: ({ context, event, prop }) => {
-        const e = event.current()
+      setFocusedIndex: (params) => {
+        const e = params.event.current()
         if (e.type !== 'INPUT.FOCUS')
           return
         // 锚点已经在这一格上就不再裁：这是值刚写完时挪过来的锚点，连接层照着它搬了焦点，
         // 焦点事件跟着到达。此刻受控值可能还没写回，按它再裁一次会把焦点拽回刚填过的格子
-        if (context.get('focusedIndex') === e.index)
+        if (params.context.get('focusedIndex') === e.index)
           return
-        // 只读与禁用不按顺序录入：值本来就改不动，再把焦点往回拽只会挡住读与复制
-        if (prop('disabled') || prop('readOnly')) {
-          context.set('focusedIndex', e.index)
-          return
-        }
-        const value = padPinValue(context.get('value'), pinLength(prop('length')))
-        context.set('focusedIndex', pinFocusTarget(value, e.index))
+        params.context.set('focusedIndex', focusRuling(params, e.index))
       },
       clearFocusedIndex: ({ context }) => context.set('focusedIndex', -1),
+      /**
+       * 启动时焦点已经停在某一格上（作者在机器启动前聚焦了刚渲出的格子，连接层那一下没接）：
+       * 照逐格聚焦的裁定记下锚点，越过第一个空格的连同焦点一起收回来。焦点不在组里时不动。
+       */
+      adoptFocus: (params) => {
+        const { context, prop, scope } = params
+        const active = scope.getActiveElement()
+        if (!active)
+          return
+        const length = pinLength(prop('length'))
+        let index = -1
+        for (let i = 0; i < length && index < 0; i++) {
+          if (scope.getById(pinInputCellId(scope, i)) === active)
+            index = i
+        }
+        if (index < 0)
+          return
+        const target = focusRuling(params, index)
+        // 先记锚点再搬焦点：新格的聚焦事件到达时锚点已在它身上，连接层照着它搬不会再动
+        context.set('focusedIndex', target)
+        if (target === index)
+          return
+        const next = scope.getById(pinInputCellId(scope, target))
+        if (next)
+          focusSafely(next, { select: true })
+      },
       /**
        * 值整份变了而焦点正停在组里时，把越过第一个空格的锚点连同焦点一起收回来。不收的话焦点留在
        * 一格还轮不到的格子上，接着敲的第一个字符落进去、之后才被拨回首格，整串就错了位。

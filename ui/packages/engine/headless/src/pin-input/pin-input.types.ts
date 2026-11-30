@@ -103,6 +103,8 @@ export interface PinInputSchema extends MachineSchema {
      *
      * 值从外面整份改写（受控值、setValue / clear、表单重置）时，焦点若在组里且越过了第一个空格，
      * 锚点连同焦点一起收回到第一个空格上；焦点不在组里时不动。
+     *
+     * 机器启动前格子就拿到的焦点（作者在挂载完成前聚焦了刚渲出的格子）由启动时认领，裁定同逐格聚焦。
      */
     focusedIndex: number
   }
@@ -130,7 +132,7 @@ export interface PinInputSchema extends MachineSchema {
     | { type: 'FORM.RESET' }
   tag: never
   guard: 'canEdit'
-  action: 'setValue' | 'fillValue' | 'clearValueAt' | 'clearValue' | 'setFocusedIndex' | 'clearFocusedIndex' | 'reanchorToFirstEmpty' | 'resetToDefault'
+  action: 'setValue' | 'fillValue' | 'clearValueAt' | 'clearValue' | 'setFocusedIndex' | 'clearFocusedIndex' | 'adoptFocus' | 'reanchorToFirstEmpty' | 'resetToDefault'
   effect: never
 }
 
