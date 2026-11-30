@@ -8,6 +8,7 @@ import type { TagApi } from '../tag'
 import type { TagsInputApi, TagsInputItemProps, TagsInputSchema } from './tags-input.types'
 import { contains, dataAttr, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, mergeProps } from '@xihan-ui/core'
 import { TAGS_INPUT_EN_US } from '../locale/en-US'
+import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { connectStaticTag, tagVariantForControl } from '../tag'
@@ -455,43 +456,23 @@ export function connectTagsInput<T extends PropTypes>(
     // 清空钮走 Action Control 的 field-inset ghost 档：字段底是 canvas，透明 → 悬停 100 → 按下 200
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
-      'data-xh-glyph': '',
-      'data-xh-action-control': '',
-      'data-xh-action-profile': 'field-inset',
-      'data-xh-action-variant': 'ghost',
-      'data-xh-action-display': 'has-value',
-      'data-xh-action-size': prop('size') ?? 'md',
-      'data-xh-action-has-value': dataAttr(count > 0 || inputValue !== ''),
-      // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
-      'data-pressed': dataAttr(context.get('pressed')),
-      'type': 'button',
-      'aria-label': label.clearTrigger,
-      // 不占 Tab 位，键盘用户走 Backspace 逐个删
-      'tabindex': -1,
-      // 关掉 clearable、没值、只读或禁用就整个收起，不灰留位：有值才出现，出现即可用
-      'hidden': !canClear || undefined,
-      'onPointerDown': (event: PointerEvent) => {
-        // 主键拦默认聚焦，焦点留在输入框，清完还能接着打字；触屏按下仍要进按压通道
-        if (event.button === 0)
-          event.preventDefault()
-        press.onPointerDown(event)
-      },
-      'onPointerUp': press.onPointerUp,
-      'onPointerCancel': press.onPointerCancel,
-      'onKeyDown': press.onKeyDown,
-      'onKeyUp': press.onKeyUp,
-      'onBlur': press.onBlur,
-      'onClick': (event: MouseEvent) => {
-        if (!canClear)
-          return
-        const el = event.currentTarget as HTMLElement
-        // 清完这个按钮会收起，收起的元素持不住焦点，须先把焦点交回输入框
-        const restore = holdsFocus(el) ? inputOf(el) : null
-        send({ type: 'VALUE.CLEAR' })
-        // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-        prop('onClear')?.()
-        restore?.focus()
-      },
+      ...clearTriggerProps({
+        size: prop('size') ?? 'md',
+        hasValue: count > 0 || inputValue !== '',
+        canClear,
+        pressed: context.get('pressed'),
+        press,
+        label: label.clearTrigger,
+        onClear: (event: MouseEvent) => {
+          const el = event.currentTarget as HTMLElement
+          // 清完这个按钮会收起，收起的元素持不住焦点，须先把焦点交回输入框
+          const restore = holdsFocus(el) ? inputOf(el) : null
+          send({ type: 'VALUE.CLEAR' })
+          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
+          prop('onClear')?.()
+          restore?.focus()
+        },
+      }),
     }),
 
     // 计数：数字由作者用 count / maxTags 渲。对读屏隐藏——它是标签个数的视觉镜像，

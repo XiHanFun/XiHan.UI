@@ -7,6 +7,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { TextFieldApi, TextFieldSchema } from './text-field.types'
 import { dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { TEXT_FIELD_EN_US } from '../locale/en-US'
+import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { graphemeLength } from '../shared/grapheme'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -227,42 +228,21 @@ export function connectTextField<T extends PropTypes>(
 
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
-      'data-xh-glyph': '',
-      'data-xh-action-control': '',
-      'data-xh-action-profile': 'field-inset',
-      // 字段底是 canvas，清空钮走 ghost 档：透明 → 悬停 100 → 按下 200
-      'data-xh-action-variant': 'ghost',
-      'data-xh-action-display': 'has-value',
-      'data-xh-action-size': prop('size') ?? 'md',
-      'data-xh-action-has-value': dataAttr(!empty),
-      // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
-      'data-pressed': dataAttr(context.get('pressed')),
-      'type': 'button',
-      // 不占 Tab 位（键盘用户走 Escape），但读屏按虚拟光标仍找得到它
-      'tabindex': -1,
-      'aria-label': label.clearTrigger,
-      // 没开 clearable 或此刻清不了时按钮收起而不是卸载，节点是作者写的
-      'hidden': !canClear || undefined,
-      'onPointerDown': (event: PointerEvent) => {
-        // 只认主键，右键留给上下文菜单；焦点留在输入框，清完还能接着打字。触屏按下仍要进按压通道
-        if (event.button === 0)
-          event.preventDefault()
-        press.onPointerDown(event)
-      },
-      'onPointerUp': press.onPointerUp,
-      'onPointerCancel': press.onPointerCancel,
-      'onKeyDown': press.onKeyDown,
-      'onKeyUp': press.onKeyUp,
-      'onBlur': press.onBlur,
-      'onClick': () => {
-        if (!canClear)
-          return
-        send({ type: 'VALUE.CLEAR' })
-        // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-        prop('onClear')?.()
-        // 清完把焦点送回输入框，接着打字不用再点一次
-        scope.getById(ids.input)?.focus()
-      },
+      ...clearTriggerProps({
+        size: prop('size') ?? 'md',
+        hasValue: !empty,
+        canClear,
+        pressed: context.get('pressed'),
+        press,
+        label: label.clearTrigger,
+        onClear: () => {
+          send({ type: 'VALUE.CLEAR' })
+          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
+          prop('onClear')?.()
+          // 清完把焦点送回输入框，接着打字不用再点一次
+          scope.getById(ids.input)?.focus()
+        },
+      }),
     }),
 
     // 在途指示：盒里输入框之后的一枚加载环，由加载环配方画在 ::before 上，随 data-loading 转起来。

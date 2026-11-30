@@ -23,7 +23,9 @@ export const HEADLESS_SRC = 'packages/engine/headless/src'
  * 焦点送回哪儿）也还在调用处被看见。登记的函数必须写成 `export function 名(…) { … return { … } }`，
  * 字面量里只放属性键与处理器；读不到就抛错，名单不会悄悄失效。
  */
-export const SHARED_ATTR_HELPERS = {}
+export const SHARED_ATTR_HELPERS = {
+  clearTriggerProps: 'shared/dom/clear-trigger.ts',
+}
 
 /** 去掉注释，字符串里的内容不动。 */
 function stripTsComments(text) {

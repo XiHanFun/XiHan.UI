@@ -12,6 +12,7 @@ import { createListPickerFrame } from '../shared/collection/list-picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { decodeMetas, decodeValues, encodeSelection, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { virtualCollectionAria, virtualCollectionMatch } from '../shared/collection/virtual-collection'
+import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { selectAnatomy, selectItemQuery, selectItemText } from './select.anatomy'
@@ -333,44 +334,24 @@ function connectSelectKeys<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
-        'data-xh-glyph': '',
-        'data-xh-action-control': '',
-        'data-xh-action-profile': 'field-inset',
-        'data-xh-action-variant': 'ghost',
-        'data-xh-action-display': 'has-value',
-        'data-xh-action-size': prop('size') ?? 'md',
-        'data-xh-action-has-value': dataAttr(canClear),
-        // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
-        'data-pressed': dataAttr(pressedPart === 'clear-trigger'),
-        'type': 'button',
-        // 整个控件只占一个 Tab 位（trigger）：清空钮不进 Tab 序，但仍对读屏可见
-        'tabindex': -1,
-        'aria-label': translations.clearTrigger,
-        // 清不了就整个收起，不灰留位
-        'hidden': !canClear || undefined,
-        // 拦掉默认聚焦，否则焦点会从 trigger 挪到这个按钮上；触屏按下仍要进按压通道
-        'onPointerDown': (event: PointerEvent) => {
-          if (event.button === 0)
-            event.preventDefault()
-          handlers.onPointerDown(event)
-        },
-        'onPointerUp': handlers.onPointerUp,
-        'onPointerCancel': handlers.onPointerCancel,
-        'onKeyDown': handlers.onKeyDown,
-        'onKeyUp': handlers.onKeyUp,
-        'onBlur': handlers.onBlur,
-        'onClick': (event: MouseEvent) => {
-          if (!canClear)
-            return
-          send({ type: 'VALUE.CLEAR' })
-          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-          prop('onClear')?.()
-          // 键盘/程序化激活这一路没走 pointerdown，主动把焦点送回 trigger；
-          // 适配器没挂触发按钮 ref 时按 id 在同一文档里找
-          const doc = (event.currentTarget as HTMLElement | null)?.ownerDocument
-          const trigger = refs.get('getTriggerEl')() ?? doc?.getElementById(ids.trigger) ?? null
-          trigger?.focus()
-        },
+        ...clearTriggerProps({
+          size: prop('size') ?? 'md',
+          hasValue: canClear,
+          canClear,
+          pressed: pressedPart === 'clear-trigger',
+          press: handlers,
+          label: translations.clearTrigger,
+          onClear: (event: MouseEvent) => {
+            send({ type: 'VALUE.CLEAR' })
+            // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
+            prop('onClear')?.()
+            // 键盘/程序化激活这一路没走 pointerdown，主动把焦点送回 trigger；
+            // 适配器没挂触发按钮 ref 时按 id 在同一文档里找
+            const doc = (event.currentTarget as HTMLElement | null)?.ownerDocument
+            const trigger = refs.get('getTriggerEl')() ?? doc?.getElementById(ids.trigger) ?? null
+            trigger?.focus()
+          },
+        }),
       })
     },
     getPositionerProps: () => normalize.element({

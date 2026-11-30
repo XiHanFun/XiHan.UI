@@ -16,6 +16,7 @@ import type {
 } from './time-range-picker.types'
 import { createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { TIME_RANGE_PICKER_EN_US } from '../locale/en-US'
+import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { createTimePickerFrame, timeDraftDirty } from '../shared/time/picker-frame'
 import { timeColumns, timeDraftPeriod } from '../shared/time/time-constraint'
@@ -447,41 +448,21 @@ export function connectTimeRangePicker<T extends PropTypes>(
       const clearPress = press('clear', !canClear)
       return normalize.button({
         ...parts['clear-trigger'].attrs,
-        'data-xh-glyph': '',
-        'data-xh-action-control': '',
-        'data-xh-action-profile': 'field-inset',
-        'data-xh-action-variant': 'ghost',
-        'data-xh-action-display': 'has-value',
-        'data-xh-action-size': prop('size') ?? 'md',
-        'data-xh-action-has-value': dataAttr(canClear),
-        // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
-        'data-pressed': dataAttr(pressed === 'clear'),
-        'type': 'button',
-        // 不占 Tab 位：键盘用户在段上按退格即可清；读屏仍能摸到它，名字走文案键
-        'tabindex': -1,
-        'aria-label': translations.clearTrigger,
-        // 没值就整个收起，不是禁用：有值才出现，出现即可用
-        'hidden': !canClear || undefined,
-        // 不拦的话浏览器会把焦点挪到这个按钮上，清完焦点就落在一个隐身节点里；触屏按下仍要进按压通道
-        'onPointerDown': (event: PointerEvent) => {
-          if (event.button === 0)
-            event.preventDefault()
-          clearPress.onPointerDown(event)
-        },
-        'onPointerUp': clearPress.onPointerUp,
-        'onPointerCancel': clearPress.onPointerCancel,
-        'onKeyDown': clearPress.onKeyDown,
-        'onKeyUp': clearPress.onKeyUp,
-        'onBlur': clearPress.onBlur,
-        'onClick': (event: MouseEvent) => {
-          if (!canClear)
-            return
-          send({ type: 'VALUE.CLEAR' })
-          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-          prop('onClear')?.()
-          // pointerdown 已拦掉默认聚焦，键盘/程序化激活这一路则要主动把焦点送回首段（多选时是触发钮）
-          frame.focusEntry(event.currentTarget as HTMLElement)
-        },
+        ...clearTriggerProps({
+          size: prop('size') ?? 'md',
+          hasValue: canClear,
+          canClear,
+          pressed: pressed === 'clear',
+          press: clearPress,
+          label: translations.clearTrigger,
+          onClear: (event: MouseEvent) => {
+            send({ type: 'VALUE.CLEAR' })
+            // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
+            prop('onClear')?.()
+            // pointerdown 已拦掉默认聚焦，键盘/程序化激活这一路则要主动把焦点送回首段（多选时是触发钮）
+            frame.focusEntry(event.currentTarget as HTMLElement)
+          },
+        }),
       })
     },
 

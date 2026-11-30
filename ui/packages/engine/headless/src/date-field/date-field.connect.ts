@@ -15,6 +15,7 @@ import type {
 import { dataAttr, focusSafely, hasCommandModifier, navIntentFromKey, queryItems, readDirection, resolveLocale, stepIndex } from '@xihan-ui/core'
 import { getLocalTimeZone, PlainDateTime } from '@xihan-ui/core/date'
 import { DATE_FIELD_EN_US } from '../locale/en-US'
+import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { dateFieldAnatomy } from './date-field.anatomy'
@@ -344,41 +345,21 @@ export function connectDateField<T extends PropTypes>(
     // 清空钮走 Action Control 的 field-inset ghost 档：字段底是 canvas，透明 → 悬停 100 → 按下 200
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
-      'data-xh-glyph': '',
-      'data-xh-action-control': '',
-      'data-xh-action-profile': 'field-inset',
-      'data-xh-action-variant': 'ghost',
-      'data-xh-action-display': 'has-value',
-      'data-xh-action-size': prop('size') ?? 'md',
-      'data-xh-action-has-value': dataAttr(!empty),
-      // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
-      'data-pressed': dataAttr(context.get('pressed')),
-      'type': 'button',
-      // 不进 Tab 序：段位上按退格即可清值；读屏仍能按名字找到它
-      'tabindex': -1,
-      'aria-label': clearLabel,
-      // 没值或不可编辑就整个收起：出现即可用
-      'hidden': !canClear || undefined,
-      // 不拦的话浏览器会把焦点挪到这个按钮上，清完焦点就落在一个收起的节点里；触屏按下仍要进按压通道
-      'onPointerDown': (event: PointerEvent) => {
-        if (event.button === 0)
-          event.preventDefault()
-        press.onPointerDown(event)
-      },
-      'onPointerUp': press.onPointerUp,
-      'onPointerCancel': press.onPointerCancel,
-      'onKeyDown': press.onKeyDown,
-      'onKeyUp': press.onKeyUp,
-      'onBlur': press.onBlur,
-      'onClick': (event: MouseEvent) => {
-        if (!canClear)
-          return
-        send({ type: 'VALUE.CLEAR' })
-        // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-        prop('onClear')?.()
-        // pointerdown 已拦掉默认聚焦，键盘 / 程序化激活这一路则要主动把焦点送回首段
-        focusSafely(nodesOf(event.currentTarget as HTMLElement).find(node => !isSpare(node)))
-      },
+      ...clearTriggerProps({
+        size: prop('size') ?? 'md',
+        hasValue: !empty,
+        canClear,
+        pressed: context.get('pressed'),
+        press,
+        label: clearLabel,
+        onClear: (event: MouseEvent) => {
+          send({ type: 'VALUE.CLEAR' })
+          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
+          prop('onClear')?.()
+          // pointerdown 已拦掉默认聚焦，键盘 / 程序化激活这一路则要主动把焦点送回首段
+          focusSafely(nodesOf(event.currentTarget as HTMLElement).find(node => !isSpare(node)))
+        },
+      }),
     }),
 
     getHiddenInputProps: () => normalize.input({

@@ -11,6 +11,7 @@ import { createListPickerFrame } from '../shared/collection/list-picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { virtualCollectionAria } from '../shared/collection/virtual-collection'
+import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { comboboxAnatomy, comboboxItemQuery, comboboxItemText } from './combobox.anatomy'
@@ -488,40 +489,20 @@ function connectComboboxKeys<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
-        'data-xh-glyph': '',
-        'data-xh-action-control': '',
-        'data-xh-action-profile': 'field-inset',
-        'data-xh-action-variant': 'ghost',
-        'data-xh-action-display': 'has-value',
-        'data-xh-action-size': prop('size') ?? 'md',
-        'data-xh-action-has-value': dataAttr(canClear),
-        // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
-        'data-pressed': dataAttr(pressedPart === 'clear-trigger'),
-        'type': 'button',
-        // 键盘用户走退格与 Escape，这个按钮不进 Tab 序列；读屏按虚拟光标仍找得到它
-        'tabindex': -1,
-        'aria-label': translations.clearTrigger,
-        // 没值就整个收起，不是禁用：有值才出现，出现即可用
-        'hidden': !canClear || undefined,
-        // 按下不夺焦：焦点留在输入框，aria-activedescendant 才不断；触屏按下仍要进按压通道
-        'onPointerDown': (event: PointerEvent) => {
-          if (event.button === 0)
-            event.preventDefault()
-          handlers.onPointerDown(event)
-        },
-        'onPointerUp': handlers.onPointerUp,
-        'onPointerCancel': handlers.onPointerCancel,
-        'onKeyDown': handlers.onKeyDown,
-        'onKeyUp': handlers.onKeyUp,
-        'onBlur': handlers.onBlur,
-        'onClick': () => {
-          if (!canClear)
-            return
-          send({ type: 'VALUE.CLEAR' })
-          // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
-          prop('onClear')?.()
-          refs.get('getInputEl')()?.focus()
-        },
+        ...clearTriggerProps({
+          size: prop('size') ?? 'md',
+          hasValue: canClear,
+          canClear,
+          pressed: pressedPart === 'clear-trigger',
+          press: handlers,
+          label: translations.clearTrigger,
+          onClear: () => {
+            send({ type: 'VALUE.CLEAR' })
+            // 按清空钮这一下单独通知：调用方常要在清空后重新查询，只看值变化分不出是清空还是删光了字
+            prop('onClear')?.()
+            refs.get('getInputEl')()?.focus()
+          },
+        }),
       })
     },
 
