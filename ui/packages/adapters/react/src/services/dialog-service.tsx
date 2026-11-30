@@ -18,7 +18,7 @@ import { createDialogServiceController, dialogServiceBadgeTone, dialogServiceCom
 import { Component, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { XhButton, XhButtonIndicator, XhButtonLabel } from '../components/button'
+import { XhButton, XhButtonIndicator, XhButtonLabel } from '../components/button/button'
 import { XhDialogBody, XhDialogContent, XhDialogDescription, XhDialogFooter, XhDialogHeader, XhDialogIndicator, XhDialogRoot, XhDialogTitle } from '../components/dialog/dialog'
 import { XhConfigProvider } from '../config/config'
 import { spinArc } from './glyph'

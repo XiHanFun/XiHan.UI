@@ -10,11 +10,11 @@ import type { ButtonProps } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { buttonMachine, connectButton } from '@xihan-ui/headless'
 import { createContext, useContext, useRef } from 'react'
-import { mergeReactProps } from '../runtime/merge-props'
-import { useNativeEvents } from '../runtime/native-events'
-import { reactNormalize } from '../runtime/normalize-props'
-import { useMachine } from '../runtime/use-machine'
-import { useButtonGroupContext } from './button-group/context'
+import { mergeReactProps } from '../../runtime/merge-props'
+import { useNativeEvents } from '../../runtime/native-events'
+import { reactNormalize } from '../../runtime/normalize-props'
+import { useMachine } from '../../runtime/use-machine'
+import { useButtonGroupContext } from '../button-group/context'
 
 /** 从实际调用推导 api 形状，避免再写一遍 normalize 的类型参数。 */
 type ReactButtonApi = ReturnType<typeof connectButton<PropTypes>>

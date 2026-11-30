@@ -8,12 +8,12 @@
 import type { PropTypes } from '@xihan-ui/core'
 import type { ButtonProps } from '@xihan-ui/headless'
 import type { InjectionKey, PropType, Ref } from 'vue'
-import type { PropsOf } from '../runtime/props-of'
+import type { PropsOf } from '../../runtime/props-of'
 import { buttonMachine, connectButton } from '@xihan-ui/headless'
 import { computed, defineComponent, h, inject, provide, ref } from 'vue'
-import { vueNormalize } from '../runtime/normalize-props'
-import { useMachine } from '../runtime/use-machine'
-import { useButtonGroupContext } from './button-group/context'
+import { vueNormalize } from '../../runtime/normalize-props'
+import { useMachine } from '../../runtime/use-machine'
+import { useButtonGroupContext } from '../button-group/context'
 
 /** 从实际调用推导 api 形状，避免再写一遍 normalize 的类型参数。 */
 type VueButtonApi = ReturnType<typeof connectButton<PropTypes>>

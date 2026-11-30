@@ -78,11 +78,11 @@ export type { XhBreadcrumbEllipsisProps, XhBreadcrumbEllipsisTriggerProps, XhBre
 export { useBreadcrumbContext } from './components/breadcrumb/context'
 export { useBreadcrumb } from './components/breadcrumb/use-breadcrumb'
 export type { BreadcrumbContext } from './components/breadcrumb/use-breadcrumb'
-export { XhButton, XhButtonIndicator, XhButtonLabel, XhButtonPrefix, XhButtonSuffix } from './components/button'
-export type { XhButtonIndicatorProps, XhButtonLabelProps, XhButtonPrefixProps, XhButtonProps, XhButtonSuffixProps } from './components/button'
 export { XhButtonGroup } from './components/button-group/button-group'
 export type { XhButtonGroupProps } from './components/button-group/button-group'
 export { useButtonGroupContext } from './components/button-group/context'
+export { XhButton, XhButtonIndicator, XhButtonLabel, XhButtonPrefix, XhButtonSuffix } from './components/button/button'
+export type { XhButtonIndicatorProps, XhButtonLabelProps, XhButtonPrefixProps, XhButtonProps, XhButtonSuffixProps } from './components/button/button'
 export {
   XhCalendarPickerCell,
   XhCalendarPickerCellTrigger,
