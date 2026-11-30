@@ -92,6 +92,10 @@ describe('条件编辑器的列表动效', () => {
 
   it('删一行：替身在原处淡出、播完即移除，下面的行从旧位置滑上去', async () => {
     const root = await mount()
+    // 点按与轮询各要一趟往返，按真实时长播，滑动会先走掉几像素、替身甚至已经淡完：
+    // 两段都拉长，量到的仍是起点那一帧附近；末尾手动播完替身的退场，再看它是不是随之移除
+    host!.style.setProperty('--xh-motion-duration-move', '10s')
+    host!.style.setProperty('--xh-motion-duration-exit', '10s')
     const [, middle, last] = live(root)
     const top = middle!.getBoundingClientRect().top
     const lastTop = last!.getBoundingClientRect().top
@@ -103,6 +107,8 @@ describe('条件编辑器的列表动效', () => {
     expect(ghost.querySelector('[id]'), '替身里摘掉了 id').toBeNull()
     expect(offsetY(last!)).toBeGreaterThan(0)
     expect(Math.abs(last!.getBoundingClientRect().top - lastTop)).toBeLessThan(2)
+    for (const animation of ghost.getAnimations())
+      animation.finish()
     await expect.poll(() => ghost.isConnected).toBe(false)
   })
 
