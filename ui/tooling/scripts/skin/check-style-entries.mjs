@@ -81,6 +81,20 @@ for (const file of imported) {
     errors.push(`index.source.css 引了不存在的 css/${file}`)
 }
 
+// 家族配方都靠 data-xh-* 属性接入，自己写部件的人按需引配方，每一份都要有子路径
+const FAMILY_PREFIX = './dist/family/'
+const familyFiles = (await readdir(`${PKG}/family`)).filter(name => name.endsWith('.css'))
+const familyExported = Object.entries(manifest.exports)
+  .filter(([, target]) => typeof target === 'string' && target.startsWith(FAMILY_PREFIX))
+for (const file of familyFiles) {
+  if (manifest.exports[`./${file}`] !== `${FAMILY_PREFIX}${file}`)
+    errors.push(`family/${file} 没有子路径导出 ./${file} → ${FAMILY_PREFIX}${file}：按需写部件的人 import 不到这份配方`)
+}
+for (const [key, target] of familyExported) {
+  if (!familyFiles.includes(target.slice(FAMILY_PREFIX.length)))
+    errors.push(`exports["${key}"] 指向不存在的 ${target.replace('./dist/', '')}`)
+}
+
 // 改过名的旧路径指向 build 出的副本，源目录里本就没有它；它的新名字必须还在、也必须导出
 for (const file of exported) {
   if (Object.hasOwn(DEPRECATED_SUBPATHS, file)) {
