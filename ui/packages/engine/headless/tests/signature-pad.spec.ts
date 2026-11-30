@@ -322,6 +322,16 @@ describe('signaturePadMachine 落笔与收笔', () => {
     h.service.send({ type: 'FORM.RESET' })
     expect(strokesOf(h)).toHaveLength(0)
   })
+
+  it('一笔没写就清空、宿主攥着值时表单重置：没有在途的那一笔，不派 onDraw', () => {
+    const h = makeService()
+    h.service.send({ type: 'STROKES.CLEAR' })
+    expect(h.draws).toEqual([])
+
+    const held = makeService({ value: { strokes: [{ points: [{ x: 10, y: 10, pressure: 0.5 }] }], surface: { width: 300, height: 120 } } })
+    held.service.send({ type: 'FORM.RESET' })
+    expect(held.draws).toEqual([])
+  })
 })
 
 /** 一份存下来的签名：坐标系比测试画布（300×120）大一倍。 */

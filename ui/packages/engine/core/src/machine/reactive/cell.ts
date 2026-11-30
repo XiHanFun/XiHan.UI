@@ -45,7 +45,9 @@ function plainStore<V>(initial: V): CellStore<V> {
 export function createCell<V>(params: () => CellParams<V>, host: CellHost<V>): Bindable<V> {
   const p0 = params()
   const eq = p0.isEqual ?? Object.is
-  const initial = (p0.defaultValue ?? p0.value) as V
+  // 缺省值优先；没写缺省值或缺省为 null 时由受控值起，两样都没有才落缺省值本身。
+  // 单写 defaultValue ?? value 会把 defaultValue: null 当成没给，初值落成 undefined
+  const initial = (p0.defaultValue ?? (p0.value === undefined ? p0.defaultValue : p0.value)) as V
   const store = (host.store ?? plainStore)(initial)
   let lastSeen = initial
   let version = 0

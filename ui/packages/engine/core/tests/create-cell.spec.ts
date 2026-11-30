@@ -69,6 +69,12 @@ describe('createCell', () => {
     expect(c.version()).toBe(1)
   })
 
+  it('缺省值写 null 就从 null 起，不落成 undefined；受控时照旧由宿主的值起', () => {
+    expect(createCell<string | null>(() => ({ defaultValue: null }), { notify: vi.fn() }).get()).toBeNull()
+    const controlled = createCell<string | null>(() => ({ value: 'a', defaultValue: null }), { notify: vi.fn() })
+    expect([controlled.initial, controlled.get(), controlled.version()]).toEqual(['a', 'a', 0])
+  })
+
   it('函数式写入拿当下的值求新值', () => {
     const c = createCell<number>(() => ({ defaultValue: 1 }), { notify: vi.fn() })
     c.set(prev => prev + 1)
