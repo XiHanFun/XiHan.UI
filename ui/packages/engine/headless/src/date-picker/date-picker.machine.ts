@@ -68,6 +68,12 @@ function firstValue(values: readonly string[]): string | null {
   return values[0] ?? null
 }
 
+/** 首个选中值的日期段；没有选中时为 null。showTime 下选中值带时刻，聚焦日只要日期段：日历按日期比对格子。 */
+function firstDate(values: readonly string[]): string | null {
+  const first = firstValue(values)
+  return first != null ? datePickerDatePart(first) : null
+}
+
 function timeZoneOf(service: Service<DatePickerSchema>): string {
   return service.prop('timeZone') ?? getLocalTimeZone()
 }
@@ -383,7 +389,7 @@ export const datePickerMachine = createMachine({
         const e = event.current()
         if (e.type !== 'VALUE.SET' || e.src === 'calendar')
           return
-        const next = firstValue(context.get('value'))
+        const next = firstDate(context.get('value'))
         if (next != null)
           context.set('focusedValue', next)
       },
@@ -401,9 +407,7 @@ export const datePickerMachine = createMachine({
 
       /** 展开那一刻把聚焦日拉回当前选中值；没有选中就落作者给的起始页，再没有才落到今天。 */
       focusSelectedDay: ({ context, prop }) => {
-        const first = firstValue(context.get('value'))
-        // showTime 下选中值带时刻，聚焦日只要日期段：日历按日期比对格子
-        context.set('focusedValue', (first != null ? datePickerDatePart(first) : null) ?? prop('defaultFocusedValue') ?? today(prop('timeZone') ?? getLocalTimeZone()).toString())
+        context.set('focusedValue', firstDate(context.get('value')) ?? prop('defaultFocusedValue') ?? today(prop('timeZone') ?? getLocalTimeZone()).toString())
       },
     },
     effects: {
