@@ -7,10 +7,9 @@ import type { Params, Service } from '@xihan-ui/core'
 import type { CalendarRangePickerSchema } from '../calendar-range-picker'
 import type { DateFieldSchema } from '../date-field'
 import type { DatePickerTimeGranularity } from '../date-picker'
-import type { CalendarView } from '../shared/calendar'
 import type { ColumnScrollTarget } from '../shared/time/column-scroll'
 import type { DateRangePickerEndIndex, DateRangePickerPressedKey, DateRangePickerSchema, DateRangePickerValueSource } from './date-range-picker.types'
-import { canTakeFocus, itemValue, resetDeclaredValue, resolveLocale, setup } from '@xihan-ui/core'
+import { canTakeFocus, itemValue, resolveLocale, setup } from '@xihan-ui/core'
 import { getLocalTimeZone, PlainDateTime, today } from '@xihan-ui/core/date'
 import { calendarRangePickerAnatomy } from '../calendar-range-picker'
 import {
@@ -23,6 +22,7 @@ import {
   datePickerTimePart,
 } from '../date-picker'
 import { sortIso } from '../shared/calendar'
+import { datePickerBaseActions, datePickerBaseContext } from '../shared/calendar/picker-machine'
 import { sameArray } from '../shared/collection/array'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { openAtMount } from '../shared/overlay/opened-at-mount'
@@ -309,20 +309,8 @@ export const dateRangePickerMachine = createMachine({
       isEqual: sameValues,
       onChange: value => prop('onValueChange')?.({ value: trimTrailingHoles(value) }),
     })),
-    // 聚焦日不受控，onFocusedValueChange 只作对外重画通知
-    focusedValue: cell<string | null>(() => ({
-      defaultValue: prop('defaultFocusedValue') ?? null,
-      onChange: (focusedValue) => {
-        if (focusedValue != null)
-          prop('onFocusedValueChange')?.({ focusedValue })
-      },
-    })),
-    // 人钻到了哪一层。缺省即作者要挑的那一档，每次展开都拨回去
-    activeView: cell<CalendarView>(() => ({
-      value: prop('activeView'),
-      defaultValue: prop('granularity') ?? 'day',
-      onChange: activeView => prop('onActiveViewChange')?.({ activeView }),
-    })),
+    // 聚焦日（不受控）与钻层
+    ...datePickerBaseContext<DateRangePickerSchema>({ prop, cell }),
     // 最近一次写值的来源：时间列那一路只改时刻，交给日历的日期数组照旧
     writeSource: cell<DateRangePickerValueSource | null>(() => ({ defaultValue: null })),
     // 当前编辑哪一端：缺省起点，每次展开按入口重定
@@ -436,6 +424,7 @@ export const dateRangePickerMachine = createMachine({
     actions: {
       ...controlledOpenActions<DateRangePickerSchema>({ reason: true }),
       ...pickerOverlayActions<DateRangePickerSchema>({ columnScrollTarget }),
+      ...datePickerBaseActions<DateRangePickerSchema>({ firstDate: firstValue }),
       // 转入禁用一律松开；只读松开触发钮与确认钮以外的；清空钮在两端都清空时藏起，随之松开（与 connect 的 canClear 同口径）
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
@@ -445,11 +434,6 @@ export const dateRangePickerMachine = createMachine({
         const readOnlyHit = prop('readOnly') && pressed !== 'trigger' && pressed !== 'confirm'
         if (prop('disabled') || readOnlyHit || (pressed === 'clear' && (empty || prop('clearable') === false)))
           context.set('pressed', null)
-      },
-
-      resetToDefault: (params) => {
-        resetDeclaredValue(params, 'value', 'value', 'defaultValue')
-        params.context.reset('focusedValue')
       },
 
       // 段位与时间列来的值按位落：不排序也不去重，两端各自对应一组输入框 / 一组时间列；其余来源整份归一，
@@ -470,12 +454,6 @@ export const dateRangePickerMachine = createMachine({
 
       clearValue: ({ context }) => context.set('value', []),
 
-      setFocusedValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'FOCUSED.SET')
-          context.set('focusedValue', e.value)
-      },
-
       /**
        * 值变了，日历跟着翻到那一天所在的月：终点那组段位跟终点，其余跟首个选中值。
        *
@@ -493,17 +471,6 @@ export const dateRangePickerMachine = createMachine({
           context.set('focusedValue', next)
       },
 
-      setActiveView: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'VIEW.SET')
-          context.set('activeView', e.activeView)
-      },
-
-      /** 展开那一刻回到作者要的那一档：上次钻上去看年份，这次展开不该还停在十年格上。 */
-      resetActiveView: ({ context, prop }) => {
-        context.set('activeView', prop('granularity') ?? 'day')
-      },
-
       setActiveIndex: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'ACTIVE_INDEX.SET')
@@ -517,11 +484,6 @@ export const dateRangePickerMachine = createMachine({
           context.set('activeIndex', e.index ?? 0)
       },
 
-      /** 展开那一刻把聚焦日拉回当前选中值；没有选中就落作者给的起始页，再没有才落到今天。 */
-      focusSelectedDay: ({ context, prop }) => {
-        const first = firstValue(context.get('value'))
-        context.set('focusedValue', first ?? prop('defaultFocusedValue') ?? today(prop('timeZone') ?? getLocalTimeZone()).toString())
-      },
     },
     effects: {
       trackColumnScroll: pickerColumnScroll<DateRangePickerSchema>(columnScrollTarget),

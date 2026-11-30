@@ -6,13 +6,14 @@
 import type { Params, Service } from '@xihan-ui/core'
 import type { CalendarPickerSchema } from '../calendar-picker'
 import type { DateFieldSchema, DateGranularity, DateSegmentSet } from '../date-field'
-import type { CalendarGranularity, CalendarView } from '../shared/calendar'
+import type { CalendarGranularity } from '../shared/calendar'
 import type { ColumnScrollTarget } from '../shared/time/column-scroll'
 import type { DatePickerPressedKey, DatePickerSchema } from './date-picker.types'
-import { canTakeFocus, itemValue, resetDeclaredValue, resolveLocale, setup } from '@xihan-ui/core'
+import { canTakeFocus, itemValue, resolveLocale, setup } from '@xihan-ui/core'
 import { getLocalTimeZone, today } from '@xihan-ui/core/date'
 import { calendarPickerAnatomy } from '../calendar-picker'
 import { sortIso } from '../shared/calendar'
+import { datePickerBaseActions, datePickerBaseContext } from '../shared/calendar/picker-machine'
 import { sameArray as sameValues, toArray as toValues } from '../shared/collection/array'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { openAtMount } from '../shared/overlay/opened-at-mount'
@@ -222,20 +223,8 @@ export const datePickerMachine = createMachine({
       isEqual: sameValues,
       onChange: value => prop('onValueChange')?.({ value }),
     })),
-    // 聚焦日不受控，onFocusedValueChange 只作对外重画通知
-    focusedValue: cell<string | null>(() => ({
-      defaultValue: prop('defaultFocusedValue') ?? null,
-      onChange: (focusedValue) => {
-        if (focusedValue != null)
-          prop('onFocusedValueChange')?.({ focusedValue })
-      },
-    })),
-    // 人钻到了哪一层。缺省即作者要挑的那一档，每次展开都拨回去
-    activeView: cell<CalendarView>(() => ({
-      value: prop('activeView'),
-      defaultValue: prop('granularity') ?? 'day',
-      onChange: activeView => prop('onActiveViewChange')?.({ activeView }),
-    })),
+    // 聚焦日（不受控）与钻层
+    ...datePickerBaseContext<DatePickerSchema>({ prop, cell }),
     tagListTracked: cell<boolean>(() => ({ defaultValue: false })),
   }),
   refs: pickerOverlayRefs,
@@ -344,6 +333,7 @@ export const datePickerMachine = createMachine({
     actions: {
       ...controlledOpenActions<DatePickerSchema>({ reason: true }),
       ...pickerOverlayActions<DatePickerSchema>({ columnScrollTarget }),
+      ...datePickerBaseActions<DatePickerSchema>({ firstDate }),
       // 转入禁用一律松开；只读松开触发钮与确认钮以外的；清空钮在值清空时藏起，随之松开（与 connect 的 canClear 同口径）
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
@@ -352,11 +342,6 @@ export const datePickerMachine = createMachine({
         const readOnlyHit = prop('readOnly') && pressed !== 'trigger' && pressed !== 'confirm'
         if (prop('disabled') || readOnlyHit || (pressed === 'clear' && (context.get('value').length === 0 || prop('clearable') === false)))
           context.set('pressed', null)
-      },
-
-      resetToDefault: (params) => {
-        resetDeclaredValue(params, 'value', 'value', 'defaultValue')
-        params.context.reset('focusedValue')
       },
 
       setValue: ({ context, prop, event }) => {
@@ -374,12 +359,6 @@ export const datePickerMachine = createMachine({
       },
       markTagListTracked: ({ context }) => context.set('tagListTracked', true),
 
-      setFocusedValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'FOCUSED.SET')
-          context.set('focusedValue', e.value)
-      },
-
       /**
        * 值变了，日历跟着翻到首个选中值所在的月。
        *
@@ -394,21 +373,6 @@ export const datePickerMachine = createMachine({
           context.set('focusedValue', next)
       },
 
-      setActiveView: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'VIEW.SET')
-          context.set('activeView', e.activeView)
-      },
-
-      /** 展开那一刻回到作者要的那一档：上次钻上去看年份，这次展开不该还停在十年格上。 */
-      resetActiveView: ({ context, prop }) => {
-        context.set('activeView', prop('granularity') ?? 'day')
-      },
-
-      /** 展开那一刻把聚焦日拉回当前选中值；没有选中就落作者给的起始页，再没有才落到今天。 */
-      focusSelectedDay: ({ context, prop }) => {
-        context.set('focusedValue', firstDate(context.get('value')) ?? prop('defaultFocusedValue') ?? today(prop('timeZone') ?? getLocalTimeZone()).toString())
-      },
     },
     effects: {
       trackTagListMotion: pickerTagListMotion<DatePickerSchema>(DATE_PICKER_TAG_LIST_SELECTOR),
