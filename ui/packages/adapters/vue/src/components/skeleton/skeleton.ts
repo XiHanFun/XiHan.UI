@@ -16,7 +16,7 @@ import { useSkeleton } from './use-skeleton'
 export const XhSkeletonRoot = defineComponent({
   name: 'XhSkeletonRoot',
   props: {
-    loading: { type: Boolean, default: true },
+    loading: { type: Boolean, default: undefined },
     shape: { type: String as PropType<SkeletonShape> },
     animation: { type: String as PropType<SkeletonAnimation> },
   },

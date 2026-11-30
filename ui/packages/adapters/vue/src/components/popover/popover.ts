@@ -45,7 +45,7 @@ export const XhPopoverRoot = defineComponent({
     boundary: { type: Object as PropType<Element | VirtualAnchor | null> },
     /** 文字方向；浮层迁移到落点后无法继承作者子树上的方向，需要 RTL 时显式提供。 */
     dir: { type: String as PropType<Direction> },
-    modal: { type: Boolean, default: false },
+    modal: { type: Boolean, default: undefined },
     /** 展开后先聚焦到 content 内匹配该选择器的元素；没给或不匹配时落到第一个可聚焦元素。 */
     initialFocus: { type: String },
     /** 收起时把焦点归还给 trigger（或元素锚点），默认 true。 */
@@ -54,8 +54,8 @@ export const XhPopoverRoot = defineComponent({
     lazyMount: { type: Boolean, default: undefined },
     /** 收起动画播完后卸载 content 里的内容，默认 false；下次打开重新挂载。 */
     unmountOnExit: { type: Boolean, default: undefined },
-    closeOnEscape: { type: Boolean, default: true },
-    closeOnInteractOutside: { type: Boolean, default: true },
+    closeOnEscape: { type: Boolean, default: undefined },
+    closeOnInteractOutside: { type: Boolean, default: undefined },
     /** 浮层不可打开：触发器转原生 disabled。 */
     disabled: { type: Boolean, default: undefined },
     translations: { type: Object as PropType<PopoverProps['translations']> },

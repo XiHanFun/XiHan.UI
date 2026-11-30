@@ -39,9 +39,9 @@ function renderScale(a: ProgressApi, withTicks: boolean): VNode[] {
 export const XhProgress = defineComponent({
   name: 'XhProgress',
   props: {
-    value: { type: Number, default: 0 },
+    value: { type: Number },
     indeterminate: Boolean,
-    max: { type: Number, default: 100 },
+    max: { type: Number },
     // 缺省值都在 connect 里收口，这边一律不预设
     variant: { type: String as PropType<ProgressVariant> },
     strokeWidth: { type: Number },

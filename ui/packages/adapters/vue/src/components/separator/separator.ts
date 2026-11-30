@@ -16,7 +16,7 @@ import { renderStructure } from '../../runtime/structure'
 import { provideSeparator, useSeparatorContext } from './context'
 
 const separatorProps = {
-  orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
+  orientation: { type: String as PropType<'horizontal' | 'vertical'> },
   decorative: Boolean,
   variant: { type: String as PropType<SeparatorVariant> },
   dashed: { type: Boolean, default: undefined },

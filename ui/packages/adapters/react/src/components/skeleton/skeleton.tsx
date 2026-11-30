@@ -22,7 +22,7 @@ export interface XhSkeletonRootProps extends ComponentPropsWithRef<'div'> {
 
 /** 骨架容器：加载期间报告 aria-busy，加载结束后整块收起。 */
 export function XhSkeletonRoot({
-  loading = true,
+  loading,
   shape,
   animation,
   children,

@@ -43,8 +43,8 @@ export const XhPopconfirmRoot = defineComponent({
     boundary: { type: Object as PropType<Element | VirtualAnchor | null> },
     /** 文字方向；浮层迁移到落点后无法继承作者子树上的方向，需要 RTL 时显式提供。 */
     dir: { type: String as PropType<Direction> },
-    closeOnEscape: { type: Boolean, default: true },
-    closeOnInteractOutside: { type: Boolean, default: true },
+    closeOnEscape: { type: Boolean, default: undefined },
+    closeOnInteractOutside: { type: Boolean, default: undefined },
     /** 展开后先聚焦到 content 内匹配该选择器的元素；没给或不匹配时落到第一个可聚焦元素（标准结构里是取消钮）。 */
     initialFocus: { type: String },
     /** 收起时把焦点归还给 trigger，默认 true。 */

@@ -34,7 +34,7 @@ export interface XhSeparatorRootProps extends ComponentPropsWithRef<'div'>, Sepa
  * 之后它改作容器，线由 line 绘制。
  */
 export function XhSeparatorRoot({
-  orientation = 'horizontal',
+  orientation,
   decorative,
   variant,
   dashed,

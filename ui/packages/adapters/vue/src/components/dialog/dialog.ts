@@ -32,11 +32,11 @@ export const XhDialogRoot = /* @__PURE__ */ defineComponent({
   props: {
     open: { type: Boolean, default: undefined },
     defaultOpen: Boolean,
-    modal: { type: Boolean, default: true },
-    role: { type: String as PropType<'dialog' | 'alertdialog'>, default: 'dialog' },
-    closeOnEscape: { type: Boolean, default: true },
+    modal: { type: Boolean, default: undefined },
+    role: { type: String as PropType<'dialog' | 'alertdialog'> },
+    closeOnEscape: { type: Boolean, default: undefined },
     closeOnInteractOutside: { type: Boolean, default: undefined },
-    restoreFocus: { type: Boolean, default: true },
+    restoreFocus: { type: Boolean, default: undefined },
     initialFocus: { type: String },
     size: { type: String as PropType<Size> },
     /** 全屏：面板铺满视口，贴边不取圆角、不画描边与投影；宽度档与拖动在这一档不生效。默认 false。 */
