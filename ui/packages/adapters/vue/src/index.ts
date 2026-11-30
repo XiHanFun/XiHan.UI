@@ -953,8 +953,8 @@ export { useNavigationMenu } from './components/navigation-menu/use-navigation-m
 export type { NavigationMenuContext } from './components/navigation-menu/use-navigation-menu'
 export {
   useNotificationContext,
-  useNotificationContextOptional,
   useNotificationItemContext,
+  useOptionalNotificationContext,
 } from './components/notification/context'
 export type { NotificationContext, NotificationItemContext } from './components/notification/context'
 export {

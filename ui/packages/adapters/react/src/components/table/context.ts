@@ -29,11 +29,11 @@ export const TableColumnProvider = ColumnCtx
 export const TableHeaderLevelProvider = HeaderLevelCtx
 export const TableFooterLevelProvider = FooterLevelCtx
 
-export function useTableHeaderLevel(): number | undefined {
+export function useOptionalTableHeaderLevel(): number | undefined {
   return useContext(HeaderLevelCtx)
 }
 
-export function useTableFooterLevel(): number | undefined {
+export function useOptionalTableFooterLevel(): number | undefined {
   return useContext(FooterLevelCtx)
 }
 

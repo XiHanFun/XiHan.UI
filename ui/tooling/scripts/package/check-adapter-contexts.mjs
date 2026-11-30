@@ -38,8 +38,8 @@ const ADAPTERS = {
     internal: {
       useDatePickerTimeUnitContext: '时间列把自己的单位交给列内子部件，是列的实现；Vue 同样只在组件文件里传',
       useMenubarPositionerContext: 'positioner 给 content 的回写口，只服务 React 的视觉桥',
-      useTableFooterLevel: '表尾嵌套层级，只给表格自己的部件用',
-      useTableHeaderLevel: '表头嵌套层级，只给表格自己的部件用',
+      useOptionalTableFooterLevel: '表尾嵌套层级，只给表格自己的部件用',
+      useOptionalTableHeaderLevel: '表头嵌套层级，只给表格自己的部件用',
     },
   },
 }

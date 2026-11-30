@@ -47,7 +47,7 @@ export function useNotificationContext(): NotificationContext {
 }
 
 /** 不在队列内时返回 undefined，单张卡片仍可单独使用。 */
-export function useNotificationContextOptional(): NotificationContext | undefined {
+export function useOptionalNotificationContext(): NotificationContext | undefined {
   return useContext(Ctx)
 }
 

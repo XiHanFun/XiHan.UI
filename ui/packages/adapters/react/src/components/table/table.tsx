@@ -45,11 +45,11 @@ import {
   TableRowProvider,
   TableSectionProvider,
   useOptionalTableColumnContext,
+  useOptionalTableFooterLevel,
+  useOptionalTableHeaderLevel,
   useOptionalTableRowContext,
   useTableColumnContext,
   useTableContext,
-  useTableFooterLevel,
-  useTableHeaderLevel,
   useTableRowContext,
   useTableSection,
 } from './context'
@@ -644,7 +644,7 @@ export interface XhTableColumnHeaderProps extends Omit<ComponentPropsWithRef<'di
 }
 export function XhTableColumnHeader({ value, level, children, ...rest }: XhTableColumnHeaderProps): ReactNode {
   const ctx = useTableContext()
-  const rowLevel = useTableHeaderLevel()
+  const rowLevel = useOptionalTableHeaderLevel()
   const column = useMemo(() => ({ value, level: levelOf(level) ?? rowLevel }), [value, level, rowLevel])
   return (
     <TableColumnProvider value={column}>
@@ -677,7 +677,7 @@ export function XhTableCell({ value, colspan, children, ...rest }: XhTableCellPr
   // 行上下文可选：脚注单元格不属于任何数据行，改按所在表尾行的层号定位
   const rowCtx = useOptionalTableRowContext()
   const section = useTableSection()
-  const footerLevel = useTableFooterLevel()
+  const footerLevel = useOptionalTableFooterLevel()
   // 截断列的格子量裁没裁掉挂在 pointerenter / pointerleave 上：它们不冒泡，React 的同名合成事件是拿冒泡的
   // pointerover / pointerout 拼出来的，直接派到格子上的那一下接不到，改挂原生监听器，与 Vue / Web Components 同一条路
   const bind = useNativeEvents(ctx.api.getCellProps({

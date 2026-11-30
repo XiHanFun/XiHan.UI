@@ -13,7 +13,7 @@ import { computed, ref, toValue } from 'vue'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
 import { useMachine } from '../../runtime/use-machine'
-import { useNotificationContextOptional } from './context'
+import { useOptionalNotificationContext } from './context'
 import { useNotificationItemExit } from './use-item-exit'
 
 /** props 接收 ref/getter 时每帧现取，文案等值可以在运行期更换。 */
@@ -46,7 +46,7 @@ export function useNotificationItem(
   onStatusChange?: NotificationItemSchema['props']['onStatusChange'],
   onAction?: NotificationItemSchema['props']['onAction'],
 ): NotificationItemContext {
-  const queue = useNotificationContextOptional()
+  const queue = useOptionalNotificationContext()
   const notifyStatus: NotificationItemSchema['props']['onStatusChange'] = (details) => {
     onStatusChange?.(details)
     if (details.status === 'unmounted')

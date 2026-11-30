@@ -13,7 +13,7 @@ import { reactNormalize } from '../../runtime/normalize-props'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
 import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
-import { useNotificationContextOptional } from './context'
+import { useOptionalNotificationContext } from './context'
 import { useNotificationItemExit } from './use-item-exit'
 
 export function useNotification(props: NotificationSchema['props']): NotificationContext {
@@ -41,7 +41,7 @@ export function useNotification(props: NotificationSchema['props']): Notificatio
  * 退场完成后由这里通知队列删除记录：队列在外层，卡片自身不知道它。
  */
 export function useNotificationItem(props: NotificationItemSchema['props']): NotificationItemContext {
-  const queue = useNotificationContextOptional()
+  const queue = useOptionalNotificationContext()
   const presence = useTitleDescriptionPresence()
   const service = useMachine(notificationItemMachine, () => ({
     ...props,

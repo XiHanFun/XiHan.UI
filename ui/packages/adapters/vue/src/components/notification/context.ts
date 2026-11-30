@@ -37,7 +37,7 @@ export const provideNotification = ctx.provide
 export const useNotificationContext = ctx.use
 
 /** 注入队列上下文，不在队列内时返回 null 而非抛错。 */
-export const useNotificationContextOptional = ctx.useOptional
+export const useOptionalNotificationContext = ctx.useOptional
 
 export const provideNotificationItem = itemCtx.provide
 
