@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Params, PositionResult, Service } from '@xihan-ui/core'
+import type { Params, Service } from '@xihan-ui/core'
 import type { CalendarRangePickerSchema } from '../calendar-range-picker'
 import type { DateFieldSchema } from '../date-field'
 import type { DatePickerTimeGranularity } from '../date-picker'
@@ -25,11 +25,11 @@ import {
 import { sortIso } from '../shared/calendar'
 import { sameArray } from '../shared/collection/array'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
-import { alignColumnsOnOpen, columnScrollTargetOf, followColumnSelection } from '../shared/time/column-scroll'
+import { trackOverlayPosition } from '../shared/overlay/overlay-shell'
+import { pickerCanPress, pickerColumnScroll, pickerHandOffFocus, pickerOverlayActions, pickerOverlayContext, pickerOverlayRefs, pickerTrackLayer } from '../shared/overlay/picker-machine'
+import { columnScrollTargetOf } from '../shared/time/column-scroll'
 import { resolveHourCycle } from '../time-field'
 import { dateRangePickerAnatomy } from './date-range-picker.anatomy'
 
@@ -301,12 +301,8 @@ function columnScrollTarget(params: Params<DateRangePickerSchema>): ColumnScroll
 export const dateRangePickerMachine = createMachine({
   name: 'date-range-picker',
   context: ({ prop, cell }) => ({
-    // 首帧标记：挂载时开着、还没收起过
-    openedAtMount: openedAtMountCell(cell, openAtMount(prop)),
-    // 首帧即展开也算展开过：lazyMount 下面板照常首屏就在
-    opened: openedCell(cell, openAtMount(prop)),
-    // 位置结果由 trackPosition 里的引擎回填；connect 只读这里，不碰 DOM
-    position: cell<PositionResult | null>(() => ({ defaultValue: null })),
+    // 首帧标记、展开过没有、定位结果、焦点去处与按压通道
+    ...pickerOverlayContext<DateRangePickerSchema, DateRangePickerPressedKey>({ prop, cell }),
     value: cell<string[]>(() => ({
       value: prop('value'),
       defaultValue: prop('defaultValue') ?? [],
@@ -327,11 +323,6 @@ export const dateRangePickerMachine = createMachine({
       defaultValue: prop('granularity') ?? 'day',
       onChange: activeView => prop('onActiveViewChange')?.({ activeView }),
     })),
-    returnFocus: cell<boolean>(() => ({ defaultValue: true })),
-    // 缺省搬：触发钮、键盘与命令式入口都要把焦点送进浮层
-    moveFocusIn: cell<boolean>(() => ({ defaultValue: true })),
-    // 按压通道：被 Space / Enter 或触屏按住的那一个部件（清空钮 / 触发钮 / 快捷选项），按 key 记
-    pressed: cell<DateRangePickerPressedKey | null>(() => ({ defaultValue: null })),
     // 最近一次写值的来源：时间列那一路只改时刻，交给日历的日期数组照旧
     writeSource: cell<DateRangePickerValueSource | null>(() => ({ defaultValue: null })),
     // 当前编辑哪一端：缺省起点，每次展开按入口重定
@@ -341,15 +332,7 @@ export const dateRangePickerMachine = createMachine({
       onChange: activeIndex => prop('onActiveIndexChange')?.({ activeIndex }),
     })),
   }),
-  refs: () => ({
-    config: null,
-    registerLayer: null,
-    presence: null,
-    position: null,
-    getAnchorEl: () => null,
-    getFloatingEl: () => null,
-    getContentEl: () => null,
-  }),
+  refs: pickerOverlayRefs,
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解与焦点资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
   effects: ['trackLayer'],
@@ -448,33 +431,11 @@ export const dateRangePickerMachine = createMachine({
        * 按压守卫：整体禁用一律不进；触发钮与确认钮只管开合，只读仍可展开查看 / 收口，照有回执；其余（清空钮、
        * 快捷选项、时间格）与它们各自的写值同一道门——只读改不动值，逐条禁用的事实由 connect 随事件带来。
        */
-      canPress: ({ prop, event }) => {
-        const e = event.current()
-        if (e.type !== 'PRESS.START' || e.disabled || prop('disabled'))
-          return false
-        return e.key === 'trigger' || e.key === 'confirm' || !prop('readOnly')
-      },
+      canPress: pickerCanPress<DateRangePickerSchema>(['trigger', 'confirm']),
     },
     actions: {
       ...controlledOpenActions<DateRangePickerSchema>({ reason: true }),
-      followColumnSelection: (params) => {
-        if (params.state.matches('open'))
-          followColumnSelection(columnScrollTarget(params))
-      },
-      clearOpenedAtMount,
-      markOpened,
-      startPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'PRESS.START')
-          context.set('pressed', e.key)
-      },
-      // 只收自己那一下：另一个部件的 keyup 不该把正按着的这个松开
-      endPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
-          context.set('pressed', null)
-      },
-      releasePress: ({ context }) => context.set('pressed', null),
+      ...pickerOverlayActions<DateRangePickerSchema>({ columnScrollTarget }),
       // 转入禁用一律松开；只读松开触发钮与确认钮以外的；清空钮在两端都清空时藏起，随之松开（与 connect 的 canClear 同口径）
       releaseWhenInert: ({ context, prop }) => {
         const pressed = context.get('pressed')
@@ -489,20 +450,6 @@ export const dateRangePickerMachine = createMachine({
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.reset('focusedValue')
-      },
-
-      /** 点输入行展开的那一路不搬焦点，其余（触发钮、键盘、命令式）照搬。 */
-      setMoveFocusIn: ({ context, event }) => {
-        const e = event.current()
-        const src = e.type === 'OPEN' || e.type === 'TOGGLE' ? e.src : undefined
-        context.set('moveFocusIn', src !== 'control')
-      },
-
-      // Tab 关闭与层外交互不归还焦点：焦点已落在别处，抢回会把光标从新落点拽走；其余出口归还
-      setReturnFocus: ({ context, event }) => {
-        const e = event.current()
-        const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside')
-        context.set('returnFocus', !handedOff)
       },
 
       // 段位与时间列来的值按位落：不排序也不去重，两端各自对应一组输入框 / 一组时间列；其余来源整份归一，
@@ -577,7 +524,7 @@ export const dateRangePickerMachine = createMachine({
       },
     },
     effects: {
-      trackColumnScroll: params => alignColumnsOnOpen(columnScrollTarget(params)),
+      trackColumnScroll: pickerColumnScroll<DateRangePickerSchema>(columnScrollTarget),
       // 引擎订阅的返回值即 cleanup；位置结果写进 context 供 connect 读
       trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
         // 无引擎（纯逻辑测试 / 无布局环境 / SSR）：不定位，其余照常
@@ -597,45 +544,18 @@ export const dateRangePickerMachine = createMachine({
         onResult: result => context.set('position', result),
       }),
 
-      // Layer、DismissableLayer 与 FocusScope 共用 Presence 生命周期；退场中仍占栈顶但不再响应关闭。
-      trackLayer: ({ refs, context, send, flush, scope, state, track }) => {
-        return trackPresenceResources({
-          presence: () => refs.get('presence'),
-          open: () => state.get() === 'open',
-          track,
-          acquire: () => trackOverlayLayer({
-            // 无 DOM 环境（纯逻辑测试）：状态机照常转移，不挂副作用
-            config: refs.get('config'),
-            registerLayer: refs.get('registerLayer'),
-            flush,
-            active: () => state.get() === 'open',
-            onDismiss: overlayCloseOnDismiss(send),
-            focusScope: {
-              // 每次读最新 ref，容器晚一拍就位也能命中
-              container: () => refs.get('getContentEl')(),
-              // 落点显式指定为聚焦日那一格，交给 Tab 序列探测会停在第一个可聚焦元素。
-              // 每次求值都现查：content 仍带 hidden 的那一帧返回 null，焦点域会重试到 DOM 就位
-              initialFocus: () => {
-                // 点输入行展开:焦点本来就在某个段位上,把它原样交回去——焦点域一拿到非空落点
-                // 就认账,于是既不搬走焦点,也不会退回去聚焦浮层里的头一个可聚焦元素
-                if (!context.get('moveFocusIn')) {
-                  const anchor = refs.get('getAnchorEl')()
-                  const active = refs.get('config')?.scope.getActiveElement()
-                  if (anchor && active instanceof HTMLElement && anchor.contains(active))
-                    return active
-                }
-                // 目标还没显形（Light DOM 宿主晚一拍才把浮层摘掉 hidden、搬进落点）时回 null：
-                // 回非空会被当成焦点已安排好，随后节点一搬焦点就丢了；回 null 焦点域下一帧再来
-                const cell = findDateRangePickerCellEl(refs.get('getContentEl')(), context.get('focusedValue'))
-                return canTakeFocus(cell, scope) ? cell : null
-              },
-              restoreFocus: () => context.get('returnFocus'),
-            },
-          }),
-          flush,
-          scope,
-        })
-      },
+      // 落点显式指定为聚焦日那一格，交给 Tab 序列探测会停在第一个可聚焦元素。
+      // 每次求值都现查：content 仍带 hidden 的那一帧返回 null，焦点域会重试到 DOM 就位
+      trackLayer: pickerTrackLayer<DateRangePickerSchema>({
+        initialFocus: (params) => {
+          const { refs, context, scope } = params
+          const handedOff = pickerHandOffFocus(params)
+          if (handedOff)
+            return handedOff
+          const cell = findDateRangePickerCellEl(refs.get('getContentEl')(), context.get('focusedValue'))
+          return canTakeFocus(cell, scope) ? cell : null
+        },
+      }),
     },
   },
 })

@@ -3,18 +3,18 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Params, PositionResult } from '@xihan-ui/core'
+import type { Params } from '@xihan-ui/core'
 import type { ColumnScrollTarget } from '../shared/time/column-scroll'
 import type { TimeDraft, TimeGranularity, TimeHourCycle } from '../time-field'
 import type { TimePickerColumn, TimePickerFocusIntent } from '../time-picker'
 import type { TimeRangePickerColumnRef, TimeRangePickerEndIndex, TimeRangePickerPressedKey, TimeRangePickerSchema, TimeRangePickerSegmentRef } from './time-range-picker.types'
 import { canTakeFocus, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
-import { alignColumnsOnOpen, columnScrollTargetOf, followColumnSelection } from '../shared/time/column-scroll'
+import { trackOverlayPosition } from '../shared/overlay/overlay-shell'
+import { pickerCanPress, pickerColumnScroll, pickerHandOffFocus, pickerOverlayActions, pickerOverlayContext, pickerOverlayRefs, pickerTrackLayer } from '../shared/overlay/picker-machine'
+import { columnScrollTargetOf } from '../shared/time/column-scroll'
 import { timeColumnsFor, timeItemValue } from '../shared/time/time-constraint'
 import {
   appendSegmentDigit,
@@ -186,11 +186,8 @@ function columnScrollTarget(params: Params<TimeRangePickerSchema>): ColumnScroll
 export const timeRangePickerMachine = createMachine({
   name: 'time-range-picker',
   context: ({ prop, cell }) => ({
-    // 首帧标记：挂载时开着、还没收起过
-    openedAtMount: openedAtMountCell(cell, openAtMount(prop)),
-    // 首帧即展开也算展开过：lazyMount 下面板照常首屏就在
-    opened: openedCell(cell, openAtMount(prop)),
-    position: cell<PositionResult | null>(() => ({ defaultValue: null })),
+    // 首帧标记、展开过没有、定位结果、焦点去处与按压通道
+    ...pickerOverlayContext<TimeRangePickerSchema, TimeRangePickerPressedKey>({ prop, cell }),
     value: cell<string[]>(() => ({
       value: prop('value'),
       defaultValue: prop('defaultValue') ?? [],
@@ -208,22 +205,8 @@ export const timeRangePickerMachine = createMachine({
     focusedColumn: cell<TimeRangePickerColumnRef | null>(() => ({ defaultValue: null })),
     focusedItem: cell<string | null>(() => ({ defaultValue: null })),
     focusIntent: cell<TimePickerFocusIntent>(() => ({ defaultValue: 'selected' })),
-    returnFocus: cell<boolean>(() => ({ defaultValue: true })),
-    // 缺省搬：触发钮、键盘与命令式入口都要把焦点送进浮层
-    moveFocusIn: cell<boolean>(() => ({ defaultValue: true })),
-    // 按压通道：被 Space / Enter 或触屏按住的那一个部件（清空钮 / 触发钮 / 快捷选项 / 时间格），按 key 记
-    pressed: cell<TimeRangePickerPressedKey | null>(() => ({ defaultValue: null })),
   }),
-  refs: () => ({
-    config: null,
-    registerLayer: null,
-    presence: null,
-    position: null,
-    getAnchorEl: () => null,
-    getTriggerEl: () => null,
-    getFloatingEl: () => null,
-    getContentEl: () => null,
-  }),
+  refs: () => ({ ...pickerOverlayRefs(), getTriggerEl: () => null }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解与焦点资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
   effects: ['trackLayer'],
@@ -321,39 +304,17 @@ export const timeRangePickerMachine = createMachine({
        * 按压守卫：整体禁用一律不进；触发钮只读仍可展开查看，照有回执；其余（清空钮、快捷选项、时间格）
        * 与它们各自的写值同一道门——只读改不动值，逐条禁用（越界、作者禁用、清不了）的事实由 connect 随事件带来。
        */
-      canPress: ({ prop, event }) => {
-        const e = event.current()
-        if (e.type !== 'PRESS.START' || e.disabled || prop('disabled'))
-          return false
-        return e.key === 'trigger' || !prop('readOnly')
-      },
+      canPress: pickerCanPress<TimeRangePickerSchema>(['trigger']),
     },
     actions: {
       ...controlledOpenActions<TimeRangePickerSchema>({ reason: true }),
-      followColumnSelection: (params) => {
-        if (params.state.matches('open'))
-          followColumnSelection(columnScrollTarget(params))
-      },
-      clearOpenedAtMount,
-      markOpened,
+      ...pickerOverlayActions<TimeRangePickerSchema>({ columnScrollTarget }),
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.reset('drafts')
         params.context.reset('typeBuffer')
       },
 
-      startPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'PRESS.START')
-          context.set('pressed', e.key)
-      },
-      // 只收自己那一下：另一个部件的 keyup 不该把正按着的这个松开
-      endPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
-          context.set('pressed', null)
-      },
-      releasePress: ({ context }) => context.set('pressed', null),
       /**
        * 转入禁用一律松开；只读松开触发钮以外的；清空钮在没东西可清时藏起，随之松开。
        * 判据与 connect 里清空钮的显隐同一口径：两端的值与两份段缓冲都空才算清干净。
@@ -371,20 +332,6 @@ export const timeRangePickerMachine = createMachine({
           || context.get('drafts').some(draft => draft.hour != null || draft.minute != null || draft.second != null || draft.dayPeriod != null)
         if (pressed === 'clear' && (!dirty || prop('clearable') === false))
           context.set('pressed', null)
-      },
-
-      /** Tab 与层外交互关闭时把焦点让出，其余出口一律归还触发器。 */
-      setReturnFocus: ({ context, event }) => {
-        const e = event.current()
-        const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside')
-        context.set('returnFocus', !handedOff)
-      },
-
-      /** 点输入行展开的那一路不搬焦点，其余（触发钮、键盘、命令式）照搬。 */
-      setMoveFocusIn: ({ context, event }) => {
-        const e = event.current()
-        const src = e.type === 'OPEN' || e.type === 'TOGGLE' ? e.src : undefined
-        context.set('moveFocusIn', src !== 'control')
       },
 
       setFocusIntent: ({ context, event }) => {
@@ -542,7 +489,7 @@ export const timeRangePickerMachine = createMachine({
       },
     },
     effects: {
-      trackColumnScroll: params => alignColumnsOnOpen(columnScrollTarget(params)),
+      trackColumnScroll: pickerColumnScroll<TimeRangePickerSchema>(columnScrollTarget),
       // 定位全程在 effect 里：引擎订阅的返回值即 cleanup，位置结果写进 context 供 connect 读
       trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
         engine: refs.get('position'),
@@ -559,64 +506,36 @@ export const timeRangePickerMachine = createMachine({
         onResult: result => context.set('position', result),
       }),
 
-      // Layer、DismissableLayer 与 FocusScope 共用 Presence 生命周期；退场中仍占栈顶但不再响应关闭。
-      trackLayer: (params) => {
-        const { refs, context, send, flush, scope, state, track } = params
-        return trackPresenceResources({
-          presence: () => refs.get('presence'),
-          open: () => state.get() === 'open',
-          track,
-          acquire: () => trackOverlayLayer({
-            // 无 DOM 环境（纯逻辑测试）：状态机照常转移，不挂副作用
-            config: refs.get('config'),
-            registerLayer: refs.get('registerLayer'),
-            flush,
-            active: () => state.get() === 'open',
-            onDismiss: overlayCloseOnDismiss(send),
-            focusScope: {
-              // 每次读最新 ref，容器晚一拍就位也能命中
-              container: () => refs.get('getContentEl')(),
-              // 显式指定落焦点，两种落点都不交给 Tab 序列探测：探测按文档序取 content 的可 tab 后代，
-              // 作者放在列前面的输入框会把焦点抢走，而键盘处理器挂在 content 上，方向键就此失灵。
-              initialFocus: () => {
-                const content = refs.get('getContentEl')()
-                if (!content)
-                  return null
-                // 点输入行展开：焦点本来就在某个段位上，把它原样交回去——
-                // 焦点域一拿到非空落点就认账，既不搬走焦点，也不会退回去聚焦浮层里头一个可聚焦元素
-                if (!context.get('moveFocusIn')) {
-                  const anchor = refs.get('getAnchorEl')()
-                  const active = refs.get('config')?.scope.getActiveElement()
-                  if (anchor && active instanceof HTMLElement && anchor.contains(active))
-                    return active
-                }
-                // 目标还没显形（Light DOM 宿主晚一拍才把浮层摘掉 hidden、搬进落点）时回 null：
-                // 回非空会被当成焦点已安排好，随后节点一搬焦点就丢了；回 null 焦点域下一帧再来
-                const column = context.get('focusedColumn')
-                const value = context.get('focusedItem')
-                if (column != null && value != null) {
-                  const el = findTimeRangePickerItem(content, column.index, column.unit, value)
-                  return canTakeFocus(el, scope) ? el : null
-                }
-                // 判据与 setInitialFocusedItem 同一条：只有「指针入口且那一端首列那一段还空着」才真的没有锚点。
-                // 其余情形是本轮该有锚点却还没挑出来，返回 null 让焦点域重试。
-                const index: TimeRangePickerEndIndex = context.get('focusedSegment')?.index ?? 0
-                const first = timeRangePickerColumnsAt(params, index)[0]
-                const empty = !first || segmentNumber(currentDraft(params, index), first.unit, currentHourCycle(params)) == null
-                if (!first || !empty || context.get('focusIntent') !== 'selected')
-                  return null
-                const columnEl = findTimeRangePickerColumn(content, index, first.unit)
-                return canTakeFocus(columnEl, scope) ? columnEl : null
-              },
-              restoreFocus: () => context.get('returnFocus'),
-              // 归还落点显式给触发器，避免 Safari 指针激活时退回 body。
-              restoreTarget: () => refs.get('getTriggerEl')(),
-            },
-          }),
-          flush,
-          scope,
-        })
-      },
+      // 显式指定落焦点，两种落点都不交给 Tab 序列探测：探测按文档序取 content 的可 tab 后代，
+      // 作者放在列前面的输入框会把焦点抢走，而键盘处理器挂在 content 上，方向键就此失灵。
+      trackLayer: pickerTrackLayer<TimeRangePickerSchema>({
+        initialFocus: (params) => {
+          const { refs, context, scope } = params
+          const content = refs.get('getContentEl')()
+          if (!content)
+            return null
+          const handedOff = pickerHandOffFocus(params)
+          if (handedOff)
+            return handedOff
+          const column = context.get('focusedColumn')
+          const value = context.get('focusedItem')
+          if (column != null && value != null) {
+            const el = findTimeRangePickerItem(content, column.index, column.unit, value)
+            return canTakeFocus(el, scope) ? el : null
+          }
+          // 判据与 setInitialFocusedItem 同一条：只有「指针入口且那一端首列那一段还空着」才真的没有锚点。
+          // 其余情形是本轮该有锚点却还没挑出来，返回 null 让焦点域重试。
+          const index: TimeRangePickerEndIndex = context.get('focusedSegment')?.index ?? 0
+          const first = timeRangePickerColumnsAt(params, index)[0]
+          const empty = !first || segmentNumber(currentDraft(params, index), first.unit, currentHourCycle(params)) == null
+          if (!first || !empty || context.get('focusIntent') !== 'selected')
+            return null
+          const columnEl = findTimeRangePickerColumn(content, index, first.unit)
+          return canTakeFocus(columnEl, scope) ? columnEl : null
+        },
+        // 归还落点显式给触发器，避免 Safari 指针激活时退回 body。
+        restoreTarget: ({ refs }) => refs.get('getTriggerEl')(),
+      }),
     },
   },
 })
