@@ -22,8 +22,11 @@ const HEADLESS = 'packages/engine/headless/src'
 
 /** 机器里交出归还落点的写法。 */
 const WIRED = /\brestoreTarget\s*:/
-/** 建焦点域：自己调，或者把焦点域那一份交给共享的浮层外壳。 */
-const FOCUS_SCOPE = /\bcreateFocusScope\s*\(|\bfocusScope\s*:/
+/**
+ * 建焦点域：自己调，或者把焦点域那一份交给共享的浮层外壳；四台浮层选择器经 shared/overlay/picker-machine 的
+ * pickerTrackLayer 建（焦点域在那里头，归还落点仍由机器以 restoreTarget 交进去）。
+ */
+const FOCUS_SCOPE = /\bcreateFocusScope\s*\(|\bfocusScope\s*:|\bpickerTrackLayer\s*[<(]/
 
 /** src 下不是组件的目录，不参与这道门禁。 */
 
