@@ -140,6 +140,8 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
 
 文件一律 `<component>.<角色>.ts`。约定之外常见的几个角色：`structure` 是标准结构（`check-structure-anatomy` 管它与 anatomy 对得上）；`model` 是把输入数据算成渲染用的模型（图表的管线、编辑器的编辑模型）；`normalize` 是把作者输入归一；`service` 是命令式服务（对话框、通知、加载条）的控制器；`geometry` 是不碰 DOM 的几何换算；`logic` 是从 connect 拆出来的纯函数；`schema` 在图表里是机器与连接层的契约，组件的 `XxxSchema` 类型仍写在 `types` 里。
 
+属性字典默认写在组件自己的 connect 里：门禁与文档生成器逐组件读 getter 的字面量。几个组件逐字相同的一段（内嵌清空钮、表单隐藏输入、带键按压通道）可以收进 `headless/src/shared` 的函数，但必须登记到 `ui/tooling/scripts/lib/connect-getters.mjs` 的 `SHARED_ATTR_HELPERS`：读 connect 的门禁把调用处展开成它返回的字面量，没登记的共享函数对门禁不可见。
+
 ### 适配器
 
 - Vue、React 和 Web Components 的公开 props、事件、部件和默认值必须一致。
