@@ -9,8 +9,8 @@
 import type { ControlVariant, NormalizeProps, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type { TagApi } from '../../tag/index'
 import { whenOverlayKit } from '@xihan-ui/core'
-import { FIELDSET_DISABLED_PROP } from '../../config/config-merge'
 import { connectStaticTag, tagVariantForControl } from '../../tag/index'
+import { FIELDSET_DISABLED_PROP } from '../dom/fieldset-disabled'
 
 /** 未指定 maxTagCount 时最多摆几枚标签，其余折进 +N 那一枚。 */
 export const SELECTION_TAG_DEFAULT_MAX = 3

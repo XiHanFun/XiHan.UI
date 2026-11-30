@@ -5,6 +5,7 @@
 
 import type { Size } from '@xihan-ui/core'
 import type { XhTranslationOverrides } from './translations'
+import { FIELDSET_DISABLED_PROP } from '../shared/dom/fieldset-disabled'
 
 /**
  * 全局配置里与适配器无关的那几项；各适配器的 XhConfig 在它之上各自扩展
@@ -64,12 +65,6 @@ export const SIZE_IS_NOT_AXIS: ReadonlySet<string> = new Set(['floating-panel', 
  * 判据由 check-config-wiring 守住：名单里的每一项都得是 props 声明了 disabled 的组件。
  */
 export const DISABLED_IS_NOT_SCOPED: ReadonlySet<string> = new Set(['scrollbar'])
-
-/**
- * 机器 props 上的保留键：disabled 只因组件落在作者写的禁用原生 fieldset 里，组件自己、作用域都没禁。
- * 由 fillXhConfigDefaults 写入，connect 经 disabledByFieldset 读，用户不写这个键。
- */
-export const FIELDSET_DISABLED_PROP = '~fieldsetDisabled'
 
 /** 按组件名分桶的两层逐组件合并：同名组件下按键并，内层胜出。 */
 function mergeBuckets<T extends object>(base: T | undefined, over: T | undefined): T | undefined {

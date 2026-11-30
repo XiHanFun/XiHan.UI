@@ -13,7 +13,12 @@
 // - 往下交给别的组件的禁用（字段交给控件、表单交给字段、按钮组交给段）不带这一份：下面的组件同在那个 fieldset 里，
 //   各自认得出来；带下去的话它们只当是自己被禁用，又在原生控件上另写一份。
 
-import { FIELDSET_DISABLED_PROP } from '../../config/config-merge'
+/**
+ * 机器 props 上的保留键：disabled 只因组件落在作者写的禁用原生 fieldset 里，组件自己、作用域都没禁。
+ * 由 fillXhConfigDefaults 写入，connect 经 disabledByFieldset 读，用户不写这个键。
+ * 定义在这里而不在配置合并里：各组件的 connect 都读它，这个文件不能再往外引，否则经配置合并的类型导入绕回组件成环。
+ */
+export const FIELDSET_DISABLED_PROP = '~fieldsetDisabled'
 
 /**
  * 组件是否只因落在禁用的原生 fieldset 里而禁用。
