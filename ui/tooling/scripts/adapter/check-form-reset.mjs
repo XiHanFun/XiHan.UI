@@ -14,12 +14,13 @@ const EXEMPT = {}
 /**
  * 三个适配器各自把宿主表单的 reset 翻成机器事件的接入点。各组件机器里逐条的重置声明
  * 全靠这几座桥兑现，桥一拆，那一侧所有组件的重置同时变成空转而每一条声明看着都还在。
+ * 三端的桥都建在 core 的 createServiceFormResetBridge 上（它再调 createFormResetBridge），按这个名字找。
  */
 const BRIDGES = [
   ['vue', `${ADAPTERS.vue.root}/src/runtime/use-machine.ts`, 'attachFormReset('],
-  ['vue', `${ADAPTERS.vue.root}/src/runtime/attach-form-reset.ts`, 'createFormResetBridge('],
-  ['wc', `${ADAPTERS.wc.root}/src/runtime/machine-controller.ts`, 'createFormResetBridge('],
-  ['react', `${ADAPTERS.react.root}/src/runtime/attach-form-reset.ts`, 'createFormResetBridge('],
+  ['vue', `${ADAPTERS.vue.root}/src/runtime/attach-form-reset.ts`, 'createServiceFormResetBridge('],
+  ['wc', `${ADAPTERS.wc.root}/src/runtime/machine-controller.ts`, 'createServiceFormResetBridge('],
+  ['react', `${ADAPTERS.react.root}/src/runtime/attach-form-reset.ts`, 'createServiceFormResetBridge('],
 ]
 
 /** 每个适配器各有几处接入点，收尾行照这个数报。 */
