@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 log 相关实现。
-
 import type { Size } from '@xihan-ui/core'
 import type { CollectionVirtualizer, LogAnsiSegment, LogApi, LogLevel, LogProps, LogSchema, LogTranslations } from '@xihan-ui/headless'
 import type { PropType, SlotsType, VNode } from 'vue'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 masonry.layout 相关实现。
-
 import type { MasonryBreakpoint, MasonryColumns } from './masonry.types'
 import { BREAKPOINT_TIERS } from '@xihan-ui/core'
 import { positiveOr } from '../shared/number'

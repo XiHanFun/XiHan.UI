@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 calendar picker 类型契约。
-
 import type { MachineSchema, PropTypes } from '@xihan-ui/core'
 import type { CalendarBaseAction, CalendarBaseApi, CalendarBaseContext, CalendarBaseEffect, CalendarBaseEvent, CalendarBaseProps, CalendarBaseRefs, CalendarNavTranslations } from '../shared/calendar'
 

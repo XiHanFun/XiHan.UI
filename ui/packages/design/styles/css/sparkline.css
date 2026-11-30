@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 sparkline 样式。 */
-
 /* 描线与淡入关键帧由 family/motion.css 提供；本皮肤 @import 它，单独引入仍成立。
    迷你图只消费色槽与线宽，不接 Chart 家族配方的标题、图例与提示框。 */
 @import '../family/motion.css';

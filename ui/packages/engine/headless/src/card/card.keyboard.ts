@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 card 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 卡片是容器，自己不接收焦点；整卡可交互时焦点落在标题里的 trigger 上，那是原生链接或按钮，

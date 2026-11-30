@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 calendar range picker 相关实现。
-
 import type { CalendarGranularity } from '../shared/calendar'
 import type { CalendarRangePickerPressedKey, CalendarRangePickerSchema } from './calendar-range-picker.types'
 import { contains, isElement, setup } from '@xihan-ui/core'

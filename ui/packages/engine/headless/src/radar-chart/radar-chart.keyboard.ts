@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 radar chart 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 绘图区只占一个 Tab 位，进去以后左右键沿顺时针在指标之间走，上下键在同一个指标上换实体；

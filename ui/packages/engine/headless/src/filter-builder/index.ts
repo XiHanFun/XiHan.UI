@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 . 模块的公共接口。
-
 export { filterBuilderAnatomy } from './filter-builder.anatomy'
 export { connectFilterBuilder, filterBuilderView } from './filter-builder.connect'
 export { filterBuilderKeyboard } from './filter-builder.keyboard'

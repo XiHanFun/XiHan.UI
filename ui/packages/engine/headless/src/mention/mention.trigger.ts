@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 mention.trigger 相关实现。
-
 import type { MentionRange, MentionTrigger } from './mention.types'
 
 /** 缺省前缀。 */

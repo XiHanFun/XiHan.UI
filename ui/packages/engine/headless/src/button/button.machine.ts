@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 button 相关实现。
-
 import type { ButtonSchema } from './button.types'
 import { DIAGNOSTIC_CODES, isDev, reportDiagnostic, setup } from '@xihan-ui/core'
 import { pressChannelActions } from '../shared/press'

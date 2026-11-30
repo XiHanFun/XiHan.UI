@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 carousel 相关实现。
-
 import type { Dict, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { CarouselApi, CarouselPressedKey, CarouselSchema } from './carousel.types'
 import { createPressTracker, dataAttr, navIntentFromKey } from '@xihan-ui/core'

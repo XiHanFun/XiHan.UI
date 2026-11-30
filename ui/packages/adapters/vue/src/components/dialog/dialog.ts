@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 dialog 相关实现。
-
 import type { OverlayBackdropVariant, Size } from '@xihan-ui/core'
 import type { DialogActionIntents, DialogApi, DialogConfirmErrorDetails, DialogSchema, DialogStructureActions } from '@xihan-ui/headless'
 import type { PropType, SlotsType, VNode } from 'vue'

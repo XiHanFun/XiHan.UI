@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 container 相关实现。
-
 import type { ContainerMaxWidth, ContainerProps } from '@xihan-ui/headless'
 import { connectContainer, containerAnatomy, containerMeta } from '@xihan-ui/headless'
 import { STRING_CONVERTER } from '../dom/converters'

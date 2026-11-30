@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 presence 相关实现。
-
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { PresenceApi, PresenceProps } from './presence.types'
 import { dataAttr } from '@xihan-ui/core'

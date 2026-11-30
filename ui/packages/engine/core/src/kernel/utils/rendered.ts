@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 rendered 相关实现。
-
 import { isHTMLElement } from '../guards'
 
 /** 判「元素在渲染树里且自身可见」的探针；一次查询里共享祖先判定。 */

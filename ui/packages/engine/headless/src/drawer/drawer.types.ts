@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 drawer 类型契约。
-
 import type { OverlayBackdropVariant, OverlayCloseReason, PropTypes, Size } from '@xihan-ui/core'
 import type { DialogPoint, DialogRefs, DialogSchema } from '../dialog/dialog.types'
 import type { ConfirmErrorDetails, ConfirmIntents } from '../shared/overlay/confirm-gate'

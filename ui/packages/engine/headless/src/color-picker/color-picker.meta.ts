@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color picker 相关实现。
-
 import type { ComponentMeta } from '../spec/types'
 
 // 两条颜色滑块、数值框、屏幕取色按钮、预设色板与最近使用色都可缺省。

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 watermark 相关实现。
-
 import type { WatermarkImageSize, WatermarkProps } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { connectWatermark, watermarkMachine } from '@xihan-ui/headless'

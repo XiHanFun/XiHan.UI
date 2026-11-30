@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 sankey-chart 模块的公共接口。
-
 export { sankeyChartAnatomy } from './sankey-chart.anatomy'
 export { connectSankeyChart, sankeyMarkTag } from './sankey-chart.connect'
 export { sankeyChartKeyboard } from './sankey-chart.keyboard'

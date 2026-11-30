@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 breadcrumb 相关实现。
-
 import type { BreadcrumbSchema } from './breadcrumb.types'
 import { setup, trackListMotion } from '@xihan-ui/core'
 import { breadcrumbAnatomy } from './breadcrumb.anatomy'

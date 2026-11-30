@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 matrix code 相关实现。
-
 import type { MatrixCodeApi, MatrixCodeFormat, MatrixCodeLevel, MatrixCodeProps } from '@xihan-ui/headless'
 import { connectMatrixCode, matrixCodeAnatomy, matrixCodeMeta } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'

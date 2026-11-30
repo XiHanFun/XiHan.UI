@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 expression input 相关实现。
-
 import type { ExpressionInputIssue, PositionResult, PropFn } from '@xihan-ui/core'
 import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { ExpressionInputItem, ExpressionInputSchema, ExpressionInputTranslations, ExpressionInputWord } from './expression-input.types'

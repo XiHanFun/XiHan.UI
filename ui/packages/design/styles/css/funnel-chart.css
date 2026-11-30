@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 funnel chart 样式。 */
-
 /* 标题、视口、提示框、空态、焦点环与顺序色阶走 Chart 家族配方。本皮肤 @import 它，单独引入仍成立。 */
 @import '../family/motion.css';
 @import '../family/chart.css';

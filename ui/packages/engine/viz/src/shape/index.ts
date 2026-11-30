@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 shape 模块的公共接口。
-
 export { arc, arcCentroid } from './arc'
 export type { ArcParams } from './arc'
 export { roundedBar } from './bar'

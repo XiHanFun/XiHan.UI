@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 popconfirm 相关实现。
-
 import type { Direction, IdGenerator, Placement, PositionEnginePort, Service, Size, VirtualAnchor } from '@xihan-ui/core'
 import type { PopconfirmConfirmErrorDetails, PopconfirmIntents, PopconfirmTranslations, PopoverOpenChangeDetails, PopoverSchema } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

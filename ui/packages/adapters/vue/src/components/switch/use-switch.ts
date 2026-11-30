@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use switch 相关实现。
-
 import type { SwitchApi, SwitchSchema } from '@xihan-ui/headless'
 import type { ComputedRef } from 'vue'
 import { connectSwitch, switchMachine } from '@xihan-ui/headless'

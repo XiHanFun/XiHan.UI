@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 calendar range picker 样式。 */
-
 @import '../family/action-control.css';
 @import '../family/glyph.css';
 @import './scrollbar.css';

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 pin input 模块的公共接口。
-
 export { pinInputAnatomy } from './pin-input.anatomy'
 export { connectPinInput } from './pin-input.connect'
 export { pinInputKeyboard } from './pin-input.keyboard'

@@ -1,4 +1,4 @@
-// 定义代码文件版权头、功能注释与幂等迁移规则。
+// 定义代码文件版权头与幂等迁移规则。功能说明由作者手写，工具不代写。
 import { basename, dirname, extname } from 'node:path'
 
 export const COPYRIGHT_TEXT = 'Copyright (c) 2021-Present XiHanFun and contributors.'
@@ -7,6 +7,14 @@ export const LICENSE_TEXT = 'Licensed under the MIT License. See LICENSE in the 
 const BLOCK_HEADER_RE = /^\/\*\r?\n \* Copyright \(c\) 2021-Present XiHanFun and contributors\.\r?\n \* Licensed under the MIT License\. See LICENSE in the project root for license information\.\r?\n \*\/\r?\n?/
 const MARKUP_HEADER_RE = /^<!--\r?\n {2}Copyright \(c\) 2021-Present XiHanFun and contributors\.\r?\n {2}Licensed under the MIT License\. See LICENSE in the project root for license information\.\r?\n-->\r?\n?/
 const HASH_HEADER_RE = /^# Copyright \(c\) 2021-Present XiHanFun and contributors\.\r?\n# Licensed under the MIT License\. See LICENSE in the project root for license information\.\r?\n?/
+
+/**
+ * 早先按文件名代写的占位说明：「提供 x 相关实现」「导出 x 模块的公共接口」之类，主语是文件名拆出的小写词，
+ * 只复述文件名、不说文件做什么。版权头后面紧跟着这样一行时连同其后的一个空行删掉；手写的说明不合这个形状，不受影响。
+ */
+const SUBJECT = String.raw`[a-z0-9][a-z0-9 .\-]*`
+const PLACEHOLDER = String.raw`(?:提供 ${SUBJECT} 相关实现|导出 ${SUBJECT} 模块的公共接口|定义 ${SUBJECT} 类型契约|配置 ${SUBJECT})。`
+const PLACEHOLDER_BRIEF_RE = new RegExp(String.raw`^(?:// ${PLACEHOLDER}|/\* 定义 ${SUBJECT} 样式。 \*/|<!-- ${PLACEHOLDER} -->)(?:\r?\n){1,2}`)
 
 const MARKUP_EXTENSIONS = new Set(['.html', '.vue'])
 const HASH_EXTENSIONS = new Set(['.ps1', '.sh', '.yaml', '.yml'])
@@ -68,19 +76,6 @@ function renderBrief(style, brief) {
   if (style === 'block' && brief.startsWith('定义 ') && brief.endsWith('样式。'))
     return `/* ${brief} */`
   return `// ${brief}`
-}
-
-function hasBrief(style, source) {
-  const body = source.trimStart()
-  if (style === 'markup')
-    return body.startsWith('<!--')
-  if (style === 'hash')
-    return body.startsWith('#')
-  if (body.startsWith('//'))
-    return !/^\/\/\s*@(?:jest|jsx|ts|vitest)\b/.test(body)
-  if (body.startsWith('/*'))
-    return !/^\/\*\s*eslint-(?:disable|enable)/.test(body)
-  return false
 }
 
 function splitShebang(source) {
@@ -145,7 +140,7 @@ export function applyFileHeader(path, source) {
       prefix = `\uFEFF${prefix}`
     body = body.slice(1)
   }
+  body = body.replace(PLACEHOLDER_BRIEF_RE, '')
   const header = renderHeader(style, newline)
-  const brief = hasBrief(style, body) ? '' : `${renderBrief(style, describe(path))}${newline}${newline}`
-  return `${prefix}${header}${newline}${newline}${brief}${body}`
+  return `${prefix}${header}${newline}${newline}${body}`
 }

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use image 相关实现。
-
 import type { Service } from '@xihan-ui/core'
 import type { ImageApi, ImageSchema } from '@xihan-ui/headless'
 import { connectImage, imageMachine } from '@xihan-ui/headless'

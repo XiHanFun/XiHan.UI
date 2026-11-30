@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 text field 相关实现。
-
 import type { TextFieldSchema } from './text-field.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { graphemeLength, graphemes } from '../shared/grapheme'

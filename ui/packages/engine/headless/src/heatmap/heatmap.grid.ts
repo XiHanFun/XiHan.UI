@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 heatmap.grid 相关实现。
-
 import type { HeatmapGridOptions } from './heatmap.options'
 import type { HeatmapCellStats, HeatmapPolarity } from './heatmap.scale'
 import { heatmapStatsOf } from './heatmap.calendar'

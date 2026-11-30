@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use time range picker 相关实现。
-
 import type { Layer, MachineSchema, Service } from '@xihan-ui/core'
 import type { TimeRangePickerApi, TimeRangePickerSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'

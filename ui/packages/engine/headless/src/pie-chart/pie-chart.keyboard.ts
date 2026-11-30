@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 pie chart 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 绘图区只占一个 Tab 位，进去以后方向键沿顺时针在扇区之间走；图例是工具条，整体也只占一个 Tab 位。

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use field control 相关实现。
-
 import type { ComputedRef } from 'vue'
 import { fieldControlWiring, fieldGroupAttrs, fieldStateAttrs, withFieldDescription, withFieldLabel } from '@xihan-ui/headless'
 import { computed } from 'vue'

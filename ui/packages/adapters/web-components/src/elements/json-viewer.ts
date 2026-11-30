@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 json viewer 相关实现。
-
 import type { ControlVariant, Direction, Size } from '@xihan-ui/core'
 import type { HighlightSegment, JsonViewerApi, JsonViewerCopyErrorDetails, JsonViewerExpandedValueChangeDetails, JsonViewerNode, JsonViewerSchema, JsonViewerTool, JsonViewerToolTrigger, JsonViewerTranslations, JsonViewerViewChangeDetails, JsonViewerWrapChangeDetails } from '@xihan-ui/headless'
 import { connectJsonViewer, groupJsonViewerNodesByParent, jsonViewerAnatomy, jsonViewerMachine, jsonViewerMeta } from '@xihan-ui/headless'

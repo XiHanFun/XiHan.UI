@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 time range picker 相关实现。
-
 import type { ComponentMeta } from '../spec/types'
 
 // control 是浮层定位锚点与两组段位的读屏归属，segment-group 起止各一组、segment 是可编辑的段，

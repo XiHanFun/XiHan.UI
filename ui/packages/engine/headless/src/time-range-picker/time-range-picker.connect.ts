@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 time range picker 相关实现。
-
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { TimeDraft, TimeSegmentType } from '../time-field'
 import type { TimePickerColumn, TimePickerColumnUnit } from '../time-picker'

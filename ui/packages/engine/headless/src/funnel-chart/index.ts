@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 funnel-chart 模块的公共接口。
-
 export { funnelChartAnatomy } from './funnel-chart.anatomy'
 export { connectFunnelChart, funnelMarkTag } from './funnel-chart.connect'
 export { funnelChartKeyboard } from './funnel-chart.keyboard'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 slider 相关实现。
-
 import type { Direction, IdGenerator, Orientation, Service, Size, Tone } from '@xihan-ui/core'
 import type { SliderSchema, SliderValueChangeDetails, SliderValueChangeEndDetails, SliderValueTextDetails } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

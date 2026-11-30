@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 grid 类型契约。
-
 import type { PropTypes } from '@xihan-ui/core'
 
 /** 每一项在所在格中的块向对齐。 */

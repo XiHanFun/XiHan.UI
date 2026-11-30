@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 floating panel 模块的公共接口。
-
 export { floatingPanelAnatomy } from './floating-panel.anatomy'
 export { connectFloatingPanel } from './floating-panel.connect'
 export {

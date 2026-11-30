@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 sankey chart 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 绘图区只占一个 Tab 位，焦点只落在节点上，流带不占焦点：上下键在同一列里走，左右键沿流向跨到相邻的列；

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use code view 相关实现。
-
 import type { HighlighterPort, Service } from '@xihan-ui/core'
 import type { CodeViewApi, CodeViewProps, CodeViewSchema } from '@xihan-ui/headless'
 import { codeViewMachine, connectCodeView, createCodeViewHighlighterResource } from '@xihan-ui/headless'

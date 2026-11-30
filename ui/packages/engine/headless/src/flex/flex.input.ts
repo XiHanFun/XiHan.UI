@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 flex 相关实现。
-
 /** Flex 逐档声明允许出现的固定键，与 Grid 同一套档位。 */
 export const FLEX_TIER_NAMES = ['base', 'sm', 'md', 'lg', 'xl'] as const
 

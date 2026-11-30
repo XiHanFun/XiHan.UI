@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use overlay 相关实现。
-
 import type { IdGenerator, Layer, MachineSchema, RuntimeConfig, Scope, Service } from '@xihan-ui/core'
 import type { ExitGate, PresenceHandle } from '@xihan-ui/core/presence'
 import { createRuntimeConfig } from '@xihan-ui/core'

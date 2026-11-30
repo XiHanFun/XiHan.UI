@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 dialog 相关实现。
-
 import type { OverlayBackdropVariant, Service, Size } from '@xihan-ui/core'
 import type { DialogActionIntents, DialogApi, DialogConfirmErrorDetails, DialogOpenChangeDetails, DialogSchema, DialogStructureActions } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 rating 相关实现。
-
 import type { Direction, ItemQuery, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { RatingApi, RatingItemProps, RatingItemState, RatingSchema } from './rating.types'
 import { contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, ITEM_VALUE_ATTR, itemValue, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 src 模块的公共接口。
-
 export type { XhConfig, XhConfigScope, XhTranslationOverrides, XhVisualEnvironmentConfig } from './config'
 export { getXhConfig, mergeXhConfig, onXhConfigChange, resolveXhConfig, setXhConfig } from './config'
 // @xihan-ui/web-components —— Web Components 适配器（Light-DOM 行为宿主）。

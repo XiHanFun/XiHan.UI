@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 配置 config。
-
 import type { Size } from '@xihan-ui/core'
 import type {
   BrandId,

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 image viewer 相关实现。
-
 import type { ContextFacade, PropFn, RefsFacade } from '@xihan-ui/core'
 import type { SpringPhysical, SpringPresetName, SpringValue } from '@xihan-ui/motion'
 import type { PinchSnapshot, TrackedPoint } from '@xihan-ui/pointer'

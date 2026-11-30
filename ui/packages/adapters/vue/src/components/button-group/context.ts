@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 context 相关实现。
-
 import type { ActionVariant, Size, Tone } from '@xihan-ui/core'
 import type { ComputedRef, InjectionKey } from 'vue'
 import { inject, provide } from 'vue'

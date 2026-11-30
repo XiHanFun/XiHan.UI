@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 citation 样式。 */
-
 @import '../family/action-control.css';
 /* hover 档的卡片：共享关键帧与 frosted 材质配方 */
 @import '../family/motion.css';

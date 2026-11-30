@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 配置 config defaults。
-
 import type { XhConfig } from '../config/config'
 import { fillXhConfigDefaults } from '@xihan-ui/headless'
 import { useXhConfig } from '../config/config'

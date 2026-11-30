@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 tree 相关实现。
-
 import type { Direction, Orientation } from '@xihan-ui/core'
 import type { CollectionVirtualizer, TreeBranchLoadDetails, TreeBranchLoadErrorDetails, TreeBranchLoadStartDetails, TreeCheckedChangeDetails, TreeExpandedValueChangeDetails, TreeNode, TreeNodeMoveDetails, TreeNodeProps, TreeSchema, TreeSelectionChangeDetails, TreeTranslations } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

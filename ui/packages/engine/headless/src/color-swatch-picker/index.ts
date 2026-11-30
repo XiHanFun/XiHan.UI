@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 color swatch picker 模块的公共接口。
-
 export { colorSwatchPickerAnatomy } from './color-swatch-picker.anatomy'
 export { connectColorSwatchPicker } from './color-swatch-picker.connect'
 export { colorSwatchPickerKeyboard } from './color-swatch-picker.keyboard'

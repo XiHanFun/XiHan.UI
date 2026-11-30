@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 menubar 相关实现。
-
 import type { Direction, IdGenerator, Orientation, Placement, PositionEnginePort, Service, Size, Tone } from '@xihan-ui/core'
 import type { ExitGate } from '@xihan-ui/core/presence'
 import type { MenubarAnyItemProps, MenubarCheckboxValueChangeDetails, MenubarItemSelectDetails, MenubarNode, MenubarRadioValue, MenubarRadioValueChangeDetails, MenubarSchema, MenubarTranslations, MenubarValueChangeDetails } from '@xihan-ui/headless'

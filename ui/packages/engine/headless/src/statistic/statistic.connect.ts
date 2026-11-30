@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 statistic 相关实现。
-
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { StatisticApi, StatisticProps } from './statistic.types'
 import { resolveLocale } from '@xihan-ui/core'

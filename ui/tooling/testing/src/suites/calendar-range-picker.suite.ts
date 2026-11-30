@@ -1,5 +1,3 @@
-// 提供 calendar-range-picker.suite 相关实现。
-
 import type { ConformanceSuite, FixtureNode } from '../conformance/types'
 import { buildMonthGrid, buildPeriodGrid, buildWeekDays, calendarRangePickerAnatomy, calendarRangePickerKeyboard } from '@xihan-ui/headless'
 import { singleTabStop } from './shared/native-activation'

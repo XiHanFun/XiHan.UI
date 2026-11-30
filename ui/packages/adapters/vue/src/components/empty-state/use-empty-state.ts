@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use empty state 相关实现。
-
 import type { EmptyStateApi, EmptyStateProps } from '@xihan-ui/headless'
 import type { ComputedRef, ShallowRef } from 'vue'
 import { connectEmptyState, emptyStateMachine } from '@xihan-ui/headless'

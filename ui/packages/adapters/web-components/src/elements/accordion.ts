@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 accordion 相关实现。
-
 import type { ControlVariant, Direction, Orientation, Size, Tone } from '@xihan-ui/core'
 import type { ExitGate } from '@xihan-ui/core/presence'
 import type { AccordionItemProps, AccordionNode, AccordionSchema, AccordionValueChangeDetails } from '@xihan-ui/headless'

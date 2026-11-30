@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 select 相关实现。
-
 import type { PositionResult } from '@xihan-ui/core'
 import type { SelectFocusIntent, SelectNode, SelectSchema } from './select.types'
 import { createTypeahead, focusFirst, getTabbables, isItemDisabled, itemQuerySelector, itemValue, navigateItems, queryItems, removeLinks, resetDeclaredValue, setup } from '@xihan-ui/core'

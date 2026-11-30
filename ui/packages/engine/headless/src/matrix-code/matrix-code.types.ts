@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 matrix code 类型契约。
-
 import type { PropTypes } from '@xihan-ui/core'
 import type { Pdf417Level } from './pdf417-encode'
 import type { QrLevel } from './qr-encode'

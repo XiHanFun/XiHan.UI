@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 loading bar 类型契约。
-
 import type { MachineSchema, PropTypes, Tone } from '@xihan-ui/core'
 
 /** 四段：未加载 / 加载中 / 冲向满格 / 满格停一拍后淡出，同时是 data-state 的取值。 */

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 time range picker 相关实现。
-
 import type { Params, PositionResult } from '@xihan-ui/core'
 import type { ColumnScrollTarget } from '../shared/time/column-scroll'
 import type { TimeDraft, TimeGranularity, TimeHourCycle } from '../time-field'

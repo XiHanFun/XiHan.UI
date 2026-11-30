@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 calendar picker 相关实现。
-
 import type { CalendarPickerPressedKey, CalendarPickerSchema } from './calendar-picker.types'
 import { setup } from '@xihan-ui/core'
 import {

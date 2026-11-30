@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use mention 相关实现。
-
 import type { Layer, Service } from '@xihan-ui/core'
 import type { MentionApi, MentionInputEl, MentionSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'

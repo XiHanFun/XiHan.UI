@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 button group 相关实现。
-
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { ButtonGroupApi, ButtonGroupProps } from './button-group.types'
 import { dataAttr } from '@xihan-ui/core'

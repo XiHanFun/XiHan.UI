@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 popover 相关实现。
-
 import type { Direction, IdGenerator, Placement, PositionEnginePort, Service, Size, VirtualAnchor } from '@xihan-ui/core'
 import type { PopoverOpenChangeDetails, PopoverSchema, PopoverTranslations } from '@xihan-ui/headless'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'

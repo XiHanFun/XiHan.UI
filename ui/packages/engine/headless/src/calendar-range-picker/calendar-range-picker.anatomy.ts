@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 calendar range picker 相关实现。
-
 import type { Anatomy, ItemQuery } from '@xihan-ui/core'
 import type { CalendarPart } from '../shared/calendar'
 import { createAnatomy } from '@xihan-ui/core'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 expression input 相关实现。
-
 import type { ControlVariant, Direction, ExpressionCheck, ExpressionCompletionKind, ExpressionCompletionSource, IdGenerator, Placement, PositionEnginePort, Service, Size, Tone } from '@xihan-ui/core'
 import type { FunctionTable } from '@xihan-ui/expression'
 import type {

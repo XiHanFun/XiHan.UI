@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 focus trap 类型契约。
-
 import type { Cleanup, Layer, MachineSchema, PropTypes, RuntimeConfig } from '@xihan-ui/core'
 
 export interface FocusTrapSchema extends MachineSchema {

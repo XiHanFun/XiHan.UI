@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 message feed 类型契约。
-
 import type { MachineSchema, PropTypes, RuntimeConfig, Size, StickToBottomHandle } from '@xihan-ui/core'
 
 /** 一轮对话的运行态，由宿主持有，组件只把它透出为 data 属性。 */

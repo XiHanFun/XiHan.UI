@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 checkbox group 相关实现。
-
 import type { Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type {
   CheckboxGroupApi,

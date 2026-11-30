@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 sankey chart 相关实现。
-
 import type { SankeyChartSchema } from './sankey-chart.schema'
 import { reportDiagnostic, setup } from '@xihan-ui/core'
 import {

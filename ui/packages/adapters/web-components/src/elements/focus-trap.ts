@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 focus trap 相关实现。
-
 import type { Cleanup, Layer, RuntimeConfig, Service } from '@xihan-ui/core'
 import type { FocusTrapSchema } from '@xihan-ui/headless'
 import { createCounterIdGenerator, createRuntimeConfig, createScope } from '@xihan-ui/core'

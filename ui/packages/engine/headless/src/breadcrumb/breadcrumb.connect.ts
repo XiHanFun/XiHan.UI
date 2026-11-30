@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 breadcrumb 相关实现。
-
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { BreadcrumbApi, BreadcrumbNodeMeta, BreadcrumbSchema } from './breadcrumb.types'
 import { createPressTracker, dataAttr } from '@xihan-ui/core'

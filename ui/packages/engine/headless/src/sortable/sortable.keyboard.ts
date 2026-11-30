@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 sortable 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // APG 没有排序模式，键盘拖拽的规格出处是「键盘接口」这一节的通用约定：

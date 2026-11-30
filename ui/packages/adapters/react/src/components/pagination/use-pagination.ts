@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use pagination 相关实现。
-
 import type { Cleanup, Layer, Service } from '@xihan-ui/core'
 import type { PaginationApi, PaginationSchema, SelectSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color slider 相关实现。
-
 import type { Direction, IdGenerator, Orientation, Size } from '@xihan-ui/core'
 import type { ColorFormat } from '@xihan-ui/core/color'
 import type { ColorChannel, ColorSliderSchema, ColorSliderServices, ColorSliderTranslations, ColorSliderValueChangeDetails, SliderSchema } from '@xihan-ui/headless'

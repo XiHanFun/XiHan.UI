@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 watermark 相关实现。
-
 import type { WatermarkImageSize, WatermarkSchema } from '@xihan-ui/headless'
 import { connectWatermark, watermarkAnatomy, watermarkMachine, watermarkMeta } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 presence 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 只管进出场，不可聚焦、不接任何按键；里面内容的键盘行为归内容自己。

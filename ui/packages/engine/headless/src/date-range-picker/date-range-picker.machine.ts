@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 date range picker 相关实现。
-
 import type { Params, PositionResult, Service } from '@xihan-ui/core'
 import type { CalendarRangePickerSchema } from '../calendar-range-picker'
 import type { DateFieldSchema } from '../date-field'

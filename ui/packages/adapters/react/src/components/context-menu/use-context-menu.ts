@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use context menu 相关实现。
-
 import type { Layer, Service } from '@xihan-ui/core'
 import type { ContextMenuApi, ContextMenuSchema, MenuTreeNode } from '@xihan-ui/headless'
 import type { RefObject } from 'react'

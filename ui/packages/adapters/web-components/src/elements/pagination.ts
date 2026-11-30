@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 pagination 相关实现。
-
 import type { Cleanup, Direction, IdGenerator, Layer, Placement, PositionEnginePort, Service, Size, Tone } from '@xihan-ui/core'
 import type { ExitGate } from '@xihan-ui/core/presence'
 import type { PaginationApi, PaginationEllipsisSide, PaginationEntryRange, PaginationPage, PaginationPageChangeDetails, PaginationPageItem, PaginationSchema, PaginationTranslations, SelectApi, SelectSchema } from '@xihan-ui/headless'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 element base 相关实现。
-
 import type { FieldControlWiring, FormControlState, FormFieldModel, ResolvedFormControlState, StructureChild } from '@xihan-ui/headless'
 import type { PartContract } from './dom/part-contract'
 import type { Spreader } from './dom/spread'

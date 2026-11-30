@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 toggle group 相关实现。
-
 import type { ToggleGroupSchema, ToggleGroupValue } from './toggle-group.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { sameArray } from '../shared/collection/array'

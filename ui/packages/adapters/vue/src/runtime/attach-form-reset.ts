@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 attach form reset 相关实现。
-
 import type { Disposable, MachineSchema, Service } from '@xihan-ui/core'
 import { createServiceFormResetBridge, declaresFormReset } from '@xihan-ui/core'
 import { getCurrentInstance, onBeforeUnmount, onMounted } from 'vue'

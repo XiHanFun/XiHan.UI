@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 log 相关实现。
-
 import { createAnatomy } from '@xihan-ui/core'
 
 // viewport 是滚动容器，content 是所有行的包裹层与尺寸观察目标，line 是一行日志，

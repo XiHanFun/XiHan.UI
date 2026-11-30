@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 hierarchy chart 相关实现。
-
 import { createAnatomy } from '@xihan-ui/core'
 
 // 块级结构由作者摆放：根、标题、下钻路径、图例、视口与绘图区、提示框、空态；路径上的项、图例里的色阶、

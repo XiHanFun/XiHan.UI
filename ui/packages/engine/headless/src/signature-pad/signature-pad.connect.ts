@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 signature pad 相关实现。
-
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { SignaturePadApi, SignaturePadSchema, SignaturePadTrigger } from './signature-pad.types'
 import { createPressTracker, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 file upload 类型契约。
-
 import type { MachineSchema, PropTypes } from '@xihan-ui/core'
 
 /** 被拒绝的原因。 */

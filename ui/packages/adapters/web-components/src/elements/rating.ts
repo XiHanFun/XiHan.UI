@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 rating 相关实现。
-
 import type { Direction, Size, Tone } from '@xihan-ui/core'
 import type { RatingHoverChangeDetails, RatingItemProps, RatingSchema, RatingTranslations, RatingValueChangeDetails } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

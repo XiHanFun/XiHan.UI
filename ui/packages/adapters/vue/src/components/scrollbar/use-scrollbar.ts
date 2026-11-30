@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use scrollbar 相关实现。
-
 import type { Service } from '@xihan-ui/core'
 import type { ScrollbarApi, ScrollbarSchema } from '@xihan-ui/headless'
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'

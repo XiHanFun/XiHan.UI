@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 date range picker 模块的公共接口。
-
 export { dateRangePickerAnatomy } from './date-range-picker.anatomy'
 export { connectDateRangePicker } from './date-range-picker.connect'
 export { dateRangePickerKeyboard } from './date-range-picker.keyboard'

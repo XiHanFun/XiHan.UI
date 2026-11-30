@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 toggle 相关实现。
-
 import type { ActionVariant, Size, Tone } from '@xihan-ui/core'
 import type { TogglePressedChangeDetails, ToggleSchema } from '@xihan-ui/headless'
 import { connectToggle, toggleAnatomy, toggleMachine, toggleMeta } from '@xihan-ui/headless'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 notification 模块的公共接口。
-
 export { notificationItemMachine, resolveNotificationDuration, resolveNotificationItemId } from './notification-item.machine'
 export { notificationServiceCommands } from './notification-service.commands'
 export type { NotificationCreateOptions, NotificationMessageOptions, NotificationPromiseOptions, NotificationServiceCommands } from './notification-service.commands'

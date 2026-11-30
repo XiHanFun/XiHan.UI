@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 popover 相关实现。
-
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { PopoverApi, PopoverPressedPart, PopoverSchema } from './popover.types'
 import { createPressTracker, dataAttr } from '@xihan-ui/core'

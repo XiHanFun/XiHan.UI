@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 define 相关实现。
-
 import { printMetadataBannerOnce, startRuntimeHost } from '@xihan-ui/core/metadata'
 import { version as VERSION } from '../package.json'
 import { XhAccordionElement } from './elements/accordion'

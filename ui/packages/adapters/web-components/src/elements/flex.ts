@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 flex 相关实现。
-
 import type { FlexProps } from '@xihan-ui/headless'
 import { connectFlex, flexAnatomy, flexMeta, normalizeFlexTier } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER } from '../dom/converters'

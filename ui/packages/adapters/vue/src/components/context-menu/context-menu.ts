@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 context menu 相关实现。
-
 import type { Direction, IconRecord, Placement, Size, Tone } from '@xihan-ui/core'
 import type { ContextMenuAnyItemProps, ContextMenuApi, ContextMenuGroupProps, ContextMenuNode, ContextMenuNodeMeta, ContextMenuRadioValue, ContextMenuSchema, MenuApi, MenuNode, MenuSchema, StructureNode } from '@xihan-ui/headless'
 import type { ExtractPropTypes, PropType, SetupContext, SlotsType, VNode } from 'vue'

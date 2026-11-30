@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 timestamp 相关实现。
-
 import type { TimestampDisplay, TimestampTranslations, TimestampValue } from '@xihan-ui/headless'
 import type { PropType } from 'vue'
 import type { PropsOf } from '../../runtime/props-of'

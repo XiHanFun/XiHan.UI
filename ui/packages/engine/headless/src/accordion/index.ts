@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 accordion 模块的公共接口。
-
 export { accordionAnatomy } from './accordion.anatomy'
 export { connectAccordion } from './accordion.connect'
 export { accordionKeyboard } from './accordion.keyboard'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 field 样式。 */
-
 /* Field 独立皮肤同时传递引入字段视觉盒；full bundle 递归去重。 */
 @import '../family/field-chrome.css';
 

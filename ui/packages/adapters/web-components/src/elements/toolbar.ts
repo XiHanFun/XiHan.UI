@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 toolbar 相关实现。
-
 import type { ControlVariant, Direction, IconRecord, Orientation, Service, Size } from '@xihan-ui/core'
 import type { ToolbarItemProps, ToolbarSchema, ToolbarTranslations } from '@xihan-ui/headless'
 import { ITEM_VALUE_ATTR } from '@xihan-ui/core'

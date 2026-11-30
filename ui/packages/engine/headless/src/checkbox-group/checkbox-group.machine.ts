@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 checkbox group 相关实现。
-
 import type { CheckboxGroupPressedPart, CheckboxGroupSchema } from './checkbox-group.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { sameArray, toggleArrayValue } from '../shared/collection/array'

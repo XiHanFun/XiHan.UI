@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 fieldset 类型契约。
-
 import type { PropTypes } from '@xihan-ui/core'
 
 /** 作者实际渲染了哪些部件；省略的一项按在场处理。 */

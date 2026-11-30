@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 context menu 相关实现。
-
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { ContextMenuAnyItemProps, ContextMenuApi, ContextMenuCheckboxItemProps, ContextMenuItemProps, ContextMenuNodeMeta, ContextMenuRadioItemProps, ContextMenuSchema } from './context-menu.types'
 import { createPressTracker, dataAttr, ITEM_VALUE_ATTR } from '@xihan-ui/core'

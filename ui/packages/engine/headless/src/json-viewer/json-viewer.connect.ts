@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 json viewer 相关实现。
-
 import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { HighlightSegment } from '../highlight/highlight.split'
 import type { JsonViewerApi, JsonViewerNode, JsonViewerSchema, JsonViewerToolTrigger } from './json-viewer.types'

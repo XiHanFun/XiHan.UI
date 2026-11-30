@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 skeleton 相关实现。
-
 import type { SkeletonSchema } from './skeleton.types'
 import { setup } from '@xihan-ui/core'
 import { trackPartPresence } from '../shared/dom/part-presence'

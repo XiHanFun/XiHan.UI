@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 progress.geometry 相关实现。
-
 import type { ProgressGapPosition } from './progress.types'
 import { clampToBounds, roundTo } from '../shared/number'
 

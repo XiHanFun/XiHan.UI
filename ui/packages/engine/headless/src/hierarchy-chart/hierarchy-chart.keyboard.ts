@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 hierarchy chart 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 绘图区是一棵树（role="tree"），只占一个 Tab 位：左右键在同一层的兄弟之间走，上下键在父子之间走，

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 presence 相关实现。
-
 import type { RuntimeConfig } from '@xihan-ui/core'
 import type { PresenceProps } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'

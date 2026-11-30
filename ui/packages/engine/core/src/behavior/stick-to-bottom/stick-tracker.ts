@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 stick tracker 相关实现。
-
 import type { Disposable, RuntimeConfig } from '../../kernel'
 import { resolveMotionPreference } from '@xihan-ui/motion'
 

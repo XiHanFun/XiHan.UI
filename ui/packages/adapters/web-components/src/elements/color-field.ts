@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color field 相关实现。
-
 import type { ControlVariant, Size, Tone } from '@xihan-ui/core'
 import type { ColorFormat } from '@xihan-ui/core/color'
 import type { ColorFieldSchema, ColorFieldValueChangeDetails } from '@xihan-ui/headless'

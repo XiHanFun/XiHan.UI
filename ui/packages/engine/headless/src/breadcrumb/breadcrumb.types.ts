@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 breadcrumb 类型契约。
-
 import type { Direction, MachineSchema, PropTypes, Size, Tone } from '@xihan-ui/core'
 
 /** 读屏文案，默认英文。 */

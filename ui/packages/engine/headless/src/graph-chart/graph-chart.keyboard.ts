@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 graph chart 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 绘图区只占一个 Tab 位，焦点只落在节点上：方向键朝那个方向左右各 45° 的锥形里找离得近、偏得少的节点；

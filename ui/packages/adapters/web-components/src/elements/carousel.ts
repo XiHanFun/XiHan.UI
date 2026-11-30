@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 carousel 相关实现。
-
 import type { Direction, Orientation, Size } from '@xihan-ui/core'
 import type { CarouselEffect, CarouselPageChangeDetails, CarouselSchema, CarouselTranslations } from '@xihan-ui/headless'
 import { carouselAnatomy, carouselMachine, carouselMeta, connectCarousel } from '@xihan-ui/headless'

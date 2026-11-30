@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 truncate 相关实现。
-
 import type { IdGenerator, Service } from '@xihan-ui/core'
 import type { TruncateOpenChangeDetails, TruncateOverflowChangeDetails, TruncatePosition, TruncateSchema, TruncateTranslations } from '@xihan-ui/headless'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'

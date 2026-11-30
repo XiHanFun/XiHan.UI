@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 menubar 相关实现。
-
 import type { NavIntent, NormalizeProps, Orientation, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { MenubarAnyItemProps, MenubarApi, MenubarCheckboxItemProps, MenubarNode, MenubarNodeMeta, MenubarRadioItemProps, MenubarSchema, MenubarTriggerProps } from './menubar.types'
 import {

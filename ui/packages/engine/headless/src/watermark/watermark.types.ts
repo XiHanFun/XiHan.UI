@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 watermark 类型契约。
-
 import type { MachineSchema, PropTypes } from '@xihan-ui/core'
 
 /** 两态：已计算出图样 / 没有可印的文字与图片。empty 时皮肤整层不绘制。 */

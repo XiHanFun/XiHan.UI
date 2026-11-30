@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 watermark 相关实现。
-
 import type { PropFn } from '@xihan-ui/core'
 import type { WatermarkProps, WatermarkSchema } from './watermark.types'
 import { DIAGNOSTIC_CODES, reportDiagnostic, setup } from '@xihan-ui/core'

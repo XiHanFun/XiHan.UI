@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color swatch picker 相关实现。
-
 import type { ColorSwatchPickerSchema } from './color-swatch-picker.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 

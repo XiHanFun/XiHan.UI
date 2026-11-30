@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 date range picker 相关实现。
-
 import type { Dict, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DateFieldApi, DateFieldSchema } from '../date-field'
 import type { DatePickerTimeModel, DatePickerTimeUnit } from '../date-picker'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 portal 相关实现。
-
 import type { Cleanup } from '@xihan-ui/core'
 import type { PropType, Ref, VNode } from 'vue'
 import { connectPortalVisualBridge } from '@xihan-ui/core'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 table 相关实现。
-
 import type { ContextFacade, RefsFacade } from '@xihan-ui/core'
 import type { DragAnnounceKind } from '../shared/drag/drag'
 import type { TableRowMove } from './table.drag'

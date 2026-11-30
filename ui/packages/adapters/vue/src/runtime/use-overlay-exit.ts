@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use overlay exit 相关实现。
-
 import type { RuntimeConfig } from '@xihan-ui/core'
 import type { ExitGate, PresenceHandle } from '@xihan-ui/core/presence'
 import type { MaybeRefOrGetter, Ref } from 'vue'

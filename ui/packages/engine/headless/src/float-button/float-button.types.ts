@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 float button 类型契约。
-
 import type { ActionVariant, Cleanup, Direction, Layer, MachineSchema, PropTypes, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
 import type { SpringValue } from '@xihan-ui/motion'
 import type { CollapsibleOpenChangeDetails } from '../collapsible'

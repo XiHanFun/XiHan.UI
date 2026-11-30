@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 heatmap 模块的公共接口。
-
 export { heatmapAnatomy, heatmapCellQuery } from './heatmap.anatomy'
 export { buildHeatmapGrid, heatmapCountsOf, heatmapStatsOf } from './heatmap.calendar'
 export type { HeatmapCellMeta, HeatmapGrid, HeatmapMonthMeta, HeatmapRowMeta } from './heatmap.calendar'

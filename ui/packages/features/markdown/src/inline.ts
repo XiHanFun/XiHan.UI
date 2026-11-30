@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 inline 相关实现。
-
 import type { RenderContext } from './context'
 import type { LinkDefs } from './refs'
 import type { RenderedInline } from './types'

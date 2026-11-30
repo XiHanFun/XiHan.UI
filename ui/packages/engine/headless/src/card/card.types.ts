@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 card 类型契约。
-
 import type { ControlVariant, PropTypes } from '@xihan-ui/core'
 
 export interface CardProps {

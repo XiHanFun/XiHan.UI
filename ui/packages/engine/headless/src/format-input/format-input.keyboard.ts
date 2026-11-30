@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 format input 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // APG 没有格式编辑模式：根是 group，键盘行为全部由里面的控件各自提供，源头指向 group。

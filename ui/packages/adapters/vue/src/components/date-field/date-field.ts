@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 date field 相关实现。
-
 import type { ControlVariant, Size, Tone } from '@xihan-ui/core'
 import type { DateFieldApi, DateFieldSchema, DateFieldSegmentState, DateFieldTranslations, DateGranularity, DateHourCycle, DateSegmentSet, DateSegmentType } from '@xihan-ui/headless'
 import type { PropType, SlotsType, VNode } from 'vue'

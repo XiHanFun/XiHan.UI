@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 machine controller 相关实现。
-
 import type { Disposable, MachineConfig, MachineSchema, Scope, Service } from '@xihan-ui/core'
 import type { FormFieldModel } from '@xihan-ui/headless'
 import type { XhConfig } from '../config'

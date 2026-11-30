@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 field array 相关实现。
-
 import type { Service } from '@xihan-ui/core'
 import type { FieldArrayApi, FieldArrayColumn, FieldArrayItem, FieldArrayItemProps, FieldArrayLayout, FieldArraySchema, FieldArrayTranslations, FieldArrayValueChangeDetails, FormPath, FormSchema, SortableSchema } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

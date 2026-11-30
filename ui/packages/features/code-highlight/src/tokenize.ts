@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 tokenize 相关实现。
-
 import type { CodeToken, CodeTokenKind } from '@xihan-ui/core'
 import type { LangSpec } from './languages'
 

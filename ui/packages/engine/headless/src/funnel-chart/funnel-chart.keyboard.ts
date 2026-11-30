@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 funnel chart 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 绘图区只占一个 Tab 位，进去以后方向键沿阶段的先后走。右键总是下一阶段；上下键按画面：

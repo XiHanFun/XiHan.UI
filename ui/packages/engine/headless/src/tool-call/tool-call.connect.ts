@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 tool call 相关实现。
-
 import type { NormalizeProps, PropTypes, Service, Tone } from '@xihan-ui/core'
 import type { ToolCallApi, ToolCallPhase, ToolCallProps, ToolCallSchema, ToolCallTranslations } from './tool-call.types'
 import { dataAttr } from '@xihan-ui/core'

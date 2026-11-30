@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 time range picker.presets 相关实现。
-
 import type { TimeGranularity } from '../time-field'
 import { getLocalTimeZone, now } from '@xihan-ui/core/date'
 import { formatTimeValue } from '../time-field'

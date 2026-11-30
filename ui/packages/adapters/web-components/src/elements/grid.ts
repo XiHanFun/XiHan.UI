@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 grid 相关实现。
-
 import type { GridColumnCount, GridItemProps, GridProps } from '@xihan-ui/headless'
 import { connectGrid, gridAnatomy, gridMeta, normalizeGridTier } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'

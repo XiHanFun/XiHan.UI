@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 image viewer 相关实现。
-
 import type { IdGenerator, OverlayBackdropVariant, Service, Size } from '@xihan-ui/core'
 import type { ImageViewerIndexChangeDetails, ImageViewerItem, ImageViewerOpenChangeDetails, ImageViewerSchema, ImageViewerTranslations } from '@xihan-ui/headless'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'

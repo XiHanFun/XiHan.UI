@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 pagination 相关实现。
-
 import type { PositionResult, PropFn, Service } from '@xihan-ui/core'
 import type { SelectSchema } from '../select'
 import type { PaginationEllipsisSide } from './pagination.range'

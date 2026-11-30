@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 carousel 相关实现。
-
 import type { ContextFacade, PropFn, RefsFacade, Scope } from '@xihan-ui/core'
 import type { CarouselWrap } from './carousel.pages'
 import type { CarouselPauseSource, CarouselPressedKey, CarouselSchema } from './carousel.types'

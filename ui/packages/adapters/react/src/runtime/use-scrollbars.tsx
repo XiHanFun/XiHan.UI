@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use scrollbars 相关实现。
-
 import type { ReactNode } from 'react'
 import type { BarRegistry } from './scrollbar-bars'
 import type { ScrollbarsOptions } from './scrollbars-types'

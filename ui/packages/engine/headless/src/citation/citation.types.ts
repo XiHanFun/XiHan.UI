@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 citation 类型契约。
-
 import type { Cleanup, Direction, Layer, MachineSchema, OverlayCloseReason, Placement, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size } from '@xihan-ui/core'
 
 /** 与 @xihan-ui/chat-stream 的 CitationAnchor 结构兼容，不让 Headless 反向依赖 feature 包。 */

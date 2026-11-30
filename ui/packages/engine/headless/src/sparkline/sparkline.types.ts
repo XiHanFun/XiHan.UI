@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 sparkline 类型契约。
-
 /** 形态：line 折线（缺省），area 折线下铺一层淡洗，bar 柱，win-loss 盈亏（只看正负，柱等高）。 */
 export type SparklineVariant = 'line' | 'area' | 'bar' | 'win-loss'
 

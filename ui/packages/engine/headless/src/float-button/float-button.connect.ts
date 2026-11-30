@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 float button 相关实现。
-
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { FloatButtonApi, FloatButtonAppearance, FloatButtonPlacement, FloatButtonPosition, FloatButtonSchema } from './float-button.types'
 import { dataAttr } from '@xihan-ui/core'

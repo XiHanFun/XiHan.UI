@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 citation 相关实现。
-
 import type { OverlayCloseReason, Params, PositionResult, Scope } from '@xihan-ui/core'
 import type { CloseEventLike, CloseReasonExtra } from '../shared/overlay/close-reason'
 import type { CitationSchema, CitationTriggerTarget } from './citation.types'

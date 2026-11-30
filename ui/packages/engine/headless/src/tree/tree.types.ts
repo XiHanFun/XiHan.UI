@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 tree 类型契约。
-
 import type { CascadeStrategy, ControlVariant, Direction, MachineSchema, Orientation, PropTypes, Size, Tone, Typeahead } from '@xihan-ui/core'
 import type { MultiPointerSession } from '@xihan-ui/pointer'
 import type { BranchLoadChildren, BranchLoadDetails, BranchLoadErrorDetails, BranchLoadRequest, BranchLoadRuntime, BranchLoadSnapshot, BranchLoadStartDetails, BranchLoadStatus } from '../shared/collection/lazy-branch'

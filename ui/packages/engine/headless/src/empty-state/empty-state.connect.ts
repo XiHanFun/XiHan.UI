@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 empty state 相关实现。
-
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { EmptyStateApi, EmptyStateSchema } from './empty-state.types'
 import { dataAttr } from '@xihan-ui/core'

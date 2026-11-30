@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 masonry 相关实现。
-
 import type { MasonryColumns, MasonryProps } from '@xihan-ui/headless'
 import { connectMasonry, distributeMasonry, masonryAnatomy, masonryMeta, resolveMasonryColumns } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'

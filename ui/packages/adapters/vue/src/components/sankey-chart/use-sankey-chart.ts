@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use sankey chart 相关实现。
-
 import type { Service } from '@xihan-ui/core'
 import type { SankeyChartApi, SankeyChartSchema } from '@xihan-ui/headless'
 import type { ComputedRef, Ref } from 'vue'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 marquee 样式。 */
-
 /* 暂停开关走动作控件配方；独立皮肤同时传递引入，full bundle 递归去重。 */
 @import '../family/action-control.css';
 @import '../family/glyph.css';

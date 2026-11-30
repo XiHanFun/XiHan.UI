@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 pagination 相关实现。
-
 import type { NormalizeProps, PressHandlers, PropTypes } from '@xihan-ui/core'
 import type { SelectApi } from '../select'
 import type { PaginationApi, PaginationPressedKey, PaginationServices } from './pagination.types'

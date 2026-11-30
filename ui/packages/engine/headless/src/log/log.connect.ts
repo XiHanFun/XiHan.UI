@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 log 相关实现。
-
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { LogApi, LogLevel, LogLineProps, LogProps, LogSchema } from './log.types'
 import { dataAttr } from '@xihan-ui/core'

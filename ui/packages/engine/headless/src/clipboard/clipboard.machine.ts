@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 clipboard 相关实现。
-
 import type { ClipboardSchema } from './clipboard.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { writeToClipboard } from '@xihan-ui/core/clipboard'

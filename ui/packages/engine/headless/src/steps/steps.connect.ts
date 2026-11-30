@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 steps 相关实现。
-
 import type { ItemQuery, NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { StepNodeMeta, StepsApi, StepsItemProps, StepsItemState, StepsSchema, StepsVariant } from './steps.types'
 import { contains, createPressTracker, dataAttr, DIAGNOSTIC_CODES, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, reportDiagnostic } from '@xihan-ui/core'

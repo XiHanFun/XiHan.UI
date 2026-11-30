@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 resizable 相关实现。
-
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ResizeEdge } from '@xihan-ui/pointer'
 import type { ResizableApi, ResizableSchema } from './resizable.types'

@@ -1,5 +1,3 @@
-// 提供 calendar-picker.suite 相关实现。
-
 import type { ConformanceSuite, FixtureNode } from '../conformance/types'
 import { buildMonthGrid, buildPeriodGrid, buildWeekDays, calendarPickerAnatomy, calendarPickerKeyboard } from '@xihan-ui/headless'
 import { nativeActivation, singleTabStop } from './shared/native-activation'

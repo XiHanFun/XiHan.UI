@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 page header 类型契约。
-
 import type { ControlVariant, PropTypes, Size } from '@xihan-ui/core'
 
 export interface PageHeaderProps {

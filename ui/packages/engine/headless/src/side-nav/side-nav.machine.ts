@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 side nav 相关实现。
-
 import type { Cleanup, Layer, PositionResult } from '@xihan-ui/core'
 import type { SideNavNode, SideNavPressedPart, SideNavSchema } from './side-nav.types'
 import { focusItem, HOVER_INTENT_OPEN_DELAY, isShadowRoot, navigateItems, setTimeoutEffect, setup, trackHoverIntent } from '@xihan-ui/core'

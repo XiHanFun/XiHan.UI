@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 layout 相关实现。
-
 import type { IdGenerator, RuntimeConfig, Service } from '@xihan-ui/core'
 import type { LayoutBreakpoint, LayoutSchema, LayoutSiderBreakpointChangeDetails, LayoutSiderCollapsedChangeDetails, LayoutSiderPlacement, LayoutSiderPresentation } from '@xihan-ui/headless'
 import { createCounterIdGenerator, createRuntimeConfig, createScope } from '@xihan-ui/core'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 button 相关实现。
-
 import type { ButtonVariant, Size, Tone } from '@xihan-ui/core'
 import type { ButtonProps, ButtonSchema } from '@xihan-ui/headless'
 import { buttonAnatomy, buttonMachine, buttonMeta, connectButton } from '@xihan-ui/headless'

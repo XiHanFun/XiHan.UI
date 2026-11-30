@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 src 模块的公共接口。
-
 export { alignRects, distributeRects } from './arrange'
 export type { AlignMode, DistributeAxis, DistributeSpacing } from './arrange'
 export { CLIPBOARD_FORMAT, clipboardMimeType, decodeClipboard, encodeClipboard } from './clipboard'

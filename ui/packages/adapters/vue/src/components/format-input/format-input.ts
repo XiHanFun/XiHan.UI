@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 format input 相关实现。
-
 import type { ControlVariant, Size } from '@xihan-ui/core'
 import type { FormatSpec } from '@xihan-ui/expression'
 import type { FormatInputApi, FormatInputKind, FormatInputOption, FormatInputSchema, FormatInputTranslations } from '@xihan-ui/headless'

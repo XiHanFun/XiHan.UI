@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 focus trap 相关实现。
-
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useFocusTrap } from './use-focus-trap'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 merge props 相关实现。
-
 import { isEventHandlerKey, stripScopeClass, unlessPrevented } from '@xihan-ui/core'
 import { mergeProps as mergeVueProps, normalizeClass } from 'vue'
 

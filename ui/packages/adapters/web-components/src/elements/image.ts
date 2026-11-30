@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 image 相关实现。
-
 import type { ImageApi, ImageSchema, ImageStatus, ImageStatusChangeDetails } from '@xihan-ui/headless'
 import type { KeyedChildren } from '../dom/generated-nodes'
 import { connectImage, imageAnatomy, imageMachine, imageMeta } from '@xihan-ui/headless'

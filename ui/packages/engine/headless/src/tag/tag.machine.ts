@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 tag 相关实现。
-
 import type { TagPressedPart, TagSchema } from './tag.types'
 import { setup } from '@xihan-ui/core'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'

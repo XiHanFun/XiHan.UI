@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 field array 模块的公共接口。
-
 export { fieldArrayAnatomy, fieldArrayTriggerId } from './field-array.anatomy'
 export { connectFieldArray } from './field-array.connect'
 export { fieldArrayKeyboard } from './field-array.keyboard'

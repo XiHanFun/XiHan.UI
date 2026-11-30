@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 filter builder 相关实现。
-
 import type { ControlVariant, Size } from '@xihan-ui/core'
 import type { FilterBuilderApi, FilterBuilderCreateId, FilterBuilderSchema, FilterBuilderValueChangeDetails, FilterField, FilterGroup, FilterOperator, FilterParameter, FilterPath } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

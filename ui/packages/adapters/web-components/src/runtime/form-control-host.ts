@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 form control host 相关实现。
-
 import type { FormControlState, FormFieldModel } from '@xihan-ui/headless'
 import { GEN_ATTR } from '../dom/generated-nodes'
 import { STRUCTURE_MARK } from '../dom/structure'

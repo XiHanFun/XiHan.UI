@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 virtualizer 相关实现。
-
 import type { VirtualizerAnchor, VirtualizerApi, VirtualizerSchema, VirtualizerScrollContainer } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'

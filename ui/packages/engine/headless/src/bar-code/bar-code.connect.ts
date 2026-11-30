@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 bar code 相关实现。
-
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { BarCodeApi, BarCodeFormat, BarCodeProps, BarCodeState, BarCodeTextRun } from './bar-code.types'
 import type { BarCodeValueIssue, BarEncodeOptions, BarSymbol } from './bar-encode'

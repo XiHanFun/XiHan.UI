@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 popover 相关实现。
-
 import type { PositionResult } from '@xihan-ui/core'
 import type { OverlayRelease } from '../shared/overlay/overlay-shell'
 import type { PopoverPressedPart, PopoverSchema } from './popover.types'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 mention 模块的公共接口。
-
 export { mentionAnatomy, mentionItemQuery, mentionItemText } from './mention.anatomy'
 export { connectMention } from './mention.connect'
 export { mentionKeyboard } from './mention.keyboard'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 container 类型契约。
-
 import type { PropTypes } from '@xihan-ui/core'
 
 /** 版心的最大宽度档：与断点同名同宽；full 不限宽。 */

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 toggle group 相关实现。
-
 import { createAnatomy } from '@xihan-ui/core'
 
 // root 收口键盘与 Tab 序列，item 是一个个可开关的按钮。

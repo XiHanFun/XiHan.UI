@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 dialog 模块的公共接口。
-
 export { createDialogServiceController } from './dialog-service.controller'
 export { dialogServiceBadgeTone, dialogServiceCommands, dialogServiceConfirmSpec, dialogServiceTranslations } from './dialog-service.controller'
 export type { DialogServiceActionError, DialogServiceAlertInput, DialogServiceBadge, DialogServiceCommands, DialogServiceConfirmInput, DialogServiceConfirmSpec, DialogServiceController, DialogServiceControllerOptions, DialogServiceControllerSpec, DialogServiceControllerState, DialogServiceRequest, DialogServiceTextDefaults } from './dialog-service.controller'

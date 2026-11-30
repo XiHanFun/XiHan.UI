@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 drawer 相关实现。
-
 import type { OverlayBackdropVariant, Service, Size } from '@xihan-ui/core'
 import type { DialogActionIntents, DrawerApi, DrawerConfirmErrorDetails, DrawerOpenChangeDetails, DrawerPanelSizeChangeDetails, DrawerSchema, DrawerStructureActions } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color slider 相关实现。
-
 import type { Params, Service } from '@xihan-ui/core'
 import type { ColorChannel, ColorHsva } from '../shared/color'
 import type { SliderSchema } from '../slider'

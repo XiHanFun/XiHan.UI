@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 markdown stream 模块的公共接口。
-
 export { markdownStreamAnatomy } from './markdown-stream.anatomy'
 export { trackMarkdownStreamCaret } from './markdown-stream.caret'
 export { connectMarkdownStream } from './markdown-stream.connect'

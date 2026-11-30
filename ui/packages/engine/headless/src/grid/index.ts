@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 grid 模块的公共接口。
-
 export { gridAnatomy } from './grid.anatomy'
 export { connectGrid } from './grid.connect'
 export { GRID_TIER_NAMES, normalizeGridCount, normalizeGridTier } from './grid.input'

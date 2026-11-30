@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 cartesian chart 相关实现。
-
 import type { EffectParams } from '@xihan-ui/core'
 import type { CartesianChartSchema } from './cartesian-chart.schema'
 import type { CartesianBrushing, CartesianBrushSelection, CartesianDrag, CartesianWindow } from './cartesian-chart.types'

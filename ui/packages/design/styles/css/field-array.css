@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 field array 样式。 */
-
 /* FieldArray 独立皮肤同时传递引入把手的动作控件配方；full bundle 递归去重。 */
 @import '../family/action-control.css';
 /* 行的进场与退场取共享关键帧。 */

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color slider 相关实现。
-
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { ColorSliderApi, ColorSliderServices } from './color-slider.types'
 import { dataAttr, normalizeProps } from '@xihan-ui/core'

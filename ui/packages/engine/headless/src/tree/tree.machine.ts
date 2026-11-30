@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 tree 相关实现。
-
 import type { ActionFn, Scope } from '@xihan-ui/core'
 import type { BranchLoadPort } from '../shared/collection/lazy-branch'
 import type { DragAnnounceKind, DropTarget } from '../shared/drag/drag'

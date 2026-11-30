@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 grid list 类型契约。
-
 import type { ControlVariant, Direction, MachineSchema, PropTypes, Size, Tone, Typeahead } from '@xihan-ui/core'
 
 export type GridListSelectionMode = 'none' | 'single' | 'multiple'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 bar code 模块的公共接口。
-
 export { barCodeAnatomy } from './bar-code.anatomy'
 export { BAR_CODE_FORMATS, checkBarCodeValue, connectBarCode } from './bar-code.connect'
 export { barCodeKeyboard } from './bar-code.keyboard'

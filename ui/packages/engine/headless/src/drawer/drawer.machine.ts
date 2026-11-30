@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 drawer 相关实现。
-
 import type { MachineConfig } from '@xihan-ui/core'
 import type { DialogGestureSession } from '../dialog'
 import type { DrawerPlacement, DrawerSchema } from './drawer.types'

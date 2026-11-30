@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 radio group 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 三种形态（list / card / segmented）同一张键盘表，取自 APG 的 radio group：

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 tag group 模块的公共接口。
-
 export { tagGroupAnatomy, tagGroupItems, tagGroupItemText } from './tag-group.anatomy'
 export { connectTagGroup } from './tag-group.connect'
 export { tagGroupKeyboard } from './tag-group.keyboard'

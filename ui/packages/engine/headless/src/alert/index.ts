@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 alert 模块的公共接口。
-
 export { alertAnatomy } from './alert.anatomy'
 export { connectAlert } from './alert.connect'
 export { alertKeyboard } from './alert.keyboard'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 descriptions 类型契约。
-
 import type { ControlVariant, PropTypes, Size } from '@xihan-ui/core'
 
 /** 每行放置几组标签与取值。皮肤逐档给出列数，一到六列。 */

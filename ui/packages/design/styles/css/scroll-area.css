@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 scroll area 样式。 */
-
 /* 边缘渐隐的四条带宽登记成长度：滚到头时带子收起、离开端点时铺开，才能沿过渡淡变。
    不认 @property 的引擎把它们当普通自定义属性，带子照旧按端点收放，只是没有过渡 */
 @property --xh-_scroll-area-fade-block-start {

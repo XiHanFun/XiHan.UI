@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 listbox 相关实现。
-
 import type { ListboxSchema, ListboxSelectionMode } from './listbox.types'
 import { createTypeahead, setup } from '@xihan-ui/core'
 import { normalizeSelectionValues, sameArray as sameValues, toggleArrayValue, toArray as toValues } from '../shared/collection/array'

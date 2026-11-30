@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 image 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 没开预览时是纯展示，不可聚焦。开了预览，整张图是一个自定义按钮（role=button），键盘契约按 Button 模式立；

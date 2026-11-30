@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 tabs 类型契约。
-
 import type { Direction, IconRecord, MachineSchema, Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type { EasingFunction } from '@xihan-ui/motion'
 import type { MultiPointerSession } from '@xihan-ui/pointer'

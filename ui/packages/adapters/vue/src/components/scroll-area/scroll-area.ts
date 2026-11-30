@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 scroll area 相关实现。
-
 import type { Direction, Orientation, Size } from '@xihan-ui/core'
 import type { ScrollAreaApi, ScrollAreaOrientation, ScrollAreaProps, ScrollAreaScrollbarProps, ScrollAreaScrollDetails, ScrollAreaScrollToOptions, ScrollAreaVariant, ScrollbarRevealMode } from '@xihan-ui/headless'
 import type { PropType, SlotsType, VNode } from 'vue'

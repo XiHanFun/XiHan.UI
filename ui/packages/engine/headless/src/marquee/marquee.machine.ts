@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 marquee 相关实现。
-
 import type { MarqueeSchema } from './marquee.types'
 import { setup } from '@xihan-ui/core'
 import { pressChannelActions } from '../shared/press'

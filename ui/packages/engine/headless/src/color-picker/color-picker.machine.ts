@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color picker 相关实现。
-
 import type { Params, Scope, Service } from '@xihan-ui/core'
 import type { ColorSliderSchema } from '../color-slider'
 import type { ColorSwatchPickerSchema } from '../color-swatch-picker'

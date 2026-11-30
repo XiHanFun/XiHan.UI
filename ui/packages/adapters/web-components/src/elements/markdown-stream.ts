@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 markdown stream 相关实现。
-
 import type { MarkdownBlock, MarkdownInlineMount, MarkdownStreamApi, MarkdownStreamProps, MarkdownStreamTranslations } from '@xihan-ui/headless'
 import { connectMarkdownStream, markdownBlockHtml, markdownStreamAnatomy, markdownStreamMeta, queryMarkdownInlines, trackMarkdownStreamCaret } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'

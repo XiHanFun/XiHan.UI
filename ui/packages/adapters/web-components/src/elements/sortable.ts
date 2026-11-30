@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 sortable 相关实现。
-
 import type { Direction, IdGenerator, Service } from '@xihan-ui/core'
 import type { SortableDragEndDetails, SortableDragStartDetails, SortableSchema, SortableSortDetails, SortableTransferDetails } from '@xihan-ui/headless'
 import type { SortableAxis } from '@xihan-ui/pointer'

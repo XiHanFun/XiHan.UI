@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 log 相关实现。
-
 import type { ComponentMeta } from '../spec/types'
 
 // 视口必需：它承载 role=log 与定高。content 只在不虚拟化时是粘底的观察对象，接了虚拟滚动时

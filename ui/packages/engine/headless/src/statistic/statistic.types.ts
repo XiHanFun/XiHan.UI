@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 statistic 类型契约。
-
 import type { PropTypes, Size, Tone } from '@xihan-ui/core'
 
 /** 尺寸档位，只影响字号与行间距。 */

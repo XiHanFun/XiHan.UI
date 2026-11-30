@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 hierarchy-chart 模块的公共接口。
-
 export { hierarchyChartAnatomy } from './hierarchy-chart.anatomy'
 export { connectHierarchyChart, hierarchyMarkTag } from './hierarchy-chart.connect'
 export { hierarchyChartKeyboard } from './hierarchy-chart.keyboard'

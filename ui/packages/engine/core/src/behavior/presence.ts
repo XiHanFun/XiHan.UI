@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 presence 相关实现。
-
 export { attachCssExit } from './presence/animation-end'
 export { createExitGate } from './presence/exit-gate'
 export type { ExitGate, ExitGateOptions } from './presence/exit-gate'

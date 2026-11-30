@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 timer 相关实现。
-
 import type { Size } from '@xihan-ui/core'
 import type { TimerApi, TimerLive, TimerSchema, TimerTranslations, TimerUnit } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'

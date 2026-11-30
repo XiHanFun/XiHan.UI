@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 prompt input 相关实现。
-
 import type { PromptInputSchema } from './prompt-input.types'
 import { setup } from '@xihan-ui/core'
 import { pressChannelActions } from '../shared/press'

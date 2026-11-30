@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 sparkline 模块的公共接口。
-
 export { sparklineAnatomy } from './sparkline.anatomy'
 export { connectSparkline } from './sparkline.connect'
 export { sparklineKeyboard } from './sparkline.keyboard'

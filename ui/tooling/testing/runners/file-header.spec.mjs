@@ -5,13 +5,30 @@ import { applyFileHeader, removeFileHeader, stripFileHeader } from '../../file-h
 const copyright = 'Copyright (c) 2021-Present XiHanFun and contributors.'
 
 describe('file header', () => {
-  it('为 TypeScript 补版权头与功能注释，并保持幂等', () => {
+  it('为 TypeScript 补版权头、不代写功能说明，并保持幂等', () => {
     const source = `export const value = 1\n`
     const output = applyFileHeader('src/value.ts', source)
     expect(output.startsWith('/*\n * Copyright')).toBe(true)
-    expect(output).toContain('// 提供 value 相关实现。')
+    expect(output.endsWith(`*/\n\n${source}`)).toBe(true)
     expect(applyFileHeader('src/value.ts', output)).toBe(output)
-    expect(stripFileHeader(output)).toContain(source)
+    expect(stripFileHeader(output)).toBe(source)
+  })
+
+  it('删掉照文件名代写的占位说明，手写的说明原样保留', () => {
+    const header = applyFileHeader('src/value.ts', '')
+    const placeholders = [
+      '// 提供 use value 相关实现。\n\n',
+      '// 导出 date-picker 模块的公共接口。\n\n',
+      '// 定义 value 类型契约。\n',
+    ]
+    for (const placeholder of placeholders)
+      expect(applyFileHeader('src/value.ts', `${header}${placeholder}export const value = 1\n`)).toBe(`${header}export const value = 1\n`)
+    expect(applyFileHeader('css/value.css', `${applyFileHeader('css/value.css', '')}/* 定义 value 样式。 */\n\n.a {}\n`)).toContain('*/\n\n.a {}\n')
+
+    const written = `${header}// 提供 Vue 插件的安装入口。\n\nexport const value = 1\n`
+    expect(applyFileHeader('src/value.ts', written)).toBe(written)
+    const followed = `${header}// 提供 value 相关实现。\n// 值在挂载时读一次。\nexport const value = 1\n`
+    expect(applyFileHeader('src/value.ts', followed)).toBe(`${header}// 值在挂载时读一次。\nexport const value = 1\n`)
   })
 
   it('为 Vue 使用标记注释并保留示例说明', () => {

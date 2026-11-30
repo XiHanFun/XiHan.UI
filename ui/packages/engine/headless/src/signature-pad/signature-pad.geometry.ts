@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 signature pad.geometry 相关实现。
-
 import type { SignaturePadDrawingOptions, SignaturePadPoint, SignaturePadStroke, SignaturePadSurface } from './signature-pad.types'
 import { clamp01 } from '../shared/number'
 

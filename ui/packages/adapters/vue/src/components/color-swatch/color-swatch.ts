@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 color swatch 相关实现。
-
 import type { Size } from '@xihan-ui/core'
 import type { ColorSwatchProps } from '@xihan-ui/headless'
 import type { PropType } from 'vue'

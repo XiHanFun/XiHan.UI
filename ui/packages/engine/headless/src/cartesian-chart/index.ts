@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 cartesian chart 模块的公共接口。
-
 export { cartesianChartAnatomy } from './cartesian-chart.anatomy'
 export { cartesianMarkTag, connectCartesianChart } from './cartesian-chart.connect'
 export { cartesianChartKeyboard } from './cartesian-chart.keyboard'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 floating panel 类型契约。
-
 import type { MachineSchema, OverlayCloseReason, PropTypes } from '@xihan-ui/core'
 import type { TitleDescriptionParts } from '../shared/overlay/title-description'
 

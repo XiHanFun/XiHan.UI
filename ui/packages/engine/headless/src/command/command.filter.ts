@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 command.filter 相关实现。
-
 import type { NavIntent } from '@xihan-ui/core'
 import type { CommandGroup, CommandGroupMeta, CommandNode, CommandNodeMeta } from './command.types'
 

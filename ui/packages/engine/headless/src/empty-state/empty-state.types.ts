@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 empty state 类型契约。
-
 import type { MachineSchema, PropTypes, Size, Tone } from '@xihan-ui/core'
 
 /** 播报方式：polite 使 root 成为 role=status 活区，off 使它只是普通容器。 */

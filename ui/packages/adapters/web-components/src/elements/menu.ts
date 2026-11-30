@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 menu 相关实现。
-
 import type { Direction, IconRecord, IdGenerator, Placement, PositionEnginePort, Service, Size, Tone } from '@xihan-ui/core'
 import type { MenuAnyItemProps, MenuCheckboxValueChangeDetails, MenuItemSelectDetails, MenuNode, MenuOpenChangeDetails, MenuRadioValue, MenuRadioValueChangeDetails, MenuSchema, MenuTranslations } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

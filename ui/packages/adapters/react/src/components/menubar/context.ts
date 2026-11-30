@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 context 相关实现。
-
 import type { MenubarAnyItemProps, MenubarContentProps, MenubarGroupProps } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import type { MenubarContext } from './use-menubar'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 image viewer 相关实现。
-
 import type { OverlayBackdropVariant, Size } from '@xihan-ui/core'
 import type { imageViewerCounterText as counterTextFn, ImageViewerApi, ImageViewerItem, ImageViewerSchema } from '@xihan-ui/headless'
 import type { PropType, SetupContext, SlotsType, VNode } from 'vue'

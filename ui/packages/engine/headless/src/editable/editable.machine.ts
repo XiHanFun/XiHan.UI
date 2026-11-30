@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 editable 相关实现。
-
 import type { Scope } from '@xihan-ui/core'
 import type { EditablePressedPart, EditableSchema, EditableSubmitMode } from './editable.types'
 import { focusSafely, resetDeclaredValue, setup } from '@xihan-ui/core'

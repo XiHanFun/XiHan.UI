@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 dialog service.controller 相关实现。
-
 import type { Tone } from '@xihan-ui/core'
 import type { DialogTranslations } from './dialog.types'
 import { DIALOG_EN_US } from '../locale/en-US'

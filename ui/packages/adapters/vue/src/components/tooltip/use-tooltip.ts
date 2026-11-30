@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 use tooltip 相关实现。
-
 import type { TooltipSchema } from '@xihan-ui/headless'
 import type { TooltipContext } from './context'
 import { createScope } from '@xihan-ui/core'

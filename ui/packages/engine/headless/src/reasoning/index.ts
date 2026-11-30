@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 reasoning 模块的公共接口。
-
 export { reasoningAnatomy } from './reasoning.anatomy'
 export { connectReasoning, reasoningStatusText } from './reasoning.connect'
 export { reasoningKeyboard } from './reasoning.keyboard'

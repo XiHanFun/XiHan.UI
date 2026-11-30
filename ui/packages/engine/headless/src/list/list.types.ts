@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 list 类型契约。
-
 import type { ControlVariant, PropTypes, Size } from '@xihan-ui/core'
 
 /** 尺寸档位，只影响条目的内边距、图文间距与两行文字的字号。 */

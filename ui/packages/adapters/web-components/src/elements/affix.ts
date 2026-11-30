@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 affix 相关实现。
-
 import type { Service } from '@xihan-ui/core'
 import type { AffixChangeDetails, AffixSchema } from '@xihan-ui/headless'
 import { affixAnatomy, affixMachine, affixMeta, connectAffix } from '@xihan-ui/headless'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 layout 相关实现。
-
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { LayoutApi, LayoutSchema } from './layout.types'
 import { dataAttr } from '@xihan-ui/core'

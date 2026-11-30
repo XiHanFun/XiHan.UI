@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 cascader 相关实现。
-
 import type { ActionFn, ContextFacade, PositionResult } from '@xihan-ui/core'
 import type { BranchLoadPort } from '../shared/collection/lazy-branch'
 import type { CascaderBranchLoadSnapshot, CascaderFocusIntent, CascaderNode, CascaderNodeMeta, CascaderPressedPart, CascaderSchema, CascaderValue } from './cascader.types'

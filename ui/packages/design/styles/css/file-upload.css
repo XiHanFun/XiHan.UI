@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 file upload 样式。 */
-
 /* 文件行的进场、退场与完成对号的淡入取共享关键帧。 */
 @import '../family/motion.css';
 @import '../family/action-control.css';

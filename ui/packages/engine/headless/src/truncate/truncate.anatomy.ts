@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 truncate 相关实现。
-
 import { createAnatomy } from '@xihan-ui/core'
 
 // root 夹字、量溢出；trigger 是它旁边那颗展开 / 收起的按钮，排在 root 之外——

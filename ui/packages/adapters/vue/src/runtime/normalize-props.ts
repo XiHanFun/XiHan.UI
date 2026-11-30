@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 normalize props 相关实现。
-
 import { createNormalizer, normalizeEventKey } from '@xihan-ui/core'
 
 // Vue 内建的布尔属性表里没有 inert，true 会被写成 inert="true"，而 WC 侧走 toggleAttribute

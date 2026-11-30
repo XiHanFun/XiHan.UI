@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 定义 scroll area 类型契约。
-
 import type { Direction, Orientation, PropTypes, Service, Size } from '@xihan-ui/core'
 import type { ScrollbarRevealMode, ScrollbarSchema, ScrollbarScrollDetails } from '../scrollbar/scrollbar.types'
 

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 field array 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 四类把手都是原生 button，敲 Enter / Space 由浏览器翻成 click，组件只接按压通道（按住投影 data-pressed）；

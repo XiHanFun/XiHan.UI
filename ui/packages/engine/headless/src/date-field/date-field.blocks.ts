@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 date field.blocks 相关实现。
-
 import type { DateSegments, DateSegmentSet, DateSegmentType } from './date-field.types'
 import { fromIsoWeek, PlainDate, PlainDateTime, isoWeeksInYear as weeksInIsoYear } from '@xihan-ui/core/date'
 import { padInteger } from '../shared/number'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 separator 相关实现。
-
 import type { SeparatorProps } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'
 import { connectSeparator, separatorAnatomy, separatorMeta, separatorStructure } from '@xihan-ui/headless'

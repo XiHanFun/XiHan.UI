@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 timeline 相关实现。
-
 import type { Orientation, Size, Tone } from '@xihan-ui/core'
 import type { TimelineApi, TimelineItemProps, TimelineNode, TimelinePlacement, TimelineProps } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 collapsible 相关实现。
-
 import type { Direction, IdGenerator, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
 import type { ExitGate } from '@xihan-ui/core/presence'
 import type { CollapsibleOpenChangeDetails, CollapsibleSchema } from '@xihan-ui/headless'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 skeleton 相关实现。
-
 import type { SkeletonAnimation, SkeletonSchema, SkeletonShape } from '@xihan-ui/headless'
 import { connectSkeleton, skeletonAnatomy, skeletonMachine, skeletonMeta } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'

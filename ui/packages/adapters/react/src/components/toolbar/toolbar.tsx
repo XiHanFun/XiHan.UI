@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 toolbar 相关实现。
-
 import type { ControlVariant, Direction, IconRecord, Orientation, Size } from '@xihan-ui/core'
 import type { ToolbarApi, ToolbarSchema, ToolbarTranslations } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ElementType, ReactNode } from 'react'

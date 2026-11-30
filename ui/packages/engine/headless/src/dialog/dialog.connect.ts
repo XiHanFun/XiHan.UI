@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 dialog 相关实现。
-
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { DialogActionIntents, DialogApi, DialogPressedPart, DialogSchema } from './dialog.types'
 import { createPressTracker, dataAttr, focusSafely, hasCommandModifier } from '@xihan-ui/core'

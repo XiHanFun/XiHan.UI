@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 focus guards 相关实现。
-
 import type { Cleanup } from '../../kernel'
 import { DATA_FOCUS_GUARD } from '../../kernel'
 import { createPageSharedRegistry } from '../../kernel/structure/page-shared-registry'

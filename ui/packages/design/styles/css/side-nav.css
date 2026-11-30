@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 side nav 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，行走 Collection Item 家族，搜索框的重置与占位前景走字段家族；
    本皮肤 @import 它们，单独引入仍成立。 */
 @import '../family/field-chrome.css';

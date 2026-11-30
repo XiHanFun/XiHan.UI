@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 listbox 模块的公共接口。
-
 export { listboxAnatomy, listboxItemQuery, listboxItemText } from './listbox.anatomy'
 export { connectListbox } from './listbox.connect'
 export { listboxKeyboard } from './listbox.keyboard'

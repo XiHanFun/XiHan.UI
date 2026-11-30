@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 radar-chart 模块的公共接口。
-
 export { radarChartAnatomy } from './radar-chart.anatomy'
 export { connectRadarChart, radarMarkTag } from './radar-chart.connect'
 export { radarChartKeyboard } from './radar-chart.keyboard'

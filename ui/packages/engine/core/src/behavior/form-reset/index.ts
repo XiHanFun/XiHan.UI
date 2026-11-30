@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 form reset 模块的公共接口。
-
 import type { Disposable } from '../../kernel'
 import type { MachineSchema, Service } from '../../machine/types'
 import { isDocument, isElement, isHTMLElement, isShadowRoot } from '../../kernel'

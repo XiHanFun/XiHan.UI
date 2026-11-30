@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 as child 相关实现。
-
 import type { ReactElement, ReactNode } from 'react'
 import { isEventHandlerKey, withoutRoleMarkers } from '@xihan-ui/core'
 import { Children, cloneElement, Fragment, isValidElement } from 'react'

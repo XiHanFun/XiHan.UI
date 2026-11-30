@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 prompt input 模块的公共接口。
-
 export { promptInputAnatomy } from './prompt-input.anatomy'
 export { connectPromptInput } from './prompt-input.connect'
 export { promptInputKeyboard } from './prompt-input.keyboard'

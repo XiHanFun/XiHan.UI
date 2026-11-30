@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 anchor 相关实现。
-
 import type { Params, Scope } from '@xihan-ui/core'
 import type { IndicatorPresence } from '../shared/indicator'
 import type { AnchorIndicatorRect, AnchorNodeMeta, AnchorSchema, AnchorTargetOffset } from './anchor.types'

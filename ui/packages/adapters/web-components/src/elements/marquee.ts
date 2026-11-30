@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 marquee 相关实现。
-
 import type { MarqueeDirection, MarqueePausedChangeDetails, MarqueeSchema, MarqueeTranslations } from '@xihan-ui/headless'
 import { connectMarquee, marqueeAnatomy, marqueeMachine, marqueeMeta } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'

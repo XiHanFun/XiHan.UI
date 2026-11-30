@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 spinner 相关实现。
-
 import type { Orientation, Size, Tone } from '@xihan-ui/core'
 import type { SpinnerProps, SpinnerTranslations, SpinnerVariant } from '@xihan-ui/headless'
 import type { PropType } from 'vue'

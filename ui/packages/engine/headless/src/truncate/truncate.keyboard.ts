@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 truncate 相关实现。
-
 import type { KeyboardTable } from '../spec/types'
 
 // 文字盒子恒不接收焦点、不接管按键；展开交互在旁边那颗原生按钮上，按钮那套走。

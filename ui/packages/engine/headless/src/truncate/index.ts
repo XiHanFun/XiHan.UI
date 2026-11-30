@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 truncate 模块的公共接口。
-
 export { truncateAnatomy } from './truncate.anatomy'
 export { connectTruncate } from './truncate.connect'
 export { truncateKeyboard } from './truncate.keyboard'

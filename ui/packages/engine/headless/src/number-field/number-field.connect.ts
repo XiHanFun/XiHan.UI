@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 number field 相关实现。
-
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { NumberFieldApi, NumberFieldPressedPart, NumberFieldSchema } from './number-field.types'
 import { createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, resolveLocale } from '@xihan-ui/core'

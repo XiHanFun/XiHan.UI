@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 pie-chart 模块的公共接口。
-
 export { pieChartAnatomy } from './pie-chart.anatomy'
 export { connectPieChart, pieMarkTag } from './pie-chart.connect'
 export { pieChartKeyboard } from './pie-chart.keyboard'

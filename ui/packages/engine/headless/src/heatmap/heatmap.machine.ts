@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 heatmap 相关实现。
-
 import type { Params, PropFn, Scope } from '@xihan-ui/core'
 import type { HeatmapCellRef } from './heatmap.grid'
 import type { HeatmapGridOptions } from './heatmap.options'

@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 导出 matrix code 模块的公共接口。
-
 export { aztecEncode } from './aztec-encode'
 export type { AztecEncodeOptions, AztecMatrix } from './aztec-encode'
 export { DM_SYMBOLS, dmCapacity, dmEncode } from './dm-encode'

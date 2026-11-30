@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-/* 定义 typography 样式。 */
-
 @layer xihan.components {
   /* 渐变字的前景：缺省透明，透出裁进字形的渐变；高对比作用域里换成实色，盖住渐变。
      轴边界上只路由这一个简单值，渐变本身仍在文字上按本地的两端颜色与走向求值，

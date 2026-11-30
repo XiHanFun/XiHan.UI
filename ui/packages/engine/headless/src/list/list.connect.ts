@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 list 相关实现。
-
 import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
 import type { ListApi, ListProps } from './list.types'
 import { dataAttr } from '@xihan-ui/core'

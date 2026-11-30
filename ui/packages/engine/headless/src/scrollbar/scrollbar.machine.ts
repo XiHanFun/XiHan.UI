@@ -3,8 +3,6 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 提供 scrollbar 相关实现。
-
 import type { Direction, Orientation, Params, Transition } from '@xihan-ui/core'
 import type { ScrollAxisMetrics } from './scrollbar.geometry'
 import type { ScrollbarLayerBox, ScrollbarRevealMode, ScrollbarSchema } from './scrollbar.types'
