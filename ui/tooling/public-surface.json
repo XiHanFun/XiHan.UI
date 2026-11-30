@@ -14901,6 +14901,7 @@
       "onFocusedValueChange",
       "onValueChange",
       "readOnly",
+      "size",
       "timeZone",
       "translations",
       "value",
@@ -14928,6 +14929,7 @@
       "onFocusedValueChange",
       "onValueChange",
       "readOnly",
+      "size",
       "timeZone",
       "translations",
       "value",
@@ -15670,6 +15672,7 @@
       "readOnly",
       "remoteFiles",
       "required",
+      "size",
       "translations",
       "upload",
       "validate"
@@ -23764,6 +23767,7 @@
         "min",
         "multiple",
         "read-only",
+        "size",
         "time-zone",
         "value",
         "visible-count",
@@ -23793,6 +23797,7 @@
         "max",
         "min",
         "read-only",
+        "size",
         "time-zone",
         "value",
         "visible-count",
@@ -24598,7 +24603,8 @@
         "min-file-size",
         "name",
         "read-only",
-        "required"
+        "required",
+        "size"
       ],
       "events": [
         "clear",

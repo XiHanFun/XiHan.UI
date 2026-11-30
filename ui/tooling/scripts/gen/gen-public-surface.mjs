@@ -195,7 +195,7 @@ const componentProps = {}
   }
 
   if (unresolved.length) {
-    console.error(`[build-public-surface] ✗ 这些组件的 props 解析不出来，公开面会缺这一块：${unresolved.join('、')}`)
+    console.error(`[gen-public-surface] ✗ 这些组件的 props 解析不出来，公开面会缺这一块：${unresolved.join('、')}`)
     console.error('  props 的事实源是 <组件>Schema[\'props\'] 或 <组件>Props；换了写法就把这里的读法一起改。')
     process.exit(1)
   }
@@ -284,7 +284,7 @@ catch {
 }
 
 const surface = {
-  $comment: '公开面基线。由 build-public-surface.mjs 采集，check-public-surface.mjs 比对。基线里有而当前没有 = 删了或改名了，门禁失败。判据与分档见 docs/guide/versioning.md。',
+  $comment: '公开面基线。由 gen-public-surface.mjs 采集，check-public-surface.mjs 比对。基线里有而当前没有 = 删了或改名了，门禁失败。判据与分档见 docs/guide/versioning.md。',
   packages,
   exports: exportsByPackage,
   anatomy,
@@ -311,7 +311,7 @@ for (const adapter of Object.values(ADAPTERS)) {
 const covered = await reactCovered()
 
 const count = o => Object.values(o).reduce((n, v) => n + (Array.isArray(v) ? v.length : 1), 0)
-console.log(`[build-public-surface] 已写入 ${OUT}`)
+console.log(`[gen-public-surface] 已写入 ${OUT}`)
 console.log(`  包 ${Object.keys(packages).length} 个 · 子入口 ${count(packages)} 条`)
 console.log(`  导出名 ${count(exportsByPackage)} 个（适配器：${Object.entries(adapterExports).map(([label, n]) => `${label} ${n}`).join(' / ')}；${reactProgress(covered, Object.keys(anatomy).length)}）`)
 console.log(`  解剖 ${Object.keys(anatomy).length} 个 scope · 部件配对 ${count(anatomy)} 条`)
