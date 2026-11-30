@@ -6,8 +6,6 @@
   "shape": {},
   "scroll": {},
   "press": {},
-  "text": {
-    "steps:title:font-weight": "font-weight 落 --xh-text-label-weight，Surface / Feedback / 浮层内标题应为 --xh-font-weight-semibold；待本组件迁移"
-  },
+  "text": {},
   "motion": {}
 }

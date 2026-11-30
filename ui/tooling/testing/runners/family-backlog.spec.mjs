@@ -15,7 +15,7 @@ const CEILING = {
   shape: 0,
   scroll: 0,
   press: 0,
-  text: 1,
+  text: 0,
   motion: 0,
 }
 

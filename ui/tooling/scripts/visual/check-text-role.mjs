@@ -13,7 +13,8 @@
 // --xh-leading-normal（CAPTION_DESCRIPTION 里的组件取次级标注 12 / --xh-fg-subtle；BODY_DESCRIPTION 里的是内容本身，
 // 取正文字号 14、颜色按登记），错误文案 = 13 / --xh-fg-danger；
 // Surface / 浮层内标题 = --xh-text-label-size + --xh-font-weight-medium；区块标题（Card / Descriptions / Alert / Notification / Steps）
-// 与面板标题（Dialog / Drawer / Tour）= heading-3（16 / 500）；页面标题（PageHeader）= heading-2（20 / 500）；
+// 与面板标题（Dialog / Drawer / Tour）= heading-3（16 / 500），SECTION_TITLE_CURRENT_WEIGHT 里的（Steps）只让当前项取 500、
+// 其余项取标签字重；页面标题（PageHeader）= heading-2（20 / 500）；
 // 其余标签禁用 --xh-fg-subtle；控件内图标 --xh-icon-size 兜底只能是 --xh-glyph-size-sm / md / lg（按 data-size），
 // --xh-glyph-size-text 只许纯行内文字组件（Tag / Kbd / Breadcrumb / Typography / Highlight）；
 // Feedback 指示符（Alert / Notification）统一 --xh-glyph-size-md。
@@ -99,6 +100,14 @@ const SECTION_TITLE = {
   dialog: 'title',
   drawer: 'title',
   tour: 'title',
+}
+/**
+ * 区块标题里只让当前那一项取区块标题字重的组件：一排标题同一档字重读不出走到了哪一项，
+ * 其余项的标题取标签字重。照样逐条核：基础块的字重应为 --xh-text-label-weight，
+ * 当前项那一块（state 写的状态选择器）应为 --xh-text-heading-3-weight；字号仍按区块标题核。
+ */
+const SECTION_TITLE_CURRENT_WEIGHT = {
+  steps: { state: '[data-state=\'current\']', reason: '流程轴上一排步骤标题同一档字重读不出走到了哪一步：只有当前步取区块标题字重，其余步取标签字重；走过的步另靠正文色与没走到的拉开' },
 }
 /** 页面标题：heading-2（PageHeader）。 */
 const PAGE_TITLE = new Set(['page-header'])
@@ -376,6 +385,10 @@ for (const skin of skins) {
 }
 
 // 标题
+for (const scope of Object.keys(SECTION_TITLE_CURRENT_WEIGHT)) {
+  if (!(scope in SECTION_TITLE))
+    problems.push(`${scope} 登记在 SECTION_TITLE_CURRENT_WEIGHT 里却不在 SECTION_TITLE——它不再是区块标题，登记过期`)
+}
 for (const [scope, part] of [...Object.entries(SURFACE_TITLE), ...Object.entries(SECTION_TITLE), ...[...PAGE_TITLE].map(s => [s, 'title'])]) {
   if (!scopes.has(scope)) {
     problems.push(`${scope}.css 读不到——标题名单过期`)
@@ -392,7 +405,18 @@ for (const [scope, part] of [...Object.entries(SURFACE_TITLE), ...Object.entries
   }
   else if (scope in SECTION_TITLE) {
     expect(scope, part, title, 'font-size', '--xh-text-heading-3-size', '区块与面板标题')
-    expect(scope, part, title, 'font-weight', '--xh-text-heading-3-weight', '区块与面板标题')
+    const current = SECTION_TITLE_CURRENT_WEIGHT[scope]
+    if (current) {
+      expect(scope, part, title, 'font-weight', '--xh-text-label-weight', '只让当前项加粗的区块标题，其余项')
+      const currentDecls = declsFor(scope, part, current.state)
+      if (currentDecls.has('font-weight'))
+        expect(scope, part, currentDecls, 'font-weight', '--xh-text-heading-3-weight', '区块标题的当前项')
+      else
+        problems.push(`${scope}.css  ${scope}:${part}${current.state}  没写字重——登记了只让当前项加粗，当前项那一块要取 --xh-text-heading-3-weight`)
+    }
+    else {
+      expect(scope, part, title, 'font-weight', '--xh-text-heading-3-weight', '区块与面板标题')
+    }
   }
   else {
     expect(scope, part, title, 'font-size', '--xh-text-label-size', 'Surface / 浮层内标题')

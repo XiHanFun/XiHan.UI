@@ -9,7 +9,7 @@ exports[`family-backlog 条目数 > 七段各一数，与快照一致 1`] = `
   "scroll": 0,
   "selection": 0,
   "shape": 0,
-  "text": 1,
+  "text": 0,
 }
 `;
 
@@ -27,8 +27,4 @@ exports[`family-backlog 键集合 > selection 1`] = `[]`;
 
 exports[`family-backlog 键集合 > shape 1`] = `[]`;
 
-exports[`family-backlog 键集合 > text 1`] = `
-[
-  "steps:title:font-weight",
-]
-`;
+exports[`family-backlog 键集合 > text 1`] = `[]`;
