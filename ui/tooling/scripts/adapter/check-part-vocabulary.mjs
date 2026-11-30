@@ -15,15 +15,15 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
+import { HEADLESS_INFRA_DIRS } from '../lib/adapters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
 const TABLE = 'tooling/scripts/part-vocabulary.json'
 
 /** 不是组件的目录。 */
-const NOT_COMPONENT = new Set(['config', 'shared', 'spec'])
 
 const dirs = (await readdir(HEADLESS, { withFileTypes: true }))
-  .filter(d => d.isDirectory() && !NOT_COMPONENT.has(d.name))
+  .filter(d => d.isDirectory() && !HEADLESS_INFRA_DIRS.has(d.name))
   .map(d => d.name)
   .sort()
 

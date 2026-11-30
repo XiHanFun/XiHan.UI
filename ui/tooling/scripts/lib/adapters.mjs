@@ -15,6 +15,12 @@ export const REACT_COMPONENTS_DIR = 'packages/adapters/react/src/components'
 export const VUE_COMPONENTS_DIR = 'packages/adapters/vue/src/components'
 export const WC_ELEMENTS_DIR = 'packages/adapters/web-components/src/elements'
 
+/**
+ * headless/src 下不是组件的目录：配置、语言包、共享实现与规格。按组件目录扫描的门禁一律从这里排除，
+ * 不各写一张表——各写一张时漏列 locale 的那几张靠「它没有 anatomy 文件」侥幸跳过。
+ */
+export const HEADLESS_INFRA_DIRS = Object.freeze(new Set(['config', 'locale', 'shared', 'spec']))
+
 /** 三个适配器的登记：key 是门禁里用的短名。 */
 export const ADAPTERS = Object.freeze({
   vue: Object.freeze({ name: 'vue', label: 'Vue', root: 'packages/adapters/vue', components: VUE_COMPONENTS_DIR }),

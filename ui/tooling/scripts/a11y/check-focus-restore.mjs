@@ -16,6 +16,7 @@
 // 拿措辞去匹配，漏掉哪一种都是无声的。
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { HEADLESS_INFRA_DIRS } from '../lib/adapters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
 
@@ -25,7 +26,6 @@ const WIRED = /\brestoreTarget\s*:/
 const FOCUS_SCOPE = /\bcreateFocusScope\s*\(|\bfocusScope\s*:/
 
 /** src 下不是组件的目录，不参与这道门禁。 */
-const NOT_COMPONENTS = new Set(['shared'])
 
 /**
  * 不交显式落点的组件，逐个写明凭什么。
@@ -148,7 +148,7 @@ let scoped = 0
 
 for (const entry of (await readdir(HEADLESS, { withFileTypes: true })).filter(d => d.isDirectory()).sort((a, b) => a.name < b.name ? -1 : 1)) {
   const name = entry.name
-  if (NOT_COMPONENTS.has(name))
+  if (HEADLESS_INFRA_DIRS.has(name))
     continue
   const dir = join(HEADLESS, name)
   const keyboardFile = `${HEADLESS}/${name}/${name}.keyboard.ts`.split('\\').join('/')

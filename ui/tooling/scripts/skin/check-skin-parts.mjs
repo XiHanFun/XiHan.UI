@@ -19,6 +19,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
+import { HEADLESS_INFRA_DIRS } from '../lib/adapters.mjs'
 import { lineCounter, stripComments } from '../lib/css-declarations.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
@@ -32,7 +33,6 @@ const EXEMPT = {
 }
 
 /** 不是组件的目录。 */
-const NOT_COMPONENT = new Set(['config', 'shared', 'spec'])
 
 /**
  * 一个属性选择器：名字、匹配符、取值（单引号、双引号或裸写）与大小写标志。
@@ -49,7 +49,7 @@ const AMBIGUOUS = Symbol('ambiguous')
 /** scope → 解剖里的部件名集合。 */
 const anatomies = new Map()
 for (const dir of (await readdir(HEADLESS, { withFileTypes: true })).filter(d => d.isDirectory())) {
-  if (NOT_COMPONENT.has(dir.name))
+  if (HEADLESS_INFRA_DIRS.has(dir.name))
     continue
   let src
   try {

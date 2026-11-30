@@ -5,12 +5,14 @@
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { HEADLESS_INFRA_DIRS } from '../lib/adapters.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const INDEX = `${ROOT}packages/engine/headless/src/index.ts`
 
 /** 不是组件的目录：基础类型、元数据契约、语言包与跨组件共享件。 */
-const INFRA = new Set(['types', 'spec', 'shared', 'locale'])
+// 根上的 types.ts 也不是组件
+const INFRA = new Set([...HEADLESS_INFRA_DIRS, 'types'])
 
 /** 组件名之外认可的前缀：比组件名更通行、读者一看就知道属于谁的叫法。 */
 const ALIASES = {
