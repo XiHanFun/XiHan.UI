@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { MachineSchema, PropTypes } from '@xihan-ui/core'
+import type { MachineSchema, PropTypes, Size } from '@xihan-ui/core'
 import type { CalendarBaseAction, CalendarBaseApi, CalendarBaseContext, CalendarBaseEffect, CalendarBaseEvent, CalendarBaseProps, CalendarBaseRefs, CalendarNavTranslations } from '../shared/calendar'
 
 export interface CalendarRangePickerValueChangeDetails {
@@ -68,6 +68,8 @@ export interface CalendarRangePickerRefs extends CalendarBaseRefs {
 
 export interface CalendarRangePickerSchema extends MachineSchema {
   props: CalendarBaseProps & {
+    /** 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md。 */
+    size?: Size
     /**
      * 作者提供的不可用判定，接收 ISO 串。返回真的日期与界外日期同等处理。
      * 第二个参数是区间选到一半时的起点（周期首日的 ISO 串），其余时候为 null：

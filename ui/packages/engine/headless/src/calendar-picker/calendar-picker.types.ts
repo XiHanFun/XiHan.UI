@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { MachineSchema, PropTypes } from '@xihan-ui/core'
+import type { MachineSchema, PropTypes, Size } from '@xihan-ui/core'
 import type { CalendarBaseAction, CalendarBaseApi, CalendarBaseContext, CalendarBaseEffect, CalendarBaseEvent, CalendarBaseProps, CalendarBaseRefs, CalendarNavTranslations } from '../shared/calendar'
 
 /**
@@ -42,6 +42,8 @@ export type CalendarPickerPressedKey
 
 export interface CalendarPickerSchema extends MachineSchema {
   props: CalendarBaseProps & {
+    /** 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md。 */
+    size?: Size
     /** 多选：点格子切换选中，选中集合去重升序；缺省单选，点一个换掉原来那个。 */
     multiple?: boolean
     /**

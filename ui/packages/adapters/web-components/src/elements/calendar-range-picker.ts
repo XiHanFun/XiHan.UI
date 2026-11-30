@@ -3,6 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+import type { Size } from '@xihan-ui/core'
 import type {
   CalendarDay,
   CalendarFocusChangeDetails,
@@ -52,6 +53,7 @@ function declaredIndex(el: Element | null | undefined, fallback = 0): number {
  * @attr {string} time-zone - 判定今天与格式化使用的时区，默认宿主本地时区
  * @attr {boolean} disabled - 整张禁用：翻月按钮为原生 disabled，格子全部为 aria-disabled
  * @attr {boolean} read-only - 只读：翻月与移动焦点照常，只是不可选择值
+ * @attr {'sm'|'md'|'lg'} size - 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md
  * @attr {boolean} invalid - 校验失败：根带 data-invalid，区间中的格子报告 aria-invalid；已选区间某一端越界或不可用时也会自行判定
  * @attr {boolean} allow-non-contiguous-ranges - 区间允许跨过不可用的日期；默认关闭，落下起点后只能选到两侧最近的不可用日为止
  * @prop {Partial<CalendarRangePickerTranslations>} translations - 读屏文案（选择区间的提示、区间两端的名字、今天），只能通过 property 设置
@@ -100,6 +102,7 @@ export class XhCalendarRangePickerElement extends XhElement {
     weekdayFormat: { converter: STRING_CONVERTER, attribute: 'weekday-format' },
     disabled: { converter: BOOLEAN_CONVERTER },
     readOnly: { converter: BOOLEAN_CONVERTER, attribute: 'read-only' },
+    size: { converter: STRING_CONVERTER },
     fixedWeeks: { converter: BOOLEAN_CONVERTER, attribute: 'fixed-weeks' },
     invalid: { converter: BOOLEAN_CONVERTER },
     allowNonContiguousRanges: { converter: BOOLEAN_CONVERTER, attribute: 'allow-non-contiguous-ranges' },
@@ -125,6 +128,7 @@ export class XhCalendarRangePickerElement extends XhElement {
   declare weekdayFormat?: CalendarWeekdayFormat
   declare disabled?: boolean
   declare readOnly?: boolean
+  declare size?: Size
   declare fixedWeeks?: boolean
   declare invalid?: boolean
   declare allowNonContiguousRanges?: boolean
@@ -179,6 +183,7 @@ export class XhCalendarRangePickerElement extends XhElement {
       timeZone: this.timeZone,
       disabled: this.disabled ?? false,
       readOnly: this.readOnly ?? false,
+      size: this.size,
       weekdayFormat: this.weekdayFormat,
       fixedWeeks: this.fixedWeeks ?? false,
       translations: this.translations,

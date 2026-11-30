@@ -105,6 +105,7 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
+| `size` | `Size` |  | 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md。 |
 | `isDateUnavailable` | `(value: string, anchor: string \| null) => boolean` |  | 作者提供的不可用判定，接收 ISO 串。返回真的日期与界外日期同等处理。 第二个参数是区间选到一半时的起点（周期首日的 ISO 串），其余时候为 null： 据此可以实现落下起点之后只允许选择 7 天内这类判定。 |
 | `allowNonContiguousRanges` | `boolean` |  | 区间允许跨过不可用的日期，默认关闭。 关闭时落下起点之后，可选范围被夹在起点两侧最近的不可用日之间： 一段区间内不会夹有不可选的日期；开启时不夹，只是这些日期不铺轨道。 |
 | `activeIndex` | `0 \| 1` |  | 下一次点选落在区间的哪一端，缺省 0：点一下落起点、再点一下落终点。 为 1 且已有起点时只改终点：起点当锚，点在起点那一天或之后即落终点、起点原样留着； 点在起点之前的日子从那一天重新开始挑（它成为新的起点，再点一下落终点）。 日期范围选择器从终点那组段位展开时就是这一档。 |
@@ -256,12 +257,13 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
+| `root` | `data-size` | props.size |
 | `prev-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-year-trigger` | `data-xh-action-control` | '' |
 | `prev-year-trigger` | `data-xh-action-display` | 'always' |
 | `prev-year-trigger` | `data-xh-action-profile` | 'icon' |
-| `prev-year-trigger` | `data-xh-action-size` | 'xs' |
+| `prev-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `prev-year-trigger` | `data-xh-action-variant` | 'ghost' |
 | `prev-year-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -269,7 +271,7 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `prev-trigger` | `data-xh-action-control` | '' |
 | `prev-trigger` | `data-xh-action-display` | 'always' |
 | `prev-trigger` | `data-xh-action-profile` | 'icon' |
-| `prev-trigger` | `data-xh-action-size` | 'xs' |
+| `prev-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
 | `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -277,7 +279,7 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `next-trigger` | `data-xh-action-control` | '' |
 | `next-trigger` | `data-xh-action-display` | 'always' |
 | `next-trigger` | `data-xh-action-profile` | 'icon' |
-| `next-trigger` | `data-xh-action-size` | 'xs' |
+| `next-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
 | `next-trigger` | `data-xh-glyph` | '' |
 | `next-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -285,7 +287,7 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `next-year-trigger` | `data-xh-action-control` | '' |
 | `next-year-trigger` | `data-xh-action-display` | 'always' |
 | `next-year-trigger` | `data-xh-action-profile` | 'icon' |
-| `next-year-trigger` | `data-xh-action-size` | 'xs' |
+| `next-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `next-year-trigger` | `data-xh-action-variant` | 'ghost' |
 | `next-year-trigger` | `data-xh-glyph` | '' |
 | `heading` | `data-index` | 数值 |
@@ -297,7 +299,7 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `heading-year-trigger` | `data-xh-action-control` | '' |
 | `heading-year-trigger` | `data-xh-action-display` | 'always' |
 | `heading-year-trigger` | `data-xh-action-profile` | 'text' |
-| `heading-year-trigger` | `data-xh-action-size` | 'xs' |
+| `heading-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `heading-year-trigger` | `data-xh-action-variant` | 'ghost' |
 | `heading-month-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `heading-month-trigger` | `data-index` | 数值 |
@@ -306,7 +308,7 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `heading-month-trigger` | `data-xh-action-control` | '' |
 | `heading-month-trigger` | `data-xh-action-display` | 'always' |
 | `heading-month-trigger` | `data-xh-action-profile` | 'text' |
-| `heading-month-trigger` | `data-xh-action-size` | 'xs' |
+| `heading-month-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `heading-month-trigger` | `data-xh-action-variant` | 'ghost' |
 | `grid` | `data-disabled` | ''（条件成立时才出现） |
 | `grid` | `data-dragging` | ''（条件成立时才出现） |
@@ -359,14 +361,14 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `--xh-calendar-range-picker-cell-fg` | `cell-trigger` | `color` | `@media print`<br>`default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`in-range`<br>`is(:active, [data-pressed])`<br>`is([data-range-start], [data-range-end])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-in-range])`<br>`not([data-loading])`<br>`not([data-outside-month])`<br>`outside-month`<br>`pressed`<br>`range-end`<br>`range-start`<br>`selected` | `--xh-fg-default` | calendar-range-picker 的 cell-trigger 部件 color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-fg-outside` | `cell-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`outside-month`<br>`pressed` | `--xh-fg-subtle` | calendar-range-picker 的 cell-trigger 部件 color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-fg-selected` | `cell-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`in-range`<br>`is(:active, [data-pressed])`<br>`is([data-range-start], [data-range-end])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-in-range])`<br>`not([data-loading])`<br>`not([data-outside-month])`<br>`outside-month`<br>`pressed`<br>`range-end`<br>`range-start`<br>`selected` | `--xh-fg-on-brand` | calendar-range-picker 的 cell-trigger 部件 color 覆盖槽。 |
-| `--xh-calendar-range-picker-cell-font-size` | `cell-trigger` | `font-size` | `default` | `--xh-text-body-size` | calendar-range-picker 的 cell-trigger 部件 font-size 覆盖槽。 |
+| `--xh-calendar-range-picker-cell-font-size` | `cell-trigger` | `font-size` | `default` | `--xh-_calendar-range-picker-font-size` | calendar-range-picker 的 cell-trigger 部件 font-size 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-font-weight` | `cell-trigger` | `font-weight` | `default` | `--xh-font-weight-medium` | calendar-range-picker 的 cell-trigger 部件 font-weight 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-font-weight-outside` | `cell-trigger` | `font-weight` | `outside-month` | `--xh-font-weight-regular` | calendar-range-picker 的 cell-trigger 部件 font-weight 覆盖槽。 |
-| `--xh-calendar-range-picker-cell-min-w` | `grid`<br>`week-row` | `grid-template-columns`<br>`min-inline-size` | `@media (pointer: coarse)`<br>`default`<br>`has(> [data-part='week-number'])`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([hidden])`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-control-h-md` | calendar-range-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。 |
+| `--xh-calendar-range-picker-cell-min-w` | `grid`<br>`week-row` | `grid-template-columns`<br>`min-inline-size` | `@media (pointer: coarse)`<br>`default`<br>`has(> [data-part='week-number'])`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([hidden])`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-_calendar-range-picker-control-h` | calendar-range-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-px` | `cell` | `padding-inline` | `default` | `--xh-space-0` | calendar-range-picker 的 cell 部件 padding-inline 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-py` | `cell` | `border-end-end-radius`<br>`border-end-start-radius`<br>`border-start-end-radius`<br>`border-start-start-radius`<br>`inset-block`<br>`inset-inline-end`<br>`inset-inline-start`<br>`padding-block` | `default`<br>`disabled`<br>`in-range`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([data-in-range])`<br>`not([data-outside-month])`<br>`outside-month`<br>`range-end`<br>`range-start`<br>`view=day`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-space-1_5` | calendar-range-picker 的 cell 部件 border-end-end-radius、border-end-start-radius、border-start-end-radius、border-start-start-radius、inset-block、inset-inline-end、inset-inline-start、padding-block 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-radius` | `cell-trigger` | `border-radius` | `view=day` | `--xh-shape-circle` | calendar-range-picker 的 cell-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-calendar-range-picker-cell-size` | `cell`<br>`cell-trigger` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-block-start`<br>`inset-inline-end`<br>`inset-inline-start`<br>`min-inline-size` | `default`<br>`disabled`<br>`in-range`<br>`not([data-in-range])`<br>`not([data-outside-month])`<br>`outside-month`<br>`range-end`<br>`range-start`<br>`today`<br>`view=day`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-action-size` | calendar-range-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、inset-inline-end、inset-inline-start、min-inline-size 覆盖槽。 |
+| `--xh-calendar-range-picker-cell-size` | `cell`<br>`cell-trigger` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-block-start`<br>`inset-inline-end`<br>`inset-inline-start`<br>`min-inline-size` | `default`<br>`disabled`<br>`in-range`<br>`not([data-in-range])`<br>`not([data-outside-month])`<br>`outside-month`<br>`range-end`<br>`range-start`<br>`today`<br>`view=day`<br>`xh-action-profile=icon` | `--xh-_calendar-range-picker-cell-size` | calendar-range-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、inset-inline-end、inset-inline-start、min-inline-size 覆盖槽。 |
 | `--xh-calendar-range-picker-disabled-inset` | `cell` | `inset-block` | `disabled`<br>`in-range`<br>`not([data-in-range])` | `--xh-space-0_5` | calendar-range-picker 的 cell 部件 inset-block 覆盖槽。 |
 | `--xh-calendar-range-picker-gap` | `root` | `gap` | `default` | `--xh-space-0` | calendar-range-picker 的 root 部件 gap 覆盖槽。 |
 | `--xh-calendar-range-picker-grid-gap` | `grid` | `gap` | `default` | `--xh-space-0` | calendar-range-picker 的 grid 部件 gap 覆盖槽。 |
@@ -407,12 +409,12 @@ activeIndex=1 时起点当锚：点在起点之后只改终点，点在起点之
 | `--xh-calendar-range-picker-today-mark-size` | `cell` | `block-size`<br>`border`<br>`inline-size` | `@media print`<br>`today` | `--xh-space-1` | calendar-range-picker 的 cell 部件 block-size、border、inline-size 覆盖槽。 |
 | `--xh-calendar-range-picker-week-cell-px` | `cell-trigger` | `padding-inline` | `view=week` | `--xh-space-3` | calendar-range-picker 的 cell-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-calendar-range-picker-week-day-fg` | `week-day` | `color` | `default` | `--xh-fg-subtle` | calendar-range-picker 的 week-day 部件 color 覆盖槽。 |
-| `--xh-calendar-range-picker-week-day-font-size` | `week-day` | `font-size` | `default` | `--xh-text-body-size` | calendar-range-picker 的 week-day 部件 font-size 覆盖槽。 |
+| `--xh-calendar-range-picker-week-day-font-size` | `week-day` | `font-size` | `default` | `--xh-_calendar-range-picker-font-size` | calendar-range-picker 的 week-day 部件 font-size 覆盖槽。 |
 | `--xh-calendar-range-picker-week-day-font-weight` | `week-day` | `font-weight` | `default` | `--xh-font-weight-regular` | calendar-range-picker 的 week-day 部件 font-weight 覆盖槽。 |
-| `--xh-calendar-range-picker-week-day-h` | `week-day` | `block-size` | `default` | `--xh-control-h-md` | calendar-range-picker 的 week-day 部件 block-size 覆盖槽。 |
+| `--xh-calendar-range-picker-week-day-h` | `week-day` | `block-size` | `default` | `--xh-_calendar-range-picker-control-h` | calendar-range-picker 的 week-day 部件 block-size 覆盖槽。 |
 | `--xh-calendar-range-picker-week-number-fg` | `week-number` | `color` | `default` | `--xh-fg-subtle` | calendar-range-picker 的 week-number 部件 color 覆盖槽。 |
 | `--xh-calendar-range-picker-week-number-font-size` | `week-number` | `font-size` | `default` | `--xh-text-caption-size` | calendar-range-picker 的 week-number 部件 font-size 覆盖槽。 |
-| `--xh-calendar-range-picker-week-number-w` | `week-row` | `grid-template-columns` | `@media (pointer: coarse)`<br>`has(> [data-part='week-number'])`<br>`not([hidden])` | `--xh-control-h-md` | calendar-range-picker 的 week-row 部件 grid-template-columns 覆盖槽。 |
+| `--xh-calendar-range-picker-week-number-w` | `week-row` | `grid-template-columns` | `@media (pointer: coarse)`<br>`has(> [data-part='week-number'])`<br>`not([hidden])` | `--xh-_calendar-range-picker-control-h` | calendar-range-picker 的 week-row 部件 grid-template-columns 覆盖槽。 |
 | `--xh-calendar-range-picker-year-grid-max-h` | `grid` | `max-block-size` | `view=year` | `--xh-viewport-h-sm` | calendar-range-picker 的 grid 部件 max-block-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

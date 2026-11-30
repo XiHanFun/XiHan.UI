@@ -39,8 +39,12 @@
     "variant",
     "size"
   ],
-  "calendar-picker": [],
-  "calendar-range-picker": [],
+  "calendar-picker": [
+    "size"
+  ],
+  "calendar-range-picker": [
+    "size"
+  ],
   "card": [
     "variant"
   ],

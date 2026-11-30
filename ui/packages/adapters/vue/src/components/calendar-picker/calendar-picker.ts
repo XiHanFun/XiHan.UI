@@ -3,6 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+import type { Size } from '@xihan-ui/core'
 import type { CalendarCellProps, CalendarGranularity, CalendarPickerApi, CalendarPickerSchema, CalendarPickerTranslations, CalendarView, CalendarWeekdayFormat } from '@xihan-ui/headless'
 import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
@@ -59,6 +60,8 @@ export const XhCalendarPickerRoot = defineComponent({
     timeZone: { type: String },
     disabled: Boolean,
     readOnly: Boolean,
+    /** 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md。 */
+    size: { type: String as PropType<Size> },
     weekdayFormat: { type: String as PropType<CalendarWeekdayFormat> },
     fixedWeeks: Boolean,
     /** 选择粒度；与 multiple 正交。区间选择是另一个组件（XhCalendarRangePicker）。 */

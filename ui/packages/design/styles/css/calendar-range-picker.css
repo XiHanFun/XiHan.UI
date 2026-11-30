@@ -22,6 +22,22 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* —— 尺寸 ——
+     缺省档写在各处公开槽的回落里（DatePicker 的面板里没有日历根，回落直接落到令牌，与 md 同值）。
+     日期格是可点目标，圆不小于细指针下限 24：sm 与 md 同取 control-action-size，lg 取 chip-h-lg；
+     列宽下限与星期行高按 control-h，字号按 control-font；标题栏的翻页钮与年月钮 lg 升到 Action Control sm 档，栏高随之加高 */
+  [data-scope='calendar-range-picker'][data-part='root'][data-size='sm'] {
+    --xh-_calendar-range-picker-control-h: var(--xh-control-h-sm);
+    --xh-_calendar-range-picker-font-size: var(--xh-control-font-sm);
+  }
+
+  [data-scope='calendar-range-picker'][data-part='root'][data-size='lg'] {
+    --xh-_calendar-range-picker-cell-size: var(--xh-chip-h-lg);
+    --xh-_calendar-range-picker-control-h: var(--xh-control-h-lg);
+    --xh-_calendar-range-picker-font-size: var(--xh-control-font-lg);
+    --xh-_calendar-range-picker-nav-h: var(--xh-chip-h-lg);
+  }
+
   /* 标题栏：上下 8、左右 16 的内衬里放一排 24 高的钮与标题，下沿一道通栏分隔线。
      翻页钮里的字形取 xs 图标钮的字形档（--xh-glyph-size-sm），作者塞进钮里的图标与皮肤画的兜底字形同一把尺；
      这一档写在标题栏上而不是日历根上：日期范围选择器里的日历没有根节点，标题栏两边都有 */
@@ -32,7 +48,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--xh-calendar-range-picker-header-gap, var(--xh-space-1));
-    min-block-size: calc(var(--xh-control-action-size) + 2 * var(--xh-calendar-range-picker-header-py, var(--xh-space-2)) + var(--xh-stroke-thin));
+    min-block-size: calc(var(--xh-_calendar-range-picker-nav-h, var(--xh-control-action-size)) + 2 * var(--xh-calendar-range-picker-header-py, var(--xh-space-2)) + var(--xh-stroke-thin));
     padding-block: var(--xh-calendar-range-picker-header-py, var(--xh-space-2));
     padding-inline: var(--xh-calendar-range-picker-header-px, var(--xh-space-4));
     border-block-end: var(--xh-stroke-thin) solid var(--xh-calendar-range-picker-header-border, var(--xh-material-solid-border));
@@ -99,7 +115,7 @@
 
   /* 周期视图与日视图同宽：钻上一层看月、年时面板不变窄，宽度按七列日期格加两侧内衬算 */
   [data-scope='calendar-range-picker'][data-part='grid']:is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year']) {
-    min-inline-size: calc(7 * var(--xh-calendar-range-picker-cell-min-w, var(--xh-control-h-md)) + 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4)));
+    min-inline-size: calc(7 * var(--xh-calendar-range-picker-cell-min-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md))) + 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4)));
   }
 
   /* 周期视图：格子按行收进 week-row（role=grid 底下得是 row），行与行之间不留缝，区间的底色上下接得上 */
@@ -135,7 +151,7 @@
      浮层里的日历按内容收时由这条下限撑出面板宽（七列加两侧内衬） */
   [data-scope='calendar-range-picker'][data-part='week-row'] {
     display: grid;
-    grid-template-columns: repeat(7, minmax(var(--xh-calendar-range-picker-cell-min-w, var(--xh-control-h-md)), 1fr));
+    grid-template-columns: repeat(7, minmax(var(--xh-calendar-range-picker-cell-min-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md))), 1fr));
   }
 
   /* 摆了周序号格的行多让出行首一列。写 :not([hidden]) 而不是靠顺序压过下面那条兜底——
@@ -143,8 +159,8 @@
   [data-scope='calendar-range-picker'][data-part='week-row']:not([hidden]):has(> [data-part='week-number']) {
     display: grid;
     grid-template-columns:
-      var(--xh-calendar-range-picker-week-number-w, var(--xh-control-h-md))
-      repeat(7, minmax(var(--xh-calendar-range-picker-cell-min-w, var(--xh-control-h-md)), 1fr));
+      var(--xh-calendar-range-picker-week-number-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md)))
+      repeat(7, minmax(var(--xh-calendar-range-picker-cell-min-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md))), 1fr));
   }
 
   /* 周序号只是行的标号:比日子小一号、颜色压下去,不跟着选中态走 */
@@ -179,9 +195,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    block-size: var(--xh-calendar-range-picker-week-day-h, var(--xh-control-h-md));
+    block-size: var(--xh-calendar-range-picker-week-day-h, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md)));
     color: var(--xh-calendar-range-picker-week-day-fg, var(--xh-fg-subtle));
-    font-size: var(--xh-calendar-range-picker-week-day-font-size, var(--xh-text-body-size));
+    font-size: var(--xh-calendar-range-picker-week-day-font-size, var(--xh-_calendar-range-picker-font-size, var(--xh-text-body-size)));
     font-weight: var(--xh-calendar-range-picker-week-day-font-weight, var(--xh-font-weight-regular));
     line-height: var(--xh-leading-none);
     user-select: none;
@@ -193,7 +209,7 @@
   [data-scope='calendar-range-picker'][data-part='cell'] {
     /* 这副行距的半高：格内横条以格子中线为轴、按它收边，行距被拉高（粗指针）时横条不跟着变粗 */
     --xh-_calendar-range-picker-row-half: calc(
-      var(--xh-calendar-range-picker-cell-size, var(--xh-control-action-size)) / 2
+      var(--xh-calendar-range-picker-cell-size, var(--xh-_calendar-range-picker-cell-size, var(--xh-control-action-size))) / 2
       + var(--xh-calendar-range-picker-cell-py, var(--xh-space-1_5))
     );
     /* 区间轨道的半高：行距半高减去轨道上下各收的那截。帽以它为半径 */
@@ -284,7 +300,7 @@
   [data-scope='calendar-range-picker'][data-part='cell'][data-today]::after {
     content: '';
     position: absolute;
-    inset-block-start: calc(50% + var(--xh-calendar-range-picker-cell-size, var(--xh-control-action-size)) / 2 + var(--xh-space-0_5));
+    inset-block-start: calc(50% + var(--xh-calendar-range-picker-cell-size, var(--xh-_calendar-range-picker-cell-size, var(--xh-control-action-size))) / 2 + var(--xh-space-0_5));
     inset-inline-start: 50%;
     inline-size: var(--xh-calendar-range-picker-today-mark-size, var(--xh-space-1));
     block-size: var(--xh-calendar-range-picker-today-mark-size, var(--xh-space-1));
@@ -308,8 +324,8 @@
     --xh-_calendar-range-picker-cell-bg-pressed: var(--xh-calendar-range-picker-cell-bg-pressed, var(--xh-_action-variant-bg-pressed));
     --xh-_calendar-range-picker-cell-fg: var(--xh-calendar-range-picker-cell-fg, var(--xh-fg-default));
 
-    --xh-action-visual-size: var(--xh-calendar-range-picker-cell-size, var(--xh-_action-profile-visual-size));
-    --xh-action-min-inline-size: var(--xh-calendar-range-picker-cell-size, var(--xh-_action-profile-visual-size));
+    --xh-action-visual-size: var(--xh-calendar-range-picker-cell-size, var(--xh-_calendar-range-picker-cell-size, var(--xh-_action-profile-visual-size)));
+    --xh-action-min-inline-size: var(--xh-calendar-range-picker-cell-size, var(--xh-_calendar-range-picker-cell-size, var(--xh-_action-profile-visual-size)));
     --xh-action-padding-inline: 0;
     --xh-action-radius: var(--xh-calendar-range-picker-period-radius, var(--xh-shape-control));
     --xh-action-bg-rest: var(--xh-_calendar-range-picker-cell-bg);
@@ -325,7 +341,7 @@
     --xh-action-fg-hover: var(--xh-_calendar-range-picker-cell-fg);
     --xh-action-fg-pressed: var(--xh-_calendar-range-picker-cell-fg);
     --xh-action-fg-focus-visible: var(--xh-_calendar-range-picker-cell-fg);
-    --xh-action-font-size: var(--xh-calendar-range-picker-cell-font-size, var(--xh-text-body-size));
+    --xh-action-font-size: var(--xh-calendar-range-picker-cell-font-size, var(--xh-_calendar-range-picker-font-size, var(--xh-text-body-size)));
     /* 按下只换面不缩放：缩放会让钮成为包含块，挂在格子上的命中区当场缩回钮里，抬起落空 */
     --xh-action-scale-pressed: none;
 
@@ -366,17 +382,17 @@
      列宽下限再按视口收（同 calendar-picker）：手机窄屏里取扣掉页边与内衬后视口宽的七分之一，不撑出视口 */
   @media (pointer: coarse) {
     [data-scope='calendar-range-picker'][data-part='grid']:is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year']) {
-      min-inline-size: calc(7 * max(var(--xh-calendar-range-picker-cell-min-w, var(--xh-control-h-md)), min(var(--xh-control-hit-coarse), calc((100vw - 2 * var(--xh-space-4) - 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4))) / 7))) + 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4)));
+      min-inline-size: calc(7 * max(var(--xh-calendar-range-picker-cell-min-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md))), min(var(--xh-control-hit-coarse), calc((100vw - 2 * var(--xh-space-4) - 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4))) / 7))) + 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4)));
     }
 
     [data-scope='calendar-range-picker'][data-part='week-row'] {
-      grid-template-columns: repeat(7, minmax(max(var(--xh-calendar-range-picker-cell-min-w, var(--xh-control-h-md)), min(var(--xh-control-hit-coarse), calc((100vw - 2 * var(--xh-space-4) - 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4))) / 7))), 1fr));
+      grid-template-columns: repeat(7, minmax(max(var(--xh-calendar-range-picker-cell-min-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md))), min(var(--xh-control-hit-coarse), calc((100vw - 2 * var(--xh-space-4) - 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4))) / 7))), 1fr));
     }
 
     [data-scope='calendar-range-picker'][data-part='week-row']:not([hidden]):has(> [data-part='week-number']) {
       grid-template-columns:
-        var(--xh-calendar-range-picker-week-number-w, var(--xh-control-h-md))
-        repeat(7, minmax(max(var(--xh-calendar-range-picker-cell-min-w, var(--xh-control-h-md)), min(var(--xh-control-hit-coarse), calc((100vw - 2 * var(--xh-space-4) - 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4)) - var(--xh-calendar-range-picker-week-number-w, var(--xh-control-h-md))) / 7))), 1fr));
+        var(--xh-calendar-range-picker-week-number-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md)))
+        repeat(7, minmax(max(var(--xh-calendar-range-picker-cell-min-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md))), min(var(--xh-control-hit-coarse), calc((100vw - 2 * var(--xh-space-4) - 2 * var(--xh-calendar-range-picker-grid-px, var(--xh-space-4)) - var(--xh-calendar-range-picker-week-number-w, var(--xh-_calendar-range-picker-control-h, var(--xh-control-h-md)))) / 7))), 1fr));
     }
 
     [data-scope='calendar-range-picker'][data-part='cell'] {

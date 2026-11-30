@@ -3,6 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+import type { Size } from '@xihan-ui/core'
 import type { CalendarGranularity, CalendarPickerApi, CalendarPickerSchema, CalendarPickerTranslations, CalendarView, CalendarWeekdayFormat } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
@@ -58,6 +59,8 @@ export interface XhCalendarPickerRootProps extends Omit<ComponentPropsWithRef<'d
   timeZone?: string
   disabled?: boolean
   readOnly?: boolean
+  /** 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md。 */
+  size?: Size
   weekdayFormat?: CalendarWeekdayFormat
   fixedWeeks?: boolean
   /** 选择粒度；与 multiple 正交。区间选择是另一个组件（XhCalendarRangePicker）。 */
@@ -92,6 +95,7 @@ export function XhCalendarPickerRoot({
   timeZone,
   disabled,
   readOnly,
+  size,
   weekdayFormat,
   fixedWeeks,
   granularity,
@@ -121,6 +125,7 @@ export function XhCalendarPickerRoot({
     timeZone,
     disabled,
     readOnly,
+    size,
     weekdayFormat,
     fixedWeeks,
     granularity,

@@ -5011,7 +5011,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-text-body-size"
+        "--xh-_calendar-picker-font-size"
       ],
       "visibility": "public",
       "description": "calendar-picker 的 cell-trigger 部件 font-size 覆盖槽。"
@@ -5075,7 +5075,7 @@
         "view=year"
       ],
       "defaultToken": [
-        "--xh-control-h-md"
+        "--xh-_calendar-picker-control-h"
       ],
       "visibility": "public",
       "description": "calendar-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。"
@@ -5157,8 +5157,7 @@
         "xh-action-profile=icon"
       ],
       "defaultToken": [
-        "--xh-_action-profile-visual-size",
-        "--xh-control-action-size"
+        "--xh-_calendar-picker-cell-size"
       ],
       "visibility": "public",
       "description": "calendar-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、min-inline-size 覆盖槽。"
@@ -5855,7 +5854,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-text-body-size"
+        "--xh-_calendar-picker-font-size"
       ],
       "visibility": "public",
       "description": "calendar-picker 的 week-day 部件 font-size 覆盖槽。"
@@ -5891,7 +5890,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-control-h-md"
+        "--xh-_calendar-picker-control-h"
       ],
       "visibility": "public",
       "description": "calendar-picker 的 week-day 部件 block-size 覆盖槽。"
@@ -5947,7 +5946,7 @@
         "not([hidden])"
       ],
       "defaultToken": [
-        "--xh-control-h-md"
+        "--xh-_calendar-picker-control-h"
       ],
       "visibility": "public",
       "description": "calendar-picker 的 week-row 部件 grid-template-columns 覆盖槽。"
@@ -6227,7 +6226,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-text-body-size"
+        "--xh-_calendar-range-picker-font-size"
       ],
       "visibility": "public",
       "description": "calendar-range-picker 的 cell-trigger 部件 font-size 覆盖槽。"
@@ -6291,7 +6290,7 @@
         "view=year"
       ],
       "defaultToken": [
-        "--xh-control-h-md"
+        "--xh-_calendar-range-picker-control-h"
       ],
       "visibility": "public",
       "description": "calendar-range-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。"
@@ -6400,8 +6399,7 @@
         "xh-action-profile=icon"
       ],
       "defaultToken": [
-        "--xh-_action-profile-visual-size",
-        "--xh-control-action-size"
+        "--xh-_calendar-range-picker-cell-size"
       ],
       "visibility": "public",
       "description": "calendar-range-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、inset-inline-end、inset-inline-start、min-inline-size 覆盖槽。"
@@ -7330,7 +7328,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-text-body-size"
+        "--xh-_calendar-range-picker-font-size"
       ],
       "visibility": "public",
       "description": "calendar-range-picker 的 week-day 部件 font-size 覆盖槽。"
@@ -7366,7 +7364,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-control-h-md"
+        "--xh-_calendar-range-picker-control-h"
       ],
       "visibility": "public",
       "description": "calendar-range-picker 的 week-day 部件 block-size 覆盖槽。"
@@ -7422,7 +7420,7 @@
         "not([hidden])"
       ],
       "defaultToken": [
-        "--xh-control-h-md"
+        "--xh-_calendar-range-picker-control-h"
       ],
       "visibility": "public",
       "description": "calendar-range-picker 的 week-row 部件 grid-template-columns 覆盖槽。"

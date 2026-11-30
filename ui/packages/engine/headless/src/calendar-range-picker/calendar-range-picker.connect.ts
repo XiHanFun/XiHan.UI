@@ -379,6 +379,8 @@ export function connectCalendarRangePicker<T extends PropTypes>(
     send({ type: 'DRAG.SET', dragging: false })
   }
 
+  // 标题栏的翻页钮与年月钮随尺寸档：lg 升到 sm，其余保持 xs；日期格的圆由皮肤按档取尺
+  const actionSize = prop('size') === 'lg' ? 'sm' : 'xs'
   return {
     value,
     focusedValue,
@@ -417,6 +419,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
 
     getRootProps: () => normalize.element({
       ...parts.root.attrs,
+      'data-size': prop('size'),
       'data-disabled': dataAttr(calendarDisabled),
       'data-readonly': dataAttr(readOnly),
       'data-invalid': dataAttr(invalid),
@@ -440,7 +443,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
-      'data-xh-action-size': 'xs',
+      'data-xh-action-size': actionSize,
       'disabled': !frame.canGoPrevYear || undefined,
       'data-disabled': dataAttr(!frame.canGoPrevYear),
       ...pressChannel('prev-year', !frame.canGoPrevYear),
@@ -458,7 +461,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
-      'data-xh-action-size': 'xs',
+      'data-xh-action-size': actionSize,
       'disabled': !frame.canGoPrev || undefined,
       'data-disabled': dataAttr(!frame.canGoPrev),
       ...pressChannel('prev', !frame.canGoPrev),
@@ -476,7 +479,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
-      'data-xh-action-size': 'xs',
+      'data-xh-action-size': actionSize,
       'disabled': !frame.canGoNext || undefined,
       'data-disabled': dataAttr(!frame.canGoNext),
       ...pressChannel('next', !frame.canGoNext),
@@ -494,7 +497,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
       'data-xh-action-profile': 'icon',
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
-      'data-xh-action-size': 'xs',
+      'data-xh-action-size': actionSize,
       'disabled': !frame.canGoNextYear || undefined,
       'data-disabled': dataAttr(!frame.canGoNextYear),
       ...pressChannel('next-year', !frame.canGoNextYear),
@@ -520,7 +523,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
       'data-xh-action-profile': 'text',
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
-      'data-xh-action-size': 'xs',
+      'data-xh-action-size': actionSize,
       'data-index': frame.panelOf(panel).index,
       'data-view': view,
       'disabled': !frame.canZoomOutYear || undefined,
@@ -540,7 +543,7 @@ export function connectCalendarRangePicker<T extends PropTypes>(
       'data-xh-action-profile': 'text',
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
-      'data-xh-action-size': 'xs',
+      'data-xh-action-size': actionSize,
       'data-index': frame.panelOf(panel).index,
       'data-view': view,
       // 日与周视图以月为容器；其余层收起而不是卸载，钻回来时要原地复现
