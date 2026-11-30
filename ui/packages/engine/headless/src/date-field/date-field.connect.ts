@@ -346,6 +346,7 @@ export function connectDateField<T extends PropTypes>(
     // 清空钮走 Action Control 的 field-inset ghost 档：字段底是 canvas，透明 → 悬停 100 → 按下 200
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
+      // 键盘用户在段位上按退格即可清值
       ...clearTriggerProps({
         size: prop('size') ?? 'md',
         hasValue: !empty,

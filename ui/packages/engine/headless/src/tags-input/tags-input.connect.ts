@@ -457,6 +457,7 @@ export function connectTagsInput<T extends PropTypes>(
     // 清空钮走 Action Control 的 field-inset ghost 档：字段底是 canvas，透明 → 悬停 100 → 按下 200
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
+      // 键盘用户走 Backspace 逐个删；焦点留在输入框，清完还能接着打字
       ...clearTriggerProps({
         size: prop('size') ?? 'md',
         hasValue: count > 0 || inputValue !== '',

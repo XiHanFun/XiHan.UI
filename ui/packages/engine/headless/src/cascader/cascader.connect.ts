@@ -551,6 +551,7 @@ export function connectCascader<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        // 清空钮不进 Tab 序：整个控件只占触发钮一个 Tab 位，读屏仍找得到它
         ...clearTriggerProps({
           size: prop('size') ?? 'md',
           hasValue: canClear,

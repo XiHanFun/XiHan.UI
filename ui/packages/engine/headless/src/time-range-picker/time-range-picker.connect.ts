@@ -449,6 +449,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
       const clearPress = press('clear', !canClear)
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        // 键盘用户在段位上按退格即可清值
         ...clearTriggerProps({
           size: prop('size') ?? 'md',
           hasValue: canClear,

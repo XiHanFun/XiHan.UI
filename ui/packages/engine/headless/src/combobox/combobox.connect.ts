@@ -490,6 +490,7 @@ function connectComboboxKeys<T extends PropTypes>(
       const handlers = press('clear-trigger')
       return normalize.button({
         ...parts['clear-trigger'].attrs,
+        // 键盘用户走退格与 Escape；按下不夺焦，焦点留在输入框，aria-activedescendant 才不断
         ...clearTriggerProps({
           size: prop('size') ?? 'md',
           hasValue: canClear,

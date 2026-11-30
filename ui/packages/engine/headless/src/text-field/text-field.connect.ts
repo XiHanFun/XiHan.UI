@@ -228,6 +228,7 @@ export function connectTextField<T extends PropTypes>(
 
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
+      // 键盘用户走 Escape 清空；焦点留在输入框，清完还能接着打字
       ...clearTriggerProps({
         size: prop('size') ?? 'md',
         hasValue: !empty,
