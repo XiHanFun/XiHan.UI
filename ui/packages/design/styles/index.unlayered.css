@@ -3527,8 +3527,6 @@
 }
 
 /* family/motion.css */
-/* 定义 motion 样式。 */
-
 /* 共享关键帧的唯一真源。
  *
  * 动画名的查找只认「文档里有没有这个名字」：引用别处文件里的名字，那份文件不一定在场，
@@ -3906,8 +3904,6 @@
 }
 
 /* styles/affix.css */
-/* 定义 affix 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-affix {
   --xh-affix-skin: 1;
@@ -3948,8 +3944,6 @@
 }
 
 /* styles/avatar-group.css */
-/* 定义 avatar group 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-avatar-group {
   --xh-avatar-group-skin: 1;
@@ -4029,8 +4023,6 @@
 }
 
 /* styles/back-top.css */
-/* 定义 back top 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-back-top {
   --xh-back-top-skin: 1;
@@ -4173,8 +4165,6 @@
 }
 
 /* styles/button-group.css */
-/* 定义 button group 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-button-group {
   --xh-button-group-skin: 1;
@@ -4426,8 +4416,6 @@
 }
 
 /* styles/descriptions.css */
-/* 定义 descriptions 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-descriptions {
   --xh-descriptions-skin: 1;
@@ -4759,8 +4747,6 @@
 }
 
 /* styles/diff-view.css */
-/* 定义 diff view 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 /* 独立皮肤同时传递引入折叠格按钮的动作控件配方；full bundle 递归去重。 */
 
@@ -5206,8 +5192,6 @@
 }
 
 /* styles/download-trigger.css */
-/* 定义 download trigger 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -5338,8 +5322,6 @@
 }
 
 /* styles/field-array.css */
-/* 定义 field array 样式。 */
-
 /* FieldArray 独立皮肤同时传递引入把手的动作控件配方；full bundle 递归去重。 */
 /* 行的进场与退场取共享关键帧。 */
 
@@ -5771,8 +5753,6 @@
 }
 
 /* styles/fieldset.css */
-/* 定义 fieldset 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-fieldset {
   --xh-fieldset-skin: 1;
@@ -5873,8 +5853,6 @@
 }
 
 /* styles/flex.css */
-/* 定义 flex 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-flex {
   --xh-flex-skin: 1;
@@ -6303,8 +6281,6 @@
 }
 
 /* styles/float-button.css */
-/* 定义 float button 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -6776,8 +6752,6 @@
 }
 
 /* styles/floating-panel.css */
-/* 定义 floating panel 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -7158,8 +7132,6 @@
 }
 
 /* styles/grid.css */
-/* 定义 grid 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-grid {
   --xh-grid-skin: 1;
@@ -8374,8 +8346,6 @@
 }
 
 /* styles/heatmap.css */
-/* 定义 heatmap 样式。 */
-
 /* 详情条与对照条走 Chart 家族配方：与其余图表的提示框、图例同一副外观。本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -8930,8 +8900,6 @@
 }
 
 /* styles/highlight.css */
-/* 定义 highlight 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-highlight {
   --xh-highlight-skin: 1;
@@ -8966,8 +8934,6 @@
 }
 
 /* styles/kbd.css */
-/* 定义 kbd 样式。 */
-
 .xh-scope-kbd {
   --xh-kbd-skin: 1;
 }
@@ -9030,8 +8996,6 @@
 }
 
 /* styles/image-cropper.css */
-/* 定义 image cropper 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-image-cropper {
   --xh-image-cropper-skin: 1;
@@ -9467,8 +9431,6 @@
    这里一条声明都不给：给了 display / 尺寸反而会把它拽回布局里撑出一块空白。 */
 
 /* styles/infinite-scroll.css */
-/* 定义 infinite scroll 样式。 */
-
 /* 独立皮肤同时传递引入取下一页按钮的动作控件配方，full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -9536,8 +9498,6 @@
 }
 
 /* styles/input-group.css */
-/* 定义 input group 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-input-group {
   --xh-input-group-skin: 1;
@@ -9860,8 +9820,6 @@
 }
 
 /* styles/json-viewer.css */
-/* 定义 json viewer 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-json-viewer {
   --xh-json-viewer-skin: 1;
@@ -10346,8 +10304,6 @@
 }
 
 /* styles/layout.css */
-/* 定义 layout 样式。 */
-
 /* 独立皮肤传递引入折叠把手的动作控件配方，full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -10711,8 +10667,6 @@
 }
 
 /* styles/list.css */
-/* 定义 list 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-list {
   --xh-list-skin: 1;
@@ -10848,8 +10802,6 @@
 }
 
 /* styles/log.css */
-/* 定义 log 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 /* 独立皮肤同时传递引入回底钮的动作控件配方；full bundle 递归去重。 */
 
@@ -11106,8 +11058,6 @@
 }
 
 /* styles/markdown-stream.css */
-/* 定义 markdown stream 样式。 */
-
 /* 光标的两段动效都定义在本文件里。皮肤可以按需单独引入，
    引用别处文件里的动画名时那份文件不一定在场，动画会静默地整个不跑 */
 @keyframes xh-markdown-stream-caret {
@@ -11246,8 +11196,6 @@
 }
 
 /* styles/marquee.css */
-/* 定义 marquee 样式。 */
-
 /* 暂停开关走动作控件配方；独立皮肤同时传递引入，full bundle 递归去重。 */
 
 /*
@@ -11603,8 +11551,6 @@
 }
 
 /* styles/masonry.css */
-/* 定义 masonry 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-masonry {
   --xh-masonry-skin: 1;
@@ -11658,8 +11604,6 @@
 }
 
 /* styles/matrix-code.css */
-/* 定义 matrix code 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-matrix-code {
   --xh-matrix-code-skin: 1;
@@ -12072,8 +12016,6 @@
 }
 
 /* styles/number-animation.css */
-/* 定义 number animation 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-number-animation {
   --xh-number-animation-skin: 1;
@@ -12106,8 +12048,6 @@
 }
 
 /* styles/page-header.css */
-/* 定义 page header 样式。 */
-
 /* 返回钮接动作钮家族：独立引入本皮肤时同样带上家族配方，full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -12615,8 +12555,6 @@
 }
 
 /* styles/popconfirm.css */
-/* 定义 popconfirm 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -13125,8 +13063,6 @@
 }
 
 /* styles/reasoning.css */
-/* 定义 reasoning 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立；
    独立皮肤同时传递引入开关的动作控件配方，full bundle 递归去重。 */
 
@@ -13438,8 +13374,6 @@
 }
 
 /* styles/resizable.css */
-/* 定义 resizable 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-resizable {
   --xh-resizable-skin: 1;
@@ -13667,8 +13601,6 @@
 }
 
 /* styles/signature-pad.css */
-/* 定义 signature pad 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-signature-pad {
   --xh-signature-pad-skin: 1;
@@ -13839,8 +13771,6 @@
 }
 
 /* styles/statistic.css */
-/* 定义 statistic 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-statistic {
   --xh-statistic-skin: 1;
@@ -13966,8 +13896,6 @@
 }
 
 /* styles/tag.css */
-/* 定义 tag 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -14278,8 +14206,6 @@
 }
 
 /* styles/timeline.css */
-/* 定义 timeline 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-timeline {
   --xh-timeline-skin: 1;
@@ -14693,8 +14619,6 @@
 }
 
 /* styles/timer.css */
-/* 定义 timer 样式。 */
-
 /* Timer 独立皮肤同时传递引入起停钮的动作控件配方；full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -14794,8 +14718,6 @@
 }
 
 /* styles/timestamp.css */
-/* 定义 timestamp 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-timestamp {
   --xh-timestamp-skin: 1;
@@ -14823,8 +14745,6 @@
 }
 
 /* styles/truncate.css */
-/* 定义 truncate 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-truncate {
   --xh-truncate-skin: 1;
@@ -14919,8 +14839,6 @@
 }
 
 /* styles/typography.css */
-/* 定义 typography 样式。 */
-
 /* 渐变字的前景：缺省透明，透出裁进字形的渐变；高对比作用域里换成实色，盖住渐变。
    轴边界上只路由这一个简单值，渐变本身仍在文字上按本地的两端颜色与走向求值，
    内层 default / more 能双向重置，也不会把未解析的组件变量冻结在祖先上。 */
@@ -15797,8 +15715,6 @@
 }
 
 /* styles/alert.css */
-/* 定义 alert 样式。 */
-
 /* Alert 独立皮肤同时传递引入关闭钮的动作控件配方；full bundle 递归去重。 */
 /* 淡出的关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
@@ -16005,8 +15921,6 @@
 }
 
 /* styles/empty-state.css */
-/* 定义 empty state 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -16169,8 +16083,6 @@
 }
 
 /* styles/skeleton.css */
-/* 定义 skeleton 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 呼吸档：整根条子在原色与禁用档之间来回淡。往返由 alternate 给，帧里只写一端 */
@@ -16322,8 +16234,6 @@
 }
 
 /* styles/spinner.css */
-/* 定义 spinner 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 三点档的波：一条亮带沿行扫过三枚点，点依次亮起再暗回禁用档，不再整组同步明暗 */
@@ -16622,8 +16532,6 @@
 }
 
 /* styles/accordion.css */
-/* 定义 accordion 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立；
    独立皮肤同时传递引入标题栏的动作控件配方，full bundle 递归去重。 */
 
@@ -16918,8 +16826,6 @@
 }
 
 /* styles/anchor.css */
-/* 定义 anchor 样式。 */
-
 /* 链接归 Collection Item 导航当前（nav 语境）：面、字色、字重、光标与按压时间线由家族配方按投影的家族角色给，
    本皮肤只映射桥接槽。2px 指示线由本皮肤画：目录里放了 indicator 部件就由部件在轨道上滑动，
    没放则当前那一节的链接自画一条静态线 */
@@ -17150,8 +17056,6 @@
 }
 
 /* styles/approval.css */
-/* 定义 approval 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 /* 独立皮肤同时传递引入授权行与两颗钮的动作控件配方，full bundle 递归去重。 */
 
@@ -17603,8 +17507,6 @@
 }
 
 /* styles/aspect-ratio.css */
-/* 定义 aspect ratio 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-aspect-ratio {
   --xh-aspect-ratio-skin: 1;
@@ -17646,8 +17548,6 @@
 }
 
 /* styles/avatar.css */
-/* 定义 avatar 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -17742,8 +17642,6 @@
 }
 
 /* styles/badge.css */
-/* 定义 badge 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -18038,8 +17936,6 @@
 }
 
 /* styles/bar-code.css */
-/* 定义 bar code 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-bar-code {
   --xh-bar-code-skin: 1;
@@ -18090,8 +17986,6 @@
 }
 
 /* styles/breadcrumb.css */
-/* 定义 breadcrumb 样式。 */
-
 /* 链接归 Collection Item 导航当前（nav 语境）：面、字色、字重、光标与按压时间线由家族配方按投影的家族角色给，
    本皮肤只映射桥接槽；当前页由连接层投影 data-xh-collection-terminal，走家族的 terminal 态 */
 /* 露面进场的关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
@@ -18492,10 +18386,7 @@
 }
 
 /* styles/calendar-picker.css */
-/* 定义 calendar picker 样式。 */
-
 /* css/scrollbar.css */
-/* 定义 scrollbar 样式。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-scrollbar {
@@ -19146,8 +19037,6 @@
 }
 
 /* styles/calendar-range-picker.css */
-/* 定义 calendar range picker 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-calendar-range-picker {
   --xh-calendar-range-picker-skin: 1;
@@ -19710,8 +19599,6 @@
 }
 
 /* styles/card.css */
-/* 定义 card 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-card {
   --xh-card-skin: 1;
@@ -19946,8 +19833,6 @@
 }
 
 /* styles/carousel.css */
-/* 定义 carousel 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-carousel {
   --xh-carousel-skin: 1;
@@ -20596,8 +20481,6 @@
 }
 
 /* styles/cartesian-chart.css */
-/* 定义 cartesian chart 样式。 */
-
 /* 描线与淡入关键帧由 family/motion.css 提供；标题、视口、图例、提示框、空态、焦点环与引导线走 Chart 家族配方。
    本皮肤 @import 它们，单独引入仍成立。 */
 
@@ -22325,8 +22208,6 @@
 }
 
 /* styles/checkbox.css */
-/* 定义 checkbox 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-checkbox {
   --xh-checkbox-skin: 1;
@@ -22579,8 +22460,6 @@
 }
 
 /* styles/checkbox-group.css */
-/* 定义 checkbox group 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-checkbox-group {
   --xh-checkbox-group-skin: 1;
@@ -22915,8 +22794,6 @@
 }
 
 /* styles/citation.css */
-/* 定义 citation 样式。 */
-
 /* hover 档的卡片：共享关键帧与 frosted 材质配方 */
 
 /* 预览的披露：内容区高度从 0 长到连接层量下的那一版，内缩与描边一起长回来，
@@ -23343,8 +23220,6 @@
 }
 
 /* styles/clipboard.css */
-/* 定义 clipboard 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -23629,8 +23504,6 @@
 }
 
 /* styles/code-view.css */
-/* 定义 code view 样式。 */
-
 /* 独立皮肤同时传递引入折叠条的动作控件配方与共享关键帧；full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -23967,8 +23840,6 @@
 }
 
 /* styles/collapsible.css */
-/* 定义 collapsible 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立；
    独立皮肤同时传递引入触发器的动作控件配方，full bundle 递归去重。 */
 
@@ -24324,8 +24195,6 @@
 }
 
 /* styles/color-picker.css */
-/* 定义 color picker 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-color-picker {
   --xh-color-picker-skin: 1;
@@ -25003,8 +24872,6 @@
 }
 
 /* styles/color-slider.css */
-/* 定义 color slider 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-color-slider {
   --xh-color-slider-skin: 1;
@@ -25265,8 +25132,6 @@
 }
 
 /* styles/color-swatch.css */
-/* 定义 color swatch 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-color-swatch {
   --xh-color-swatch-skin: 1;
@@ -25289,8 +25154,6 @@
 }
 
 /* styles/color-swatch-picker.css */
-/* 定义 color swatch picker 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-color-swatch-picker {
   --xh-color-swatch-picker-skin: 1;
@@ -26057,8 +25920,6 @@
 }
 
 /* styles/command.css */
-/* 定义 command 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，命令走 Collection Item 家族；本皮肤 @import 它们，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -26442,8 +26303,6 @@
 }
 
 /* styles/container.css */
-/* 定义 container 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-container {
   --xh-container-skin: 1;
@@ -26501,8 +26360,6 @@
 }
 
 /* styles/context-menu.css */
-/* 定义 context menu 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，条目走 Collection Item 家族；本皮肤 @import 它们，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -28987,8 +28844,6 @@
 }
 
 /* styles/dialog.css */
-/* 定义 dialog 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -29454,8 +29309,6 @@
 }
 
 /* styles/drawer.css */
-/* 定义 drawer 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -30648,8 +30501,6 @@
 }
 
 /* styles/field.css */
-/* 定义 field 样式。 */
-
 /* Field 独立皮肤同时传递引入字段视觉盒；full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -30817,8 +30668,6 @@
 }
 
 /* styles/file-upload.css */
-/* 定义 file upload 样式。 */
-
 /* 文件行的进场、退场与完成对号的淡入取共享关键帧。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -31243,8 +31092,6 @@
 }
 
 /* styles/filter-builder.css */
-/* 定义 filter builder 样式。 */
-
 /* FilterBuilder 独立皮肤同时传递引入加删钮的动作控件配方；full bundle 递归去重。 */
 /* 列表进场与离场替身的关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
@@ -31478,8 +31325,6 @@
 }
 
 /* styles/focus-trap.css */
-/* 定义 focus trap 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-focus-trap {
   --xh-focus-trap-skin: 1;
@@ -31492,8 +31337,6 @@
 }
 
 /* styles/form.css */
-/* 定义 form 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 /* Form 独立皮肤同时传递引入提交 / 重置钮的动作控件配方；full bundle 递归去重。 */
 
@@ -31857,8 +31700,6 @@
 }
 
 /* styles/format-input.css */
-/* 定义 format input 样式。 */
-
 /* 露面进场的关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -31976,8 +31817,6 @@
 }
 
 /* styles/funnel-chart.css */
-/* 定义 funnel chart 样式。 */
-
 /* 标题、视口、提示框、空态、焦点环与顺序色阶走 Chart 家族配方。本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -32077,8 +31916,6 @@
 }
 
 /* styles/graph-chart.css */
-/* 定义 graph chart 样式。 */
-
 /* 标题、视口、图例、提示框、空态与焦点环走 Chart 家族配方。本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -32516,8 +32353,6 @@
 }
 
 /* styles/hierarchy-chart.css */
-/* 定义 hierarchy chart 样式。 */
-
 /* 标题、图例容器、视口、提示框、空态、焦点环与顺序色阶走 Chart 家族配方；下钻路径的项归 Collection Item 导航当前（nav 语境），
    面、字色、字重与按压时间线由家族配方给，本皮肤只映射桥接槽。两份都 @import，单独引入仍成立。 */
 
@@ -32798,8 +32633,6 @@
 }
 
 /* styles/hover-card.css */
-/* 定义 hover card 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -32991,8 +32824,6 @@
 }
 
 /* styles/icon.css */
-/* 定义 icon 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-icon {
   --xh-icon-skin: 1;
@@ -33220,8 +33051,6 @@
 }
 
 /* styles/image.css */
-/* 定义 image 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -33370,8 +33199,6 @@
 }
 
 /* styles/image-viewer.css */
-/* 定义 image viewer 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -33875,8 +33702,6 @@
 }
 
 /* styles/listbox.css */
-/* 定义 listbox 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-listbox {
   --xh-listbox-skin: 1;
@@ -34244,8 +34069,6 @@
 }
 
 /* styles/loading-bar.css */
-/* 定义 loading bar 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-loading-bar {
   --xh-loading-bar-skin: 1;
@@ -34372,8 +34195,6 @@
 }
 
 /* styles/menu.css */
-/* 定义 menu 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，条目走 Collection Item 家族；本皮肤 @import 它们，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -34768,8 +34589,6 @@
 }
 
 /* styles/menubar.css */
-/* 定义 menubar 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，条目走 Collection Item 家族；本皮肤 @import 它们，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -35227,8 +35046,6 @@
 }
 
 /* styles/message-feed.css */
-/* 定义 message feed 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 /* 独立皮肤同时传递引入回底钮的动作控件配方，full bundle 递归去重。 */
 
@@ -35498,8 +35315,6 @@
 }
 
 /* styles/navigation-menu.css */
-/* 定义 navigation menu 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，入口与面板里的链接都走 Collection Item 家族的 nav 语境；本皮肤 @import 它们，单独引入仍成立。
    2px 指示线由本皮肤画两种：list 上的滑动 indicator 部件指的是「哪张面板开着」，指向当前页面的链接自画一条静态线 */
 
@@ -35965,8 +35780,6 @@
 }
 
 /* styles/notification.css */
-/* 定义 notification 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 /* Notification 独立皮肤同时传递引入操作 / 关闭钮的动作控件配方与加载环配方；full bundle 递归去重。 */
 
@@ -37007,8 +36820,6 @@
 }
 
 /* styles/pagination.css */
-/* 定义 pagination 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立；四类格子接 Action Control 配方，同理 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -37397,8 +37208,6 @@
 }
 
 /* styles/pie-chart.css */
-/* 定义 pie chart 样式。 */
-
 /* 淡入关键帧由 family/motion.css 提供；标题、视口、图例、提示框、空态、焦点环与引导线走 Chart 家族配方。
    本皮肤 @import 它们，单独引入仍成立。 */
 
@@ -37792,8 +37601,6 @@
 }
 
 /* styles/popover.css */
-/* 定义 popover 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -38027,8 +37834,6 @@
 }
 
 /* styles/presence.css */
-/* 定义 presence 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立；full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -38072,8 +37877,6 @@
 /* 强制色档不需要补救：这份皮肤只动不透明度，不靠颜色、底色或投影表达任何状态 */
 
 /* styles/progress.css */
-/* 定义 progress 样式。 */
-
 /* 动画名的查找只认「文档里有没有这个名字」：引用别处文件里的名字，那份文件不一定在场，
    动画会静默地整个不跑。每份皮肤都能单独引入，所以它用到的关键帧都写在自己身上。 */
 /* 固定宽度的一段从轨道行首外扫到行尾外：只动 translate，不动布局。
@@ -38558,8 +38361,6 @@
 }
 
 /* styles/question-flow.css */
-/* 定义 question flow 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立；
    独立皮肤同时传递引入选项行与四颗钮的动作控件配方，full bundle 递归去重。 */
 
@@ -39029,8 +38830,6 @@
 }
 
 /* styles/radar-chart.css */
-/* 定义 radar chart 样式。 */
-
 /* 标题、视口、图例、提示框、空态与焦点环走 Chart 家族配方。本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -39255,8 +39054,6 @@
 }
 
 /* styles/radio-group.css */
-/* 定义 radio group 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-radio-group {
   --xh-radio-group-skin: 1;
@@ -39896,8 +39693,6 @@
 }
 
 /* styles/rating.css */
-/* 定义 rating 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-rating {
   --xh-rating-skin: 1;
@@ -40205,8 +40000,6 @@
 }
 
 /* styles/sankey-chart.css */
-/* 定义 sankey chart 样式。 */
-
 /* 标题、视口、图例、提示框、空态与焦点环走 Chart 家族配方。本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -40372,8 +40165,6 @@
 }
 
 /* styles/scroll-area.css */
-/* 定义 scroll area 样式。 */
-
 /* 边缘渐隐的四条带宽登记成长度：滚到头时带子收起、离开端点时铺开，才能沿过渡淡变。
    不认 @property 的引擎把它们当普通自定义属性，带子照旧按端点收放，只是没有过渡 */
 @property --xh-_scroll-area-fade-block-start {
@@ -41199,8 +40990,6 @@
 }
 
 /* styles/separator.css */
-/* 定义 separator 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-separator {
   --xh-separator-skin: 1;
@@ -41330,8 +41119,6 @@
 }
 
 /* styles/side-nav.css */
-/* 定义 side nav 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，行走 Collection Item 家族，搜索框的重置与占位前景走字段家族；
    本皮肤 @import 它们，单独引入仍成立。 */
 
@@ -41339,8 +41126,6 @@
    浮层面、进退场与各环境档都由它的皮肤给；本皮肤 @import 它，单独引入仍成立 */
 
 /* css/tooltip.css */
-/* 定义 tooltip 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -41998,8 +41783,6 @@
 }
 
 /* styles/slider.css */
-/* 定义 slider 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-slider {
   --xh-slider-skin: 1;
@@ -42395,8 +42178,6 @@
    这里一条声明都不给：给了 display / 尺寸反而会把它拽回布局里，在拇指内部撑出一块空白。 */
 
 /* styles/sortable.css */
-/* 定义 sortable 样式。 */
-
 /* Sortable 独立皮肤同时传递引入把手的动作控件配方；full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -42588,8 +42369,6 @@
 }
 
 /* styles/sparkline.css */
-/* 定义 sparkline 样式。 */
-
 /* 描线与淡入关键帧由 family/motion.css 提供；本皮肤 @import 它，单独引入仍成立。
    迷你图只消费色槽与线宽，不接 Chart 家族配方的标题、图例与提示框。 */
 
@@ -42749,8 +42528,6 @@
 }
 
 /* styles/splitter.css */
-/* 定义 splitter 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-splitter {
   --xh-splitter-skin: 1;
@@ -42893,8 +42670,6 @@
 }
 
 /* styles/steps.css */
-/* 定义 steps 样式。 */
-
 /* 走过那一步时对号的淡入取共享关键帧。 */
 
 /* 当前步的完成比例（0–1）由连接层写进圆点的内联样式。登记成数值，进度环的弧才能沿过渡走到新比例；
@@ -43518,8 +43293,6 @@
 }
 
 /* styles/switch.css */
-/* 定义 switch 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -43858,8 +43631,6 @@
 }
 
 /* styles/table.css */
-/* 定义 table 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-table {
   --xh-table-skin: 1;
@@ -45069,8 +44840,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/tabs.css */
-/* 定义 tabs 样式。 */
-
 /* line 档的页签归 Collection Item 导航当前（nav 语境）：面、字色、字重、光标与按压时间线由家族配方按
    家族角色（data-xh-collection-item / -size / -context）给，本皮肤只映射桥接槽；card / segment 档不归族，面与字仍写在本皮肤。
    line 档的 2px 指示线由本皮肤画：标签带里放了 indicator 部件就由部件滑动，没放则选中标签自画一条静态线 */
@@ -46106,8 +45875,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/tag-group.css */
-/* 定义 tag group 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -48608,8 +48375,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/toggle.css */
-/* 定义 toggle 样式。 */
-
 .xh-scope-toggle {
   --xh-toggle-skin: 1;
 }
@@ -48719,8 +48484,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/toggle-group.css */
-/* 定义 toggle group 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-toggle-group {
   --xh-toggle-group-skin: 1;
@@ -49136,8 +48899,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/tool-call.css */
-/* 定义 tool call 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立；
    独立皮肤同时传递引入开关的动作控件配方，full bundle 递归去重。 */
 
@@ -49527,8 +49288,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/toolbar.css */
-/* 定义 toolbar 样式。 */
-
 /* 独立皮肤传递引入条目的动作控件配方，full bundle 递归去重。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -49905,8 +49664,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 /* styles/tooltip.css */
 
 /* styles/tour.css */
-/* 定义 tour 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 高亮框落定时那一下呼吸：换步时视线要跟着它走，纯位移太容易被漏看 */
@@ -50411,8 +50168,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/transfer.css */
-/* 定义 transfer 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-transfer {
   --xh-transfer-skin: 1;
@@ -50989,8 +50744,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/tree.css */
-/* 定义 tree 样式。 */
-
 /* 共享关键帧由 family/motion.css 提供，本皮肤 @import 它，单独引入仍成立。 */
 
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
@@ -52604,8 +52357,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/virtualizer.css */
-/* 定义 virtualizer 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-virtualizer {
   --xh-virtualizer-skin: 1;
@@ -52764,8 +52515,6 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 }
 
 /* styles/watermark.css */
-/* 定义 watermark 样式。 */
-
 /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
 .xh-scope-watermark {
   --xh-watermark-skin: 1;
