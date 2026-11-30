@@ -134,6 +134,7 @@ export function connectFileUpload<T extends PropTypes>(
 
     getRootProps: () => normalize.element({
       ...parts.root.attrs,
+      'data-size': prop('size'),
       'data-dragging': dataAttr(dragging),
       'data-disabled': dataAttr(disabled),
       'data-invalid': dataAttr(invalid),
@@ -243,7 +244,8 @@ export function connectFileUpload<T extends PropTypes>(
       'data-xh-action-control': '',
       'data-xh-action-profile': 'text',
       'data-xh-action-display': 'always',
-      'data-xh-action-size': 'md',
+      // 选择文件钮随尺寸档；清空钮（独立动作钮）与逐条删除钮不随档
+      'data-xh-action-size': prop('size') ?? 'md',
       'data-xh-action-variant': 'outline',
       // 打开系统文件框后窗口失焦，跟踪器的 onBlur 随即撤下按压面
       ...press('trigger'),

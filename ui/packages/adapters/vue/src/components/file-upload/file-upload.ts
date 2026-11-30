@@ -3,6 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+import type { Size } from '@xihan-ui/core'
 import type { FileUploadApi, FileUploadFile, FileUploadItemProps, FileUploadRemoteFile, FileUploadSchema, FileUploadTranslations } from '@xihan-ui/headless'
 import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
@@ -63,6 +64,8 @@ export const XhFileUploadRoot = defineComponent({
     disabled: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
+    /** 尺寸档：选择文件钮与列表行的字号随档换，清空钮与逐条删除钮不随档，缺省 md。 */
+    size: { type: String as PropType<Size> },
     required: { type: Boolean, default: undefined },
     name: { type: String },
     droppable: { type: Boolean, default: undefined },

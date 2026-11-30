@@ -37064,7 +37064,7 @@
         "default"
       ],
       "defaultToken": [
-        "--xh-text-body-size"
+        "--xh-_file-upload-font-size"
       ],
       "visibility": "public",
       "description": "file-upload 的 item 部件 font-size 覆盖槽。"

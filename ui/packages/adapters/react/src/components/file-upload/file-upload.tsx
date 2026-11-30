@@ -3,6 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+import type { Size } from '@xihan-ui/core'
 import type { FileUploadApi, FileUploadFile, FileUploadRemoteFile, FileUploadSchema, FileUploadTranslations } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { AsChildProps } from '../../runtime/as-child'
@@ -65,6 +66,8 @@ export interface XhFileUploadRootProps extends Omit<ComponentPropsWithRef<'div'>
   invalid?: boolean
   /** 只读：列表改不动，投放区与按钮仍可聚焦。 */
   readOnly?: boolean
+  /** 尺寸档：选择文件钮与列表行的字号随档换，清空钮与逐条删除钮不随档，缺省 md。 */
+  size?: Size
   /** 必填：列表为空时文件输入带原生 required。 */
   required?: boolean
   /** 表单字段名；提供后影子输入才带 name。 */
@@ -116,6 +119,7 @@ export function XhFileUploadRoot({
   disabled,
   invalid,
   readOnly,
+  size,
   required,
   name,
   droppable,
@@ -155,6 +159,7 @@ export function XhFileUploadRoot({
     disabled,
     invalid,
     readOnly,
+    size,
     required,
     name,
     droppable,

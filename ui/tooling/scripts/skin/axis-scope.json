@@ -137,7 +137,9 @@
   "field": [],
   "field-array": [],
   "fieldset": [],
-  "file-upload": [],
+  "file-upload": [
+    "size"
+  ],
   "filter-builder": [],
   "flex": [],
   "float-button": [

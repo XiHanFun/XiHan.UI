@@ -147,6 +147,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `maxFiles` | `number` |  | 最多保留的文件数，默认 1。提供 Infinity 即不限。 |
 | `maxFileSize` | `number` |  | 单个文件的字节上限，默认不限。 |
 | `minFileSize` | `number` |  | 单个文件的字节下限，默认 0（拦截 0 字节的空文件可设为 1）。 |
+| `size` | `Size` |  | 尺寸档：选择文件钮与列表行的字号随档换，清空钮与逐条删除钮不随档，缺省 md。 |
 | `disabled` | `boolean` |  |  |
 | `invalid` | `boolean` |  | 校验失败标注；只作用于样式与 data-invalid，不阻断接收文件。 |
 | `readOnly` | `boolean` |  | 只读：列表改不动——选择、拖放、粘贴、删除与清空都不收，已经开始的传输照常进行。 投放区与三种按钮仍可聚焦，报 aria-disabled="true"。 |
@@ -347,6 +348,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-required` | ''（条件成立时才出现） |
+| `root` | `data-size` | props.size |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `label` | `data-required` | ''（条件成立时才出现） |
 | `dropzone` | `data-disabled` | ''（条件成立时才出现） |
@@ -359,7 +361,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |
 | `trigger` | `data-xh-action-profile` | 'text' |
-| `trigger` | `data-xh-action-size` | 'md' |
+| `trigger` | `data-xh-action-size` | props.size |
 | `trigger` | `data-xh-action-variant` | 'outline' |
 | `hidden-input` | `data-xh-visually-hidden` | '' |
 | `list` | `data-disabled` | ''（条件成立时才出现） |
@@ -446,7 +448,7 @@ max-concurrent-uploads 限定同时在传的份数，多出来的排队依次补
 | `--xh-file-upload-item-fg` | `item` | `color` | `default` | `--xh-fg-default` | file-upload 的 item 部件 color 覆盖槽。 |
 | `--xh-file-upload-item-fg-done` | `item` | `background-color` | `has(> [data-part='item-progress'][data-state='done'])`<br>`state=closed`<br>`state=done` | `--xh-fg-success` | file-upload 的 item 部件 background-color 覆盖槽。 |
 | `--xh-file-upload-item-fg-error` | `item`<br>`item-name` | `background-color`<br>`color` | `has(> [data-part='item-progress'][data-state='error'])`<br>`state=closed`<br>`state=error` | `--xh-fg-danger` | file-upload 的 item、item-name 部件 background-color、color 覆盖槽。 |
-| `--xh-file-upload-item-font-size` | `item` | `font-size` | `default` | `--xh-text-body-size` | file-upload 的 item 部件 font-size 覆盖槽。 |
+| `--xh-file-upload-item-font-size` | `item` | `font-size` | `default` | `--xh-_file-upload-font-size` | file-upload 的 item 部件 font-size 覆盖槽。 |
 | `--xh-file-upload-item-gap` | `list` | `gap` | `default` | `--xh-space-3` | file-upload 的 list 部件 gap 覆盖槽。 |
 | `--xh-file-upload-item-inner-gap` | `item` | `gap` | `default` | `--xh-space-3` | file-upload 的 item 部件 gap 覆盖槽。 |
 | `--xh-file-upload-item-link-fg` | `item-link` | `color` | `default` | `--xh-fg-brand` | file-upload 的 item-link 部件 color 覆盖槽。 |

@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Scope } from '@xihan-ui/core'
+import type { Scope, Size } from '@xihan-ui/core'
 import type {
   FileUploadApi,
   FileUploadCancelDetails,
@@ -56,6 +56,7 @@ import { MachineController } from '../runtime/machine-controller'
  * @attr {boolean} disabled - 禁用：投放区退出 Tab 序列，各按钮带原生 disabled，增删改一律被守卫拦截
  * @attr {boolean} invalid - 校验失败标注
  * @attr {boolean} read-only - 只读：选择、拖放、粘贴、删除与清空都不收，投放区与按钮仍可聚焦
+ * @attr {'sm'|'md'|'lg'} size - 尺寸档：选择文件钮与列表行的字号随档换，清空钮与逐条删除钮不随档，缺省 md
  * @attr {boolean} required - 必填：标题画星号，列表为空时文件输入带原生 required
  * @attr {string} name - 表单字段名；提供后隐藏输入才参与提交
  * @attr {boolean} droppable - 是否接受拖拽投放，默认 true；写 droppable="false" 关闭
@@ -110,6 +111,7 @@ export class XhFileUploadElement extends XhElement {
     defaultFiles: { attribute: false },
     remoteFiles: { attribute: false },
     readOnly: { converter: BOOLEAN_CONVERTER, attribute: 'read-only' },
+    size: { converter: STRING_CONVERTER },
     required: { converter: BOOLEAN_CONVERTER },
     defaultRemoteFiles: { attribute: false },
     upload: { attribute: false },
@@ -147,6 +149,7 @@ export class XhFileUploadElement extends XhElement {
   declare disabled?: boolean
   declare invalid?: boolean
   declare readOnly?: boolean
+  declare size?: Size
   declare required?: boolean
   declare name?: string
   declare droppable?: boolean
@@ -225,6 +228,7 @@ export class XhFileUploadElement extends XhElement {
       maxFiles: this.maxFiles,
       maxFileSize: this.maxFileSize,
       minFileSize: this.minFileSize,
+      size: this.size,
       disabled: control.disabled,
       invalid: control.invalid,
       readOnly: control.readOnly,

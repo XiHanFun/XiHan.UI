@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { MachineSchema, PropTypes } from '@xihan-ui/core'
+import type { MachineSchema, PropTypes, Size } from '@xihan-ui/core'
 
 /** 被拒绝的原因。 */
 export type FileRejectReason
@@ -177,6 +177,8 @@ export interface FileUploadSchema extends MachineSchema {
     maxFileSize?: number
     /** 单个文件的字节下限，默认 0（拦截 0 字节的空文件可设为 1）。 */
     minFileSize?: number
+    /** 尺寸档：选择文件钮与列表行的字号随档换，清空钮与逐条删除钮不随档，缺省 md。 */
+    size?: Size
     disabled?: boolean
     /** 校验失败标注；只作用于样式与 data-invalid，不阻断接收文件。 */
     invalid?: boolean

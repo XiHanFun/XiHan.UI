@@ -26,6 +26,17 @@
     gap: var(--xh-file-upload-gap, var(--xh-space-3));
   }
 
+  /* —— 尺寸 ——
+     缺省档写在公开槽的回落里。选择文件钮的档位由连接层随 size 投到 Action Control；列表行的文件名字号按 control-font 取档；
+     清空钮是独立动作钮（基准 control-h-sm）、逐条删除钮是行内 xs，都不随档 */
+  [data-scope='file-upload'][data-part='root'][data-size='sm'] {
+    --xh-_file-upload-font-size: var(--xh-control-font-sm);
+  }
+
+  [data-scope='file-upload'][data-part='root'][data-size='lg'] {
+    --xh-_file-upload-font-size: var(--xh-control-font-lg);
+  }
+
   [data-scope='file-upload'][data-part='label'] {
     /* 竖排时标签与控件之间的距离：根的 gap 之上补一段差值，--xh-file-upload-label-gap 给多少最终就是多少 */
     margin-block-end: calc(var(--xh-file-upload-label-gap, var(--xh-space-2)) - var(--xh-file-upload-gap, var(--xh-space-3)));
@@ -155,7 +166,7 @@
     border-radius: var(--xh-file-upload-item-radius, var(--xh-shape-control));
     background: var(--xh-file-upload-item-bg, var(--xh-bg-subtle));
     color: var(--xh-file-upload-item-fg, var(--xh-fg-default));
-    font-size: var(--xh-file-upload-item-font-size, var(--xh-text-body-size));
+    font-size: var(--xh-file-upload-item-font-size, var(--xh-_file-upload-font-size, var(--xh-text-body-size)));
   }
 
   /* 列表动效：新收下的文件进场，同一批按到达顺序错开；首帧就在的直接呈现（自己或列表带 data-instant）。

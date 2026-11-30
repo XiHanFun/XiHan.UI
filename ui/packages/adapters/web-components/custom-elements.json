@@ -28543,6 +28543,15 @@
             },
             {
               "kind": "field",
+              "name": "size",
+              "privacy": "public",
+              "type": {
+                "text": "Size | undefined"
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
               "name": "required",
               "privacy": "public",
               "type": {
@@ -29080,6 +29089,14 @@
               "description": "只读：选择、拖放、粘贴、删除与清空都不收，投放区与按钮仍可聚焦",
               "name": "read-only",
               "fieldName": "readOnly"
+            },
+            {
+              "type": {
+                "text": "Size | undefined"
+              },
+              "description": "尺寸档：选择文件钮与列表行的字号随档换，清空钮与逐条删除钮不随档，缺省 md",
+              "name": "size",
+              "fieldName": "size"
             },
             {
               "type": {
