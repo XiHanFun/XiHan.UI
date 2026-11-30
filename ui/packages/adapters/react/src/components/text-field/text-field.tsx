@@ -17,6 +17,7 @@ import { mergeReactProps } from '../../runtime/merge-props'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { useLatest } from '../../runtime/use-latest'
 import { useFieldLabelWiring, useFieldStateWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
 import { TextFieldProvider, useTextFieldContext } from './context'
@@ -190,8 +191,7 @@ export function XhTextFieldInput({ as = 'input', ...rest }: XhTextFieldInputProp
   const el = useRef<HTMLTextAreaElement | null>(null)
   const value = ctx.api.value
   const autoSize = ctx.api.autoSize
-  const autoSizeRef = useRef(autoSize)
-  autoSizeRef.current = autoSize
+  const autoSizeRef = useLatest(autoSize)
   const setInputRef = useCallback((node: HTMLElement | null): (() => void) | undefined => {
     const next = as === 'textarea' ? node as HTMLTextAreaElement | null : null
     if (el.current && el.current !== next)

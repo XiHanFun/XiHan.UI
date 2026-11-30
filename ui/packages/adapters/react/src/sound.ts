@@ -19,6 +19,7 @@ import type { RefCallback } from 'react'
 import type { DialogService } from './services/dialog-service'
 import { createSoundEntry, resolveSoundPressOptions } from '@xihan-ui/sound'
 import { useCallback, useRef } from 'react'
+import { useLatest } from './runtime/use-latest'
 
 export type { DialogSoundKey, DialogSoundOptions, NotificationSoundKey, NotificationSoundOptions, SoundChoice } from '@xihan-ui/sound'
 
@@ -80,8 +81,7 @@ export type SoundPressValue = string | SoundPressOptions | undefined
  */
 export function useSoundOnPress(value?: SoundPressValue): RefCallback<HTMLElement> {
   // 每渲染现读一份：换语义名、换音量、换播放器都不必解绑重绑，按下那一刻取当前值
-  const latest = useRef(resolveSoundPressOptions(value))
-  latest.current = resolveSoundPressOptions(value)
+  const latest = useLatest(resolveSoundPressOptions(value))
   const bound = useRef<Cleanup | null>(null)
 
   // 回调常驻：跟着渲染换新的会让 React 每次提交都解绑重绑一遍

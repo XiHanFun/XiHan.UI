@@ -12,6 +12,7 @@ import { connectScrollbar, scrollbarMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 
 /** 作者交出滚动容器的两条路径：直接提供节点（或取节点的函数），或者提供它的 id。 */
@@ -37,8 +38,7 @@ export function useScrollbar(source: ScrollbarSource): ScrollbarContext {
   const trackRef = useRef<HTMLElement | null>(null)
 
   // 取值器随渲染换，接线只建一次：拿 ref 转一道，解析滚动容器时现读这一份
-  const latest = useRef(source)
-  latest.current = source
+  const latest = useLatest(source)
 
   /**
    * 优先使用作者提供的节点，没有时再按 controls 作为 id 查询。

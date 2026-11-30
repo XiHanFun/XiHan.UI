@@ -12,7 +12,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { AsChildProps } from '../../runtime/as-child'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { createTooltipGroup, tooltipStructure } from '@xihan-ui/headless'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { withXhConfig } from '../../config/config'
 import { renderAsChild } from '../../runtime/as-child'
 import { mergePartProps, mergeReactProps } from '../../runtime/merge-props'
@@ -20,6 +20,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { useLatest } from '../../runtime/use-latest'
 import { TooltipGroupContext, TooltipProvider, useTooltipContext } from './context'
 import { useTooltip } from './use-tooltip'
 
@@ -44,8 +45,7 @@ export interface XhTooltipProviderProps {
  */
 export function XhTooltipProvider({ openDelay, closeDelay, skipDelay, children }: XhTooltipProviderProps): ReactNode {
   // 组在 Provider 的一生里只建一次；缺省值每次现读，改 props 下一次开合即生效
-  const latest = useRef({ openDelay, closeDelay, skipDelay })
-  latest.current = { openDelay, closeDelay, skipDelay }
+  const latest = useLatest({ openDelay, closeDelay, skipDelay })
   const [group] = useState(() => createTooltipGroup(() => latest.current))
   return <TooltipGroupContext value={group}>{children}</TooltipGroupContext>
 }

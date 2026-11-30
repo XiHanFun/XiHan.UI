@@ -17,6 +17,7 @@ import type { ScrollbarsHandle, ScrollbarsOptions } from './use-scrollbars'
 import { onFirstInteraction } from '@xihan-ui/core'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useReactScope } from './react-id'
+import { useLatest } from './use-latest'
 
 export interface OverlayScrollbarsOptions extends ScrollbarsOptions {
   /** 浮层此刻是否呈现（展开中，或退场还没播完）：第一次为真时开始加载条子的实现。 */
@@ -62,8 +63,7 @@ const serverLoaded = (): BarsModule | null => null
 /** 给浮层里的滚动层配一套自绘滚动条；条子的实现在浮层第一次呈现时才加载。 */
 export function useOverlayScrollbars(options: OverlayScrollbarsOptions): ScrollbarsHandle {
   const scope = useReactScope()
-  const latest = useRef(options)
-  latest.current = options
+  const latest = useLatest(options)
   const module = useSyncExternalStore(subscribe, loaded, serverLoaded)
   const registry = useRef<BarRegistry | null>(null)
   if (module)

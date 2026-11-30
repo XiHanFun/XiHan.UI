@@ -27,6 +27,7 @@ import type { ComponentPropsWithRef, ElementType, ReactNode, RefObject } from 'r
 import { createBackgroundSurface } from '@xihan-ui/backgrounds'
 import { useEffect, useRef } from 'react'
 import { mergeReactProps } from './runtime/merge-props'
+import { useLatest } from './runtime/use-latest'
 
 export interface UseBackgroundOptions {
   effect: BackgroundEffect | string
@@ -67,8 +68,7 @@ export interface UseBackgroundReturn {
  */
 export function useBackground(options: UseBackgroundOptions): UseBackgroundReturn {
   // 选项每渲染都可能是新对象，建画面时读最近这一份
-  const latest = useRef(options)
-  latest.current = options
+  const latest = useLatest(options)
   const surface = useRef<BackgroundSurface | null>(null)
   // 元素没换就不动画面：同一个元素会被反复交进来，不挡住的话画面每次都销毁重建，
   // 参数与点云的进度全部回到创建那一刻

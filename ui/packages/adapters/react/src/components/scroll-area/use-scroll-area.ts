@@ -12,6 +12,7 @@ import { connectScrollArea, scrollAreaScrollbarProps, scrollbarMachine } from '@
 import { useCallback, useRef } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 
 /** 两条轴各自的节点表。 */
@@ -41,8 +42,7 @@ export function useScrollArea(props: ScrollAreaProps): ScrollAreaContext {
   const trackEls = useRef<AxisNodes>({ vertical: null, horizontal: null })
 
   // 取值器随渲染换，接线只建一次：拿 ref 转一道，每次取值现读这一份
-  const latest = useRef(props)
-  latest.current = props
+  const latest = useLatest(props)
 
   const bind = useCallback((axis: Orientation) => (service: Service<ScrollbarSchema>) => {
     // 传 getter 而非节点，ref 在挂载后才有值；量尺寸与挂监听都在机器的效应里进行

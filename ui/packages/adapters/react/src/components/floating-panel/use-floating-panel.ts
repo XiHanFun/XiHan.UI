@@ -16,6 +16,7 @@ import { useXhConfig } from '../../config/config'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlayExit } from '../../runtime/use-overlay-exit'
 
@@ -59,8 +60,7 @@ export function useFloatingPanel(props: FloatingPanelSchema['props']): FloatingP
   // 退场闸门：收起从跟着展开态走，改成跟着 presence 走。面板整棵子树都在 positioner 底下，
   // 收起与进退场动画都落在它身上，探测器也从它身上读 animationName。
   // 取值器每帧换、闸门只建一次：现读这一帧的 api
-  const latest = useRef(api)
-  latest.current = api
+  const latest = useLatest(api)
   const visible = useOverlayExit({ config, isOpen: () => latest.current.open, contentRef: positionerRef })
 
   // 定位层要逃开祖先的层叠上下文：祖先链上任意一处 transform / filter / contain 都会抢走

@@ -23,6 +23,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { useLatest } from '../../runtime/use-latest'
 import { useOverlayExit } from '../../runtime/use-overlay-exit'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { XhIcon } from '../icon/icon'
@@ -583,8 +584,7 @@ export function XhMenubarSub({ value, label, icon, disabled, children, ...props 
   const handle = useMemo(() => ({ parent, value, disabled }), [parent, value, disabled])
   // 所属那张菜单收起时本层跟着收，层层传导
   const ownerOpen = parent.api.isOpen(ownerValue)
-  const setOpenRef = useRef(sub.api.setOpen)
-  setOpenRef.current = sub.api.setOpen
+  const setOpenRef = useLatest(sub.api.setOpen)
   useEffect(() => {
     if (!ownerOpen)
       setOpenRef.current(false)

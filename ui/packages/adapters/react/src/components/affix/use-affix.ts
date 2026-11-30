@@ -11,6 +11,7 @@ import type { RefObject } from 'react'
 import { affixMachine, connectAffix } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 
 export interface AffixContext {
@@ -28,8 +29,7 @@ export function useAffix(
   const rootRef = useRef<HTMLElement | null>(null)
 
   // 取值器每帧换、接线只建一次：拿 ref 转一道，别让它成为重建的理由
-  const targetEl = useRef(getTargetEl)
-  targetEl.current = getTargetEl
+  const targetEl = useLatest(getTargetEl)
 
   // 观察器与量测都在机器的挂载效应里跑，DOM 侧的取值口要赶在那之前交出去
   const onCreate = useCallback((service: Service<AffixSchema>) => {

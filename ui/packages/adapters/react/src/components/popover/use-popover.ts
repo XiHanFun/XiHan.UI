@@ -16,6 +16,7 @@ import { useCallback, useRef } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
 
@@ -44,10 +45,8 @@ export function usePopover(props: PopoverSchema['props']): PopoverContext {
   const positionerRef = useRef<HTMLElement | null>(null)
   const contentRef = useRef<HTMLElement | null>(null)
   const serviceRef = useRef<Service<PopoverSchema> | null>(null)
-  const modalRef = useRef(props.modal)
-  modalRef.current = props.modal
-  const anchorRef = useRef(props.anchor)
-  anchorRef.current = props.anchor
+  const modalRef = useLatest(props.modal)
+  const anchorRef = useLatest(props.anchor)
 
   const initialOpen = (props.open ?? props.defaultOpen) ?? false
 

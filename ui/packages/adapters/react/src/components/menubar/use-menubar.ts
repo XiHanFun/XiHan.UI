@@ -15,6 +15,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { useXhConfig } from '../../config/config'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 
 /** 按 value 登记角色节点，浮层三件套据此取到当前展开的菜单项。 */
@@ -43,8 +44,7 @@ export function useMenubar(props: MenubarSchema['props']): MenubarContext {
   const xhConfig = useXhConfig()
   const rootRef = useRef<HTMLElement | null>(null)
   const serviceRef = useRef<Service<MenubarSchema> | null>(null)
-  const latestProps = useRef(props)
-  latestProps.current = props
+  const latestProps = useLatest(props)
 
   // 普通 Map 而非状态，这三份表只在事件与效应里被机器读
   const registry = useMemo(() => {

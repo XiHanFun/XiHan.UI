@@ -16,6 +16,7 @@ import { invalidateMachineProps } from '../../runtime/create-react-runtime'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
 
@@ -51,8 +52,7 @@ export function useModalSurface<S extends DialogSchema | DrawerSchema, Api>(opti
   const scope = useReactScope()
   const contentRef = useRef<HTMLElement | null>(null)
   const backdropRef = useRef<HTMLElement | null>(null)
-  const modalRef = useRef(props.modal)
-  modalRef.current = props.modal
+  const modalRef = useLatest(props.modal)
 
   // 机器还没建出来，首帧的展开态先按 props 算：与 initialState 同一条判定
   const initialOpen = (props.open ?? props.defaultOpen) ?? false
@@ -104,8 +104,7 @@ export function useModalSurface<S extends DialogSchema | DrawerSchema, Api>(opti
   serviceRef.current = service
 
   // 每次点击现读回调，宿主换回调也立刻生效；onConfirm 的返回值原样透传，异步门靠它
-  const actionsRef = useRef(options.actions)
-  actionsRef.current = options.actions
+  const actionsRef = useLatest(options.actions)
   const intents: DialogActionIntents = {
     onConfirm: () => actionsRef.current?.onConfirm?.(),
     onConfirmError: details => actionsRef.current?.onConfirmError?.(details),

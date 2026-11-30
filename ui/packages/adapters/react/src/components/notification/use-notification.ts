@@ -11,6 +11,7 @@ import { connectNotification, connectNotificationItem, notificationItemMachine, 
 import { useMemo, useRef } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 import { useNotificationContextOptional } from './context'
 import { useNotificationItemExit } from './use-item-exit'
@@ -24,8 +25,7 @@ export function useNotification(props: NotificationSchema['props']): Notificatio
 
   // 四个命令在顶层摊平，函数身份稳定，可解构后随时调用且不读取队列；
   // 调用那一刻才从 ref 里取当下这一份 api
-  const apiRef = useRef(api)
-  apiRef.current = api
+  const apiRef = useLatest(api)
   const commands = useMemo(() => ({
     create: (options?: NotificationOptions) => apiRef.current.create(options),
     update: (id: string, options: Partial<NotificationOptions>) => apiRef.current.update(id, options),

@@ -21,6 +21,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { useLatest } from '../../runtime/use-latest'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { XhIcon } from '../icon/icon'
 import {
@@ -434,8 +435,7 @@ export function XhMenuSub({ value, label, icon, disabled, children, ...props }: 
 
   // 父层收起（Escape、外点、选中）时本层跟着收，层层传导
   const parentOpen = parent.api.open
-  const setOpenRef = useRef(ctx.api.setOpen)
-  setOpenRef.current = ctx.api.setOpen
+  const setOpenRef = useLatest(ctx.api.setOpen)
   useEffect(() => {
     if (!parentOpen)
       setOpenRef.current(false)

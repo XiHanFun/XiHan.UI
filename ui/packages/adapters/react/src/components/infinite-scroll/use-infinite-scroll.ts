@@ -11,6 +11,7 @@ import type { RefObject } from 'react'
 import { connectInfiniteScroll, infiniteScrollMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 
 export interface InfiniteScrollContext {
@@ -27,8 +28,7 @@ export function useInfiniteScroll(
 ): InfiniteScrollContext {
   const sentinelRef = useRef<HTMLElement | null>(null)
   // 效应只挂一次，取值器每帧换新：转发器读这一份，滚动容器换了当场跟上
-  const targetRef = useRef(getTargetEl)
-  targetRef.current = getTargetEl
+  const targetRef = useLatest(getTargetEl)
 
   const service = useMachine(infiniteScrollMachine, () => props, {
     // 观察在机器的挂载效应里就要建起来，DOM 侧的取值口得赶在那之前交出去

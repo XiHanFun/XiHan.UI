@@ -14,6 +14,7 @@ import { withXhConfig } from '../../config/config'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { useLatest } from '../../runtime/use-latest'
 import { useKbdPlatform } from './use-kbd-platform'
 
 export interface XhKbdProps extends Omit<ComponentPropsWithRef<'kbd'>, 'children'> {
@@ -41,8 +42,7 @@ export function XhKbd({ keys, platform, variant, register, target, preventDefaul
     translations,
     onHotkey,
   }) as KbdProps, reactNormalize)
-  const latest = useRef({ api })
-  latest.current = { api }
+  const latest = useLatest({ api })
   const bound = useRef<EventTarget | null>(null)
   const onKeyDown = useCallback((event: Event) => latest.current.api.handleKeyDown(event as KeyboardEvent), [])
   const stop = useCallback(() => {

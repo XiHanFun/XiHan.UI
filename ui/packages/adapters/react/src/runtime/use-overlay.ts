@@ -9,9 +9,10 @@ import type { IdGenerator, Layer, MachineSchema, RuntimeConfig, Scope, Service }
 import type { ExitGate, PresenceHandle } from '@xihan-ui/core/presence'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { createExitGate } from '@xihan-ui/core/presence'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useXhConfig } from '../config/config'
 import { useIsomorphicLayoutEffect } from './layout-effect'
+import { useLatest } from './use-latest'
 
 /** 浮层这一层要交给状态机的内容：运行时配置、消隐层注册、进出场租约。 */
 export interface OverlayWiring {
@@ -70,10 +71,8 @@ export function useOverlay(options: UseOverlayOptions): OverlayWiring {
   const [rendered, setRendered] = useState(initialOpen)
 
   // 取值器随渲染换，接线只建一次：拿 ref 转一道，别让它成为重建的理由
-  const latest = useRef(options)
-  latest.current = options
-  const scrollRoot = useRef(xhConfig.scrollRoot)
-  scrollRoot.current = xhConfig.scrollRoot
+  const latest = useLatest(options)
+  const scrollRoot = useLatest(xhConfig.scrollRoot)
 
   const parts = useMemo(() => {
     if (typeof document === 'undefined')

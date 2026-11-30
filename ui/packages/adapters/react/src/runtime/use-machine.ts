@@ -16,6 +16,7 @@ import { useOptionalFormField } from '../components/form/field-context'
 import { applyXhConfigDefaults, useXhConfigDefaults } from './config-defaults'
 import { createReactRuntime, machineVersion } from './create-react-runtime'
 import { useIsomorphicLayoutEffect } from './layout-effect'
+import { useLatest } from './use-latest'
 
 // 一台机器一个 hook 实例：渲染体登记最新 props，提交后挂载机器、跑 trackers，
 // 状态变化经 useSyncExternalStore 拉回组件重渲。
@@ -145,24 +146,20 @@ export function useMachine<T extends MachineSchema>(
   ensureDevChecks()
 
   // 渲染体就换上这一帧的取值器：service 的 props() 调用极频繁，读到的必须是最新那一份
-  const propsRef = useRef(getProps)
-  propsRef.current = getProps
+  const propsRef = useLatest(getProps)
 
   // 全局配置在这一处并进来：所有跑机器的组件都从这里取 props，不必逐个接线。
   // 与 WC 侧 MachineController 里那一处对位，三个适配器的生效面因此一致
   const getConfig = useXhConfigDefaults()
-  const configRef = useRef(getConfig)
-  configRef.current = getConfig
+  const configRef = useLatest(getConfig)
 
-  const optionsRef = useRef(options)
-  optionsRef.current = options
+  const optionsRef = useLatest(options)
 
   // 放进表单字段组、自己又没给值的录入控件按字段名读写表单的值，也在这一处并进来；
   // 字段边界会断开字段组，组合节点里的实例因此不会接到外面的字段。字段值一变 handle 就换身份，控件跟着重渲
   const formModel = options.formField === false ? undefined : formModelOf(machine.name)
   const field = useOptionalFormField()
-  const fieldRef = useRef(field)
-  fieldRef.current = field
+  const fieldRef = useLatest(field)
 
   // 连接层一次要读十几个 prop，每读一个都重新展开一遍组件 props 纯属白做。
   // 两把钥匙一起当记忆的依据：渲染轮次盖住组件 props 与渲染期赋的 ref，

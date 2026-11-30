@@ -11,6 +11,7 @@ import type { ScrollbarsOptions } from './scrollbars-types'
 import { useRef } from 'react'
 import { useReactScope } from './react-id'
 import { createRegistry, measureBars, renderBars } from './scrollbar-bars'
+import { useLatest } from './use-latest'
 
 // 给已有滚动层配一套自绘滚动条。
 //
@@ -37,8 +38,7 @@ export interface ScrollbarsHandle {
  */
 export function useScrollbars(options: ScrollbarsOptions): ScrollbarsHandle {
   const scope = useReactScope()
-  const latest = useRef(options)
-  latest.current = options
+  const latest = useLatest(options)
   const registry = useRef<BarRegistry | null>(null)
   registry.current ??= createRegistry(scope, () => latest.current)
   const reg = registry.current

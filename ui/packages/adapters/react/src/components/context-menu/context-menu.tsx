@@ -35,6 +35,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { useLatest } from '../../runtime/use-latest'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { XhIcon } from '../icon/icon'
 import { MenuItemProvider, MenuProvider, useMenuContext } from '../menu/context'
@@ -476,8 +477,7 @@ export function XhContextMenuSub({ value, label, icon, disabled, children, ...pr
   const handle = useMemo(() => ({ parent, value, disabled }), [parent, value, disabled])
   // 父层收起（Escape、外点、选中）时本层跟着收，层层传导
   const parentOpen = parent.api.open
-  const setOpenRef = useRef(sub.api.setOpen)
-  setOpenRef.current = sub.api.setOpen
+  const setOpenRef = useLatest(sub.api.setOpen)
   useEffect(() => {
     if (!parentOpen)
       setOpenRef.current(false)

@@ -13,6 +13,7 @@ import { commandMachine, connectCommand } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
 
@@ -33,8 +34,7 @@ export function useCommand(props: CommandSchema['props']): CommandContext {
   const listRef = useRef<HTMLElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const serviceRef = useRef<Service<CommandSchema> | null>(null)
-  const modalRef = useRef(props.modal)
-  modalRef.current = props.modal
+  const modalRef = useLatest(props.modal)
 
   const initialOpen = (props.open ?? props.defaultOpen) ?? false
 

@@ -15,6 +15,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
 
@@ -43,8 +44,7 @@ function useMenuImpl(props: MenuSchema['props'], treeParent?: MenuTreeNode): Men
   const positionerRef = useRef<HTMLElement | null>(null)
   const contentRef = useRef<HTMLElement | null>(null)
   const serviceRef = useRef<Service<MenuSchema> | null>(null)
-  const latestProps = useRef(props)
-  latestProps.current = props
+  const latestProps = useLatest(props)
   const tree = useMemo(() => createMenuTreeNode({
     getPositioner: () => positionerRef.current,
     isOpen: () => serviceRef.current?.state.get() === 'open',

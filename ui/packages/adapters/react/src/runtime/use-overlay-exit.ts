@@ -11,6 +11,7 @@ import type { RefObject } from 'react'
 import { createExitGate } from '@xihan-ui/core/presence'
 import { useRef, useState } from 'react'
 import { useIsomorphicLayoutEffect } from './layout-effect'
+import { useLatest } from './use-latest'
 
 // 退场闸门：把「几时真的收起内容」从展开态挪到 presence 上。
 //
@@ -51,8 +52,7 @@ export function useOverlayExit(options: OverlayExitOptions): boolean {
   const [visible, setVisible] = useState(initialOpen)
 
   // 取值器随渲染换，接线只建一次：拿 ref 转一道，别让它成为重建的理由
-  const latest = useRef(options)
-  latest.current = options
+  const latest = useLatest(options)
 
   // 闸门归提交生命周期所有；StrictMode 的清理与重建必须得到新的租约容器。
   const gateRef = useRef<ExitGate | null>(null)

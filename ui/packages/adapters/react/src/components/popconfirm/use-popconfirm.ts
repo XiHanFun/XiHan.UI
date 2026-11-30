@@ -17,6 +17,7 @@ import { invalidateMachineProps } from '../../runtime/create-react-runtime'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
+import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
 
@@ -108,8 +109,7 @@ export function usePopconfirm(
   serviceRef.current = service
 
   // 每次点击现读 notify，宿主换回调也立刻生效；onConfirm 的返回值原样透传，异步门靠它
-  const notifyRef = useRef(notify)
-  notifyRef.current = notify
+  const notifyRef = useLatest(notify)
   const intents: PopconfirmIntents = {
     onConfirm: () => notifyRef.current?.onConfirm?.(),
     onConfirmError: details => notifyRef.current?.onConfirmError?.(details),

@@ -26,6 +26,7 @@ import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot, slotIsPlainText } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { useLatest } from '../../runtime/use-latest'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { useFieldLabelWiring, useFieldStateWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
@@ -631,8 +632,7 @@ export function XhCascaderItem({ value, children, ...rest }: XhCascaderItemProps
     ['onFocus', 'onPointerEnter'],
   )
   // 层号回 collection 里查，条目只自报值；api 每渲染一份，效应里现读最新那一份
-  const apiRef = useRef(ctx.api)
-  apiRef.current = ctx.api
+  const apiRef = useLatest(ctx.api)
 
   // 本条目持有焦点时，value 变更重报焦点条目
   useEffect(() => {

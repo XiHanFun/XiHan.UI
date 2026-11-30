@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { reactNormalize } from '../../runtime/normalize-props'
+import { useLatest } from '../../runtime/use-latest'
 import { useOverlayExit } from '../../runtime/use-overlay-exit'
 
 export interface XhPresenceProps extends ComponentPropsWithRef<'div'> {
@@ -61,8 +62,7 @@ export function XhPresence({ present, lazyMount, unmountOnExit, onExitComplete, 
     setMountedOnce(true)
 
   // 退场播完、这一帧把内容撤下之后才通知：等提交之后再调
-  const notify = useRef(onExitComplete)
-  notify.current = onExitComplete
+  const notify = useLatest(onExitComplete)
   const wasVisible = useRef(visible)
   useEffect(() => {
     if (wasVisible.current && !visible)

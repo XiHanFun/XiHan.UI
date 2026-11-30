@@ -9,6 +9,7 @@ import type { RefCallback } from 'react'
 import { eventNameOf } from '@xihan-ui/core'
 import { useCallback, useRef } from 'react'
 import { useIsomorphicLayoutEffect } from './layout-effect'
+import { useLatest } from './use-latest'
 
 // connect 产出的事件处理器改挂原生监听器。
 //
@@ -46,8 +47,7 @@ export function useNativeEvents(props: Record<string, unknown>, only?: readonly 
   }
 
   // 处理器每渲染都是新闭包，监听器只装一次：装的是转发器，触发时现读这一份
-  const latest = useRef(handlers)
-  latest.current = handlers
+  const latest = useLatest(handlers)
   const node = useRef<HTMLElement | null>(null)
   const attached = useRef(new Map<string, () => void>())
 
