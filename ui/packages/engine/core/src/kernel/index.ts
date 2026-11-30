@@ -121,7 +121,6 @@ export type {
   Side,
   VirtualAnchor,
 } from './types/position'
-export type { VirtualItem, VirtualizerOptions, VirtualizerPort } from './types/virtualizer'
 
 export { isDev } from './utils/dev'
 export { onFirstInteraction } from './utils/first-interaction'
