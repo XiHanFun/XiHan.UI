@@ -101,4 +101,16 @@ describe('file-upload 的尺寸档', () => {
       expect(tiers[size].del).toBe(base.del)
     }
   })
+
+  it('作者放进来的图标按档取控件内图标尺，不跟字号走：sm / md / lg 依次是 --xh-glyph-size-sm / md / lg', async () => {
+    for (const [size, glyph] of [['sm', '--xh-glyph-size-sm'], ['md', '--xh-glyph-size-md'], ['lg', '--xh-glyph-size-lg']] as const) {
+      await mount({ size })
+      // 量 root 下发的 --xh-icon-size：图标组件与作者的 svg 都读这一把尺
+      const probe = document.createElement('i')
+      probe.style.cssText = 'display: block; block-size: var(--xh-icon-size)'
+      part('root').append(probe)
+      expect(probe.getBoundingClientRect().height).toBe(token(glyph))
+      unmount()
+    }
+  })
 })

@@ -3,23 +3,19 @@
 exports[`family-backlog 条目数 > 七段各一数，与快照一致 1`] = `
 {
   "edge": 0,
-  "ladder": 1,
+  "ladder": 0,
   "motion": 0,
   "press": 0,
   "scroll": 0,
   "selection": 0,
   "shape": 0,
-  "text": 2,
+  "text": 1,
 }
 `;
 
 exports[`family-backlog 键集合 > edge 1`] = `[]`;
 
-exports[`family-backlog 键集合 > ladder 1`] = `
-[
-  "file-upload:dropzone:focus",
-]
-`;
+exports[`family-backlog 键集合 > ladder 1`] = `[]`;
 
 exports[`family-backlog 键集合 > motion 1`] = `[]`;
 
@@ -33,7 +29,6 @@ exports[`family-backlog 键集合 > shape 1`] = `[]`;
 
 exports[`family-backlog 键集合 > text 1`] = `
 [
-  "file-upload:root:icon-size",
   "steps:title:font-weight",
 ]
 `;

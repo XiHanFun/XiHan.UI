@@ -11,11 +11,11 @@ const SNAPSHOT = new URL('./__snapshots__/family-backlog.spec.mjs.snap', import.
 const CEILING = {
   edge: 0,
   selection: 0,
-  ladder: 1,
+  ladder: 0,
   shape: 0,
   scroll: 0,
   press: 0,
-  text: 5,
+  text: 1,
   motion: 0,
 }
 

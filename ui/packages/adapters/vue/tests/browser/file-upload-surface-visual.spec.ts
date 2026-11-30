@@ -115,6 +115,14 @@ describe('file-upload 拖放区', () => {
     expect(getComputedStyle(dropzone).backgroundColor).not.toBe(token('backgroundColor', '--xh-bg-brand-subtle'))
     expect(getComputedStyle(dropzone).borderTopColor).toBe(token('borderTopColor', '--xh-bg-brand'))
   })
+
+  it('键盘聚焦描边取控件聚焦色，放在带语气的面里也不被染色', () => {
+    const { dropzone } = mount()
+    host!.dataset.tone = 'danger'
+    dropzone.focus({ focusVisible: true } as FocusOptions)
+    expect(dropzone.matches(':focus-visible')).toBe(true)
+    expect(getComputedStyle(dropzone).borderTopColor).toBe(token('borderTopColor', '--xh-border-control-focus'))
+  })
 })
 
 describe('file-upload 文件行', () => {
