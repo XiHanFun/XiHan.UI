@@ -1,5 +1,5 @@
 {
-  "$comment": "由 tooling/scripts/skin/gen-skin-uses.mjs 从 headless 与 Vue 适配器的导入生成，禁止手改。组件 → 它渲染时借来的别的组件皮肤；@xihan-ui/styles/vite 按需注入时据此补齐。",
+  "$comment": "由 tooling/scripts/gen/gen-skin-uses.mjs 从 headless 与 Vue 适配器的导入生成，禁止手改。组件 → 它渲染时借来的别的组件皮肤；@xihan-ui/styles/vite 按需注入时据此补齐。",
   "uses": {
     "color-picker": [
       "color-slider",

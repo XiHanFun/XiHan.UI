@@ -7,7 +7,7 @@ import {
   renderComponentTokenTypes,
   serializeComponentTokenArtifact,
   writeComponentTokenArtifacts,
-} from './lib/component-token-manifest.mjs'
+} from '../lib/component-token-manifest.mjs'
 
 const checkOnly = process.argv.includes('--check')
 

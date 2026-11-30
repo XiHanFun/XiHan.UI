@@ -11,9 +11,9 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
-import { ADAPTERS, reactCovered, reactProgress } from './lib/adapters.mjs'
-import { readComponentTokenManifest } from './lib/component-token-manifest.mjs'
-import { readConnectSource } from './lib/connect-getters.mjs'
+import { ADAPTERS, reactCovered, reactProgress } from '../lib/adapters.mjs'
+import { readComponentTokenManifest } from '../lib/component-token-manifest.mjs'
+import { readConnectSource } from '../lib/connect-getters.mjs'
 
 const PACKAGES = 'packages'
 const HEADLESS = 'packages/engine/headless/src'

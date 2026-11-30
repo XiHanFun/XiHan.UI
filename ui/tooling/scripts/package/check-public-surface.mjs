@@ -19,7 +19,7 @@ const BASELINE = 'tooling/public-surface.json'
 const baseline = JSON.parse(await readFile(BASELINE, 'utf8'))
 
 // 重新采集当前的。走子进程是为了让采集逻辑只有一份。
-execFileSync(process.execPath, ['tooling/scripts/build-public-surface.mjs'], { stdio: 'pipe' })
+execFileSync(process.execPath, ['tooling/scripts/gen/gen-public-surface.mjs'], { stdio: 'pipe' })
 const current = JSON.parse(await readFile(BASELINE, 'utf8'))
 
 // 采集会覆盖基线文件，比对完把基线原样写回，免得门禁自己把证据改掉

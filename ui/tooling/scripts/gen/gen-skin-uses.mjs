@@ -13,7 +13,7 @@
 // 两侧都只认有皮肤的组件（css/<名字>.css 带 --xh-<名字>-skin 标记）。多认几条只是多注入一点 CSS，
 // 少认一条就是静默的裸元素，所以宁宽勿窄。
 //
-// 用法：node tooling/scripts/skin/gen-skin-uses.mjs [--check]
+// 用法：node tooling/scripts/gen/gen-skin-uses.mjs [--check]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -71,7 +71,7 @@ for (const name of skins) {
 }
 
 const manifest = {
-  $comment: '由 tooling/scripts/skin/gen-skin-uses.mjs 从 headless 与 Vue 适配器的导入生成，禁止手改。组件 → 它渲染时借来的别的组件皮肤；@xihan-ui/styles/vite 按需注入时据此补齐。',
+  $comment: '由 tooling/scripts/gen/gen-skin-uses.mjs 从 headless 与 Vue 适配器的导入生成，禁止手改。组件 → 它渲染时借来的别的组件皮肤；@xihan-ui/styles/vite 按需注入时据此补齐。',
   uses: Object.fromEntries([...uses].filter(([, set]) => set.size > 0).map(([name, set]) => [name, [...set].sort()])),
 }
 const text = `${JSON.stringify(manifest, null, 2)}\n`
@@ -79,7 +79,7 @@ const text = `${JSON.stringify(manifest, null, 2)}\n`
 if (check) {
   const current = existsSync(OUT) ? readFileSync(OUT, 'utf8') : ''
   if (current !== text) {
-    console.error(`[gen-skin-uses] ✗ ${OUT} 过期：先跑 node tooling/scripts/skin/gen-skin-uses.mjs`)
+    console.error(`[gen-skin-uses] ✗ ${OUT} 过期：先跑 node tooling/scripts/gen/gen-skin-uses.mjs`)
     process.exit(1)
   }
   console.log(`[gen-skin-uses] 通过：${Object.keys(manifest.uses).length} 个组件的借用皮肤与源码一致`)

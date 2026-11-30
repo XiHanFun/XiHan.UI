@@ -18,14 +18,14 @@ const SCRIPTS_ROOT = 'tooling/scripts'
 const ROOT_PKG = 'package.json'
 const GATE_RUNNER = `${SCRIPTS_ROOT}/gate.mjs`
 const GATE_MANIFEST = `${SCRIPTS_ROOT}/gate.modules.mjs`
-/** tooling/scripts 下不是 gate 模块的子目录。 */
-const NOT_MODULES = new Set(['lib'])
+/** tooling/scripts 下不是 gate 模块的子目录：lib 是共用的函数，gen 是生成器。 */
+const NOT_MODULES = new Set(['lib', 'gen'])
 
 const { MODULES } = await import(pathToFileURL(join(process.cwd(), GATE_MANIFEST)).href)
 const moduleDirs = (await readdir(SCRIPTS_ROOT, { withFileTypes: true }))
   .filter(entry => entry.isDirectory() && !NOT_MODULES.has(entry.name))
   .map(entry => entry.name)
-const SCRIPT_DIRS = [SCRIPTS_ROOT, ...moduleDirs.map(dir => `${SCRIPTS_ROOT}/${dir}`), 'scripts']
+const SCRIPT_DIRS = [SCRIPTS_ROOT, `${SCRIPTS_ROOT}/gen`, ...moduleDirs.map(dir => `${SCRIPTS_ROOT}/${dir}`), 'scripts']
 
 /**
  * 这张门禁不看适配器，收尾行照原样打出来，免得读输出的人以为它顺带核过 React。
@@ -48,7 +48,6 @@ const checks = new Map()
  * 而生成器写错一次就把结果永久留在库里，所以逐个登记进来一起管。
  */
 const WRITES_FILES = new Set([
-  'build-public-surface.mjs',
   'visual-baseline.mjs',
 ])
 
@@ -60,7 +59,7 @@ const WRITES_FILES = new Set([
  * 或那道检查器的文件没了，放行就落空——下面逐条核验。
  */
 const BASELINE_GUARDED = {
-  'build-public-surface.mjs': 'tooling/scripts/package/check-public-surface.mjs',
+  'gen-public-surface.mjs': 'tooling/scripts/package/check-public-surface.mjs',
   'visual-baseline.mjs': 'packages/adapters/vue/tests/browser/visual-baseline.spec.ts',
 }
 

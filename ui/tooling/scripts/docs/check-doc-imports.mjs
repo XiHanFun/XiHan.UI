@@ -3,7 +3,7 @@
 //
 // 扫描面是使用者会照抄的那些文本：18 个包的 README（随包发到 npm，是 npm 页面的落地页）、
 // 两份仓库 README，以及文档站的正文、示例与代码块。名字对着 tooling/public-surface.json 逐个查——
-// 那份基线由 build-public-surface.mjs 从各包的 dist 类型声明采集，改名或删导出都会落在里面。
+// 那份基线由 gen-public-surface.mjs 从各包的 dist 类型声明采集，改名或删导出都会落在里面。
 //
 // 子路径按主包查（`@xihan-ui/tokens/runtime` 的名字并在 `@xihan-ui/tokens` 的公开面里）。
 // 只查具名导入：默认导入与 `import '@xihan-ui/styles'` 这种只带副作用的引用不参与。

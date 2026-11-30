@@ -12,9 +12,6 @@ import { componentTokensByComponent, readComponentTokenManifest } from '../../..
 
 const CEM_PATH = 'custom-elements.json'
 
-const manifest = JSON.parse(await readFile(CEM_PATH, 'utf8'))
-const tokenEntries = componentTokensByComponent(await readComponentTokenManifest())
-
 /** 元素源码里事件名与 detail 类型的配对:notify 函数签名 + emitEvent 调用。 */
 async function eventTypesOf(sourcePath) {
   const source = await readFile(sourcePath, 'utf8')
@@ -32,37 +29,44 @@ async function eventTypesOf(sourcePath) {
   return map
 }
 
-let cssPropsCount = 0
-let eventTypesCount = 0
+async function main() {
+  const manifest = JSON.parse(await readFile(CEM_PATH, 'utf8'))
+  const tokenEntries = componentTokensByComponent(await readComponentTokenManifest())
 
-for (const mod of manifest.modules ?? []) {
-  if (!mod.path)
-    continue
-  for (const decl of mod.declarations ?? []) {
-    if (decl.kind !== 'class' || !decl.tagName)
+  let cssPropsCount = 0
+  let eventTypesCount = 0
+
+  for (const mod of manifest.modules ?? []) {
+    if (!mod.path)
       continue
-    const scope = decl.tagName.replace(/^xh-/, '')
-
-    const cssProperties = (tokenEntries.get(scope) ?? []).map(token => ({ name: token.name }))
-    if (cssProperties.length > 0) {
-      decl.cssProperties = cssProperties
-      cssPropsCount += cssProperties.length
-    }
-    else {
-      delete decl.cssProperties
-    }
-
-    const types = await eventTypesOf(mod.path)
-    if (types.size === 0)
-      continue
-    for (const event of decl.events ?? []) {
-      if (event.type || !types.has(event.name))
+    for (const decl of mod.declarations ?? []) {
+      if (decl.kind !== 'class' || !decl.tagName)
         continue
-      event.type = { text: types.get(event.name) }
-      eventTypesCount++
+      const scope = decl.tagName.replace(/^xh-/, '')
+
+      const cssProperties = (tokenEntries.get(scope) ?? []).map(token => ({ name: token.name }))
+      if (cssProperties.length > 0) {
+        decl.cssProperties = cssProperties
+        cssPropsCount += cssProperties.length
+      }
+      else {
+        delete decl.cssProperties
+      }
+
+      const types = await eventTypesOf(mod.path)
+      if (types.size === 0)
+        continue
+      for (const event of decl.events ?? []) {
+        if (event.type || !types.has(event.name))
+          continue
+        event.type = { text: types.get(event.name) }
+        eventTypesCount++
+      }
     }
   }
+
+  await writeFile(CEM_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
+  console.log(`[enrich-cem] cssProperties ${cssPropsCount} 条 · events type ${eventTypesCount} 条`)
 }
 
-await writeFile(CEM_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
-console.log(`[enrich-cem] cssProperties ${cssPropsCount} 条 · events type ${eventTypesCount} 条`)
+main()

@@ -1,5 +1,5 @@
 {
-  "$comment": "公开面基线。由 build-public-surface.mjs 采集，check-public-surface.mjs 比对。基线里有而当前没有 = 删了或改名了，门禁失败。判据与分档见 docs/guide/versioning.md。",
+  "$comment": "公开面基线。由 gen-public-surface.mjs 采集，check-public-surface.mjs 比对。基线里有而当前没有 = 删了或改名了，门禁失败。判据与分档见 docs/guide/versioning.md。",
   "packages": {
     "@xihan-ui/react": [
       ".",

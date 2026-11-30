@@ -437,7 +437,7 @@ function relativeImports(file) {
  *   skins   组件名 → 它的皮肤；只认带 --xh-<名字>-skin 标记的组件皮肤，其余（层序、令牌、公共层、
  *           语气与材质层、高对比档、浮层箭头这些与组件无关的）一律随注入
  *   imports 每份文件头上的相对 @import：家族配方与被引的皮肤（scrollbar、tooltip）跟着补
- *   uses    组件渲染时借来的别的组件皮肤，由 tooling/scripts/skin/gen-skin-uses.mjs 从源码算出
+ *   uses    组件渲染时借来的别的组件皮肤，由 tooling/scripts/gen/gen-skin-uses.mjs 从源码算出
  */
 function styleManifest(order) {
   const skins = {}

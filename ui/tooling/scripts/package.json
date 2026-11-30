@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "private": true,
   "bin": {
-    "xh-gen-exports": "./gen-exports.mjs",
+    "xh-gen-exports": "./gen/gen-exports.mjs",
     "xh-check-pins": "./package/check-exact-pins.mjs",
     "xh-check-tokens": "./tokens/check-tokens-dist.mjs"
   }

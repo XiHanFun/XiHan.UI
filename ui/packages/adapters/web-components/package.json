@@ -73,7 +73,7 @@
   "customElements": "custom-elements.json",
   "scripts": {
     "build": "tsdown",
-    "cem": "cem analyze && node scripts/enrich-cem.mjs",
+    "cem": "cem analyze && node build/enrich-cem.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
