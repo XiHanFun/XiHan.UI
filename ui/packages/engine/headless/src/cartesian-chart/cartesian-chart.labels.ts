@@ -5,34 +5,13 @@
 
 // 直角坐标图的标签落位：数据标签、堆叠合计与线尾标签按重要性排开，注释的标签一起参与。
 
-import type { LineMark, Mark, Rect, TextMark } from '@xihan-ui/viz'
-import type { ChartLabelBox } from '../shared/chart'
+import type { LineMark, Mark, TextMark } from '@xihan-ui/viz'
 import type { CartesianSeriesValues } from './cartesian-chart.derive'
 import type { CartesianLayout } from './cartesian-chart.layout'
-import type { CartesianLabelValue } from './cartesian-chart.model'
+import type { BarBox, CartesianLabelValue, LabelAt, LabelCandidate } from './cartesian-chart.scene-types'
 import { labelBox, placeWithoutOverlap, settleColumn } from '../shared/chart'
 import { endLabelText, stackTotals } from './cartesian-chart.layout'
 import { cartesianDatumId } from './cartesian-chart.marks'
-
-/** 一根柱在绘图区里的矩形，以及写标签要知道的事：远端朝上（右）还是朝下（左）、是不是堆叠中的一段。 */
-export interface BarBox extends Rect {
-  /** 远端朝上（竖向）或朝右（横向）。 */
-  readonly positive: boolean
-  readonly stacked: boolean
-  readonly row: number
-}
-
-type LabelAnchor = 'start' | 'middle' | 'end'
-type LabelBaseline = 'top' | 'middle' | 'bottom'
-export type LabelAt = readonly [number, number, LabelAnchor, LabelBaseline]
-
-export interface LabelCandidate {
-  readonly mark: TextMark
-  readonly box: ChartLabelBox
-  readonly priority: number
-  readonly placement: 'inside' | 'end'
-  readonly label: CartesianLabelValue
-}
 
 /**
  * 数据标签、堆叠合计与线尾标签，写在前景层。按重要性落位：合计最先，其次线尾标签，最后逐个数据的标签；

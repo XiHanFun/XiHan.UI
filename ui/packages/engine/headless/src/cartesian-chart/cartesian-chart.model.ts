@@ -8,9 +8,8 @@
 
 import type { CurveName, KeyedPoint, Mark, Rect, Scene } from '@xihan-ui/viz'
 import type { ChartNumbers } from '../shared/chart'
-import type { BarBox } from './cartesian-chart.labels'
 import type { CartesianLayout } from './cartesian-chart.layout'
-import type { CartesianAnnotation } from './cartesian-chart.types'
+import type { BarBox, CartesianAnnotationInfo, CartesianLabelValue, CartesianMarkInfo } from './cartesian-chart.scene-types'
 import { createScene, needsSampling } from '@xihan-ui/viz'
 import { cartesianAnnotations } from './cartesian-chart.annotations'
 import { cartesianLabels } from './cartesian-chart.labels'
@@ -31,13 +30,6 @@ import {
 } from './cartesian-chart.marks'
 import { filled } from './cartesian-chart.normalize'
 
-/** 场景里一个数据标记的归属：连接层按它写部件属性、可及名与键盘遍历。 */
-export interface CartesianMarkInfo {
-  readonly seriesId: string
-  /** 在系列里的位置（见 CartesianSeriesValues）；系列分组与整条折线为 −1。 */
-  readonly position: number
-}
-
 export interface CartesianScene {
   readonly layout: CartesianLayout
   readonly scene: Scene
@@ -53,20 +45,6 @@ export interface CartesianScene {
   readonly annotations: ReadonlyMap<string, CartesianAnnotationInfo>
   /** 缩放后要裁到的矩形（绘图区）：窗外的标记不露出来；没缩放连续轴与数值轴时为 null。 */
   readonly clip: Rect | null
-}
-
-/** 注释标记的归属：连接层据此写 data-kind、系列的色槽与淡出。 */
-export interface CartesianAnnotationInfo {
-  readonly kind: CartesianAnnotation['kind']
-  readonly seriesId: string | null
-  /** 趋势线的算法：最小二乘直线是推算（虚线），移动平均是数据的平滑（实线）。 */
-  readonly method?: 'linear' | 'moving-average'
-}
-
-/** 标签写的数，以及把数写成标签文字的写法。 */
-export interface CartesianLabelValue {
-  readonly value: number
-  readonly format: (value: number) => string
 }
 
 const LABEL_NUMBERS = new WeakMap<CartesianScene, ChartNumbers>()
