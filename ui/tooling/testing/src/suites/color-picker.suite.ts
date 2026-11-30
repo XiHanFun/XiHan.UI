@@ -984,6 +984,7 @@ export const colorPickerSuite: ConformanceSuite = {
       // 影子只在本用例的 fixture 里出现：作者不写这个部件就不该有它，
       // 其余用例的 order / counts 因此一条都不用改
       name: '表单影子：给了 name 才带 name，值跟着改，禁用时不提交',
+      skipParity: '表单影子与被搬进落点的浮层在两端的文档先后相反（Vue 在浮层之前，WC 在浮层之后），fixture 不同构，部件顺序逐帧比对不适用',
       spec: { apg: APG_DIALOG },
       fixture: withHiddenInput,
       props: { defaultValue: '#3b82f6', name: 'theme' },
@@ -1021,6 +1022,7 @@ export const colorPickerSuite: ConformanceSuite = {
     },
     {
       name: '表单影子：没给 name 就不带 name，这份输入不参与提交',
+      skipParity: '表单影子与被搬进落点的浮层在两端的文档先后相反（Vue 在浮层之前，WC 在浮层之后），fixture 不同构，部件顺序逐帧比对不适用',
       spec: { apg: APG_DIALOG },
       fixture: withHiddenInput,
       props: { defaultValue: '#3b82f6' },
@@ -1097,6 +1099,7 @@ export const colorPickerSuite: ConformanceSuite = {
     },
     {
       name: '多选的表单影子：一个选中值一份同名输入，摘掉一个就少一份',
+      skipParity: '表单影子与被搬进落点的浮层在两端的文档先后相反（Vue 在浮层之前，WC 在浮层之后），fixture 不同构，部件顺序逐帧比对不适用',
       spec: { apg: APG_DIALOG },
       fixture: base => withHiddenInput(withConfirmTrigger(base)),
       props: { multiple: true, defaultValue: ['#ff0000', '#00ff00'], name: 'theme' },

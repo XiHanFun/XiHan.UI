@@ -415,6 +415,7 @@ export const colorPickerMachine = createMachine({
     getFloatingEl: () => null,
     getContentEl: () => null,
     getAreaEl: () => null,
+    getAreaThumbEl: () => null,
   }),
   // 常驻形态恒为展开态：取色面一直在，拖动与屏幕取色这两段照样挂在展开态下
   initialState: ({ prop }) => ((prop('inline') || openAtMount(prop)) ? 'open' : 'closed'),
@@ -834,6 +835,9 @@ export const colorPickerMachine = createMachine({
             focusScope: {
               // 展开即把焦点送进浮层；非模态，Tab 走得出去后由消解层判定是否收起
               container: () => refs.get('getContentEl')(),
+              // 落点显式给取色区拇指，不按「第一个可聚焦的控件」现找：行为宿主先建机器后写属性，
+              // 建域那一刻拇指还没有 tabindex，现找会先落到原生可聚焦的数值框上；给定落点时没接住就等宿主提交后再试
+              initialFocus: () => refs.get('getAreaThumbEl')(),
               restoreFocus: () => true,
               // 归还落点显式给触发器：Safari 指针激活时也不退回 body。
               restoreTarget: () => refs.get('getAnchorEl')(),

@@ -380,7 +380,14 @@ export interface XhColorPickerAreaThumbProps extends ComponentPropsWithRef<'div'
 export function XhColorPickerAreaThumb({ children, ...rest }: XhColorPickerAreaThumbProps): ReactNode {
   const ctx = useColorPickerContext()
   return (
-    <div {...mergeReactProps(ctx.api.getAreaThumbProps(), rest)}>
+    <div
+      {...mergeReactProps(
+        ctx.api.getAreaThumbProps(),
+        rest,
+        // 拇指节点交给机器：展开时焦点落在它上面
+        { ref: (el: HTMLDivElement | null) => { ctx.areaThumbRef.current = el } },
+      )}
+    >
       {children}
     </div>
   )

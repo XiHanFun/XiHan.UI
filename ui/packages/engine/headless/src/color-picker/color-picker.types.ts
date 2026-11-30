@@ -96,6 +96,8 @@ export interface ColorPickerRefs {
   getContentEl: () => HTMLElement | null
   /** 二维取色区本体：坐标换算以它的矩形为准，矩形在事件发生时测量。 */
   getAreaEl: () => HTMLElement | null
+  /** 取色区的拇指：展开时焦点先落在它上面；没有取色区的结构给 null，焦点落到浮层里第一个可聚焦的控件。 */
+  getAreaThumbEl: () => HTMLElement | null
 }
 
 /**

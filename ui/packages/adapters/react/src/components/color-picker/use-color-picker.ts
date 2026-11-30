@@ -48,6 +48,8 @@ export interface ColorPickerContext extends OverlayWiring {
   contentRef: RefObject<HTMLElement | null>
   /** 二维取色区，状态机在指针事件中读取它的矩形。 */
   areaRef: RefObject<HTMLElement | null>
+  /** 取色区的拇指，展开时焦点先落在它上面。 */
+  areaThumbRef: RefObject<HTMLElement | null>
   /**
    * 三个内嵌组件各自的上下文：挂载点部件把它们 provide 下去，
    * 作者在挂载点中放置的就是 XhColorSlider* / XhColorSwatchPicker* 普通部件。
@@ -67,6 +69,7 @@ export function useColorPicker(props: ColorPickerSchema['props']): ColorPickerCo
   const positionerRef = useRef<HTMLElement | null>(null)
   const contentRef = useRef<HTMLElement | null>(null)
   const areaRef = useRef<HTMLElement | null>(null)
+  const areaThumbRef = useRef<HTMLElement | null>(null)
   const serviceRef = useRef<Service<ColorPickerSchema> | null>(null)
   // 两条滑块各自的轨道节点，只在指针事件里读；挂载点没有自己的 rootRef，表单重置由取色器的根统一接
   const hueTrackRef = useRef<HTMLElement | null>(null)
@@ -99,6 +102,7 @@ export function useColorPicker(props: ColorPickerSchema['props']): ColorPickerCo
       service.refs.set('getContentEl', () => contentRef.current)
       // 传 getter 而非节点，ref 在挂载后才有值
       service.refs.set('getAreaEl', () => areaRef.current)
+      service.refs.set('getAreaThumbEl', () => areaThumbRef.current)
     },
   })
 
@@ -165,5 +169,5 @@ export function useColorPicker(props: ColorPickerSchema['props']): ColorPickerCo
   const swatchPicker: ColorSwatchPickerContext = { api: api.swatchPicker, service: swatchPickerService, rootRef, registerLabel: registerSwatchLabel }
   const recentSwatchPicker: ColorSwatchPickerContext = { api: api.recentSwatchPicker, service: recentSwatchPickerService, rootRef, registerLabel: registerRecentSwatchLabel }
 
-  return { registerLabel, ...overlay, service, api, rootRef, triggerRef, positionerRef, contentRef, areaRef, hueSlider, alphaSlider, swatchPicker, recentSwatchPicker }
+  return { registerLabel, ...overlay, service, api, rootRef, triggerRef, positionerRef, contentRef, areaRef, areaThumbRef, hueSlider, alphaSlider, swatchPicker, recentSwatchPicker }
 }

@@ -441,6 +441,8 @@ export class XhColorPickerElement extends XhPortalHostElement {
     svc.refs.set('getFloatingEl', () => this.getPart('positioner'))
     svc.refs.set('getContentEl', () => this.getPart('content'))
     svc.refs.set('getAreaEl', () => this.getPart('saturation-area'))
+    // 角色节点在建机器前就已发现，拇指此刻够得着但还没写 tabindex：焦点域据此等宿主提交后再落焦
+    svc.refs.set('getAreaThumbEl', () => this.getPart('area-thumb'))
   }
 
   /** 提前发现一次角色节点，使 default-open 时状态机在 hostConnected 中就能取到 content。 */

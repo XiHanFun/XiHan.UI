@@ -271,7 +271,11 @@ export const XhColorPickerAreaThumb = defineComponent({
   name: 'XhColorPickerAreaThumb',
   setup(_, { slots }) {
     const ctx = useColorPickerContext()
-    return () => h('div', ctx.api.value.getAreaThumbProps(), slots.default?.())
+    // 拇指节点交给机器：展开时焦点落在它上面
+    return () => h('div', {
+      ...ctx.api.value.getAreaThumbProps(),
+      ref: (el: unknown) => { ctx.areaThumbRef.value = el as HTMLElement },
+    }, slots.default?.())
   },
 })
 

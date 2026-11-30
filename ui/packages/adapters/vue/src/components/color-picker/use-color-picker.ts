@@ -44,6 +44,8 @@ export interface ColorPickerContext {
   visible: Ref<boolean>
   /** 二维取色区，状态机在指针事件中读取它的矩形。 */
   areaRef: Ref<HTMLElement | null>
+  /** 取色区的拇指，展开时焦点先落在它上面。 */
+  areaThumbRef: Ref<HTMLElement | null>
   /**
    * 三个内嵌组件各自的上下文：挂载点部件把它们 provide 下去，
    * 作者在挂载点中放置的就是 XhColorSlider* / XhColorSwatchPicker* 普通部件。
@@ -65,6 +67,7 @@ export function useColorPicker(
   const positionerRef = ref<HTMLElement | null>(null)
   const contentRef = ref<HTMLElement | null>(null)
   const areaRef = ref<HTMLElement | null>(null)
+  const areaThumbRef = ref<HTMLElement | null>(null)
 
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
@@ -121,6 +124,7 @@ export function useColorPicker(
       service.refs.set('getContentEl', () => contentRef.value)
       // 传 getter 而非节点，ref 在挂载后才有值
       service.refs.set('getAreaEl', () => areaRef.value)
+      service.refs.set('getAreaThumbEl', () => areaThumbRef.value)
     },
     isOpen: () => api.value.open,
     contentRef,
@@ -132,5 +136,5 @@ export function useColorPicker(
   const swatchPickerCtx: ColorSwatchPickerContext = { api: computed(() => api.value.swatchPicker), service: swatchPicker, labelCount: swatchLabels }
   const recentSwatchPickerCtx: ColorSwatchPickerContext = { api: computed(() => api.value.recentSwatchPicker), service: recentSwatchPicker, labelCount: recentSwatchLabels }
 
-  return { labelCount, visible, service, api, triggerRef, positionerRef, contentRef, areaRef, hueSlider, alphaSlider, swatchPicker: swatchPickerCtx, recentSwatchPicker: recentSwatchPickerCtx, portalTarget }
+  return { labelCount, visible, service, api, triggerRef, positionerRef, contentRef, areaRef, areaThumbRef, hueSlider, alphaSlider, swatchPicker: swatchPickerCtx, recentSwatchPicker: recentSwatchPickerCtx, portalTarget }
 }
