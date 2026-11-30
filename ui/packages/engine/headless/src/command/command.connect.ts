@@ -161,6 +161,8 @@ export function connectCommand<T extends PropTypes>(
 
     getBackdropProps: () => normalize.element({
       ...parts.backdrop.attrs,
+      // 纯装饰：读屏念的是面板。从第一帧就藏，不等模态层的 hideOutside
+      'aria-hidden': true,
       'data-state': stateAttr,
       'data-instant': dataAttr(context.get('openedAtMount')),
       // 形态轴落在 backdrop 上：三档换的都是这一层自己的底色与模糊

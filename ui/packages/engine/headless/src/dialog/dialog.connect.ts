@@ -128,6 +128,8 @@ export function connectDialog<T extends PropTypes>(
     }),
     getBackdropProps: () => normalize.element({
       ...parts.backdrop.attrs,
+      // 纯装饰：读屏念的是面板。从第一帧就藏，不等模态层的 hideOutside
+      'aria-hidden': true,
       'data-state': stateAttr,
       // 挂载时就开着的这一段直接呈现，不播进场
       'data-instant': instant,
