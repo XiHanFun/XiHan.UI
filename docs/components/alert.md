@@ -107,6 +107,7 @@ banner 把提示贴在页面顶部铺满整行：不取圆角，只在朝向页�
 | --- | --- |
 | 自定义元素 | `<xh-alert>` |
 | Vue / React 组件 | `XhAlertAction` `XhAlertCloseTrigger` `XhAlertContent` `XhAlertDescription` `XhAlertIndicator` `XhAlertRoot` `XhAlertTitle` |
+| Vue 组合式函数 | `useAlert` |
 | 状态机 | `alertMachine` |
 | 皮肤 | `@xihan-ui/styles/alert.css` |
 

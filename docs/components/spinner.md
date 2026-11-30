@@ -99,6 +99,7 @@ orientation="vertical" 时转圈在上、配文在下居中，适合整块区域
 | --- | --- |
 | 自定义元素 | `<xh-spinner>` |
 | Vue / React 组件 | `XhSpinner` `XhSpinnerLabel` |
+| Vue 组合式函数 | `useSpinner` |
 | 状态机 | `spinnerMachine` |
 | 皮肤 | `@xihan-ui/styles/spinner.css` |
 
