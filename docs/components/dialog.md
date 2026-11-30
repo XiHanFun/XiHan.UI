@@ -285,6 +285,7 @@ fullscreen 让面板铺满视口：头尾定在原处，正文吃掉剩下的高
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
+| `backdrop` | `aria-hidden` | 'true' |
 | `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
 | `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |

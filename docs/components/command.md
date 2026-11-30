@@ -286,6 +286,7 @@ filter 关闭：传入的 collection 就是当前应显示的条目，筛选归�
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
+| `backdrop` | `aria-hidden` | 'true' |
 | `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | translations.title |
 | `content` | `aria-modal` | 'true' \| 'false' |

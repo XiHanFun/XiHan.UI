@@ -280,6 +280,7 @@ resizable 在朝向页面的那条边上放一根把手：拖动或用方向键�
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
+| `backdrop` | `aria-hidden` | 'true' |
 | `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
 | `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
