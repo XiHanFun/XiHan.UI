@@ -170,7 +170,7 @@ const PRESSABLE = {
   // 排序把手是定尺的图标钮：接 Action Control icon ghost 档，按下缩放并换底
   'sortable': ['item-drag-trigger'],
   // 预设色板的格子归内嵌的 color-swatch-picker，按压归那份皮
-  'color-picker': ['eye-dropper-trigger'],
+  'color-picker': ['clear-trigger', 'eye-dropper-trigger'],
   // 色板的格子：底色就是展示物，按下缩放并换描边（形态 ④）
   'color-swatch-picker': [{ part: 'item', feedback: 'scale', channel: 'border' }],
   'pagination': ['prev-trigger', 'next-trigger', 'item', 'ellipsis-trigger'],

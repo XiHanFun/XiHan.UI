@@ -48,6 +48,7 @@ export type {
   ColorPickerInputProps,
   ColorPickerOpenChangeDetails,
   ColorPickerParseErrorDetails,
+  ColorPickerPressedKey,
   ColorPickerRecentColorsChangeDetails,
   ColorPickerRefs,
   ColorPickerSchema,

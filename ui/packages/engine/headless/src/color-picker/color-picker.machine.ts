@@ -9,7 +9,7 @@ import type { ColorSwatchPickerSchema } from '../color-swatch-picker'
 import type { ColorHsva } from '../shared/color'
 import type { ColorPickerChannel } from './color-picker.color'
 import type { ColorPickerPoint } from './color-picker.geometry'
-import type { ColorPickerDragTarget, ColorPickerErrorDetails, ColorPickerErrors, ColorPickerSchema } from './color-picker.types'
+import type { ColorPickerDragTarget, ColorPickerErrorDetails, ColorPickerErrors, ColorPickerPressedKey, ColorPickerSchema } from './color-picker.types'
 import { resetDeclaredValue, setup } from '@xihan-ui/core'
 import { createPointerSession, resolveSessionDoc } from '@xihan-ui/pointer'
 import { COLOR_PICKER_EN_US } from '../locale/en-US'
@@ -22,7 +22,6 @@ import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
-import { pressChannelActions } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { COLOR_PICKER_TAG_LIST_SELECTOR, colorPickerAnatomy } from './color-picker.anatomy'
 import { colorPickerApplyInput, colorPickerWithArea } from './color-picker.color'
@@ -336,6 +335,12 @@ function isMultiple(params: Pick<MachineParams, 'prop'>): boolean {
   return params.prop('multiple') === true
 }
 
+/** 清空钮此刻铺不铺：单选有值、不是常驻形态、clearable 没写 false（与 connect 的 canClear 同口径，改不改得动另判）。 */
+function clearShown(params: Pick<MachineParams, 'prop' | 'context'>): boolean {
+  const { prop, context } = params
+  return prop('clearable') !== false && !isMultiple(params) && !prop('inline') && !context.get('blank')
+}
+
 function stepSize(large: boolean): number {
   return large ? 10 : 1
 }
@@ -398,8 +403,8 @@ export const colorPickerMachine = createMachine({
       onChange: recentColors => prop('onRecentColorsChange')?.({ recentColors }),
     })),
     sessionValue: cell<string | null>(() => ({ defaultValue: null })),
-    // 按压通道：取色按钮被 Space / Enter 或触屏按住
-    pressed: cell<boolean>(() => ({ defaultValue: false })),
+    // 按压通道：清空钮或取色按钮被 Space / Enter 或触屏按住，记的是哪一颗
+    pressed: cell<ColorPickerPressedKey | null>(() => ({ defaultValue: null })),
   }),
   refs: () => ({
     config: null,
@@ -418,13 +423,17 @@ export const colorPickerMachine = createMachine({
   // 挂载即问一次环境有没有屏幕取色，按钮从首帧起就要正确禁用
   entry: ['syncValueError', 'syncFormatError', 'syncEyeDropperSupport'],
   // 开合受控时用户事件只发意图、不自改状态；宿主写回 open 后由这里派发影子事件无条件回写
-  watch: ({ track, prop, action }) => {
+  watch: ({ track, prop, action, context }) => {
     track([() => prop('open')], () => action(['syncOpen']))
     track([() => prop('inline')], () => action(['syncInline']))
     track([() => prop('value')], () => action(['syncValueError']))
     track([() => prop('format')], () => action(['syncFormatError']))
-    // 按住途中转入禁用 / 只读：按钮随即 disabled、不会再来 keyup，按压面由机器自己收
-    track([() => prop('disabled'), () => prop('readOnly')], () => action(['releaseWhenInert']))
+    // 按住途中转入禁用 / 只读：按钮随即 disabled、不会再来 keyup，按压面由机器自己收；
+    // 清空钮按住途中收起（值清空、改成多选或常驻、clearable 写成 false）同样由这里收
+    track(
+      [() => prop('disabled'), () => prop('readOnly'), () => prop('clearable'), () => prop('multiple'), () => prop('inline'), context.dep('blank')],
+      () => action(['releaseWhenInert']),
+    )
   },
   // 改值与开合无关，收起态下 api.setValue 同样要认
   on: {
@@ -446,8 +455,8 @@ export const colorPickerMachine = createMachine({
     'ERROR.CLEAR': { actions: ['clearErrors'] },
     'SESSION.END': { actions: ['recordRecent'] },
     'RECENT.CLEAR': { actions: ['clearRecent'] },
-    // 按压通道：取色按钮是原生 disabled，程序化派发由 canPick 再守一次（禁用 / 只读 / 环境没有 EyeDropper 不进）
-    'PRESS.START': { guard: 'canPick', actions: ['startPress'] },
+    // 按压通道：两颗按钮按键记。取色按钮是原生 disabled、清空钮收起即 hidden，程序化派发由 canPress 再守一次
+    'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
     'PRESS.END': { actions: ['endPress'] },
   },
   states: {
@@ -473,9 +482,9 @@ export const colorPickerMachine = createMachine({
       entry: ['markOpened'],
       // 定位只服务逻辑展开；行为资源由顶层 effect 延后到真实退场释放。
       effects: ['trackPosition'],
-      // 收起时丢掉没收下的草稿，再展开时输入框显示当前颜色；取色按钮随浮层一起离场，按压面一并撤下。
-      // 收起即一轮取色结束：颜色变了就记进最近使用色
-      exit: ['clearDraft', 'endPress', 'recordRecent'],
+      // 收起时丢掉没收下的草稿，再展开时输入框显示当前颜色；取色按钮随浮层一起离场，按压面一并撤下
+      // （清空钮在字段盒里、不随浮层离场，不碰）。收起即一轮取色结束：颜色变了就记进最近使用色
+      exit: ['clearDraft', 'releaseEyeDropperPress', 'recordRecent'],
       on: {
         // 常驻形态不收起：点外、Esc、触发钮与 setOpen(false) 都不起作用
         'CLOSE': [
@@ -509,7 +518,7 @@ export const colorPickerMachine = createMachine({
         },
         picking: {
           // 屏幕取色一开，窗口随即失焦、不会再来 keyup：按压面在这里就收，不等跟踪器的 onBlur
-          entry: ['endPress'],
+          entry: ['releaseEyeDropperPress'],
           effects: ['runEyeDropper'],
           on: {
             'EYE_DROPPER.RESULT': { target: 'open.idle', actions: ['setValueFromEyeDropper'] },
@@ -527,6 +536,13 @@ export const colorPickerMachine = createMachine({
       canInteract: ({ prop }) => !prop('disabled') && !prop('readOnly'),
       canPick: ({ prop, context }) =>
         !prop('disabled') && !prop('readOnly') && context.get('eyeDropperSupported'),
+      // 禁用与只读两颗都按不下；按钮自身的禁用随事件带入；清空钮收起时、环境没有 EyeDropper 时各自不进
+      canPress: (params) => {
+        const e = params.event.current()
+        if (e.type !== 'PRESS.START' || e.disabled || params.prop('disabled') || params.prop('readOnly'))
+          return false
+        return e.key === 'clear' ? clearShown(params) : params.context.get('eyeDropperSupported')
+      },
     },
     actions: {
       ...controlledOpenActions<ColorPickerSchema>({ reason: true }),
@@ -632,10 +648,27 @@ export const colorPickerMachine = createMachine({
       syncValueError,
       syncFormatError,
 
-      ...pressChannelActions,
-      releaseWhenInert: ({ context, prop }) => {
-        if (prop('disabled') || prop('readOnly'))
-          context.set('pressed', false)
+      startPress: ({ context, event }) => {
+        const e = event.current()
+        if (e.type === 'PRESS.START')
+          context.set('pressed', e.key)
+      },
+      // 只收自己那一下：另一颗的 keyup 不该把正按着的这颗松开
+      endPress: ({ context, event }) => {
+        const e = event.current()
+        if (e.type === 'PRESS.END' && context.get('pressed') === e.key)
+          context.set('pressed', null)
+      },
+      releaseEyeDropperPress: ({ context }) => {
+        if (context.get('pressed') === 'eye-dropper')
+          context.set('pressed', null)
+      },
+      releaseWhenInert: (params) => {
+        const pressed = params.context.get('pressed')
+        if (pressed == null)
+          return
+        if (params.prop('disabled') || params.prop('readOnly') || (pressed === 'clear' && !clearShown(params)))
+          params.context.set('pressed', null)
       },
 
       syncEyeDropperSupport: ({ scope, context }) => {

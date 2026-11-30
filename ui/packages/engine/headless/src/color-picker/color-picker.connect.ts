@@ -3,11 +3,12 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { NormalizeProps, PropTypes } from '@xihan-ui/core'
+import type { NormalizeProps, PressHandlers, PropTypes } from '@xihan-ui/core'
 import type { ColorPickerInputChannel } from './color-picker.color'
 import type {
   ColorPickerApi,
   ColorPickerInputProps,
+  ColorPickerPressedKey,
   ColorPickerServices,
 } from './color-picker.types'
 import { contains, dataAttr, hasCommandModifier, isComposingEvent, mergeProps, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
@@ -18,8 +19,9 @@ import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { colorCss, colorHsvaToRgba, colorHueCss, colorParse, colorResolveFormat, colorResolveHsva } from '../shared/color'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
-import { pressHandlers } from '../shared/press'
+import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { colorPickerAnatomy } from './color-picker.anatomy'
 import { colorPickerInputText } from './color-picker.color'
@@ -72,9 +74,14 @@ export function connectColorPicker<T extends PropTypes>(
   const eyeDropperSupported = context.get('eyeDropperSupported')
   const errors = context.get('errors')
   // 按压通道：真源在机器 context，跟踪器只把 Space / Enter 与触屏按住翻成事件；指针按住由 :active 表出。
-  // 只有取色按钮接这一路：control / trigger 是撑满字段的内容区，预设色板归 color-swatch-picker 自己的机器
+  // 清空钮与取色按钮接这一路，按键记是哪一颗：control / trigger 是撑满字段的内容区，预设色板归 color-swatch-picker 自己的机器
   const pressed = context.get('pressed')
-  const press = pressHandlers(services.root)
+  const press = (key: ColorPickerPressedKey, disabled = false): PressHandlers & { 'data-pressed': '' | undefined } => keyedPressProps({
+    pressed: pressed === key,
+    isPressed: () => context.get('pressed') === key,
+    start: () => send({ type: 'PRESS.START', key, disabled }),
+    end: () => send({ type: 'PRESS.END', key }),
+  })
 
   const format = colorResolveFormat(prop('format') as string | undefined) ?? 'hex'
   const alpha = prop('alpha') ?? false
@@ -319,33 +326,22 @@ export function connectColorPicker<T extends PropTypes>(
     // 走 Action Control 的 field-inset ghost 档，按 has-value 显隐，与下拉、日期选择器的清空钮同一套
     getClearTriggerProps: () => normalize.button({
       ...parts['clear-trigger'].attrs,
-      'data-xh-glyph': '',
-      'data-xh-action-control': '',
-      'data-xh-action-profile': 'field-inset',
-      'data-xh-action-variant': 'ghost',
-      'data-xh-action-display': 'has-value',
-      'data-xh-action-size': prop('size') ?? 'md',
-      'data-xh-action-has-value': dataAttr(canClear),
-      'type': 'button',
-      // 整个控件只占一个 Tab 位（触发钮）：清空钮不进 Tab 序，但仍对读屏可见
-      'tabindex': -1,
-      'aria-label': label.clearTrigger,
-      // 清不了就整个收起，不灰留位
-      'hidden': !canClear || undefined,
-      // 拦掉默认聚焦，否则焦点会从触发钮挪到这个按钮上
-      'onPointerDown': (event: PointerEvent) => {
-        if (event.button === 0)
-          event.preventDefault()
-      },
-      'onClick': (event: MouseEvent) => {
-        if (!canClear)
-          return
-        send({ type: 'VALUE.CLEAR' })
-        prop('onClear')?.()
-        // 键盘或程序化激活这一路没走 pointerdown，主动把焦点送回触发钮
-        const doc = (event.currentTarget as HTMLElement | null)?.ownerDocument
-        doc?.getElementById(ids.trigger)?.focus()
-      },
+      // 整个控件只占一个 Tab 位（触发钮）：清空钮不进 Tab 序，但仍对读屏可见；清不了就整个收起，不灰留位
+      ...clearTriggerProps({
+        size: prop('size') ?? 'md',
+        hasValue: canClear,
+        canClear,
+        pressed: pressed === 'clear',
+        press: press('clear', !canClear),
+        label: label.clearTrigger,
+        onClear: (event: MouseEvent) => {
+          send({ type: 'VALUE.CLEAR' })
+          prop('onClear')?.()
+          // 键盘或程序化激活这一路没走 pointerdown，主动把焦点送回触发钮
+          const doc = (event.currentTarget as HTMLElement | null)?.ownerDocument
+          doc?.getElementById(ids.trigger)?.focus()
+        },
+      }),
     }),
 
     // 多选时收起：选中值在标签里念，触发钮只剩一颗显示工作色的色块；单选未选时显示的是占位提示，画淡一档
@@ -542,13 +538,7 @@ export function connectColorPicker<T extends PropTypes>(
       'data-state': picking ? 'picking' : stateAttr,
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；
       // 屏幕取色一开窗口即失焦，机器在 picking 入口就撤下
-      'data-pressed': dataAttr(pressed),
-      'onKeyDown': press.onKeyDown,
-      'onKeyUp': press.onKeyUp,
-      'onBlur': press.onBlur,
-      'onPointerDown': press.onPointerDown,
-      'onPointerUp': press.onPointerUp,
-      'onPointerCancel': press.onPointerCancel,
+      ...press('eye-dropper', !interactive || !eyeDropperSupported),
       'onClick': () => {
         if (interactive && eyeDropperSupported)
           send({ type: 'EYE_DROPPER.OPEN' })

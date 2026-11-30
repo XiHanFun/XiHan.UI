@@ -1039,7 +1039,7 @@ describe('按压通道：取色按钮 Space / Enter 与触屏按住投影 data-p
     expect(pressed(s)).toBe(true)
     s.send({ type: 'CLOSE' })
     expect(s.state.matches('closed')).toBe(true)
-    expect(s.context.get('pressed')).toBe(false)
+    expect(s.context.get('pressed')).toBeNull()
   })
 
   it('不进：禁用 / 只读，或环境没有 EyeDropper（按钮原生 disabled，程序化派发也被守卫拦下）', () => {
@@ -1056,6 +1056,51 @@ describe('按压通道：取色按钮 Space / Enter 与触屏按住投影 data-p
       trigger(s).onPointerDown!(touch)
       expect(pressed(s)).toBe(false)
     }
+  })
+
+  it('清空钮与取色按钮各记各的：按住清空钮投影 data-pressed，取色按钮那边的 keyup 松不开它', () => {
+    installEyeDropper()
+    const s = makeService({ defaultOpen: true, defaultValue: '#3b82f6' })
+    const clear = (): Handlers => api(s).getClearTriggerProps() as unknown as Handlers
+    clear().onKeyDown!(keyEvent(' '))
+    expect([clear()['data-pressed'], pressed(s)]).toEqual(['', false])
+    trigger(s).onKeyUp!(keyEvent(' '))
+    expect(clear()['data-pressed']).toBe('')
+    clear().onKeyUp!(keyEvent(' '))
+    expect(clear()['data-pressed']).toBeUndefined()
+    clear().onPointerDown!({ pointerType: 'touch', button: 0, preventDefault: () => {} })
+    expect(clear()['data-pressed']).toBe('')
+    // 浮层收起不碰清空钮：它在字段盒里，不随浮层离场
+    s.send({ type: 'CLOSE' })
+    expect(clear()['data-pressed']).toBe('')
+    clear().onPointerUp!()
+    expect(clear()['data-pressed']).toBeUndefined()
+  })
+
+  it('清空钮收起时按不下，按住途中值被清空也随之松开', () => {
+    // 未选时清空钮收起，程序化派发也按不下：之后选上颜色、清空钮露出来，也不带着那一下
+    const blank = makeService({ defaultValue: [] })
+    blank.send({ type: 'PRESS.START', key: 'clear' })
+    blank.send({ type: 'VALUE.SET', value: '#ff0000' })
+    expect((api(blank).getClearTriggerProps() as Dict)['data-pressed']).toBeUndefined()
+
+    const runtime = createVanillaRuntime()
+    const props = runtime.signal<Props>({ defaultValue: '#3b82f6' })
+    const s = attachSliders(createService(colorPickerMachine, { props: () => props.get(), runtime }), runtime)
+    runtime.start()
+    ;(api(s).getClearTriggerProps() as unknown as Handlers).onKeyDown!(keyEvent('Enter'))
+    expect(s.context.get('pressed')).toBe('clear')
+    s.send({ type: 'VALUE.CLEAR' })
+    expect(s.context.get('pressed')).toBeNull()
+
+    ;(api(s).getClearTriggerProps() as unknown as Handlers).onKeyDown!(keyEvent('Enter'))
+    expect(s.context.get('pressed')).toBeNull()
+    s.send({ type: 'VALUE.SET', value: '#ff0000' })
+    ;(api(s).getClearTriggerProps() as unknown as Handlers).onKeyDown!(keyEvent('Enter'))
+    expect(s.context.get('pressed')).toBe('clear')
+    props.set({ defaultValue: '#3b82f6', clearable: false })
+    expect(s.context.get('pressed')).toBeNull()
+    runtime.stop()
   })
 
   it('按住途中转入禁用 / 只读：按钮随即 disabled、不会再来 keyup，按压面由机器自己收', () => {

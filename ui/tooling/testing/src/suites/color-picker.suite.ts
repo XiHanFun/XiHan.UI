@@ -1,7 +1,7 @@
 import type { ConformanceSuite, FixtureNode, RawStepContext } from '../conformance/types'
 import { colorPickerAnatomy, colorPickerKeyboard } from '@xihan-ui/headless'
 import { nativeActivation } from './shared/native-activation'
-import { heldPressIgnored } from './shared/press-channel'
+import { heldPress, heldPressIgnored } from './shared/press-channel'
 
 // APG 没有取色器这一条模式：取色区按滑杆模式办，浮层部分按对话框模式办；
 // 色相 / 透明度两条滑块与预设色板是内嵌组件，各自的键盘归 color-slider 与 color-swatch-picker 那两份套件。
@@ -314,6 +314,15 @@ export const colorPickerSuite: ConformanceSuite = {
           },
         },
       ],
+    },
+    {
+      name: 'Space / Enter 按住与触屏按下：清空钮投影 data-pressed，抬起、失焦或指针取消撤下',
+      spec: { adr: 'press-channel' },
+      fixture: (): FixtureNode => ({ part: 'root', defaultStructure: true }),
+      // 收起态按：清空钮不占 Tab 位，键盘到不了它，按压面只为触屏而设；
+      // 程序化聚焦验键盘那一路时，焦点先进字段盒、钮显出才接得住
+      props: { defaultValue: '#3b82f6' },
+      steps: [heldPress('color-picker', 'clear-trigger', { revealWithin: 'control' })],
     },
     {
       name: '作者不写结构的多选：盒里铺标签行，浮层末尾是「添加」，按下把工作色收进值',

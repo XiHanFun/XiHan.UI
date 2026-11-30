@@ -17,6 +17,9 @@ import type { ColorPickerPoint } from './color-picker.geometry'
  */
 export type ColorPickerDragTarget = 'area'
 
+/** 带键按压通道认得的部件：清空钮在字段盒里，取色按钮在浮层里，按住的是哪一颗由机器记。 */
+export type ColorPickerPressedKey = 'clear' | 'eye-dropper'
+
 /**
  * 选择模式：single 取一个颜色；multiple 选一组颜色——浮层里调出来的工作色是草稿，按「添加」才收进值，
  * 预设色块点一下切换选中，输入行里排成一排带色点的标签。
@@ -308,10 +311,11 @@ export interface ColorPickerSchema extends MachineSchema {
     /** 这一轮取色开始前的值串：第一次由用户改色时记下，一轮结束时与当前值比较决定记不记最近使用色。 */
     sessionValue: string | null
     /**
-     * 按压通道：取色按钮被 Space / Enter 或触屏手指按住期间为 true，该部件投影 data-pressed。
-     * 抬起、失焦、指针取消，或屏幕取色开始（窗口随即失焦）、浮层收起时即撤下。
+     * 按压通道：清空钮或取色按钮被 Space / Enter 或触屏手指按住期间记下是哪一颗，该部件投影 data-pressed。
+     * 抬起、失焦、指针取消时撤下；取色按钮另在屏幕取色开始（窗口随即失焦）、浮层收起时撤下，
+     * 清空钮另在它收起（值清空、多选、常驻形态、clearable 为 false）时撤下。
      */
-    pressed: boolean
+    pressed: ColorPickerPressedKey | null
   }
   computed: Record<string, never>
   refs: ColorPickerRefs
@@ -367,12 +371,12 @@ export interface ColorPickerSchema extends MachineSchema {
     /** 常驻形态关掉、open 又没受控为真（watch 派发）：收起。 */
     | { type: 'INLINE.CLOSE' }
     | { type: 'FORM.RESET' }
-    /** 按压通道（shared/press）：取色按钮被 Space / Enter 或触屏按住。 */
-    | { type: 'PRESS.START' }
-    /** 取色按钮抬起、失焦或指针取消。 */
-    | { type: 'PRESS.END' }
+    /** 按压通道（shared/press）：清空钮或取色按钮被 Space / Enter 或触屏按住；disabled 由连接层按那颗按钮当下能不能用带入。 */
+    | { type: 'PRESS.START', key: ColorPickerPressedKey, disabled?: boolean }
+    /** 那颗按钮抬起、失焦或指针取消；只松开 key 对得上的那一颗。 */
+    | { type: 'PRESS.END', key: ColorPickerPressedKey }
   tag: never
-  guard: 'isOpenControlled' | 'canInteract' | 'canPick' | 'isInline'
+  guard: 'isOpenControlled' | 'canInteract' | 'canPick' | 'canPress' | 'isInline'
   action:
     | 'invokeOnOpen'
     | 'invokeOnClose'
@@ -398,6 +402,7 @@ export interface ColorPickerSchema extends MachineSchema {
     | 'resetToDefault'
     | 'startPress'
     | 'endPress'
+    | 'releaseEyeDropperPress'
     | 'releaseWhenInert'
     | 'recordRecent'
     | 'clearRecent'
