@@ -73,6 +73,7 @@ export function useTimeRangePicker(props: TimeRangePickerSchema['props']): TimeR
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(timeRangePickerMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

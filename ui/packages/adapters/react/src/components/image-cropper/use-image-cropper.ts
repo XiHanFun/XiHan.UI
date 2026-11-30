@@ -35,7 +35,7 @@ export function useImageCropper(props: ImageCropperSchema['props']): ImageCroppe
     service.refs.set('getImageEl', () => imageRef.current)
   }, [])
 
-  const service = useMachine(imageCropperMachine, () => props, { onCreate })
+  const service = useMachine(imageCropperMachine, () => props, { host: rootRef, onCreate })
 
   // 裁切矩形攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置裁切框留在原处
   useFormReset(service, rootRef)

@@ -81,6 +81,7 @@ export function useExpressionInput(props: ExpressionInputSchema['props']): Expre
     issuesRendered: issuesCount > 0,
     multiline,
   }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

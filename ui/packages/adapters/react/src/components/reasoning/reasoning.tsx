@@ -10,6 +10,7 @@ import type { SlotChildren } from '../../runtime/slot-content'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { renderSlot } from '../../runtime/slot-content'
+import { machineHostRef } from '../../runtime/use-machine'
 import { ReasoningProvider, useReasoningContext } from './context'
 import { useReasoning } from './use-reasoning'
 
@@ -95,7 +96,7 @@ export function XhReasoningRoot({
   const { api } = ctx
   return (
     <ReasoningProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {renderSlot(children, {
           open: api.open,
           streaming: api.streaming,

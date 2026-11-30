@@ -31,8 +31,8 @@ export function useTagGroup(props: TagGroupSchema['props']): TagGroupContext {
   const scope = useReactScope()
   // 连打检索缓冲存在机器的 refs 里，适配器不必注入 refs
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(tagGroupMachine, () => ({ ...props, labelled }), { scope })
   const rootRef = useRef<HTMLElement | null>(null)
+  const service = useMachine(tagGroupMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
   // 选中集合攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置选中值不会回到初值
   useFormReset(service, rootRef)
   return { registerLabel, api: connectTagGroup(service, reactNormalize), service, rootRef }

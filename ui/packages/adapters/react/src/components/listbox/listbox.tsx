@@ -16,6 +16,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { useScrollbars } from '../../runtime/use-scrollbars'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
@@ -146,7 +147,7 @@ export function XhListboxRoot<V = string>({
 
   return (
     <ListboxProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>{body}</div>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>{body}</div>
     </ListboxProvider>
   )
 }

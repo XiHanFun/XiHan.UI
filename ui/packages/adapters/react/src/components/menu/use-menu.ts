@@ -86,6 +86,7 @@ function useMenuImpl(props: MenuSchema['props'], treeParent?: MenuTreeNode): Men
   })
 
   const service = useMachine(menuMachine, () => treeParent ? { ...props, onItemSelect: tree.select } : props, {
+    host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

@@ -12,6 +12,7 @@ import { useFormReset } from '../../runtime/attach-form-reset'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { useFieldLabelWiring, useFieldStateWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
 import { useSwitch } from './use-switch'
@@ -125,6 +126,8 @@ export function XhSwitch({
         }),
         rest,
         labelled ? {} : { ref: rootRef },
+        // 交节点给机器，认作者写的禁用原生 <fieldset>
+        { ref: machineHostRef(service) },
       )}
     >
       <SwitchApiContext value={api}>

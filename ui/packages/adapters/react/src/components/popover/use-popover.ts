@@ -75,6 +75,7 @@ export function usePopover(props: PopoverSchema['props']): PopoverContext {
 
   const presence = useTitleDescriptionPresence()
   const service = useMachine(popoverMachine, () => ({ ...props, parts: presence.parts }), {
+    host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

@@ -14,6 +14,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot } from '../../runtime/slot-content'
 import { useDescriptionPart, useTitleDescriptionPart } from '../../runtime/title-description'
+import { machineHostRef } from '../../runtime/use-machine'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { HoverCardProvider, useHoverCardContext } from './context'
 import { useHoverCard } from './use-hover-card'
@@ -89,7 +90,7 @@ export function XhHoverCardRoot({
   } as HoverCardProps)
   return (
     <HoverCardProvider value={ctx}>
-      <div {...mergeReactProps(ctx.api.getRootProps(), rest)}>
+      <div {...mergeReactProps(ctx.api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {renderSlot(children, { open: ctx.api.open, setOpen: ctx.api.setOpen })}
       </div>
     </HoverCardProvider>

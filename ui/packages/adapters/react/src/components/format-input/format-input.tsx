@@ -15,6 +15,7 @@ import { mergeReactProps } from '../../runtime/merge-props'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { XhComboboxRoot } from '../combobox/combobox'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
@@ -107,7 +108,7 @@ export function XhFormatInputRoot({
   const api = ctx.api
   return (
     <FormatInputProvider value={ctx}>
-      <div {...mergeReactProps(fieldLabel({ ...fieldWiring, ...api.getRootProps() }), rest)}>
+      <div {...mergeReactProps(fieldLabel({ ...fieldWiring, ...api.getRootProps() }), rest, { ref: machineHostRef(ctx.service) })}>
         {children != null
           ? renderSlot(children, {
               value: api.value,

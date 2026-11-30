@@ -8,6 +8,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { fieldsetStructure, hasNamingContent } from '@xihan-ui/headless'
 import { useContext, useMemo, useRef } from 'react'
 import { useXhConfig, withXhConfig, XhConfigProvider } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { renderStructure } from '../../runtime/structure'
 import { FieldsetOuterDisabled, FieldsetProvider, useFieldsetContext } from './context'
@@ -46,8 +47,11 @@ export function XhFieldsetRoot({
   children,
   ...rest
 }: XhFieldsetRootProps): ReactNode {
+  // 没有状态机：外面套着作者写的禁用原生 <fieldset> 时由这里认，当一层作用域禁用
+  const hostRef = useRef<HTMLFieldSetElement | null>(null)
+  const fenced = useFieldsetDisabled(hostRef)
   const ctx = useFieldset(withXhConfig('fieldset', {
-    disabled,
+    disabled: fenced || disabled,
     invalid,
     required,
     translations,
@@ -60,7 +64,7 @@ export function XhFieldsetRoot({
     <FieldsetProvider value={ctx}>
       <FieldsetOuterDisabled value={outerDisabled}>
         <XhConfigProvider config={scope}>
-          <fieldset {...mergeReactProps(ctx.api.getRootProps(), rest)}>
+          <fieldset {...mergeReactProps(ctx.api.getRootProps(), rest, { ref: hostRef })}>
             {children ?? renderDefaultStructure(legend, { 'description': description, 'field-group': fieldGroup, 'error-text': errorText, 'actions': actions })}
           </fieldset>
         </XhConfigProvider>

@@ -58,6 +58,6 @@ export function useCitation(props: CitationSchema['props']): CitationContext {
     return () => {}
   }, [config])
 
-  const service = useMachine(citationMachine, () => props, { scope, onCreate })
+  const service = useMachine(citationMachine, () => props, { host: rootRef, scope, onCreate })
   return { api: connectCitation(service, reactNormalize), service, rootRef, positionerRef }
 }

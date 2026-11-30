@@ -36,6 +36,7 @@ export function useTagsInput(props: TagsInputSchema['props']): TagsInputContext 
   const controlRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(tagsInputMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     // 列表动效在机器的挂载效应里取容器，取值口得赶在那之前交出去
     onCreate: (svc: Service<TagsInputSchema>) => {

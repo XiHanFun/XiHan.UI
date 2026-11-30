@@ -7,6 +7,7 @@ import type { ActionVariant, Size, Tone } from '@xihan-ui/core'
 import type { ToggleSchema } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { mergeReactProps } from '../../runtime/merge-props'
+import { machineHostRef } from '../../runtime/use-machine'
 import { useToggle } from './use-toggle'
 
 type ToggleProps = ToggleSchema['props']
@@ -37,7 +38,7 @@ export function XhToggle({
   children,
   ...rest
 }: XhToggleProps): ReactNode {
-  const { api } = useToggle({
+  const { api, service } = useToggle({
     pressed,
     defaultPressed,
     disabled,
@@ -49,7 +50,7 @@ export function XhToggle({
     onPressedChange,
   } as ToggleProps)
   return (
-    <button {...mergeReactProps(api.getRootProps(), rest)}>
+    <button {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(service) })}>
       {children}
     </button>
   )

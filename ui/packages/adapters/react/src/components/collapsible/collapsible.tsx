@@ -9,6 +9,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import type { AsChildProps } from '../../runtime/as-child'
 import { renderAsChild } from '../../runtime/as-child'
 import { mergePartProps, mergeReactProps } from '../../runtime/merge-props'
+import { machineHostRef } from '../../runtime/use-machine'
 import { CollapsibleProvider, useCollapsibleContext } from './context'
 import { useCollapsible } from './use-collapsible'
 
@@ -48,7 +49,7 @@ export function XhCollapsibleRoot({
   const ctx = useCollapsible({ open, defaultOpen, disabled, tone, size, dir, lazyMount, unmountOnExit, onOpenChange } as CollapsibleProps)
   return (
     <CollapsibleProvider value={ctx}>
-      <div {...mergeReactProps(ctx.api.getRootProps(), rest)}>
+      <div {...mergeReactProps(ctx.api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {children}
       </div>
     </CollapsibleProvider>

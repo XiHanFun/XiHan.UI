@@ -57,7 +57,7 @@ export function useNavigationMenu(props: NavigationMenuSchema['props']): Navigat
     service.refs.set('registerLayer', registerLayer)
   }, [config])
 
-  const service = useMachine(navigationMenuMachine, () => props, { scope, onCreate })
+  const service = useMachine(navigationMenuMachine, () => props, { host: rootRef, scope, onCreate })
 
   return {
     api: connectNavigationMenu(service, reactNormalize),

@@ -16,6 +16,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { TreeNodeProvider, TreeProvider, useTreeContext, useTreeNodeContext } from './context'
 import { useTree } from './use-tree'
 
@@ -218,7 +219,7 @@ export function XhTreeRoot({
   const api = ctx.api
   return (
     <TreeProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {/* 没写 children 时铺标准结构 */}
         {children === undefined
           ? renderDefaultStructure(api, label)

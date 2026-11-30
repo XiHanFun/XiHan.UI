@@ -13,6 +13,7 @@ import { mergeReactProps } from '../../runtime/merge-props'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { XhDateFieldRoot } from '../date-field/date-field'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
@@ -117,7 +118,7 @@ export function XhFilterBuilderRoot({
   const api = ctx.api
   return (
     <FilterBuilderProvider value={ctx}>
-      <div {...mergeReactProps(fieldLabel({ ...fieldWiring, ...api.getRootProps() }), rest)}>
+      <div {...mergeReactProps(fieldLabel({ ...fieldWiring, ...api.getRootProps() }), rest, { ref: machineHostRef(ctx.service) })}>
         {children != null
           ? renderSlot(children, {
               value: api.value,

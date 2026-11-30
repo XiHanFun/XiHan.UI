@@ -115,7 +115,7 @@ export function useMenubar(props: MenubarSchema['props']): MenubarContext {
     service.refs.set('position', createDeferredPositionEngine())
   }, [config, registry])
 
-  const service = useMachine(menubarMachine, () => props, { scope, onCreate })
+  const service = useMachine(menubarMachine, () => props, { host: rootRef, scope, onCreate })
   serviceRef.current = service
 
   const portalContainer = useCallback(

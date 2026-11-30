@@ -73,6 +73,7 @@ export function useMention(props: MentionSchema['props']): MentionContext {
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(mentionMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

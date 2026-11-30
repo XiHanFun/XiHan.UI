@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { ControlVariant, Direction, Size, Tone } from '@xihan-ui/core'
+import type { ControlVariant, Direction, Service, Size, Tone } from '@xihan-ui/core'
 import type {
   GridListActionDetails,
   GridListNode,
@@ -106,6 +106,15 @@ export class XhGridListElement extends XhElement {
   private readonly markupDisabled = new WeakMap<HTMLElement, boolean>()
   /** 上一帧是否整体禁用：解禁当帧 DOM 上仍保留着状态机写回的 aria-disabled，不可读取。 */
   private wasGridDisabled = false
+
+  /**
+   * 机器实际按的整体禁用：并过作用域配置（<xh-config>、<xh-fieldset>、作者写的原生 fieldset），
+   * 不只是元素自己的 disabled 属性——经作用域禁用时属性仍是 false，按属性判就会把写回的 aria-disabled 当成作者声明。
+   */
+  private get gridDisabled(): boolean {
+    return (this.ctrl.service as Service<GridListSchema> | undefined)?.prop('disabled') === true
+  }
+
   private readonly notifyValue = (details: GridListValueChangeDetails): void => {
     emitEvent(this, 'value-change', details)
   }
@@ -149,7 +158,7 @@ export class XhGridListElement extends XhElement {
   private markupRowDisabled(row: HTMLElement): boolean {
     if (row.hasAttribute('disabled'))
       this.markupDisabled.set(row, true)
-    else if (!this.markupDisabled.has(row) || (!this.disabled && !this.wasGridDisabled))
+    else if (!this.markupDisabled.has(row) || (!this.gridDisabled && !this.wasGridDisabled))
       this.markupDisabled.set(row, row.getAttribute('aria-disabled') === 'true')
     return this.markupDisabled.get(row)!
   }
@@ -191,6 +200,6 @@ export class XhGridListElement extends XhElement {
     }
 
     // 本帧的写回已落地，下一帧才知道 DOM 上的 aria-disabled 可不可信
-    this.wasGridDisabled = !!this.disabled
+    this.wasGridDisabled = this.gridDisabled
   }
 }

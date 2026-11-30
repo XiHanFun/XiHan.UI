@@ -19,6 +19,7 @@ import { mergeReactProps } from '../../runtime/merge-props'
 import { XhPortal } from '../../runtime/portal'
 import { renderSlot } from '../../runtime/slot-content'
 import { useTitleDescriptionPart } from '../../runtime/title-description'
+import { machineHostRef } from '../../runtime/use-machine'
 import { FloatingPanelProvider, useFloatingPanelContext } from './context'
 import { useFloatingPanel } from './use-floating-panel'
 
@@ -104,7 +105,7 @@ export function XhFloatingPanelRoot({
   const api = ctx.api
   return (
     <FloatingPanelProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {renderSlot(children, {
           open: api.open,
           windowState: api.windowState,

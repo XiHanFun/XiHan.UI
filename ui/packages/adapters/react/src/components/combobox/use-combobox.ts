@@ -78,6 +78,7 @@ export function useCombobox(props: ComboboxSchema['props']): ComboboxContext {
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(comboboxMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

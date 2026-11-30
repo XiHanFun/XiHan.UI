@@ -1,6 +1,6 @@
 import type { AdapterEvent, AdapterHarness, Fixture } from '@xihan-ui/testing'
 import type { App, Component } from 'vue'
-import { attachHost } from '@xihan-ui/testing'
+import { attachHost, detachHost } from '@xihan-ui/testing'
 import { createApp, h, nextTick, reactive } from 'vue'
 import { provideXhConfig } from '../src'
 import { renderFixtureSlots, resolveRoot } from './fixture-vnode'
@@ -152,7 +152,7 @@ export function createVueHarness(): AdapterHarness {
       if (app)
         await this.unmount()
       host = document.createElement('div')
-      attachHost(host)
+      attachHost(host, document, fixture.within)
       for (const k of Object.keys(props)) delete props[k]
       Object.assign(props, fixture.props)
       const Root = resolveRoot(fixture.component)
@@ -206,7 +206,7 @@ export function createVueHarness(): AdapterHarness {
     },
     async unmount() {
       app?.unmount()
-      host?.remove()
+      detachHost(host)
       app = null
       host = null
       events = []

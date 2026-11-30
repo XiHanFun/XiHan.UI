@@ -1,5 +1,6 @@
-import type { AdapterHarness, ConformanceSuite, FixtureNode, TestHooks } from './types'
+import type { AdapterHarness, ConformanceSuite, Fixture, FixtureNode, TestHooks } from './types'
 import { DISABLED_IS_NOT_SCOPED, SIZE_IS_NOT_AXIS } from '@xihan-ui/headless'
+import { TEST_WITHIN_ATTR } from './attach-host'
 
 /**
  * 全局配置能替组件供给的 prop：经 provideXhConfig / XhConfigProvider / <xh-config> 给，与写在实例上等价。
@@ -56,9 +57,22 @@ function probe(key: ConfigParityKey, component: string, options: ConfigParityOpt
  * 文档快照：生成的 id 换成按出现次序的编号，React useId 的片段统一抹平，内联样式去掉，
  * Web Components 外包的 <xh-config> 这层外壳去掉（Vue / React 的配置不出节点）。
  * 两次挂载的 id 计数器不同步，引用 id 的属性（aria-controls 之类）指向的节点未必在文档里。
+ * 测试容器（作者写的原生 fieldset）这层壳拆掉，只比组件渲出来的东西；属性按名排序，
+ * 先摘后加的属性会排到末尾，顺序不是语义。
  */
 function normalizedBody(doc: Document): string {
-  const html = doc.body.innerHTML
+  const body = doc.body.cloneNode(true) as HTMLElement
+  const shell = body.querySelector(`[${TEST_WITHIN_ATTR}]`)
+  if (shell)
+    shell.replaceWith(...shell.childNodes)
+  for (const el of body.querySelectorAll('*')) {
+    const attrs = [...el.attributes].map(a => [a.name, a.value] as const).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    for (const [name] of attrs)
+      el.removeAttribute(name)
+    for (const [name, value] of attrs)
+      el.setAttribute(name, value)
+  }
+  const html = body.innerHTML
   const ids: string[] = []
   for (const hit of html.matchAll(/\sid="([^"]+)"/g)) {
     if (!ids.includes(hit[1]!))
@@ -124,6 +138,29 @@ async function snapshotOf(harness: AdapterHarness, suite: ConformanceSuite, tree
 }
 
 /**
+ * 放进作者写的 `<fieldset disabled>` 里挂一份、拍下快照，再撤掉那个 fieldset 的 disabled 拍下第二份。
+ * 前一份该与实例写 disabled 一致，后一份该与没写一致：禁用跟着 fieldset 的开关走，不是挂载那一刻定死。
+ */
+async function fieldsetSnapshots(harness: AdapterHarness, suite: ConformanceSuite, tree: FixtureNode, props: Record<string, unknown>, hostAttr: string | undefined): Promise<{ fenced: string, released: string }> {
+  const fixture: Fixture = { component: suite.component, props, tree, within: 'disabled-fieldset' }
+  const { root } = await harness.mount(fixture)
+  try {
+    const doc = root.ownerDocument
+    await harness.flush()
+    await harness.flush()
+    const fenced = withoutHostInput(normalizedBody(doc), suite.component, hostAttr)
+    doc.querySelector(`[${TEST_WITHIN_ATTR}]`)!.removeAttribute('disabled')
+    await harness.flush()
+    await harness.flush()
+    const released = withoutHostInput(normalizedBody(doc), suite.component, hostAttr)
+    return { fenced, released }
+  }
+  finally {
+    await harness.unmount()
+  }
+}
+
+/**
  * 全局配置与逐实例传值等价：同一份夹具，size / locale / disabled / translations 写在实例上与经全局配置给，
  * 渲出的文档必须逐字相同。组件没把全局配置接进来（没经 withXhConfig、桶名写错、读了原始 props、
  * 交给状态机的 props 缺了那个键），全局值就到不了它，两边在这里分岔。
@@ -145,7 +182,7 @@ export function runConfigParity(
     const unscoped = declared.has('disabled') && DISABLED_IS_NOT_SCOPED.has(suite.component)
     return { suite, keys: KEYS.filter(key => declared.has(key) && !notGlobal(key)), unscoped }
   })
-  const covered = new Set(plan.flatMap(({ suite, keys }) => keys.map(key => `${suite.component}:${key}`)))
+  const covered = new Set(plan.flatMap(({ suite, keys }) => keys.flatMap(key => key === 'disabled' ? [`${suite.component}:disabled`, `${suite.component}:fieldset`] : [`${suite.component}:${key}`])))
   for (const { suite, keys, unscoped } of plan) {
     if (keys.length === 0 && !unscoped)
       continue
@@ -159,6 +196,10 @@ export function runConfigParity(
             const inherited = await snapshotOf(harness, suite, tree, base, 'disabled', { disabled: true })
             if (inherited !== bare)
               leaked.push(`${label}：\n  ${firstDifference(bare, inherited).replace('写在实例上', '不给配置')}`)
+            // 作者写的原生 <fieldset disabled> 与作用域禁用同一条路，同样压不到它
+            const { fenced } = await fieldsetSnapshots(harness, suite, tree, base, 'disabled')
+            if (fenced !== bare)
+              leaked.push(`${label}（原生 fieldset）：\n  ${firstDifference(bare, fenced).replace('写在实例上', '不放进 fieldset').replace('经全局配置', '放进 fieldset')}`)
           }
           if (leaked.length)
             throw new Error(`${suite.component} 在 DISABLED_IS_NOT_SCOPED 里，经全局配置给 disabled 却渲得不一样，作用域禁用压到了它：\n${leaked.join('\n')}`)
@@ -193,6 +234,34 @@ export function runConfigParity(
           }
           if (diverged.length)
             throw new Error(`${suite.component} 的 ${key} 经全局配置给与写在实例上渲得不一样，全局值没到它：\n${diverged.join('\n')}`)
+        })
+        if (key !== 'disabled')
+          continue
+        // 作者写的原生 <fieldset disabled>：浏览器只禁得了里面的原生表单控件，组件库的控件要与写了 disabled 的那一份一样，
+        // 撤掉 fieldset 的 disabled 又回到没写的那一份
+        const fieldsetId = `${suite.component}:fieldset`
+        const fieldsetReason = exempt[fieldsetId]
+        hooks.it(fieldsetReason ? `放进禁用的原生 fieldset 与写 disabled 一致（豁免：${fieldsetReason}）` : '放进禁用的原生 fieldset 与写 disabled 一致，撤掉 fieldset 的 disabled 即恢复', async () => {
+          const { base, variants } = variantsOf(suite, 'disabled')
+          const diverged: string[] = []
+          for (const [label, tree] of variants) {
+            const bare = await snapshotOf(harness, suite, tree, base, 'disabled')
+            const own = await snapshotOf(harness, suite, tree, { ...base, disabled: true }, 'disabled')
+            if (own === bare)
+              continue
+            const { fenced, released } = await fieldsetSnapshots(harness, suite, tree, base, 'disabled')
+            if (fenced !== own)
+              diverged.push(`${label}：\n  ${firstDifference(own, fenced).replace('经全局配置', '放进 fieldset')}`)
+            if (released !== bare)
+              diverged.push(`${label}（撤掉 fieldset 的 disabled 后）：\n  ${firstDifference(bare, released).replace('写在实例上', '没写 disabled').replace('经全局配置', '撤掉之后')}`)
+          }
+          if (fieldsetReason) {
+            if (diverged.length === 0)
+              throw new Error(`${fieldsetId} 的豁免已过期：两边已经一致，删掉这条豁免`)
+            return
+          }
+          if (diverged.length)
+            throw new Error(`${suite.component} 放进禁用的原生 fieldset 与写 disabled 渲得不一样，没感知到 fieldset：\n${diverged.join('\n')}`)
         })
       }
     })

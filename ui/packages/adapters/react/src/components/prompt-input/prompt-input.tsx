@@ -10,6 +10,7 @@ import type { SlotChildren } from '../../runtime/slot-content'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { renderSlot } from '../../runtime/slot-content'
+import { machineHostRef } from '../../runtime/use-machine'
 import { PromptInputProvider, usePromptInputContext } from './context'
 import { usePromptInput } from './use-prompt-input'
 
@@ -85,7 +86,7 @@ export function XhPromptInputRoot({
   const { api } = ctx
   return (
     <PromptInputProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {renderSlot(children, {
           value: api.value,
           isComposing: api.isComposing,

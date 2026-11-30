@@ -10,6 +10,7 @@ import { fieldStructure, hasNamingContent } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergeReactProps, withoutScopeClass } from '../../runtime/merge-props'
 import { renderSlot, slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -65,11 +66,14 @@ export function XhFieldRoot({
   children,
   ...rest
 }: XhFieldRootProps): ReactNode {
-  // 字段集压下来的作用域禁用也落到字段上：标题与说明随组内控件一起变淡
-  const ctx = useField(withXhConfig('field', useFormControlProps({ invalid, required, disabled, readOnly, controlId })))
+  // 字段集压下来的作用域禁用也落到字段上：标题与说明随组内控件一起变淡；
+  // 没有状态机，作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用
+  const hostRef = useRef<HTMLDivElement | null>(null)
+  const fenced = useFieldsetDisabled(hostRef)
+  const ctx = useField(withXhConfig('field', useFormControlProps({ invalid, required, disabled: fenced || disabled, readOnly, controlId })))
   return (
     <FieldProvider value={ctx}>
-      <div {...mergeReactProps(ctx.api.getRootProps(), rest)}>
+      <div {...mergeReactProps(ctx.api.getRootProps(), rest, { ref: hostRef })}>
         {children ?? renderDefaultStructure({ label, control, description, errorText })}
       </div>
     </FieldProvider>

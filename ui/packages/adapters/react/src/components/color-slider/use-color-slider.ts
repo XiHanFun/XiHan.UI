@@ -34,7 +34,7 @@ export function useColorSlider(props: ColorSliderSchema['props']): ColorSliderCo
   const rootRef = useRef<HTMLElement | null>(null)
 
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(colorSliderMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(colorSliderMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
 
   // 轨道的矩形归内嵌那台滑杆量；机器的挂载效应会立刻读 refs，交在 onCreate 里才赶得上
   const onSliderCreate = useCallback((slider: Service<SliderSchema>) => {

@@ -32,7 +32,7 @@ export function useColorSwatchPicker(props: ColorSwatchPickerSchema['props']): C
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(colorSwatchPickerMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(colorSwatchPickerMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
 
   // 选中值攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置什么都不会发生
   useFormReset(service, rootRef)

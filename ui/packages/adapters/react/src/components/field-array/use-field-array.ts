@@ -26,7 +26,7 @@ export function useFieldArray(props: FieldArraySchema['props'], form?: Service<F
   // 删完、挪完由机器按把手的 id 捞回节点还焦点，那份 id 从 scope 派生
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
-  const service = useMachine(fieldArrayMachine, () => props, { scope })
+  const service = useMachine(fieldArrayMachine, () => props, { host: rootRef, scope })
   service.refs.set('form', form ?? null)
   service.refs.set('getRootEl', () => rootRef.current)
 

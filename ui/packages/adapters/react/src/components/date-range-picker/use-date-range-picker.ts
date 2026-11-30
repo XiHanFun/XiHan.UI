@@ -83,6 +83,7 @@ export function useDateRangePicker(props: DateRangePickerSchema['props']): DateR
   // 三台内嵌机器的 props 都从编排机现读，编排机须先建立
   const { present: labelled, register: registerLabel } = usePartPresence()
   const root = useMachine(dateRangePickerMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

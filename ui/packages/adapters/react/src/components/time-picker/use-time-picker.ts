@@ -72,6 +72,7 @@ export function useTimePicker(props: TimePickerSchema['props']): TimePickerConte
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(timePickerMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

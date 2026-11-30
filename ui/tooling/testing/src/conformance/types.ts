@@ -58,6 +58,8 @@ export interface Fixture {
   readonly tree: FixtureNode
   /** 挂载时外面包一层全局配置（Vue 的 provideXhConfig、React 的 XhConfigProvider、Web Components 的 <xh-config>）；省略 = 不包。 */
   readonly config?: Readonly<Record<string, unknown>>
+  /** 宿主放进哪种 DOM 容器里挂：'disabled-fieldset' 是作者写的 `<fieldset disabled>`；省略 = 直接挂在 body 上。 */
+  readonly within?: 'disabled-fieldset'
 }
 
 // ── 快照 ──

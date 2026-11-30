@@ -7,10 +7,11 @@ import type { Direction, IdGenerator, Orientation, Service, Size, Tone } from '@
 import type { ExitGate } from '@xihan-ui/core/presence'
 import type { NavigationMenuNode, NavigationMenuSchema, NavigationMenuTranslations, NavigationMenuValueChangeDetails } from '@xihan-ui/headless'
 import type { ElementStructure } from '../element-base'
-import { createCounterIdGenerator, createScope, isItemDisabled } from '@xihan-ui/core'
+import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { createExitGate } from '@xihan-ui/core/presence'
 import { connectNavigationMenu, navigationMenuAnatomy, navigationMenuMachine, navigationMenuMeta, navigationMenuStructure } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
+import { createDisabledDeclarations } from '../dom/declared-disabled'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
@@ -24,21 +25,6 @@ import { withoutHidden } from '../runtime/overlay-exit'
 function authorFlag(el: HTMLElement, name: string): boolean {
   const raw = el.getAttribute(name)
   return raw != null && raw !== 'false'
-}
-
-/**
- * 读条目的禁用声明，顺手把作者写的原生 disabled 摘掉。
- *
- * 集合条目的禁用一律由 aria-disabled 表达：原生禁用的按钮不可聚焦、也收不到 click，
- * 「禁用项仍是方向键起点、仍挡得住点击」这两条在原生 disabled 下根本无从成立
- * （连点击都到不了处理器，挡住的是浏览器不是组件）。
- * 摘掉之后禁用态由 connect 产出的 aria-disabled 承接，下一轮接线照样读得到。
- */
-function authorDisabled(el: HTMLElement): boolean {
-  const disabled = isItemDisabled(el)
-  if (el.hasAttribute('disabled'))
-    el.removeAttribute('disabled')
-  return disabled
 }
 
 /**
@@ -86,6 +72,11 @@ function authorDisabled(el: HTMLElement): boolean {
 export class XhNavigationMenuElement extends XhElement {
   /** 逐个 content 一份退场闸门：一个菜单一份，它们各开各的。 */
   private readonly exits = new Map<HTMLElement, { value: string, gate: ExitGate }>()
+  /**
+   * 条目的禁用声明：connect 写回的 aria-disabled 不算作者的声明。整套禁用时每个入口都被写成 true，
+   * 直接回读的话解禁后入口就再也解不开。
+   */
+  private readonly declaredDisabled = createDisabledDeclarations()
 
   static override partContract = { anatomy: navigationMenuAnatomy, meta: navigationMenuMeta }
 
@@ -226,6 +217,27 @@ export class XhNavigationMenuElement extends XhElement {
     }
   }
 
+  /**
+   * 读条目的禁用声明，顺手把作者写的原生 disabled 摘掉。
+   *
+   * 集合条目的禁用一律由 aria-disabled 表达：原生禁用的按钮不可聚焦、也收不到 click，
+   * 「禁用项仍是方向键起点、仍挡得住点击」这两条在原生 disabled 下根本无从成立
+   * （连点击都到不了处理器，挡住的是浏览器不是组件）。
+   * 摘掉之后禁用态由 connect 产出的 aria-disabled 承接；写完要 commitItem，下一轮才认得出哪些是自己写的。
+   */
+  private itemDisabled(el: HTMLElement): boolean {
+    const disabled = this.declaredDisabled.read(el) ?? false
+    if (el.hasAttribute('disabled'))
+      el.removeAttribute('disabled')
+    return disabled
+  }
+
+  /** 把 connect 的产出写上条目，并记下这一帧写回的禁用。 */
+  private spreadItem(el: HTMLElement, props: Record<string, unknown>): void {
+    this.spreader.spread(el, props)
+    this.declaredDisabled.commit(el)
+  }
+
   protected wire(): void {
     const api = connectNavigationMenu(this.ctrl.service, wcNormalize)
 
@@ -235,22 +247,22 @@ export class XhNavigationMenuElement extends XhElement {
     for (const el of this.getParts('item'))
       this.spreader.spread(el, api.getItemProps())
 
-    // 条目是多实例 part，逐个打：身份取作者写的 value，禁用经 authorDisabled 归一到 aria-disabled。
+    // 条目是多实例 part，逐个打：身份取作者写的 value，禁用经 itemDisabled 归一到 aria-disabled。
     // 打上去的 data-scope/data-part/data-value 正是方向键在事件那一刻查 DOM 的依据，
     // 所以 wire 必须先于事件跑过——updated() 已保证。
     for (const el of this.getParts('trigger')) {
       const props = api.getTriggerProps({
         value: el.getAttribute('value') ?? '',
-        disabled: authorDisabled(el),
+        disabled: this.itemDisabled(el),
       })
-      this.spreader.spread(el, props)
+      this.spreadItem(el, props)
     }
 
     // 方向标记与所在 trigger 同一份声明，身份取节点自报的 value
     for (const el of this.getParts('trigger-indicator')) {
-      this.spreader.spread(el, api.getTriggerIndicatorProps({
+      this.spreadItem(el, api.getTriggerIndicatorProps({
         value: el.getAttribute('value') ?? '',
-        disabled: authorDisabled(el),
+        disabled: this.itemDisabled(el),
       }))
     }
 
@@ -284,11 +296,11 @@ export class XhNavigationMenuElement extends XhElement {
       this.setPartHidden(el, !entry.gate.visible, { attribute: true })
     }
 
-    // 面板里的子级：开关与方向标记的身份取节点自报的 value，开关的禁用经 authorDisabled 归一到 aria-disabled
+    // 面板里的子级：开关与方向标记的身份取节点自报的 value，开关的禁用经 itemDisabled 归一到 aria-disabled
     for (const el of this.getParts('branch-trigger')) {
-      this.spreader.spread(el, api.getBranchTriggerProps({
+      this.spreadItem(el, api.getBranchTriggerProps({
         value: el.getAttribute('value') ?? '',
-        disabled: authorDisabled(el),
+        disabled: this.itemDisabled(el),
       }))
     }
     for (const el of this.getParts('branch-indicator'))

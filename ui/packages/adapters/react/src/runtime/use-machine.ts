@@ -4,6 +4,7 @@
  */
 
 import type { MachineConfig, MachineSchema, Scope, Service, ServiceOptions } from '@xihan-ui/core'
+import type { RefObject } from 'react'
 import type { ReactRuntime } from './create-react-runtime'
 import { createService } from '@xihan-ui/core'
 import { startRuntimeHost } from '@xihan-ui/core/metadata'
@@ -13,6 +14,7 @@ import { version as REACT_ADAPTER_VERSION } from '../../package.json'
 import { useOptionalFormField } from '../components/form/field-context'
 import { applyXhConfigDefaults, useXhConfigDefaults } from './config-defaults'
 import { createReactRuntime, machineVersion } from './create-react-runtime'
+import { useFieldsetDisabled } from './fieldset-disabled'
 import { useIsomorphicLayoutEffect } from './layout-effect'
 import { useLatest } from './use-latest'
 
@@ -53,6 +55,24 @@ export interface UseMachineOptions<T extends MachineSchema> {
    * 它们与外层组件同在一个字段组下，接了就会把外层字段的值当成自己的。
    */
   formField?: boolean
+  /**
+   * 组件在文档里的节点（通常是根节点；浮层类组件没有根节点，交触发钮）。交了就认作者写的禁用原生 <fieldset>：
+   * 落在里面时与经 Fieldset / 全局配置给的禁用同一条路，组件整套按禁用处理。
+   */
+  host?: RefObject<Element | null>
+}
+
+/** 机器的对外句柄 → 接它节点引用的回调；没交 host 的组件经 machineHostRef 把根元素交进来。 */
+const hostSetters = new WeakMap<object, (node: Element | null) => void>()
+
+function noHost(): void {}
+
+/**
+ * 组件根元素上合并这个回调引用（`ref: machineHostRef(service)`），useMachine 就拿得到组件在文档里的节点，
+ * 据此认作者写的禁用原生 <fieldset>。已经在选项里交了 host 的组件不必再接。回调身份稳定，可直接放进 props。
+ */
+export function machineHostRef(service: object): (node: Element | null) => void {
+  return hostSetters.get(service) ?? noHost
 }
 
 interface Instance<T extends MachineSchema> {
@@ -145,7 +165,11 @@ export function useMachine<T extends MachineSchema>(
   // 全局配置在这一处并进来：所有跑机器的组件都从这里取 props，不必逐个接线。
   // 与 WC 侧 MachineController 里那一处对位，三个适配器的生效面因此一致
   const getConfig = useXhConfigDefaults()
-  const configRef = useLatest(getConfig)
+  // 作者写的禁用原生 <fieldset> 当一层作用域禁用并进配置；提交后才判得出，判出来就重渲一轮。
+  // 节点取选项里交的 host，没交就取组件经 machineHostRef 接到根元素上的那一个
+  const ownHost = useRef<Element | null>(null)
+  const fenced = useFieldsetDisabled(options.host ?? ownHost)
+  const configRef = useLatest(fenced ? () => ({ ...getConfig(), disabled: true }) : getConfig)
 
   const optionsRef = useLatest(options)
 
@@ -184,6 +208,11 @@ export function useMachine<T extends MachineSchema>(
     },
   ))
   const { runtime } = instance
+  if (!hostSetters.has(instance.facade)) {
+    hostSetters.set(instance.facade, (node) => {
+      ownHost.current = node
+    })
+  }
 
   // 标记「此刻在渲染中」并记下这次渲染读到的版本号：
   // 前者让这期间发起的 flush 绕开 flushSync，后者让提交后的 flush 判断 DOM 是否还欠一轮。

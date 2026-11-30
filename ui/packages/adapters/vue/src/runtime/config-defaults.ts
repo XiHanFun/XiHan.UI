@@ -6,6 +6,7 @@
 import type { XhConfig } from '../config/config'
 import { fillXhConfigDefaults } from '@xihan-ui/headless'
 import { useXhConfig } from '../config/config'
+import { useFieldsetDisabled } from './fieldset-disabled'
 
 /**
  * 把全局配置合入一份状态机 props：组件级缺省、locale 与 size 在实例未提供时回落全局，
@@ -15,8 +16,12 @@ export function applyXhConfigDefaults<T extends object>(machine: string, props: 
   return fillXhConfigDefaults(machine, props, config, isSet)
 }
 
-/** 取当前作用域的配置读取器；只能在 setup 期调用。 */
+/**
+ * 取当前作用域的配置读取器；只能在 setup 期调用。
+ * 组件落在作者写的禁用原生 fieldset 里时，读到的配置多一层作用域禁用。
+ */
 export function useXhConfigDefaults(): () => XhConfig {
   const config = useXhConfig()
-  return () => config.value
+  const fenced = useFieldsetDisabled()
+  return () => (fenced.value ? { ...config.value, disabled: true } : config.value)
 }

@@ -101,7 +101,7 @@ export function usePagination(props: PaginationSchema['props']): PaginationConte
     service.refs.set('getContentEl', () => pageSizeContentRef.current)
   }, [config])
 
-  const service = useMachine(paginationMachine, () => props, { scope, onCreate })
+  const service = useMachine(paginationMachine, () => props, { host: rootRef, scope, onCreate })
   // 内嵌下拉的 props 从翻页机现读，翻页机须先建立
   const pageSizeSelect = useMachine(
     selectMachine,

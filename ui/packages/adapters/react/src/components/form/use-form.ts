@@ -46,6 +46,7 @@ export function useForm(props: Props, callbacks: FormNotifiers = {}): FormContex
   const scope = useReactScope()
 
   const service = useMachine(formMachine, () => ({ ...props, ...callbacks }), {
+    host: rootRef,
     scope,
     // 传 getter 而非节点，提交落焦与跳字段时由机器现取。
     // 写在 onCreate 里：机器的挂载效应比组件自己的效应先跑，晚一步交出去就读不到

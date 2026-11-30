@@ -17,6 +17,7 @@ import { useNativeEvents } from '../../runtime/native-events'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useFormControlProps } from '../form/use-form-control'
 import { RatingProvider, useRatingContext } from './context'
@@ -133,6 +134,8 @@ export function XhRatingRoot({
           api.getRootProps(),
           rest,
           { ref: rootRef },
+          // 交节点给机器，认作者写的禁用原生 <fieldset>
+          { ref: machineHostRef(ctx.service) },
         )}
       >
         {children != null

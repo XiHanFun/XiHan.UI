@@ -11,6 +11,7 @@ import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
 import { usePartRegistration } from '../../runtime/part-presence'
+import { machineHostRef } from '../../runtime/use-machine'
 import { GridListProvider, GridListRowProvider, useGridListContext, useGridListRow } from './context'
 import { useGridList } from './use-grid-list'
 
@@ -85,7 +86,7 @@ export function XhGridListRoot({
   const bind = useNativeEvents(api.getRootProps(), ['onFocus'])
   return (
     <GridListProvider value={context}>
-      <div {...mergeReactProps(bind.attrs, rest, { ref: bind.ref })}>
+      <div {...mergeReactProps(bind.attrs, rest, { ref: bind.ref }, { ref: machineHostRef(context.service) })}>
         {children}
       </div>
     </GridListProvider>

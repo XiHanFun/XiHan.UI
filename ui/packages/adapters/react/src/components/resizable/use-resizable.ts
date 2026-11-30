@@ -28,7 +28,7 @@ export function useResizable(props: ResizableSchema['props']): ResizableContext 
     service.refs.set('getRootEl', () => rootRef.current)
   }, [])
 
-  const service = useMachine(resizableMachine, () => props, { scope, onCreate })
+  const service = useMachine(resizableMachine, () => props, { host: rootRef, scope, onCreate })
 
   return { api: connectResizable(service, reactNormalize), service, rootRef }
 }

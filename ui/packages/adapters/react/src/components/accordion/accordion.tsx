@@ -10,6 +10,7 @@ import { accordionStructure } from '@xihan-ui/headless'
 import { useMemo, useRef } from 'react'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { useOverlayExit } from '../../runtime/use-overlay-exit'
 import { AccordionItemProvider, AccordionProvider, useAccordionContext, useAccordionItemContext } from './context'
 import { useAccordion } from './use-accordion'
@@ -87,7 +88,7 @@ export function XhAccordionRoot({
   const body = children ?? renderDefaultStructure(ctx.api, renderContent)
   return (
     <AccordionProvider value={ctx}>
-      <div {...mergeReactProps(ctx.api.getRootProps(), rest)}>
+      <div {...mergeReactProps(ctx.api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {body}
       </div>
     </AccordionProvider>

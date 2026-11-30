@@ -9,6 +9,7 @@ import type { SlotChildren } from '../../runtime/slot-content'
 import { useCallback } from 'react'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { renderSlot } from '../../runtime/slot-content'
+import { machineHostRef } from '../../runtime/use-machine'
 import { InfiniteScrollProvider, useInfiniteScrollContext } from './context'
 import { useInfiniteScroll } from './use-infinite-scroll'
 
@@ -52,7 +53,7 @@ export function XhInfiniteScrollRoot({
   const api = ctx.api
   return (
     <InfiniteScrollProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {renderSlot(children, { phase: api.phase, loading: api.loading, disabled: api.disabled })}
       </div>
     </InfiniteScrollProvider>

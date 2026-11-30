@@ -8,7 +8,9 @@ import type { DownloadTriggerApi, DownloadTriggerData, DownloadTriggerSchema, Do
 import type { ReactNode } from 'react'
 import type { SlotChildren } from '../../runtime/slot-content'
 import { withXhConfig } from '../../config/config'
+import { mergeReactProps } from '../../runtime/merge-props'
 import { renderSlot } from '../../runtime/slot-content'
+import { machineHostRef } from '../../runtime/use-machine'
 import { useDownloadTrigger } from './use-download-trigger'
 
 type DownloadTriggerProps = DownloadTriggerSchema['props']
@@ -45,7 +47,7 @@ export function XhDownloadTrigger({ children, ...props }: XhDownloadTriggerProps
   const ctx = useDownloadTrigger(withXhConfig('download-trigger', { ...props, disabled: props.disabled }) as DownloadTriggerProps)
   // 用原生 button，激活交给平台
   return (
-    <button {...ctx.api.getRootProps()}>
+    <button {...mergeReactProps(ctx.api.getRootProps(), { ref: machineHostRef(ctx.service) })}>
       {renderSlot(children, {
         status: ctx.api.status,
         preparing: ctx.api.preparing,

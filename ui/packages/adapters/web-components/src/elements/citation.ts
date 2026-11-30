@@ -19,6 +19,7 @@ import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { citationAnatomy, citationMachine, citationMeta, connectCitation } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER } from '../dom/converters'
+import { createDisabledDeclarations } from '../dom/declared-disabled'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { MachineController } from '../runtime/machine-controller'
@@ -104,6 +105,11 @@ export class XhCitationElement extends XhPortalHostElement {
   private readonly idGen: IdGenerator = createCounterIdGenerator()
   private readonly citationScope = createScope(() => this, this.idGen)
   private readonly positionEngine: PositionEnginePort = createDeferredPositionEngine()
+  /**
+   * 引用入口的禁用声明：connect 写回的 disabled / aria-disabled 不算作者的声明。整体禁用时每个入口都被写成禁用，
+   * 直接回读的话解禁后入口就再也解不开。
+   */
+  private readonly declaredDisabled = createDisabledDeclarations()
   /** hover 档的卡片搬到 portal 落点；inline 档不搬。 */
   private readonly portal = this.createAnchoredPortalController({
     name: 'Citation',
@@ -201,9 +207,10 @@ export class XhCitationElement extends XhPortalHostElement {
         ...(ids.length > 1 ? { sourceIds: ids } : { sourceId: ids[0] ?? '' }),
         citationId: trigger.getAttribute('name') ?? undefined,
         anchorIndex: numberAttr(trigger, 'data-anchor-index'),
-        disabled: trigger.hasAttribute('disabled') || trigger.getAttribute('aria-disabled') === 'true',
+        disabled: this.declaredDisabled.read(trigger) ?? false,
       }
       this.spreader.spread(trigger, api.getTriggerProps(item))
+      this.declaredDisabled.commit(trigger)
     }
 
     for (const preview of this.getParts('preview')) {

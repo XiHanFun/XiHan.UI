@@ -101,6 +101,7 @@ export function usePopconfirm(
     onOpenChange: notify?.onOpenChange,
     onExitComplete: notify?.onExitComplete,
   }), {
+    host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

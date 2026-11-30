@@ -39,7 +39,7 @@ export function useSlider(props: SliderSchema['props']): SliderContext {
   }, [])
 
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(sliderMachine, () => ({ ...props, labelled }), { scope, onCreate })
+  const service = useMachine(sliderMachine, () => ({ ...props, labelled }), { host: rootRef, scope, onCreate })
 
   // 值攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置滑块停在原处
   useFormReset(service, rootRef)

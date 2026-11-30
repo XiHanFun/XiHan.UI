@@ -22,7 +22,7 @@ import { XhPortal } from '../../runtime/portal'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
-import { useMachine } from '../../runtime/use-machine'
+import { machineHostRef, useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
 import { useOverlayExit } from '../../runtime/use-overlay-exit'
 import { XhIcon } from '../icon/icon'
@@ -123,7 +123,7 @@ export function XhSideNavRoot({
   // 经 children 载荷交出状态与命令，供折叠开关这类外部控件使用；没给 children 时照标准结构铺
   return (
     <SideNavProvider value={ctx}>
-      <nav {...mergeReactProps(api.getRootProps(), rest)}>
+      <nav {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {children === undefined
           ? renderDefaultStructure(api)
           : renderSlot(children, {

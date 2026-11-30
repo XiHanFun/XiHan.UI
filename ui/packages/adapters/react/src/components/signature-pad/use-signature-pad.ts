@@ -40,7 +40,7 @@ export function useSignaturePad(props: SignaturePadSchema['props']): SignaturePa
   }, [])
 
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(signaturePadMachine, () => ({ ...props, labelled }), { scope, onCreate })
+  const service = useMachine(signaturePadMachine, () => ({ ...props, labelled }), { host: rootRef, scope, onCreate })
 
   // 笔迹攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置签名还留在画布上
   useFormReset(service, rootRef)

@@ -15,6 +15,7 @@ import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
 import { renderSlot } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { machineHostRef } from '../../runtime/use-machine'
 import { StepsItemProvider, StepsProvider, useStepsContext, useStepsItemContext } from './context'
 import { useSteps } from './use-steps'
 
@@ -104,7 +105,7 @@ export function XhStepsRoot({
   // 经 children 载荷交出状态与前进/后退方法，供步骤条外的按钮使用；没给 children 时照标准结构铺
   return (
     <StepsProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {children === undefined
           ? renderDefaultStructure(api)
           : renderSlot(children, {

@@ -23,6 +23,7 @@ export interface ToolbarContext {
 export function useToolbar(props: ToolbarSchema['props']): ToolbarContext {
   const rootRef = useRef<HTMLElement | null>(null)
   const service = useMachine(toolbarMachine, () => props, {
+    host: rootRef,
     // 收纳量测在机器的挂载效应里跑，取值口要赶在那之前交出去
     onCreate: (svc: Service<ToolbarSchema>) => {
       svc.refs.set('getRootEl', () => rootRef.current)

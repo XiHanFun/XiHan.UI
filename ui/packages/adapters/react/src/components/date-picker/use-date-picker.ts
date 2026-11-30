@@ -82,6 +82,7 @@ export function useDatePicker(props: DatePickerSchema['props']): DatePickerConte
   // 三台内嵌机器的 props 都从编排机现读，编排机须先建立
   const { present: labelled, register: registerLabel } = usePartPresence()
   const root = useMachine(datePickerMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

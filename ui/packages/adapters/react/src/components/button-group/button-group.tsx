@@ -7,8 +7,9 @@ import type { ActionVariant, Size, Tone } from '@xihan-ui/core'
 import type { ButtonGroupProps } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react'
 import { connectButtonGroup } from '@xihan-ui/headless'
-import { Children, Fragment, isValidElement, useMemo } from 'react'
+import { Children, Fragment, isValidElement, useMemo, useRef } from 'react'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { ButtonGroupProvider } from './context'
@@ -70,12 +71,15 @@ export function XhButtonGroup({
   children,
   ...rest
 }: XhButtonGroupProps): ReactNode {
+  // 没有状态机：作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用
+  const hostRef = useRef<HTMLDivElement | null>(null)
+  const fenced = useFieldsetDisabled(hostRef)
   const configured = withXhConfig('button-group', {
     orientation,
     variant,
     tone,
     size,
-    disabled,
+    disabled: fenced || disabled,
     fullWidth,
     split,
   } as ButtonGroupProps)
@@ -87,7 +91,7 @@ export function XhButtonGroup({
   )
   return (
     <ButtonGroupProvider value={context}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: hostRef })}>
         {renderChildren(children, api)}
       </div>
     </ButtonGroupProvider>

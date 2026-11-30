@@ -12,6 +12,7 @@ import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderSlot } from '../../runtime/slot-content'
+import { machineHostRef } from '../../runtime/use-machine'
 import { ClipboardProvider, useClipboardContext } from './context'
 import { useClipboard } from './use-clipboard'
 
@@ -60,7 +61,7 @@ export function XhClipboardRoot({
   }) as ClipboardProps)
   return (
     <ClipboardProvider value={ctx}>
-      <div {...mergeReactProps(ctx.api.getRootProps(), rest)}>
+      <div {...mergeReactProps(ctx.api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {renderSlot(children, {
           status: ctx.api.status,
           copied: ctx.api.copied,

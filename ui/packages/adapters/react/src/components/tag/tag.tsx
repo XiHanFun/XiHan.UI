@@ -5,12 +5,14 @@
 
 import type { Size, Tone } from '@xihan-ui/core'
 import type { TagSchema, TagTranslations, TagVariant } from '@xihan-ui/headless'
-import type { ComponentPropsWithRef, ReactNode } from 'react'
+import type { ComponentPropsWithRef, ReactNode, RefObject } from 'react'
 import type { TagContext } from './use-tag'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { slotIsPlainText } from '../../runtime/slot-content'
+import { machineHostRef } from '../../runtime/use-machine'
 import { TagProvider, useTagContext } from './context'
 import { useStaticTag, useTag } from './use-tag'
 
@@ -92,29 +94,32 @@ function StaticTagRoot({
   children,
   ...rest
 }: XhTagRootProps): ReactNode {
+  // 不跑状态机的路径：作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用
+  const hostRef = useRef<HTMLElement | null>(null)
+  const fenced = useFieldsetDisabled(hostRef)
   const ctx = useStaticTag(withXhConfig('tag', {
     variant,
     tone,
     size,
     closable,
-    disabled,
+    disabled: fenced || disabled,
     readOnly,
     open,
     defaultOpen,
     translations,
     onOpenChange,
   }) as TagProps)
-  return renderTagRoot(ctx, rest, children)
+  return renderTagRoot(ctx, rest, children, hostRef)
 }
 
-/** 两条路径共用的结构；不含 hook，直接调用不占一层组件。 */
-function renderTagRoot(ctx: TagContext, rest: Record<string, unknown>, children: ReactNode): ReactNode {
+/** 两条路径共用的结构；不含 hook，直接调用不占一层组件。host 是不跑状态机那条路径认 fieldset 用的根节点引用。 */
+function renderTagRoot(ctx: TagContext, rest: Record<string, unknown>, children: ReactNode, host?: RefObject<HTMLElement | null>): ReactNode {
   // children 里只有文字时替它包一层 label：截断规则挂在 label 上，
   // 直接摊在 root 上的文字过长会把关闭钮挤出去。作者自己写了节点就原样放行
   const body = slotIsPlainText(children) ? <XhTagLabel>{children}</XhTagLabel> : children
   return (
     <TagProvider value={ctx}>
-      <span {...mergeReactProps(ctx.api.getRootProps(), rest)}>
+      <span {...mergeReactProps(ctx.api.getRootProps(), rest, ctx.service ? { ref: machineHostRef(ctx.service) } : { ref: host })}>
         {body}
       </span>
     </TagProvider>

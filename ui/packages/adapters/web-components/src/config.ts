@@ -79,7 +79,45 @@ export function getXhConfig(): Readonly<XhConfig> {
  */
 export function onXhConfigChange(listener: () => void, host?: Element): () => void {
   listeners.set(listener, host ?? null)
+  if (host)
+    watchFieldsets(host.ownerDocument)
   return () => void listeners.delete(listener)
+}
+
+/** 已经盯上的文档：一份文档一个观察器。 */
+const watchedDocuments = new WeakSet<Document>()
+
+/**
+ * 作者写的原生 <fieldset> 开关 disabled，就当一层作用域配置变了：叫醒它子树里的元素重渲。
+ * 一份文档一个观察器，只认 fieldset 身上的 disabled；第一个 legend 的增删不在观察之内。
+ */
+function watchFieldsets(doc: Document): void {
+  if (watchedDocuments.has(doc))
+    return
+  const Observer = doc.defaultView?.MutationObserver
+  if (!Observer)
+    return
+  watchedDocuments.add(doc)
+  new Observer((records) => {
+    const changed = new Set<Node>()
+    for (const record of records) {
+      if ((record.target as Element).localName === 'fieldset')
+        changed.add(record.target)
+    }
+    for (const fieldset of changed)
+      notifyXhConfigChange(fieldset)
+  }).observe(doc, { subtree: true, attributes: true, attributeFilter: ['disabled'] })
+}
+
+/** 节点落在这个禁用的原生 fieldset 里：浏览器的判法，第一个 legend 子元素里的不算。 */
+function fencedBy(fieldset: Element, node: Element): boolean {
+  if (fieldset.localName !== 'fieldset' || !fieldset.hasAttribute('disabled'))
+    return false
+  for (const child of fieldset.children) {
+    if (child.localName === 'legend')
+      return !logicallyContains(child, node)
+  }
+  return true
 }
 
 /**
@@ -112,20 +150,26 @@ function isConfigScope(node: Element): node is XhConfigScope {
  * 逻辑祖先链走到 Portal 外壳时跳回浮层的来源，搬进 Portal 的浮层内容照它在原来 DOM 里的位置取配置。
  * 不传节点（或它还没进文档）就只有全局那份。跨 shadow root 不追：
  * 本适配器是 Light DOM，作者的 <xh-config> 与元素天然同树。
+ *
+ * 作者写的原生 <fieldset disabled> 也算一层作用域禁用：浏览器只禁得了里面的原生表单控件，
+ * 组件库的控件经这里与它们一起整套按禁用处理；判法与浏览器相同，第一个 legend 里的不算。
  */
 export function resolveXhConfig(node: Element | null | undefined): XhConfig {
   if (!node)
     return current
   const chain: XhConfigScope[] = []
+  let fenced = false
   for (let el: Element | null = node; el; el = logicalParentElement(el)) {
     if (isConfigScope(el))
       chain.push(el)
+    if (!fenced && el !== node && fencedBy(el, node))
+      fenced = true
   }
   // 祖先链是自内向外收的，合并要自外向内
   let out = current
   for (let i = chain.length - 1; i >= 0; i--)
     out = mergeXhConfig(out, chain[i]!.xhConfigFor?.(node) ?? chain[i]!.xhConfig)
-  return out
+  return fenced ? mergeXhConfig(out, { disabled: true }) : out
 }
 
 /**

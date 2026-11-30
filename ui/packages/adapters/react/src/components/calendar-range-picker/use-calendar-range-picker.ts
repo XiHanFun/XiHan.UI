@@ -28,6 +28,7 @@ export function useCalendarRangePicker(props: CalendarRangePickerSchema['props']
   const rootRef = useRef<HTMLElement | null>(null)
 
   const service = useMachine(calendarRangePickerMachine, () => props, {
+    host: rootRef,
     scope,
     // 机器的挂载效应会立刻读 refs，交在 onCreate 里才赶得上
     onCreate: (svc) => {

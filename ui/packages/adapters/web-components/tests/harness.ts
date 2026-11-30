@@ -1,6 +1,6 @@
 import type { AdapterEvent, AdapterHarness, Fixture, FixtureNode } from '@xihan-ui/testing'
 import type { XhConfig } from '../src/config'
-import { attachHost } from '@xihan-ui/testing'
+import { attachHost, detachHost } from '@xihan-ui/testing'
 import { defineXhElements } from '../src/define'
 
 // jsdom 环境注册一次（惰性 define）
@@ -183,10 +183,10 @@ export function createWcHarness(): AdapterHarness {
       if (fixture.config) {
         scope = configScope(fixture.config)
         scope.appendChild(el)
-        attachHost(scope)
+        attachHost(scope, document, fixture.within)
       }
       else {
-        attachHost(el)
+        attachHost(el, document, fixture.within)
       }
       await el.updateComplete
       host = el
@@ -205,9 +205,10 @@ export function createWcHarness(): AdapterHarness {
       return e
     },
     async unmount() {
+      // 外包的 <xh-config> 与测试容器连同宿主一起摘
+      detachHost(scope ?? host)
       host?.remove()
       host = null
-      scope?.remove()
       scope = null
       events = []
     },

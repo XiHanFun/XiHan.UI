@@ -1,6 +1,6 @@
 import type { AdapterEvent, AdapterHarness, Fixture } from '@xihan-ui/testing'
 import type { Root } from 'react-dom/client'
-import { attachHost } from '@xihan-ui/testing'
+import { attachHost, detachHost } from '@xihan-ui/testing'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { XhConfigProvider } from '../src'
@@ -143,7 +143,7 @@ export function createReactHarness(): AdapterHarness {
       if (root)
         await this.unmount()
       host = document.createElement('div')
-      attachHost(host)
+      attachHost(host, document, fixture.within)
       props = reactProps({ ...fixture.props })
       events = []
       const Root = resolveRoot(fixture.component)
@@ -205,7 +205,7 @@ export function createReactHarness(): AdapterHarness {
       await inAct(async () => {
         root?.unmount()
       })
-      host?.remove()
+      detachHost(host)
       root = null
       host = null
       render = null

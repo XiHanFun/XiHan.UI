@@ -11,6 +11,7 @@ import { isToolCallRunning } from '@xihan-ui/headless'
 import { withXhConfig } from '../../config/config'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { renderSlot } from '../../runtime/slot-content'
+import { machineHostRef } from '../../runtime/use-machine'
 import { ToolCallProvider, useToolCallContext } from './context'
 import { useToolCall } from './use-tool-call'
 
@@ -94,7 +95,7 @@ export function XhToolCallRoot({
   const { api } = ctx
   return (
     <ToolCallProvider value={ctx}>
-      <div {...mergeReactProps(api.getRootProps(), rest)}>
+      <div {...mergeReactProps(api.getRootProps(), rest, { ref: machineHostRef(ctx.service) })}>
         {renderSlot(children, {
           open: api.open,
           phase: api.phase,

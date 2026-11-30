@@ -31,7 +31,7 @@ export function useFileUpload(props: FileUploadSchema['props']): FileUploadConte
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(fileUploadMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(fileUploadMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
 
   // 文件清单攥在机器里，原生 reset 只清掉那份 type=file 的影子输入（它本来就恒是空串）
   useFormReset(service, rootRef)

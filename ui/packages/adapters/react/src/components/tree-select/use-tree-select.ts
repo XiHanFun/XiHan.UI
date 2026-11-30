@@ -83,6 +83,7 @@ export function useTreeSelect(props: TreeSelectSchema['props']): TreeSelectConte
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(treeSelectMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

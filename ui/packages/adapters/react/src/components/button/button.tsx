@@ -74,6 +74,7 @@ export function XhButton({
     size: size ?? group?.size,
     as,
   } as ButtonProps), {
+    host: rootRef,
     onCreate: (svc) => {
       svc.refs.set('getRootEl', () => rootRef.current)
     },

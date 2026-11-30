@@ -53,6 +53,7 @@ export function useTooltip(props: TooltipSchema['props']): TooltipContext {
   })
 
   const service = useMachine(tooltipMachine, () => props, {
+    host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

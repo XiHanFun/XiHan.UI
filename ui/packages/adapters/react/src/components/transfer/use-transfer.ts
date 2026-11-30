@@ -23,8 +23,8 @@ export interface TransferContext {
 export function useTransfer(props: TransferSchema['props']): TransferContext {
   const scope = useReactScope()
   // 两侧集合全由 collection + value + 搜索串推导，适配器不必注入 refs
-  const service = useMachine(transferMachine, () => props, { scope })
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const service = useMachine(transferMachine, () => props, { host: rootRef, scope })
   useFormReset(service, rootRef)
   return { api: connectTransfer(service, reactNormalize), service, rootRef }
 }

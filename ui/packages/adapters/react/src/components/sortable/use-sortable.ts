@@ -28,7 +28,7 @@ export function useSortable(props: SortableSchema['props']): SortableContext {
     service.refs.set('getRootEl', () => rootRef.current)
   }, [])
 
-  const service = useMachine(sortableMachine, () => props, { scope, onCreate })
+  const service = useMachine(sortableMachine, () => props, { host: rootRef, scope, onCreate })
 
   return { api: connectSortable(service, reactNormalize), service, rootRef }
 }

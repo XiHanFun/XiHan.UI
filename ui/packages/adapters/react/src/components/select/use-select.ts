@@ -79,6 +79,7 @@ export function useSelect(props: SelectSchema['props']): SelectContext {
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(selectMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

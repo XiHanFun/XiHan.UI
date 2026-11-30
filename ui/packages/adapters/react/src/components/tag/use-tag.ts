@@ -3,6 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+import type { Service } from '@xihan-ui/core'
 import type { TagApi, TagSchema } from '@xihan-ui/headless'
 import { connectStaticTag, connectTag, tagMachine } from '@xihan-ui/headless'
 import { useState } from 'react'
@@ -12,6 +13,8 @@ import { useMachine } from '../../runtime/use-machine'
 
 export interface TagContext {
   api: TagApi
+  /** 跑状态机的那条路径才有：根节点经 machineHostRef 交给它，认作者写的禁用原生 <fieldset>。 */
+  service?: Service<TagSchema>
 }
 
 /**
@@ -20,7 +23,7 @@ export interface TagContext {
  */
 export function useTag(props: TagSchema['props']): TagContext {
   const service = useMachine(tagMachine, () => props, { scope: useReactScope() })
-  return { api: connectTag(service, reactNormalize) }
+  return { api: connectTag(service, reactNormalize), service }
 }
 
 /**

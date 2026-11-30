@@ -72,6 +72,7 @@ export function useContextMenu(props: ContextMenuSchema['props']): ContextMenuCo
   })
 
   const service = useMachine(contextMenuMachine, () => props, {
+    host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

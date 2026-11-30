@@ -52,6 +52,7 @@ export function useFloatButton(
     onOpenChange: notify?.onOpenChange,
     onPositionChange: notify?.onPositionChange,
   }), {
+    host: rootRef,
     scope,
     onCreate: (svc) => {
       svc.refs.set('config', config)

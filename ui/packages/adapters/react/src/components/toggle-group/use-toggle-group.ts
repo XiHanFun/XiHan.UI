@@ -24,7 +24,7 @@ export interface ToggleGroupContext {
 // 不建 scope：connect 不派生任何 id
 export function useToggleGroup(props: ToggleGroupSchema['props']): ToggleGroupContext {
   const rootRef = useRef<HTMLElement | null>(null)
-  const service = useMachine(toggleGroupMachine, () => props)
+  const service = useMachine(toggleGroupMachine, () => props, { host: rootRef })
 
   // 选中值攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置什么都不会发生
   useFormReset(service, rootRef)

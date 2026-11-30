@@ -11,6 +11,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { connectKbd } from '@xihan-ui/headless'
 import { useCallback, useEffect, useRef } from 'react'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { reactNormalize } from '../../runtime/normalize-props'
@@ -31,6 +32,9 @@ export interface XhKbdProps extends Omit<ComponentPropsWithRef<'kbd'>, 'children
 
 export function XhKbd({ keys, platform, variant, register, target, preventDefault, disabled, translations, onHotkey, ...rest }: XhKbdProps): ReactNode {
   const resolvedPlatform = useKbdPlatform(platform)
+  // 没有状态机：作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用（快捷键随之不再生效）
+  const hostRef = useRef<HTMLElement | null>(null)
+  const fenced = useFieldsetDisabled(hostRef)
   const api = connectKbd(withXhConfig('kbd', {
     keys,
     platform: resolvedPlatform,
@@ -38,7 +42,7 @@ export function XhKbd({ keys, platform, variant, register, target, preventDefaul
     register,
     target,
     preventDefault,
-    disabled,
+    disabled: fenced || disabled,
     translations,
     onHotkey,
   }) as KbdProps, reactNormalize)
@@ -60,7 +64,7 @@ export function XhKbd({ keys, platform, variant, register, target, preventDefaul
   useEffect(() => stop, [stop])
 
   return (
-    <kbd {...mergeReactProps(api.getRootProps(), rest)}>
+    <kbd {...mergeReactProps(api.getRootProps(), rest, { ref: hostRef })}>
       {api.segments.map((segment, index) => (
         <span key={`${segment.source}-${index}`} {...api.getKeyProps({ value: segment.source })}>
           {segment.label}

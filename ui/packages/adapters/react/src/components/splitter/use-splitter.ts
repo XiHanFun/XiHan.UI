@@ -28,7 +28,7 @@ export function useSplitter(props: SplitterSchema['props']): SplitterContext {
     service.refs.set('getRootEl', () => rootRef.current)
   }, [])
 
-  const service = useMachine(splitterMachine, () => props, { scope, onCreate })
+  const service = useMachine(splitterMachine, () => props, { host: rootRef, scope, onCreate })
 
   return { api: connectSplitter(service, reactNormalize), service, rootRef }
 }

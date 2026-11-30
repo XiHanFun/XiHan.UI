@@ -73,6 +73,7 @@ export function useCascader(props: CascaderSchema['props']): CascaderContext {
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(cascaderMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })

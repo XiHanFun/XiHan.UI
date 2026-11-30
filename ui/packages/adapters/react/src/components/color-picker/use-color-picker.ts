@@ -108,6 +108,7 @@ export function useColorPicker(props: ColorPickerSchema['props']): ColorPickerCo
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(colorPickerMachine, () => ({ ...props, labelled }), {
+    host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,
   })
