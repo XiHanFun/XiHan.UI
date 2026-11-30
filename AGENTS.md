@@ -131,11 +131,14 @@ XiHan.UI 是 pnpm + Turborepo 管理的多包组件库。组件行为由框架�
 ├─ <component>.anatomy.ts
 ├─ <component>.keyboard.ts
 ├─ <component>.meta.ts
+├─ <component>.structure.ts     # 有标准结构时：三端缺省树出自同一个结构函数
 ├─ <component>.doc.md
 └─ index.ts
 ```
 
 简单展示组件可以没有 machine，但不能缺失 anatomy、connect、meta、keyboard、types 和文档契约。
+
+文件一律 `<component>.<角色>.ts`。约定之外常见的几个角色：`structure` 是标准结构（`check-structure-anatomy` 管它与 anatomy 对得上）；`model` 是把输入数据算成渲染用的模型（图表的管线、表单的值通道）；`geometry` 是不碰 DOM 的几何换算；`logic` 是从 connect 拆出来的纯函数；`schema` 在图表里是机器与连接层的契约，组件的 `XxxSchema` 类型仍写在 `types` 里。
 
 ### 适配器
 
