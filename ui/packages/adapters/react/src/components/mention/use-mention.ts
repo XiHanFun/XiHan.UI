@@ -13,6 +13,7 @@ import { connectMention, mentionMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useItemsSync } from '../../runtime/items-sync'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
@@ -82,18 +83,7 @@ export function useMention(props: MentionSchema['props']): MentionContext {
   // 正文攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置什么都不会发生
   useFormReset(service, rootRef)
 
-  // 合并到下一拍统一上报：同一次提交里进出的候选各自调一次，只送一个事件
-  const scheduled = useRef(false)
-  const syncItems = useCallback(() => {
-    if (scheduled.current)
-      return
-    scheduled.current = true
-    queueMicrotask(() => {
-      scheduled.current = false
-      if (service.getStatus() === 'Started')
-        service.send({ type: 'ITEMS.SYNC' })
-    })
-  }, [service])
+  const syncItems = useItemsSync(service)
 
   return {
     registerLabel,

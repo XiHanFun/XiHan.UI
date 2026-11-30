@@ -11,7 +11,8 @@ import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
 import { connectMention, mentionMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { createItemsSync } from '../../runtime/items-sync'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlay } from '../../runtime/use-overlay'
@@ -51,18 +52,7 @@ export function useMention(
   const labelCount = ref(0)
   const service = useMachine(mentionMachine, () => ({ ...props, labelled: labelCount.value > 0, ...handlers }), scope)
 
-  // 合并到下一拍统一上报，同时等待 DOM 落定
-  let syncScheduled = false
-  const syncItems = (): void => {
-    if (syncScheduled)
-      return
-    syncScheduled = true
-    void nextTick(() => {
-      syncScheduled = false
-      if (service.getStatus() === 'Started')
-        service.send({ type: 'ITEMS.SYNC' })
-    })
-  }
+  const syncItems = createItemsSync(service)
 
   const api = computed(() => connectMention(service, vueNormalize))
   // 退场闸门：收起从跟着 open 走，改成跟着 presence 走
