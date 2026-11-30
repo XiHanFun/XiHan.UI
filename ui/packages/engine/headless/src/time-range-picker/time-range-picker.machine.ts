@@ -5,6 +5,7 @@
 
 import type { Params } from '@xihan-ui/core'
 import type { ColumnScrollTarget } from '../shared/time/column-scroll'
+import type { TimePickerSegmentEvent } from '../shared/time/picker-machine'
 import type { TimeDraft, TimeGranularity, TimeHourCycle } from '../time-field'
 import type { TimePickerColumn, TimePickerFocusIntent } from '../time-picker'
 import type { TimeRangePickerColumnRef, TimeRangePickerEndIndex, TimeRangePickerPressedKey, TimeRangePickerSchema, TimeRangePickerSegmentRef } from './time-range-picker.types'
@@ -15,11 +16,9 @@ import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '
 import { trackOverlayPosition } from '../shared/overlay/overlay-shell'
 import { pickerCanPress, pickerColumnScroll, pickerHandOffFocus, pickerOverlayActions, pickerOverlayContext, pickerOverlayRefs, pickerTrackLayer } from '../shared/overlay/picker-machine'
 import { columnScrollTargetOf } from '../shared/time/column-scroll'
+import { timePickerBaseActions, timePickerBaseGuards } from '../shared/time/picker-machine'
 import { timeColumnsFor, timeItemValue } from '../shared/time/time-constraint'
 import {
-  appendSegmentDigit,
-  clearTimeSegment,
-  cycleTimeSegment,
   draftFromTime,
   emptyTimeDraft,
   formatTimeValue,
@@ -28,8 +27,6 @@ import {
   resolveTimeDraft,
   sameTimeDraft,
   segmentNumber,
-  segmentRange,
-  setTimeDayPeriod,
   setTimeSegment,
   TIME_FIELD_GRANULARITY,
 } from '../time-field'
@@ -293,13 +290,7 @@ export const timeRangePickerMachine = createMachine({
   implementations: {
     guards: {
       ...controlledOpenGuards<TimeRangePickerSchema>(),
-      // 只读仍可展开、可在列里走，只是改不动值
-      canEdit: ({ prop }) => !prop('disabled') && !prop('readOnly'),
-      /** 这一次写值来自快捷选项：两端整份都定了，浮层该收起。 */
-      closesOnPreset: ({ event }) => {
-        const e = event.current()
-        return e.type === 'VALUE.SET' && e.src === 'preset'
-      },
+      ...timePickerBaseGuards<TimeRangePickerSchema>(),
       /**
        * 按压守卫：整体禁用一律不进；触发钮只读仍可展开查看，照有回执；其余（清空钮、快捷选项、时间格）
        * 与它们各自的写值同一道门——只读改不动值，逐条禁用（越界、作者禁用、清不了）的事实由 connect 随事件带来。
@@ -309,6 +300,11 @@ export const timeRangePickerMachine = createMachine({
     actions: {
       ...controlledOpenActions<TimeRangePickerSchema>({ reason: true }),
       ...pickerOverlayActions<TimeRangePickerSchema>({ columnScrollTarget }),
+      ...timePickerBaseActions<TimeRangePickerSchema, Extract<TimeRangePickerSchema['event'], TimePickerSegmentEvent>>({
+        // 区间的分段事件恒带 index：改的是哪一端就写哪一端
+        draftOf: (params, event) => currentDraft(params, event.index),
+        commit: (params, event, next) => commitDraft(params, event.index, next),
+      }),
       resetToDefault: (params) => {
         resetDeclaredValue(params, 'value', 'value', 'defaultValue')
         params.context.reset('drafts')
@@ -332,12 +328,6 @@ export const timeRangePickerMachine = createMachine({
           || context.get('drafts').some(draft => draft.hour != null || draft.minute != null || draft.second != null || draft.dayPeriod != null)
         if (pressed === 'clear' && (!dirty || prop('clearable') === false))
           context.set('pressed', null)
-      },
-
-      setFocusIntent: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'OPEN' || e.type === 'TOGGLE')
-          context.set('focusIntent', e.focus ?? 'selected')
       },
 
       /**
@@ -373,11 +363,6 @@ export const timeRangePickerMachine = createMachine({
         context.set('focusedItem', e.value)
       },
 
-      clearFocusedItem: ({ context }) => {
-        context.set('focusedColumn', null)
-        context.set('focusedItem', null)
-      },
-
       /**
        * 浮层里选中一格：只改那一端对应的那一段，其余段原样留着。
        * 走的是与分段输入同一个 setTimeSegment，12 小时制下按当前上午/下午换算回 0-23。
@@ -409,48 +394,6 @@ export const timeRangePickerMachine = createMachine({
         params.context.set('typeBuffer', '')
       },
 
-      stepSegment: (params) => {
-        const e = params.event.current()
-        if (e.type !== 'SEGMENT.STEP')
-          return
-        // 加减是另一种输入方式，之前敲了一半的数字作废
-        params.context.set('typeBuffer', '')
-        commitDraft(params, e.index, cycleTimeSegment(currentDraft(params, e.index), e.segment, e.delta, currentHourCycle(params)))
-      },
-
-      typeDigit: (params) => {
-        const e = params.event.current()
-        if (e.type !== 'SEGMENT.DIGIT')
-          return
-        const hourCycle = currentHourCycle(params)
-        const result = appendSegmentDigit(
-          params.context.get('typeBuffer'),
-          e.digit,
-          segmentRange(e.segment, hourCycle),
-        )
-        params.context.set('typeBuffer', result.buffer)
-        // 还凑不成合法值时只记着，不往段上落
-        if (result.value == null)
-          return
-        commitDraft(params, e.index, setTimeSegment(currentDraft(params, e.index), e.segment, result.value, hourCycle))
-      },
-
-      clearSegment: (params) => {
-        const e = params.event.current()
-        if (e.type !== 'SEGMENT.CLEAR')
-          return
-        params.context.set('typeBuffer', '')
-        commitDraft(params, e.index, clearTimeSegment(currentDraft(params, e.index), e.segment))
-      },
-
-      setPeriod: (params) => {
-        const e = params.event.current()
-        if (e.type !== 'SEGMENT.PERIOD')
-          return
-        params.context.set('typeBuffer', '')
-        commitDraft(params, e.index, setTimeDayPeriod(currentDraft(params, e.index), e.period))
-      },
-
       setFocusedSegment: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'SEGMENT.FOCUS')
@@ -460,11 +403,6 @@ export const timeRangePickerMachine = createMachine({
         if (prev?.index !== e.index || prev.segment !== e.segment)
           context.set('typeBuffer', '')
         context.set('focusedSegment', { index: e.index, segment: e.segment })
-      },
-
-      clearFocusedSegment: ({ context }) => {
-        context.set('focusedSegment', null)
-        context.set('typeBuffer', '')
       },
 
       /**
