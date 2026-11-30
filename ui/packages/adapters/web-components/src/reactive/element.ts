@@ -69,7 +69,7 @@ function assertSupportedDeclaration(ctor: typeof XhReactiveElement, name: string
     if (typeof key === 'string' && SUPPORTED_DECLARATION_KEYS.has(key))
       continue
     throw new TypeError(
-      `${ctor.name}.properties.${name}: 不支持的声明键 ${String(key)}。`
+      `[xh] ${ctor.name}.properties.${name}: 不支持的声明键 ${String(key)}。`
       + `本运行时只实现 attribute / converter / type：不回写属性（无 reflect）、判等固定 Object.is（无 hasChanged）、声明必装访问器（无 noAccessor / state）。`,
     )
   }
@@ -84,7 +84,7 @@ function assertPrototypeFree(ctor: typeof XhReactiveElement, name: string): void
     return
   const kind = existing.get !== undefined || existing.set !== undefined ? 'get/set 访问器' : '成员'
   throw new TypeError(
-    `${ctor.name}.prototype.${name} 已有 ${kind}，响应式属性会把它整块盖掉。`
+    `[xh] ${ctor.name}.prototype.${name} 已有 ${kind}，响应式属性会把它整块盖掉。`
     + `本运行时不做 Lit 那样的包装：请给字段改名，或删掉 ${ctor.name}.properties.${name} 这条声明。`,
   )
 }
@@ -147,7 +147,7 @@ export class XhReactiveElement extends HostBase implements ReactiveControllerHos
       const symbols = Object.getOwnPropertySymbols(declarations)
       if (symbols.length > 0) {
         throw new TypeError(
-          `${this.name}.properties 含 symbol 键 ${String(symbols[0])}：只支持字符串键（symbol 键映射不出属性名）。`,
+          `[xh] ${this.name}.properties 含 symbol 键 ${String(symbols[0])}：只支持字符串键（symbol 键映射不出属性名）。`,
         )
       }
       for (const name of Object.getOwnPropertyNames(declarations))

@@ -15,7 +15,7 @@ import { defineFeedbackElements } from './register'
 
 export function createLoadingBarService(options: LoadingBarServiceOptions = {}): LoadingBarService {
   if (typeof document === 'undefined')
-    throw new Error('createLoadingBarService 需要 document；SSR 里请等到客户端再创建')
+    throw new Error('[xh] createLoadingBarService 需要 document；SSR 里请等到客户端再创建')
 
   defineFeedbackElements()
 

@@ -20,7 +20,7 @@ import { defineFeedbackElements } from './register'
 
 export function createNotificationService(options: NotificationServiceOptions = {}): NotificationService {
   if (typeof document === 'undefined')
-    throw new Error('createNotificationService 需要 document；SSR 里请等到客户端再创建')
+    throw new Error('[xh] createNotificationService 需要 document；SSR 里请等到客户端再创建')
 
   defineFeedbackElements()
 

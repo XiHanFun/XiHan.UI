@@ -39,7 +39,7 @@ interface Spec extends DialogServiceControllerSpec {
 
 export function createDialogService(options: DialogServiceOptions = {}): DialogService {
   if (typeof document === 'undefined')
-    throw new Error('createDialogService 需要 document；SSR 里请等到客户端再创建')
+    throw new Error('[xh] createDialogService 需要 document；SSR 里请等到客户端再创建')
 
   // 没给的那几句在渲染时按宿主所在处的全局配置取语言包
   const defaults = { okText: options.okText, cancelText: options.cancelText }
@@ -54,7 +54,7 @@ export function createDialogService(options: DialogServiceOptions = {}): DialogS
     if (!options.target)
       ensurePortalRoot(document).appendChild(holder)
     if (holder.nodeType !== 1 || holder.ownerDocument !== document || !holder.isConnected)
-      throw new Error('DialogService target 必须是当前文档中已连接的元素')
+      throw new Error('[xh] DialogService target 必须是当前文档中已连接的元素')
   }
   catch (cause) {
     hostFailure = { cause }
