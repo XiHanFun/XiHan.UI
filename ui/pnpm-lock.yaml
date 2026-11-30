@@ -185,18 +185,12 @@ importers:
       '@xihan-ui/headless':
         specifier: workspace:^
         version: link:../../engine/headless
-      '@xihan-ui/motion':
-        specifier: workspace:^
-        version: link:../../engine/motion
       '@xihan-ui/pointer':
         specifier: workspace:^
         version: link:../../engine/pointer
       '@xihan-ui/position':
         specifier: workspace:^
         version: link:../../engine/position
-      '@xihan-ui/viz':
-        specifier: workspace:^
-        version: link:../../engine/viz
     devDependencies:
       '@testing-library/react':
         specifier: 'catalog:'
@@ -222,6 +216,9 @@ importers:
       '@xihan-ui/code-highlight':
         specifier: workspace:*
         version: link:../../features/code-highlight
+      '@xihan-ui/motion':
+        specifier: workspace:*
+        version: link:../../engine/motion
       '@xihan-ui/sound':
         specifier: workspace:*
         version: link:../../features/sound
@@ -261,18 +258,12 @@ importers:
       '@xihan-ui/headless':
         specifier: workspace:^
         version: link:../../engine/headless
-      '@xihan-ui/motion':
-        specifier: workspace:^
-        version: link:../../engine/motion
       '@xihan-ui/pointer':
         specifier: workspace:^
         version: link:../../engine/pointer
       '@xihan-ui/position':
         specifier: workspace:^
         version: link:../../engine/position
-      '@xihan-ui/viz':
-        specifier: workspace:^
-        version: link:../../engine/viz
     devDependencies:
       '@vitest/browser':
         specifier: 'catalog:'
@@ -292,6 +283,9 @@ importers:
       '@xihan-ui/code-highlight':
         specifier: workspace:*
         version: link:../../features/code-highlight
+      '@xihan-ui/motion':
+        specifier: workspace:*
+        version: link:../../engine/motion
       '@xihan-ui/sound':
         specifier: workspace:*
         version: link:../../features/sound
@@ -331,18 +325,12 @@ importers:
       '@xihan-ui/headless':
         specifier: workspace:^
         version: link:../../engine/headless
-      '@xihan-ui/motion':
-        specifier: workspace:^
-        version: link:../../engine/motion
       '@xihan-ui/pointer':
         specifier: workspace:^
         version: link:../../engine/pointer
       '@xihan-ui/position':
         specifier: workspace:^
         version: link:../../engine/position
-      '@xihan-ui/viz':
-        specifier: workspace:^
-        version: link:../../engine/viz
     devDependencies:
       '@custom-elements-manifest/analyzer':
         specifier: 'catalog:'
@@ -365,6 +353,9 @@ importers:
       '@xihan-ui/code-highlight':
         specifier: workspace:*
         version: link:../../features/code-highlight
+      '@xihan-ui/motion':
+        specifier: workspace:*
+        version: link:../../engine/motion
       '@xihan-ui/sound':
         specifier: workspace:*
         version: link:../../features/sound
