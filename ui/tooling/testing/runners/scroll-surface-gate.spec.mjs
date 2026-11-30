@@ -31,8 +31,8 @@ function createFixture({ css, registry, backlog = {} }) {
   }
   write(root, 'packages/design/styles/css/demo.css', css)
   write(root, 'packages/design/styles/family/field-chrome.css', '')
-  write(root, 'tooling/scripts/scroll-surface-registry.json', JSON.stringify({ surfaces: {}, ...registry }))
-  write(root, 'tooling/scripts/family-backlog.json', JSON.stringify({ scroll: backlog }))
+  write(root, 'tooling/scripts/overlay/scroll-surface-registry.json', JSON.stringify({ surfaces: {}, ...registry }))
+  write(root, 'tooling/scripts/visual/family-backlog.json', JSON.stringify({ scroll: backlog }))
   return root
 }
 

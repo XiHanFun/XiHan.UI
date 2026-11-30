@@ -203,7 +203,7 @@
       "what": "逐份皮肤体积基线"
     },
     {
-      "path": "tooling/scripts/part-vocabulary.json",
+      "path": "tooling/scripts/adapter/part-vocabulary.json",
       "command": "pnpm vocab:update",
       "what": "部件名词汇表"
     },
@@ -250,7 +250,7 @@
     },
     {
       "id": "react-coverage",
-      "path": "tooling/scripts/react-coverage.json",
+      "path": "tooling/scripts/adapter/react-coverage.json",
       "what": "React 铺开进度登记。铺到一个就往 covered 里加一个，十几张门禁按它决定该核谁；不加就是静默漏检"
     }
   ]

@@ -5,7 +5,7 @@ import type { App } from 'vue'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cdp, commands, page } from 'vitest/browser'
 import { createApp, nextTick } from 'vue'
-import budgetSource from '../../../../../tooling/scripts/visual-performance-budget.json'
+import budgetSource from '../../../../../tooling/scripts/visual/visual-performance-budget.json'
 import {
   VISUAL_BASELINE_FONT,
   VISUAL_BASELINE_VIEWPORT,

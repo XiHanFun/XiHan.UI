@@ -21,7 +21,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 
 const STYLES_DIR = 'packages/design/styles/css'
-const REGISTRY = 'tooling/scripts/keyframe-registry.json'
+const REGISTRY = 'tooling/scripts/motion/keyframe-registry.json'
 
 /**
  * 逐条例外。键写成「组件:will-change 的值」，值写这一项为什么与实际动的属性不一致。

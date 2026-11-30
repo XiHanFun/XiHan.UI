@@ -32,7 +32,7 @@
         ".github/workflows/ci.yml",
         "docs/guide/testing.md",
         "ui/tooling/scripts/visual-baseline.mjs",
-        "ui/tooling/scripts/visual-performance-budget.json"
+        "ui/tooling/scripts/visual/visual-performance-budget.json"
       ]
     },
     "runner-command": {
@@ -90,7 +90,7 @@
     "ignoreFiles": [
       "ui/pnpm-lock.yaml",
       "ui/tooling/scripts/repo/check-visual-baseline-env.mjs",
-      "ui/tooling/scripts/visual-baseline-env.json"
+      "ui/tooling/scripts/visual/visual-baseline-env.json"
     ]
   }
 }

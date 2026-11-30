@@ -8,13 +8,13 @@
 //   3. include（减去 exclude）要盖住 tests/ 下每一份 .ts；
 //   4. package.json 的 typecheck 脚本要真的 `-p tsconfig.test.json` 跑它。
 //
-// 豁免登记在 tooling/scripts/typecheck-scope.json；表两侧都反查：登记了却已经合规、
+// 豁免登记在 tooling/scripts/repo/typecheck-scope.json；表两侧都反查：登记了却已经合规、
 // 或者包/tests 目录没了，都判红。
 import { join, posix } from 'node:path'
 import process from 'node:process'
 import { exists, listFiles, listPackages, matchesAny, readJson } from '../lib/tsconfig.mjs'
 
-const REGISTRY = 'tooling/scripts/typecheck-scope.json'
+const REGISTRY = 'tooling/scripts/repo/typecheck-scope.json'
 const TEST_CONFIG = 'tsconfig.test.json'
 
 /** 在 tsconfig.test.json 里写成 false 就等于给测试代码降标准。 */

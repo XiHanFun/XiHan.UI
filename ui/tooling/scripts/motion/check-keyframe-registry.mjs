@@ -20,7 +20,7 @@
 // var(--xh-_enter-from-opacity, X) 只在退场中途重开时才有值，按它的兜底 X 比。
 // retired 记着收敛掉的旧名，旧名再出现（定义或引用）即判红。
 //
-// 登记表 tooling/scripts/keyframe-registry.json 由 `pnpm keyframes:update` 生成并入库。
+// 登记表 tooling/scripts/motion/keyframe-registry.json 由 `pnpm keyframes:update` 生成并入库。
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -29,7 +29,7 @@ import { MOTION_FAMILY, RELATIONS, SHARED_RELATION } from '../lib/keyframe-relat
 
 const SKINS = 'packages/design/styles/css'
 const FAMILY = 'packages/design/styles/family'
-const TABLE = 'tooling/scripts/keyframe-registry.json'
+const TABLE = 'tooling/scripts/motion/keyframe-registry.json'
 
 /** 去块注释，保留换行。 */
 function stripComments(css) {

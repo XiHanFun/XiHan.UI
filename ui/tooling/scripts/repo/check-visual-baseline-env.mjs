@@ -8,7 +8,7 @@
 // 镜像版本另有真值：pnpm-workspace.yaml 的 catalog playwright。两边不同版本时容器里的
 // 浏览器二进制与 CI 装的那一份不是同一个，渲染结果可以差在抗锯齿那一层。
 //
-// 登记表 tooling/scripts/visual-baseline-env.json 两侧反查：
+// 登记表 tooling/scripts/visual/visual-baseline-env.json 两侧反查：
 // 登记了却没命中判名单过期，扫到了却没登记判新增处没入表。`--update` 按扫描结果重写 sites。
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 
 const uiRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const repoRoot = join(uiRoot, '..')
-const TABLE = 'tooling/scripts/visual-baseline-env.json'
+const TABLE = 'tooling/scripts/visual/visual-baseline-env.json'
 
 const registry = JSON.parse(await readFile(join(uiRoot, TABLE), 'utf8'))
 const { facts, ciFontStep, scan } = registry

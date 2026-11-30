@@ -1,10 +1,10 @@
-// 逐家族豁免表只减不增：tooling/scripts/family-backlog.json 的每一段条目数钉在快照与 CEILING 上，
+// 逐家族豁免表只减不增：tooling/scripts/visual/family-backlog.json 的每一段条目数钉在快照与 CEILING 上，
 // 键集合只能是快照键集合的子集。迁走一个组件 = 删 JSON 条目 + `vitest -u` 重录快照 + 下调 CEILING，
 // 三者在同一提交里可见；新增一条豁免（新键）在这里直接失败，存量之外的违规只能修实现。
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const BACKLOG = new URL('../../scripts/family-backlog.json', import.meta.url)
+const BACKLOG = new URL('../../scripts/visual/family-backlog.json', import.meta.url)
 const SNAPSHOT = new URL('./__snapshots__/family-backlog.spec.mjs.snap', import.meta.url)
 
 /** 每段的条目上限：初始值 = 首次进仓时的条目数，只许下调。 */

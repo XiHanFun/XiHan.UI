@@ -60,7 +60,7 @@ export function connectDemo(normalize, parts) {
   }
 }
 `)
-  write(root, 'tooling/scripts/coarse-target-registry.json', JSON.stringify({
+  write(root, 'tooling/scripts/visual/coarse-target-registry.json', JSON.stringify({
     exempt: {},
     inlineMark: {},
     backlog: {},
@@ -248,7 +248,7 @@ describe('触摸目标门禁', () => {
   }
 }
 `)
-      write(root, 'tooling/scripts/coarse-target-registry.json', JSON.stringify({
+      write(root, 'tooling/scripts/visual/coarse-target-registry.json', JSON.stringify({
         exempt: {},
         inlineMark: {},
         equivalent,

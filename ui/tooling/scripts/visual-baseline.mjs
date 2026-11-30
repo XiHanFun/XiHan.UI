@@ -16,7 +16,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 import { ADAPTERS } from './lib/adapters.mjs'
-import performanceBudget from './visual-performance-budget.json' with { type: 'json' }
+import performanceBudget from './visual/visual-performance-budget.json' with { type: 'json' }
 
 /**
  * 这个运行器只跑 Vue 适配器里的截图用例，React 与 Web Components 不在其列。

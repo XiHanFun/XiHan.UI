@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-const BUDGET_FILE = 'tooling/scripts/visual-performance-budget.json'
+const BUDGET_FILE = 'tooling/scripts/visual/visual-performance-budget.json'
 const SPEC_FILE = 'packages/adapters/vue/tests/browser/visual-performance.spec.ts'
 const PERFORMANCE_CONFIG = 'packages/adapters/vue/vitest.performance.config.ts'
 const BROWSER_CONFIG = 'packages/adapters/vue/vitest.browser.config.ts'
@@ -81,7 +81,7 @@ if (!viewportMatch || Number(viewportMatch[1]) !== profile.viewport?.width || Nu
 if (pkg.scripts?.['visual:performance'] !== 'node tooling/scripts/visual-performance.mjs')
   problems.push('package.json 必须保留 visual:performance 的唯一入口')
 requireText(gateSteps, 'check-visual-performance-budget.mjs', GATE_MANIFEST, '预算静态门禁没有接进 pnpm gate')
-requireText(spec, '../../../../../tooling/scripts/visual-performance-budget.json', SPEC_FILE, '浏览器采样没有消费预算真源')
+requireText(spec, '../../../../../tooling/scripts/visual/visual-performance-budget.json', SPEC_FILE, '浏览器采样没有消费预算真源')
 requireText(spec, 'visualBaselineDialogFixture', SPEC_FILE, '性能场景没有复用像素基线 Dialog 夹具')
 requireText(spec, 'Memory.getDOMCounters', SPEC_FILE, '缺少明确的内存资源留存代理')
 requireText(performanceConfig, `include: ['tests/browser/visual-performance.spec.ts']`, PERFORMANCE_CONFIG, '专用配置没有只跑性能用例')

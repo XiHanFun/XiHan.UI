@@ -23,7 +23,7 @@ import process from 'node:process'
 
 const MANIFEST = 'scripts/component-docs.manifest.json'
 const DEMOS = '../docs/.vitepress/demos'
-const TABLE = 'tooling/scripts/demo-count-exempt.json'
+const TABLE = 'tooling/scripts/docs/demo-count-exempt.json'
 
 /** 每个组件至少几份示例。 */
 const FLOOR = 3

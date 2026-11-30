@@ -102,7 +102,7 @@ function rewired(source) {
 }
 
 const covered = JSON.parse(
-  await readFile(join(uiRoot, 'tooling/scripts/react-coverage.json'), 'utf8'),
+  await readFile(join(uiRoot, 'tooling/scripts/adapter/react-coverage.json'), 'utf8'),
 ).covered
 
 const problems = []

@@ -6,13 +6,13 @@
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const GATE = join(ROOT, 'tooling/scripts/motion/check-keyframe-registry.mjs')
-const TABLE = 'tooling/scripts/keyframe-registry.json'
+const TABLE = 'tooling/scripts/motion/keyframe-registry.json'
 /** 每条用例都要复制皮肤再 spawn 两次门禁，显式给超时，不依赖 vitest 默认 5s。 */
 const SPAWN_TIMEOUT = 20_000
 
@@ -28,7 +28,7 @@ function createFixture() {
   temporaryRoots.push(root)
   cpSync(join(ROOT, 'packages/design/styles/css'), join(root, 'packages/design/styles/css'), { recursive: true })
   cpSync(join(ROOT, 'packages/design/styles/family'), join(root, 'packages/design/styles/family'), { recursive: true })
-  mkdirSync(join(root, 'tooling/scripts'), { recursive: true })
+  mkdirSync(dirname(join(root, TABLE)), { recursive: true })
   cpSync(join(ROOT, TABLE), join(root, TABLE))
   return root
 }

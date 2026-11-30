@@ -2,14 +2,14 @@
 //
 // 七条家族门禁（边界、选中、阶梯、形状、滚动、按压、排版）与家族比对都在存量上会大面积判红，
 // 迁移按组件逐个进仓。存量不进各门禁自己的永久登记表——那些表记的是「本来就不该有」的东西；
-// 「尚未迁移」的记在 tooling/scripts/family-backlog.json，按门禁分段，一条一句理由。
+// 「尚未迁移」的记在 tooling/scripts/visual/family-backlog.json，按门禁分段，一条一句理由。
 //
 // 每一条豁免都必须真被放行过一次：门禁跑完把没命中的条目判为过期，表只减不增。
 // 条目数的上限由 tooling/testing/runners/family-backlog.spec.mjs 的快照与 CEILING 钉住，
 // 迁走一个组件 = 删 JSON 条目 + 重录快照 + 下调 CEILING，三者同一提交可见。
 import { readFile } from 'node:fs/promises'
 
-export const BACKLOG_PATH = 'tooling/scripts/family-backlog.json'
+export const BACKLOG_PATH = 'tooling/scripts/visual/family-backlog.json'
 
 /** 表里允许出现的分段：七条家族门禁各一段，motion 段给 check-motion-role 的存量。 */
 export const SECTIONS = Object.freeze(['edge', 'selection', 'ladder', 'shape', 'scroll', 'press', 'text', 'motion'])

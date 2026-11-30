@@ -34,7 +34,7 @@ import { isConnectFile } from '../lib/connect-getters.mjs'
 
 const HEADLESS_SRC = 'packages/engine/headless/src'
 const STYLES_DIR = 'packages/design/styles/css'
-const VOCAB_PATH = 'tooling/scripts/state-vocabulary.json'
+const VOCAB_PATH = 'tooling/scripts/adapter/state-vocabulary.json'
 
 /**
  * 发 aria-current 但 data 侧不配 data-current 的组件，逐条写明由谁承担当前项语义。
@@ -322,7 +322,7 @@ for (const [path, source] of connectSources) {
   for (const match of source.matchAll(RE_STATE_LITERALS)) {
     for (const [, value] of match[1].matchAll(/'([a-z][a-z0-9-]*)'/g)) {
       if (!familyOf.has(value))
-        problems.push(`${path}:${lineOf(source, match.index)} 给 data-state 发了词汇表外的值 ${value}——先在 tooling/scripts/state-vocabulary.json 登记进某个族`)
+        problems.push(`${path}:${lineOf(source, match.index)} 给 data-state 发了词汇表外的值 ${value}——先在 tooling/scripts/adapter/state-vocabulary.json 登记进某个族`)
     }
   }
 }

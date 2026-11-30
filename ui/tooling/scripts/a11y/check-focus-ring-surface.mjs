@@ -31,7 +31,7 @@ import { declarations, lineCounter, stripComments } from '../lib/css-declaration
 
 const SKINS = 'packages/design/styles/css'
 const TOKENS = 'packages/design/tokens/tokens.css'
-const REGISTRY = 'tooling/scripts/focus-ring-surface-registry.json'
+const REGISTRY = 'tooling/scripts/a11y/focus-ring-surface-registry.json'
 const FIELD_FAMILY = 'packages/design/styles/family/field-chrome.css'
 
 /** 库环：默认环、校验失败环与实心面的底色间隔线。环色只许解到前两支；三支连同解析链皮肤都不许赋值。 */

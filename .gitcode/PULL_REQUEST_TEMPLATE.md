@@ -44,7 +44,7 @@
 
 <!-- 下面四类改动没有脚本拦得住，全绿也不代表对，只能靠人读；本次都没涉及则填「无」 -->
 
-- **改了 `tooling/scripts/state-vocabulary.json`**：逐条写明新增的族或取值是什么语义、
+- **改了 `tooling/scripts/adapter/state-vocabulary.json`**：逐条写明新增的族或取值是什么语义、
   现有的族为什么装不下它（同一族内取值互斥，塞进不该去的族会让皮肤同时命中两个状态），
   以及配对哪一个 ARIA 状态（确实没有可配对的就写「无」并说明为什么）。
 - **动了 `tests/browser/__screenshots__` 下的基线 PNG**：写明改了哪几张、为什么该变。

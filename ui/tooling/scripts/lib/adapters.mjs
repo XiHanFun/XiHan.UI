@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const COVERAGE = join(HERE, '..', 'react-coverage.json')
+const COVERAGE = join(HERE, '..', 'adapter', 'react-coverage.json')
 
 export const REACT_COMPONENTS_DIR = 'packages/adapters/react/src/components'
 export const VUE_COMPONENTS_DIR = 'packages/adapters/vue/src/components'

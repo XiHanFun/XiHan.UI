@@ -166,7 +166,7 @@ active  current  incomplete  visible  hidden  ready  empty  invalid  error
 completed  preparing  finishing  dismissing  picking  copying
 ```
 
-取值的真源是 `tooling/scripts/state-vocabulary.json`，按族登记了 7 个族共 38 个取值：同族互斥，一个部件同一时刻只取其中一个。上面 21 个是皮肤当前选中的取值，其余只在 DOM 上出现，尚无对应的皮肤规则。`check-state-vocabulary` 双向校验：`connect` 发出词汇表外的值报错，皮肤选中词汇表中不存在的值同样报错。
+取值的真源是 `tooling/scripts/adapter/state-vocabulary.json`，按族登记了 7 个族共 38 个取值：同族互斥，一个部件同一时刻只取其中一个。上面 21 个是皮肤当前选中的取值，其余只在 DOM 上出现，尚无对应的皮肤规则。`check-state-vocabulary` 双向校验：`connect` 发出词汇表外的值报错，皮肤选中词汇表中不存在的值同样报错。
 
 三条视觉轴的取值同理。`data-tone` 的合法值是 6 个，唯一真源是 `tone.css`：
 

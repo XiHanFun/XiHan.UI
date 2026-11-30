@@ -40,7 +40,7 @@ const STYLES = 'packages/design/styles/css'
 /** 家族配方里也有滚动面（字段配方的 textarea 布局），一并扫。 */
 const FAMILY_SCROLL_FILES = ['packages/design/styles/family/field-chrome.css']
 /** 滚动面登记表：自绘条 / 原生细条两档的机器可读版。 */
-const REGISTRY = 'tooling/scripts/scroll-surface-registry.json'
+const REGISTRY = 'tooling/scripts/overlay/scroll-surface-registry.json'
 /** 组件总数的分母：一个组件一份套件。 */
 const SUITES_DIR = 'tooling/testing/src/suites'
 

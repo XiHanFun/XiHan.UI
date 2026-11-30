@@ -21,7 +21,7 @@
 // （tone / reset / focus / forced-colors 这些），它们不属于任何组件，本条判据不适用。
 // 这一划分与 check-scope-has-skin.mjs 同源，那道门禁保证两侧一一对上。
 //
-// 豁免登记表 tooling/scripts/motion-exempt.json 由本脚本带 --update 跑一次生成并入库，
+// 豁免登记表 tooling/scripts/motion/motion-exempt.json 由本脚本带 --update 跑一次生成并入库，
 // 每条要写清理由。表两侧都反查：登记的文件没了、不是组件皮肤、或者哪天补上了动效，都判红——
 // 名单不会悄悄过期，也不会变成一张没人走的免检通行证。
 import { readdir, readFile, writeFile } from 'node:fs/promises'
@@ -31,7 +31,7 @@ import process from 'node:process'
 const STYLES_DIR = 'packages/design/styles/css'
 const FAMILY_STYLES_DIR = 'packages/design/styles/family'
 const HEADLESS = 'packages/engine/headless/src'
-const TABLE = 'tooling/scripts/motion-exempt.json'
+const TABLE = 'tooling/scripts/motion/motion-exempt.json'
 
 /** --update 给新条目写的占位理由，留着不填也判红。 */
 const PLACEHOLDER = '（补一句理由：这份皮肤为什么不需要动效）'

@@ -13,7 +13,7 @@ import { componentOfConnectFile, isConnectFile } from '../../scripts/lib/connect
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const SCRIPTS = join(ROOT, 'tooling/scripts')
-const BACKLOG = 'tooling/scripts/family-backlog.json'
+const BACKLOG = 'tooling/scripts/visual/family-backlog.json'
 /** 每条用例都要复制皮肤与 connect 再 spawn 一次门禁，显式给超时，不依赖 vitest 默认 5s。 */
 const SPAWN_TIMEOUT = 20_000
 
@@ -44,9 +44,10 @@ function createFixture() {
       catch {}
     }
   }
-  mkdirSync(join(root, 'tooling/scripts'), { recursive: true })
-  for (const file of ['family-backlog.json', 'scroll-surface-registry.json'])
+  for (const file of ['visual/family-backlog.json', 'overlay/scroll-surface-registry.json']) {
+    mkdirSync(dirname(join(root, 'tooling/scripts', file)), { recursive: true })
     cpSync(join(SCRIPTS, file), join(root, 'tooling/scripts', file))
+  }
   return root
 }
 

@@ -18,7 +18,7 @@ import process from 'node:process'
 import { HEADLESS_INFRA_DIRS } from '../lib/adapters.mjs'
 
 const HEADLESS = 'packages/engine/headless/src'
-const TABLE = 'tooling/scripts/part-vocabulary.json'
+const TABLE = 'tooling/scripts/adapter/part-vocabulary.json'
 
 /** 不是组件的目录。 */
 

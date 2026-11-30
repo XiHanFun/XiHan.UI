@@ -22,7 +22,7 @@ import { join } from 'node:path'
 import { declarations, lineCounter, stripComments } from '../lib/css-declarations.mjs'
 
 const SKINS = 'packages/design/styles/css'
-const REGISTRY = 'tooling/scripts/container-scope-registry.json'
+const REGISTRY = 'tooling/scripts/skin/container-scope-registry.json'
 
 /** 建立查询容器的两种写法：长手与简写。 */
 const CONTAINER_PROPS = new Set(['container-type', 'container'])

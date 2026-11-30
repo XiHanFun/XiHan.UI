@@ -8,14 +8,14 @@
 //   - 比登记的多：新写了断言，先确认类型真的接不上，再连同理由一起 `pnpm assertions:update`；
 //   - 比登记的少：又清掉了一些，跑 `pnpm assertions:update` 把登记收紧，棘轮不留余量。
 //
-// 登记表 tooling/scripts/type-assertions.json 由 `pnpm assertions:update` 生成并入库。
+// 登记表 tooling/scripts/adapter/type-assertions.json 由 `pnpm assertions:update` 生成并入库。
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 
 import { ADAPTERS } from '../lib/adapters.mjs'
 
-const TABLE = 'tooling/scripts/type-assertions.json'
+const TABLE = 'tooling/scripts/adapter/type-assertions.json'
 const UPDATE = process.argv.includes('--update')
 
 /** 数的两种写法：键是登记表里的名字。 */

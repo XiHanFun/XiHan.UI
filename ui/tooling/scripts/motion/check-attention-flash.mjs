@@ -14,7 +14,7 @@ import { declarations, lineCounter, stripComments } from '../lib/css-declaration
 
 const STYLES_DIR = 'packages/design/styles/css'
 const FAMILY_DIR = 'packages/design/styles/family'
-const REGISTRY = 'tooling/scripts/keyframe-registry.json'
+const REGISTRY = 'tooling/scripts/motion/keyframe-registry.json'
 const TOKENS = 'packages/design/tokens/tokens.json'
 
 const registry = JSON.parse(await readFile(REGISTRY, 'utf8')).frames ?? {}

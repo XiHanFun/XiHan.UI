@@ -33,7 +33,7 @@ import { declarations, lineCounter, stripComments } from '../lib/css-declaration
 const SKINS = 'packages/design/styles/css'
 const HEADLESS = 'packages/engine/headless/src'
 const TOKENS = 'packages/design/tokens/src/generated/tokens.ts'
-const REGISTRY = 'tooling/scripts/coarse-target-registry.json'
+const REGISTRY = 'tooling/scripts/visual/coarse-target-registry.json'
 
 /** 细指针下的命中区下限。 */
 const FINE_MIN = 24

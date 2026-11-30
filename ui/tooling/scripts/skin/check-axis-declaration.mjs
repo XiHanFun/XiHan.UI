@@ -23,8 +23,8 @@ import { fileURLToPath } from 'node:url'
 
 const HEADLESS = 'packages/engine/headless/src'
 const STYLES_DIR = 'packages/design/styles/css'
-const TABLE = join(dirname(fileURLToPath(import.meta.url)), '../axis-scope.json')
-const TABLE_LABEL = 'tooling/scripts/axis-scope.json'
+const TABLE = join(dirname(fileURLToPath(import.meta.url)), './axis-scope.json')
+const TABLE_LABEL = 'tooling/scripts/skin/axis-scope.json'
 const UPDATE_CMD = 'node tooling/scripts/skin/check-axis-declaration.mjs --update'
 
 /** 三轴的固定次序，登记表按这个次序写。 */

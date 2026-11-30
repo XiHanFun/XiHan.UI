@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 门禁：这次改动动了公开面，就必须带一份 changeset。
 //
-// 触发源登记在 tooling/scripts/changeset-required.json：公开面基线 tooling/public-surface.json
+// 触发源登记在 tooling/scripts/repo/changeset-required.json：公开面基线 tooling/public-surface.json
 // 有改动，或 packages/engine/headless/src 下多了组件目录。命中任一条，本次改动里就必须
 // 新增或改动至少一份非 README 的 .changeset/*.md。
 //
@@ -21,7 +21,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 
-const REGISTRY = 'tooling/scripts/changeset-required.json'
+const REGISTRY = 'tooling/scripts/repo/changeset-required.json'
 
 /** 跑一条 git，失败时按 allowFail 决定是返回 null 还是抛。 */
 function git(args, { cwd, allowFail = false } = {}) {
