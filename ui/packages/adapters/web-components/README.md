@@ -26,9 +26,9 @@ Web Components 适配器：把框架无关的 headless（anatomy + machine + con
 - **Presence 模型不同（已知差异，非缺陷）**：Vue 用 Presence 卸载 content（关闭即从 DOM 移除）；
   WC 是 Light DOM，不能删用户节点，content **常驻**，关闭态由 `data-state="closed"` 标记，
   退场动画播完后元素用内联 display 把它收起（`setPartHidden`）。因此两端关闭态 DOM 不同
-  （Vue 无 content 节点，WC 有 content[data-state=closed]）。逐帧 parity 覆盖 121 个套件，
-  收不进来的 28 个逐条登记在 `tooling/testing/runners/parity.spec.ts` 的 `EXCLUDED` 里并各带理由；
-  dialog 在这 28 个里，理由就是这条 presence 模型差异——它属永久性差异，跨适配器保证由两端
+  （Vue 无 content 节点，WC 有 content[data-state=closed]）。逐帧 parity 覆盖 122 个套件，
+  收不进来的 27 个逐条登记在 `tooling/testing/runners/parity.spec.ts` 的 `EXCLUDED` 里并各带理由；
+  dialog 在这 27 个里，理由就是这条 presence 模型差异——它属永久性差异，跨适配器保证由两端
   各自跑同一份 dialog conformance 规格提供。
 - **顶层/Portal**：浮层展开后把内容搬进所属 Document 的运行时 Portal（或 `<xh-config>` 的 `portalContainer` 给的落点），
   收起或断连后放回作者写的原位置；层栈、焦点域与消解层同 Vue / React 共用一套。

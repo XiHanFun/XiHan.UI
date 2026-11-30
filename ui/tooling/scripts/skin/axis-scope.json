@@ -32,9 +32,7 @@
   "breadcrumb": [
     "size"
   ],
-  "button": [
-    "variant"
-  ],
+  "button": [],
   "button-group": [
     "variant",
     "size"
