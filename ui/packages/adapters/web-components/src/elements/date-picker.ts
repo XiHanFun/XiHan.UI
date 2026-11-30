@@ -41,10 +41,10 @@ import { wcNormalize } from '../dom/normalize'
 import { createRepeatedHiddenInputs } from '../dom/repeated-hidden-inputs'
 import { createTagLabels } from '../dom/tag-label'
 import { TIME_STEP_CONVERTER } from '../dom/time-step'
-import { withoutHidden } from '../overlay-exit'
 import { declaredTimeUnit, XhDatePickerBaseElement } from '../runtime/date-picker-base'
 import { MachineController } from '../runtime/machine-controller'
 import { OverlayController } from '../runtime/overlay-controller'
+import { withoutHidden } from '../runtime/overlay-exit'
 import { OverlayScrollbarsController } from '../runtime/overlay-scrollbars-controller'
 
 /**

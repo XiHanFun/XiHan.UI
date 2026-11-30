@@ -15,9 +15,9 @@ import { BOOLEAN_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
-import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
+import { withoutHidden } from '../runtime/overlay-exit'
 
 /**
  * `<xh-collapsible>`：Light-DOM 行为宿主，运行 collapsible 状态机并接到 root / trigger / content / indicator

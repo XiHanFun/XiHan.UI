@@ -35,8 +35,8 @@ import { createNamingContentWatch } from '../dom/naming-watch'
 import { wcNormalize } from '../dom/normalize'
 import { renderedTitleDescription } from '../dom/title-description'
 import { XhElement } from '../element-base'
-import { NotificationItemExitGate } from '../notification-item-exit'
 import { MachineController } from '../runtime/machine-controller'
+import { NotificationItemExitGate } from '../runtime/notification-item-exit'
 
 /**
  * 该堆叠对应哪个位置。属性缺席时交 undefined，由 connect 回落到队列的 placement。

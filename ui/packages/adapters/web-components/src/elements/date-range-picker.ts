@@ -40,10 +40,10 @@ import { END_INDEX_CONVERTER } from '../dom/end-index'
 import { HOUR_CYCLE_CONVERTER } from '../dom/hour-cycle'
 import { wcNormalize } from '../dom/normalize'
 import { TIME_STEP_CONVERTER } from '../dom/time-step'
-import { withoutHidden } from '../overlay-exit'
 import { declaredTimeUnit, XhDatePickerBaseElement } from '../runtime/date-picker-base'
 import { MachineController } from '../runtime/machine-controller'
 import { OverlayController } from '../runtime/overlay-controller'
+import { withoutHidden } from '../runtime/overlay-exit'
 import { OverlayScrollbarsController } from '../runtime/overlay-scrollbars-controller'
 
 /** 时间组自报的端号；缺席或写错时按文档序（第二组是终点）。 */

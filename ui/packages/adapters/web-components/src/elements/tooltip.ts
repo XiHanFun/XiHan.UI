@@ -17,11 +17,11 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { emitEvent } from '../dom/emit-event'
 import { createGeneratedElement, GEN_ATTR, reconcile, setText } from '../dom/generated-nodes'
 import { wcNormalize } from '../dom/normalize'
-import { withoutHidden } from '../overlay-exit'
 import { XhReactiveElement } from '../reactive'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
 import { OverlayController } from '../runtime/overlay-controller'
+import { withoutHidden } from '../runtime/overlay-exit'
 import { XhPortalHostElement } from '../runtime/portal-host'
 
 /** 委托模式下铺在 content 里的文字与快捷键用的生成标记，与标准结构的那一份分开。 */

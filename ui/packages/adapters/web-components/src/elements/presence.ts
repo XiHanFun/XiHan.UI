@@ -13,8 +13,8 @@ import { BOOLEAN_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
-import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
+import { withoutHidden } from '../runtime/overlay-exit'
 
 /**
  * `<xh-presence>`：Light-DOM 行为宿主，无状态机，让 root 里的内容按 present 进场与退场。

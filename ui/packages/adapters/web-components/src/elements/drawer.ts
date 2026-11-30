@@ -13,8 +13,8 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { renderedTitleDescription } from '../dom/title-description'
-import { withoutHidden } from '../overlay-exit'
 import { XhModalSurfaceElement } from '../runtime/modal-surface-element'
+import { withoutHidden } from '../runtime/overlay-exit'
 
 /**
  * `<xh-drawer>`：Light-DOM 行为宿主，运行 drawer 状态机并把 connect 产出接到角色节点上，

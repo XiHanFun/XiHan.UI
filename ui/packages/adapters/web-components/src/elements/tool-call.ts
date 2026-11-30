@@ -15,8 +15,8 @@ import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/co
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
-import { withoutHidden } from '../overlay-exit'
 import { MachineController } from '../runtime/machine-controller'
+import { withoutHidden } from '../runtime/overlay-exit'
 
 /**
  * `<xh-tool-call>`：Light-DOM 行为宿主：运行 tool-call 状态机，把 connect 产出接到作者编写的

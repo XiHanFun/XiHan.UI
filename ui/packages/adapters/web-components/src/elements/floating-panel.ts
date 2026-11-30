@@ -27,8 +27,8 @@ import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
-import { withoutHidden } from '../overlay-exit'
 import { MachineController } from '../runtime/machine-controller'
+import { withoutHidden } from '../runtime/overlay-exit'
 
 /** 一对数写成逗号分隔（position="24,24"）；读不出两个有限数就当没写。 */
 function parsePair(v: string | null): [number, number] | undefined {

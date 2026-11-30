@@ -18,9 +18,9 @@ import { GEN_ATTR } from '../dom/generated-nodes'
 import { wcNormalize } from '../dom/normalize'
 import { STRUCTURE_MARK } from '../dom/structure'
 import { XhElement } from '../element-base'
-import { withoutHidden } from '../overlay-exit'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
+import { withoutHidden } from '../runtime/overlay-exit'
 
 const ITEM_SELECTOR = '[data-xh-part="item"]'
 
