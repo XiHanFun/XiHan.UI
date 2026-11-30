@@ -3,14 +3,13 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Layer, PositionResult, VirtualAnchor } from '@xihan-ui/core'
+import type { VirtualAnchor } from '@xihan-ui/core'
 import type { ContextMenuFocusIntent, ContextMenuPoint, ContextMenuSchema } from './context-menu.types'
-import { createTypeahead, DIAGNOSTIC_CODES, itemValue, navigateItems, queryItems, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
-import { sameArray } from '../shared/collection/array'
-import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from '../shared/collection/menu-choice'
+import { DIAGNOSTIC_CODES, itemValue, navigateItems, queryItems, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
+import { menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { markOpened } from '../shared/disclosure/disclosure-mount'
+import { clearOpenedAtMount, openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { contextMenuAnatomy, contextMenuItemQuery } from './context-menu.anatomy'
@@ -48,48 +47,24 @@ function triggerOrigin(el: HTMLElement | null): ContextMenuPoint | null {
   return { x: rect.x, y: rect.y }
 }
 
+// startItemPress / endItemPress / releaseItemPress：PRESS.* 归触发区的长按，条目按压走 ITEM.PRESS.*
+const itemPress = menuItemPress<ContextMenuSchema>({ start: 'ITEM.PRESS.START', end: 'ITEM.PRESS.END' })
+
 export const contextMenuMachine = createMachine({
   name: 'context-menu',
   context: ({ cell, prop }) => ({
-    // 首帧标记：挂载时开着、还没收起过
-    openedAtMount: openedAtMountCell(cell, openAtMount(prop)),
-    // 首帧即展开也算展开过：lazyMount 下条目照常首屏就在
-    opened: openedCell(cell, openAtMount(prop)),
-    // 位置结果由 trackPosition 里的引擎回填；connect 只读这里，不碰 DOM
-    position: cell<PositionResult | null>(() => ({ defaultValue: null })),
+    // 首帧标记、定位结果、焦点锚点、焦点归还、条目按压与勾选 / 单选两格见 menuPopupContext。
+    // 其中 pressedValue 只记条目：触发区的长按是另一回事（pressing 状态），不共用这一格
+    ...menuPopupContext({ cell, prop }),
     point: cell<ContextMenuPoint | null>(() => ({ defaultValue: null, isEqual: samePoint })),
     pressPoint: cell<ContextMenuPoint | null>(() => ({ defaultValue: null, isEqual: samePoint })),
-    // 焦点锚点：不受控、不对外通知，只服务 roving tabindex 与方向键起点
-    focusedValue: cell<string | null>(() => ({ defaultValue: null })),
     focusIntent: cell<ContextMenuFocusIntent>(() => ({ defaultValue: 'none' })),
-    returnFocus: cell<boolean>(() => ({ defaultValue: true })),
     // 触发区里作者内容自带 Tab 位：由 trackInnerTabStop 盯着 DOM 回填
     innerTabStop: cell<boolean>(() => ({ defaultValue: false })),
-    // 条目的按压通道：正被按住的那条；触发区的长按是另一回事（pressing 状态），不共用这一格
-    pressedValue: cell<string | null>(() => ({ defaultValue: null })),
-    checkboxValue: cell<string[]>(() => ({
-      value: prop('checkboxValue'),
-      defaultValue: prop('defaultCheckboxValue') ?? [],
-      isEqual: sameArray,
-      onChange: value => prop('onCheckboxValueChange')?.({ value }),
-    })),
-    radioValue: cell<Record<string, string>>(() => ({
-      value: prop('radioValue'),
-      defaultValue: prop('defaultRadioValue') ?? {},
-      isEqual: equalMenuRadioValue,
-      onChange: value => prop('onRadioValueChange')?.({ value }),
-    })),
   }),
   refs: () => ({
-    config: null,
-    registerLayer: null,
-    presence: null,
-    position: null,
-    getFloatingEl: () => null,
+    ...menuPopupRefs(),
     getTriggerEl: () => null,
-    getContentEl: () => null,
-    typeahead: createTypeahead(),
-    reanchor: null,
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解与焦点资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
@@ -196,10 +171,7 @@ export const contextMenuMachine = createMachine({
         const e = event.current()
         return !(e.type === 'ITEM.PRESS.START' && e.disabled)
       },
-      keepsMenuOpen: ({ event }) => {
-        const e = event.current()
-        return e.type === 'ITEM.SELECT' && !e.close
-      },
+      ...menuMachineGuards<ContextMenuSchema>(),
       movedBeyondTolerance: ({ context, event }) => {
         const e = event.current()
         if (e.type !== 'PRESS.MOVE')
@@ -214,20 +186,13 @@ export const contextMenuMachine = createMachine({
     },
     actions: {
       ...controlledOpenActions<ContextMenuSchema>({ reason: true }),
+      // 选中写值、条目焦点锚点、连打缓冲与重挂定位见 menuPopupActions
+      ...menuPopupActions<ContextMenuSchema>(),
       clearOpenedAtMount,
       markOpened,
-      startItemPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'ITEM.PRESS.START')
-          context.set('pressedValue', e.value)
-      },
-      // 只收自己那一下：另一条条目的 keyup 不该把正按着的这条松开
-      endItemPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'ITEM.PRESS.END' && context.get('pressedValue') === e.value)
-          context.set('pressedValue', null)
-      },
-      releaseItemPress: ({ context }) => context.set('pressedValue', null),
+      startItemPress: itemPress.start,
+      endItemPress: itemPress.end,
+      releaseItemPress: itemPress.release,
       closeWhenDisabled: ({ prop, context, state, send }) => {
         if (!prop('disabled'))
           return
@@ -237,34 +202,7 @@ export const contextMenuMachine = createMachine({
         else if (state.get() === 'pressing')
           send({ type: 'PRESS.END' })
       },
-      invokeOnItemSelect: ({ prop, event }) => {
-        const e = event.current()
-        if (e.type === 'ITEM.SELECT' && (e.kind === 'item' || e.close))
-          prop('onItemSelect')?.({ value: e.value })
-      },
-      selectChoice: ({ context, event }) => {
-        const e = event.current()
-        if (e.type !== 'ITEM.SELECT')
-          return
-        if (e.kind === 'checkbox') {
-          context.set('checkboxValue', toggleMenuCheckboxValue(context.get('checkboxValue'), e.value))
-          return
-        }
-        if (e.kind === 'radio')
-          context.set('radioValue', setMenuRadioValue(context.get('radioValue'), e.group ?? '', e.value))
-      },
-      setCheckboxValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'CHECKBOX.VALUE.SET')
-          context.set('checkboxValue', [...e.value])
-      },
-      setRadioValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'RADIO.VALUE.SET')
-          context.set('radioValue', { ...e.value })
-      },
       // 展开期外坐标也照记：受控时状态要等宿主写回 open 才转移，届时读的就是这里存下的这一份
-      reanchor: ({ refs }) => refs.get('reanchor')?.(),
       setPoint: ({ context, event }) => {
         const e = event.current()
         if (e.type === 'CONTEXT.MENU')
@@ -298,11 +236,6 @@ export const contextMenuMachine = createMachine({
         const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside')
         context.set('returnFocus', !handedOff)
       },
-      setFocusedValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'ITEM.FOCUS')
-          context.set('focusedValue', e.value)
-      },
       setInitialFocusedValue: ({ refs, context, state, event, flush }) => {
         // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
         // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
@@ -333,9 +266,6 @@ export const contextMenuMachine = createMachine({
             pick()
         })
       },
-      clearFocusedValue: ({ context }) => context.set('focusedValue', null),
-      // 菜单收起也得丢缓冲：否则下次打开第一个字母会被拼进上一轮的查询串
-      clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),
     },
     effects: {
       // 长按计时。手指抬起/滑走会离开 pressing，效应随之撤掉，定时器一并清掉。
@@ -402,7 +332,7 @@ export const contextMenuMachine = createMachine({
       }),
       // Layer、DismissableLayer 与 FocusScope 共用 Presence 生命周期；退场中仍占栈顶但不再响应关闭。
       trackLayer: ({ refs, context, send, flush, scope, state, track }) => {
-        let behaviorLayer: Layer | null = null
+        const release = menuLayerRelease(() => refs.get('config'), scope)
         return trackPresenceResources({
           presence: () => refs.get('presence'),
           open: () => state.get() === 'open',
@@ -413,7 +343,7 @@ export const contextMenuMachine = createMachine({
             registerLayer: refs.get('registerLayer'),
             flush,
             active: () => state.get() === 'open',
-            onLayer: layer => behaviorLayer = layer,
+            onLayer: release.onLayer,
             onDismiss: overlayCloseOnDismiss(send),
             focusScope: {
               // 每次读最新 ref，容器晚一拍就位也能命中
@@ -434,11 +364,8 @@ export const contextMenuMachine = createMachine({
               restoreTarget: () => context.get('innerTabStop') ? null : refs.get('getTriggerEl')(),
             },
           }),
-          canRelease: () => {
-            const config = refs.get('config')
-            return behaviorLayer == null || config == null || config.layerRegistry.top() === behaviorLayer
-          },
-          onReleaseReady: retry => refs.get('config')?.layerRegistry.subscribe(() => scope.getWin().queueMicrotask(retry)) ?? (() => {}),
+          canRelease: release.canRelease,
+          onReleaseReady: release.onReleaseReady,
           flush,
           scope,
         })

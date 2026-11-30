@@ -3,15 +3,14 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Layer, Placement, PositionResult } from '@xihan-ui/core'
+import type { Placement } from '@xihan-ui/core'
 import type { MenuFocusIntent, MenuSchema } from './menu.types'
-import { createTypeahead, DIAGNOSTIC_CODES, itemValue, navigateItems, queryItems, reportDiagnostic, setup, trackHoverIntent } from '@xihan-ui/core'
-import { sameArray } from '../shared/collection/array'
-import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from '../shared/collection/menu-choice'
+import { DIAGNOSTIC_CODES, itemValue, navigateItems, queryItems, reportDiagnostic, setup, trackHoverIntent } from '@xihan-ui/core'
+import { menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
-import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { markOpened } from '../shared/disclosure/disclosure-mount'
 import { trackExternalAnchorAria } from '../shared/overlay/external-anchor'
-import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
+import { clearOpenedAtMount, openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { menuAnatomy, menuItemQuery } from './menu.anatomy'
@@ -36,45 +35,20 @@ export function menuOpensOnHover(props: Pick<MenuSchema['props'], 'openOnHover' 
   return props.openOnHover ?? !!props.submenu
 }
 
+// startPress / endPress / releasePress：条目按压认 PRESS.*
+const itemPress = menuItemPress<MenuSchema>({ start: 'PRESS.START', end: 'PRESS.END' })
+
 export const menuMachine = createMachine({
   name: 'menu',
   context: ({ cell, prop }) => ({
-    // 首帧标记：挂载时开着、还没收起过
-    openedAtMount: openedAtMountCell(cell, openAtMount(prop)),
-    // 首帧即展开也算展开过：lazyMount 下条目照常首屏就在
-    opened: openedCell(cell, openAtMount(prop)),
-    // 位置结果由 trackPosition 回填
-    position: cell<PositionResult | null>(() => ({ defaultValue: null })),
-    // 焦点锚点，服务 roving tabindex 与方向键起点
-    focusedValue: cell<string | null>(() => ({ defaultValue: null })),
+    // 首帧标记、定位结果、焦点锚点、焦点归还、条目按压与勾选 / 单选两格见 menuPopupContext
+    ...menuPopupContext({ cell, prop }),
     focusIntent: cell<MenuFocusIntent>(() => ({ defaultValue: 'first' })),
-    returnFocus: cell<boolean>(() => ({ defaultValue: true })),
-    // 按压通道：正被按住的那条条目，与开合无关
-    pressedValue: cell<string | null>(() => ({ defaultValue: null })),
-    checkboxValue: cell<string[]>(() => ({
-      value: prop('checkboxValue'),
-      defaultValue: prop('defaultCheckboxValue') ?? [],
-      isEqual: sameArray,
-      onChange: value => prop('onCheckboxValueChange')?.({ value }),
-    })),
-    radioValue: cell<Record<string, string>>(() => ({
-      value: prop('radioValue'),
-      defaultValue: prop('defaultRadioValue') ?? {},
-      isEqual: equalMenuRadioValue,
-      onChange: value => prop('onRadioValueChange')?.({ value }),
-    })),
   }),
   refs: () => ({
-    config: null,
-    registerLayer: null,
-    presence: null,
-    position: null,
+    ...menuPopupRefs(),
     getAnchorEl: () => null,
-    getFloatingEl: () => null,
-    getContentEl: () => null,
     getHoverBranches: () => [],
-    typeahead: createTypeahead(),
-    reanchor: null,
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // 悬停意图跟机器不跟状态位：关着要接得住进入、开着要接得住离开
@@ -150,57 +124,20 @@ export const menuMachine = createMachine({
         const e = event.current()
         return !prop('disabled') && !(e.type === 'PRESS.START' && e.disabled)
       },
-      keepsMenuOpen: ({ event }) => {
-        const e = event.current()
-        return e.type === 'ITEM.SELECT' && !e.close
-      },
+      ...menuMachineGuards<MenuSchema>(),
     },
     actions: {
       ...controlledOpenActions<MenuSchema>({ reason: true }),
+      // 选中写值、条目焦点锚点、连打缓冲与重挂定位见 menuPopupActions
+      ...menuPopupActions<MenuSchema>(),
       clearOpenedAtMount,
       markOpened,
-      reanchor: ({ refs }) => refs.get('reanchor')?.(),
-      startPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'PRESS.START')
-          context.set('pressedValue', e.value)
-      },
-      // 只收自己那一下：另一条条目的 keyup 不该把正按着的这条松开
-      endPress: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'PRESS.END' && context.get('pressedValue') === e.value)
-          context.set('pressedValue', null)
-      },
-      releasePress: ({ context }) => context.set('pressedValue', null),
+      startPress: itemPress.start,
+      endPress: itemPress.end,
+      releasePress: itemPress.release,
       releaseWhenDisabled: ({ context, prop }) => {
         if (prop('disabled'))
           context.set('pressedValue', null)
-      },
-      invokeOnItemSelect: ({ prop, event }) => {
-        const e = event.current()
-        if (e.type === 'ITEM.SELECT' && (e.kind === 'item' || e.close))
-          prop('onItemSelect')?.({ value: e.value })
-      },
-      selectChoice: ({ context, event }) => {
-        const e = event.current()
-        if (e.type !== 'ITEM.SELECT')
-          return
-        if (e.kind === 'checkbox') {
-          context.set('checkboxValue', toggleMenuCheckboxValue(context.get('checkboxValue'), e.value))
-          return
-        }
-        if (e.kind === 'radio')
-          context.set('radioValue', setMenuRadioValue(context.get('radioValue'), e.group ?? '', e.value))
-      },
-      setCheckboxValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'CHECKBOX.VALUE.SET')
-          context.set('checkboxValue', [...e.value])
-      },
-      setRadioValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'RADIO.VALUE.SET')
-          context.set('radioValue', { ...e.value })
       },
       setFocusIntent: ({ context, event }) => {
         const e = event.current()
@@ -212,11 +149,6 @@ export const menuMachine = createMachine({
         const e = event.current()
         const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside' || e.src === 'hover')
         context.set('returnFocus', !handedOff)
-      },
-      setFocusedValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'ITEM.FOCUS')
-          context.set('focusedValue', e.value)
       },
       setInitialFocusedValue: ({ refs, context, state, flush }) => {
         const pick = (): void => {
@@ -239,8 +171,6 @@ export const menuMachine = createMachine({
             pick()
         })
       },
-      clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),
-      clearFocusedValue: ({ context }) => context.set('focusedValue', null),
     },
     effects: {
       // 悬停触发：进锚点延时开、经安全三角离开才收。挂载后推迟一拍再接线，
@@ -324,7 +254,7 @@ export const menuMachine = createMachine({
       }),
       // Layer、DismissableLayer 与 FocusScope 共用本实例 Presence；父子菜单各自保留自己的 Layer。
       trackLayer: ({ refs, prop, context, send, flush, scope, state, track }) => {
-        let behaviorLayer: Layer | null = null
+        const release = menuLayerRelease(() => refs.get('config'), scope)
         return trackPresenceResources({
           presence: () => refs.get('presence'),
           open: () => state.get() === 'open',
@@ -335,7 +265,7 @@ export const menuMachine = createMachine({
             registerLayer: refs.get('registerLayer'),
             flush,
             active: () => state.get() === 'open',
-            onLayer: layer => behaviorLayer = layer,
+            onLayer: release.onLayer,
             onDismiss: overlayCloseOnDismiss(send),
             focusScope: {
               // 每次读最新 ref，容器晚一拍就位也能命中
@@ -353,11 +283,8 @@ export const menuMachine = createMachine({
               restoreTarget: () => prop('anchor') ?? refs.get('getAnchorEl')(),
             },
           }),
-          canRelease: () => {
-            const config = refs.get('config')
-            return behaviorLayer == null || config == null || config.layerRegistry.top() === behaviorLayer
-          },
-          onReleaseReady: retry => refs.get('config')?.layerRegistry.subscribe(() => scope.getWin().queueMicrotask(retry)) ?? (() => {}),
+          canRelease: release.canRelease,
+          onReleaseReady: release.onReleaseReady,
           flush,
           scope,
         })

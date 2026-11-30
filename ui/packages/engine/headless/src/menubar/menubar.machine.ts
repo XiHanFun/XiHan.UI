@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Layer, PositionResult } from '@xihan-ui/core'
+import type { PositionResult } from '@xihan-ui/core'
 import type { MenubarFocusIntent, MenubarSchema } from './menubar.types'
 import {
   createTypeahead,
@@ -13,8 +13,7 @@ import {
   queryItems,
   setup,
 } from '@xihan-ui/core'
-import { sameArray } from '../shared/collection/array'
-import { equalMenuRadioValue, setMenuRadioValue, toggleMenuCheckboxValue } from '../shared/collection/menu-choice'
+import { menuChoiceContext, menuLayerRelease, menuMachineActions, menuMachineGuards } from '../shared/collection/menu-machine'
 import { clearOpenedAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -73,18 +72,7 @@ export const menubarMachine = createMachine({
     // 按压通道：正被按住的那颗（trigger 或 item，按 value 记），与哪张菜单开着无关
     pressedPart: cell<'trigger' | 'item' | null>(() => ({ defaultValue: null })),
     pressedValue: cell<string | null>(() => ({ defaultValue: null })),
-    checkboxValue: cell<string[]>(() => ({
-      value: prop('checkboxValue'),
-      defaultValue: prop('defaultCheckboxValue') ?? [],
-      isEqual: sameArray,
-      onChange: value => prop('onCheckboxValueChange')?.({ value }),
-    })),
-    radioValue: cell<Record<string, string>>(() => ({
-      value: prop('radioValue'),
-      defaultValue: prop('defaultRadioValue') ?? {},
-      isEqual: equalMenuRadioValue,
-      onChange: value => prop('onRadioValueChange')?.({ value }),
-    })),
+    ...menuChoiceContext({ prop, cell }),
   }),
   refs: ({ prop }) => ({
     config: null,
@@ -176,10 +164,7 @@ export const menubarMachine = createMachine({
         const e = event.current()
         return !prop('disabled') && !(e.type === 'PRESS.START' && e.disabled)
       },
-      keepsMenuOpen: ({ event }) => {
-        const e = event.current()
-        return e.type === 'ITEM.SELECT' && !e.close
-      },
+      ...menuMachineGuards<MenubarSchema>(),
       // cell 初值可能是 undefined，先归一再判
       hasValue: ({ context }) => (context.get('value') ?? null) != null,
       // 只认 autoValue，受控下 value 在宿主写回前仍是旧值
@@ -201,6 +186,8 @@ export const menubarMachine = createMachine({
       },
     },
     actions: {
+      // 选中写值、清连打缓冲、重挂定位三台菜单逐字相同，见 menuMachineActions；选中回调多带 menu，留在下面
+      ...menuMachineActions<MenubarSchema>(),
       clearOpenedAtMount,
       /** 状态跟随展开项的唯一出口；换项时状态不重入，只重挂定位与条目锚点。 */
       syncOpenState: ({ context, state, send, action }) => {
@@ -401,30 +388,6 @@ export const menubarMachine = createMachine({
         if (e.type === 'ITEM.SELECT' && menu != null && (e.kind === 'item' || e.close))
           prop('onItemSelect')?.({ menu, value: e.value })
       },
-      selectChoice: ({ context, event }) => {
-        const e = event.current()
-        if (e.type !== 'ITEM.SELECT')
-          return
-        if (e.kind === 'checkbox') {
-          context.set('checkboxValue', toggleMenuCheckboxValue(context.get('checkboxValue'), e.value))
-          return
-        }
-        if (e.kind === 'radio')
-          context.set('radioValue', setMenuRadioValue(context.get('radioValue'), e.group ?? '', e.value))
-      },
-      setCheckboxValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'CHECKBOX.VALUE.SET')
-          context.set('checkboxValue', [...e.value])
-      },
-      setRadioValue: ({ context, event }) => {
-        const e = event.current()
-        if (e.type === 'RADIO.VALUE.SET')
-          context.set('radioValue', { ...e.value })
-      },
-      // 收起时必须丢缓冲，否则下次打开第一个字母会被拼进上一轮的查询串
-      clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),
-      reanchor: ({ refs }) => refs.get('reanchor')?.(),
     },
     effects: {
       /** 挂载定位引擎，结果写进 context 供 connect 读；换项时由 reanchor 撤旧订阅后重挂。 */
@@ -456,7 +419,7 @@ export const menubarMachine = createMachine({
       }),
       // 一排菜单共用 Layer，但最终关闭只等待当前 owner 的 Presence；切换菜单不重建行为层。
       trackLayer: ({ refs, context, send, flush, scope, state, track }) => {
-        let behaviorLayer: Layer | null = null
+        const release = menuLayerRelease(() => refs.get('config'), scope)
         const resourceOpen = (): boolean => {
           const owner = context.get('value') ?? refs.get('layerValue')
           return state.get() === 'open'
@@ -481,7 +444,7 @@ export const menubarMachine = createMachine({
             registerLayer: refs.get('registerLayer'),
             flush,
             active: resourceOpen,
-            onLayer: layer => behaviorLayer = layer,
+            onLayer: release.onLayer,
             onDismiss: overlayCloseOnDismiss(send),
             // 焦点域用于把焦点送进刚展开的菜单，仅键盘入口（focusIntent 非 none）才建
             focusScope: context.get('focusIntent') === 'none'
@@ -501,11 +464,8 @@ export const menubarMachine = createMachine({
                   restoreFocus: () => false,
                 },
           }),
-          canRelease: () => {
-            const config = refs.get('config')
-            return behaviorLayer == null || config == null || config.layerRegistry.top() === behaviorLayer
-          },
-          onReleaseReady: retry => refs.get('config')?.layerRegistry.subscribe(() => scope.getWin().queueMicrotask(retry)) ?? (() => {}),
+          canRelease: release.canRelease,
+          onReleaseReady: release.onReleaseReady,
           flush,
           scope,
         })
