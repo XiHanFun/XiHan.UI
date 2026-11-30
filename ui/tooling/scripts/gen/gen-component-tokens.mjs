@@ -34,7 +34,7 @@ for (const [path, wanted] of [
 if (problems.length) {
   console.error('[gen-component-tokens] ✗ 生成物与 CSS 消费位不一致：')
   problems.forEach(path => console.error(`  ${path}`))
-  console.error('  运行 pnpm component-tokens 重新生成；禁止手改 manifest 或声明文件。')
+  console.error('  运行 pnpm gen:component-tokens 重新生成；禁止手改 manifest 或声明文件。')
   process.exit(1)
 }
 

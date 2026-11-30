@@ -7,7 +7,7 @@
 // 单位是「去掉 /* */ 注释、压掉多余空白后的字节」：table.css 的 36773 字节里有 12877
 // 字节是注释，按原始字节算等于罚写注释的人。
 //
-// 基线表 .size-limit.css.json 由 `pnpm size:css --update` 生成并入库；
+// 基线表 .size-limit.css.json 由 `pnpm css-size:update` 生成并入库；
 // 表两侧都反查：登记了但文件没了、文件在但没登记，都判红。
 import { Buffer } from 'node:buffer'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
@@ -46,7 +46,7 @@ try {
   baseline = JSON.parse(await readFile(TABLE, 'utf8'))
 }
 catch {
-  console.error(`[check-skin-size] ✗ 读不到 ${TABLE}——先跑 pnpm size:css --update 落基线`)
+  console.error(`[check-skin-size] ✗ 读不到 ${TABLE}——先跑 pnpm css-size:update 落基线`)
   process.exit(1)
 }
 
@@ -54,7 +54,7 @@ const problems = []
 
 for (const [file, bytes] of Object.entries(measured)) {
   if (!(file in baseline)) {
-    problems.push(`${file} 没有登记基线——跑 pnpm size:css --update 把它加进 ${TABLE}`)
+    problems.push(`${file} 没有登记基线——跑 pnpm css-size:update 把它加进 ${TABLE}`)
     continue
   }
   const cap = Math.round(baseline[file] * SLACK)
@@ -62,7 +62,7 @@ for (const [file, bytes] of Object.entries(measured)) {
     const pct = ((bytes / baseline[file] - 1) * 100).toFixed(1)
     problems.push(
       `${file} ${bytes} 字节，登记 ${baseline[file]}（涨 ${pct}%，红线 ${cap}）——`
-      + `确实该涨就跑 pnpm size:css --update 重落基线，并在 changeset 里写清涨在哪`,
+      + `确实该涨就跑 pnpm css-size:update 重落基线，并在 changeset 里写清涨在哪`,
     )
   }
 }

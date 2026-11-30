@@ -199,7 +199,7 @@
     },
     {
       "path": ".size-limit.css.json",
-      "command": "pnpm size:css --update",
+      "command": "pnpm css-size:update",
       "what": "逐份皮肤体积基线"
     },
     {

@@ -77,7 +77,7 @@ else if (missing.length > 0) {
     console.error(`  ${path}`)
   if (missing.length > 80)
     console.error(`  ... 其余 ${missing.length - 80} 个`)
-  console.error('运行 pnpm headers 自动补齐。')
+  console.error('运行 pnpm headers:update 自动补齐。')
   process.exit(1)
 }
 else {
