@@ -87,7 +87,7 @@ export class XhAccordionElement extends XhElement {
     variant: {},
     orientation: {},
     // property 另起名字，避开 HTMLElement 自带的 dir 存取器
-    textDir: { attribute: 'dir' },
+    direction: { attribute: 'dir' },
     tone: {},
     size: {},
     lazyMount: { converter: BOOLEAN_CONVERTER, attribute: 'lazy-mount' },
@@ -104,7 +104,7 @@ export class XhAccordionElement extends XhElement {
   declare disabled?: boolean
   declare variant?: ControlVariant
   declare orientation?: Orientation
-  declare textDir?: Direction
+  declare direction?: Direction
   declare tone?: Tone
   declare size?: Size
   declare lazyMount?: boolean
@@ -132,7 +132,7 @@ export class XhAccordionElement extends XhElement {
       disabled: this.disabled ?? false,
       variant: this.variant,
       orientation: this.orientation,
-      dir: this.textDir,
+      dir: this.direction,
       tone: this.tone,
       size: this.size,
       lazyMount: this.lazyMount ?? false,

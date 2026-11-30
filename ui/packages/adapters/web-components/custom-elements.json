@@ -154,7 +154,7 @@
             },
             {
               "kind": "field",
-              "name": "textDir",
+              "name": "direction",
               "privacy": "public",
               "type": {
                 "text": "Direction | undefined"
@@ -275,7 +275,7 @@
               },
               "description": "文字方向，影响水平轴左右键语义",
               "name": "dir",
-              "fieldName": "textDir"
+              "fieldName": "direction"
             },
             {
               "type": {
@@ -11943,7 +11943,7 @@
             },
             {
               "kind": "field",
-              "name": "textDir",
+              "name": "direction",
               "privacy": "public",
               "type": {
                 "text": "Direction | undefined"
@@ -12066,7 +12066,7 @@
               },
               "description": "文字方向，写到 root 上；未提供时继承祖先",
               "name": "dir",
-              "fieldName": "textDir"
+              "fieldName": "direction"
             },
             {
               "type": {

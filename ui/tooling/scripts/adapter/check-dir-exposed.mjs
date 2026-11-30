@@ -86,7 +86,7 @@ function reactForwards(source) {
 }
 
 /**
- * WC 侧的 dir 字段名：属性名占 dir，字段另起（direction / textDir），
+ * WC 侧的 dir 字段名：属性名占 dir，字段另起（一律叫 direction），
  * 避开 HTMLElement 自带的 dir 存取器。没有这条描述符就是没露。
  */
 function wcField(source) {

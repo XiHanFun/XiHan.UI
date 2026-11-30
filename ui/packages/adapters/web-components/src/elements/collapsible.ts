@@ -61,7 +61,7 @@ export class XhCollapsibleElement extends XhElement {
     tone: {},
     size: {},
     // property 另起名字，避开 HTMLElement 自带的 dir 存取器
-    textDir: { attribute: 'dir' },
+    direction: { attribute: 'dir' },
     lazyMount: { converter: BOOLEAN_CONVERTER, attribute: 'lazy-mount' },
     unmountOnExit: { converter: BOOLEAN_CONVERTER, attribute: 'unmount-on-exit' },
   }
@@ -71,7 +71,7 @@ export class XhCollapsibleElement extends XhElement {
   declare disabled?: boolean
   declare tone?: Tone
   declare size?: Size
-  declare textDir?: Direction
+  declare direction?: Direction
   declare lazyMount?: boolean
   declare unmountOnExit?: boolean
 
@@ -95,7 +95,7 @@ export class XhCollapsibleElement extends XhElement {
       disabled: this.disabled ?? false,
       tone: this.tone,
       size: this.size,
-      dir: this.textDir,
+      dir: this.direction,
       lazyMount: this.lazyMount ?? false,
       unmountOnExit: this.unmountOnExit ?? false,
       onOpenChange: this.notify,

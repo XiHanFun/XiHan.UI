@@ -13,6 +13,6 @@ export function registerElement(tag: string, ctor: CustomElementConstructor): vo
   if (existing === ctor)
     return
   if (existing)
-    throw new Error(`[xihan-ui] 标签 ${tag} 已被另一个构造器注册`)
+    throw new Error(`[xh] 标签 ${tag} 已被另一个构造器注册`)
   customElements.define(tag, ctor)
 }

@@ -46,6 +46,8 @@ import { XhConfigProvider } from "@xihan-ui/react";
 
 方向不在这里。`dir` 走 DOM：写在 `<html dir="rtl">` 或任意祖先上即可，行为层从计算样式读取，皮肤中的 `[dir='rtl']` 规则也随之生效。在这份配置中再加 JS 侧的 `dir` 只会多一条不一致的通道。
 
+单个浮层也可以另给落点，三端写法各顺各的框架：Vue 组件的 `container` 收节点（模板 ref 拿到的就是节点，Drawer 另收选择器串），React 组件的 `container` 收取值函数（渲染期不读 ref），Web Components 元素的 `portalContainer` 收取值函数。全局配置这一层三端都是取值函数。
+
 ::: details Vue DatePicker 的 Scope 与落点
 
 Vue `DatePicker` 从实际渲染出的根节点建立运行时 Scope：整棵应用挂在 iframe 内时，即使不配置 `portalContainer`，浮层、LayerRegistry、定位与滚动条也都留在该 iframe Document。显式容器必须属于同一 Document；该组件需要默认落点时应省略字段，显式 getter 返回 `null` 或其他非 Element 值会失败。组件不会为了迁就无效目标改绑来源 Scope，也不会回落主页面的全局 `document`。目标 getter 只会在真实根和同轮渲染树中的兄弟 ref 都已提交、浮层真正选择 Portal 落点时读取。初始展开的服务端输出与客户端 hydration 首帧都先保留来源内结构，运行时就绪后再执行同 Document 搬运。

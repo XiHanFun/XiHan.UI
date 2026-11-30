@@ -25,10 +25,10 @@ export function defineElement(tag: string, ctor: CustomElementConstructor, versi
   if (prev) {
     if (prev.version === version)
       return
-    throw new Error(`[xihan-ui] ${tag} 已注册版本 ${prev.version}，拒绝以 ${version} 重复注册`)
+    throw new Error(`[xh] ${tag} 已注册版本 ${prev.version}，拒绝以 ${version} 重复注册`)
   }
   if (customElements.get(tag))
-    throw new Error(`[xihan-ui] 标签 ${tag} 已被非 XiHan.UI 代码占用`)
+    throw new Error(`[xh] 标签 ${tag} 已被非 XiHan.UI 代码占用`)
   reg.set(tag, { version, ctor })
   customElements.define(tag, ctor)
 }
