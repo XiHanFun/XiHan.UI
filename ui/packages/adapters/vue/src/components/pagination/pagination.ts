@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { paginationStructure } from '@xihan-ui/headless'
 import { defineComponent, h, mergeProps } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { XhPortal } from '../../runtime/portal'
 import { renderStructure } from '../../runtime/structure'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
@@ -83,6 +84,7 @@ export const XhPaginationRoot = defineComponent({
       emit('update:pageSize', details.pageSize)
       emit('update:page', details.page)
     }
+    useFieldsetDisabled()
     const ctx = usePagination(withXhConfig('pagination', props) as PaginationProps, notify, notifyPageSize)
     providePagination(ctx)
     // 根节点渲染为 nav 地标；没写默认插槽时铺标准结构

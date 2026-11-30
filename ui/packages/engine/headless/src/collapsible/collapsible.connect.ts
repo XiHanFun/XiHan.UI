@@ -7,6 +7,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { CollapsibleApi, CollapsibleSchema } from './collapsible.types'
 import { dataAttr } from '@xihan-ui/core'
 import { disclosureContentMounted } from '../shared/disclosure/disclosure-mount'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { collapsibleAnatomy } from './collapsible.anatomy'
 
@@ -19,6 +20,8 @@ export function connectCollapsible<T extends PropTypes>(
   const { state, prop, send, scope, context } = service
   const open = state.get() === 'open'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   // 按压通道：真源在机器 context，跟踪器只把 Space / Enter 与触屏按住翻成事件；指针按住由 :active 表出
   const pressed = context.get('pressed')
   const press = pressHandlers(service)
@@ -69,7 +72,7 @@ export function connectCollapsible<T extends PropTypes>(
       'aria-controls': ids.content,
       'aria-expanded': open ? 'true' : 'false',
       // 单体控件用原生 disabled，只留 data-disabled 的话禁用态只是样式
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-state': stateAttr,
       'data-disabled': dataAttr(disabled),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active（disclosure-trigger 只换面）；

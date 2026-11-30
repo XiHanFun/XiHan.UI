@@ -7,6 +7,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { PasswordInputApi, PasswordInputSchema } from './password-input.types'
 import { dataAttr, isComposingEvent } from '@xihan-ui/core'
 import { PASSWORD_INPUT_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { passwordInputAnatomy, passwordInputInputId } from './password-input.anatomy'
@@ -39,6 +40,8 @@ export function connectPasswordInput<T extends PropTypes>(
   const capsLock = context.get('capsLock')
   const empty = value === ''
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const inputType = revealed ? 'text' : 'password'
@@ -128,7 +131,7 @@ export function connectPasswordInput<T extends PropTypes>(
       'spellcheck': 'false',
       'autocapitalize': 'off',
       'autocorrect': 'off',
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       'required': prop('required') || undefined,
       // 作者把 label 换成非 <label> 元素时 for 会失效，这条兜住名字
@@ -170,7 +173,7 @@ export function connectPasswordInput<T extends PropTypes>(
       'aria-label': revealed ? label.visibilityTriggerHide : label.visibilityTriggerShow,
       'aria-controls': inputId,
       // 单体控件走原生 disabled
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-state': revealed ? 'visible' : 'hidden',
       'data-disabled': dataAttr(disabled),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；

@@ -25,6 +25,7 @@ import { createDatePickerFrame } from '../shared/calendar/picker-frame'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -121,6 +122,8 @@ export function connectDatePicker<T extends PropTypes>(
     presetTimeAt: () => timeValue,
   })
   const { open, disabled, readOnly, invalid, interactive, clearable, presets, presetAnchor } = frame
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const canClear = clearable && interactive && value.length > 0
   const stateAttr = open ? 'open' : 'closed'
 
@@ -173,6 +176,7 @@ export function connectDatePicker<T extends PropTypes>(
     tone: prop('tone'),
     size: prop('size'),
     disabled,
+    disabledByFieldset: disabledByFieldset(prop),
     readOnly,
     onDelete: key => send({ type: 'VALUE.REMOVE', value: key }),
   }, normalize)
@@ -396,7 +400,7 @@ export function connectDatePicker<T extends PropTypes>(
         'id': ids.trigger,
         'type': 'button',
         // 用原生 disabled，不可聚焦也不派 click；只读不禁用，日历仍能展开
-        'disabled': disabled || undefined,
+        'disabled': nativeDisabled || undefined,
         'aria-haspopup': 'dialog',
         'aria-expanded': open ? 'true' : 'false',
         'aria-controls': ids.content,

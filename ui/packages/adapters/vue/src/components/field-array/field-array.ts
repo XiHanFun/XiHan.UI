@@ -10,6 +10,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { fieldArrayStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
 import { useOptionalFormContext } from '../form/context'
@@ -89,6 +90,7 @@ export const XhFieldArrayRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useFieldArray(withXhConfig('field-array', useFormControlProps(props)) as FieldArrayProps, { onValueChange }, form?.service)
     provideFieldArray(ctx)
     // 写了默认插槽时 items 里每一项都带 key，作者铺行时直接 :key="row.key"；没写时照 fieldArrayStructure 铺整套结构

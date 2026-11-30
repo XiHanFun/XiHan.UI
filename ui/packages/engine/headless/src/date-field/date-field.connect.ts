@@ -16,6 +16,7 @@ import { dataAttr, focusSafely, hasCommandModifier, navIntentFromKey, queryItems
 import { getLocalTimeZone, PlainDateTime } from '@xihan-ui/core/date'
 import { DATE_FIELD_EN_US } from '../locale/en-US'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -52,6 +53,8 @@ export function connectDateField<T extends PropTypes>(
   const granularity = prop('granularity') ?? DATE_FIELD_GRANULARITY
   const timeZone = prop('timeZone') ?? getLocalTimeZone()
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -370,7 +373,7 @@ export function connectDateField<T extends PropTypes>(
       ...hiddenInputProps({
         name: prop('name'),
         value: value ?? '',
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectTagGroup, tagGroupMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -32,7 +33,7 @@ export function useTagGroup(props: TagGroupSchema['props']): TagGroupContext {
   // 连打检索缓冲存在机器的 refs 里，适配器不必注入 refs
   const { present: labelled, register: registerLabel } = usePartPresence()
   const rootRef = useRef<HTMLElement | null>(null)
-  const service = useMachine(tagGroupMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
+  const service = useMachine(tagGroupMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, host: rootRef, scope })
   // 选中集合攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置选中值不会回到初值
   useFormReset(service, rootRef)
   return { registerLabel, api: connectTagGroup(service, reactNormalize), service, rootRef }

@@ -25,6 +25,7 @@ import { sortIso } from '../shared/calendar'
 import { datePickerBaseActions, datePickerBaseContext } from '../shared/calendar/picker-machine'
 import { sameArray } from '../shared/collection/array'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { forwardFieldsetDisabled } from '../shared/dom/fieldset-disabled'
 import { openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayPosition } from '../shared/overlay/overlay-shell'
@@ -257,6 +258,8 @@ function dateRangePickerFieldPropsAt(
     locale: prop('locale'),
     timeZone: prop('timeZone'),
     disabled: prop('disabled'),
+    // 分段输入铺在触发框里，与外层同在原生 fieldset 里
+    ...forwardFieldsetDisabled(prop),
     readOnly: prop('readOnly'),
     invalid: prop('invalid'),
     required: prop('required'),

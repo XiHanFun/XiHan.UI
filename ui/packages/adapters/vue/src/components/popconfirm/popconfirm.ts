@@ -12,6 +12,7 @@ import { popconfirmStructure } from '@xihan-ui/headless'
 import { defineComponent, h, mergeProps } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergePartProps } from '../../runtime/merge-props'
 import { XhPortal } from '../../runtime/portal'
 import { renderStructure } from '../../runtime/structure'
@@ -103,6 +104,7 @@ export const XhPopconfirmRoot = defineComponent({
       onExitComplete: () => { emit('exit-complete') },
     }
     // 全局配置只取文案：两颗钮的缺省文字在标准结构里读，渲染期读这份代理
+    useFieldsetDisabled()
     const configured = withXhConfig('popconfirm', props)
     const ctx = usePopconfirm(props as PopconfirmOverlayProps, notify)
     providePopconfirm(ctx)

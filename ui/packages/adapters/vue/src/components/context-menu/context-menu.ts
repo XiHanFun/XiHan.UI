@@ -13,6 +13,7 @@ import { contextMenuStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps as mergeVueProps, onBeforeUnmount, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { liveProps } from '../../runtime/live-props'
 import { mergePartProps, withoutScopeClass } from '../../runtime/merge-props'
 import { XhPortal } from '../../runtime/portal'
@@ -103,6 +104,7 @@ export const XhContextMenuRoot = defineComponent({
       emit('update:open', details.open)
     }
     const notifyItemSelect: ContextMenuProps['onItemSelect'] = details => emit('item-select', details)
+    useFieldsetDisabled()
     const ctx = useContextMenu(
       withXhConfig('context-menu', props) as ContextMenuProps,
       notifyOpen,

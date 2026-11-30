@@ -8,6 +8,7 @@ import type { SortableApi, SortableSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectSortable, sortableMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -28,7 +29,7 @@ export function useSortable(props: SortableSchema['props']): SortableContext {
     service.refs.set('getRootEl', () => rootRef.current)
   }, [])
 
-  const service = useMachine(sortableMachine, () => props, { host: rootRef, scope, onCreate })
+  const service = useMachine(sortableMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
 
   return { api: connectSortable(service, reactNormalize), service, rootRef }
 }

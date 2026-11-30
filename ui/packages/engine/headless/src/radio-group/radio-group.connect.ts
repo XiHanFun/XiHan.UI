@@ -7,6 +7,7 @@ import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-u
 import type { RadioGroupApi, RadioGroupItemProps, RadioGroupNodeMeta, RadioGroupSchema } from './radio-group.types'
 import { anchorItem, contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, readDirection, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { decodeMetas, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { radioGroupAnatomy, radioGroupItemQuery } from './radio-group.anatomy'
 import { resolveRadioGroupOrientation } from './radio-group.orientation'
 
@@ -46,6 +47,8 @@ function connectRadioGroupKeys<T extends PropTypes>(
   const thumb = context.get('thumb')
   const thumbStretch = context.get('thumbStretch')
   const groupDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeGroupDisabled = groupDisabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -80,6 +83,7 @@ function connectRadioGroupKeys<T extends PropTypes>(
 
   const isChecked = (item: RadioGroupItemProps): boolean => value === item.value
   const isDisabled = (item: RadioGroupItemProps): boolean => groupDisabled || itemDisabled(item)
+  const nativeIsDisabled = (item: RadioGroupItemProps): boolean => nativeGroupDisabled || itemDisabled(item)
 
   // item / item-icon / item-text / indicator / hidden-input 共用的状态标记
   const stateAttrs = (item: RadioGroupItemProps): Record<string, string | undefined> => ({
@@ -281,7 +285,7 @@ function connectRadioGroupKeys<T extends PropTypes>(
       'value': item.value,
       'checked': isChecked(item),
       // 禁用时不提交值
-      'disabled': isDisabled(item) || undefined,
+      'disabled': nativeIsDisabled(item) || undefined,
       // inert 把这份输入从焦点与无障碍树里整个摘掉：条目那层是 role=radio，
       // 它的后代里不能留下可聚焦的控件（负 tabindex 与 aria-hidden 都拦不住读屏的虚拟光标）
       'inert': true,

@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectTimeField, timeFieldMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -31,7 +32,7 @@ export function useTimeField(props: TimeFieldSchema['props']): TimeFieldContext 
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(timeFieldMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
+  const service = useMachine(timeFieldMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, host: rootRef, scope })
 
   // 值攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置什么都不会发生
   useFormReset(service, rootRef)

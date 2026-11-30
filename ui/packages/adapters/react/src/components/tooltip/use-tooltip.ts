@@ -9,6 +9,7 @@ import type { TooltipContext } from './context'
 import { connectTooltip, tooltipMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useContext, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -53,6 +54,7 @@ export function useTooltip(props: TooltipSchema['props']): TooltipContext {
   })
 
   const service = useMachine(tooltipMachine, () => props, {
+    fieldset: useFieldsetDisabled,
     host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,

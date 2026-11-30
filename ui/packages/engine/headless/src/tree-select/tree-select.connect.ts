@@ -15,6 +15,7 @@ import { treeArrowIntent } from '../shared/collection/tree-nav'
 import { assertCollectionVirtualizer, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
@@ -49,6 +50,8 @@ export function connectTreeSelect<T extends PropTypes>(
   const value = context.get('value')
   const multiple = !!prop('multiple')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -154,6 +157,7 @@ export function connectTreeSelect<T extends PropTypes>(
     tone: prop('tone'),
     size: prop('size'),
     disabled,
+    disabledByFieldset: disabledByFieldset(prop),
     readOnly,
     onDelete: v => send({ type: 'VALUE.SET', value: value.filter(x => x !== v) }),
   }, normalize)
@@ -395,7 +399,7 @@ export function connectTreeSelect<T extends PropTypes>(
       'id': ids.trigger,
       'type': 'button',
       // 单体控件用原生 disabled；只读仍可聚焦与展开
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 按钮扮演 combobox，展开的是一棵树
       'role': 'combobox',
       'aria-haspopup': 'tree',
@@ -668,7 +672,7 @@ export function connectTreeSelect<T extends PropTypes>(
       'id': ids.input,
       'type': 'text',
       'value': inputValue,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'hidden': !searchable || undefined,
       'autocomplete': 'off',
       'autocapitalize': 'none',
@@ -978,7 +982,7 @@ export function connectTreeSelect<T extends PropTypes>(
             name: prop('name'),
             // 每个选中值对应一个同名原生控件，值内的逗号保持原样。
             value: input.value,
-            disabled,
+            disabled: nativeDisabled,
             form: prop('form'),
           }),
         })
@@ -990,7 +994,7 @@ export function connectTreeSelect<T extends PropTypes>(
           'form': prop('form'),
           'value': '',
           'required': required || undefined,
-          'disabled': disabled || undefined,
+          'disabled': nativeDisabled || undefined,
           'tabindex': -1,
           'aria-hidden': true,
           'style': VISUALLY_HIDDEN_STYLE,

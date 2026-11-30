@@ -8,6 +8,7 @@ import type { CalendarRangePickerApi, CalendarRangePickerSchema } from '@xihan-u
 import type { RefObject } from 'react'
 import { calendarRangePickerMachine, connectCalendarRangePicker } from '@xihan-ui/headless'
 import { useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -28,6 +29,7 @@ export function useCalendarRangePicker(props: CalendarRangePickerSchema['props']
   const rootRef = useRef<HTMLElement | null>(null)
 
   const service = useMachine(calendarRangePickerMachine, () => props, {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     // 机器的挂载效应会立刻读 refs，交在 onCreate 里才赶得上

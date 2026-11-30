@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { CheckboxApi, CheckboxCheckedState, CheckboxSchema } from './checkbox.types'
 import { dataAttr } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { checkboxAnatomy } from './checkbox.anatomy'
@@ -20,6 +21,8 @@ export function connectCheckbox<T extends PropTypes>(
   const current = state.get()
   const checked: CheckboxCheckedState = current === 'indeterminate' ? 'indeterminate' : current === 'on'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -45,7 +48,7 @@ export function connectCheckbox<T extends PropTypes>(
       'aria-label': prop('ariaLabel'),
       // 三态：勾了一部分的父项报 mixed，读屏才念得出「部分选中」
       'aria-checked': checked === 'indeterminate' ? 'mixed' : checked ? 'true' : 'false',
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只读不能用原生 disabled 表达：那会连焦点一起拿掉，且不再提交值
       'aria-readonly': readOnly ? 'true' : 'false',
       'aria-invalid': invalid ? 'true' : 'false',
@@ -92,7 +95,7 @@ export function connectCheckbox<T extends PropTypes>(
         // 半选按未勾处理：原生里 indeterminate 只是外观，提交与否看 checked
         name: checked === true ? prop('name') : undefined,
         value: prop('value') ?? 'on',
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
     // <label> 包住 <button>：button 是 labelable 元素，点文字即激活它，可及名也从这里取

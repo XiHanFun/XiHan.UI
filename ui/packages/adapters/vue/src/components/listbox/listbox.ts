@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { listboxStructure, valueKeyOf } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onUpdated, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useScrollbars } from '../../runtime/use-scrollbars'
@@ -85,6 +86,7 @@ const XhListboxRootImpl = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useListbox(withXhConfig('listbox', useFormControlProps(props)) as unknown as ListboxProps, notify)
     provideListbox(ctx)
     return () => h('div', ctx.api.value.getRootProps(), [

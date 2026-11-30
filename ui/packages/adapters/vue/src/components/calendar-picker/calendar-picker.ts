@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { computed, defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideCalendarPicker, provideCalendarPickerCell, useCalendarPickerCellContext, useCalendarPickerContext } from './context'
 import { useCalendarPicker } from './use-calendar-picker'
 
@@ -99,6 +100,7 @@ export const XhCalendarPickerRoot = defineComponent({
       emit('active-view-change', details)
       emit('update:activeView', details.activeView)
     }
+    useFieldsetDisabled()
     const ctx = useCalendarPicker(withXhConfig('calendar-picker', props) as CalendarPickerProps, notifyValue, notifyFocus, notifyActiveView)
     provideCalendarPicker(ctx)
     // 网格与表头由作者照插槽里的 weeks（日视图）/ rows（周期视图）/ weekDays 自行渲染

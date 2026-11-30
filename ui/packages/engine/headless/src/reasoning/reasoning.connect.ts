@@ -8,6 +8,7 @@ import type { ToolCallSchema } from '../tool-call'
 import type { ReasoningApi, ReasoningProps, ReasoningTranslations } from './reasoning.types'
 import { dataAttr } from '@xihan-ui/core'
 import { REASONING_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { reasoningAnatomy } from './reasoning.anatomy'
@@ -58,6 +59,8 @@ export function connectReasoning<T extends PropTypes>(
   const { state, prop, send, scope, context } = service
   const open = state.get().endsWith('.expanded')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   // 按压通道：真源在 tool-call 机器的 context.pressed，跟踪器只把 Space / Enter 与触屏按住翻成事件；
   // 指针按住由 :active 表出
   const pressed = context.get('pressed')
@@ -115,7 +118,7 @@ export function connectReasoning<T extends PropTypes>(
       'data-xh-action-size': props.size ?? 'md',
       'aria-controls': ids.content,
       'aria-expanded': open ? 'true' : 'false',
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-state': stateAttr,
       'data-streaming': dataAttr(streaming),
       'data-disabled': dataAttr(disabled),

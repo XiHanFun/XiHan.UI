@@ -11,6 +11,7 @@ import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
@@ -55,6 +56,8 @@ export function connectCascader<T extends PropTypes>(
   const value = context.get('value')
   const multiple = !!prop('multiple')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -325,6 +328,7 @@ export function connectCascader<T extends PropTypes>(
     tone: prop('tone'),
     size: prop('size'),
     disabled,
+    disabledByFieldset: disabledByFieldset(prop),
     readOnly,
     onDelete: key => send({ type: 'VALUE.SET', value: withoutKey(key) }),
   }, normalize)
@@ -386,7 +390,7 @@ export function connectCascader<T extends PropTypes>(
           ...hiddenInputProps({
             name: prop('name'),
             value: encodeCascaderPath(input.path),
-            disabled,
+            disabled: nativeDisabled,
             form: prop('form'),
           }),
         })
@@ -398,7 +402,7 @@ export function connectCascader<T extends PropTypes>(
           'form': prop('form'),
           'value': '',
           'required': required || undefined,
-          'disabled': disabled || undefined,
+          'disabled': nativeDisabled || undefined,
           'tabindex': -1,
           'aria-hidden': true,
           'style': VISUALLY_HIDDEN_STYLE,
@@ -447,7 +451,7 @@ export function connectCascader<T extends PropTypes>(
       'id': ids.trigger,
       'type': 'button',
       // trigger 用原生 disabled，禁用后不可聚焦也不派 click；只读则仍可聚焦、仍能展开
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 按钮扮演 combobox，展开的是若干并排的列表框
       'role': 'combobox',
       'aria-haspopup': 'listbox',
@@ -691,7 +695,7 @@ export function connectCascader<T extends PropTypes>(
       'id': ids.input,
       'type': 'text',
       'value': inputValue,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 没开 searchable 就整个藏掉，作者不必条件渲染
       'hidden': !searchable || undefined,
       'autocomplete': 'off',

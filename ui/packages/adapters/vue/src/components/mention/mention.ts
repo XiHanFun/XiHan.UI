@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { mentionStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onMounted, onUnmounted, onUpdated, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { renderStructure } from '../../runtime/structure'
@@ -96,6 +97,7 @@ export const XhMentionRoot = defineComponent({
     const notifyItemSelect: MentionProps['onItemSelect'] = details => emit('item-select', details)
     const notifyOpen: MentionProps['onOpenChange'] = details => emit('open-change', details)
 
+    useFieldsetDisabled()
     const ctx = useMention(withXhConfig('mention', useFormControlProps(props)) as MentionProps, {
       onValueChange: notifyValue,
       onQueryChange: notifyQuery,

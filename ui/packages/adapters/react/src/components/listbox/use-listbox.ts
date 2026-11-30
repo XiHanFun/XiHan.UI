@@ -6,6 +6,7 @@
 import type { PropTypes, Service } from '@xihan-ui/core'
 import type { ListboxApi, ListboxSchema } from '@xihan-ui/headless'
 import { connectListbox, listboxMachine } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -27,6 +28,6 @@ export function useListbox(props: ListboxSchema['props']): ListboxContext {
   const scope = useReactScope()
   // 连打检索缓冲存在机器的 refs 里，适配器不必注入 refs
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(listboxMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(listboxMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, scope })
   return { registerLabel, service, api: connectListbox<PropTypes, unknown>(service, reactNormalize) }
 }

@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectFieldArray, fieldArrayDragContainer, fieldArrayDragItems, fieldArrayDragProps, fieldArrayMachine, sortableMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -26,7 +27,7 @@ export function useFieldArray(props: FieldArraySchema['props'], form?: Service<F
   // 删完、挪完由机器按把手的 id 捞回节点还焦点，那份 id 从 scope 派生
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
-  const service = useMachine(fieldArrayMachine, () => props, { host: rootRef, scope })
+  const service = useMachine(fieldArrayMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope })
   service.refs.set('form', form ?? null)
   service.refs.set('getRootEl', () => rootRef.current)
 

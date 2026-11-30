@@ -9,6 +9,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
 import { connectRadioGroup, radioGroupMachine } from '@xihan-ui/headless'
 import { computed, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 import { createVueIdGenerator } from '../../runtime/vue-id'
@@ -35,6 +36,7 @@ export function useRadioGroup(
   const scope = createScope(null, idGen)
   const rootRef = ref<HTMLElement | null>(null)
   const labelCount = ref(0)
+  useFieldsetDisabled()
   const service = useMachine(radioGroupMachine, () => ({ ...props, labelled: labelCount.value > 0, onValueChange }), scope)
 
   // 滑块的量测在机器里跑，DOM 侧的取值口经 refs 交进去

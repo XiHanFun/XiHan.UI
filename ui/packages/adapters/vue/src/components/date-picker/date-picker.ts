@@ -28,6 +28,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { datePickerStructure, resolveDatePickerPanelIndex } from '@xihan-ui/headless'
 import { computed, defineComponent, h, inject, mergeProps, onUpdated, provide, ref } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText, slotPaints } from '../../runtime/slot-content'
@@ -200,6 +201,7 @@ export const XhDatePickerRoot = defineComponent({
       emit('active-view-change', details)
       emit('update:activeView', details.activeView)
     }
+    useFieldsetDisabled()
     const ctx = useDatePickerWithRoot(withHandlers(withXhConfig('date-picker', useFormControlProps(props)), { onClear: () => emit('clear') }) as DatePickerProps, {
       onValueChange: notifyValue,
       onOpenChange: notifyOpen,

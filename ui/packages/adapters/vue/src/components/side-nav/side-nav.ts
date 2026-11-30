@@ -15,6 +15,7 @@ import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergePartProps } from '../../runtime/merge-props'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { XhPortal } from '../../runtime/portal'
@@ -83,6 +84,7 @@ export const XhSideNavRoot = defineComponent({
     default?: (props: SideNavRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const ctx = useSideNav(withXhConfig('side-nav', props) as SideNavProps, {
       onValueChange: (details) => {
         emit('value-change', details)

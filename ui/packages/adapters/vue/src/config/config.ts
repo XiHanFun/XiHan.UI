@@ -15,7 +15,6 @@ import type { ComputedRef, InjectionKey, MaybeRefOrGetter } from 'vue'
 import { createVisualEnvironmentController } from '@xihan-ui/core/visual-environment'
 import { componentDefault, componentTranslations, DISABLED_IS_NOT_SCOPED, mergeXhConfig as mergeBase, SIZE_IS_NOT_AXIS } from '@xihan-ui/headless'
 import { computed, getCurrentInstance, inject, onScopeDispose, provide, shallowRef, toValue, watch } from 'vue'
-import { useFieldsetDisabled } from '../runtime/fieldset-disabled'
 import { usePropIsSet } from '../runtime/prop-is-set'
 
 export type { XhTranslationOverrides }
@@ -101,7 +100,7 @@ export function useXhConfig(): ComputedRef<XhConfig> {
 
 /**
  * 把全局配置合入组件 props：translations 按键合并（实例键优先），
- * locale 与 size 在实例未提供时回落全局。未注入配置、也不吃作用域禁用时原样返回，零开销。
+ * locale 与 size 在实例未提供时回落全局。未注入配置时原样返回，零开销。
  * 只能在 setup 期调用。
  *
  * 运行状态机的组件不必逐个调用它：useMachine 已经把 locale 与 size 合并进去；
@@ -109,9 +108,7 @@ export function useXhConfig(): ComputedRef<XhConfig> {
  */
 export function withXhConfig<T extends object>(component: keyof XhTranslationOverrides | (string & {}), props: T): T {
   const injected = inject(KEY, undefined)
-  // 声明了 disabled 的组件还要认作者写的禁用原生 fieldset：没注入配置也得包这一层
-  const fenced = 'disabled' in props && !DISABLED_IS_NOT_SCOPED.has(component) ? useFieldsetDisabled() : undefined
-  if (!injected && !fenced)
+  if (!injected)
     return props
   const instance = getCurrentInstance()
   // 这里拿到的是组件自己的 props：作者没写过的就交给组件级缺省，不看值——
@@ -120,10 +117,6 @@ export function withXhConfig<T extends object>(component: keyof XhTranslationOve
   return new Proxy(props, {
     get(target, key, receiver) {
       const value = Reflect.get(target, key, receiver)
-      if (key === 'disabled' && fenced?.value)
-        return true
-      if (!injected)
-        return value
       if (typeof key === 'string' && (instance ? !isSet(key) : value === undefined)) {
         const preset = componentDefault(component, key, toValue(injected) ?? {})
         if (preset !== undefined)

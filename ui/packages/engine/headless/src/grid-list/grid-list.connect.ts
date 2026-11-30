@@ -9,6 +9,7 @@ import { createPressTracker, dataAttr, isComposingEvent, ITEM_VALUE_ATTR, queryI
 import { GRID_LIST_EN_US } from '../locale/en-US'
 import { createGridCollection, readGridKey } from '../shared/collection/grid-collection'
 import { isEditableTarget } from '../shared/dom/editable-target'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { fromInlineControl } from '../shared/dom/interactive-target'
 import { resolveTranslations } from '../shared/translations'
 import { gridListAnatomy, gridListRowQuery, gridListRowText } from './grid-list.anatomy'
@@ -25,6 +26,8 @@ export function connectGridList<T extends PropTypes>(
   const focusedValue = context.get('focusedValue')
   const selectionMode = prop('selectionMode') ?? 'single'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const loading = !!prop('loading')
@@ -47,6 +50,8 @@ export function connectGridList<T extends PropTypes>(
   const isSelected = (rowValue: string): boolean => value.includes(rowValue)
   const isDisabled = (row: GridListRowProps): boolean =>
     disabled || (row.disabled ?? metaOf.get(row.value)?.disabled ?? false)
+  const nativeIsDisabled = (row: GridListRowProps): boolean =>
+    nativeDisabled || (row.disabled ?? metaOf.get(row.value)?.disabled ?? false)
   // 行与行内部件的选中走布尔 data-selected（与 Table、Tree、TagGroup 的行一致），data-state 留给删掉的行退场；
   // 只有行首的勾选标记按勾选框的写法走 data-state=checked
   const stateAttrs = (row: GridListRowProps): Record<string, string | undefined> => ({
@@ -308,7 +313,7 @@ export function connectGridList<T extends PropTypes>(
       ...parts['row-action'].attrs,
       ...stateAttrs(row),
       'type': 'button',
-      'disabled': isDisabled(row) || undefined,
+      'disabled': nativeIsDisabled(row) || undefined,
       'data-xh-action-control': '',
       'data-xh-action-profile': 'text',
       'data-xh-action-variant': 'ghost',

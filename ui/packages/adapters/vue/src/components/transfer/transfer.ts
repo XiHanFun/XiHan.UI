@@ -22,6 +22,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { transferStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onUpdated, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { renderStructure } from '../../runtime/structure'
 import { useScrollbars } from '../../runtime/use-scrollbars'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -125,6 +126,7 @@ export const XhTransferRoot = defineComponent({
       emit('selection-change', details)
       emit('update:selection', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useTransfer(withXhConfig('transfer', useFormControlProps(props)) as TransferProps, {
       onValueChange: notifyValue,
       onSelectionChange: notifySelection,

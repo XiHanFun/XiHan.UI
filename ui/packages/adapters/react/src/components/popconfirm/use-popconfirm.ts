@@ -12,6 +12,7 @@ import { connectPopconfirm, popoverMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef, useState } from 'react'
 import { invalidateMachineProps } from '../../runtime/create-react-runtime'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
@@ -101,6 +102,7 @@ export function usePopconfirm(
     onOpenChange: notify?.onOpenChange,
     onExitComplete: notify?.onExitComplete,
   }), {
+    fieldset: useFieldsetDisabled,
     host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,

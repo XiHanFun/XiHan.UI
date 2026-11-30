@@ -14,7 +14,7 @@ import type {
 // 取值优先级：元素上的 property > 最近一个 <xh-config> > 外层 <xh-config> > setXhConfig 的全局值 > 组件内建默认。
 //
 import type { XhConfigBase, XhTranslationOverrides } from '@xihan-ui/headless'
-import { logicallyContains, logicalParentElement } from '@xihan-ui/core'
+import { isInDisabledFieldset, logicallyContains, logicalParentElement } from '@xihan-ui/core'
 import { createVisualEnvironmentController } from '@xihan-ui/core/visual-environment'
 import { mergeXhConfig as mergeBase, withXhConfigBase } from '@xihan-ui/headless'
 
@@ -155,8 +155,27 @@ function isConfigScope(node: Element): node is XhConfigScope {
  * 组件库的控件经这里与它们一起整套按禁用处理；判法与浏览器相同，第一个 legend 里的不算。
  */
 export function resolveXhConfig(node: Element | null | undefined): XhConfig {
+  const { config, fenced } = resolveXhConfigScope(node)
+  return fenced ? mergeXhConfig(config, { disabled: true }) : config
+}
+
+/**
+ * 元素交给 headless 配置合并的那一份：配置与 fieldset（元素本身落在禁用的原生 fieldset 里）。
+ *
+ * 元素本身就在禁用的原生 fieldset 里时 fieldset 单独交出去，合并时记下禁用只因 fieldset，原生控件交给浏览器停用；
+ * 只在逻辑上落在里面（搬进 Portal 的浮层内容沿来源判）的不在 fieldset 里，浏览器管不到，按作用域禁用并进配置。
+ * 跑状态机的元素（MachineController）与不跑的（withXhConfig）都从这里取，不对外导出。
+ */
+export function resolveXhConfigFor(node: Element | null | undefined): { config: XhConfig, fieldset: boolean } {
+  const { config, fenced } = resolveXhConfigScope(node)
+  const fieldset = fenced && isInDisabledFieldset(node)
+  return { config: fenced && !fieldset ? mergeXhConfig(config, { disabled: true }) : config, fieldset }
+}
+
+/** 同 resolveXhConfig，只是禁用的原生 fieldset 不并进配置，另报 fenced。 */
+function resolveXhConfigScope(node: Element | null | undefined): { config: XhConfig, fenced: boolean } {
   if (!node)
-    return current
+    return { config: current, fenced: false }
   const chain: XhConfigScope[] = []
   let fenced = false
   for (let el: Element | null = node; el; el = logicalParentElement(el)) {
@@ -169,7 +188,7 @@ export function resolveXhConfig(node: Element | null | undefined): XhConfig {
   let out = current
   for (let i = chain.length - 1; i >= 0; i--)
     out = mergeXhConfig(out, chain[i]!.xhConfigFor?.(node) ?? chain[i]!.xhConfig)
-  return fenced ? mergeXhConfig(out, { disabled: true }) : out
+  return { config: out, fenced }
 }
 
 /**
@@ -182,5 +201,8 @@ export function resolveXhConfig(node: Element | null | undefined): XhConfig {
 export function withXhConfig<T extends object>(component: string, props: T, host?: Element | null): T {
   // 布尔属性交给机器前多半收成了 false：宿主上这个属性从没给过值时仍算没写，组件级缺省照样落下来
   const isSet = host ? (key: string): boolean => Reflect.get(host, key) !== undefined : undefined
-  return withXhConfigBase(component, props, host === undefined ? current : resolveXhConfig(host), isSet)
+  if (host === undefined)
+    return withXhConfigBase(component, props, current, isSet)
+  const { config, fieldset } = resolveXhConfigFor(host)
+  return withXhConfigBase(component, props, config, isSet, fieldset)
 }

@@ -8,6 +8,7 @@ import type { MenuAnyItemProps, MenuApi, MenuCheckboxItemProps, MenuItemProps, M
 import { createPressTracker, dataAttr, focusSafely, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, navIntentFromKey } from '@xihan-ui/core'
 import { createMenuFrame, menuNodeMeta } from '../shared/collection/menu-frame'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { menuAnatomy, menuItemQuery, menuItemText } from './menu.anatomy'
 import { menuFallbackPlacement } from './menu.machine'
@@ -31,6 +32,8 @@ export function connectMenu<T extends PropTypes>(
   const anchor = context.get('focusedValue') ?? null
   const dir = prop('dir')
   const menuDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = menuDisabled && !disabledByFieldset(prop)
 
   // collection 推出的条目元信息：显示文本、禁用、逐条语气与分组都在这里定案，条目部件只报 value
   const collection: MenuNodeMeta[] = (prop('collection') ?? []).map(node => menuNodeMeta(node, menuAnatomy.name))
@@ -142,7 +145,7 @@ export function connectMenu<T extends PropTypes>(
       'aria-haspopup': 'menu',
       'aria-expanded': open ? 'true' : 'false',
       'aria-controls': ids.content,
-      'disabled': menuDisabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-state': stateAttr,
       'data-disabled': dataAttr(menuDisabled),
       'onClick': () => {

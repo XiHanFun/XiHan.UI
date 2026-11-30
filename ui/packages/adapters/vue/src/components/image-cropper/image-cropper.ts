@@ -17,6 +17,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useFormControlProps } from '../form/use-form-control'
 import { provideImageCropper, useImageCropperContext } from './context'
 import { useImageCropper } from './use-image-cropper'
@@ -99,6 +100,7 @@ export const XhImageCropperRoot = defineComponent({
       emit('flip-change', details)
       emit('update:flip', details.flip)
     }
+    useFieldsetDisabled()
     const ctx = useImageCropper(
       withXhConfig('image-cropper', useFormControlProps(props)) as ImageCropperProps,
       { onValueChange, onValueChangeEnd, onZoomChange, onRotationChange, onFlipChange },

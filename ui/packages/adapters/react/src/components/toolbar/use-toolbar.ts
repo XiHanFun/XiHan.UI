@@ -8,6 +8,7 @@ import type { ToolbarApi, ToolbarSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectToolbar, toolbarMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -23,6 +24,7 @@ export interface ToolbarContext {
 export function useToolbar(props: ToolbarSchema['props']): ToolbarContext {
   const rootRef = useRef<HTMLElement | null>(null)
   const service = useMachine(toolbarMachine, () => props, {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     // 收纳量测在机器的挂载效应里跑，取值口要赶在那之前交出去
     onCreate: (svc: Service<ToolbarSchema>) => {

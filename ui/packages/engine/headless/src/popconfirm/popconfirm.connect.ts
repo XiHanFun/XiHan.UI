@@ -8,6 +8,7 @@ import type { PopoverPressedPart, PopoverSchema } from '../popover'
 import type { PopconfirmApi, PopconfirmIntents } from './popconfirm.types'
 import { dataAttr } from '@xihan-ui/core'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { createConfirmGate } from '../shared/overlay/confirm-gate'
 import { OVERLAY_PLACEMENT_ANCHORED, overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { keyedPressProps } from '../shared/press'
@@ -33,6 +34,8 @@ export function connectPopconfirm<T extends PropTypes>(
   const rendered = prop('parts')
   const stateAttr = open ? 'open' : 'closed'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   // 位置由引擎写进 context，这里只读结果，不量 DOM、不调引擎
   const position = context.get('position')
   // 箭头落点：引擎没算（没要箭头 / 尚未落位）时缺席，皮肤退回居中
@@ -96,7 +99,7 @@ export function connectPopconfirm<T extends PropTypes>(
       'data-xh-action-size': 'md',
       'data-xh-action-variant': 'outline',
       // 确认禁用时触发器没有别的用处：原生 disabled 退出 Tab 序列，家族按 data-disabled 画禁用面
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-disabled': dataAttr(disabled),
       ...press('trigger'),
       'onClick': () => {

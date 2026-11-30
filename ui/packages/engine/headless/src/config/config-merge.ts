@@ -65,6 +65,12 @@ export const SIZE_IS_NOT_AXIS: ReadonlySet<string> = new Set(['floating-panel', 
  */
 export const DISABLED_IS_NOT_SCOPED: ReadonlySet<string> = new Set(['scrollbar'])
 
+/**
+ * 机器 props 上的保留键：disabled 只因组件落在作者写的禁用原生 fieldset 里，组件自己、作用域都没禁。
+ * 由 fillXhConfigDefaults 写入，connect 经 disabledByFieldset 读，用户不写这个键。
+ */
+export const FIELDSET_DISABLED_PROP = '~fieldsetDisabled'
+
 /** 按组件名分桶的两层逐组件合并：同名组件下按键并，内层胜出。 */
 function mergeBuckets<T extends object>(base: T | undefined, over: T | undefined): T | undefined {
   if (!base)
@@ -141,12 +147,16 @@ const GLOBAL_KEYS = ['locale', 'size'] as const
  * 「实例没给」是值为 undefined；适配器给了 isSet 时，值为 false 而作者没写过这个 prop 也算没给——
  * Vue 的裸 Boolean 没传就是 false，Web Components 的布尔属性交给状态机前多半收成了 false，
  * 不这样认，布尔开关的组件级缺省就落不下来。一个都没填时原样返回，不新建对象。
+ *
+ * fieldset 为真表示组件落在作者写的禁用原生 `<fieldset>` 里（适配器从组件的节点往上判）：与作用域禁用一样压成禁用。
+ * 组件自己、作用域都没禁时另记 FIELDSET_DISABLED_PROP，connect 据此不在 fieldset 里的原生控件上另写 disabled。
  */
 export function fillXhConfigDefaults<T extends object>(
   component: string,
   props: T,
   config: XhConfigBase,
   isSet?: (key: string) => boolean,
+  fieldset?: boolean,
 ): T {
   let out: T | undefined
   const current = (): Record<string, unknown> => (out ?? props) as Record<string, unknown>
@@ -176,11 +186,17 @@ export function fillXhConfigDefaults<T extends object>(
     out ??= { ...props }
     ;(out as Record<string, unknown>).disabled = true
   }
+  // 禁用的原生 fieldset 同样压过；已经禁了（自己写的或作用域给的）就不记来源，原生控件照常写 disabled
+  if (fieldset && !DISABLED_IS_NOT_SCOPED.has(component) && 'disabled' in props && current().disabled !== true) {
+    out ??= { ...props }
+    ;(out as Record<string, unknown>).disabled = true
+    ;(out as Record<string, unknown>)[FIELDSET_DISABLED_PROP] = true
+  }
   return out ?? props
 }
 
 /**
- * 一份 props 并上全局配置：translations 按组件名分桶、locale 与 size 回落。
+ * 一份 props 并上全局配置：translations 按组件名分桶、locale 与 size 回落；fieldset 同 fillXhConfigDefaults。
  * 一处都没并到就原样返回。
  */
 export function withXhConfigBase<T extends object>(
@@ -188,8 +204,9 @@ export function withXhConfigBase<T extends object>(
   props: T,
   config: XhConfigBase,
   isSet?: (key: string) => boolean,
+  fieldset?: boolean,
 ): T {
-  const filled = fillXhConfigDefaults(component, props, config, isSet)
+  const filled = fillXhConfigDefaults(component, props, config, isSet, fieldset)
   const own = (props as { translations?: object }).translations
   const translations = componentTranslations(component, own, config)
   if (translations === own)

@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { autoSizeTextarea, textFieldStructure } from '@xihan-ui/headless'
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { withHandlers } from '../../runtime/with-handlers'
@@ -80,6 +81,7 @@ export const XhTextFieldRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useTextField(withHandlers(withXhConfig('text-field', useFormControlProps(props)), { onClear: () => emit('clear'), onValueCommit: (details: PayloadOf<TextFieldProps, 'onValueCommit'>) => emit('value-commit', details) }) as TextFieldProps, notify)
     provideTextField(ctx)
     return () => {

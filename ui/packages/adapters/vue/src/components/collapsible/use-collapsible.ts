@@ -9,6 +9,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { createRuntimeConfig, createScope } from '@xihan-ui/core'
 import { collapsibleMachine, connectCollapsible } from '@xihan-ui/headless'
 import { computed, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 import { useOverlayExit } from '../../runtime/use-overlay-exit'
@@ -27,6 +28,7 @@ export function useCollapsible(
 ): CollapsibleContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
+  useFieldsetDisabled()
   const service = useMachine(collapsibleMachine, () => ({ ...props, onOpenChange }), scope)
   const api = computed(() => connectCollapsible(service, vueNormalize))
   const contentRef = ref<HTMLElement | null>(null)

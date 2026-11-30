@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectTagsInput, tagsInputMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -36,6 +37,7 @@ export function useTagsInput(props: TagsInputSchema['props']): TagsInputContext 
   const controlRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(tagsInputMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     // 列表动效在机器的挂载效应里取容器，取值口得赶在那之前交出去

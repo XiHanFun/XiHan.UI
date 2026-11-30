@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectSignaturePad, signaturePadMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -40,7 +41,7 @@ export function useSignaturePad(props: SignaturePadSchema['props']): SignaturePa
   }, [])
 
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(signaturePadMachine, () => ({ ...props, labelled }), { host: rootRef, scope, onCreate })
+  const service = useMachine(signaturePadMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
 
   // 笔迹攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置签名还留在画布上
   useFormReset(service, rootRef)

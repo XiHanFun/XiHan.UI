@@ -8,6 +8,7 @@ import type { TooltipSchema } from '../tooltip'
 import type { SideNavApi, SideNavNode, SideNavPressedPart, SideNavSchema } from './side-nav.types'
 import { createPressTracker, dataAttr, focusItem, hasCommandModifier, inlineArrowKeys, isComposingEvent, itemValue, navigateItems, navIntentFromKey, normalizeProps, queryItems } from '@xihan-ui/core'
 import { SIDE_NAV_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { connectTooltip } from '../tooltip'
@@ -32,6 +33,8 @@ export function connectSideNav<T extends PropTypes>(
   const expandedValue = context.get('expandedValue')
   const collapsed = !!prop('collapsed')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const loop = prop('loop') ?? false
   const dir = prop('dir') ?? 'ltr'
   // 落定的排布：折叠开关翻了之后，整栏宽度的过渡播完才换过来；两者不一致的那一段即折叠进行中
@@ -70,6 +73,7 @@ export function connectSideNav<T extends PropTypes>(
   const isSelected = (v: string): boolean => value === v
   const isExpanded = (v: string): boolean => viewExpanded.includes(v)
   const isDisabled = (v: string): boolean => disabled || !!metaOf(v)?.disabled
+  const nativeIsDisabled = (v: string): boolean => nativeDisabled || !!metaOf(v)?.disabled
 
   /**
    * 入口语气：只认 collection 里这一层自己写的那族色，不从父级继承。
@@ -372,7 +376,7 @@ export function connectSideNav<T extends PropTypes>(
       ...parts.input.attrs,
       'type': 'text',
       'value': inputValue,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'autocomplete': 'off',
       'autocapitalize': 'none',
       // 框里没有可见标签，只能自带一句
@@ -482,7 +486,7 @@ export function connectSideNav<T extends PropTypes>(
         'data-disabled': dataAttr(isDisabled(v)),
         // 原生 disabled 之外再报一遍 aria-disabled：家族的禁用面按它给
         'aria-disabled': isDisabled(v) ? 'true' : 'false',
-        'disabled': isDisabled(v) || undefined,
+        'disabled': nativeIsDisabled(v) || undefined,
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
         'data-pressed': dataAttr(pressedPart === 'branch-trigger' && pressedValue === v),
         'tabindex': anchor === v ? 0 : -1,

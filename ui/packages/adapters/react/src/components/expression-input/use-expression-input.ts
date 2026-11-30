@@ -11,6 +11,7 @@ import { connectExpressionInput, expressionInputMachine } from '@xihan-ui/headle
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef, useState } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
@@ -81,6 +82,7 @@ export function useExpressionInput(props: ExpressionInputSchema['props']): Expre
     issuesRendered: issuesCount > 0,
     multiline,
   }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,

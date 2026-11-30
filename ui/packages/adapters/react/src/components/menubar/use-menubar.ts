@@ -11,6 +11,7 @@ import { connectMenubar, createMenuTreeNode, menubarMachine } from '@xihan-ui/he
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useMemo, useRef } from 'react'
 import { useXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useLatest } from '../../runtime/use-latest'
@@ -115,7 +116,7 @@ export function useMenubar(props: MenubarSchema['props']): MenubarContext {
     service.refs.set('position', createDeferredPositionEngine())
   }, [config, registry])
 
-  const service = useMachine(menubarMachine, () => props, { host: rootRef, scope, onCreate })
+  const service = useMachine(menubarMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
   serviceRef.current = service
 
   const portalContainer = useCallback(

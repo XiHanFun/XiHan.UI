@@ -7,6 +7,7 @@ import type { Service } from '@xihan-ui/core'
 import type { StepsApi, StepsSchema } from '@xihan-ui/headless'
 import { connectSteps, stepsMachine } from '@xihan-ui/headless'
 import { useCallback, useState } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
@@ -31,6 +32,6 @@ export function useSteps(props: StepsSchema['props']): StepsContext {
     return () => setContents(n => n - 1)
   }, [])
   const parts = mounted ? { content: contents > 0 } : undefined
-  const service = useMachine(stepsMachine, () => ({ ...props, parts }), { scope })
+  const service = useMachine(stepsMachine, () => ({ ...props, parts }), { fieldset: useFieldsetDisabled, scope })
   return { api: connectSteps(service, reactNormalize), service, registerContent }
 }

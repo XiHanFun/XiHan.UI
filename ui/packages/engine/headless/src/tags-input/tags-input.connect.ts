@@ -9,6 +9,7 @@ import type { TagsInputApi, TagsInputItemProps, TagsInputSchema } from './tags-i
 import { contains, dataAttr, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, mergeProps } from '@xihan-ui/core'
 import { TAGS_INPUT_EN_US } from '../locale/en-US'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -39,6 +40,8 @@ export function connectTagsInput<T extends PropTypes>(
   const inputValue = context.get('inputValue')
   const count = value.length
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -240,7 +243,7 @@ export function connectTagsInput<T extends PropTypes>(
       'value': inputValue,
       'placeholder': prop('placeholder'),
       // 单体表单控件用原生 disabled：禁用的框不该能聚焦
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       // 作者把 label 换成非 <label> 元素时 for 会失效，这条兜住名字
       'aria-labelledby': prop('labelled') ? ids.label : undefined,
@@ -422,7 +425,7 @@ export function connectTagsInput<T extends PropTypes>(
       'hidden': editedValue === item.value ? undefined : true,
       // 缓冲只在编辑本标签时才是权威值，别的标签的编辑框照原值显示
       'value': editedValue === item.value ? context.get('editedValue') : item.value,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       // 编辑框没有可见标题，不给名字读屏只会念编辑框
       'aria-label': label.editTagInput(item.value),
@@ -494,7 +497,7 @@ export function connectTagsInput<T extends PropTypes>(
         name: prop('name'),
         // 按断词符拼成一串，后端按同一个符号拆回
         value: value.join(joiner),
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

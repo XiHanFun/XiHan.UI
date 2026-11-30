@@ -4,7 +4,7 @@
  */
 
 import type { FormControlState } from '@xihan-ui/headless'
-import { resolveFormControlState } from '@xihan-ui/headless'
+import { disabledByFieldset, resolveFormControlState } from '@xihan-ui/headless'
 import { useOptionalFieldContext } from '../field/context'
 import { useOptionalFormContext, useOptionalFormField } from './context'
 
@@ -21,7 +21,7 @@ export function useFormControlProps<T extends FormControlState>(props: T): T {
 
   const fieldState: FormControlState | undefined = field
     ? {
-        disabled: field.api.disabled,
+        disabled: field.disabledForControls,
         readOnly: field.api.readOnly,
         required: field.api.required,
         invalid: field.api.invalid,
@@ -29,7 +29,8 @@ export function useFormControlProps<T extends FormControlState>(props: T): T {
     : undefined
   const formState: FormControlState | undefined = form && handle
     ? {
-        disabled: form.api.disabled,
+        // 原生 fieldset 带来的那份不往下压：字段里的控件同在那个 fieldset 里，各自认得出来
+        disabled: form.api.disabled && !disabledByFieldset(form.service.prop),
         readOnly: form.api.readOnly,
         required: form.api.isFieldRequired(handle.name),
         invalid: form.api.isFieldInvalid(handle.name),

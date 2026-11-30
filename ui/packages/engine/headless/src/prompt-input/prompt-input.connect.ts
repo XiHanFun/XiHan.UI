@@ -7,6 +7,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { PromptInputApi, PromptInputSchema } from './prompt-input.types'
 import { dataAttr, isComposingEvent } from '@xihan-ui/core'
 import { PROMPT_INPUT_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { promptInputAnatomy } from './prompt-input.anatomy'
@@ -22,6 +23,8 @@ export function connectPromptInput<T extends PropTypes>(
   const value = context.get('value')
   const isComposing = context.get('isComposing')
   const disabled = state.matches('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const loading = prop('loading') === true
   const submitKey = prop('submitKey') ?? 'enter'
   const allowEmptySubmit = prop('allowEmptySubmit') === true
@@ -33,7 +36,8 @@ export function connectPromptInput<T extends PropTypes>(
    * 比机器守卫多一条「非禁用」：守卫管事件放不放行，这一份管按钮长什么样。
    * 两处必须一起改，否则会出现「按钮亮着但按不动」。
    */
-  const canSubmit = !disabled && !loading && !isComposing && (allowEmptySubmit || value.trim() !== '')
+  const submittable = !loading && !isComposing && (allowEmptySubmit || value.trim() !== '')
+  const canSubmit = !disabled && submittable
   // 按压通道：真源在机器 context，跟踪器只把 Space / Enter 与触屏按住翻成事件；指针按住由 :active 表出
   const pressed = context.get('pressed')
   const press = pressHandlers(service)
@@ -73,7 +77,7 @@ export function connectPromptInput<T extends PropTypes>(
       ...parts.input.attrs,
       'data-xh-field-input': '',
       // 用原生 disabled 属性，同时挡住聚焦与输入
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只在作者给了文案时才发：无条件发会盖掉他自己的 <label for> 与 aria-label
       'aria-label': translations.input,
       'data-state': state.get(),
@@ -134,7 +138,8 @@ export function connectPromptInput<T extends PropTypes>(
       'data-instant': dataAttr(!context.get('modeChanged')),
       'aria-label': loading ? translations.stop : translations.send,
       // 生成期间恒可用，此刻按钮的语义是停止；家族按 data-disabled 给禁用面，与原生 disabled 同步
-      'disabled': (!loading && !canSubmit) || undefined,
+      // 原生 disabled 不算只因原生 fieldset 的那份禁用
+      'disabled': (!loading && !(!nativeDisabled && submittable)) || undefined,
       'data-disabled': dataAttr(!loading && !canSubmit),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；
       // 停止身份下同样有回执，身份切换（loading 翻转）时由机器松开

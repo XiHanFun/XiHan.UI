@@ -11,6 +11,7 @@ import { comboboxMachine, connectCombobox } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useItemsSync } from '../../runtime/items-sync'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
@@ -78,6 +79,7 @@ export function useCombobox(props: ComboboxSchema['props']): ComboboxContext {
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(comboboxMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,

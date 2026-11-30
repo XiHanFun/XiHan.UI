@@ -14,6 +14,7 @@ import type {
 } from './checkbox-group.types'
 import { createPressTracker, dataAttr, isItemDisabled, ITEM_VALUE_ATTR, itemValue, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { checkboxGroupAnatomy } from './checkbox-group.anatomy'
 import { resolveCheckboxGroupLimits } from './checkbox-group.machine'
 
@@ -64,6 +65,8 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
   const { context, prop, send, scope } = service
   const value = context.get('value') ?? []
   const groupDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeGroupDisabled = groupDisabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -99,6 +102,7 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
   const isLocked = (item: CheckboxGroupItemProps): boolean => isChecked(item.value) ? atMin : atMax
   // 组禁用向下传导到每个条目；条目也能单独禁用
   const isDisabled = (item: CheckboxGroupItemProps): boolean => groupDisabled || itemDisabled(item)
+  const nativeIsDisabled = (item: CheckboxGroupItemProps): boolean => nativeGroupDisabled || itemDisabled(item)
   // 能不能被用户改：整组闸门 + 条目自己的声明 + 上下限
   const canToggle = (item: CheckboxGroupItemProps): boolean => editable && !itemDisabled(item) && !isLocked(item)
   // 条目呈现上的禁用：真禁用之外，被上下限锁住的那一项也按禁用表出（表单影子仍照常提交）
@@ -269,7 +273,7 @@ function connectCheckboxGroupKeys<T extends PropTypes>(
       'value': item.value,
       'checked': isChecked(item.value),
       // 单体输入用原生 disabled，禁用项不提交出值
-      'disabled': isDisabled(item) || undefined,
+      'disabled': nativeIsDisabled(item) || undefined,
       // 必填且一项都没选：每份都带 required，拦下空表单；选了任何一项就都撤掉——同名多值里只要有一项勾上就算填了
       'required': (required && value.length === 0) || undefined,
       // inert 把这份输入从焦点与无障碍树里整个摘掉：条目那层是 role=checkbox，

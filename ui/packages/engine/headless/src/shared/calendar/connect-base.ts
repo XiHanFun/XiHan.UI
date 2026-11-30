@@ -14,6 +14,7 @@ import type { CalendarBaseSchema } from './machine-base'
 import type { CalendarCellProps, CalendarPanel } from './types'
 import { resolveLocale } from '@xihan-ui/core'
 import { createDateFormatter, endOfMonth, getLocalTimeZone, PlainDate, startOfMonth, today } from '@xihan-ui/core/date'
+import { disabledByFieldset } from '../dom/fieldset-disabled'
 import { clampIndex } from '../number'
 import {
   buildMonthGrid,
@@ -112,6 +113,11 @@ export interface CalendarFrame {
   canGoNextYear: boolean
   canZoomOutYear: boolean
   canZoomOutMonth: boolean
+  /**
+   * 同上六项，给翻页、钻上去那几颗按钮的原生 disabled 用：不算只因原生 fieldset 的那份禁用。
+   * 那时按钮已由浏览器经 fieldset 停用，撤掉 fieldset 当场恢复；Portal 出去的面板不在 fieldset 里，不该用这一份。
+   */
+  nativeNav: Pick<CalendarFrame, 'canGoPrev' | 'canGoNext' | 'canGoPrevYear' | 'canGoNextYear' | 'canZoomOutYear' | 'canZoomOutMonth'>
   periodAt: (value: string, unit?: CalendarView) => CalendarPeriod | null
   /** 一个周期是否越过 min/max 任一边界（最终查询范围不能跑出边界）。 */
   boundsBlocked: (period: CalendarPeriod) => boolean
@@ -342,13 +348,17 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
   const prevMonthEnd = endOfMonth(visibleStart.subtract({ months: pageMonths }))
   // 往后翻新露出来的是窗口末尾再往后一个月；单面板时 visibleCount 为 1，与从前逐字一致
   const nextMonthStart = startOfMonth(visibleStart.add({ months: visibleCount * pageMonths }))
-  const canGoPrev = !calendarDisabled && (min == null || PlainDate.compare(prevMonthEnd, min) >= 0)
-  const canGoNext = !calendarDisabled && (max == null || PlainDate.compare(nextMonthStart, max) <= 0)
+  const prevInRange = min == null || PlainDate.compare(prevMonthEnd, min) >= 0
+  const nextInRange = max == null || PlainDate.compare(nextMonthStart, max) <= 0
+  const canGoPrev = !calendarDisabled && prevInRange
+  const canGoNext = !calendarDisabled && nextInRange
   // 大步翻的边界同理，只是把步长换成大步
   const prevYearEnd = endOfMonth(visibleStart.subtract({ months: bigMonths }))
   const nextYearStart = startOfMonth(visibleStart.add({ months: visibleCount * pageMonths + bigMonths - pageMonths }))
-  const canGoPrevYear = !calendarDisabled && (min == null || PlainDate.compare(prevYearEnd, min) >= 0)
-  const canGoNextYear = !calendarDisabled && (max == null || PlainDate.compare(nextYearStart, max) <= 0)
+  const prevYearInRange = min == null || PlainDate.compare(prevYearEnd, min) >= 0
+  const nextYearInRange = max == null || PlainDate.compare(nextYearStart, max) <= 0
+  const canGoPrevYear = !calendarDisabled && prevYearInRange
+  const canGoNextYear = !calendarDisabled && nextYearInRange
 
   /**
    * 钻上去还有没有地方可去。
@@ -358,6 +368,15 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
    */
   const canZoomOutYear = !calendarDisabled && view !== 'year'
   const canZoomOutMonth = !calendarDisabled && (view === 'day' || view === 'week')
+  const nativeOn = !(calendarDisabled && !disabledByFieldset(prop))
+  const nativeNav = {
+    canGoPrev: nativeOn && prevInRange,
+    canGoNext: nativeOn && nextInRange,
+    canGoPrevYear: nativeOn && prevYearInRange,
+    canGoNextYear: nativeOn && nextYearInRange,
+    canZoomOutYear: nativeOn && view !== 'year',
+    canZoomOutMonth: nativeOn && (view === 'day' || view === 'week'),
+  }
 
   const headingId = (index?: number): string => {
     const i = panelOf({ index }).index
@@ -444,6 +463,7 @@ export function createCalendarFrame<S extends CalendarBaseSchema>(service: Servi
     canGoNextYear,
     canZoomOutYear,
     canZoomOutMonth,
+    nativeNav,
     periodAt,
     boundsBlocked,
     panelOf,

@@ -11,6 +11,7 @@ import { connectMention, mentionMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useItemsSync } from '../../runtime/items-sync'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
@@ -73,6 +74,7 @@ export function useMention(props: MentionSchema['props']): MentionContext {
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(mentionMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,

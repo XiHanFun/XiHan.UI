@@ -8,6 +8,7 @@ import type { InfiniteScrollApi, InfiniteScrollSchema } from '@xihan-ui/headless
 import type { ComputedRef, Ref } from 'vue'
 import { connectInfiniteScroll, infiniteScrollMachine } from '@xihan-ui/headless'
 import { computed, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -25,6 +26,7 @@ export function useInfiniteScroll(
   getTargetEl: () => HTMLElement | null = () => null,
 ): InfiniteScrollContext {
   const sentinelRef = ref<HTMLElement | null>(null)
+  useFieldsetDisabled()
   const service = useMachine(infiniteScrollMachine, () => ({ ...props, onLoadMore }))
 
   service.refs.set('getSentinelEl', () => sentinelRef.value)

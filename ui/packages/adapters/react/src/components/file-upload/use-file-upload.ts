@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectFileUpload, fileUploadMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -31,7 +32,7 @@ export function useFileUpload(props: FileUploadSchema['props']): FileUploadConte
   const scope = useReactScope()
   const rootRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(fileUploadMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
+  const service = useMachine(fileUploadMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, host: rootRef, scope })
 
   // 文件清单攥在机器里，原生 reset 只清掉那份 type=file 的影子输入（它本来就恒是空串）
   useFormReset(service, rootRef)

@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { connectToolCall, toolCallMachine } from '@xihan-ui/headless'
 import { useMemo, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -28,7 +29,7 @@ export interface ToolCallContext {
 export function useToolCall(machineProps: MachineProps, viewProps: ToolCallProps): ToolCallContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
-  const service = useMachine(toolCallMachine, () => machineProps, { scope })
+  const service = useMachine(toolCallMachine, () => machineProps, { fieldset: useFieldsetDisabled, scope })
   const api = connectToolCall(service, viewProps, reactNormalize)
   const contentRef = useRef<HTMLElement | null>(null)
 

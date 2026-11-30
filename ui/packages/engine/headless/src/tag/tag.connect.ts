@@ -7,6 +7,7 @@ import type { ControlVariant, NormalizeProps, PropTypes, Service } from '@xihan-
 import type { TagApi, TagPressedPart, TagPressPort, TagSchema, TagVariant } from './tag.types'
 import { createPressTracker, dataAttr } from '@xihan-ui/core'
 import { TAG_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { resolveTranslations } from '../shared/translations'
 import { tagAnatomy } from './tag.anatomy'
 
@@ -55,6 +56,8 @@ function buildTagApi<T extends PropTypes>(
   const disabled = !!prop('disabled')
   // 禁用或只读的标签摘不掉：关闭钮仍在位置上，但按不动；只读不落到 root，标签本身不置灰
   const canClose = closable && !disabled && !prop('readOnly')
+  // 关闭钮的原生 disabled 不算只因原生 fieldset 的那份禁用：浏览器已停用它，撤掉 fieldset 当场恢复
+  const nativeCanClose = closable && !(disabled && !disabledByFieldset(prop)) && !prop('readOnly')
 
   const setOpen = (next: boolean): void => {
     if (next !== open)
@@ -97,7 +100,7 @@ function buildTagApi<T extends PropTypes>(
       // 摘掉一枚标签这个动作在 select 与 tags-input 里念的是 Delete，三处用同一个词
       'aria-label': translations.close,
       // 单体控件用原生 disabled：不可聚焦、也不占 Tab 位
-      'disabled': !canClose || undefined,
+      'disabled': !nativeCanClose || undefined,
       'data-disabled': dataAttr(!canClose),
       // 不开放关闭时连按钮一起收起，不留一个按不动的叉；
       // 只是禁用（closable 仍为真）时按钮留在原地，标签的宽度不会因禁用而跳变

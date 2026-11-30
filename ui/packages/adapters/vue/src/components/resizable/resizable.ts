@@ -11,6 +11,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideResizable, useResizableContext } from './context'
 import { useResizable } from './use-resizable'
 
@@ -57,6 +58,7 @@ export const XhResizableRoot = defineComponent({
       emit('dimensions-change', details)
       emit('update:dimensions', details.dimensions)
     }
+    useFieldsetDisabled()
     const ctx = useResizable(withXhConfig('resizable', props) as ResizableProps, notify, details => emit('dimensions-change-end', details))
     provideResizable(ctx)
 

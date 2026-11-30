@@ -12,6 +12,7 @@ import type { TreeContext } from './use-tree'
 import { treeStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { provideTree, provideTreeNode, useTreeContext, useTreeNodeContext } from './context'
@@ -146,6 +147,7 @@ export const XhTreeRoot = defineComponent({
     const onNodeMove: TreeProps['onNodeMove'] = (move) => {
       emit('node-move', move)
     }
+    useFieldsetDisabled()
     const ctx = useTree(withXhConfig('tree', props) as TreeProps, onExpandedValueChange, onSelectionChange, onNodeMove, {
       onBranchLoadStart: details => emit('branch-load-start', details),
       onBranchLoad: details => emit('branch-load', details),

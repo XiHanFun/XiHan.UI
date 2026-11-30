@@ -9,6 +9,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
 import { connectEditable, editableMachine } from '@xihan-ui/headless'
 import { computed, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 import { createVueIdGenerator } from '../../runtime/vue-id'
@@ -44,6 +45,7 @@ export function useEditable(props: Props, callbacks: EditableNotifiers = {}): Ed
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
   const labelCount = ref(0)
+  useFieldsetDisabled()
   const service = useMachine(editableMachine, () => ({ ...props, labelled: labelCount.value > 0, ...callbacks }), scope)
 
   // 传 getter 而非节点，进出编辑态时由机器现取

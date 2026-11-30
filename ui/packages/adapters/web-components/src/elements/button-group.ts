@@ -5,7 +5,7 @@
 
 import type { ActionVariant, Size, Tone } from '@xihan-ui/core'
 import type { ButtonGroupProps } from '@xihan-ui/headless'
-import { buttonGroupAnatomy, buttonGroupMeta, connectButtonGroup } from '@xihan-ui/headless'
+import { buttonGroupAnatomy, buttonGroupMeta, connectButtonGroup, disabledByFieldset } from '@xihan-ui/headless'
 import { BOOLEAN_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { wcNormalize } from '../dom/normalize'
 import { XhElement } from '../element-base'
@@ -81,7 +81,7 @@ export class XhButtonGroupElement extends XhElement {
 
   protected wire(): void {
     // 读响应式 property，不回读 DOM 特性
-    const api = connectButtonGroup(this.configured('button-group', {
+    const props = this.configured('button-group', {
       orientation: this.orientation as ButtonGroupProps['orientation'],
       variant: this.variant,
       tone: this.tone,
@@ -89,7 +89,8 @@ export class XhButtonGroupElement extends XhElement {
       disabled: this.disabled,
       fullWidth: this.fullWidth,
       split: this.split,
-    } satisfies ButtonGroupProps), wcNormalize)
+    } satisfies ButtonGroupProps)
+    const api = connectButtonGroup(props, wcNormalize)
 
     const root = this.getPart('root')
     this.observeSegments(root)
@@ -104,7 +105,8 @@ export class XhButtonGroupElement extends XhElement {
     }
 
     if (root) {
-      this.applyGroupDisabled(root, api.disabled, separators)
+      // 只因落在禁用的原生 fieldset 里而禁用时，段已由浏览器经 fieldset 停用，不另写原生 disabled，撤掉 fieldset 当场恢复
+      this.applyGroupDisabled(root, api.disabled && !disabledByFieldset(props), separators)
       this.applyGroupAxes(root, { variant: api.variant, tone: api.tone, size: api.size }, separators)
     }
   }

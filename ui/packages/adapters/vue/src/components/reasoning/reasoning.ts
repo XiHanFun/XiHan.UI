@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideReasoning, useReasoningContext } from './context'
 import { useReasoning } from './use-reasoning'
 
@@ -42,6 +43,7 @@ export const XhReasoningRoot = defineComponent({
     default?: (props: ReasoningRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const configured = withXhConfig('reasoning', props)
     const machineProps: MachineProps = {
       // 思考中每秒走一次表，已用时据此跟着走

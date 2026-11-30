@@ -16,6 +16,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h, mergeProps } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { XhPortal } from '../../runtime/portal'
 import { useTitleDescriptionPart } from '../../runtime/title-description'
 import { provideFloatingPanel, useFloatingPanelContext } from './context'
@@ -67,6 +68,7 @@ export const XhFloatingPanelRoot = defineComponent({
     default?: (props: FloatingPanelRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const ctx = useFloatingPanel(withXhConfig('floating-panel', props) as FloatingPanelProps, {
       onOpenChange: (details) => {
         emit('open-change', details)

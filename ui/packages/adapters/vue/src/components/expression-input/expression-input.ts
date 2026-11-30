@@ -12,6 +12,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { expressionInputStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onUnmounted, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { renderStructure } from '../../runtime/structure'
@@ -81,6 +82,7 @@ export const XhExpressionInputRoot = defineComponent({
     default?: (props: ExpressionInputRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const ctx = useExpressionInput(withXhConfig('expression-input', useFormControlProps(props)) as ExpressionInputProps, {
       onValueChange: (details) => {
         emit('value-change', details)

@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { isToolCallRunning } from '@xihan-ui/headless'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideToolCall, useToolCallContext } from './context'
 import { useToolCall } from './use-tool-call'
 
@@ -43,6 +44,7 @@ export const XhToolCallRoot = defineComponent({
     default?: (props: ToolCallRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const configured = withXhConfig('tool-call', props)
     // 作者只写 phase，跑不跑由纯函数折出来交给机器
     const machineProps: MachineProps = {

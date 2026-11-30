@@ -8,6 +8,7 @@ import type { SelectApi } from '../select'
 import type { PaginationApi, PaginationPressedKey, PaginationServices } from './pagination.types'
 import { dataAttr, isComposingEvent, ITEM_VALUE_ATTR } from '@xihan-ui/core'
 import { connectSelect } from '../select'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { OVERLAY_PLACEMENT_LIST, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { keyedPressProps } from '../shared/press'
 import { paginationAnatomy } from './pagination.anatomy'
@@ -32,6 +33,8 @@ export function connectPagination<T extends PropTypes>(
 
   // 整组禁用压过一切：翻页钮、页码与省略位都不可操作
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const hasPrev = page > 1
   const hasNext = page < totalPages
   const canGoPrev = hasPrev && !disabled
@@ -136,7 +139,7 @@ export function connectPagination<T extends PropTypes>(
       'min': 1,
       'max': Math.max(totalPages, 1),
       'aria-label': label.jumper,
-      'disabled': totalPages === 0 || disabled || undefined,
+      'disabled': totalPages === 0 || nativeDisabled || undefined,
       'data-empty': dataAttr(totalPages === 0),
       // 跳页框自身就是字段家族的外壳：描边、底、圆角、聚焦边与环、禁用面由家族按 data-variant 画
       'data-xh-field-chrome': '',
@@ -171,7 +174,7 @@ export function connectPagination<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
       'data-xh-action-size': prop('size') ?? 'md',
-      'disabled': !canGoPrev || undefined,
+      'disabled': !(hasPrev && !nativeDisabled) || undefined,
       'data-disabled': dataAttr(!canGoPrev),
       ...press('first', !canGoPrev),
       'onClick': () => setPage(1),
@@ -187,7 +190,7 @@ export function connectPagination<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
       'data-xh-action-size': prop('size') ?? 'md',
-      'disabled': !canGoPrev || undefined,
+      'disabled': !(hasPrev && !nativeDisabled) || undefined,
       'data-disabled': dataAttr(!canGoPrev),
       ...press('prev', !canGoPrev),
       // 不再判一次 canGoPrev：边界由机器的夹取守住，值没变 cell 也不会通知宿主
@@ -204,7 +207,7 @@ export function connectPagination<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
       'data-xh-action-size': prop('size') ?? 'md',
-      'disabled': !canGoNext || undefined,
+      'disabled': !(hasNext && !nativeDisabled) || undefined,
       'data-disabled': dataAttr(!canGoNext),
       ...press('next', !canGoNext),
       'onClick': () => send({ type: 'PAGE.NEXT' }),
@@ -220,7 +223,7 @@ export function connectPagination<T extends PropTypes>(
       'data-xh-action-variant': 'ghost',
       'data-xh-action-display': 'always',
       'data-xh-action-size': prop('size') ?? 'md',
-      'disabled': !canGoNext || undefined,
+      'disabled': !(hasNext && !nativeDisabled) || undefined,
       'data-disabled': dataAttr(!canGoNext),
       ...press('last', !canGoNext),
       'onClick': () => setPage(totalPages),
@@ -243,7 +246,7 @@ export function connectPagination<T extends PropTypes>(
         'aria-current': current ? 'page' : undefined,
         'data-current': dataAttr(current),
         // 整组禁用时页码同样是原生 disabled：不可聚焦、脱出 Tab 序列
-        'disabled': disabled || undefined,
+        'disabled': nativeDisabled || undefined,
         'data-disabled': dataAttr(disabled),
         // 行里与摊开面板里的页码同用 item:页号，同一页不会同时出现在两处
         ...press(`item:${item.page}`, disabled),
@@ -281,7 +284,7 @@ export function connectPagination<T extends PropTypes>(
       'aria-haspopup': 'true',
       'aria-controls': openEllipsis === props.side ? ids.content : undefined,
       'data-state': openEllipsis === props.side ? 'open' : 'closed',
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-disabled': dataAttr(disabled),
       ...press(`ellipsis:${props.side}`, disabled),
       'onPointerenter': () => send({ type: 'ELLIPSIS.ENTER', side: props.side }),

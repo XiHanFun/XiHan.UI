@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { hasNamingContent, ratingStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -77,6 +78,7 @@ export const XhRatingRoot = defineComponent({
     const onHoverChange: RatingProps['onHoverChange'] = (details) => {
       emit('hover-change', details)
     }
+    useFieldsetDisabled()
     const ctx = useRating(withXhConfig('rating', useFormControlProps(props)) as RatingProps, { onValueChange, onHoverChange })
     provideRating(ctx)
     return () => {

@@ -9,6 +9,7 @@ import { dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { COLOR_FIELD_EN_US } from '../locale/en-US'
 import { colorCss, colorParse, colorToRgba } from '../shared/color'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -35,6 +36,8 @@ export function connectColorField<T extends PropTypes>(
   const valid = parsed !== null
   const rgba = parsed ?? colorToRgba(value)
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   // 作者标的无效与草稿收不下是同一种表达：框描红、读屏念 invalid
   const invalid = !!prop('invalid') || draftInvalid
@@ -125,7 +128,7 @@ export function connectColorField<T extends PropTypes>(
       'autocapitalize': 'none',
       // 布尔要写成字符串：WC 侧 spread 见到 false 会把属性整个摘掉，与 Vue 侧对不上
       'spellcheck': 'false',
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       'required': prop('required') || undefined,
       // 作者把 label 换成非 <label> 元素时 for 会失效，这条兜住名字
@@ -205,7 +208,7 @@ export function connectColorField<T extends PropTypes>(
       ...hiddenInputProps({
         name: prop('name'),
         value,
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

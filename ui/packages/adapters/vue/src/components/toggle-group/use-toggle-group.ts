@@ -8,6 +8,7 @@ import type { ToggleGroupApi, ToggleGroupSchema } from '@xihan-ui/headless'
 import type { ComputedRef } from 'vue'
 import { connectToggleGroup, toggleGroupMachine } from '@xihan-ui/headless'
 import { computed } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -24,6 +25,7 @@ export function useToggleGroup(
   onValueChange?: ToggleGroupSchema['props']['onValueChange'],
 ): ToggleGroupContext {
   // onValueChange 由组件外壳（emit）或组合式调用方提供，随 props 一并喂给机器
+  useFieldsetDisabled()
   const service = useMachine(toggleGroupMachine, () => ({ ...props, onValueChange }))
   const api = computed(() => connectToggleGroup<PropTypes, unknown>(service, vueNormalize))
   return { api, service }

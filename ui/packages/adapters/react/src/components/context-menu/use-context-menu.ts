@@ -10,6 +10,7 @@ import type { OverlayWiring } from '../../runtime/use-overlay'
 import { connectContextMenu, contextMenuMachine, createMenuTreeNode } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useMemo, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useLatest } from '../../runtime/use-latest'
@@ -72,6 +73,7 @@ export function useContextMenu(props: ContextMenuSchema['props']): ContextMenuCo
   })
 
   const service = useMachine(contextMenuMachine, () => props, {
+    fieldset: useFieldsetDisabled,
     host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,

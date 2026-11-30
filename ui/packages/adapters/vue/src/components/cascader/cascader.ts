@@ -22,6 +22,7 @@ import type { CascaderContext } from './use-cascader'
 import { cascaderStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onUpdated, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText } from '../../runtime/slot-content'
@@ -167,6 +168,7 @@ export const XhCascaderRoot = defineComponent({
       emit('open-change', details)
       emit('update:open', details.open)
     }
+    useFieldsetDisabled()
     const ctx = useCascader(withHandlers(withXhConfig('cascader', useFormControlProps(props)), { onClear: () => emit('clear') }) as CascaderProps, {
       onValueChange: notifyValue,
       onOpenChange: notifyOpen,

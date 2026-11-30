@@ -11,6 +11,7 @@ import { createScope } from '@xihan-ui/core'
 import { connectHoverCard, hoverCardMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { computed, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
 import { useMachine } from '../../runtime/use-machine'
@@ -45,6 +46,7 @@ export function useHoverCard(
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
   const presence = useTitleDescriptionPresence()
+  useFieldsetDisabled()
   const service = useMachine(hoverCardMachine, () => ({ ...props, parts: presence.parts.value, onOpenChange }), scope)
 
   // 元素 getter 在无 DOM 环境下也要设，连接层判定焦点去向时经它们取节点

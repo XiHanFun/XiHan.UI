@@ -11,6 +11,7 @@ import type { OverlayWiring } from '../../runtime/use-overlay'
 import { connectPopover, popoverMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
@@ -75,6 +76,7 @@ export function usePopover(props: PopoverSchema['props']): PopoverContext {
 
   const presence = useTitleDescriptionPresence()
   const service = useMachine(popoverMachine, () => ({ ...props, parts: presence.parts }), {
+    fieldset: useFieldsetDisabled,
     host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,

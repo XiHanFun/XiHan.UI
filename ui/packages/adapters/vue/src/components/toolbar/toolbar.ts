@@ -10,6 +10,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { toolbarOverflowMenuProps } from '@xihan-ui/headless'
 import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergePartProps } from '../../runtime/merge-props'
 import { XhMenuRoot } from '../menu/menu'
 import { provideToolbar, useToolbarContext } from './context'
@@ -38,6 +39,7 @@ export const XhToolbarRoot = defineComponent({
   }>,
   // 无对外事件，条目的点击与切换由条目自行派发
   setup(props, { slots }) {
+    useFieldsetDisabled()
     const ctx = useToolbar(withXhConfig('toolbar', props) as ToolbarProps)
     provideToolbar(ctx)
     return () => h('div', {

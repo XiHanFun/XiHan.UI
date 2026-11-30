@@ -11,6 +11,7 @@ import { fieldStructure, hasNamingContent } from '@xihan-ui/headless'
 import { defineComponent, h, ref } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { withoutScopeClass } from '../../runtime/merge-props'
 import { renderStructure } from '../../runtime/structure'
 import { useOptionalFormContext, useOptionalFormField } from '../form/context'
@@ -44,7 +45,7 @@ export const XhFieldRoot = defineComponent({
   }>,
   setup(props, { slots }) {
     // 字段集压下来的作用域禁用也落到字段上：标题与说明随组内控件一起变淡
-    const ctx = useField(withXhConfig('field', useFormControlProps(props)))
+    const ctx = useField(withXhConfig('field', useFormControlProps(props)), useFieldsetDisabled())
     provideField(ctx)
     return () => h('div', ctx.api.value.getRootProps(), slots.default
       ? slots.default()

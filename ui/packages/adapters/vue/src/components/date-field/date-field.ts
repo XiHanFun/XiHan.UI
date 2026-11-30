@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { dateFieldStructure } from '@xihan-ui/headless'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { withHandlers } from '../../runtime/with-handlers'
@@ -89,6 +90,7 @@ export const XhDateFieldRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useDateField(withHandlers(withXhConfig('date-field', useFormControlProps(props)), { onClear: () => emit('clear') }) as DateFieldProps, { onValueChange })
     provideDateField(ctx)
     return () => {

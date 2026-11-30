@@ -6,6 +6,7 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { EditableActivationMode, EditableApi, EditablePressedPart, EditableSchema } from './editable.types'
 import { createPressTracker, dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { editableAnatomy } from './editable.anatomy'
 import {
   EDITABLE_DEFAULT_ACTIVATION_MODE,
@@ -28,6 +29,8 @@ export function connectEditable<T extends PropTypes>(
   const committedValue = context.get('committedValue')
   const empty = value === ''
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const required = !!prop('required')
   const invalid = !!prop('invalid')
@@ -184,7 +187,7 @@ export function connectEditable<T extends PropTypes>(
       'maxlength': maxLength,
       // connect 在 render 期求值、不得读 DOM，宽度只能用由值算出的原生 size
       'size': autoSize ? editableInputSize(value, placeholder) : undefined,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       // label 部件若不是 <label> 元素，for 会失效，靠这条兜住可访问名
       'aria-labelledby': prop('labelled') ? ids.label : undefined,
@@ -249,7 +252,8 @@ export function connectEditable<T extends PropTypes>(
       'type': 'button',
       'aria-controls': ids.input,
       // 用原生 disabled 而非 aria-disabled：只给 data-disabled 的话按钮仍可聚焦、读屏仍念"可点"
-      'disabled': !interactive || undefined,
+      // 原生 disabled 不算只因原生 fieldset 的那份禁用
+      'disabled': (nativeDisabled || readOnly) || undefined,
       'data-disabled': dataAttr(!interactive),
       'hidden': editing || undefined,
       'data-state': stateAttr,

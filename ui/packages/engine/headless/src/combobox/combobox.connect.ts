@@ -12,6 +12,7 @@ import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { virtualCollectionAria } from '../shared/collection/virtual-collection'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
@@ -93,6 +94,8 @@ function connectComboboxKeys<T extends PropTypes>(
     revealIndex: (virtualizer, index) => virtualizer.scrollToIndex(index, { align: 'auto' }),
   })
   const { open, stateAttr, placement, position, multiple, value, disabled, readOnly, variant, loading, invalid } = frame
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const { collection, metaOf, indexOf, virtualizer, maxSelected, blockedByLimit, itemDisabled, itemTone } = frame
   const { pressedPart, pressedValue, press, highlightedItem, highlightBy, groupLabelId } = frame
   // 高亮不承载焦点，只经 aria-activedescendant 上报；收起时为 null
@@ -127,6 +130,7 @@ function connectComboboxKeys<T extends PropTypes>(
     tone: prop('tone'),
     size: prop('size'),
     disabled,
+    disabledByFieldset: disabledByFieldset(prop),
     readOnly,
     onDelete: (v) => {
       frame.deselect(v)
@@ -310,7 +314,7 @@ function connectComboboxKeys<T extends PropTypes>(
       'autocapitalize': 'none',
       'placeholder': prop('placeholder'),
       'value': inputValue,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       // 作者把 label 换成非 <label> 元素时 for 会失效，这条兜住名字
       'aria-labelledby': prop('labelled') ? ids.label : undefined,
@@ -459,7 +463,8 @@ function connectComboboxKeys<T extends PropTypes>(
         // 整个组合框只占一个 Tab 位（输入框），按钮退出 Tab 序列
         'tabindex': -1,
         // 单体控件用原生 disabled（与候选条目的 aria-disabled 相反）
-        'disabled': !interactive || undefined,
+        // 原生 disabled 不算只因原生 fieldset 的那份禁用
+        'disabled': (nativeDisabled || readOnly) || undefined,
         // 钮里只有一枚箭头，名字只能从这里给；展开与否由输入框的 aria-expanded 说，名字不跟着变
         'aria-label': translations.trigger,
         'aria-controls': ids.content,
@@ -702,7 +707,7 @@ function connectComboboxKeys<T extends PropTypes>(
             name: prop('name'),
             // 每个选中值对应一个同名原生控件，值内的逗号保持原样。
             value: input.value,
-            disabled,
+            disabled: nativeDisabled,
             form: prop('form'),
           }),
         })
@@ -714,7 +719,7 @@ function connectComboboxKeys<T extends PropTypes>(
           'form': prop('form'),
           'value': '',
           'required': required || undefined,
-          'disabled': disabled || undefined,
+          'disabled': nativeDisabled || undefined,
           'tabindex': -1,
           'aria-hidden': true,
           'style': VISUALLY_HIDDEN_STYLE,

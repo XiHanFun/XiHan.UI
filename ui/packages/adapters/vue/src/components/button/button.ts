@@ -9,6 +9,7 @@ import type { InjectionKey, PropType, Ref } from 'vue'
 import type { PropsOf } from '../../runtime/props-of'
 import { buttonMachine, connectButton } from '@xihan-ui/headless'
 import { computed, defineComponent, h, inject, provide, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 import { useButtonGroupContext } from '../button-group/context'
@@ -44,6 +45,7 @@ export const XhButton = defineComponent({
     // 组的 variant / tone / size 走同一条路下来，段自己写了的优先，组值再压过全局配置的 size
     const group = useButtonGroupContext()
     // 机器只承载按压通道；全局配置（size）由 useMachine 那一处并入
+    useFieldsetDisabled()
     const service = useMachine(buttonMachine, () => ({
       ...props,
       disabled: props.disabled || !!group?.value.disabled,

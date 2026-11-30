@@ -31,6 +31,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { formFieldModel } from '@xihan-ui/headless'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideForm, provideFormField, useFormContext } from './context'
 import { useForm } from './use-form'
 
@@ -126,6 +127,7 @@ const XhFormRootImpl = defineComponent({
     default?: (props: FormRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const ctx = useForm(withXhConfig('form', props) as FormProps, {
       onValuesChange: (details) => {
         emit('values-change', details)

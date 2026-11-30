@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { provideClipboard, useClipboardContext } from './context'
 import { useClipboard } from './use-clipboard'
@@ -40,6 +41,7 @@ export const XhClipboardRoot = defineComponent({
     default?: (props: ClipboardRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const ctx = useClipboard(withXhConfig('clipboard', props) as ClipboardProps, {
       onStatusChange: details => emit('status-change', details),
       onCopyError: details => emit('copy-error', details),

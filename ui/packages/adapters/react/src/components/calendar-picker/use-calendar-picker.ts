@@ -8,6 +8,7 @@ import type { CalendarPickerApi, CalendarPickerSchema } from '@xihan-ui/headless
 import type { RefObject } from 'react'
 import { calendarPickerMachine, connectCalendarPicker } from '@xihan-ui/headless'
 import { useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -27,6 +28,7 @@ export function useCalendarPicker(props: CalendarPickerSchema['props']): Calenda
   const rootRef = useRef<HTMLElement | null>(null)
 
   const service = useMachine(calendarPickerMachine, () => props, {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     // 机器的挂载效应会立刻读 refs，交在 onCreate 里才赶得上

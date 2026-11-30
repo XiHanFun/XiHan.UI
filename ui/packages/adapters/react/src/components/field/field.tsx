@@ -67,10 +67,10 @@ export function XhFieldRoot({
   ...rest
 }: XhFieldRootProps): ReactNode {
   // 字段集压下来的作用域禁用也落到字段上：标题与说明随组内控件一起变淡；
-  // 没有状态机，作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用
+  // 没有状态机，作者写的禁用原生 <fieldset> 由这里认：标题与说明随组内控件一起变淡
   const hostRef = useRef<HTMLDivElement | null>(null)
   const fenced = useFieldsetDisabled(hostRef)
-  const ctx = useField(withXhConfig('field', useFormControlProps({ invalid, required, disabled: fenced || disabled, readOnly, controlId })))
+  const ctx = useField(withXhConfig('field', useFormControlProps({ invalid, required, disabled, readOnly, controlId })), fenced)
   return (
     <FieldProvider value={ctx}>
       <div {...mergeReactProps(ctx.api.getRootProps(), rest, { ref: hostRef })}>

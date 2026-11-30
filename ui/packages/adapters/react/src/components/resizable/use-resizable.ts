@@ -8,6 +8,7 @@ import type { ResizableApi, ResizableSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectResizable, resizableMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -28,7 +29,7 @@ export function useResizable(props: ResizableSchema['props']): ResizableContext 
     service.refs.set('getRootEl', () => rootRef.current)
   }, [])
 
-  const service = useMachine(resizableMachine, () => props, { host: rootRef, scope, onCreate })
+  const service = useMachine(resizableMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
 
   return { api: connectResizable(service, reactNormalize), service, rootRef }
 }

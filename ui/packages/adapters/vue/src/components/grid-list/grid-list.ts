@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { computed, defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { provideGridList, provideGridListRow, useGridListContext, useGridListRow } from './context'
 import { useGridList } from './use-grid-list'
@@ -44,6 +45,7 @@ export const XhGridListRoot = defineComponent({
   },
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const context = useGridList(
       withXhConfig('grid-list', props) as GridListProps,
       (details) => {

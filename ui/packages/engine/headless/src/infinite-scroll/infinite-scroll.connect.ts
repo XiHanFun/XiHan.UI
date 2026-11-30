@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { InfiniteScrollApi, InfiniteScrollSchema } from './infinite-scroll.types'
 import { dataAttr } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { infiniteScrollAnatomy } from './infinite-scroll.anatomy'
 
@@ -15,11 +16,13 @@ export function connectInfiniteScroll<T extends PropTypes>(
   service: Service<InfiniteScrollSchema>,
   normalize: NormalizeProps<T>,
 ): InfiniteScrollApi<T> {
-  const { send, state, context } = service
+  const { send, state, context, prop } = service
 
   const phase = state.get()
   const loading = phase === 'loading'
   const disabled = phase === 'paused'
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   // 按压通道：真源在机器 context，跟踪器只把 Space / Enter 与触屏按住翻成事件；指针按住由 :active 表出
   const pressed = context.get('pressed')
   const press = pressHandlers(service)
@@ -56,7 +59,7 @@ export function connectInfiniteScroll<T extends PropTypes>(
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'md',
       'type': 'button',
-      'disabled': loading || disabled || undefined,
+      'disabled': loading || nativeDisabled || undefined,
       'data-loading': dataAttr(loading),
       'data-disabled': dataAttr(disabled),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active（row 档只换面）

@@ -18,6 +18,7 @@ import {
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
@@ -82,6 +83,7 @@ export function useDatePicker(props: DatePickerSchema['props']): DatePickerConte
   // 三台内嵌机器的 props 都从编排机现读，编排机须先建立
   const { present: labelled, register: registerLabel } = usePartPresence()
   const root = useMachine(datePickerMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,

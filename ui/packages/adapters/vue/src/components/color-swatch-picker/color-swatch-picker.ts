@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { colorSwatchPickerStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -61,6 +62,7 @@ export const XhColorSwatchPickerRoot = defineComponent({
       emit('update:value', details.value)
     }
     // withXhConfig 只能在 setup 期调，机器在运行期读这份代理
+    useFieldsetDisabled()
     const ctx = useColorSwatchPicker(withXhConfig('color-swatch-picker', useFormControlProps(props)) as ColorSwatchPickerProps, notify)
     provideColorSwatchPicker(ctx)
     // 放进表单字段时，字段的标题与说明接到组上：读屏进组时念组名与说明

@@ -4,7 +4,7 @@
  */
 
 import type { FieldApi, FieldProps, FieldRenderedParts } from '@xihan-ui/headless'
-import type { ComputedRef } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
 import { connectField } from '@xihan-ui/headless'
 import { computed, onBeforeUnmount, onMounted, onUpdated, reactive, ref } from 'vue'
@@ -18,10 +18,13 @@ export interface FieldContext {
   api: ComputedRef<FieldApi>
   /** 已挂载的 label / description / error-text 各几个，由部件自行登记。 */
   partCounts: Record<FieldPartName, number>
+  /** 交给字段里控件的禁用：不含原生 fieldset 带来的那份，控件同在那个 fieldset 里，各自认得出来。 */
+  disabledForControls: () => boolean
 }
 
 // Field 无状态机，只用一份实例级 scope 派生 part id，props 变了由 computed 重算属性
-export function useField(props: FieldProps): FieldContext {
+/** fenced 是字段落没落在作者写的禁用原生 fieldset 里：落在里面时标题与说明随组内控件一起变淡。 */
+export function useField(props: FieldProps, fenced?: Readonly<Ref<boolean>>): FieldContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
   const partCounts = reactive<Record<FieldPartName, number>>({ label: 0, description: 0, errorText: 0, control: 0 })
@@ -33,8 +36,8 @@ export function useField(props: FieldProps): FieldContext {
   const parts = computed<FieldRenderedParts | undefined>(() => mounted.value
     ? { label: partCounts.label > 0, description: partCounts.description > 0, errorText: partCounts.errorText > 0, control: partCounts.control > 0 }
     : undefined)
-  const api = computed(() => connectField({ ...props, parts: parts.value }, scope, vueNormalize))
-  return { api, partCounts }
+  const api = computed(() => connectField({ ...props, disabled: fenced?.value || props.disabled, parts: parts.value }, scope, vueNormalize))
+  return { api, partCounts, disabledForControls: () => !!props.disabled }
 }
 
 /**

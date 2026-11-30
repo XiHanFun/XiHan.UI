@@ -16,6 +16,7 @@ import type {
   FilterOperandSource,
 } from './filter-builder.types'
 import { dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { filterBuilderAnatomy } from './filter-builder.anatomy'
 import {
   FILTER_BUILDER_MAX_DEPTH,
@@ -122,6 +123,8 @@ export function connectFilterBuilder<T extends PropTypes>(
   const fields = prop('fields') ?? []
   const parameters = prop('parameters') ?? []
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const size = prop('size')
   const inputs = context.get('inputs')
@@ -158,7 +161,7 @@ export function connectFilterBuilder<T extends PropTypes>(
     'data-xh-action-display': 'always',
     'data-xh-action-size': 'xs',
   }
-  const toggleShared = { disabled: disabled || readOnly, size }
+  const toggleShared = { disabled: nativeDisabled || readOnly, size }
 
   const groupAt = (path: FilterPath): FilterBuilderGroupView | undefined => {
     const node = viewAt(tree, path)
@@ -371,7 +374,7 @@ export function connectFilterBuilder<T extends PropTypes>(
       'type': 'button',
       'aria-label': t.removeGroup,
       'hidden': path.length === 0 || undefined,
-      'disabled': disabled || readOnly || undefined,
+      'disabled': nativeDisabled || readOnly || undefined,
       'data-disabled': dataAttr(disabled || readOnly),
       'onClick': () => send({ type: 'NODE.REMOVE', path }),
     }),
@@ -384,7 +387,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         ...addAction,
         'id': group ? filterAddTriggerDomId(service, group.key) : undefined,
         'type': 'button',
-        'disabled': disabled || readOnly || undefined,
+        'disabled': nativeDisabled || readOnly || undefined,
         'data-disabled': dataAttr(disabled || readOnly),
         'onClick': () => send({ type: 'CONDITION.ADD', path }),
       })
@@ -394,7 +397,7 @@ export function connectFilterBuilder<T extends PropTypes>(
       ...addAction,
       'type': 'button',
       'hidden': !groupAt(path)?.canAddGroup || undefined,
-      'disabled': disabled || readOnly || undefined,
+      'disabled': nativeDisabled || readOnly || undefined,
       'data-disabled': dataAttr(disabled || readOnly),
       'onClick': () => send({ type: 'GROUP.ADD', path }),
     }),
@@ -445,7 +448,7 @@ export function connectFilterBuilder<T extends PropTypes>(
         ...deleteAction,
         'type': 'button',
         'aria-label': view ? t.removeCondition(view.number) : undefined,
-        'disabled': disabled || readOnly || undefined,
+        'disabled': nativeDisabled || readOnly || undefined,
         'data-disabled': dataAttr(disabled || readOnly),
         'onClick': () => send({ type: 'NODE.REMOVE', path }),
       })

@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { connectReasoning, toolCallMachine } from '@xihan-ui/headless'
 import { useMemo, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -28,7 +29,7 @@ export interface ReasoningContext {
 export function useReasoning(machineProps: MachineProps, viewProps: ReasoningProps): ReasoningContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
-  const service = useMachine(toolCallMachine, () => machineProps, { scope })
+  const service = useMachine(toolCallMachine, () => machineProps, { fieldset: useFieldsetDisabled, scope })
   const api = connectReasoning(service, viewProps, reactNormalize)
   const contentRef = useRef<HTMLElement | null>(null)
 

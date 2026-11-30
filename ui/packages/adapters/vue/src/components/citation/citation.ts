@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { citationSourceTitle } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { XhPortal } from '../../runtime/portal'
 import { slotPaints } from '../../runtime/slot-content'
 import { provideCitation, provideCitationSource, useCitationContext, useCitationSource } from './context'
@@ -47,6 +48,7 @@ export const XhCitationRoot = defineComponent({
   },
   setup(props, { emit, slots }) {
     // props 原样交进去、在取值器里展开：在这里展开会把首帧的值冻住，受控写回与改档都传不进机器
+    useFieldsetDisabled()
     const context = useCitation(withXhConfig('citation', props) as CitationProps, {
       onActiveSourceChange: (details) => {
         emit('active-source-change', details)

@@ -7,6 +7,7 @@ import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-u
 import type { SignaturePadApi, SignaturePadSchema, SignaturePadTrigger } from './signature-pad.types'
 import { createPressTracker, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { SIGNATURE_PAD_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { resolveTranslations } from '../shared/translations'
 import { signaturePadAnatomy } from './signature-pad.anatomy'
 import { signaturePadSvg, strokesToPaths } from './signature-pad.geometry'
@@ -27,6 +28,8 @@ export function connectSignaturePad<T extends PropTypes>(
 ): SignaturePadApi<T> {
   const { context, prop, send, scope, state } = service
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const required = !!prop('required')
   const invalid = !!prop('invalid')
@@ -172,7 +175,7 @@ export function connectSignaturePad<T extends PropTypes>(
       // 按钮里通常只有一个叉，读屏念不出它清掉的是什么
       'aria-label': translations.clearTrigger,
       // 单体控件用原生 disabled；它不是集合条目，不必留着当导航起点
-      'disabled': !editable || undefined,
+      'disabled': (nativeDisabled || readOnly) || undefined,
       'data-disabled': dataAttr(!editable),
       // 空画布时按钮照常可按（按下去是空操作），收掉它会让焦点掉回 body
       'data-empty': dataAttr(empty),
@@ -201,7 +204,7 @@ export function connectSignaturePad<T extends PropTypes>(
       'aria-label': translations.undoTrigger,
       // 整块禁用或只读时走原生 disabled；撤销栈空时走 aria-disabled，焦点留在原处——
       // 原生 disabled 会让刚把最后一笔撤掉的这颗钮把焦点丢回 body
-      'disabled': !editable || undefined,
+      'disabled': (nativeDisabled || readOnly) || undefined,
       'aria-disabled': editable && !canUndo ? 'true' : undefined,
       'data-disabled': dataAttr(!editable || !canUndo),
       // 与清空按钮同一身份：Action Control text 档 sm、缺省 outline
@@ -222,7 +225,7 @@ export function connectSignaturePad<T extends PropTypes>(
       'type': 'button',
       'aria-label': translations.redoTrigger,
       // 重做栈空时走 aria-disabled，理由同撤销按钮
-      'disabled': !editable || undefined,
+      'disabled': (nativeDisabled || readOnly) || undefined,
       'aria-disabled': editable && !canRedo ? 'true' : undefined,
       'data-disabled': dataAttr(!editable || !canRedo),
       'data-xh-action-control': '',
@@ -260,7 +263,7 @@ export function connectSignaturePad<T extends PropTypes>(
       'value': toSvg(),
       'required': required || undefined,
       // 原生 disabled，禁用时不提交值
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只读随 prop 走，恒真会让 required 不生效
       'readonly': readOnly || undefined,
       'aria-invalid': invalid ? 'true' : 'false',

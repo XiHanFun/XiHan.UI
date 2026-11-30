@@ -9,6 +9,7 @@ import type { FormatInputDecimalsMode, FormatInputDraft, FormatInputKind } from 
 import type { FormatInputApi, FormatInputKindOption, FormatInputOption, FormatInputSchema } from './format-input.types'
 import { dataAttr } from '@xihan-ui/core'
 import { FORMAT_DECIMALS_LIMIT, FORMAT_KINDS, FORMAT_ROUNDINGS, NUMERAL_STYLES } from '@xihan-ui/expression'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { formatInputAnatomy } from './format-input.anatomy'
 import { formatInputTranslations } from './format-input.machine'
 import { FORMAT_INPUT_DATE_PATTERNS, FORMAT_INPUT_DECIMALS_MODES, formatFromDraft, formatPreview } from './format-input.model'
@@ -73,6 +74,8 @@ export function connectFormatInput<T extends PropTypes>(
   const kinds = prop('kinds') ?? FORMAT_KINDS
   const clearable = prop('clearable') ?? true
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const size = prop('size')
   const variant = prop('variant')
@@ -91,7 +94,8 @@ export function connectFormatInput<T extends PropTypes>(
   const kindControl = kindItems.length <= TOGGLE_LIMIT ? 'toggle-group' : 'select'
   const kindValue: FormatInputKindOption | null = mixed ? null : draft.kind ?? 'none'
   const patterns = prop('datePatterns') ?? FORMAT_INPUT_DATE_PATTERNS
-  const shared = { disabled, readOnly, size }
+  // 里面的下拉、数字框与开关同在原生 fieldset 里，各自认得出它；交下去的禁用不带只因 fieldset 的那一份
+  const shared = { disabled: nativeDisabled, readOnly, size }
   // 下拉、数字框与组合框是字段形态的控件，形态跟着本组件走；开关与分段切换没有这一轴
   const fieldStyle = { ...shared, variant }
 
@@ -151,7 +155,7 @@ export function connectFormatInput<T extends PropTypes>(
     getErrorTextProps: () => normalize.element({ ...parts['error-text'].attrs, id: ids['error-text'], hidden: issue === null || undefined }),
 
     getKindToggleGroupProps: () => ({
-      disabled: disabled || readOnly,
+      disabled: nativeDisabled || readOnly,
       size,
       collection: kindItems.map(item => ({ value: item.value, label: item.label })),
       value: kindValue,
@@ -175,7 +179,7 @@ export function connectFormatInput<T extends PropTypes>(
       },
     }),
     getDecimalsModeControlProps: () => ({
-      disabled: disabled || readOnly,
+      disabled: nativeDisabled || readOnly,
       size,
       collection: FORMAT_INPUT_DECIMALS_MODES.map(mode => ({ value: mode, label: t.decimalsModeOption(mode) })),
       value: draft.decimalsMode,

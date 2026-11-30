@@ -20,6 +20,7 @@ import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { colorCss, colorHsvaToRgba, colorHueCss, colorParse, colorResolveFormat, colorResolveHsva } from '../shared/color'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -86,6 +87,8 @@ export function connectColorPicker<T extends PropTypes>(
   const format = colorResolveFormat(prop('format') as string | undefined) ?? 'hex'
   const alpha = prop('alpha') ?? false
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -103,8 +106,13 @@ export function connectColorPicker<T extends PropTypes>(
   const canClear = clearable && !multiple && !inline && interactive && !blank
   const maxSelected = resolveMaxSelected(prop('maxSelected'))
   // 「添加」：工作色解析得出、还没选过、没到上限
-  const canAdd = multiple && interactive && colorParse(value) != null && !colorPickerIncludes(selected, value)
+  const addable = multiple && colorParse(value) != null && !colorPickerIncludes(selected, value)
     && (maxSelected == null || selected.length < maxSelected)
+  const canAdd = interactive && addable
+  // 面板里的原生控件：常驻形态铺在根里，与触发钮一样不算只因原生 fieldset 的那份禁用；
+  // 浮层形态 Portal 出去，不在 fieldset 里，照写禁用
+  const panelDisabled = inline ? nativeDisabled : disabled
+  const panelInteractive = !panelDisabled && !readOnly
   // 横轴（取色区的饱和度）跟着 dir 掉头；上下两键恒是屏幕向上变大，与 dir 无关
   const flipHorizontal = dir === 'rtl'
 
@@ -131,7 +139,8 @@ export function connectColorPicker<T extends PropTypes>(
    *
    * 只读只是改不动（仍可聚焦）；禁用与通道没开才是不可用（抽 Tab 位、报 aria-disabled）。
    */
-  const inputInert = (channel: ColorPickerInputChannel): boolean => disabled || (channel === 'a' && !alpha)
+  // 分量输入框的原生 disabled：面板里的控件，随面板铺在哪儿定
+  const inputInert = (channel: ColorPickerInputChannel): boolean => panelDisabled || (channel === 'a' && !alpha)
 
   const inputText = (channel: ColorPickerInputChannel): string =>
     draft?.channel === channel ? draft.text : colorPickerInputText(hsva, channel, alpha)
@@ -170,6 +179,7 @@ export function connectColorPicker<T extends PropTypes>(
     tone: undefined,
     size: prop('size'),
     disabled,
+    disabledByFieldset: disabledByFieldset(prop),
     readOnly,
     onDelete: key => send({ type: 'VALUE.REMOVE', value: key }),
   }, normalize)
@@ -308,7 +318,7 @@ export function connectColorPicker<T extends PropTypes>(
       'aria-label': prop('ariaLabel'),
       'aria-invalid': invalid ? 'true' : 'false',
       // 单体控件走原生 disabled。只读不禁用：浮层照开，进去只是改不动
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'onClick': () => {
         if (!disabled)
           send({ type: 'TOGGLE' })
@@ -533,7 +543,7 @@ export function connectColorPicker<T extends PropTypes>(
       'type': 'button',
       'aria-label': label.eyeDropperTrigger,
       // 环境没有这个接口时按钮禁用
-      'disabled': !interactive || !eyeDropperSupported || undefined,
+      'disabled': !panelInteractive || !eyeDropperSupported || undefined,
       'data-disabled': dataAttr(!interactive || !eyeDropperSupported),
       'data-state': picking ? 'picking' : stateAttr,
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；
@@ -572,7 +582,7 @@ export function connectColorPicker<T extends PropTypes>(
       'type': 'button',
       'hidden': !multiple || undefined,
       // 已经选过、选满了或改不动时按不下去，原生 disabled 一并退出 Tab 序列
-      'disabled': !canAdd || undefined,
+      'disabled': !(panelInteractive && addable) || undefined,
       'data-disabled': dataAttr(!canAdd),
       'onClick': () => {
         if (canAdd)
@@ -592,7 +602,7 @@ export function connectColorPicker<T extends PropTypes>(
       'value': input ? input.value : (values[0] ?? ''),
       'required': required || undefined,
       // 禁用的控件不该提交出值。只读照常提交
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只读随 prop 走，恒真会让 required 不生效
       'readonly': readOnly || undefined,
       'tabindex': -1,

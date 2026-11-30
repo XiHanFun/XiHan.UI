@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { withHandlers } from '../../runtime/with-handlers'
 import { useFormControlProps } from '../form/use-form-control'
@@ -65,6 +66,7 @@ export const XhTimeFieldRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useTimeField(withHandlers(withXhConfig('time-field', useFormControlProps(props)), { onClear: () => emit('clear') }) as TimeFieldProps, { onValueChange })
     provideTimeField(ctx)
     return () => h('div', ctx.api.value.getRootProps(), slots.default?.({

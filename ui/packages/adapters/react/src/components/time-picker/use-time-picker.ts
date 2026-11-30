@@ -11,6 +11,7 @@ import { connectTimePicker, timePickerMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
@@ -72,6 +73,7 @@ export function useTimePicker(props: TimePickerSchema['props']): TimePickerConte
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(timePickerMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,

@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectToggleGroup, toggleGroupMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -24,7 +25,7 @@ export interface ToggleGroupContext {
 // 不建 scope：connect 不派生任何 id
 export function useToggleGroup(props: ToggleGroupSchema['props']): ToggleGroupContext {
   const rootRef = useRef<HTMLElement | null>(null)
-  const service = useMachine(toggleGroupMachine, () => props, { host: rootRef })
+  const service = useMachine(toggleGroupMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef })
 
   // 选中值攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置什么都不会发生
   useFormReset(service, rootRef)

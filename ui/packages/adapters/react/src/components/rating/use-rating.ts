@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { RatingApi, RatingSchema } from '@xihan-ui/headless'
 import { connectRating, ratingMachine } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -25,6 +26,6 @@ export interface RatingContext {
 export function useRating(props: RatingSchema['props']): RatingContext {
   const scope = useReactScope()
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(ratingMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(ratingMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, scope })
   return { registerLabel, api: connectRating(service, reactNormalize), service }
 }

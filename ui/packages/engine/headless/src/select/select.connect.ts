@@ -13,6 +13,7 @@ import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { decodeMetas, decodeValues, encodeSelection, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { virtualCollectionAria, virtualCollectionMatch } from '../shared/collection/virtual-collection'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { selectAnatomy, selectItemQuery, selectItemText } from './select.anatomy'
@@ -81,6 +82,8 @@ function connectSelectKeys<T extends PropTypes>(
     revealIndex: focusVirtualIndex,
   })
   const { open, stateAttr, placement, position, multiple, value, disabled, readOnly, variant, loading, invalid, loop } = frame
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const { collection, metaOf, indexOf, virtualizer, maxSelected, blockedByLimit, itemDisabled, itemTone } = frame
   const { pressedPart, pressedValue, press, items, highlightedItem, highlightBy, groupLabelId } = frame
   // roving tabindex 与方向键起点共用这一个锚点；收起时为 null（条目此刻不可达）
@@ -111,6 +114,7 @@ function connectSelectKeys<T extends PropTypes>(
     tone: prop('tone'),
     size: prop('size'),
     disabled,
+    disabledByFieldset: disabledByFieldset(prop),
     readOnly,
     onDelete: frame.deselect,
   }, normalize)
@@ -226,7 +230,7 @@ function connectSelectKeys<T extends PropTypes>(
       'id': ids.trigger,
       'type': 'button',
       // trigger 是单体控件：用原生 disabled，不可聚焦也不派 click
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 按钮扮演 combobox（select-only 形态）：读屏据此播报「组合框，已折叠」并把 aria-controls 指向列表框
       'role': 'combobox',
       'aria-haspopup': 'listbox',
@@ -644,7 +648,7 @@ function connectSelectKeys<T extends PropTypes>(
       'multiple': multiple || undefined,
       'required': prop('required') || undefined,
       // 单体控件用原生 disabled（与条目的 aria-disabled 相反）：禁用的控件不该提交出值
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'tabindex': -1,
       'aria-hidden': true,
       'style': VISUALLY_HIDDEN_STYLE,

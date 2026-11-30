@@ -12,6 +12,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { formatInputItemLabelTag, formatInputItemTag, formatInputStructure } from '@xihan-ui/headless'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { XhComboboxRoot } from '../combobox/combobox'
@@ -70,6 +71,7 @@ export const XhFormatInputRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useFormatInput(withXhConfig('format-input', useFormControlProps(props)) as FormatInputProps, notify)
     provideFormatInput(ctx)
     // 放进表单字段时，字段的标题与说明接到组上：读屏进组时念组名与说明

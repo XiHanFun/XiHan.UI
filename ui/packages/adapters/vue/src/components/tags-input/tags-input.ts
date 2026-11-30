@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { tagsInputStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { withHandlers } from '../../runtime/with-handlers'
@@ -104,6 +105,7 @@ export const XhTagsInputRoot = defineComponent({
       emit('update:inputValue', details.inputValue)
     }
     const onTagReject: TagsInputProps['onTagReject'] = details => emit('tag-reject', details)
+    useFieldsetDisabled()
     const ctx = useTagsInput(withHandlers(withXhConfig('tags-input', useFormControlProps(props)), { onClear: () => emit('clear') }) as TagsInputProps, { onValueChange, onInputValueChange, onTagReject })
     provideTagsInput(ctx)
     return () => {

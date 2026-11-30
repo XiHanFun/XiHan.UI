@@ -25,6 +25,7 @@ import {
   queryItems,
 } from '@xihan-ui/core'
 import { CITATION_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { citationAnatomy, citationSourceQuery } from './citation.anatomy'
@@ -87,6 +88,8 @@ export function connectCitation<T extends PropTypes>(
   const previewBlockSizes = context.get('previewBlockSizes')
   const open = context.get('open')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const loop = prop('loop') ?? true
   const labels = resolveTranslations(CITATION_EN_US, prop('translations'))
   const indexOf = (sourceId: string): number => sources.findIndex(source => source.sourceId === sourceId)
@@ -115,8 +118,8 @@ export function connectCitation<T extends PropTypes>(
   const anchor = focusedSourceId ?? activeSourceId
 
   /** 引到的来源里有一个在 sources 里就算可用。 */
-  const usable = (item: CitationTriggerProps): boolean =>
-    !disabled && !item.disabled && triggerSourceIds(item).some(id => sourceOf.has(id))
+  const usable = (item: CitationTriggerProps, blocked = disabled): boolean =>
+    !blocked && !item.disabled && triggerSourceIds(item).some(id => sourceOf.has(id))
 
   const activateCitation = (item: CitationTriggerProps): void => {
     if (!usable(item))
@@ -250,7 +253,7 @@ export function connectCitation<T extends PropTypes>(
         ...parts.trigger.attrs,
         'id': id,
         'type': 'button',
-        'disabled': off || undefined,
+        'disabled': !usable(item, nativeDisabled) || undefined,
         'aria-expanded': expanded ? 'true' : 'false',
         'aria-controls': previewId(controls),
         'aria-label': label,
@@ -454,7 +457,7 @@ export function connectCitation<T extends PropTypes>(
         [ITEM_VALUE_ATTR]: item.sourceId,
         'id': sourceLinkId(item.sourceId),
         'type': 'button',
-        'disabled': off || undefined,
+        'disabled': (nativeDisabled || !!item.disabled || !current) || undefined,
         // 名字取这一行的内容：序号、标题与出处都看得见，显式名字装不下出处（WCAG 2.5.3）
         'aria-expanded': expanded ? 'true' : 'false',
         'aria-controls': previewId(item.sourceId),

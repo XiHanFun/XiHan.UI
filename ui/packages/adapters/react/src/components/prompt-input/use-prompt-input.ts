@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { PromptInputApi, PromptInputSchema } from '@xihan-ui/headless'
 import { connectPromptInput, promptInputMachine } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -20,6 +21,6 @@ export interface PromptInputContext {
 // 整台机器不碰 DOM，不需要 RuntimeConfig
 export function usePromptInput(props: Props): PromptInputContext {
   const scope = useReactScope()
-  const service = useMachine(promptInputMachine, () => props, { scope })
+  const service = useMachine(promptInputMachine, () => props, { fieldset: useFieldsetDisabled, scope })
   return { service, api: connectPromptInput(service, reactNormalize) }
 }

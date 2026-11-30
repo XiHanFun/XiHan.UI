@@ -12,6 +12,7 @@ import { fileUploadStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergePartProps } from '../../runtime/merge-props'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
@@ -115,6 +116,7 @@ export const XhFileUploadRoot = defineComponent({
     const onUploadComplete: FileUploadProps['onUploadComplete'] = details => emit('upload-complete', details)
     const onUploadError: FileUploadProps['onUploadError'] = details => emit('upload-error', details)
     const onUploadCancel: FileUploadProps['onUploadCancel'] = details => emit('upload-cancel', details)
+    useFieldsetDisabled()
     const ctx = useFileUpload(withHandlers(withXhConfig('file-upload', useFormControlProps(props)), { onClear: () => emit('clear') }) as FileUploadProps, { onFilesChange, onFileAccept, onFileReject, onRemoteFilesChange, onUploadComplete, onUploadError, onUploadCancel })
     provideFileUpload(ctx)
     return () => h('div', ctx.api.value.getRootProps(), !slots.default

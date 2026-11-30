@@ -6,6 +6,7 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { ExpressionInputApi, ExpressionInputEl, ExpressionInputInputProps, ExpressionInputItemProps, ExpressionInputSchema } from './expression-input.types'
 import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { expressionInputAnatomy } from './expression-input.anatomy'
 import { EXPRESSION_INPUT_DEFAULT_PLACEMENT, expressionInputItems, expressionInputTranslations } from './expression-input.machine'
@@ -32,6 +33,8 @@ export function connectExpressionInput<T extends PropTypes>(
 
   const value = context.get('value')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const multiline = !!prop('multiline')
   const loop = prop('loop') ?? true
@@ -158,7 +161,7 @@ export function connectExpressionInput<T extends PropTypes>(
         // 关掉浏览器自带的历史补全与拼写检查：前者盖在补全列表上，后者把名字画满红线
         'autocomplete': 'off',
         'spellcheck': 'false',
-        'disabled': disabled || undefined,
+        'disabled': nativeDisabled || undefined,
         'readonly': readOnly || undefined,
         'required': prop('required') || undefined,
         'aria-labelledby': prop('labelled') ? ids.label : undefined,

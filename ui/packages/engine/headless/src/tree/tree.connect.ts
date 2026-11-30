@@ -14,6 +14,7 @@ import { treeArrowIntent } from '../shared/collection/tree-nav'
 import { matchTreeNodeLabel, resolveTreeSearch } from '../shared/collection/tree-search'
 import { assertCollectionVirtualizer, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { isEditableTarget } from '../shared/dom/editable-target'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { fromInlineControl } from '../shared/dom/interactive-target'
 import { resolveTranslations } from '../shared/translations'
 import { treeAnatomy, treeBranchQuery, treeItemQuery } from './tree.anatomy'
@@ -83,6 +84,8 @@ export function connectTree<T extends PropTypes>(
   const checkable = !!prop('checkable')
   const checked = checkable ? context.get('checked') : []
   const treeDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = treeDisabled && !disabledByFieldset(prop)
   const loading = !!prop('loading')
   // 集合交给库时相位由库判；节点手写时库数不出有几条
   const counted = prop('collection') != null
@@ -955,7 +958,7 @@ export function connectTree<T extends PropTypes>(
       'type': 'button',
       'tabindex': -1,
       'aria-label': translations.retry,
-      'disabled': treeDisabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'hidden': (!isExpanded(node.value) || branchLoadState(node.value)?.status !== 'error') || undefined,
       'onPointerDown': (event: PointerEvent) => {
         if (event.button === 0)

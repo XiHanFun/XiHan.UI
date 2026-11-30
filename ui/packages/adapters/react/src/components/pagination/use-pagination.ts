@@ -11,6 +11,7 @@ import { connectPagination, paginationMachine, paginationPageSizeSelectProps, se
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useMemo, useRef } from 'react'
 import { useXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -101,7 +102,7 @@ export function usePagination(props: PaginationSchema['props']): PaginationConte
     service.refs.set('getContentEl', () => pageSizeContentRef.current)
   }, [config])
 
-  const service = useMachine(paginationMachine, () => props, { host: rootRef, scope, onCreate })
+  const service = useMachine(paginationMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
   // 内嵌下拉的 props 从翻页机现读，翻页机须先建立
   const pageSizeSelect = useMachine(
     selectMachine,

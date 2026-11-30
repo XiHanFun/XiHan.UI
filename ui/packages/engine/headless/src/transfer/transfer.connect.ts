@@ -16,6 +16,7 @@ import type {
 import { contains, dataAttr, focusItem, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TRANSFER_EN_US } from '../locale/en-US'
 import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -52,6 +53,8 @@ export function connectTransfer<T extends PropTypes>(
   const value = context.get('value')
   const selection = context.get('selection')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const loading = !!prop('loading')
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
@@ -116,9 +119,9 @@ export function connectTransfer<T extends PropTypes>(
    */
   const itemTone = (v: string): string | undefined => index.get(v)?.tone ?? undefined
 
-  /** 往 to 侧搬此刻是否可行。 */
-  const canMove = (to: TransferSide): boolean => {
-    if (disabled || readOnly)
+  /** 往 to 侧搬此刻是否可行；blocked 缺省为禁用或只读，原生 disabled 传不算只因原生 fieldset 的那一份。 */
+  const canMove = (to: TransferSide, blocked = disabled || readOnly): boolean => {
+    if (blocked)
       return false
     if (to === 'source' && oneWay)
       return false
@@ -260,7 +263,7 @@ export function connectTransfer<T extends PropTypes>(
           ...hiddenInputProps({
             name: prop('name'),
             value: input.value,
-            disabled,
+            disabled: nativeDisabled,
             form: prop('form'),
           }),
         })
@@ -272,7 +275,7 @@ export function connectTransfer<T extends PropTypes>(
           'form': prop('form'),
           'value': '',
           'required': required || undefined,
-          'disabled': disabled || undefined,
+          'disabled': nativeDisabled || undefined,
           'tabindex': -1,
           'aria-hidden': true,
           'style': VISUALLY_HIDDEN_STYLE,
@@ -328,7 +331,7 @@ export function connectTransfer<T extends PropTypes>(
       'autocapitalize': 'none',
       'value': queries[panel.side],
       // 单体控件用原生 disabled，集合条目才用 aria-disabled
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'aria-controls': listId[panel.side],
       // 搜索框无可见标签，借本侧标题当可及名字
       'aria-labelledby': titleId[panel.side],
@@ -471,6 +474,8 @@ export function connectTransfer<T extends PropTypes>(
     getSelectAllTriggerProps: (panel) => {
       const state = checkStates[panel.side]
       const off = !editable[panel.side] || operable[panel.side].length === 0
+      // 原生 disabled 不算只因原生 fieldset 的那份禁用
+      const nativeOff = nativeDisabled || readOnly || !selectable[panel.side] || operable[panel.side].length === 0
       return normalize.button({
         ...parts['select-all-trigger'].attrs,
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active；无可操作条目时不进
@@ -486,7 +491,7 @@ export function connectTransfer<T extends PropTypes>(
         'data-xh-action-size': 'xs',
         'aria-checked': state === 'checked' ? 'true' : state === 'indeterminate' ? 'mixed' : 'false',
         'aria-controls': listId[panel.side],
-        'disabled': off || undefined,
+        'disabled': nativeOff || undefined,
         'data-side': panel.side,
         'data-state': state,
         // 方框是皮肤画在行首的 ::before，勾与半选杠由勾选标记配方叠在方框正中
@@ -643,7 +648,7 @@ export function connectTransfer<T extends PropTypes>(
       'aria-label': label.toTarget,
       // 单体控件用原生 disabled：没勾中任何可搬的条目时按下去什么也不会发生，
       // 它就该退出 Tab 序列，而不是留在那儿让人按一下、没反应、再按一下
-      'disabled': !canMove('target') || undefined,
+      'disabled': !canMove('target', nativeDisabled || readOnly) || undefined,
       'aria-controls': listId.target,
       'data-disabled': dataAttr(!canMove('target')),
       'onClick': (event: MouseEvent) => {
@@ -665,7 +670,7 @@ export function connectTransfer<T extends PropTypes>(
       'type': 'button',
       'aria-label': label.toSource,
       // oneWay 把这条路整个封死，此时它恒为禁用
-      'disabled': !canMove('source') || undefined,
+      'disabled': !canMove('source', nativeDisabled || readOnly) || undefined,
       'aria-controls': listId.source,
       'data-disabled': dataAttr(!canMove('source')),
       'onClick': (event: MouseEvent) => {

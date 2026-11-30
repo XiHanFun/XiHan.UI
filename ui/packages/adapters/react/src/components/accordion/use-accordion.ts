@@ -8,6 +8,7 @@ import type { AccordionApi, AccordionSchema } from '@xihan-ui/headless'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { accordionMachine, connectAccordion } from '@xihan-ui/headless'
 import { useMemo } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -22,7 +23,7 @@ export interface AccordionContext {
 export function useAccordion(props: AccordionSchema['props']): AccordionContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
-  const service = useMachine(accordionMachine, () => props, { scope })
+  const service = useMachine(accordionMachine, () => props, { fieldset: useFieldsetDisabled, scope })
 
   const config = useMemo(
     () => (typeof document === 'undefined' ? null : createRuntimeConfig({ scope, idGenerator })),

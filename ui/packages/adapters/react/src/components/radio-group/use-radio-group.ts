@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectRadioGroup, radioGroupMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -34,6 +35,7 @@ export function useRadioGroup(props: RadioGroupSchema['props']): RadioGroupConte
   const rootRef = useRef<HTMLElement | null>(null)
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(radioGroupMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     // 滑块的量测在机器的挂载效应里跑，DOM 侧的取值口要赶在那之前交出去

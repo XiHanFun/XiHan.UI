@@ -12,6 +12,7 @@ import type { StructureVirtualSlot } from '../virtualizer/structure-slot'
 import { selectStructure, valueKeyOf } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText } from '../../runtime/slot-content'
@@ -154,6 +155,7 @@ const XhSelectRootImpl = /* @__PURE__ */ defineComponent({
     // 桥随 Virtualizer 的状态换身份，用取值器现取，机器每次读 prop 都拿到当下这一份
     if (virtual)
       Object.defineProperty(handlers, 'virtualizer', { enumerable: true, get: () => virtual.view.value?.api.value.collectionVirtualizer })
+    useFieldsetDisabled()
     const ctx = useSelect(withHandlers(withXhConfig('select', useFormControlProps(props)), handlers) as unknown as SelectProps, notifyValue, notifyOpen)
     if (virtual)
       provideStructureVirtual(virtual)

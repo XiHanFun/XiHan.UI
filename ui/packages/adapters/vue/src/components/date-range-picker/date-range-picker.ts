@@ -29,6 +29,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { dateRangePickerFieldAt, dateRangePickerStructure, resolveDateRangePickerFieldIndex, resolveDateRangePickerPanelIndex } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onUpdated, ref } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotPaints } from '../../runtime/slot-content'
@@ -225,6 +226,7 @@ export const XhDateRangePickerRoot = defineComponent({
       emit('active-index-change', details)
       emit('update:activeIndex', details.activeIndex)
     }
+    useFieldsetDisabled()
     const ctx = useDateRangePickerWithRoot(withHandlers(withXhConfig('date-range-picker', useFormControlProps(props)), { onClear: () => emit('clear') }) as DateRangePickerProps, {
       onValueChange: notifyValue,
       onOpenChange: notifyOpen,

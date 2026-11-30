@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { tagGroupStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldGroupWiring, useFieldLabelWiring } from '../field/use-field-control'
@@ -76,6 +77,7 @@ export const XhTagGroupRoot = defineComponent({
     const notifyDelete: TagGroupProps['onItemDelete'] = (details) => {
       emit('item-delete', details)
     }
+    useFieldsetDisabled()
     const ctx = useTagGroup(withXhConfig('tag-group', useFormControlProps(props)) as TagGroupProps, notify, notifyDelete)
     provideTagGroup(ctx)
     return () => h('div', ctx.api.value.getRootProps(), [

@@ -7,6 +7,7 @@ import type { NormalizeProps, PropTypes, Service, Tone } from '@xihan-ui/core'
 import type { ToolCallApi, ToolCallPhase, ToolCallProps, ToolCallSchema, ToolCallTranslations } from './tool-call.types'
 import { dataAttr } from '@xihan-ui/core'
 import { TOOL_CALL_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { toolCallAnatomy } from './tool-call.anatomy'
@@ -54,6 +55,8 @@ export function connectToolCall<T extends PropTypes>(
   const { state, prop, send, scope, context } = service
   const open = state.get().endsWith('.expanded')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   // 按压通道：真源在机器 context，跟踪器只把 Space / Enter 与触屏按住翻成事件；指针按住由 :active 表出
   const pressed = context.get('pressed')
   const press = pressHandlers(service)
@@ -118,7 +121,7 @@ export function connectToolCall<T extends PropTypes>(
       // 出错时才把错误文本挂进描述链：无条件挂会指向一个作者根本没渲的节点
       'aria-describedby': phase === 'output-error' ? ids.error : undefined,
       // 单体控件用原生 disabled，只留 data-disabled 的话禁用态只是样式
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-state': stateAttr,
       'data-disabled': dataAttr(disabled),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active（disclosure-trigger 只换面）；

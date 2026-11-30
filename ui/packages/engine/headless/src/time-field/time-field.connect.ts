@@ -8,6 +8,7 @@ import type { TimeFieldApi, TimeFieldSchema, TimeSegmentType } from './time-fiel
 import { dataAttr, focusSafely, hasCommandModifier, ITEM_VALUE_ATTR, navigateItems, navIntentFromKey, queryItems, readDirection } from '@xihan-ui/core'
 import { TIME_FIELD_EN_US } from '../locale/en-US'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { TIME_FIELD_GRANULARITY } from '../shared/time/time-value'
@@ -44,6 +45,8 @@ export function connectTimeField<T extends PropTypes>(
   const granularity = prop('granularity') ?? TIME_FIELD_GRANULARITY
   const placeholder = prop('placeholder')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -298,7 +301,7 @@ export function connectTimeField<T extends PropTypes>(
       ...hiddenInputProps({
         name: prop('name'),
         value,
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

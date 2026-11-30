@@ -7,6 +7,7 @@ import type { Service } from '@xihan-ui/core'
 import type { TagApi, TagSchema } from '@xihan-ui/headless'
 import { connectStaticTag, connectTag, tagMachine } from '@xihan-ui/headless'
 import { useState } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -22,7 +23,7 @@ export interface TagContext {
  * 根节点带 scope 派生的 id：关闭时按它找到节点，等退场播完再藏起。
  */
 export function useTag(props: TagSchema['props']): TagContext {
-  const service = useMachine(tagMachine, () => props, { scope: useReactScope() })
+  const service = useMachine(tagMachine, () => props, { fieldset: useFieldsetDisabled, scope: useReactScope() })
   return { api: connectTag(service, reactNormalize), service }
 }
 

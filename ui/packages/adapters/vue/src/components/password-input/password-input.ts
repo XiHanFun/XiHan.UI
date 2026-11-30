@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { passwordInputStructure } from '@xihan-ui/headless'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { useFieldLabelWiring, useFieldStateWiring } from '../field/use-field-control'
@@ -72,6 +73,7 @@ export const XhPasswordInputRoot = defineComponent({
       emit('revealed-change', details)
       emit('update:revealed', details.revealed)
     }
+    useFieldsetDisabled()
     const ctx = usePasswordInput(
       withXhConfig('password-input', useFormControlProps(props)) as PasswordInputProps,
       { onValueChange, onRevealedChange },

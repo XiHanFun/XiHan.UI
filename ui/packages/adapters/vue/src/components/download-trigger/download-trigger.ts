@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useDownloadTrigger } from './use-download-trigger'
 
 type DownloadTriggerProps = DownloadTriggerSchema['props']
@@ -49,6 +50,7 @@ export const XhDownloadTrigger = defineComponent({
     default?: (props: DownloadTriggerSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const ctx = useDownloadTrigger(withXhConfig('download-trigger', props) as DownloadTriggerProps, {
       onDownloadComplete: details => emit('download-complete', details),
       onDownloadError: details => emit('download-error', details),

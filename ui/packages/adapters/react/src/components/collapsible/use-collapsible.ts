@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { collapsibleMachine, connectCollapsible } from '@xihan-ui/headless'
 import { useMemo, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -25,7 +26,7 @@ export interface CollapsibleContext {
 export function useCollapsible(props: CollapsibleSchema['props']): CollapsibleContext {
   const idGenerator = useReactIdGenerator()
   const scope = useReactScope()
-  const service = useMachine(collapsibleMachine, () => props, { scope })
+  const service = useMachine(collapsibleMachine, () => props, { fieldset: useFieldsetDisabled, scope })
   const api = connectCollapsible(service, reactNormalize)
   const contentRef = useRef<HTMLElement | null>(null)
 

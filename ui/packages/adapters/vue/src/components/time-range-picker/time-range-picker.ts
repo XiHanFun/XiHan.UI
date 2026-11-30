@@ -24,6 +24,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { resolveTimeRangePickerEndIndex, timeRangePickerStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onUpdated, ref } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotPaints } from '../../runtime/slot-content'
@@ -150,6 +151,7 @@ export const XhTimeRangePickerRoot = defineComponent({
       emit('open-change', details)
       emit('update:open', details.open)
     }
+    useFieldsetDisabled()
     const ctx = useTimeRangePicker(withHandlers(withXhConfig('time-range-picker', useFormControlProps(props)), { onClear: () => emit('clear') }) as TimeRangePickerProps, {
       onValueChange: notifyValue,
       onOpenChange: notifyOpen,

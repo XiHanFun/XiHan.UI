@@ -8,6 +8,7 @@ import type { ButtonProps } from '@xihan-ui/headless'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { buttonMachine, connectButton } from '@xihan-ui/headless'
 import { createContext, useContext, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergeReactProps } from '../../runtime/merge-props'
 import { useNativeEvents } from '../../runtime/native-events'
 import { reactNormalize } from '../../runtime/normalize-props'
@@ -74,6 +75,7 @@ export function XhButton({
     size: size ?? group?.size,
     as,
   } as ButtonProps), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     onCreate: (svc) => {
       svc.refs.set('getRootEl', () => rootRef.current)

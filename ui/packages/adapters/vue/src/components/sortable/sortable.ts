@@ -11,6 +11,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { computed, defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideSortable, useSortableContext } from './context'
 import { useSortable } from './use-sortable'
 
@@ -64,6 +65,7 @@ export const XhSortableRoot = defineComponent({
       emit('sort', details)
       emit('update:ids', details.ids)
     }
+    useFieldsetDisabled()
     const ctx = useSortable(
       withXhConfig('sortable', props) as SortableProps,
       notifySort,

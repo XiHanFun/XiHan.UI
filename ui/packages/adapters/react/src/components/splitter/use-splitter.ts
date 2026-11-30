@@ -8,6 +8,7 @@ import type { SplitterApi, SplitterSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectSplitter, splitterMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -28,7 +29,7 @@ export function useSplitter(props: SplitterSchema['props']): SplitterContext {
     service.refs.set('getRootEl', () => rootRef.current)
   }, [])
 
-  const service = useMachine(splitterMachine, () => props, { host: rootRef, scope, onCreate })
+  const service = useMachine(splitterMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
 
   return { api: connectSplitter(service, reactNormalize), service, rootRef }
 }

@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { stepsStructure } from '@xihan-ui/headless'
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { renderStructure } from '../../runtime/structure'
 import { provideSteps, provideStepsItem, useStepsContext, useStepsItemContext } from './context'
 import { useSteps } from './use-steps'
@@ -61,6 +62,7 @@ export const XhStepsRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useSteps(withXhConfig('steps', props) as StepsProps, notify)
     provideSteps(ctx)
     // 经插槽暴露状态与前进/后退方法，供步骤条外的按钮使用；没写默认插槽时照标准结构铺

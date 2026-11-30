@@ -11,7 +11,7 @@ import type { ElementRuntime } from './element-runtime'
 import { createService, createServiceFormResetBridge, declaresFormReset } from '@xihan-ui/core'
 import { isPlainObject } from '@xihan-ui/core/json'
 import { bindFormModel, formModelOf, withXhConfigBase } from '@xihan-ui/headless'
-import { resolveXhConfig, xhConfigGeneration } from '../config'
+import { resolveXhConfigFor, xhConfigGeneration } from '../config'
 import { createElementRuntime } from './element-runtime'
 
 export interface MachineControllerOptions<T extends MachineSchema> {
@@ -81,8 +81,8 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
   private formReset: Disposable | undefined
 
   private readonly props: () => Partial<T['props']>
-  /** 缓存的配置解析结果与它对应的代号。 */
-  private resolved: XhConfig | undefined
+  /** 缓存的配置解析结果与它对应的代号。fieldset 是元素本身落在禁用的原生 fieldset 里。 */
+  private resolved: { config: XhConfig, fieldset: boolean } | undefined
   private resolvedAt = -1
 
   /** 建这台机器时各 default* 的取值。 */
@@ -105,7 +105,10 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
     const formModel = this.opts.formField === false ? undefined : formModelOf(machine.name)
     // 布尔属性交给机器前多半收成了 false：宿主上这个属性从没给过值时仍算没写，组件级缺省照样落下来
     const isSet = (key: string): boolean => Reflect.get(host, key) !== undefined
-    this.props = () => bindFormModel(withXhConfigBase(bucket, rawProps(), this.config(), isSet), formModel, (host as Partial<FormModelHost>).formFieldModel)
+    this.props = () => {
+      const { config, fieldset } = this.config()
+      return bindFormModel(withXhConfigBase(bucket, rawProps(), config, isSet, fieldset), formModel, (host as Partial<FormModelHost>).formFieldModel)
+    }
     host.addController(this)
     // 延到 hostConnected 再 build，构造期 attribute 尚未反射到 reactive property。
   }
@@ -117,11 +120,11 @@ export class MachineController<T extends MachineSchema> implements ReactiveContr
    * 深一点的页面里这条链比取值器本身还贵。结果按配置代号缓存：全局那份改了、任一 <xh-config>
    * 改了或进出文档都会让代号自增；元素自己换位置会先断开再接上，那条路径在 hostConnected 里作废。
    */
-  private config(): XhConfig {
+  private config(): { config: XhConfig, fieldset: boolean } {
     const generation = xhConfigGeneration()
     if (this.resolved === undefined || this.resolvedAt !== generation) {
       this.resolvedAt = generation
-      this.resolved = resolveXhConfig(this.host instanceof Element ? this.host : null)
+      this.resolved = resolveXhConfigFor(this.host instanceof Element ? this.host : null)
     }
     return this.resolved
   }

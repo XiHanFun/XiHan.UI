@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { ToggleApi, ToggleSchema } from '@xihan-ui/headless'
 import { connectToggle, toggleMachine } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -15,6 +16,6 @@ export interface ToggleContext {
 }
 
 export function useToggle(props: ToggleSchema['props']): ToggleContext {
-  const service = useMachine(toggleMachine, () => props)
+  const service = useMachine(toggleMachine, () => props, { fieldset: useFieldsetDisabled })
   return { api: connectToggle(service, reactNormalize), service }
 }

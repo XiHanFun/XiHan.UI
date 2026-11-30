@@ -32,7 +32,7 @@ export interface XhKbdProps extends Omit<ComponentPropsWithRef<'kbd'>, 'children
 
 export function XhKbd({ keys, platform, variant, register, target, preventDefault, disabled, translations, onHotkey, ...rest }: XhKbdProps): ReactNode {
   const resolvedPlatform = useKbdPlatform(platform)
-  // 没有状态机：作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用（快捷键随之不再生效）
+  // 没有状态机：作者写的禁用原生 <fieldset> 由这里认，按禁用处理（快捷键随之不再生效）
   const hostRef = useRef<HTMLElement | null>(null)
   const fenced = useFieldsetDisabled(hostRef)
   const api = connectKbd(withXhConfig('kbd', {

@@ -13,6 +13,7 @@ import type {
 } from './image-cropper.types'
 import { createPressTracker, dataAttr, focusItem, hasCommandModifier } from '@xihan-ui/core'
 import { IMAGE_CROPPER_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { cssPercent } from '../shared/number'
 import { resolveTranslations } from '../shared/translations'
@@ -84,6 +85,8 @@ export function connectImageCropper<T extends PropTypes>(
   const dragging = state.matches('dragging')
   const resizing = state.matches('resizing')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const editable = !disabled && !readOnly
   const shape = prop('shape') ?? 'rect'
@@ -310,7 +313,7 @@ export function connectImageCropper<T extends PropTypes>(
       'max': String(maxZoom),
       'step': String(zoomStep),
       'value': String(zoom),
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-disabled': dataAttr(disabled),
       'onInput': (event: Event) => {
         const el = event.currentTarget as HTMLInputElement
@@ -326,7 +329,7 @@ export function connectImageCropper<T extends PropTypes>(
       'max': String(maxRotation),
       'step': String(rotationStep),
       'value': String(rotation),
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-disabled': dataAttr(disabled),
       'onInput': (event: Event) => {
         const el = event.currentTarget as HTMLInputElement
@@ -345,7 +348,7 @@ export function connectImageCropper<T extends PropTypes>(
         // 按钮里通常只有一个镜像图标，读屏念不出它翻的是哪条轴
         'aria-label': label.flip(axis),
         'aria-pressed': on ? 'true' : 'false',
-        'disabled': disabled || undefined,
+        'disabled': nativeDisabled || undefined,
         'data-disabled': dataAttr(disabled),
         'data-axis': axis,
         'data-state': on ? 'on' : 'off',
@@ -376,7 +379,7 @@ export function connectImageCropper<T extends PropTypes>(
       ...hiddenInputProps({
         name: prop('name'),
         value: serializeCropRect(value),
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

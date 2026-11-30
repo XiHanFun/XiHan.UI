@@ -8,6 +8,7 @@ import type { FormApi, FormPath, FormSchema } from '@xihan-ui/headless'
 import type { RefObject } from 'react'
 import { connectForm, formMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -46,6 +47,7 @@ export function useForm(props: Props, callbacks: FormNotifiers = {}): FormContex
   const scope = useReactScope()
 
   const service = useMachine(formMachine, () => ({ ...props, ...callbacks }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     // 传 getter 而非节点，提交落焦与跳字段时由机器现取。

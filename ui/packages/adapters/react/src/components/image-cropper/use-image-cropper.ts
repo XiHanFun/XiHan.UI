@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectImageCropper, imageCropperMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -35,7 +36,7 @@ export function useImageCropper(props: ImageCropperSchema['props']): ImageCroppe
     service.refs.set('getImageEl', () => imageRef.current)
   }, [])
 
-  const service = useMachine(imageCropperMachine, () => props, { host: rootRef, onCreate })
+  const service = useMachine(imageCropperMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, onCreate })
 
   // 裁切矩形攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置裁切框留在原处
   useFormReset(service, rootRef)

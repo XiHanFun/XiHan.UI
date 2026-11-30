@@ -10,6 +10,7 @@ import { createRuntimeConfig } from '@xihan-ui/core'
 import { citationAnatomy, citationMachine, connectCitation } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useMemo, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -58,6 +59,6 @@ export function useCitation(props: CitationSchema['props']): CitationContext {
     return () => {}
   }, [config])
 
-  const service = useMachine(citationMachine, () => props, { host: rootRef, scope, onCreate })
+  const service = useMachine(citationMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
   return { api: connectCitation(service, reactNormalize), service, rootRef, positionerRef }
 }

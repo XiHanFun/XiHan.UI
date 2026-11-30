@@ -8,6 +8,7 @@ import type { TextFieldApi, TextFieldSchema } from './text-field.types'
 import { dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { TEXT_FIELD_EN_US } from '../locale/en-US'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { graphemeLength } from '../shared/grapheme'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
@@ -32,6 +33,8 @@ export function connectTextField<T extends PropTypes>(
   const value = context.get('value')
   const empty = value === ''
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const clearable = !!prop('clearable')
@@ -140,7 +143,7 @@ export function connectTextField<T extends PropTypes>(
       'inputMode': mask && isNumericTextFieldMask(mask) ? 'numeric' : undefined,
       // 多行宿主首帧先按 minRows 站好，量高补在挂载后
       'rows': (input.as ?? 'input') === 'textarea' && typeof autoSize === 'object' ? autoSize.minRows : undefined,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       'required': prop('required') || undefined,
       // 作者把 label 换成非 <label> 元素时 for 会失效，这条兜住名字

@@ -10,6 +10,7 @@ import { connectSideNav, sideNavMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useMemo, useState } from 'react'
 import { useXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -66,7 +67,7 @@ export function useSideNav(props: SideNavSchema['props']): SideNavContext {
     service.refs.set('getPopoutContentEl', value => popoutEl('content', value))
   }, [config, scope])
 
-  const service = useMachine(sideNavMachine, () => props, { scope, onCreate })
+  const service = useMachine(sideNavMachine, () => props, { fieldset: useFieldsetDisabled, scope, onCreate })
   // 图标栏名称提示的内嵌机器：行上的指针与焦点经连接层转给它
   const [tooltip, setTooltip] = useState<Service<TooltipSchema> | null>(null)
 

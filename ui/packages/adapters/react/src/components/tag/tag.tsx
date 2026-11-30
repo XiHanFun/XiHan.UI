@@ -94,7 +94,7 @@ function StaticTagRoot({
   children,
   ...rest
 }: XhTagRootProps): ReactNode {
-  // 不跑状态机的路径：作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用
+  // 不跑状态机的路径：作者写的禁用原生 <fieldset> 由这里认，按禁用渲（这条路没有关闭钮，不碰原生 disabled）
   const hostRef = useRef<HTMLElement | null>(null)
   const fenced = useFieldsetDisabled(hostRef)
   const ctx = useStaticTag(withXhConfig('tag', {

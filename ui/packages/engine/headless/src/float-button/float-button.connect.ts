@@ -7,6 +7,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { FloatButtonApi, FloatButtonAppearance, FloatButtonPlacement, FloatButtonPosition, FloatButtonSchema } from './float-button.types'
 import { dataAttr } from '@xihan-ui/core'
 import { FLOAT_BUTTON_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { floatButtonAnatomy } from './float-button.anatomy'
@@ -42,6 +43,8 @@ export function connectFloatButton<T extends PropTypes>(
   // 收起后动作正逐条退场：展开组还在原处，但已不可交互
   const exiting = !open && context.get('exiting')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const ids = scope.ids('float-button', 'trigger', 'list')
   const stateAttr = open ? 'open' : 'closed'
   const offset = resolveFloatButtonOffset(props.offset)
@@ -124,7 +127,7 @@ export function connectFloatButton<T extends PropTypes>(
       // 里面通常只有一个图标，可及名字只能由这里给
       'aria-label': translations.trigger,
       // 单体控件用原生 disabled，只留 data-disabled 的话禁用态只是样式
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-state': stateAttr,
       'data-disabled': dataAttr(disabled),
       // 浮在内容之上的单图标圆钮：盒型、四态面、0.97 按压与 44px 命中区由家族配方按 floating 档给出

@@ -8,6 +8,7 @@ import type { FileUploadApi, FileUploadFile, FileUploadPressedKey, FileUploadSch
 import { contains, dataAttr, isHTMLElement, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { toSafeLinkHref } from '@xihan-ui/core/url'
 import { FILE_UPLOAD_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { keyedPressProps } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { fileUploadAnatomy, fileUploadHiddenInputId, fileUploadListId, fileUploadProgressId } from './file-upload.anatomy'
@@ -41,6 +42,8 @@ export function connectFileUpload<T extends PropTypes>(
   const isRemote = (file: FileUploadFile): file is Exclude<FileUploadFile, File> => !(file instanceof File)
   const dragging = state.get() === 'dragging'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const invalid = !!prop('invalid')
   const readOnly = !!prop('readOnly')
   const required = !!prop('required')
@@ -236,7 +239,7 @@ export function connectFileUpload<T extends PropTypes>(
     getTriggerProps: () => normalize.button({
       ...parts.trigger.attrs,
       'type': 'button',
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只读时按不动却仍可聚焦：不用原生 disabled，报 aria-disabled，禁用面照画
       'aria-disabled': readOnly && !disabled ? 'true' : undefined,
       'data-disabled': dataAttr(!editable),
@@ -266,7 +269,7 @@ export function connectFileUpload<T extends PropTypes>(
       // 不是标准布尔属性：按 DOM 口径写空串表示在场。写布尔 true 的话 React 不认这个属性名，会丢掉它
       'webkitdirectory': prop('directory') ? '' : undefined,
       'capture': prop('capture'),
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只在列表为空时带：选完文件输入就被清空，恒带会把已经选了文件的表单也拦下
       'required': (required && empty) || undefined,
       // 隐藏输入不占 Tab 位，键盘入口是投放区与 trigger
@@ -385,7 +388,7 @@ export function connectFileUpload<T extends PropTypes>(
       'type': 'button',
       // 名字带上文件名，否则多条删除按钮的可访问名完全相同
       'aria-label': label.deleteItem(file),
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'aria-disabled': readOnly && !disabled ? 'true' : undefined,
       'data-disabled': dataAttr(!editable),
       'data-readonly': dataAttr(readOnly),
@@ -417,7 +420,7 @@ export function connectFileUpload<T extends PropTypes>(
       'type': 'button',
       'aria-label': label.clearTrigger,
       // 空列表时按钮照常在位、可聚焦，只打 data-empty 由皮肤压淡；点击是空操作
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'aria-disabled': readOnly && !disabled ? 'true' : undefined,
       'data-disabled': dataAttr(!editable),
       'data-readonly': dataAttr(readOnly),

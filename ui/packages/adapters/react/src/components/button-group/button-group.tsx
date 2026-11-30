@@ -71,7 +71,7 @@ export function XhButtonGroup({
   children,
   ...rest
 }: XhButtonGroupProps): ReactNode {
-  // 没有状态机：作者写的禁用原生 <fieldset> 由这里认，当一层作用域禁用
+  // 没有状态机：作者写的禁用原生 <fieldset> 由这里认，组自己按禁用渲
   const hostRef = useRef<HTMLDivElement | null>(null)
   const fenced = useFieldsetDisabled(hostRef)
   const configured = withXhConfig('button-group', {
@@ -79,15 +79,18 @@ export function XhButtonGroup({
     variant,
     tone,
     size,
-    disabled: fenced || disabled,
+    disabled,
     fullWidth,
     split,
   } as ButtonGroupProps)
-  const api = connectButtonGroup(configured, reactNormalize)
-  // 组内每一段收到的是真禁用；组的 variant / tone / size 走同一条路下发，段自己写了的优先
+  // 落在禁用的原生 fieldset 里时组自己按禁用渲
+  const api = connectButtonGroup(fenced ? { ...configured, disabled: true } : configured, reactNormalize)
+  // 组内每一段收到的是真禁用；组的 variant / tone / size 走同一条路下发，段自己写了的优先。
+  // 原生 fieldset 带来的那份不往下压：段同在那个 fieldset 里，各自认得出来，原生 disabled 交给浏览器
+  const groupDisabled = !!configured.disabled
   const context = useMemo(
-    () => ({ disabled: api.disabled, variant: api.variant, tone: api.tone, size: api.size }),
-    [api.disabled, api.variant, api.tone, api.size],
+    () => ({ disabled: groupDisabled, variant: api.variant, tone: api.tone, size: api.size }),
+    [groupDisabled, api.variant, api.tone, api.size],
   )
   return (
     <ButtonGroupProvider value={context}>

@@ -7,6 +7,7 @@ import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } fro
 import type { MentionApi, MentionInputEl, MentionInputProps, MentionItemProps, MentionNodeMeta, MentionSchema } from './mention.types'
 import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { MENTION_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { mentionAnatomy, mentionItemQuery, mentionItemText } from './mention.anatomy'
@@ -51,6 +52,8 @@ export function connectMention<T extends PropTypes>(
   const highlighted = context.get('highlightedValue') ?? null
   const itemCount = context.get('itemCount')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const loading = !!prop('loading')
   const readOnly = !!prop('readOnly')
   const required = !!prop('required')
@@ -204,7 +207,7 @@ export function connectMention<T extends PropTypes>(
       // 关掉浏览器自带的历史补全，它会盖在候选列表上
       'autocomplete': 'off',
       'value': value,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       // 输入框本身就是表单出口，原生 required 随表单校验；读屏经 aria-required 得知
       'required': required || undefined,

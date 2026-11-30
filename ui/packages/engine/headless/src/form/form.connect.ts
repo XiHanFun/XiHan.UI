@@ -7,6 +7,7 @@ import type { BreakpointTier, NormalizeProps, PressHandlers, PropTypes, Service 
 import type { FormPath } from './form.path'
 import type { FormApi, FormColumns, FormColumnsByBreakpoint, FormFieldSpan, FormPressedKey, FormSchema, FormValidateResult } from './form.types'
 import { BREAKPOINT_TIERS, contains, dataAttr } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { keyedPressProps } from '../shared/press'
 import { FORM_FIELD_NAME_ATTR, formAnatomy, formFieldId } from './form.anatomy'
 import { formErrorNames } from './form.errors'
@@ -67,6 +68,8 @@ export function connectForm<T extends PropTypes>(
   const invalid = errorCount > 0
   const submitFailed = state.get() === 'invalid'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const editable = !disabled && !readOnly
   const validateOn = formValidateOn(prop('validateOn'))
@@ -250,7 +253,7 @@ export function connectForm<T extends PropTypes>(
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'md',
       // 单体控件用原生 disabled（集合条目才用 aria-disabled）；家族按 data-disabled 给禁用面
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-disabled': dataAttr(disabled),
       // 提交回调在途：保住可聚焦，用 aria-disabled 锁住再次提交，家族按 data-loading 画在途面
       'aria-disabled': submitting ? 'true' : undefined,
@@ -273,7 +276,8 @@ export function connectForm<T extends PropTypes>(
       'data-xh-action-display': 'always',
       'data-xh-action-size': 'md',
       // 只读表单也重置不了，重置就是在写值
-      'disabled': !editable || undefined,
+      // 原生 disabled 不算只因原生 fieldset 的那份禁用
+      'disabled': (nativeDisabled || readOnly) || undefined,
       'data-disabled': dataAttr(!editable),
       ...press('reset', !editable),
     }),

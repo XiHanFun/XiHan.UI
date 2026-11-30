@@ -11,6 +11,7 @@ import { connectTreeSelect, treeSelectMachine } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
@@ -83,6 +84,7 @@ export function useTreeSelect(props: TreeSelectSchema['props']): TreeSelectConte
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(treeSelectMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,

@@ -6,6 +6,7 @@
 import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-ui/core'
 import type { NumberFieldApi, NumberFieldPressedPart, NumberFieldSchema } from './number-field.types'
 import { createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, resolveLocale } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { decodeNumber } from '../shared/number'
 import { numberFieldAnatomy } from './number-field.anatomy'
@@ -24,6 +25,8 @@ export function connectNumberField<T extends PropTypes>(
   const valueAsNumber = decodeNumber(value, { parse: prop('parse'), format: prop('format') })
   const empty = !Number.isFinite(valueAsNumber)
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const min = prop('min')
@@ -43,8 +46,12 @@ export function connectNumberField<T extends PropTypes>(
 
   // 只在已经贴着边界时关掉按钮的 disabled；空值时两个方向都还能走（会落到 min 或 0）
   const editable = !disabled && !readOnly
-  const canIncrement = editable && (empty || max == null || valueAsNumber < max)
-  const canDecrement = editable && (empty || min == null || valueAsNumber > min)
+  const underMax = empty || max == null || valueAsNumber < max
+  const overMin = empty || min == null || valueAsNumber > min
+  const canIncrement = editable && underMax
+  const canDecrement = editable && overMin
+  // 按钮的原生 disabled 不算只因原生 fieldset 的那份禁用
+  const nativeEditable = !nativeDisabled && !readOnly
   // 合法数字落在区间外：失焦夹取关掉后留给表单层提示
   const outOfRange = !empty && ((min != null && valueAsNumber < min) || (max != null && valueAsNumber > max))
 
@@ -174,7 +181,7 @@ export function connectNumberField<T extends PropTypes>(
       'name': formatted ? undefined : prop('name'),
       'value': displayValue,
       'placeholder': prop('placeholder'),
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'readonly': readOnly || undefined,
       'required': prop('required') || undefined,
       'aria-labelledby': prop('labelled') ? ids.label : undefined,
@@ -232,7 +239,7 @@ export function connectNumberField<T extends PropTypes>(
       'data-xh-action-display': 'hover-focus',
       'data-xh-action-size': prop('size') ?? 'md',
       'type': 'button',
-      'disabled': !canIncrement || undefined,
+      'disabled': !(nativeEditable && underMax) || undefined,
       'data-disabled': dataAttr(!canIncrement),
       // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
       'data-pressed': dataAttr(pressed === 'increment'),
@@ -248,7 +255,7 @@ export function connectNumberField<T extends PropTypes>(
       'data-xh-action-display': 'hover-focus',
       'data-xh-action-size': prop('size') ?? 'md',
       'type': 'button',
-      'disabled': !canDecrement || undefined,
+      'disabled': !(nativeEditable && overMin) || undefined,
       'data-disabled': dataAttr(!canDecrement),
       'data-pressed': dataAttr(pressed === 'decrement'),
       ...pressProps(-1, canDecrement, 'decrement'),
@@ -260,7 +267,7 @@ export function connectNumberField<T extends PropTypes>(
       ...hiddenInputProps({
         name: formatted ? prop('name') : undefined,
         value,
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

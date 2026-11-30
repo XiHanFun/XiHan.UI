@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectEditable, editableMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -45,7 +46,7 @@ export function useEditable(props: EditableSchema['props']): EditableContext {
   }, [])
 
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(editableMachine, () => ({ ...props, labelled }), { host: rootRef, scope, onCreate })
+  const service = useMachine(editableMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, host: rootRef, scope, onCreate })
 
   // 值攥在机器里，原生 reset 只还原原生控件——不接这条线，点重置什么都不会发生
   useFormReset(service, rootRef)

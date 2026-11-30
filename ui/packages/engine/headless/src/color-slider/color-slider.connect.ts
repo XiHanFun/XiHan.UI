@@ -8,6 +8,7 @@ import type { ColorSliderApi, ColorSliderServices } from './color-slider.types'
 import { dataAttr, normalizeProps } from '@xihan-ui/core'
 import { COLOR_SLIDER_EN_US } from '../locale/en-US'
 import { colorChannelRange, colorChannelValue, colorCss, colorHsvaToRgba, colorResolveHsva, colorToChannel } from '../shared/color'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { cssPercent } from '../shared/number'
 import { resolveTranslations } from '../shared/translations'
@@ -39,6 +40,8 @@ export function connectColorSlider<T extends PropTypes>(
   const orientation = prop('orientation') ?? 'horizontal'
   const dir = prop('dir') ?? 'ltr'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const editable = !disabled && !readOnly
@@ -176,7 +179,7 @@ export function connectColorSlider<T extends PropTypes>(
       ...hiddenInputProps({
         name: prop('name'),
         value,
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

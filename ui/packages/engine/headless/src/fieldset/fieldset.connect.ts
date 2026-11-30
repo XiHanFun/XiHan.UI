@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Scope } from '@xihan-ui/core'
 import type { FieldsetApi, FieldsetProps } from './fieldset.types'
 import { dataAttr } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { fieldsetAnatomy } from './fieldset.anatomy'
 
 const parts = fieldsetAnatomy.build()
@@ -17,6 +18,8 @@ export function connectFieldset<T extends PropTypes>(
   normalize: NormalizeProps<T>,
 ): FieldsetApi<T> {
   const disabled = !!props.disabled
+  // 套在禁用的原生 fieldset 里、只因它而禁用时，自己这层 fieldset 已随外层停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(props)
   const invalid = !!props.invalid
   const required = !!props.required
   const ids = scope.ids('fieldset', 'description', 'error-text')
@@ -35,7 +38,7 @@ export function connectFieldset<T extends PropTypes>(
     // 一律不产出：无效与必填只走 data-*，读屏那一侧由错误文案与描述链承担。
     getRootProps: () => normalize.element({
       ...parts.root.attrs,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'aria-describedby': describedBy,
       'data-disabled': dataAttr(disabled),
       'data-invalid': dataAttr(invalid),

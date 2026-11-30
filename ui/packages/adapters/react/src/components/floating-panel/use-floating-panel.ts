@@ -11,6 +11,7 @@ import { createRuntimeConfig } from '@xihan-ui/core'
 import { connectFloatingPanel, floatingPanelMachine } from '@xihan-ui/headless'
 import { useCallback, useMemo, useRef } from 'react'
 import { useXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
 import { useTitleDescriptionPresence } from '../../runtime/title-description'
@@ -52,7 +53,7 @@ export function useFloatingPanel(props: FloatingPanelSchema['props']): FloatingP
   }, [])
 
   const presence = useTitleDescriptionPresence()
-  const service = useMachine(floatingPanelMachine, () => ({ ...props, parts: presence.parts }), { scope, onCreate })
+  const service = useMachine(floatingPanelMachine, () => ({ ...props, parts: presence.parts }), { fieldset: useFieldsetDisabled, scope, onCreate })
   const api = connectFloatingPanel(service, reactNormalize)
 
   // 退场闸门：收起从跟着展开态走，改成跟着 presence 走。面板整棵子树都在 positioner 底下，

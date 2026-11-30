@@ -10,6 +10,7 @@ import type { OverlayWiring } from '../../runtime/use-overlay'
 import { connectMenu, createMenuTreeNode, menuMachine, menuOpensOnHover } from '@xihan-ui/headless'
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useMemo, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
@@ -86,6 +87,7 @@ function useMenuImpl(props: MenuSchema['props'], treeParent?: MenuTreeNode): Men
   })
 
   const service = useMachine(menuMachine, () => treeParent ? { ...props, onItemSelect: tree.select } : props, {
+    fieldset: useFieldsetDisabled,
     host: triggerRef,
     scope,
     onCreate: overlay.onCreate as never,

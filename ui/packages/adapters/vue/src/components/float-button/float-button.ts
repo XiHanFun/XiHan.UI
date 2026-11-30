@@ -18,6 +18,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideFloatButton, useFloatButtonContext } from './context'
 import { useFloatButton } from './use-float-button'
 
@@ -66,6 +67,7 @@ export const XhFloatButtonRoot = defineComponent({
         emit('update:position', details.position)
       },
     }
+    useFieldsetDisabled()
     const ctx = useFloatButton(withXhConfig('float-button', props) as FloatButtonProps, notify)
     provideFloatButton(ctx)
     return () => h('div', { ...ctx.api.value.getRootProps(), ref: ctx.rootRef }, slots.default?.({

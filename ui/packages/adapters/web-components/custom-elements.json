@@ -10413,6 +10413,13 @@
             },
             {
               "kind": "field",
+              "name": "declaredDisabled",
+              "privacy": "private",
+              "readonly": true,
+              "description": "引用入口的禁用声明：connect 写回的 disabled / aria-disabled 不算作者的声明。整体禁用时每个入口都被写成禁用，\n直接回读的话解禁后入口就再也解不开。"
+            },
+            {
+              "kind": "field",
               "name": "portal",
               "privacy": "private",
               "readonly": true,
@@ -34821,6 +34828,16 @@
             },
             {
               "kind": "field",
+              "name": "gridDisabled",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "description": "机器实际按的整体禁用：并过作用域配置（<xh-config>、<xh-fieldset>、作者写的原生 fieldset），\n不只是元素自己的 disabled 属性——经作用域禁用时属性仍是 false，按属性判就会把写回的 aria-disabled 当成作者声明。",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "notifyValue",
               "privacy": "private",
               "readonly": true
@@ -47524,6 +47541,13 @@
             },
             {
               "kind": "field",
+              "name": "declaredDisabled",
+              "privacy": "private",
+              "readonly": true,
+              "description": "条目的禁用声明：connect 写回的 aria-disabled 不算作者的声明。整套禁用时每个入口都被写成 true，\n直接回读的话解禁后入口就再也解不开。"
+            },
+            {
+              "kind": "field",
               "name": "partContract",
               "type": {
                 "text": "object"
@@ -47817,6 +47841,50 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "itemDisabled",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ],
+              "description": "读条目的禁用声明，顺手把作者写的原生 disabled 摘掉。\n\n集合条目的禁用一律由 aria-disabled 表达：原生禁用的按钮不可聚焦、也收不到 click，\n「禁用项仍是方向键起点、仍挡得住点击」这两条在原生 disabled 下根本无从成立\n（连点击都到不了处理器，挡住的是浏览器不是组件）。\n摘掉之后禁用态由 connect 产出的 aria-disabled 承接；写完要 commitItem，下一轮才认得出哪些是自己写的。"
+            },
+            {
+              "kind": "method",
+              "name": "spreadItem",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "props",
+                  "type": {
+                    "text": "Record<string, unknown>"
+                  }
+                }
+              ],
+              "description": "把 connect 的产出写上条目，并记下这一帧写回的禁用。"
             },
             {
               "kind": "method",

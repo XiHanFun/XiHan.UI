@@ -18,6 +18,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { colorPickerStructure, colorPickerToInputChannel } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText } from '../../runtime/slot-content'
@@ -117,6 +118,7 @@ export const XhColorPickerRoot = defineComponent({
       emit('recent-colors-change', details)
       emit('update:recentColors', details.recentColors)
     }
+    useFieldsetDisabled()
     const ctx = useColorPicker(withXhConfig('color-picker', useFormControlProps(props)) as ColorPickerProps, {
       onValueChange: notifyValue,
       onOpenChange: notifyOpen,

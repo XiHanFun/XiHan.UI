@@ -8,6 +8,7 @@ import type { ColorSwatchPickerApi, ColorSwatchPickerItemProps, ColorSwatchPicke
 import { anchorItem, contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { COLOR_SWATCH_PICKER_EN_US } from '../locale/en-US'
 import { colorCss, colorParse, colorSameColor } from '../shared/color'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { resolveTranslations } from '../shared/translations'
 import { colorSwatchPickerAnatomy } from './color-swatch-picker.anatomy'
 
@@ -24,6 +25,8 @@ export function connectColorSwatchPicker<T extends PropTypes>(
   const value = context.get('value') ?? null
   const focusedValue = context.get('focusedValue') ?? null
   const groupDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeGroupDisabled = groupDisabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -79,6 +82,7 @@ export function connectColorSwatchPicker<T extends PropTypes>(
   }
 
   const isDisabled = (item: ColorSwatchPickerItemProps): boolean => groupDisabled || itemDisabled(item)
+  const nativeIsDisabled = (item: ColorSwatchPickerItemProps): boolean => nativeGroupDisabled || itemDisabled(item)
 
   // 按压通道：真源是机器 context 里「正被按住的那一格」（按颜色串记），每格各自合成一份跟踪器；
   // Space 与触屏按住投影 data-pressed，指针按住由 :active 表出，皮肤两者同一档（形态④：换描边并缩放）。
@@ -235,7 +239,7 @@ export function connectColorSwatchPicker<T extends PropTypes>(
       'value': item.value,
       'checked': isSelected(item.value),
       // 禁用时不提交值
-      'disabled': isDisabled(item) || undefined,
+      'disabled': nativeIsDisabled(item) || undefined,
       // inert 把这份输入从焦点与无障碍树里整个摘掉：格子那层是 role=radio，
       // 它的后代里不能留下可聚焦的控件（负 tabindex 与 aria-hidden 都拦不住读屏的虚拟光标）
       'inert': true,

@@ -4,9 +4,9 @@
  */
 
 import type { TagApi, TagSchema } from '@xihan-ui/headless'
-import type { ComputedRef } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
-import { connectStaticTag, connectTag, tagMachine } from '@xihan-ui/headless'
+import { connectStaticTag, connectTag, fillXhConfigDefaults, tagMachine } from '@xihan-ui/headless'
 import { computed, ref } from 'vue'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
@@ -20,6 +20,7 @@ export interface TagContext {
 export function useTag(
   props: TagSchema['props'],
   onOpenChange?: TagSchema['props']['onOpenChange'],
+  fenced?: Readonly<Ref<boolean>>,
 ): TagContext {
   // 不给关闭钮的标签没有任何能改状态的事件，用不着机器：一台机器约 0.1ms，
   // 表格一页几十行、每行几个状态药丸就是几百台，翻页时肉眼可见地卡一下。
@@ -28,8 +29,9 @@ export function useTag(
   if (!props.closable) {
     // 非受控时展开态住这儿；受控时它不参与，值每次从 prop 现读
     const local = ref(props.defaultOpen ?? true)
+    // 不跑状态机：作者写的禁用原生 fieldset 经配置合并并进来，与机器路同一份判定
     const api = computed(() => connectStaticTag(
-      { ...props, onOpenChange },
+      { ...fillXhConfigDefaults('tag', props, {}, undefined, fenced?.value), onOpenChange },
       {
         get: () => props.open ?? local.value,
         set: (next) => { local.value = next },

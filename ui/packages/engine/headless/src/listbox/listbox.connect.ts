@@ -9,6 +9,7 @@ import { applySelection, contains, createPressTracker, dataAttr, focusItem, inde
 import { LISTBOX_EN_US } from '../locale/en-US'
 import { decodeMetas, decodeValues, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
 import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionMatch, virtualCollectionTarget } from '../shared/collection/virtual-collection'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { resolveTranslations } from '../shared/translations'
 import { listboxAnatomy, listboxItemQuery, listboxItemText } from './listbox.anatomy'
 
@@ -47,6 +48,8 @@ function connectListboxKeys<T extends PropTypes>(
   const focusedValue = context.get('focusedValue') ?? null
   const anchorValue = context.get('anchorValue') ?? null
   const listDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = listDisabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const loading = !!prop('loading')
@@ -407,7 +410,7 @@ function connectListboxKeys<T extends PropTypes>(
         'data-xh-action-display': 'always',
         'data-xh-action-size': prop('size') ?? 'md',
         'type': 'button',
-        'disabled': loading || listDisabled || undefined,
+        'disabled': loading || nativeDisabled || undefined,
         'data-loading': dataAttr(loading),
         'data-disabled': dataAttr(listDisabled),
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active

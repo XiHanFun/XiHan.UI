@@ -11,6 +11,7 @@ import { TIME_PICKER_EN_US } from '../locale/en-US'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { connectSelectionTags } from '../shared/collection/selection-tags'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { keyedPressProps } from '../shared/press'
@@ -77,6 +78,8 @@ export function connectTimePicker<T extends PropTypes>(
     triggerEntry: multiple,
   })
   const { open, locale, hourCycle, granularity, timeStep, disabled, readOnly, invalid, required, editable, clearable, variant, segments } = frame
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const stateAttr = open ? 'open' : 'closed'
   const ids = scope.ids('time-picker', 'label', 'control', 'trigger', 'content')
 
@@ -218,6 +221,7 @@ export function connectTimePicker<T extends PropTypes>(
     tone: prop('tone'),
     size: prop('size'),
     disabled,
+    disabledByFieldset: disabledByFieldset(prop),
     readOnly,
     onDelete: key => send({ type: 'VALUE.REMOVE', value: key }),
   }, normalize)
@@ -429,7 +433,7 @@ export function connectTimePicker<T extends PropTypes>(
         'id': ids.trigger,
         'type': 'button',
         // 单体控件用原生 disabled：禁用的控件不该有键盘入口；只读不禁用，浮层仍可展开查看
-        'disabled': disabled || undefined,
+        'disabled': nativeDisabled || undefined,
         // 展开的是几列并排的选择面板而不是列表，故报 dialog
         'aria-haspopup': 'dialog',
         'aria-expanded': open ? 'true' : 'false',
@@ -674,7 +678,7 @@ export function connectTimePicker<T extends PropTypes>(
         // 多选时一个选中值一份同名输入
         name: prop('name'),
         value: input ? input.value : (values[0] ?? ''),
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

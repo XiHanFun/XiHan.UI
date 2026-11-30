@@ -10,6 +10,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { connectButtonGroup } from '@xihan-ui/headless'
 import { Comment, computed, defineComponent, Fragment, h, Text } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { provideButtonGroupContext } from './context'
 
@@ -58,12 +59,15 @@ export const XhButtonGroup = defineComponent({
     split: { type: Boolean, default: undefined },
   },
   setup(props, { slots }) {
+    const fenced = useFieldsetDisabled()
     const configured = withXhConfig('button-group', props) as ButtonGroupProps
-    const api = computed<VueButtonGroupApi>(() => connectButtonGroup(configured, vueNormalize))
+    // 落在禁用的原生 fieldset 里时组自己按禁用渲
+    const api = computed<VueButtonGroupApi>(() => connectButtonGroup(fenced.value ? { ...configured, disabled: true } : configured, vueNormalize))
     // 组内每一段收到的是真禁用：只打 data-* 的话按钮照样点得动。
+    // 原生 fieldset 带来的那份不往下压：段同在那个 fieldset 里，各自认得出来，原生 disabled 交给浏览器
     // 组的 variant / tone / size 走同一条路下发，段自己写了的优先；段因此自带形态矩阵属性
     provideButtonGroupContext(computed(() => ({
-      disabled: api.value.disabled,
+      disabled: !!configured.disabled,
       variant: api.value.variant,
       tone: api.value.tone,
       size: api.value.size,

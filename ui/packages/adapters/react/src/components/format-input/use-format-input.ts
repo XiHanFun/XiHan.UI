@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { FormatInputApi, FormatInputSchema, FormatInputTranslations } from '@xihan-ui/headless'
 import { connectFormatInput, formatInputMachine, formatInputTranslations } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -24,6 +25,6 @@ export function useFormatInput(props: FormatInputSchema['props']): FormatInputCo
   // connect 按 scope 派生 label、样例与说明的 id，同页多实例的 IDREF 才不相撞
   const scope = useReactScope()
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(formatInputMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(formatInputMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, scope })
   return { registerLabel, api: connectFormatInput(service, reactNormalize), service, translations: formatInputTranslations(service.prop) }
 }

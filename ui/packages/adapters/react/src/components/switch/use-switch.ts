@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { SwitchApi, SwitchSchema } from '@xihan-ui/headless'
 import { connectSwitch, switchMachine } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -15,6 +16,6 @@ export interface SwitchContext {
 }
 
 export function useSwitch(props: SwitchSchema['props']): SwitchContext {
-  const service = useMachine(switchMachine, () => props)
+  const service = useMachine(switchMachine, () => props, { fieldset: useFieldsetDisabled })
   return { api: connectSwitch(service, reactNormalize), service }
 }

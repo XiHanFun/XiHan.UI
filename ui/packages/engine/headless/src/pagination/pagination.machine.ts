@@ -9,6 +9,7 @@ import type { PaginationEllipsisSide } from './pagination.range'
 import type { PaginationPressedKey, PaginationSchema, PaginationTranslations } from './pagination.types'
 import { setTimeoutEffect, setup } from '@xihan-ui/core'
 import { PAGINATION_EN_US } from '../locale/en-US'
+import { forwardFieldsetDisabled } from '../shared/dom/fieldset-disabled'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { resolveTranslations } from '../shared/translations'
@@ -45,8 +46,9 @@ export function paginationPageSizeSelectProps(service: Service<PaginationSchema>
     dir: prop('dir'),
     tone: prop('tone'),
     size: prop('size'),
-    // 整组禁用时下拉一并禁用
+    // 整组禁用时下拉一并禁用；下拉铺在分页条里，与外层同在原生 fieldset 里
     disabled: prop('disabled'),
+    ...forwardFieldsetDisabled(prop),
     onValueChange: ({ value }) => {
       // 清空是下拉自带的键盘动作（Delete / Backspace），而分页没有「不分页」这一档：
       // 落空即不发事件，受控的档位于是原样留着

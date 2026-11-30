@@ -8,6 +8,7 @@ import type { InfiniteScrollApi, InfiniteScrollSchema } from '@xihan-ui/headless
 import type { RefObject } from 'react'
 import { connectInfiniteScroll, infiniteScrollMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useLatest } from '../../runtime/use-latest'
 import { useMachine } from '../../runtime/use-machine'
@@ -29,6 +30,7 @@ export function useInfiniteScroll(
   const targetRef = useLatest(getTargetEl)
 
   const service = useMachine(infiniteScrollMachine, () => props, {
+    fieldset: useFieldsetDisabled,
     // 观察在机器的挂载效应里就要建起来，DOM 侧的取值口得赶在那之前交出去
     onCreate: (svc: Service<InfiniteScrollSchema>) => {
       svc.refs.set('getSentinelEl', () => sentinelRef.current)

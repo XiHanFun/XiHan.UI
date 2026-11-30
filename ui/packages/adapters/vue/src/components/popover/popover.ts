@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h, mergeProps } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergePartProps } from '../../runtime/merge-props'
 import { XhPortal } from '../../runtime/portal'
 import { useDescriptionPart, useTitleDescriptionPart } from '../../runtime/title-description'
@@ -73,6 +74,7 @@ export const XhPopoverRoot = defineComponent({
       emit('open-change', details)
       emit('update:open', details.open)
     }
+    useFieldsetDisabled()
     const ctx = usePopover(withXhConfig('popover', props) as PopoverProps, notify, () => emit('exit-complete'))
     providePopover(ctx)
     return () => slots.default?.({ open: ctx.api.value.open, setOpen: ctx.api.value.setOpen })

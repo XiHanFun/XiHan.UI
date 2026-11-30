@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ToggleApi, ToggleSchema } from './toggle.types'
 import { dataAttr } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { toggleAnatomy } from './toggle.anatomy'
 
@@ -18,6 +19,8 @@ export function connectToggle<T extends PropTypes>(
   const { state, context, prop, send } = service
   const pressed = state.get() === 'on'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   // 缺省中性淡底（只有 Button 缺省品牌实心）
   const variant = prop('variant') ?? 'subtle'
   // 家族形态矩阵按 data-xh-action-variant 给未选中的面：solid 只在按下（on）时才是品牌实心，
@@ -39,7 +42,7 @@ export function connectToggle<T extends PropTypes>(
       ...parts.root.attrs,
       'type': 'button',
       'aria-pressed': pressed ? 'true' : 'false',
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       'data-state': pressed ? 'on' : 'off',
       'data-xh-action-control': '',
       'data-xh-action-profile': prop('iconOnly') ? 'icon' : 'text',

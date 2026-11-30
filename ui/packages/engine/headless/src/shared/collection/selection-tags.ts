@@ -9,6 +9,7 @@
 import type { ControlVariant, NormalizeProps, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type { TagApi } from '../../tag/index'
 import { whenOverlayKit } from '@xihan-ui/core'
+import { FIELDSET_DISABLED_PROP } from '../../config/config-merge'
 import { connectStaticTag, tagVariantForControl } from '../../tag/index'
 
 /** 未指定 maxTagCount 时最多摆几枚标签，其余折进 +N 那一枚。 */
@@ -81,6 +82,8 @@ export interface SelectionTagsOptions {
   tone: Tone | undefined
   size: Size | undefined
   disabled: boolean
+  /** 控件的禁用只因落在禁用的原生 fieldset 里：标签的删除钮在控件里，同样不另写原生 disabled。 */
+  disabledByFieldset?: boolean
   readOnly: boolean
   /** 删除钮按下：摘掉 key 对应的选中项。只读与禁用由 tag 自己挡在钮上。 */
   onDelete: (key: string) => void
@@ -118,6 +121,7 @@ export function connectSelectionTags<T extends PropTypes>(
     tone: options.tone,
     size: options.size,
     disabled: options.disabled,
+    [FIELDSET_DISABLED_PROP]: options.disabledByFieldset || undefined,
     readOnly: options.readOnly,
   }
   const labelOf = (key: string): string => options.entries.find(entry => entry.key === key)?.label ?? key

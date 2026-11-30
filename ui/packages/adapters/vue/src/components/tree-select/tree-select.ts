@@ -12,6 +12,7 @@ import type { TreeSelectContext } from './use-tree-select'
 import { treeSelectStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText } from '../../runtime/slot-content'
@@ -183,6 +184,7 @@ export const XhTreeSelectRoot = defineComponent({
     const notifyBranchLoadStart: TreeSelectProps['onBranchLoadStart'] = details => emit('branch-load-start', details)
     const notifyBranchLoad: TreeSelectProps['onBranchLoad'] = details => emit('branch-load', details)
     const notifyBranchLoadError: TreeSelectProps['onBranchLoadError'] = details => emit('branch-load-error', details)
+    useFieldsetDisabled()
     const ctx = useTreeSelect(withHandlers(withXhConfig('tree-select', useFormControlProps(props)), { onClear: () => emit('clear') }) as TreeSelectProps, {
       onValueChange: notifyValue,
       onExpandedValueChange: notifyExpanded,

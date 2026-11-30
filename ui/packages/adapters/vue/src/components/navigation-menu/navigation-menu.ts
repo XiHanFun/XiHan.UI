@@ -13,6 +13,7 @@ import { navigationMenuStructure } from '@xihan-ui/headless'
 import { defineComponent, h, nextTick, onMounted, ref, useId } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergePartProps } from '../../runtime/merge-props'
 import { slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
@@ -50,6 +51,7 @@ export const XhNavigationMenuRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useNavigationMenu(withXhConfig('navigation-menu', props) as NavigationMenuProps, notify)
     provideNavigationMenu(ctx)
     return () => {

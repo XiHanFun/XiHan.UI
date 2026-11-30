@@ -7,6 +7,7 @@ import type { Direction, ItemQuery, NormalizeProps, PressHandlers, PropTypes, Se
 import type { RatingApi, RatingItemProps, RatingItemState, RatingSchema } from './rating.types'
 import { contains, createPressTracker, dataAttr, focusItem, hasCommandModifier, ITEM_VALUE_ATTR, itemValue, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { RATING_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { resolveTranslations } from '../shared/translations'
 import { ratingAnatomy } from './rating.anatomy'
 import { clampRating, ratingMax } from './rating.machine'
@@ -85,6 +86,8 @@ export function connectRating<T extends PropTypes>(
   const count = ratingMax(prop('count'))
   const allowHalf = !!prop('allowHalf')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const required = !!prop('required')
   const invalid = !!prop('invalid')
@@ -306,7 +309,7 @@ export function connectRating<T extends PropTypes>(
       'value': empty ? '' : String(value),
       'required': required || undefined,
       // 原生 disabled，禁用时不提交值
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只读随 prop 走，恒真会让 required 不生效
       'readonly': readOnly || undefined,
       'tabindex': -1,

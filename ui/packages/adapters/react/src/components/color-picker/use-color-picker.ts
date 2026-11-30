@@ -24,6 +24,7 @@ import {
 import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useRef, useState } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactIdGenerator, useReactScope } from '../../runtime/react-id'
@@ -108,6 +109,7 @@ export function useColorPicker(props: ColorPickerSchema['props']): ColorPickerCo
 
   const { present: labelled, register: registerLabel } = usePartPresence()
   const service = useMachine(colorPickerMachine, () => ({ ...props, labelled }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: overlay.onCreate as never,

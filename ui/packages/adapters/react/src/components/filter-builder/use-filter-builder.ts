@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { FilterBuilderApi, FilterBuilderSchema, FilterBuilderTranslations } from '@xihan-ui/headless'
 import { connectFilterBuilder, filterBuilderMachine, filterBuilderTranslations } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -24,6 +25,6 @@ export function useFilterBuilder(props: FilterBuilderSchema['props']): FilterBui
   // connect 按 scope 派生 label、条件与「加条件」钮的 id，同页多实例的 IDREF 与落焦才不相撞
   const scope = useReactScope()
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(filterBuilderMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(filterBuilderMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, scope })
   return { registerLabel, api: connectFilterBuilder(service, reactNormalize), service, translations: filterBuilderTranslations(service.prop) }
 }

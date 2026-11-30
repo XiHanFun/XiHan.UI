@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { ClipboardApi, ClipboardSchema } from '@xihan-ui/headless'
 import { clipboardMachine, connectClipboard } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -25,6 +26,6 @@ export function useClipboard(props: ClipboardSchema['props']): ClipboardContext 
   // connect 要派生 label 与 input 的 id，因此建 scope：同页多份 IDREF 才不会相撞
   const scope = useReactScope()
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(clipboardMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(clipboardMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, scope })
   return { registerLabel, api: connectClipboard(service, reactNormalize), service }
 }

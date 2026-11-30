@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ButtonApi, ButtonSchema } from './button.types'
 import { dataAttr } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { buttonAnatomy } from './button.anatomy'
 
@@ -18,6 +19,8 @@ export function connectButton<T extends PropTypes>(
 ): ButtonApi<T> {
   const { prop, context } = service
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const loading = !!prop('loading')
   const interactive = !disabled && !loading
   const iconOnly = !!prop('iconOnly')
@@ -37,7 +40,7 @@ export function connectButton<T extends PropTypes>(
       'type': nativeButton ? (prop('type') ?? 'button') : undefined,
       // 真 disabled 用原生（会丢焦点）；loading 用 aria-disabled + 拦截事件（保留焦点）。
       // 链接上这两条原生属性都不成立，禁用一并落到 aria-disabled 上
-      'disabled': (nativeButton && disabled) || undefined,
+      'disabled': (nativeButton && nativeDisabled) || undefined,
       'aria-disabled': (loading || (!nativeButton && disabled)) ? 'true' : undefined,
       // 在途要报 busy：aria-disabled 说的是「现在按不动」，aria-busy 说的是「这块还在更新」，
       // 两件事都成立。同族的 switch / popconfirm / table 都发这一条

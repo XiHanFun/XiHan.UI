@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { normalizeItemIndex } from '@xihan-ui/core'
 import { computed, defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { provideSplitter, useSplitterContext } from './context'
 import { useSplitter } from './use-splitter'
 
@@ -62,6 +63,7 @@ export const XhSplitterRoot = defineComponent({
     const notifyEnd: SplitterProps['onSizesChangeEnd'] = (details) => {
       emit('sizes-change-end', details)
     }
+    useFieldsetDisabled()
     const ctx = useSplitter(withXhConfig('splitter', props) as SplitterProps, notify, notifyEnd)
     provideSplitter(ctx)
     // 容器节点交给机器，矩形在拖拽开始时现量

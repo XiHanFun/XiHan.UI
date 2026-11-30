@@ -9,12 +9,13 @@ import type { VueRuntimeOptions } from './create-vue-runtime'
 import { createService } from '@xihan-ui/core'
 import { startRuntimeHost } from '@xihan-ui/core/metadata'
 import { bindFormModel, formModelOf } from '@xihan-ui/headless'
-import { computed, toValue } from 'vue'
+import { computed, getCurrentInstance, toValue } from 'vue'
 import { version as VUE_VERSION } from '../../package.json'
 import { useOptionalFormField } from '../components/form/field-context'
 import { attachFormReset } from './attach-form-reset'
 import { applyXhConfigDefaults, useXhConfigDefaults } from './config-defaults'
 import { createVueRuntime } from './create-vue-runtime'
+import { fieldsetFenceOf } from './fieldset-fence'
 import { usePropIsSet } from './prop-is-set'
 
 // 锁步版本检查只跑一次：第一个组件建机器时借路启动，之后的组件全走这个开关。
@@ -51,6 +52,10 @@ export function useMachine<T extends MachineSchema>(
   // 与 WC 侧 MachineController 里那一处对位，两个适配器的生效面因此一致
   const config = useXhConfigDefaults()
   const isSet = usePropIsSet()
+  // 组件落在禁用的原生 fieldset 里：声明了 disabled 的组件在 setup 里登记，这里按值取，登记先后不论。
+  // 同一个组件里借来跑的子机器一并认它；它们的 disabled 从外层机器现读，已经禁了就不记来源，部件铺进 Portal 也照写原生 disabled
+  const instance = getCurrentInstance()
+  const fenced = (): boolean => fieldsetFenceOf(instance)?.value === true
   // service 的 props() 调用极频繁：连接层每读一个 prop 就走一遍。放进 computed 里，
   // 响应式依赖没动时复用同一份展开结果（machine 的身份缓存跟着命中），
   // 依赖一动就产出新对象，身份缓存照旧失效。组件的 props、attrs、注入的上下文与全局配置
@@ -59,7 +64,7 @@ export function useMachine<T extends MachineSchema>(
   // 字段边界与浮层的 Portal 会断开字段组，组合节点里的实例与浮层里的控件因此不会接到外面的字段
   const formModel = options.formField === false ? undefined : formModelOf(machine.name)
   const field = formModel ? useOptionalFormField() : null
-  const props = computed(() => bindFormModel(applyXhConfigDefaults(machine.name, { ...toValue(userProps) }, config(), isSet), formModel, field?.model))
+  const props = computed(() => bindFormModel(applyXhConfigDefaults(machine.name, { ...toValue(userProps) }, config(), isSet, fenced()), formModel, field?.model))
   const service = createService(machine, {
     props: () => props.value as never,
     runtime: createVueRuntime({ start: options.start }),

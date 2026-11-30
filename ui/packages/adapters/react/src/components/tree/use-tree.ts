@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { TreeApi, TreeSchema } from '@xihan-ui/headless'
 import { connectTree, treeMachine } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -26,6 +27,6 @@ export function useTree(props: TreeSchema['props']): TreeContext {
   const scope = useReactScope()
   // 连打检索缓冲存在机器的 refs 里，适配器不必注入 refs
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(treeMachine, () => ({ ...props, labelled }), { scope })
+  const service = useMachine(treeMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, scope })
   return { registerLabel, api: connectTree(service, reactNormalize), service }
 }

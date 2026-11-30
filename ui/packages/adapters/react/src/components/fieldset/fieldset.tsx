@@ -47,19 +47,17 @@ export function XhFieldsetRoot({
   children,
   ...rest
 }: XhFieldsetRootProps): ReactNode {
-  // 没有状态机：外面套着作者写的禁用原生 <fieldset> 时由这里认，当一层作用域禁用
+  // 没有状态机：外面套着作者写的禁用原生 <fieldset> 时由这里认，自己这层按禁用渲
   const hostRef = useRef<HTMLFieldSetElement | null>(null)
   const fenced = useFieldsetDisabled(hostRef)
-  const ctx = useFieldset(withXhConfig('fieldset', {
-    disabled: fenced || disabled,
-    invalid,
-    required,
-    translations,
-  }) as FieldsetProps)
+  const configured = withXhConfig('fieldset', { disabled, invalid, required, translations }) as FieldsetProps
+  const ctx = useFieldset(configured, fenced)
   const outerDisabled = useXhConfig().disabled === true
   // 整组禁用经作用域配置压进子树：组内组件库的控件各自拿到 disabled，行为与禁用面一起到位。
   // 原生 fieldset[disabled] 只管得住原生表单控件，滑块、取色区这类非原生交互节点与各家族的禁用面它够不着
-  const scope = useMemo(() => ({ disabled: ctx.api.disabled || undefined }), [ctx.api.disabled])
+  // 外面那个原生 fieldset 带来的禁用不往下压：组内的组件同在它里面，各自认得出来
+  const scopeDisabled = configured.disabled || undefined
+  const scope = useMemo(() => ({ disabled: scopeDisabled }), [scopeDisabled])
   return (
     <FieldsetProvider value={ctx}>
       <FieldsetOuterDisabled value={outerDisabled}>

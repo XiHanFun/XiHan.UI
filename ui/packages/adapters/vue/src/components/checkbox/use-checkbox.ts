@@ -7,6 +7,7 @@ import type { CheckboxApi, CheckboxSchema } from '@xihan-ui/headless'
 import type { ComputedRef } from 'vue'
 import { checkboxMachine, connectCheckbox } from '@xihan-ui/headless'
 import { computed } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -18,6 +19,7 @@ export function useCheckbox(
   props: CheckboxSchema['props'],
   onCheckedChange?: CheckboxSchema['props']['onCheckedChange'],
 ): CheckboxContext {
+  useFieldsetDisabled()
   const service = useMachine(checkboxMachine, () => ({ ...props, onCheckedChange }))
   const api = computed(() => connectCheckbox(service, vueNormalize))
   return { api }

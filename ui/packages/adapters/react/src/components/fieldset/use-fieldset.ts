@@ -4,7 +4,7 @@
  */
 
 import type { FieldsetApi, FieldsetProps, FieldsetRenderedParts } from '@xihan-ui/headless'
-import { connectFieldset } from '@xihan-ui/headless'
+import { connectFieldset, fillXhConfigDefaults } from '@xihan-ui/headless'
 import { useCallback, useRef, useState } from 'react'
 import { useIsomorphicLayoutEffect } from '../../runtime/layout-effect'
 import { reactNormalize } from '../../runtime/normalize-props'
@@ -24,8 +24,10 @@ const NO_PARTS: Record<FieldsetPartName, number> = { description: 0, errorText: 
 /**
  * Fieldset 无状态机：一份实例级 scope 派生 part id，属性每帧由 connect 现算。
  * 部件在 layout effect 里登记，子部件先于根；根的 layout effect 跑过之前（首帧、服务端直出）按都在场处理。
+ * fenced 是这个字段集落没落在作者写的禁用原生 fieldset 里：落在里面时自己这层按禁用渲，
+ * 经配置合并记下禁用只因外层 fieldset，connect 就不在自己这层 <fieldset> 上另写 disabled（它已随外层停用）。
  */
-export function useFieldset(props: FieldsetProps): FieldsetContext {
+export function useFieldset(props: FieldsetProps, fenced = false): FieldsetContext {
   const scope = useReactScope()
   const [counts, setCounts] = useState(NO_PARTS)
   const [mounted, setMounted] = useState(false)
@@ -37,7 +39,7 @@ export function useFieldset(props: FieldsetProps): FieldsetContext {
   const parts: FieldsetRenderedParts | undefined = mounted
     ? { description: counts.description > 0, errorText: counts.errorText > 0 }
     : undefined
-  return { api: connectFieldset({ ...props, parts }, scope, reactNormalize), registerPart }
+  return { api: connectFieldset({ ...fillXhConfigDefaults('fieldset', props, {}, undefined, fenced), parts }, scope, reactNormalize), registerPart }
 }
 
 /** 部件挂载期间登记在场，卸载时撤销；present 给出时每次渲染后现判（说明读不出一句话时不算在场）。 */

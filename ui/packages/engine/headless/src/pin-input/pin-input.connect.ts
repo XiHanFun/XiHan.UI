@@ -7,6 +7,7 @@ import type { ItemQuery, NormalizeProps, PropTypes, Service } from '@xihan-ui/co
 import type { PinInputApi, PinInputSchema } from './pin-input.types'
 import { dataAttr, focusSafely, hasCommandModifier, isComposingEvent, navIntentFromKey, queryItems, readDirection, stepIndex } from '@xihan-ui/core'
 import { PIN_INPUT_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { resolveTranslations } from '../shared/translations'
 import { pinInputAnatomy, pinInputCellId } from './pin-input.anatomy'
@@ -38,6 +39,8 @@ export function connectPinInput<T extends PropTypes>(
   const type = prop('type') ?? 'numeric'
   const pattern = prop('pattern')
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const required = !!prop('required')
   const invalid = !!prop('invalid')
@@ -178,7 +181,7 @@ export function connectPinInput<T extends PropTypes>(
       'placeholder': prop('placeholder'),
       'value': value[index] ?? '',
       // 单体表单控件用原生 disabled，禁用的格子不可聚焦
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只读仍可聚焦、可复制，写不进
       'readonly': readOnly || undefined,
       'required': required || undefined,
@@ -272,7 +275,7 @@ export function connectPinInput<T extends PropTypes>(
       ...hiddenInputProps({
         name: prop('name'),
         value: valueAsString,
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

@@ -11,6 +11,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { useFormControlProps } from '../form/use-form-control'
 import { provideColorSlider, useColorSliderContext } from './context'
@@ -64,6 +65,7 @@ export const XhColorSliderRoot = defineComponent({
       emit('value-change-end', details)
     }
     // withXhConfig 只能在 setup 期调，机器在运行期读这份代理
+    useFieldsetDisabled()
     const configured = withXhConfig('color-slider', useFormControlProps(props) as ColorSliderProps)
     const ctx = useColorSlider(configured, { onValueChange: notify, onValueChangeEnd: notifyEnd })
     provideColorSlider(ctx)

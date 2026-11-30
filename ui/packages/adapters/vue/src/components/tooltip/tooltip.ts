@@ -13,6 +13,7 @@ import { createTooltipGroup, tooltipStructure } from '@xihan-ui/headless'
 import { defineComponent, h, mergeProps } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { mergePartProps } from '../../runtime/merge-props'
 import { XhPortal } from '../../runtime/portal'
 import { renderStructure } from '../../runtime/structure'
@@ -105,6 +106,7 @@ export const XhTooltipRoot = defineComponent({
       emit('open-change', details)
       emit('update:open', details.open)
     }
+    useFieldsetDisabled()
     const ctx = useTooltip(withXhConfig('tooltip', props) as TooltipProps, notify)
     provideTooltip(ctx)
     return () => (slots.default

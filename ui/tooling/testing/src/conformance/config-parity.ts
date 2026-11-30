@@ -1,4 +1,5 @@
 import type { AdapterHarness, ConformanceSuite, Fixture, FixtureNode, TestHooks } from './types'
+import { PORTAL_ROOT_ID } from '@xihan-ui/core'
 import { DISABLED_IS_NOT_SCOPED, SIZE_IS_NOT_AXIS } from '@xihan-ui/headless'
 import { TEST_WITHIN_ATTR } from './attach-host'
 
@@ -53,15 +54,33 @@ function probe(key: ConfigParityKey, component: string, options: ConfigParityOpt
   }
 }
 
+/** 原生禁用落得到的表单控件：:disabled 认自身的 disabled，也认祖先里禁用的 fieldset。 */
+const NATIVE_CONTROLS = 'button, input, select, textarea, fieldset, optgroup, option'
+
 /**
  * 文档快照：生成的 id 换成按出现次序的编号，React useId 的片段统一抹平，内联样式去掉，
  * Web Components 外包的 <xh-config> 这层外壳去掉（Vue / React 的配置不出节点）。
  * 两次挂载的 id 计数器不同步，引用 id 的属性（aria-controls 之类）指向的节点未必在文档里。
  * 测试容器（作者写的原生 fieldset）这层壳拆掉，只比组件渲出来的东西；属性按名排序，
  * 先摘后加的属性会排到末尾，顺序不是语义。
+ *
+ * 原生表单控件的 disabled 有两种记法：
+ * - attrs：照属性原样记；
+ * - inline-free：不在浮层落点里的那些摘掉 disabled，只留 Portal 出去的。放进禁用的原生 fieldset 时，
+ *   铺在宿主里的原生控件一律由浏览器停用，组件写没写、该不该写由「撤掉当场」那一份（nativeControls）比；
+ *   落点里的不在 fieldset 里，浏览器管不到，属性照比。
  */
-function normalizedBody(doc: Document): string {
+type DisabledMode = 'attrs' | 'inline-free'
+
+function normalizedBody(doc: Document, mode: DisabledMode = 'attrs'): string {
   const body = doc.body.cloneNode(true) as HTMLElement
+  if (mode === 'inline-free') {
+    const copies = [...body.querySelectorAll('*')]
+    for (const [i, el] of [...doc.body.querySelectorAll('*')].entries()) {
+      if (el.matches(NATIVE_CONTROLS) && !el.closest(`#${PORTAL_ROOT_ID}`))
+        copies[i]!.removeAttribute('disabled')
+    }
+  }
   const shell = body.querySelector(`[${TEST_WITHIN_ATTR}]`)
   if (shell)
     shell.replaceWith(...shell.childNodes)
@@ -83,6 +102,37 @@ function normalizedBody(doc: Document): string {
     out = out.split(id).join(`#id${i}`)
   })
   return out.replace(/\sstyle="[^"]*"/g, '').replace(/_r_[a-z0-9]+_/g, '_r_').replace(/<\/?xh-config\b[^>]*>/g, '')
+}
+
+/**
+ * 宿主里的原生表单控件按文档序排开，各记停没停用（:disabled，连祖先里禁用的 fieldset 一起认）。
+ * 只看这一项：aria-disabled、data-disabled 等组件重渲才跟上，fieldset 里原生控件的停用由浏览器当场决定。
+ * 浮层落点里的不在 fieldset 里，停用全凭组件自己写，跟着组件重渲走，不在此列。
+ * 藏起（hidden / inert）的子树里的记作藏起、比的时候跳过：用户够不着，没有当场聚焦一说
+ * （收起的浮层内容留在宿主里、禁用时收起的清空钮）；藏没藏起同样跟着组件重渲走。
+ */
+function nativeControls(doc: Document): string {
+  return [...doc.body.querySelectorAll(NATIVE_CONTROLS)]
+    .filter(el => !el.hasAttribute(TEST_WITHIN_ATTR) && !el.closest(`#${PORTAL_ROOT_ID}`))
+    .map((el) => {
+      const part = el.getAttribute('data-part')
+      const state = el.closest('[hidden], [inert]') ? ' 藏起' : el.matches(':disabled') ? ' 停用' : ''
+      return `${el.localName}${part ? `[${part}]` : ''}${state}`
+    })
+    .join('，')
+}
+
+/** 两份 nativeControls 逐个对位：控件一一对得上，两边都没藏起的那几个停用与否一致。 */
+function sameNativeControls(a: string, b: string): boolean {
+  const left = a.split('，')
+  const right = b.split('，')
+  const name = (entry: string): string => entry.replace(/ (?:藏起|停用)$/, '')
+  return left.length === right.length && left.every((entry, i) => {
+    const other = right[i]!
+    if (name(entry) !== name(other))
+      return false
+    return entry.endsWith(' 藏起') || other.endsWith(' 藏起') || entry === other
+  })
 }
 
 /** 两份快照第一处分歧前后的那几段，失败信息里给人看。 */
@@ -125,12 +175,15 @@ function variantsOf(suite: ConformanceSuite, key: ConfigParityKey): { base: Reco
   return { base, variants }
 }
 
-async function snapshotOf(harness: AdapterHarness, suite: ConformanceSuite, tree: FixtureNode, props: Record<string, unknown>, hostAttr: string | undefined, config?: Record<string, unknown>): Promise<string> {
+/** mode 为 native 时不拍文档快照，只记宿主里原生控件的停用（见 nativeControls）。 */
+async function snapshotOf(harness: AdapterHarness, suite: ConformanceSuite, tree: FixtureNode, props: Record<string, unknown>, hostAttr: string | undefined, config?: Record<string, unknown>, mode: DisabledMode | 'native' = 'attrs'): Promise<string> {
   const { root } = await harness.mount({ component: suite.component, props, tree, config })
   try {
     await harness.flush()
     await harness.flush()
-    return withoutHostInput(normalizedBody(root.ownerDocument), suite.component, hostAttr)
+    if (mode === 'native')
+      return nativeControls(root.ownerDocument)
+    return withoutHostInput(normalizedBody(root.ownerDocument, mode), suite.component, hostAttr)
   }
   finally {
     await harness.unmount()
@@ -140,20 +193,23 @@ async function snapshotOf(harness: AdapterHarness, suite: ConformanceSuite, tree
 /**
  * 放进作者写的 `<fieldset disabled>` 里挂一份、拍下快照，再撤掉那个 fieldset 的 disabled 拍下第二份。
  * 前一份该与实例写 disabled 一致，后一份该与没写一致：禁用跟着 fieldset 的开关走，不是挂载那一刻定死。
+ * 撤掉的当场（组件还没来得及重渲）另拍一份：原生控件那时就该恢复，与原生 fieldset 一样同步。
+ * fenced 按 fencedMode 记，releasing 只记宿主里原生控件的停用，released 照属性原样记。
  */
-async function fieldsetSnapshots(harness: AdapterHarness, suite: ConformanceSuite, tree: FixtureNode, props: Record<string, unknown>, hostAttr: string | undefined): Promise<{ fenced: string, released: string }> {
+async function fieldsetSnapshots(harness: AdapterHarness, suite: ConformanceSuite, tree: FixtureNode, props: Record<string, unknown>, hostAttr: string | undefined, fencedMode: DisabledMode): Promise<{ fenced: string, releasing: string, released: string }> {
   const fixture: Fixture = { component: suite.component, props, tree, within: 'disabled-fieldset' }
   const { root } = await harness.mount(fixture)
   try {
     const doc = root.ownerDocument
     await harness.flush()
     await harness.flush()
-    const fenced = withoutHostInput(normalizedBody(doc), suite.component, hostAttr)
+    const fenced = withoutHostInput(normalizedBody(doc, fencedMode), suite.component, hostAttr)
     doc.querySelector(`[${TEST_WITHIN_ATTR}]`)!.removeAttribute('disabled')
+    const releasing = nativeControls(doc)
     await harness.flush()
     await harness.flush()
-    const released = withoutHostInput(normalizedBody(doc), suite.component, hostAttr)
-    return { fenced, released }
+    const released = withoutHostInput(normalizedBody(doc, 'attrs'), suite.component, hostAttr)
+    return { fenced, releasing, released }
   }
   finally {
     await harness.unmount()
@@ -197,7 +253,7 @@ export function runConfigParity(
             if (inherited !== bare)
               leaked.push(`${label}：\n  ${firstDifference(bare, inherited).replace('写在实例上', '不给配置')}`)
             // 作者写的原生 <fieldset disabled> 与作用域禁用同一条路，同样压不到它
-            const { fenced } = await fieldsetSnapshots(harness, suite, tree, base, 'disabled')
+            const { fenced } = await fieldsetSnapshots(harness, suite, tree, base, 'disabled', 'attrs')
             if (fenced !== bare)
               leaked.push(`${label}（原生 fieldset）：\n  ${firstDifference(bare, fenced).replace('写在实例上', '不放进 fieldset').replace('经全局配置', '放进 fieldset')}`)
           }
@@ -238,7 +294,8 @@ export function runConfigParity(
         if (key !== 'disabled')
           continue
         // 作者写的原生 <fieldset disabled>：浏览器只禁得了里面的原生表单控件，组件库的控件要与写了 disabled 的那一份一样，
-        // 撤掉 fieldset 的 disabled 又回到没写的那一份
+        // 撤掉 fieldset 的 disabled 又回到没写的那一份。按实际生效的禁用比：里面的原生控件由 fieldset 停用，
+        // 组件不在它们身上另写 disabled，撤掉的当场就恢复；Portal 出去的不在 fieldset 里，仍要自己写
         const fieldsetId = `${suite.component}:fieldset`
         const fieldsetReason = exempt[fieldsetId]
         hooks.it(fieldsetReason ? `放进禁用的原生 fieldset 与写 disabled 一致（豁免：${fieldsetReason}）` : '放进禁用的原生 fieldset 与写 disabled 一致，撤掉 fieldset 的 disabled 即恢复', async () => {
@@ -249,9 +306,13 @@ export function runConfigParity(
             const own = await snapshotOf(harness, suite, tree, { ...base, disabled: true }, 'disabled')
             if (own === bare)
               continue
-            const { fenced, released } = await fieldsetSnapshots(harness, suite, tree, base, 'disabled')
-            if (fenced !== own)
-              diverged.push(`${label}：\n  ${firstDifference(own, fenced).replace('经全局配置', '放进 fieldset')}`)
+            const ownFree = await snapshotOf(harness, suite, tree, { ...base, disabled: true }, 'disabled', undefined, 'inline-free')
+            const bareNative = await snapshotOf(harness, suite, tree, base, 'disabled', undefined, 'native')
+            const { fenced, releasing, released } = await fieldsetSnapshots(harness, suite, tree, base, 'disabled', 'inline-free')
+            if (fenced !== ownFree)
+              diverged.push(`${label}：\n  ${firstDifference(ownFree, fenced).replace('经全局配置', '放进 fieldset')}`)
+            if (!sameNativeControls(releasing, bareNative))
+              diverged.push(`${label}（撤掉 fieldset 的 disabled 当场，原生控件还停着）：\n  没写 disabled：${bareNative}\n  撤掉的当场：${releasing}`)
             if (released !== bare)
               diverged.push(`${label}（撤掉 fieldset 的 disabled 后）：\n  ${firstDifference(bare, released).replace('写在实例上', '没写 disabled').replace('经全局配置', '撤掉之后')}`)
           }

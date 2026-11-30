@@ -14,7 +14,6 @@ import { version as REACT_ADAPTER_VERSION } from '../../package.json'
 import { useOptionalFormField } from '../components/form/field-context'
 import { applyXhConfigDefaults, useXhConfigDefaults } from './config-defaults'
 import { createReactRuntime, machineVersion } from './create-react-runtime'
-import { useFieldsetDisabled } from './fieldset-disabled'
 import { useIsomorphicLayoutEffect } from './layout-effect'
 import { useLatest } from './use-latest'
 
@@ -56,8 +55,13 @@ export interface UseMachineOptions<T extends MachineSchema> {
    */
   formField?: boolean
   /**
-   * 组件在文档里的节点（通常是根节点；浮层类组件没有根节点，交触发钮）。交了就认作者写的禁用原生 <fieldset>：
-   * 落在里面时与经 Fieldset / 全局配置给的禁用同一条路，组件整套按禁用处理。
+   * 认作者写的禁用原生 <fieldset>：声明了 disabled 的组件交 useFieldsetDisabled。落在里面时组件整套按禁用处理，
+   * 交给 headless 的配置合并时记下禁用只因 fieldset，里面的原生控件由浏览器停用。没交的组件不带这份判定。
+   */
+  fieldset?: (host: RefObject<Element | null>) => boolean
+  /**
+   * 判 fieldset 用的节点（通常是根节点；浮层类组件没有根节点，交触发钮）。
+   * 没交就取组件经 machineHostRef 接到根元素上的那一个。
    */
   host?: RefObject<Element | null>
 }
@@ -165,11 +169,12 @@ export function useMachine<T extends MachineSchema>(
   // 全局配置在这一处并进来：所有跑机器的组件都从这里取 props，不必逐个接线。
   // 与 WC 侧 MachineController 里那一处对位，三个适配器的生效面因此一致
   const getConfig = useXhConfigDefaults()
-  // 作者写的禁用原生 <fieldset> 当一层作用域禁用并进配置；提交后才判得出，判出来就重渲一轮。
+  const configRef = useLatest(getConfig)
+  // 作者写的禁用原生 <fieldset>：提交后才判得出，判出来就重渲一轮。交不交判定是组件的固定写法，
+  // 同一个调用处每次渲染一致，hook 调用次序不变。
   // 节点取选项里交的 host，没交就取组件经 machineHostRef 接到根元素上的那一个
   const ownHost = useRef<Element | null>(null)
-  const fenced = useFieldsetDisabled(options.host ?? ownHost)
-  const configRef = useLatest(fenced ? () => ({ ...getConfig(), disabled: true }) : getConfig)
+  const fencedRef = useLatest(options.fieldset?.(options.host ?? ownHost) ?? false)
 
   const optionsRef = useLatest(options)
 
@@ -198,7 +203,7 @@ export function useMachine<T extends MachineSchema>(
       if (cache.render !== renderEpoch.current || cache.machine !== version) {
         cache.render = renderEpoch.current
         cache.machine = version
-        cache.value = bindFormModel(applyXhConfigDefaults(machine.name, { ...propsRef.current() }, configRef.current()), formModel, fieldRef.current?.model)
+        cache.value = bindFormModel(applyXhConfigDefaults(machine.name, { ...propsRef.current() }, configRef.current(), fencedRef.current), formModel, fieldRef.current?.model)
       }
       return cache.value
     }) as ServiceOptions<T>['props'],

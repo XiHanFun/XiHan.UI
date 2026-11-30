@@ -7,6 +7,7 @@ import type { NumberFieldApi, NumberFieldSchema } from '@xihan-ui/headless'
 import type { ComputedRef, Ref } from 'vue'
 import { connectNumberField, numberFieldMachine } from '@xihan-ui/headless'
 import { computed, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 
@@ -24,6 +25,7 @@ export function useNumberField(
   onValueChange?: NumberFieldSchema['props']['onValueChange'],
 ): NumberFieldContext {
   const labelCount = ref(0)
+  useFieldsetDisabled()
   const service = useMachine(numberFieldMachine, () => ({ ...props, labelled: labelCount.value > 0, onValueChange }))
   const api = computed(() => connectNumberField(service, vueNormalize))
   return { labelCount, api }

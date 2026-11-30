@@ -17,6 +17,7 @@ import type {
 import { dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { TIME_RANGE_PICKER_EN_US } from '../locale/en-US'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { keyedPressProps } from '../shared/press'
@@ -67,6 +68,8 @@ export function connectTimeRangePicker<T extends PropTypes>(
     triggerEntry: false,
   })
   const { open, hourCycle, granularity, timeStep, disabled, readOnly, invalid, required, editable, clearable, variant, segments } = frame
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const stateAttr = open ? 'open' : 'closed'
   // 两组段位容器各占一个 id：同一份 id 出现两次会被判成重复 id
   const ids = scope.ids('time-range-picker', 'label', 'control', 'trigger', 'content', 'segment-group', 'segment-group-end')
@@ -406,7 +409,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         'id': ids.trigger,
         'type': 'button',
         // 单体控件用原生 disabled：禁用的控件不该有键盘入口；只读不禁用，浮层仍可展开查看
-        'disabled': disabled || undefined,
+        'disabled': nativeDisabled || undefined,
         // 展开的是几列并排的选择面板而不是列表，故报 dialog
         'aria-haspopup': 'dialog',
         'aria-expanded': open ? 'true' : 'false',
@@ -640,7 +643,7 @@ export function connectTimeRangePicker<T extends PropTypes>(
         // 终点那份走 endName
         name: index === 1 ? prop('endName') : prop('name'),
         value: ends[index],
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
   }

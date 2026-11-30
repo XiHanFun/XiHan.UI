@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { providePromptInput, usePromptInputContext } from './context'
 import { usePromptInput } from './use-prompt-input'
 
@@ -49,6 +50,7 @@ export const XhPromptInputRoot = defineComponent({
     default?: (props: PromptInputRootSlotProps) => VNode[]
   }>,
   setup(props, { slots, emit }) {
+    useFieldsetDisabled()
     const ctx = usePromptInput(withXhConfig('prompt-input', props) as Props, {
       onValueChange: (details) => {
         emit('value-change', details)

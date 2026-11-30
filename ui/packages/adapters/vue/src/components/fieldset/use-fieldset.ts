@@ -4,9 +4,9 @@
  */
 
 import type { FieldsetApi, FieldsetProps, FieldsetRenderedParts } from '@xihan-ui/headless'
-import type { ComputedRef } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
-import { connectFieldset } from '@xihan-ui/headless'
+import { connectFieldset, fillXhConfigDefaults } from '@xihan-ui/headless'
 import { computed, onBeforeUnmount, onMounted, onUpdated, reactive, ref } from 'vue'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { createVueIdGenerator } from '../../runtime/vue-id'
@@ -21,7 +21,11 @@ export interface FieldsetContext {
 }
 
 // Fieldset 无状态机，只用一份实例级 scope 派生 part id，props 变了由 computed 重算属性
-export function useFieldset(props: FieldsetProps): FieldsetContext {
+/**
+ * fenced 是这个字段集落没落在作者写的禁用原生 fieldset 里：落在里面时自己这层按禁用渲，
+ * 经配置合并记下禁用只因外层 fieldset，connect 就不在自己这层 <fieldset> 上另写 disabled（它已随外层停用）。
+ */
+export function useFieldset(props: FieldsetProps, fenced?: Readonly<Ref<boolean>>): FieldsetContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
   const partCounts = reactive<Record<FieldsetPartName, number>>({ description: 0, errorText: 0 })
@@ -33,7 +37,7 @@ export function useFieldset(props: FieldsetProps): FieldsetContext {
   const parts = computed<FieldsetRenderedParts | undefined>(() => mounted.value
     ? { description: partCounts.description > 0, errorText: partCounts.errorText > 0 }
     : undefined)
-  const api = computed(() => connectFieldset({ ...props, parts: parts.value }, scope, vueNormalize))
+  const api = computed(() => connectFieldset({ ...fillXhConfigDefaults('fieldset', props, {}, undefined, fenced?.value), parts: parts.value }, scope, vueNormalize))
   return { api, partCounts }
 }
 

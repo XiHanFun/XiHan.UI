@@ -6,6 +6,7 @@
 import type { Service } from '@xihan-ui/core'
 import type { GridListApi, GridListSchema } from '@xihan-ui/headless'
 import { connectGridList, gridListMachine } from '@xihan-ui/headless'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useMachine } from '../../runtime/use-machine'
@@ -22,6 +23,6 @@ export interface GridListContext {
 
 export function useGridList(props: GridListSchema['props']): GridListContext {
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(gridListMachine, () => ({ ...props, labelled }))
+  const service = useMachine(gridListMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled })
   return { registerLabel, api: connectGridList(service, reactNormalize), service }
 }

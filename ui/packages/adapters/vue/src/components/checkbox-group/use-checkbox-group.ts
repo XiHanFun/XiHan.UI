@@ -9,6 +9,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
 import { checkboxGroupMachine, connectCheckboxGroup } from '@xihan-ui/headless'
 import { computed, ref } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 import { createVueIdGenerator } from '../../runtime/vue-id'
@@ -32,6 +33,7 @@ export function useCheckboxGroup(
   const scope = createScope(null, idGen)
   // onValueChange 由组件外壳（emit）或组合式调用方提供，随 props 一并喂给机器
   const labelCount = ref(0)
+  useFieldsetDisabled()
   const service = useMachine(checkboxGroupMachine, () => ({ ...props, labelled: labelCount.value > 0, onValueChange }), scope)
   const api = computed(() => connectCheckboxGroup<PropTypes, unknown>(service, vueNormalize))
   return { api, service, labelCount }

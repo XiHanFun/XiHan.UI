@@ -6,6 +6,7 @@
 import type { ItemQuery, NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { SliderApi, SliderMarkMeta, SliderSchema, SliderThumbState } from './slider.types'
 import { dataAttr, focusItem, hasCommandModifier, queryItems } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { cssPercent } from '../shared/number'
 import { sliderAnatomy } from './slider.anatomy'
@@ -33,6 +34,8 @@ export function connectSlider<T extends PropTypes>(
   const orientation = prop('orientation') ?? 'horizontal'
   const dir = prop('dir') ?? 'ltr'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -281,7 +284,7 @@ export function connectSlider<T extends PropTypes>(
           name: prop('name'),
           value: String(thumb.value),
           // 与原生 input[type=range][disabled] 一致：禁用时不提交值
-          disabled,
+          disabled: nativeDisabled,
         }),
       })
     },

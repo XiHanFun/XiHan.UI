@@ -7,6 +7,7 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { ClipboardApi, ClipboardSchema } from './clipboard.types'
 import { dataAttr } from '@xihan-ui/core'
 import { CLIPBOARD_EN_US } from '../locale/en-US'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { pressHandlers } from '../shared/press'
 import { resolveTranslations } from '../shared/translations'
 import { clipboardAnatomy } from './clipboard.anatomy'
@@ -25,6 +26,8 @@ export function connectClipboard<T extends PropTypes>(
   const copied = status === 'copied'
   const value = prop('value') ?? ''
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const translations = resolveTranslations(CLIPBOARD_EN_US, prop('translations'))
   // 缺省中性淡底（只有 Button 缺省品牌实心）
   const variant = prop('variant') ?? 'subtle'
@@ -89,7 +92,7 @@ export function connectClipboard<T extends PropTypes>(
       'aria-disabled': copying ? 'true' : undefined,
       'aria-busy': copying ? 'true' : undefined,
       // 单体原生控件用原生 disabled：它本就不该被聚焦，也不该派 click
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 按钮里只放一个图标时没有可见文字，可及名字只能由这里给。
       // 不给缺省值：按钮上多半写着可见的「复制」，凭空盖一个名字会让读屏念的与屏上写的对不上
       'aria-label': translations.copy,

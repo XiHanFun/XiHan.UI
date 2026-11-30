@@ -13,6 +13,7 @@ import { menuNodesStructure, menuStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, inject, mergeProps as mergeVueProps, onBeforeUnmount, provide, ref, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
 import { mergeIntoChild } from '../../runtime/as-child'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { liveProps } from '../../runtime/live-props'
 import { mergePartProps } from '../../runtime/merge-props'
 import { XhPortal } from '../../runtime/portal'
@@ -104,6 +105,7 @@ export const XhMenuRoot = /* @__PURE__ */ defineComponent({
     const notifyItemSelect: MenuProps['onItemSelect'] = details => emit('item-select', details)
     const notifyCheckboxValue: MenuProps['onCheckboxValueChange'] = details => emit('checkbox-value-change', details)
     const notifyRadioValue: MenuProps['onRadioValueChange'] = details => emit('radio-value-change', details)
+    useFieldsetDisabled()
     const ctx = useMenu(withXhConfig('menu', props) as MenuProps, notifyOpen, notifyItemSelect, notifyCheckboxValue, notifyRadioValue)
     provideMenu(ctx)
     // 各层子菜单按数据铺条目时与本层同用这几个插槽

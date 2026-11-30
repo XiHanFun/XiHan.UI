@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { connectFloatButton, floatButtonMachine } from '@xihan-ui/headless'
 import { useCallback, useMemo, useRef } from 'react'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -52,6 +53,7 @@ export function useFloatButton(
     onOpenChange: notify?.onOpenChange,
     onPositionChange: notify?.onPositionChange,
   }), {
+    fieldset: useFieldsetDisabled,
     host: rootRef,
     scope,
     onCreate: (svc) => {

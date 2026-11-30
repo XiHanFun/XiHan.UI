@@ -9,6 +9,7 @@ import type { ComputedRef } from 'vue'
 import { createRuntimeConfig, createScope } from '@xihan-ui/core'
 import { accordionMachine, connectAccordion } from '@xihan-ui/headless'
 import { computed } from 'vue'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
 import { createVueIdGenerator } from '../../runtime/vue-id'
@@ -25,6 +26,7 @@ export function useAccordion(
 ): AccordionContext {
   const idGen = createVueIdGenerator()
   const scope = createScope(null, idGen)
+  useFieldsetDisabled()
   const service = useMachine(accordionMachine, () => ({ ...props, onValueChange }), scope)
   const api = computed(() => connectAccordion(service, vueNormalize))
 

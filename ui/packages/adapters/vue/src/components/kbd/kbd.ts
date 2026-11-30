@@ -13,6 +13,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { connectKbd } from '@xihan-ui/headless'
 import { computed, defineComponent, h, onBeforeUnmount, watchEffect } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useKbdPlatform } from './use-kbd-platform'
 
@@ -38,6 +39,7 @@ export const XhKbd = defineComponent({
     // 下一次求值发生在下面 watchEffect 的作业里，那时已不在组件上下文中，inject 拿不到
     // 全局配置，translations 与 locale 会被静默丢回内建英文。
     // 代理包的是一组取值函数：props 与 detected 仍在求值期被追踪，响应性不变。
+    const fenced = useFieldsetDisabled()
     const configured = withXhConfig('kbd', {
       get keys() {
         return props.keys
@@ -58,7 +60,7 @@ export const XhKbd = defineComponent({
         return props.preventDefault
       },
       get disabled() {
-        return props.disabled
+        return fenced.value || props.disabled
       },
       get translations() {
         return props.translations

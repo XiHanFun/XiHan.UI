@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { connectTransfer, transferMachine } from '@xihan-ui/headless'
 import { useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { useReactScope } from '../../runtime/react-id'
 import { useMachine } from '../../runtime/use-machine'
@@ -24,7 +25,7 @@ export function useTransfer(props: TransferSchema['props']): TransferContext {
   const scope = useReactScope()
   // 两侧集合全由 collection + value + 搜索串推导，适配器不必注入 refs
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const service = useMachine(transferMachine, () => props, { host: rootRef, scope })
+  const service = useMachine(transferMachine, () => props, { fieldset: useFieldsetDisabled, host: rootRef, scope })
   useFormReset(service, rootRef)
   return { api: connectTransfer(service, reactNormalize), service, rootRef }
 }

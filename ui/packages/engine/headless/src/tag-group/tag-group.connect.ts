@@ -7,9 +7,11 @@ import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { TagApi, TagPressPort } from '../tag'
 import type { TagGroupApi, TagGroupItemProps, TagGroupNodeMeta, TagGroupSchema } from './tag-group.types'
 import { contains, createPressTracker, dataAttr, focusItem, indexOfValue, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, mergeProps, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
+import { FIELDSET_DISABLED_PROP } from '../config/config-merge'
 import { TAG_GROUP_EN_US } from '../locale/en-US'
 import { createGridCollection, readGridKey } from '../shared/collection/grid-collection'
 import { isEditableTarget } from '../shared/dom/editable-target'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { fromInlineControl } from '../shared/dom/interactive-target'
 import { resolveTranslations } from '../shared/translations'
 import { connectStaticTag } from '../tag'
@@ -25,6 +27,8 @@ export function connectTagGroup<T extends PropTypes>(
   const value = context.get('value')
   const focusedValue = context.get('focusedValue') ?? null
   const groupDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeGroupDisabled = groupDisabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -151,6 +155,8 @@ export function connectTagGroup<T extends PropTypes>(
       size: prop('size'),
       readOnly,
       disabled: isDisabled(item),
+      // 只因原生 fieldset 而禁用的那一份交给 tag：它的关闭钮同样不另写原生 disabled
+      ...(disabledByFieldset(prop) && !(item.disabled ?? metaOf.get(item.value)?.disabled ?? false) ? { [FIELDSET_DISABLED_PROP]: true } : {}),
       closable: isDeletable(item),
       open: true,
       translations: { close: label.deleteItem(metaOf.get(item.value)?.label ?? item.value) },
@@ -372,7 +378,7 @@ export function connectTagGroup<T extends PropTypes>(
       'value': value.join(','),
       'required': required || undefined,
       // 禁用的组不该提交出值
-      'disabled': groupDisabled || undefined,
+      'disabled': nativeGroupDisabled || undefined,
       // 只读随 prop 走，恒真会让 required 不生效
       'readonly': readOnly || undefined,
       'tabindex': -1,

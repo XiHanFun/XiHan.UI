@@ -9,6 +9,7 @@ import type { RefObject } from 'react'
 import { colorSliderMachine, colorSliderSliderProps, connectColorSlider, sliderMachine } from '@xihan-ui/headless'
 import { useCallback, useRef } from 'react'
 import { useFormReset } from '../../runtime/attach-form-reset'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { usePartPresence } from '../../runtime/part-presence'
 import { useReactScope } from '../../runtime/react-id'
@@ -34,7 +35,7 @@ export function useColorSlider(props: ColorSliderSchema['props']): ColorSliderCo
   const rootRef = useRef<HTMLElement | null>(null)
 
   const { present: labelled, register: registerLabel } = usePartPresence()
-  const service = useMachine(colorSliderMachine, () => ({ ...props, labelled }), { host: rootRef, scope })
+  const service = useMachine(colorSliderMachine, () => ({ ...props, labelled }), { fieldset: useFieldsetDisabled, host: rootRef, scope })
 
   // 轨道的矩形归内嵌那台滑杆量；机器的挂载效应会立刻读 refs，交在 onCreate 里才赶得上
   const onSliderCreate = useCallback((slider: Service<SliderSchema>) => {

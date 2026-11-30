@@ -10,6 +10,7 @@ import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { slotIsPlainText } from '../../runtime/slot-content'
 import { provideTag, useTagContext } from './context'
 import { useTag } from './use-tag'
@@ -48,7 +49,7 @@ export const XhTagRoot = defineComponent({
       emit('open-change', details)
       emit('update:open', details.open)
     }
-    const ctx = useTag(withXhConfig('tag', props) as TagProps, notify)
+    const ctx = useTag(withXhConfig('tag', props) as TagProps, notify, useFieldsetDisabled())
     provideTag(ctx)
     // 标签随文排，根用 span 才能落在一行文字里
     return () => {

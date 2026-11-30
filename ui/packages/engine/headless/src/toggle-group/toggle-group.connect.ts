@@ -7,6 +7,7 @@ import type { ItemQuery, NormalizeProps, PressHandlers, PropTypes, Service } fro
 import type { ToggleGroupApi, ToggleGroupItemProps, ToggleGroupNodeMeta, ToggleGroupSchema } from './toggle-group.types'
 import { contains, createPressTracker, dataAttr, focusItem, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { decodeMetas, decodeValues, encodeSelection, keyedGetters, valueCodecOf } from '../shared/collection/value-codec'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { toggleGroupAnatomy } from './toggle-group.anatomy'
 
 const parts = toggleGroupAnatomy.build()
@@ -55,6 +56,8 @@ function connectToggleGroupKeys<T extends PropTypes>(
   const focusedValue = context.get('focusedValue') ?? null
   const multiple = !!prop('multiple')
   const groupDisabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeGroupDisabled = groupDisabled && !disabledByFieldset(prop)
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
   const required = !!prop('required')
@@ -248,7 +251,7 @@ function connectToggleGroupKeys<T extends PropTypes>(
       'value': value.join(','),
       'required': required || undefined,
       // 禁用的控件不该提交出值
-      'disabled': groupDisabled || undefined,
+      'disabled': nativeGroupDisabled || undefined,
       // 只读随 prop 走，恒真会让 required 不生效
       'readonly': readOnly || undefined,
       'tabindex': -1,

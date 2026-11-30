@@ -6,6 +6,7 @@
 import type { NormalizeProps, PropTypes, Service } from '@xihan-ui/core'
 import type { SwitchApi, SwitchSchema } from './switch.types'
 import { dataAttr } from '@xihan-ui/core'
+import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { pressHandlers } from '../shared/press'
 import { switchAnatomy } from './switch.anatomy'
@@ -19,6 +20,8 @@ export function connectSwitch<T extends PropTypes>(
   const { state, prop, send, context } = service
   const checked = state.get() === 'on'
   const disabled = !!prop('disabled')
+  // 只因原生 fieldset 而禁用时，里面的原生控件已由浏览器停用，不另写 disabled
+  const nativeDisabled = disabled && !disabledByFieldset(prop)
   const loading = !!prop('loading')
   const readOnly = !!prop('readOnly')
   const invalid = !!prop('invalid')
@@ -51,7 +54,7 @@ export function connectSwitch<T extends PropTypes>(
       'aria-checked': checked ? 'true' : 'false',
       // 提交中不算禁用：仍可聚焦，读屏经 aria-busy 知道在忙
       'aria-busy': loading ? 'true' : undefined,
-      'disabled': disabled || undefined,
+      'disabled': nativeDisabled || undefined,
       // 只读不能用原生 disabled 表达：那会连焦点一起拿掉，且不再提交值
       'aria-readonly': readOnly ? 'true' : 'false',
       'aria-invalid': invalid ? 'true' : 'false',
@@ -115,7 +118,7 @@ export function connectSwitch<T extends PropTypes>(
         // 没勾上就不带 name，整条不参与提交——与原生复选框一致
         name: checked ? prop('name') : undefined,
         value: prop('value') ?? 'on',
-        disabled,
+        disabled: nativeDisabled,
       }),
     }),
     // <label> 包住 <button>：button 是 labelable 元素，点文字即激活它，可及名也从这里取

@@ -25,6 +25,7 @@
 - `disabled` 落为原生 `fieldset[disabled]`，同时作为作用域配置压进子树：组内组件库的控件各自拿到 `disabled`，不可聚焦、不可编辑、不参与提交，禁用面也一起到位，不需要逐个控件接线。组内的[字段](./field)同样拿到 `disabled`，标题与说明随控件一起变淡。作者自己写的 `div` 型交互节点不在原生 `fieldset[disabled]` 的管辖内，需要各自接 `disabled`。
 - [滚动条](./scrollbar)不受连坐：组内的滚动区照常可以滚动、拖动，选择器列表里内嵌的滚动条也不随选择器禁用；要停用滚动条，在它自己身上写 `disabled`。
 - 不用本组件、直接写原生 `<fieldset disabled>` 也一样：组件库的控件认得出自己落在禁用的原生 fieldset 里，与写在本组件上的 `disabled` 走同一条路，整套按禁用处理；首个 `<legend>` 里的不算，撤掉 fieldset 的 `disabled` 即恢复。Vue 与 React 在挂载后从组件的节点往上判，首次绘制前就已是禁用面。
+- 原生 fieldset 里的原生按钮与输入框交给浏览器停用，组件不在它们身上另写 `disabled`：撤掉 fieldset 的 `disabled` 当场就能聚焦、随表单提交，不必等组件重渲；`aria-disabled` 与禁用面随组件重渲跟上。Portal 出去的浮层内容不在 fieldset 里，组件照写 `disabled`。
 - `invalid` 时组标题转为警示色；`required` 时组标题画星号。
 - `field-group` 把并排的几个字段圈成一段（宽度足够时自动分栏），`actions` 承载组末尾的按钮行。
 

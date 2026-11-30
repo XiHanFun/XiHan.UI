@@ -11,6 +11,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { filterBuilderStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { renderStructure } from '../../runtime/structure'
 import { XhDateFieldRoot } from '../date-field/date-field'
@@ -82,6 +83,7 @@ export const XhFilterBuilderRoot = defineComponent({
       emit('value-change', details)
       emit('update:value', details.value)
     }
+    useFieldsetDisabled()
     const ctx = useFilterBuilder(withXhConfig('filter-builder', useFormControlProps(props)) as FilterBuilderProps, notify)
     provideFilterBuilder(ctx)
     // 放进表单字段时，字段的标题与说明接到根组上

@@ -9,6 +9,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { fieldsetStructure, hasNamingContent } from '@xihan-ui/headless'
 import { computed, defineComponent, h, ref } from 'vue'
 import { provideXhConfig, useXhConfig, withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { renderStructure } from '../../runtime/structure'
 import { provideFieldset, provideFieldsetOuterDisabled, useFieldsetContext, useFieldsetOuterDisabled } from './context'
 import { useFieldset, useFieldsetPartPresence } from './use-fieldset'
@@ -34,11 +35,14 @@ export const XhFieldsetRoot = defineComponent({
   }>,
   setup(props, { slots }) {
     const outer = useXhConfig()
-    const ctx = useFieldset(withXhConfig('fieldset', props) as FieldsetProps)
+    const fenced = useFieldsetDisabled()
+    const configured = withXhConfig('fieldset', props) as FieldsetProps
+    const ctx = useFieldset(configured, fenced)
     provideFieldset(ctx)
     // 整组禁用经作用域配置压进子树：组内组件库的控件各自拿到 disabled，行为与禁用面一起到位。
-    // 原生 fieldset[disabled] 只管得住原生表单控件，滑块、取色区这类非原生交互节点与各家族的禁用面它够不着
-    provideXhConfig(() => ({ disabled: ctx.api.value.disabled || undefined }))
+    // 原生 fieldset[disabled] 只管得住原生表单控件，滑块、取色区这类非原生交互节点与各家族的禁用面它够不着。
+    // 外面那个原生 fieldset 带来的禁用不往下压：组内的组件同在它里面，各自认得出来
+    provideXhConfig(() => ({ disabled: configured.disabled || undefined }))
     provideFieldsetOuterDisabled(computed(() => outer.value.disabled === true))
     // 必须是原生 <fieldset>：整组禁用连坐组内控件是浏览器给的，换成 div 就只剩一层灰样式
     return () => h('fieldset', ctx.api.value.getRootProps(), slots.default

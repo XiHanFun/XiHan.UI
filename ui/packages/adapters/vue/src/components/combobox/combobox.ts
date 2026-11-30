@@ -12,6 +12,7 @@ import type { PropsOf } from '../../runtime/props-of'
 import { comboboxStructure } from '@xihan-ui/headless'
 import { computed, defineComponent, h, mergeProps, onMounted, onUnmounted, onUpdated, watch } from 'vue'
 import { withXhConfig } from '../../config/config'
+import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { usePartRegistration } from '../../runtime/part-presence'
 import { XhPortal } from '../../runtime/portal'
 import { slotIsPlainText } from '../../runtime/slot-content'
@@ -132,6 +133,7 @@ const XhComboboxRootImpl = defineComponent({
       emit('open-change', details)
       emit('update:open', details.open)
     }
+    useFieldsetDisabled()
     const ctx = useCombobox(withHandlers(withXhConfig('combobox', useFormControlProps(props)), { onClear: () => emit('clear'), onLoadMore: () => emit('load-more') }) as unknown as ComboboxProps, {
       onValueChange: notifyValue,
       onInputValueChange: notifyInputValue,
