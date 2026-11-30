@@ -1542,6 +1542,8 @@ export { useHoverCard } from './components/hover-card/use-hover-card'
 export type { HoverCardContext } from './components/hover-card/use-hover-card'
 export { XhIcon } from './components/icon/icon'
 export type { XhIconProps } from './components/icon/icon'
+export { useIcon } from './components/icon/use-icon'
+export type { IconContext } from './components/icon/use-icon'
 export { useImageCropperContext } from './components/image-cropper/context'
 export {
   XhImageCropperCropArea,

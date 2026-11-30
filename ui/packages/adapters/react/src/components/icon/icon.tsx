@@ -15,6 +15,7 @@ import { mergeReactProps } from '../../runtime/merge-props'
 import { reactNormalize } from '../../runtime/normalize-props'
 import { slotPaints } from '../../runtime/slot-content'
 import { renderStructure } from '../../runtime/structure'
+import { useIcon } from './use-icon'
 
 /**
  * 把一个图元节点建为元素，递归到底。
@@ -73,7 +74,7 @@ export function XhIcon({
   ...rest
 }: XhIconProps): ReactNode {
   const configured = withXhConfig('icon', { icon, label, size, weight, tone, frame, rotate, flip } as IconProps)
-  const api = connectIcon(configured, reactNormalize)
+  const { api } = useIcon(configured)
   return (
     <svg {...mergeReactProps(api.getRootProps(), rest)}>
       {slotPaints(children)

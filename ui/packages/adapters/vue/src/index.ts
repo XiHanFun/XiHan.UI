@@ -26,6 +26,8 @@ export type { AffixContext } from './components/affix/use-affix'
 export { XhAlertAction, XhAlertCloseTrigger, XhAlertContent, XhAlertDescription, XhAlertIndicator, XhAlertRoot, XhAlertTitle } from './components/alert/alert'
 export type { XhAlertActionProps, XhAlertCloseTriggerProps, XhAlertContentProps, XhAlertDescriptionProps, XhAlertIndicatorProps, XhAlertRootProps, XhAlertTitleProps } from './components/alert/alert'
 export { useAlertContext } from './components/alert/context'
+export { useAlert } from './components/alert/use-alert'
+export type { AlertContext } from './components/alert/use-alert'
 export {
   XhAnchorIndicator,
   XhAnchorItem,
@@ -599,6 +601,8 @@ export type { EditableContext, EditableNotifiers } from './components/editable/u
 export { useEmptyStateContext } from './components/empty-state/context'
 export { XhEmptyStateAction, XhEmptyStateDescription, XhEmptyStateIndicator, XhEmptyStateMedia, XhEmptyStateRoot, XhEmptyStateTitle } from './components/empty-state/empty-state'
 export type { XhEmptyStateActionProps, XhEmptyStateDescriptionProps, XhEmptyStateIndicatorProps, XhEmptyStateMediaProps, XhEmptyStateRootProps, XhEmptyStateTitleProps } from './components/empty-state/empty-state'
+export { useEmptyState } from './components/empty-state/use-empty-state'
+export type { EmptyStateContext } from './components/empty-state/use-empty-state'
 export { useExpressionInputContext, useExpressionInputItemContext } from './components/expression-input/context'
 export { XhExpressionInputContent, XhExpressionInputControl, XhExpressionInputEmpty, XhExpressionInputHighlight, XhExpressionInputHighlightSegment, XhExpressionInputInput, XhExpressionInputIssue, XhExpressionInputIssues, XhExpressionInputItem, XhExpressionInputItemDescription, XhExpressionInputItemPrefix, XhExpressionInputItemSuffix, XhExpressionInputItemText, XhExpressionInputLabel, XhExpressionInputPositioner, XhExpressionInputRoot } from './components/expression-input/expression-input'
 export type { ExpressionInputRootSlotProps, XhExpressionInputContentProps, XhExpressionInputControlProps, XhExpressionInputEmptyProps, XhExpressionInputHighlightProps, XhExpressionInputHighlightSegmentProps, XhExpressionInputInputProps, XhExpressionInputIssueProps, XhExpressionInputIssuesProps, XhExpressionInputItemDescriptionProps, XhExpressionInputItemPrefixProps, XhExpressionInputItemProps, XhExpressionInputItemSuffixProps, XhExpressionInputItemTextProps, XhExpressionInputLabelProps, XhExpressionInputPositionerProps, XhExpressionInputRootProps } from './components/expression-input/expression-input'
@@ -1224,6 +1228,8 @@ export type { SignaturePadContext } from './components/signature-pad/use-signatu
 export { useSkeletonContext } from './components/skeleton/context'
 export { XhSkeletonItem, XhSkeletonRoot } from './components/skeleton/skeleton'
 export type { XhSkeletonItemProps, XhSkeletonRootProps } from './components/skeleton/skeleton'
+export { useSkeleton } from './components/skeleton/use-skeleton'
+export type { SkeletonContext } from './components/skeleton/use-skeleton'
 export { useSliderContext, useSliderThumbContext } from './components/slider/context'
 export {
   XhSliderControl,
@@ -1251,6 +1257,8 @@ export type { SparklineContext } from './components/sparkline/use-sparkline'
 export { useSpinnerContext } from './components/spinner/context'
 export { XhSpinner, XhSpinnerLabel } from './components/spinner/spinner'
 export type { XhSpinnerLabelProps, XhSpinnerProps } from './components/spinner/spinner'
+export { useSpinner } from './components/spinner/use-spinner'
+export type { SpinnerContext } from './components/spinner/use-spinner'
 export { useSplitterContext } from './components/splitter/context'
 export {
   XhSplitterPanel,
