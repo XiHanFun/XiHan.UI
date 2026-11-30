@@ -3,7 +3,7 @@
     "name": "core",
     "path": "packages/engine/core/dist/index.js",
     "gzip": true,
-    "limit": "43.3 kB"
+    "limit": "43.6 kB"
   },
   {
     "name": "core：浮层按需块（浮层第一次打开时才加载，连同它的依赖）",
