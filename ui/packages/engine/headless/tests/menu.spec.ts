@@ -629,6 +629,27 @@ describe('menu 展开时的焦点', () => {
     expect(document.activeElement).toBe(h.item('delete'))
   })
 
+  it('指针打开后锚点条目离场：ITEM.LOST 就地重挑首个可停留条目，不因本次意图是 none 而留空', async () => {
+    const h = mount()
+    h.send({ type: 'OPEN', focus: 'none' })
+    await frames()
+    // 键盘走到 paste，随后 paste 被移出 DOM（适配器在条目离场时补报 ITEM.LOST）
+    h.send({ type: 'ITEM.FOCUS', value: 'paste' })
+    h.item('paste').remove()
+    h.send({ type: 'ITEM.LOST' })
+    expect(h.focusedValue()).toBe('copy')
+  })
+
+  it('没有锚点时的 ITEM.LOST 是误报：不凭空补一个锚点', async () => {
+    const h = mount()
+    h.send({ type: 'OPEN', focus: 'first' })
+    await frames()
+    h.send({ type: 'FOCUS.CLEAR' })
+    expect(h.focusedValue()).toBeNull()
+    h.send({ type: 'ITEM.LOST' })
+    expect(h.focusedValue()).toBeNull()
+  })
+
   it('指针打开不落锚点：条目 Tab 位全为 -1，焦点歇在认领着 Tab 位的 content 上', async () => {
     const h = mount()
     h.send({ type: 'OPEN', focus: 'none' })

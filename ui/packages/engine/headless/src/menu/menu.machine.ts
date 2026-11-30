@@ -111,7 +111,7 @@ export const menuMachine = createMachine({
         'ITEM.FOCUS': { actions: ['setFocusedValue'] },
         'FOCUS.CLEAR': { actions: ['clearFocusedValue'] },
         // 焦点条目被移出 DOM 时重挑锚点
-        'ITEM.LOST': { actions: ['clearFocusedValue', 'setInitialFocusedValue'] },
+        'ITEM.LOST': { actions: ['setInitialFocusedValue'] },
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
     },
@@ -150,11 +150,19 @@ export const menuMachine = createMachine({
         const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside' || e.src === 'hover')
         context.set('returnFocus', !handedOff)
       },
-      setInitialFocusedValue: ({ refs, context, state, flush }) => {
+      setInitialFocusedValue: ({ refs, context, state, event, flush }) => {
+        // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
+        // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
+        const repick = event.current().type === 'ITEM.LOST'
+        if (repick) {
+          if (context.get('focusedValue') == null)
+            return
+          context.set('focusedValue', null)
+        }
         const pick = (): void => {
           const intent = context.get('focusIntent')
-          // 指针与命令式入口不预先落焦，焦点由焦点域兜底落到 content 上
-          if (intent === 'none')
+          // 指针与命令式入口不预先落焦，焦点由焦点域兜底落到 content 上；重挑时不认这一条
+          if (intent === 'none' && !repick)
             return
           const content = refs.get('getContentEl')()
           // 无 DOM 环境时锚点留空
@@ -162,7 +170,8 @@ export const menuMachine = createMachine({
             return
           const items = queryItems(content, menuItemQuery)
           // 从边界起步找第一个可停留条目，禁用项跳过
-          context.set('focusedValue', itemValue(navigateItems(items, null, intent)))
+          // 重挑时本次展开的意图可能是 none，落点退回首个可停留条目
+          context.set('focusedValue', itemValue(navigateItems(items, null, intent === 'none' ? 'first' : intent)))
         }
         pick()
         // WC 条目身份标记在首次 wire() 后才写上，推迟一帧补挑一次
