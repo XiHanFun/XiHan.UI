@@ -8,7 +8,7 @@ const kit = vi.hoisted(() => ({
   waiting: [] as Array<() => void>,
 }))
 
-vi.mock('../src/kernel/structure/overlay-kit', () => ({
+vi.mock('../src/kernel/structure/overlay-kit-loader', () => ({
   overlayKit: () => (kit.loaded ? {} : null),
   whenOverlayKit: (run: () => void) => {
     if (kit.loaded) {

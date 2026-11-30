@@ -82,8 +82,8 @@ export type { Layer, LayerKind, LayerRegistry, LayerVisual, LayerVisualBindingOp
 export { bindLayerVisual, createLayerRegistry, getLayerRegistry, LAYER_VISUAL_PROPERTY } from './structure/layer-registry'
 
 // 结构：浮层按需块
-export type { OverlayKit } from './structure/overlay-kit'
-export { loadOverlayKit, overlayKit, prefetchOverlayKit, requireOverlayKit, whenOverlayKit } from './structure/overlay-kit'
+export type { OverlayKit } from './structure/overlay-kit-loader'
+export { loadOverlayKit, overlayKit, prefetchOverlayKit, requireOverlayKit, whenOverlayKit } from './structure/overlay-kit-loader'
 
 export type { PerDocumentRegistry } from './structure/per-document-registry'
 export { createPerDocumentRegistry } from './structure/per-document-registry'

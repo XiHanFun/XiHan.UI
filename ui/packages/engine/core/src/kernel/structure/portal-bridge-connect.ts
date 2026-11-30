@@ -12,7 +12,7 @@
 
 import type { Cleanup } from '../types'
 import type { PortalVisualBridge, PortalVisualBridgeOptions } from './portal-visual-bridge'
-import { whenOverlayKit } from './overlay-kit'
+import { whenOverlayKit } from './overlay-kit-loader'
 import { bindPortalSource } from './portal-source'
 
 /**

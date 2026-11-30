@@ -4,14 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 单测公共准备（tests/setup.ts）已经把按需块取齐；这里每条用例都换一份新加载的模块，
 // 量的是第一次打开时按需块还没到的那条路径。
-type Loader = typeof import('../src/kernel/structure/overlay-kit')
+type Loader = typeof import('../src/kernel/structure/overlay-kit-loader')
 type FirstInteraction = typeof import('../src/kernel/utils/first-interaction')
 type Lease = typeof import('../src/kernel/structure/portal-lease')
 type Source = typeof import('../src/kernel/structure/portal-source')
 
 async function fresh(): Promise<{ loader: Loader, interaction: FirstInteraction, lease: Lease, source: Source }> {
   vi.resetModules()
-  const loader = await import('../src/kernel/structure/overlay-kit')
+  const loader = await import('../src/kernel/structure/overlay-kit-loader')
   const interaction = await import('../src/kernel/utils/first-interaction')
   const lease = await import('../src/kernel/structure/portal-lease')
   const source = await import('../src/kernel/structure/portal-source')

@@ -2,7 +2,7 @@
 // 第一次打开时按需块还没到的那条路径由 overlay-kit.spec.ts 用一份新加载的模块单独测。
 
 import { beforeAll } from 'vitest'
-import { loadOverlayKit } from '../src/kernel/structure/overlay-kit'
+import { loadOverlayKit } from '../src/kernel/structure/overlay-kit-loader'
 
 beforeAll(async () => {
   await loadOverlayKit()

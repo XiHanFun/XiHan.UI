@@ -11,7 +11,7 @@
 
 import type { Cleanup } from '../../kernel'
 import type { PresenceHandle } from './index'
-import { overlayKit, whenOverlayKit } from '../../kernel/structure/overlay-kit'
+import { overlayKit, whenOverlayKit } from '../../kernel/structure/overlay-kit-loader'
 import { attachCssExit } from './animation-end'
 import { createPresence } from './index'
 
