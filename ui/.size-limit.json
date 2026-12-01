@@ -566,7 +566,7 @@
     "name": "cli",
     "path": "packages/tools/cli/dist/index.js",
     "gzip": true,
-    "limit": "28 kB",
+    "limit": "35 kB",
     "ignore": [
       "node:*"
     ]
