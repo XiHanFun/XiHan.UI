@@ -132,6 +132,8 @@ describe('field-array 表格排布', () => {
 
   it('删掉一行：原处淡出的那一行与表头仍是同一套列', async () => {
     await mount()
+    // 点击要走一趟浏览器往返，回来时缺省的退场时长可能已经播完、那一行已经拆掉；把退场拉长，量的才是淡出途中
+    host!.style.setProperty('--xh-motion-duration-exit', '10s')
     await userEvent.click(all('item-delete-trigger')[0]!)
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     const leaving = all('item').filter(el => el.getAttribute('data-state') === 'closed')
