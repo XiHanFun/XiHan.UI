@@ -8,6 +8,8 @@ import { readComponentTokenManifest } from '../lib/component-token-manifest.mjs'
 
 const STYLES_DIR = 'packages/design/styles/css'
 const TOKENS_CSS = 'packages/design/tokens/tokens.css'
+/** 皮肤包之外随包发的样式：同样只消费语义令牌，删掉或改名一支令牌时同样会静默废掉一条声明。 */
+const PACKAGE_SKINS = { 'designer-shell/style.css': 'packages/features/designer-shell/style.css' }
 
 /** 组件私有槽、manifest 公开覆盖槽或声明型计算输出都不属于全局设计令牌。 */
 function isComponentSlot(name, publicSlots, declaredInStyles) {
@@ -22,6 +24,8 @@ const files = (await readdir(STYLES_DIR)).filter(f => f.endsWith('.css'))
 const sources = new Map()
 for (const f of files)
   sources.set(f, await readFile(join(STYLES_DIR, f), 'utf8'))
+for (const [label, path] of Object.entries(PACKAGE_SKINS))
+  sources.set(label, await readFile(path, 'utf8'))
 
 // 皮肤自己声明过的槽位（含组件级覆盖点）不算孤儿
 const declaredInStyles = new Set()
@@ -154,4 +158,4 @@ if (roleSwaps.length) {
 if (orphans.length || fallbacks.length || garbage.length || colors.length || roleSwaps.length || spaceSquatters.length)
   process.exit(1)
 
-console.log(`[check-token-refs] 通过：${files.length} 份皮肤的全局令牌都有声明、没有字面量兜底、没有颜色字面量、没有把底色写进前景（反白浮层 ${roleOkSeen.size} 处除外），--xh-space-* 底下只有间距原语`)
+console.log(`[check-token-refs] 通过：${sources.size} 份皮肤的全局令牌都有声明、没有字面量兜底、没有颜色字面量、没有把底色写进前景（反白浮层 ${roleOkSeen.size} 处除外），--xh-space-* 底下只有间距原语`)

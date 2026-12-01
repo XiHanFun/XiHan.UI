@@ -64,4 +64,25 @@ describe('<xh-designer-minimap>（Chromium）', () => {
     const scale = Number(/scale\(([^)]+)\)/.exec(map.querySelector('[data-part="shapes"]')!.getAttribute('transform')!)![1])
     expect(Number(frame.getAttribute('width'))).toBeCloseTo(400 / 1.2 * scale, 3)
   })
+
+  it('图形的填充取淡底令牌，不落回 SVG 缺省的黑', async () => {
+    map = document.createElement('xh-designer-minimap')
+    map.shapes = [{ kind: 'rect', rect: { x: 0, y: 0, width: 400, height: 200 } }]
+    map.canvasSize = { width: 400, height: 200 }
+    map.viewport = { x: 0, y: 0, zoom: 1 }
+    document.body.append(map)
+    await map.updateComplete
+    // 令牌没声明时整条 fill 在计算值阶段失效，矩形继承到 SVG 的缺省填充；拿同一支令牌算出的颜色对照
+    const probe = document.createElement('div')
+    probe.style.color = 'var(--xh-bg-subtle)'
+    document.body.append(probe)
+    try {
+      const fill = getComputedStyle(map.querySelector('rect[data-part="rect"]')!).fill
+      expect(fill).toBe(getComputedStyle(probe).color)
+      expect(fill).not.toBe('rgb(0, 0, 0)')
+    }
+    finally {
+      probe.remove()
+    }
+  })
 })

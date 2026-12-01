@@ -928,7 +928,7 @@
   }
 
   xh-designer-minimap rect[data-part='rect'] {
-    fill: var(--xh-bg-muted);
+    fill: var(--xh-bg-subtle);
     stroke: var(--xh-border-strong);
     stroke-width: var(--xh-stroke-thin);
     vector-effect: non-scaling-stroke;
