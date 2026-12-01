@@ -1,5 +1,6 @@
 import type { ConformanceSuite, FixtureNode, StepWithExpect } from '../conformance/types'
 import { navigationMenuAnatomy, navigationMenuKeyboard } from '@xihan-ui/headless'
+import { HOLD_DELAY } from '../conformance/frame'
 import { heldPress, heldPressIgnored } from './shared/press-channel'
 
 const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/'
@@ -281,7 +282,7 @@ export const navigationMenuSuite: ConformanceSuite = {
     {
       name: '悬停 trigger：等满 openDelay 才展开',
       spec: { apg: APG },
-      props: { openDelay: 20 },
+      props: { openDelay: HOLD_DELAY },
       steps: [
         hover(1),
         {

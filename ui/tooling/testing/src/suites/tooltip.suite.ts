@@ -1,5 +1,6 @@
 import type { ConformanceSuite, FixtureNode, RawStepContext } from '../conformance/types'
 import { tooltipAnatomy, tooltipKeyboard } from '@xihan-ui/headless'
+import { HOLD_DELAY } from '../conformance/frame'
 
 const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/'
 
@@ -158,7 +159,7 @@ export const tooltipSuite: ConformanceSuite = {
       name: '悬停进入：等到 openDelay 到点才展开',
       spec: { apg: APG, zag: 'tooltip.machine#opening' },
       // 关掉接替：这条守的是等待本身，前一个用例刚收起的提示会让这一个不等就接替
-      props: { openDelay: 50, skipDelay: 0 },
+      props: { openDelay: HOLD_DELAY, skipDelay: 0 },
       steps: [
         {
           kind: 'raw',
@@ -182,7 +183,7 @@ export const tooltipSuite: ConformanceSuite = {
     {
       name: 'followCursor：定位层带跟随标记；指针进入照样按 openDelay 展开',
       spec: { apg: APG },
-      props: { followCursor: true, openDelay: 50, skipDelay: 0 },
+      props: { followCursor: true, openDelay: HOLD_DELAY, skipDelay: 0 },
       initial: {
         parts: { positioner: { 'data-follow-cursor': '' } },
       },
@@ -387,7 +388,7 @@ export const tooltipSuite: ConformanceSuite = {
       name: '委托：悬停锚点等 openDelay 打开，文字取可及名、快捷键取 aria-keyshortcuts；文字与名字相同不挂 aria-describedby',
       spec: { apg: `${APG}#roles_states_properties` },
       fixture: delegateFixture,
-      props: { delegate: '[data-anchor]', platform: 'other', openDelay: 50, skipDelay: 0 },
+      props: { delegate: '[data-anchor]', platform: 'other', openDelay: HOLD_DELAY, skipDelay: 0 },
       steps: [
         {
           kind: 'raw',
@@ -418,7 +419,7 @@ export const tooltipSuite: ConformanceSuite = {
       name: '委托：指针挪到另一个锚点直接换过去、不收起；写了 data-xh-tooltip 的锚点用 aria-describedby 引用 text',
       spec: { apg: `${APG}#roles_states_properties` },
       fixture: delegateFixture,
-      props: { delegate: '[data-anchor]', platform: 'other', openDelay: 50, skipDelay: 0 },
+      props: { delegate: '[data-anchor]', platform: 'other', openDelay: HOLD_DELAY, skipDelay: 0 },
       steps: [
         { kind: 'raw', why: '先悬停第一个锚点', run: dispatchOnAnchor('undo', 'pointerover') },
         { kind: 'settle', until: { attr: { part: 'content', name: 'data-state', value: 'open' } } },
@@ -444,8 +445,8 @@ export const tooltipSuite: ConformanceSuite = {
       spec: { apg: APG },
       fixture: delegateFixture,
       // 收起延时不写 0：0 毫秒的定时器落在哪一步取决于宿主冲刷时让不让出宏任务，逐帧比对会把同一个行为比成两样；
-      // 写一段真实的延时，移出那一步三端都还开着，下一步一起等到收起
-      props: { delegate: '[data-anchor]', platform: 'other', openDelay: 50, closeDelay: 50, skipDelay: 0 },
+      // 写一段长过采样等待的延时，移出那一步三端都还开着，下一步一起等到收起
+      props: { delegate: '[data-anchor]', platform: 'other', openDelay: HOLD_DELAY, closeDelay: HOLD_DELAY, skipDelay: 0 },
       steps: [
         { kind: 'raw', why: '悬停写了 data-xh-tooltip 的锚点', run: dispatchOnAnchor('delete', 'pointerover') },
         { kind: 'settle', until: { attr: { part: 'content', name: 'data-state', value: 'open' } } },
@@ -496,7 +497,7 @@ export const tooltipSuite: ConformanceSuite = {
       name: '委托：按下锚点收起，随按下而来的聚焦不再打开',
       spec: { apg: APG },
       fixture: delegateFixture,
-      props: { delegate: '[data-anchor]', platform: 'other', openDelay: 50, skipDelay: 0 },
+      props: { delegate: '[data-anchor]', platform: 'other', openDelay: HOLD_DELAY, skipDelay: 0 },
       steps: [
         { kind: 'raw', why: '先悬停锚点', run: dispatchOnAnchor('undo', 'pointerover') },
         { kind: 'settle', until: { attr: { part: 'content', name: 'data-state', value: 'open' } } },

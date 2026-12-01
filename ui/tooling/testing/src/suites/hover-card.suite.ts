@@ -1,5 +1,6 @@
 import type { ConformanceSuite, FixtureNode, RawStepContext } from '../conformance/types'
 import { hoverCardAnatomy, hoverCardKeyboard } from '@xihan-ui/headless'
+import { HOLD_DELAY } from '../conformance/frame'
 
 // 无对应 APG 模式：卡片本体是非模态对话框，语义按 dialog 这一节对齐。
 const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/'
@@ -115,7 +116,7 @@ export const hoverCardSuite: ConformanceSuite = {
     {
       name: '悬停 trigger：等到 openDelay 到点才展开',
       spec: { apg: APG, zag: 'hover-card.machine#opening' },
-      props: { openDelay: 50 },
+      props: { openDelay: HOLD_DELAY },
       steps: [
         {
           kind: 'raw',
@@ -144,7 +145,7 @@ export const hoverCardSuite: ConformanceSuite = {
       // trigger 与 content 之间隔着 offset，途中两端都没有指针，全靠收起等待期留住卡片。
       name: '指针从 trigger 走到 content：中间隔着间隙也不收起',
       spec: { apg: APG, zag: 'hover-card.machine#visible.closing' },
-      props: { openDelay: 20, closeDelay: 300 },
+      props: { openDelay: HOLD_DELAY, closeDelay: HOLD_DELAY },
       steps: [
         {
           kind: 'raw',
@@ -187,7 +188,7 @@ export const hoverCardSuite: ConformanceSuite = {
     {
       name: '指针离开后不再回来：满 closeDelay 收起并派发 open-change',
       spec: { apg: APG },
-      props: { openDelay: 20, closeDelay: 50 },
+      props: { openDelay: HOLD_DELAY, closeDelay: HOLD_DELAY },
       steps: [
         {
           kind: 'raw',
