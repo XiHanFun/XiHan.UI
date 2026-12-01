@@ -20,7 +20,7 @@
 
 ## 特性
 
-- 运行中全部展开 / 收起用 `expandAll()` / `collapseAll()`：Vue 默认插槽与 React 函数式 children 的载荷里有，自定义元素是同名方法；受控时把 `expandableBranches(collection)`（`@xihan-ui/headless` 导出）写进 `expandedValue` 即全部展开，写空数组即全部收起。
+- 运行中全部展开 / 收起用 `expandAll()` / `collapseAll()`：Vue 默认插槽与 React 函数式 children 的载荷里有，自定义元素是同名方法；受控时照样调这两个方法，新的展开集合经 `expanded-value-change`（React 是 `onExpandedValueChange`）交出来，写回 `expandedValue` 即可，全部收起也可以直接写空数组。
 - 检索（`filterText`）时，手写的整棵树里没命中的节点由连接层带 `hidden` 收起，标准结构只铺留下的那几枝；一枝都没命中时空态露面，要分「没有数据」与「没有命中」读载荷里的 `searching`。与[树选择](./tree-select)的浮层内搜索同一套裁剪。
 - 指针多选：`multiple` 下按住 Shift 点击把锚点到这一项那一段并进来（开着 `cascade` 而没开 `checkable` 时不认 Shift，只切换这一项）；`extended` 照文件管理器，点击换成这一项，按住 Ctrl / Cmd 点击切换这一项，按住 Shift 点击选锚点到这一项那一段（同时按 Ctrl / Cmd 则并进）。锚点是最近一次点击或切换的那一项；选中从外面换了（受控时宿主另写了值、`setSelection`、初始的选中），锚点落到多出来的最后一项，清空了就没有锚点。
 - 选中与[树形选择器](./tree-select)同一种读法：行不换面。单选与 `extended` 在行尾画对号；`multiple`（含级联）换成行首勾选框，排在展开箭头之后、文字之前，一眼看得出点行是勾上这一项、而不是换掉已选的那一项。分支行也摆 `item-indicator`，级联下的半选在方框里画横杠。开 `checkable` 时行首已是勾选框，选中改由品牌淡底行面表达。
