@@ -127,7 +127,7 @@
 - **`@xihan-ui/headless` 的导出**：总导出收回 290 个不带组件名的泛名，它们是 connect 内部用的纯函数与中间类型（如 `closestThumb`、`equalSizes`、`isAtMax`、`buildPageItems`、`validateFiles`、`flattenJson`、`qrEncode`、`formatRelativeTime` 与类型 `HeadlessComponent`），分布在 Anchor、BarCode、Carousel、CheckboxGroup、CodeView、DateField、DateRangePicker、DiffView、DownloadTrigger、Editable、ExpressionInput、FileUpload、FilterBuilder、Form、FormatInput、Grid、Image、ImageCropper、JsonViewer、MarkdownStream、MatrixCode、Pagination、PinInput、Progress、QuestionFlow、SideNav、SignaturePad、Slider、Splitter、Steps、Table、TagGroup、TagsInput、TextField、TimeField、TimeRangePicker、Timestamp、ToolCall、Tree、Virtualizer 的模块里，完整名单见 `@xihan-ui/headless` 的 CHANGELOG；确实要用其中哪个请提 issue，改成带组件名的名字再导出。其余几处改动：
   | 5.x | 6.0 |
   | --- | --- |
-  | `import { isTypingTarget } from '@xihan-ui/headless'` | `import { isTypingTarget } from '@xihan-ui/core/hotkey'` |
+  | `isTypingTarget`（原先由总导出给出） | `import { isTypingTarget } from '@xihan-ui/core/hotkey'` |
   | `createFeedbackServiceController` | `createNotificationServiceController` |
   | `FeedbackServiceController`、`FeedbackServiceControllerOptions`、`FeedbackServiceControllerState`、`FeedbackServiceQueue`、`FeedbackServiceRecord` | 前缀 `FeedbackService` 换成 `NotificationService` |
   | `resolveFeedbackServiceTitle`、`FeedbackServiceTitleRecord` | `resolveNotificationServiceTitle`、`NotificationServiceTitleRecord` |
