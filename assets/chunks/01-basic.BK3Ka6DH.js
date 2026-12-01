@@ -1,0 +1,1 @@
+import{n as e}from"./normalize-props.5Rte2Y3x.js";import{t}from"./matrix-code.B6eHx5jS.js";var n=e();function r(){return(0,n.jsx)(t,{value:`https://ui.xihanfun.com`})}export{r as default};

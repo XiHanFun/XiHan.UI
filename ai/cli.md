@@ -75,13 +75,14 @@ xihan-ui doc guide/theme               # 指南页全文
 | `migrate` | `<从版本> <到版本> [<路径>...]` `--dry-run` `--check` | 按每个大版本的规则改写源码，从版本之后、到版本及之前的每个大版本依次套用；路径缺省为当前目录 |
 
 ```bash
-npx -y @xihan-ui/cli migrate 4 5 --dry-run   # 先看要改哪些
-npx -y @xihan-ui/cli migrate 4 5 src         # 写回 src 下的文件
+npx -y @xihan-ui/cli migrate 5 6 --dry-run   # 先看要改哪些
+npx -y @xihan-ui/cli migrate 5 6 src         # 写回 src 下的文件
+npx -y @xihan-ui/cli migrate 4 6 src         # 跨两个大版本，依次套用 5.0、6.0 的规则
 ```
 
-改写的范围是各版[更新日志](../changelog)「升级须知」里能机改的改名：导入路径与搬了家的导出、组件与 Props 类型、属性与事件、部件、Web Components 元素与 attribute、CSS 变量（令牌与覆盖槽）、关键帧与 `data-*` 属性。认 `.vue`、`.ts`、`.tsx`、`.js`、`.jsx`、`.html`、`.css` 等源码，跳过 `node_modules`、`dist` 与点开头的目录，没提到 XiHan.UI 的文件原样不动。
+规则覆盖 1.x → 6.0，2.0 到 6.0 每个大版本一套。改写的范围是各版[更新日志](../changelog)「升级须知」里能机改的改名：导入路径与搬了家的导出、组件与 Props 类型、属性与事件、部件、Web Components 元素与 attribute、CSS 变量（令牌与覆盖槽）、关键帧与 `data-*` 属性。认 `.vue`、`.ts`、`.tsx`、`.js`、`.jsx`、`.html`、`.css` 等源码，跳过 `node_modules`、`dist` 与点开头的目录，没提到 XiHan.UI 的文件原样不动。
 
-改不了的报出文件与行号：属性写的是表达式、与原生同名的事件监听、改成另一种结构的组件，以及本大版本删掉、迁移后仍出现的名字（删除清单由各版的公开面基线比对得出）。缺省值、行为与外观的变化列在输出末尾。
+改不了的报出文件与行号：属性写的是表达式、取值形状变了的属性（6.0 的 `selectionMode="multiple"` 改 `multiple` 这一类）、与原生同名的事件监听、改成另一种结构的组件、同一个名字在新旧两版里意思不同的覆盖槽（6.0 的 `--xh-toolbar-item-bg-pressed`）、只在个别组件上改名而别的组件照用的 `data-*` 属性，以及本大版本删掉、迁移后仍出现的名字（删除清单由各版的公开面基线比对得出）。缺省值、行为与外观的变化列在输出末尾。
 
 - 规则按文本改、不跑类型检查：组件标签按最长的组件名归属（`XhContextMenuRoot` 归上下文菜单），属性与事件只在归属对上的标签里改。迁完跑一遍项目的类型检查与测试。
 - 每套规则里的旧名都核对过在上一版里存在、新名在新版里存在；文档站全部示例迁一遍不改一处。

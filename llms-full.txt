@@ -2223,13 +2223,14 @@ xihan-ui doc guide/theme               # 指南页全文
 | `migrate` | `<从版本> <到版本> [<路径>...]` `--dry-run` `--check` | 按每个大版本的规则改写源码，从版本之后、到版本及之前的每个大版本依次套用；路径缺省为当前目录 |
 
 ```bash
-npx -y @xihan-ui/cli migrate 4 5 --dry-run   # 先看要改哪些
-npx -y @xihan-ui/cli migrate 4 5 src         # 写回 src 下的文件
+npx -y @xihan-ui/cli migrate 5 6 --dry-run   # 先看要改哪些
+npx -y @xihan-ui/cli migrate 5 6 src         # 写回 src 下的文件
+npx -y @xihan-ui/cli migrate 4 6 src         # 跨两个大版本，依次套用 5.0、6.0 的规则
 ```
 
-改写的范围是各版[更新日志](../changelog)「升级须知」里能机改的改名：导入路径与搬了家的导出、组件与 Props 类型、属性与事件、部件、Web Components 元素与 attribute、CSS 变量（令牌与覆盖槽）、关键帧与 `data-*` 属性。认 `.vue`、`.ts`、`.tsx`、`.js`、`.jsx`、`.html`、`.css` 等源码，跳过 `node_modules`、`dist` 与点开头的目录，没提到 XiHan.UI 的文件原样不动。
+规则覆盖 1.x → 6.0，2.0 到 6.0 每个大版本一套。改写的范围是各版[更新日志](../changelog)「升级须知」里能机改的改名：导入路径与搬了家的导出、组件与 Props 类型、属性与事件、部件、Web Components 元素与 attribute、CSS 变量（令牌与覆盖槽）、关键帧与 `data-*` 属性。认 `.vue`、`.ts`、`.tsx`、`.js`、`.jsx`、`.html`、`.css` 等源码，跳过 `node_modules`、`dist` 与点开头的目录，没提到 XiHan.UI 的文件原样不动。
 
-改不了的报出文件与行号：属性写的是表达式、与原生同名的事件监听、改成另一种结构的组件，以及本大版本删掉、迁移后仍出现的名字（删除清单由各版的公开面基线比对得出）。缺省值、行为与外观的变化列在输出末尾。
+改不了的报出文件与行号：属性写的是表达式、取值形状变了的属性（6.0 的 `selectionMode="multiple"` 改 `multiple` 这一类）、与原生同名的事件监听、改成另一种结构的组件、同一个名字在新旧两版里意思不同的覆盖槽（6.0 的 `--xh-toolbar-item-bg-pressed`）、只在个别组件上改名而别的组件照用的 `data-*` 属性，以及本大版本删掉、迁移后仍出现的名字（删除清单由各版的公开面基线比对得出）。缺省值、行为与外观的变化列在输出末尾。
 
 - 规则按文本改、不跑类型检查：组件标签按最长的组件名归属（`XhContextMenuRoot` 归上下文菜单），属性与事件只在归属对上的标签里改。迁完跑一遍项目的类型检查与测试。
 - 每套规则里的旧名都核对过在上一版里存在、新名在新版里存在；文档站全部示例迁一遍不改一处。
@@ -10775,7 +10776,7 @@ brand  neutral  success  warning  danger  info
 | `@layer` 名与声明顺序 | 5 | `xihan.reset` → `xihan.tokens` → `xihan.motion` → `xihan.components` → `xihan.overrides`。改名、调序、增删中间层均为 major。`xihan.overrides` 刻意留空，专供使用方覆盖，不会作为未使用的层被清理 |
 | 全局令牌 · 原语层 | 115 | `--xh-color-brand-500`、`--xh-space-4`、`--xh-radius-md`。皮肤中不应直接使用它们，但接入品牌轴必须写 `--xh-color-brand-*`，因此它们是公开的 |
 | 全局令牌 · 语义层 | 302 | `--xh-bg-brand`、`--xh-fg-on-brand`、`--xh-control-h-md`、`--xh-shape-control`。主题定制的正门，见 [设计令牌与主题](./theme) |
-| 组件覆盖槽 | 4852（覆盖 146 个组件） | `--xh-button-bg`、`--xh-button-h`、`--xh-dialog-max-w`。全部写成 `var(--xh-x-y, 默认值)` 形态，在 `:root` 中设置即可修改该组件 |
+| 组件覆盖槽 | 4854（覆盖 146 个组件） | `--xh-button-bg`、`--xh-button-h`、`--xh-dialog-max-w`。全部写成 `var(--xh-x-y, 默认值)` 形态，在 `:root` 中设置即可修改该组件 |
 | 语气轴槽 | 13 | `--xh-_tone`、`--xh-_tone-on`、`--xh-_tone-hover`、`--xh-_tone-subtle`、`--xh-_tone-border` 等。这是自定义语气的唯一机制：写入 `[data-tone='premium'] { --xh-_tone: gold; --xh-_tone-on: #000 }`，读取这批槽的 63 份皮肤随之生效。虽然带下划线前缀，但按受约束处理 |
 | 关键帧名 | 46 | `xh-pop-in`、`xh-fade-out`、`xh-spin`。共享关键帧住在 `family/motion.css`（子入口 `@xihan-ui/styles/motion.css`），皮肤 `@import` 它；组件专属关键帧仍在各皮肤。在 `xihan.overrides` 层中重定义同名关键帧即可替换该段动画（关键帧名因此是公开面），所以改名与删名同样是 major |
 | 跨包内联属性 | 151 | 浮层定位共用的 `--xh-_<组件>-available-w` / `-available-h` / `-anchor-w` / `-arrow-x` / `-arrow-y`，指示条与滑块的几何 `--xh-_tabs-indicator-x`、`--xh-_radio-group-thumb-w`，值类比例 `--xh-_progress-value`、`--xh-_loading-bar-value`，浮动按钮的贴边与停点 `--xh-_float-button-offset`、`--xh-_float-button-ratio`、`--xh-_float-button-x`，图表提示框坐标 `--xh-_chart-tip-x`、`--xh-_chart-tip-y`，表格两侧冻结列的总宽 `--xh-_table-frozen-start`、`--xh-_table-frozen-end`，以及 `--xh-_truncate-lines`、`--xh-_color-picker-tag-color`、`--xh-_carousel-autoplay-duration` 等。由 headless 写入内联 `style`，皮肤必须读取。整套更换皮肤时若不读取这些值，浮层限高与箭头、选中指示、进度、文本截断、浮动按钮贴边、图表提示框或表格冻结列的滚动让位会失效，且不报任何错误。core 写入的层级、动效与液态材质取值不在此列，见下方「排除」 |
@@ -11019,12 +11020,12 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 ### 已由门禁保证
 
 六种介质的改名即 major 已有门禁保证。`pnpm gate:surface` 运行的 `check-public-surface`
-以入库基线（`ui/tooling/public-surface.json`，22525 个名字）比对当前状态：
+以入库基线（`ui/tooling/public-surface.json`，22527 个名字）比对当前状态：
 基线中有而当前没有，即为删除或改名，构建失败。新增一律放行，因为新增是 minor。
 
 覆盖：包名与 257 条子入口、12647 个导出名、148 个 `data-scope` 与 1439 条部件配对、
 148 个组件的 2451 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
-5 个 `@layer` 名、4852 个组件覆盖槽、152 个自定义元素及其 attribute 与事件。
+5 个 `@layer` 名、4854 个组件覆盖槽、152 个自定义元素及其 attribute 与事件。
 
 prop 名一维是后补的：在它加入之前，修改一个 prop 名（实测 `transfer` 的 `items` 改
 `collection`、`splitter` 的 `size` 改 `sizes`）其余门禁全程沉默。它的事实源是无头内核的
@@ -31517,6 +31518,7 @@ export default function Demo(): ReactNode {
 | `--xh-button-group-outline-border` | `root` | `border` | `variant=outline` | `--xh-_tone-border-control` | button-group 的 root 部件 border 覆盖槽。 |
 | `--xh-button-group-radius` | `root` | `border-end-end-radius`<br>`border-end-start-radius`<br>`border-radius`<br>`border-start-end-radius`<br>`border-start-start-radius` | `first-child`<br>`last-child`<br>`orientation=horizontal`<br>`orientation=vertical`<br>`variant=outline` | `--xh-shape-control` | button-group 的 root 部件 border-end-end-radius、border-end-start-radius、border-radius、border-start-end-radius、border-start-start-radius 覆盖槽。 |
 | `--xh-button-group-separator-bg` | `root` | `background` | `xh-button-group-separator` | `--xh-fg-default` | button-group 的 root 部件 background 覆盖槽。 |
+| `--xh-button-group-separator-bg-disabled` | `root` | `background` | `disabled`<br>`xh-button-group-separator` | `--xh-button-group-separator-color-disabled` | button-group 的 root 部件 background 覆盖槽。 |
 | `--xh-button-group-separator-color-disabled` | `root` | `background` | `disabled`<br>`xh-button-group-separator` | `--xh-border-subtle` | button-group 的 root 部件 background 覆盖槽。 |
 | `--xh-button-group-separator-opacity` | `root` | `opacity` | `xh-button-group-separator` | `--xh-control-separator-opacity` | button-group 的 root 部件 opacity 覆盖槽。 |
 | `--xh-button-group-separator-opacity-disabled` | `root` | `opacity` | `disabled`<br>`xh-button-group-separator` | `--xh-control-separator-disabled-opacity` | button-group 的 root 部件 opacity 覆盖槽。 |
@@ -191659,6 +191661,7 @@ export default function Demo(): ReactNode {
 | `--xh-toggle-group-item-shadow` | `item`<br>`root` | `box-shadow` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:hover, [data-loading])`<br>`is(:not([data-variant])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on`<br>`variant`<br>`variant=solid` | `--xh-_toggle-group-item-highlight-on`<br>`--xh-ring-width` | toggle-group 的 item、root 部件 box-shadow 覆盖槽。 |
 | `--xh-toggle-group-outline-border` | `root` | `border` | `variant=outline` | `--xh-_tone-border-control` | toggle-group 的 root 部件 border 覆盖槽。 |
 | `--xh-toggle-group-separator-bg` | `root` | `background` | `xh-toggle-group-separator` | `--xh-fg-default` | toggle-group 的 root 部件 background 覆盖槽。 |
+| `--xh-toggle-group-separator-bg-disabled` | `root` | `background` | `disabled`<br>`xh-toggle-group-separator` | `--xh-toggle-group-separator-color-disabled` | toggle-group 的 root 部件 background 覆盖槽。 |
 | `--xh-toggle-group-separator-color-disabled` | `root` | `background` | `disabled`<br>`xh-toggle-group-separator` | `--xh-border-subtle` | toggle-group 的 root 部件 background 覆盖槽。 |
 | `--xh-toggle-group-separator-opacity` | `root` | `opacity` | `xh-toggle-group-separator` | `--xh-control-separator-opacity` | toggle-group 的 root 部件 opacity 覆盖槽。 |
 | `--xh-toggle-group-separator-opacity-disabled` | `root` | `opacity` | `disabled`<br>`xh-toggle-group-separator` | `--xh-control-separator-disabled-opacity` | toggle-group 的 root 部件 opacity 覆盖槽。 |

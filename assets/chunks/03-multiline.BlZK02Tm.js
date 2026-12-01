@@ -1,0 +1,3 @@
+import{Wt as e,Zt as t,at as n,ft as r,wt as i}from"./framework.DRrn0GJI.js";import{hp as a,nk as o,tk as s}from"./theme.BtBxaRIG.js";var c=r({__name:`03-multiline`,setup(r){let c=[{label:`amount`,kind:`variable`,detail:`数字`,description:`报销金额`},{label:`level`,kind:`variable`,detail:`文本`,description:`会员等级`}],l=s(o(),{identifiers:c.map(e=>e.label)}),u=e(`IF(level == "gold",
+  amount * 0.9,
+  amont)`);return(e,r)=>(i(),n(t(a),{value:u.value,"onUpdate:value":r[0]||=e=>u.value=e,label:`折后金额`,multiline:``,"auto-size":{minRows:3,maxRows:6},completions:c,check:t(l)},null,8,[`value`,`check`]))}});export{c as default};
