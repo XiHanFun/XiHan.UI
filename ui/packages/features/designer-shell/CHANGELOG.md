@@ -1,5 +1,16 @@
 # @xihan-ui/designer-shell
 
+## 6.0.1
+
+### Patch Changes
+
+- @xihan-ui/web-components@6.0.1
+- @xihan-ui/core@6.0.1
+- @xihan-ui/tokens@6.0.1
+- @xihan-ui/pointer@6.0.1
+- @xihan-ui/viz@6.0.1
+- @xihan-ui/designer-kit@6.0.1
+
 ## 6.0.0
 
 ### Patch Changes
