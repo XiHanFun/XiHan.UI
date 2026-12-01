@@ -17,10 +17,11 @@ import { V2 } from '../src/migrations/v2.ts'
 import { V3 } from '../src/migrations/v3.ts'
 import { V4 } from '../src/migrations/v4.ts'
 import { V5 } from '../src/migrations/v5.ts'
+import { V6 } from '../src/migrations/v6.ts'
 
 const PKG = dirname(dirname(fileURLToPath(import.meta.url)))
 const OUT = join(PKG, 'src', 'migrations', 'surface.generated.json')
-const RULES = [V2, V3, V4, V5]
+const RULES = [V2, V3, V4, V5, V6]
 
 const git = args => execFileSync('git', args, { cwd: PKG, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 const versions = git(['tag', '--list', 'v*']).split('\n').map(t => t.trim()).filter(t => /^v\d+\.\d+\.\d+$/.test(t))

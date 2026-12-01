@@ -322,7 +322,9 @@ function rewriteTags(draft: Draft, dialect: Dialect, rules: MigrationRules, surf
         continue
       const { prefix, base } = splitName(attribute.name)
       const asProp = isEventPrefix(prefix) ? `on${pascal(base)}` : camel(base)
-      if (removedProps.has(asProp) || removedAttributes.has(base))
+      // 标签上的 aria-* 是原生特性，适配器从透传的特性里读它：连接层删掉同名属性（Button 的 ariaLabel）不影响这种写法，不报
+      const removedProp = !base.startsWith('aria-') && removedProps.has(asProp)
+      if (removedProp || removedAttributes.has(base))
         draft.report(attribute.start, `${scope} 的 ${attribute.name} 在 ${rules.major}.0 删除了，按更新日志改写`)
     }
   }
@@ -464,7 +466,8 @@ function renamePartsInside(draft: Draft, tag: string, parts: Readonly<Record<str
 /** 部件改名：自写皮肤里 [data-scope][data-part] 与挂载类的写法，Web Components 元素里的 data-xh-part。 */
 function renamePart(draft: Draft, { components, from, to }: ScopedRename): void {
   for (const scope of components) {
-    const part = `(\\[data-part=(['"]?))${escape(from)}(\\2\\])`
+    // 部件名的引号自成一组（第 4 组）：挂载类的写法前面没有 data-scope 的引号可对
+    const part = `(\\[data-part=(['"]?))${escape(from)}(\\4\\])`
     draft.replace(new RegExp(`(\\[data-scope=(['"]?)${escape(scope)}\\2\\]|\\.xh-scope-${escape(scope)}(?![\\w-]))${part}`, 'g'), match => `${match[1]}${match[3]}${to}${match[5]}`)
     renamePartsInside(draft, `xh-${scope}`, { [from]: to })
   }

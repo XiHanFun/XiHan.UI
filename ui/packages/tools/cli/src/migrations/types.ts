@@ -25,8 +25,11 @@ export interface ScopedRename {
 }
 
 export interface PropRename extends ScopedRename {
-  /** 原属性是布尔开关、新属性取一个值：写成真的那几种写法换成这个值，写成假的去掉，写了表达式的报出来人工改。 */
-  readonly booleanTo?: string | number
+  /**
+   * 原属性是布尔开关、新属性取一个值：写成真的那几种写法换成这个值，写成假的去掉，写了表达式的报出来人工改。
+   * 开关反过来说的写 false（disallowEmpty → allowEmpty={false}）。
+   */
+  readonly booleanTo?: string | number | boolean
   /** 只改 Web Components 元素上的 attribute（<xh-dialog role>），框架组件上的同名属性另有含义。 */
   readonly only?: 'web-components'
 }

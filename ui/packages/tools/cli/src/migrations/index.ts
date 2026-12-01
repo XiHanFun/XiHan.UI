@@ -13,13 +13,14 @@ import { V2 } from './v2'
 import { V3 } from './v3'
 import { V4 } from './v4'
 import { V5 } from './v5'
+import { V6 } from './v6'
 
 export interface MajorMigration {
   readonly rules: MigrationRules
   readonly surface: SurfaceDiff
 }
 
-const RULES: readonly MigrationRules[] = [V2, V3, V4, V5]
+const RULES: readonly MigrationRules[] = [V2, V3, V4, V5, V6]
 
 /** 有迁移规则的最新 major。 */
 export const LATEST_MAJOR = RULES.at(-1)!.major
