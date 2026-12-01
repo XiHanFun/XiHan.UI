@@ -3875,6 +3875,9 @@
               "name": "--xh-button-group-separator-bg"
             },
             {
+              "name": "--xh-button-group-separator-bg-disabled"
+            },
+            {
               "name": "--xh-button-group-separator-color-disabled"
             },
             {
@@ -76549,6 +76552,9 @@
             },
             {
               "name": "--xh-toggle-group-separator-bg"
+            },
+            {
+              "name": "--xh-toggle-group-separator-bg-disabled"
             },
             {
               "name": "--xh-toggle-group-separator-color-disabled"

@@ -4667,6 +4667,25 @@
       "description": "button-group 的 root 部件 background 覆盖槽。"
     },
     {
+      "name": "--xh-button-group-separator-bg-disabled",
+      "component": "button-group",
+      "part": [
+        "root"
+      ],
+      "property": [
+        "background"
+      ],
+      "state": [
+        "disabled",
+        "xh-button-group-separator"
+      ],
+      "defaultToken": [
+        "--xh-button-group-separator-color-disabled"
+      ],
+      "visibility": "public",
+      "description": "button-group 的 root 部件 background 覆盖槽。"
+    },
+    {
       "name": "--xh-button-group-separator-color-disabled",
       "component": "button-group",
       "part": [
@@ -88146,6 +88165,25 @@
       ],
       "defaultToken": [
         "--xh-fg-default"
+      ],
+      "visibility": "public",
+      "description": "toggle-group 的 root 部件 background 覆盖槽。"
+    },
+    {
+      "name": "--xh-toggle-group-separator-bg-disabled",
+      "component": "toggle-group",
+      "part": [
+        "root"
+      ],
+      "property": [
+        "background"
+      ],
+      "state": [
+        "disabled",
+        "xh-toggle-group-separator"
+      ],
+      "defaultToken": [
+        "--xh-toggle-group-separator-color-disabled"
       ],
       "visibility": "public",
       "description": "toggle-group 的 root 部件 background 覆盖槽。"

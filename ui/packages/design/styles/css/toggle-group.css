@@ -369,9 +369,9 @@
     margin-block-start: calc(-1 * var(--xh-toggle-group-separator-thickness, var(--xh-stroke-thin)));
   }
 
-  /* 段都按不动了，段间那条线跟着退到弱边一档 */
+  /* 段都按不动了，段间那条线跟着退到弱边一档。槽按落到的属性取名（-bg-disabled），旧槽 -color-disabled 留在兜底位 */
   [data-scope='toggle-group'][data-part='root'] > [data-xh-toggle-group-separator][data-disabled] {
-    background: var(--xh-toggle-group-separator-color-disabled, var(--xh-border-subtle));
+    background: var(--xh-toggle-group-separator-bg-disabled, var(--xh-toggle-group-separator-color-disabled, var(--xh-border-subtle)));
     opacity: var(--xh-toggle-group-separator-opacity-disabled, var(--xh-control-separator-disabled-opacity));
   }
 

@@ -96,9 +96,9 @@
   }
 
   /* 段都按不动了，段间那条线跟着退到弱边一档；换色按 micro 走一遍，
-     与两侧那几段自己的禁用过渡同拍 */
+     与两侧那几段自己的禁用过渡同拍。槽按落到的属性取名（-bg-disabled），旧槽 -color-disabled 留在兜底位 */
   [data-scope='button-group'][data-part='root'] > [data-xh-button-group-separator][data-disabled] {
-    background: var(--xh-button-group-separator-color-disabled, var(--xh-border-subtle));
+    background: var(--xh-button-group-separator-bg-disabled, var(--xh-button-group-separator-color-disabled, var(--xh-border-subtle)));
     opacity: var(--xh-button-group-separator-opacity-disabled, var(--xh-control-separator-disabled-opacity));
   }
 

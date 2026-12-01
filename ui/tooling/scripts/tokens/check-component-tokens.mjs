@@ -39,7 +39,8 @@ if (JSON.stringify(publicSurface.cssSlots) !== JSON.stringify(expectedNames))
 // 状态后缀一词一义：-active 曾同时指按下、展开路径与当前项，已退役。
 // 按下 -pressed、展开路径 -open、当前项 -current、选中 -selected、开着（开关类）-on
 // 属性后缀同样一套写法：内衬 -p / -px / -py，尺寸 -w / -h / -size / -min-* / -max-*，字重 -font-weight，
-// 行距 -leading，线粗 -thickness，只读 -readonly
+// 行距 -leading，线粗 -thickness，只读 -readonly；分隔线、指示条、轮廓线、引导线这类线类部件的颜色
+// 按落到的属性写 -bg / -border / -fg，带状态后缀的那几支（-disabled 一类）同样算
 const SUFFIX_RULES = [
   [/-padding$/, '内衬写 -p / -px / -py'],
   [/(?<!line|stroke|border)-(height|width)$/, '尺寸写 -h / -w'],
@@ -48,8 +49,23 @@ const SUFFIX_RULES = [
   [/-(line|link)-width$/, '线粗写 -thickness'],
   [/(?<!font)-weight$/, '字重写 -font-weight'],
   [/-read-only(-|$)/, '只读写 -readonly'],
+  [/-(separator|indicator|outline|guide)-color(-|$)/, '线类部件的颜色按落到的属性写 -bg / -border / -fg'],
 ]
+// 改过名、旧名还留在皮肤兜底位的槽（旧名 → 新名）：下个大版本连同皮肤里的兜底一起删，届时这张表也删。
+// 后缀规则不查旧名；旧名已经没有皮肤在读、或新名不在清单里，说明这张表过期了
+const LEGACY_SLOTS = {
+  '--xh-button-group-separator-color-disabled': '--xh-button-group-separator-bg-disabled',
+  '--xh-toggle-group-separator-color-disabled': '--xh-toggle-group-separator-bg-disabled',
+}
+for (const [legacy, current] of Object.entries(LEGACY_SLOTS)) {
+  if (!expectedNames.includes(legacy))
+    problems.push(`LEGACY_SLOTS 登记的旧名 ${legacy} 已经没有皮肤在读，这一行过期了`)
+  if (!expectedNames.includes(current))
+    problems.push(`LEGACY_SLOTS 里 ${legacy} 的新名 ${current} 不在组件槽清单里`)
+}
 for (const name of expectedNames) {
+  if (Object.hasOwn(LEGACY_SLOTS, name))
+    continue
   if (/-active(?:-|$)/.test(name))
     problems.push(`${name} 用了退役的状态后缀 -active：按下写 -pressed，展开路径写 -open，当前项写 -current，选中写 -selected`)
   for (const [re, hint] of SUFFIX_RULES) {
