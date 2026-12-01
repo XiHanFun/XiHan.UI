@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.DRrn0GJI.js";import{_r as i}from"./theme.C3G0oJQ9.js";var a=12e4,o=n({__name:`02-countdown`,setup(n){return(n,o)=>(r(),t(e(i),{countdown:``,"start-value":a,"auto-start":``}))}});export{o as default};

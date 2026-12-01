@@ -1,1 +1,0 @@
-import{PP as e,VP as t,eP as n,fP as r,oP as i,rP as a}from"./theme.BtBxaRIG.js";var o=Object.freeze({createDismissLayer:i,createFocusScope:a,acquireScrollLock:n,hideOutside:e,createPortalVisualBridge:r,trackListMotion:t});export{o as overlayKit};

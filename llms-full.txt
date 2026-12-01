@@ -11,6 +11,14 @@
 
 本文件记录 XiHan.UI 各版本的变更。每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别。只收录使用者可感知的变更，仓库自身的配置、CI、测试与门禁不列入。组件以 npm 包形式发布，升级前请留意「调整」类中的破坏性变更。
 
+## v6.0.1 (2026-12-01)
+
+本版是 6.0.0 的补充：命令行工具补上 5.x → 6.0 的迁移规则，升级时大部分改名可以自动改写；另给两支覆盖槽补上新写法。
+
+- **新增** `xihan-ui migrate` 的 5.x → 6.0 规则：`npx -y @xihan-ui/cli migrate 5 6` 按 6.0 升级须知里能机改的改名改写源码，包括属性与事件（只在归属对上的组件标签里改，Web Components 的 attribute 同改）、部件、导出名、覆盖槽与令牌、状态属性与子路径；取值形状变了的属性（如 `selectionMode="multiple"`）、只在个别组件上改名的状态属性、Toolbar 同名换义的两支覆盖槽与删掉的导出只报出文件与行号，由人工处理。见[CLI](./ai/cli)
+- **新增** ButtonGroup 与 ToggleGroup 段间线禁用时的颜色槽 `--xh-button-group-separator-bg-disabled`、`--xh-toggle-group-separator-bg-disabled`，与同组的 `-separator-bg` 一套写法；旧名 `--xh-button-group-separator-color-disabled`、`--xh-toggle-group-separator-color-disabled` 照旧生效，下个大版本删除
+- **修复** `xihan-ui migrate` 把标签上的 `aria-label` 报成已删除的属性；部件改名不认 `.xh-scope-<组件>[data-part='<部件>']` 这种选择器、只改 `[data-scope]` 开头的写法
+
 ## v6.0.0 (2026-12-01)
 
 本版是一次全库命名与契约的收口：属性、事件、部件、状态属性、覆盖槽与导出名按同一套规则改齐——条数上限一律 `max<对象>`、变化事件一律 `on<X>Change`、布尔开关用肯定写法、覆盖槽的属性后缀与状态后缀各收成一套，`@xihan-ui/headless` 的总导出只留带组件名的名字，Vue 与 React 的读钩子和 props 类型两端同名。功能上新增宽高比、容器、焦点圈定、进出场、视觉隐藏五个组件，全局配置可以按组件写缺省 props，库内控件认得原生的禁用 `fieldset`；浮层族补齐按需挂载、关闭原因与定位微调，表格的数据驱动模式接上服务端取数，树有了独立的勾选集合与关键词过滤。全部包同号升到 6.0.0，改掉的名字不留旧名兜底，升级前请看升级须知。

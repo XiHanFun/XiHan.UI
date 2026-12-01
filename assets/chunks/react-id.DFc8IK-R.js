@@ -1,0 +1,1 @@
+import{wP as e,yP as t}from"./theme.C3G0oJQ9.js";import{t as n}from"./react.CbNV8_UV.js";var r=n();function i(){let t=(0,r.useId)();return(0,r.useMemo)(()=>e(t),[t])}function a(){let e=i();return(0,r.useMemo)(()=>t(null,e),[e])}export{a as n,i as t};

@@ -1,1 +1,0 @@
-import{eb as e}from"./theme.BtBxaRIG.js";import{i as t,n,t as r}from"./normalize-props.5Rte2Y3x.js";import{r as i}from"./config.CgAmerVs.js";var a=n();function o({focusable:n,children:o,...s}){return(0,a.jsx)(`span`,{...t(e({focusable:i(`visually-hidden`,{focusable:n}).focusable},r).getRootProps(),s),children:o})}export{o as t};

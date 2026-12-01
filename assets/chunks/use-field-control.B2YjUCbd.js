@@ -1,0 +1,1 @@
+import{GO as e,HO as t,UO as n,VO as r,WO as i}from"./theme.C3G0oJQ9.js";import{r as a}from"./context.BXhFq9si.js";var o={};function s(e){return e}function c(){let e=a();return e?n(r(e.api)):o}function l(){let e=a();return e?t(r(e.api)):o}function u(){let t=a();if(!t)return s;let{labelId:n,describedBy:o}=r(t.api);return t=>e(i(t,o),n)}export{u as n,c as r,l as t};

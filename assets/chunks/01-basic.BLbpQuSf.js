@@ -1,0 +1,1 @@
+import{n as e}from"./normalize-props.CROHlBVJ.js";import{s as t}from"./number-field.BdYu2Ok2.js";var n=e();function r(){return(0,n.jsx)(t,{label:`宽度`,defaultValue:`1024`,min:0,name:`width`})}export{r as default};
