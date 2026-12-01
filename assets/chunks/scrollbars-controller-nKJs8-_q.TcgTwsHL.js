@@ -1,0 +1,1 @@
+import{i as e}from"./define.C1gxA34H.js";export{e as n};

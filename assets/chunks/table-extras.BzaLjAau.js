@@ -1,1 +1,0 @@
-import{Rh as e,oc as t}from"./theme.D63gcbGn.js";export{e as XhMenuRoot,t as XhPaginationRoot};

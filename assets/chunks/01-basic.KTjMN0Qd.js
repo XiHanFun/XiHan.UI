@@ -1,0 +1,1 @@
+import{n as e}from"./normalize-props.Cga3J_DW.js";import{d as t}from"./file-upload.oJVn-0V4.js";var n=e();function r(){return(0,n.jsx)(`div`,{style:{width:`100%`,maxWidth:480},children:(0,n.jsx)(t,{label:`附件`})})}export{r as default};

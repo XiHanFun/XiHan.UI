@@ -1,1 +1,0 @@
-import{n as e}from"./normalize-props.HJAfD-nX.js";import{i as t}from"./timer.DMf8cwp7.js";var n=e(),r=12e4;function i(){return(0,n.jsx)(t,{countdown:!0,startValue:r,autoStart:!0})}export{i as default};

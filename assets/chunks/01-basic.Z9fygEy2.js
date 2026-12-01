@@ -1,0 +1,1 @@
+import{n as e}from"./normalize-props.Cga3J_DW.js";import{a as t}from"./slider.DScrJZEH.js";var n=e();function r(){return(0,n.jsx)(t,{label:`音量`,defaultValue:[40],largeStep:10,name:`volume`,style:{inlineSize:`320px`}})}export{r as default};

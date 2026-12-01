@@ -1,1 +1,0 @@
-import{n as e}from"./normalize-props.HJAfD-nX.js";import{t}from"./field-context.CONVnS97.js";import{t as n}from"./context.BXhFq9si.js";var r=e();function i({children:e}){return(0,r.jsx)(n,{value:void 0,children:(0,r.jsx)(t,{value:void 0,children:e})})}export{i as t};

@@ -1,0 +1,3 @@
+import{$ as e,Et as t,Lt as n,Zt as r,ft as i,st as a,ut as o,wt as s}from"./framework.DRrn0GJI.js";import{d_ as c,f_ as l,l_ as u,o_ as d,s_ as f}from"./theme.Bc8xIf8M.js";var p={style:{display:`flex`,"flex-direction":`column`,gap:`12px`}},m=`export function clamp(n: number, min: number, max: number) {
+  return Math.min(Math.max(n, min), max)
+}`,h=i({__name:`08-size`,setup(i){return(i,h)=>(s(),a(`div`,p,[(s(),a(e,null,t([`sm`,`md`,`lg`],e=>o(r(l),{key:e,size:e,code:m,lang:`typescript`,"file-name":`clamp.${e}.ts`,complete:``,style:{"inline-size":`100%`}},{default:n(()=>[o(r(u),null,{default:n(()=>[o(r(f))]),_:1}),o(r(c),null,{default:n(()=>[o(r(d))]),_:1})]),_:1},8,[`size`,`file-name`])),64))]))}});export{h as default};
