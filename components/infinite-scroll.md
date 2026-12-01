@@ -26,7 +26,7 @@ const items = ref(Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
 const loading = ref(false);
 
 // 取下一页；这里用定时器代替真实请求
-function onLoad(): void {
+function onLoadMore(): void {
   loading.value = true;
   window.setTimeout(() => {
     const base = items.value.length;
@@ -48,7 +48,7 @@ function onLoad(): void {
     "
   >
     <!-- target 指向真正在滚的那层；不给就以窗口视口为准 -->
-    <XhInfiniteScrollRoot :target="scrollEl" :loading="loading" @load="onLoad">
+    <XhInfiniteScrollRoot :target="scrollEl" :loading="loading" @load-more="onLoadMore">
       <div v-for="item in items" :key="item" style="padding: 8px 12px">{{ item }}</div>
       <p v-if="loading" style="margin: 0; padding: 8px 12px; color: var(--xh-fg-muted)">
         正在取下一页…
@@ -58,6 +58,59 @@ function onLoad(): void {
     </XhInfiniteScrollRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhInfiniteScrollRoot, XhInfiniteScrollSentinel } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
+  const [items, setItems] = useState(() =>
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
+  );
+  const [loading, setLoading] = useState(false);
+
+  // 取下一页；这里用定时器代替真实请求
+  function onLoadMore(): void {
+    setLoading(true);
+    window.setTimeout(() => {
+      setItems(list => [
+        ...list,
+        ...Array.from({ length: 8 }, (_, i) => `第 ${list.length + i + 1} 条`),
+      ]);
+      setLoading(false);
+    }, 500);
+  }
+
+  return (
+    <div
+      ref={setScrollEl}
+      data-xh-scroll=""
+      style={{
+        blockSize: "240px",
+        overflow: "auto",
+        border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+        borderRadius: "var(--xh-shape-surface)",
+      }}
+    >
+      {/* target 指向真正在滚的那层；不给就以窗口视口为准 */}
+      <XhInfiniteScrollRoot target={scrollEl} loading={loading} onLoadMore={onLoadMore}>
+        {items.map(item => (
+          <div key={item} style={{ padding: "8px 12px" }}>{item}</div>
+        ))}
+        {loading && (
+          <p style={{ margin: 0, padding: "8px 12px", color: "var(--xh-fg-muted)" }}>
+            正在取下一页…
+          </p>
+        )}
+        {/* 哨兵摆在列表最后一条之后 */}
+        <XhInfiniteScrollSentinel />
+      </XhInfiniteScrollRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -126,7 +179,7 @@ function onLoad(): void {
   }
 
   // 取下一页；这里用定时器代替真实请求
-  host.addEventListener("load", () => {
+  host.addEventListener("load-more", () => {
     host.loading = true;
     hint.hidden = false;
     setTimeout(() => {
@@ -171,7 +224,7 @@ const items = ref(Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`));
 const loading = ref(false);
 const rounds = ref(0);
 
-function onLoad(): void {
+function onLoadMore(): void {
   loading.value = true;
   window.setTimeout(() => {
     const base = items.value.length;
@@ -209,7 +262,7 @@ function onLoad(): void {
         :target="scrollEl"
         :distance="distance[0]"
         :loading="loading"
-        @load="onLoad"
+        @load-more="onLoadMore"
       >
         <div v-for="item in items" :key="item" style="padding: 8px 12px">{{ item }}</div>
         <XhInfiniteScrollSentinel />
@@ -219,6 +272,92 @@ function onLoad(): void {
 
   <span data-demo-output>{{ distance[0] }}px 触发 · 已取 {{ rounds }} 页</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhInfiniteScrollRoot,
+  XhInfiniteScrollSentinel,
+  XhSliderControl,
+  XhSliderLabel,
+  XhSliderRange,
+  XhSliderRoot,
+  XhSliderThumb,
+  XhSliderTrack,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
+  // 滑块的值恒为数组，单滑块取第一项
+  const [distance, setDistance] = useState([200]);
+  const [items, setItems] = useState(() =>
+    Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 条`),
+  );
+  const [loading, setLoading] = useState(false);
+  const [rounds, setRounds] = useState(0);
+
+  function onLoadMore(): void {
+    setLoading(true);
+    window.setTimeout(() => {
+      setItems(list => [
+        ...list,
+        ...Array.from({ length: 8 }, (_, i) => `第 ${list.length + i + 1} 条`),
+      ]);
+      setRounds(n => n + 1);
+      setLoading(false);
+    }, 400);
+  }
+
+  return (
+    <>
+      <div style={{ display: "grid", gap: "12px", inlineSize: "100%" }}>
+        <XhSliderRoot
+          value={distance}
+          onValueChange={details => setDistance(details.value)}
+          min={0}
+          max={400}
+          step={50}
+        >
+          <XhSliderLabel>提前量</XhSliderLabel>
+          <XhSliderControl>
+            <XhSliderTrack>
+              <XhSliderRange />
+            </XhSliderTrack>
+            <XhSliderThumb />
+          </XhSliderControl>
+        </XhSliderRoot>
+
+        <div
+          ref={setScrollEl}
+          data-xh-scroll=""
+          style={{
+            blockSize: "220px",
+            overflow: "auto",
+            border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+            borderRadius: "var(--xh-shape-surface)",
+          }}
+        >
+          {/* 提前量扩的是 target 那块可视区，容器滚动必须把容器交出来 */}
+          <XhInfiniteScrollRoot
+            target={scrollEl}
+            distance={distance[0]}
+            loading={loading}
+            onLoadMore={onLoadMore}
+          >
+            {items.map(item => (
+              <div key={item} style={{ padding: "8px 12px" }}>{item}</div>
+            ))}
+            <XhInfiniteScrollSentinel />
+          </XhInfiniteScrollRoot>
+        </div>
+      </div>
+
+      <span data-demo-output>{`${distance[0]}px 触发 · 已取 ${rounds} 页`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -301,7 +440,7 @@ function onLoad(): void {
     render();
   });
 
-  host.addEventListener("load", () => {
+  host.addEventListener("load-more", () => {
     host.loading = true;
     setTimeout(() => {
       const base = list.childElementCount;
@@ -334,7 +473,7 @@ const page = ref(1);
 const items = ref(Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
 const loading = ref(false);
 
-function onLoad(): void {
+function onLoadMore(): void {
   loading.value = true;
   window.setTimeout(() => {
     const base = items.value.length;
@@ -361,7 +500,7 @@ function onLoad(): void {
       :target="scrollEl"
       :loading="loading"
       :disabled="page >= maxPage"
-      @load="onLoad"
+      @load-more="onLoadMore"
     >
       <div v-for="item in items" :key="item" style="padding: 8px 12px">{{ item }}</div>
       <p v-if="loading" style="margin: 0; padding: 8px 12px; color: var(--xh-fg-muted)">
@@ -376,6 +515,78 @@ function onLoad(): void {
 
   <span data-demo-output>第 {{ page }} / {{ maxPage }} 页 · 共 {{ items.length }} 条</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhInfiniteScrollRoot, XhInfiniteScrollSentinel } from "@xihan-ui/react";
+import { useState } from "react";
+
+const maxPage = 3;
+
+export default function Demo(): ReactNode {
+  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState(() =>
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
+  );
+  const [loading, setLoading] = useState(false);
+
+  function onLoadMore(): void {
+    setLoading(true);
+    window.setTimeout(() => {
+      setItems(list => [
+        ...list,
+        ...Array.from({ length: 6 }, (_, i) => `第 ${list.length + i + 1} 条`),
+      ]);
+      setPage(n => n + 1);
+      setLoading(false);
+    }, 400);
+  }
+
+  return (
+    <>
+      <div
+        ref={setScrollEl}
+        data-xh-scroll=""
+        style={{
+          inlineSize: "100%",
+          blockSize: "220px",
+          overflow: "auto",
+          border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+          borderRadius: "var(--xh-shape-surface)",
+        }}
+      >
+        <XhInfiniteScrollRoot
+          target={scrollEl}
+          loading={loading}
+          disabled={page >= maxPage}
+          onLoadMore={onLoadMore}
+        >
+          {items.map(item => (
+            <div key={item} style={{ padding: "8px 12px" }}>{item}</div>
+          ))}
+          {loading
+            ? (
+                <p style={{ margin: 0, padding: "8px 12px", color: "var(--xh-fg-muted)" }}>
+                  正在取下一页…
+                </p>
+              )
+            : page >= maxPage
+              ? (
+                  <p style={{ margin: 0, padding: "8px 12px", color: "var(--xh-fg-muted)" }}>
+                    没有更多了
+                  </p>
+                )
+              : null}
+          <XhInfiniteScrollSentinel />
+        </XhInfiniteScrollRoot>
+      </div>
+
+      <span data-demo-output>{`第 ${page} / ${maxPage} 页 · 共 ${items.length} 条`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -454,7 +665,7 @@ function onLoad(): void {
     readout.textContent = `第 ${page} / ${maxPage} 页 · 共 ${list.childElementCount} 条`;
   }
 
-  host.addEventListener("load", () => {
+  host.addEventListener("load-more", () => {
     host.loading = true;
     loadingHint.hidden = false;
     setTimeout(() => {
@@ -484,7 +695,7 @@ const items = ref(Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
 const loading = ref(false);
 const done = ref(false);
 
-function onLoad(): void {
+function onLoadMore(): void {
   loading.value = true;
   window.setTimeout(() => {
     const base = items.value.length;
@@ -511,7 +722,7 @@ function onLoad(): void {
       :target="scrollEl"
       :loading="loading"
       :disabled="done"
-      @load="onLoad"
+      @load-more="onLoadMore"
     >
       <div v-for="item in items" :key="item" style="padding: 8px 12px">{{ item }}</div>
 
@@ -525,6 +736,74 @@ function onLoad(): void {
     </XhInfiniteScrollRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhInfiniteScrollRoot, XhInfiniteScrollSentinel } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
+  const [items, setItems] = useState(() =>
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
+  );
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+
+  function onLoadMore(): void {
+    setLoading(true);
+    window.setTimeout(() => {
+      setItems((list) => {
+        const next = [
+          ...list,
+          ...Array.from({ length: 6 }, (_, i) => `第 ${list.length + i + 1} 条`),
+        ];
+        setDone(next.length >= 28);
+        return next;
+      });
+      setLoading(false);
+    }, 400);
+  }
+
+  return (
+    <div
+      ref={setScrollEl}
+      data-xh-scroll=""
+      style={{
+        blockSize: "240px",
+        overflow: "auto",
+        border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+        borderRadius: "var(--xh-shape-surface)",
+      }}
+    >
+      <XhInfiniteScrollRoot
+        target={scrollEl}
+        loading={loading}
+        disabled={done}
+        onLoadMore={onLoadMore}
+      >
+        {({ phase, loading: busy, disabled }) => (
+          <>
+            {items.map(item => (
+              <div key={item} style={{ padding: "8px 12px" }}>{item}</div>
+            ))}
+
+            <p style={{ margin: 0, padding: "8px 12px", color: "var(--xh-fg-muted)" }}>
+              {busy
+                ? "正在取下一页…"
+                : disabled
+                  ? "没有更多了"
+                  : `继续往下滚（当前 ${phase}）`}
+            </p>
+
+            <XhInfiniteScrollSentinel />
+          </>
+        )}
+      </XhInfiniteScrollRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -603,7 +882,7 @@ function onLoad(): void {
   });
   renderHint();
 
-  host.addEventListener("load", () => {
+  host.addEventListener("load-more", () => {
     host.loading = true;
     setTimeout(() => {
       append(6);
@@ -632,7 +911,7 @@ const items = ref(Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`));
 const loading = ref(false);
 
 // 取下一页；这里用定时器代替真实请求
-function onLoad(): void {
+function onLoadMore(): void {
   loading.value = true;
   window.setTimeout(() => {
     const base = items.value.length;
@@ -653,7 +932,7 @@ function onLoad(): void {
       border-radius: var(--xh-shape-surface);
     "
   >
-    <XhInfiniteScrollRoot :target="scrollEl" :loading="loading" @load="onLoad">
+    <XhInfiniteScrollRoot :target="scrollEl" :loading="loading" @load-more="onLoadMore">
       <div v-for="item in items" :key="item" style="padding: 8px 12px">{{ item }}</div>
       <XhInfiniteScrollSentinel />
       <!-- 文案写在按钮里：组件不代填名字，读屏念的与眼睛看的是同一句 -->
@@ -665,6 +944,62 @@ function onLoad(): void {
     </XhInfiniteScrollRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhInfiniteScrollLoadMoreTrigger,
+  XhInfiniteScrollRoot,
+  XhInfiniteScrollSentinel,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
+  const [items, setItems] = useState(() =>
+    Array.from({ length: 10 }, (_, i) => `第 ${i + 1} 条`),
+  );
+  const [loading, setLoading] = useState(false);
+
+  // 取下一页；这里用定时器代替真实请求
+  function onLoadMore(): void {
+    setLoading(true);
+    window.setTimeout(() => {
+      setItems(list => [
+        ...list,
+        ...Array.from({ length: 6 }, (_, i) => `第 ${list.length + i + 1} 条`),
+      ]);
+      setLoading(false);
+    }, 500);
+  }
+
+  return (
+    <div
+      ref={setScrollEl}
+      data-xh-scroll=""
+      style={{
+        blockSize: "240px",
+        overflow: "auto",
+        border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+        borderRadius: "var(--xh-shape-surface)",
+      }}
+    >
+      <XhInfiniteScrollRoot target={scrollEl} loading={loading} onLoadMore={onLoadMore}>
+        {items.map(item => (
+          <div key={item} style={{ padding: "8px 12px" }}>{item}</div>
+        ))}
+        <XhInfiniteScrollSentinel />
+        {/* 文案写在按钮里：组件不代填名字，读屏念的与眼睛看的是同一句 */}
+        <div style={{ padding: "8px 12px" }}>
+          <XhInfiniteScrollLoadMoreTrigger>
+            {loading ? "正在取下一页…" : "加载更多"}
+          </XhInfiniteScrollLoadMoreTrigger>
+        </div>
+      </XhInfiniteScrollRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -731,7 +1066,7 @@ function onLoad(): void {
   }
 
   // 取下一页；这里用定时器代替真实请求
-  host.addEventListener("load", () => {
+  host.addEventListener("load-more", () => {
     host.loading = true;
     trigger.textContent = "正在取下一页…";
     setTimeout(() => {
@@ -765,7 +1100,7 @@ onMounted(() => {
 });
 
 // 取更早的一页；这里用定时器代替真实请求。loading 要如实写：组件靠它知道什么时候守住视口
-function onLoad(): void {
+function onLoadMore(): void {
   loading.value = true;
   window.setTimeout(() => {
     const older = Array.from({ length: 8 }, (_, i) => `消息 ${oldest - 8 + i}`);
@@ -793,7 +1128,7 @@ function onLoad(): void {
       :target="scrollEl"
       :loading="loading"
       :disabled="done"
-      @load="onLoad"
+      @load-more="onLoadMore"
     >
       <!-- 哨兵摆在第一条之前 -->
       <XhInfiniteScrollSentinel />
@@ -804,6 +1139,62 @@ function onLoad(): void {
     </XhInfiniteScrollRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhInfiniteScrollRoot, XhInfiniteScrollSentinel } from "@xihan-ui/react";
+import { useLayoutEffect, useRef, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const oldest = useRef(100);
+  const [messages, setMessages] = useState(() => Array.from({ length: 12 }, (_, i) => `消息 ${100 + i}`));
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+
+  // 从最新一条看起
+  useLayoutEffect(() => {
+    if (scrollEl)
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+  }, [scrollEl]);
+
+  // 取更早的一页；这里用定时器代替真实请求。loading 要如实写：组件靠它知道什么时候守住视口
+  const onLoadMore = (): void => {
+    setLoading(true);
+    window.setTimeout(() => {
+      const start = oldest.current - 8;
+      oldest.current = start;
+      setMessages(current => [...Array.from({ length: 8 }, (_, i) => `消息 ${start + i}`), ...current]);
+      setLoading(false);
+      setDone(start <= 60);
+    }, 500);
+  };
+
+  return (
+    <div
+      ref={setScrollEl}
+      data-xh-scroll
+      style={{
+        blockSize: 240,
+        overflow: "auto",
+        border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+        borderRadius: 8,
+      }}
+    >
+      <XhInfiniteScrollRoot edge="start" target={scrollEl} loading={loading} disabled={done} onLoadMore={onLoadMore}>
+        {/* 哨兵摆在第一条之前 */}
+        <XhInfiniteScrollSentinel />
+        <p style={{ margin: 0, padding: "8px 12px", color: "var(--xh-fg-muted)" }}>
+          {done ? "没有更早的消息了" : loading ? "正在取更早的消息…" : "往上翻取更早的消息"}
+        </p>
+        {messages.map(message => (
+          <div key={message} style={{ padding: "8px 12px" }}>{message}</div>
+        ))}
+      </XhInfiniteScrollRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -858,7 +1249,7 @@ function onLoad(): void {
   shell.scrollTop = shell.scrollHeight;
 
   // 取更早的一页；这里用定时器代替真实请求。loading 要如实写：组件靠它知道什么时候守住视口
-  host.addEventListener("load", () => {
+  host.addEventListener("load-more", () => {
     host.loading = true;
     hint.textContent = "正在取更早的消息…";
     window.setTimeout(() => {
@@ -917,8 +1308,8 @@ function onLoad(): void {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-infinite-scroll>` |
-| Vue 组件 | `XhInfiniteScrollLoadMoreTrigger` `XhInfiniteScrollRoot` `XhInfiniteScrollSentinel` |
-| 组合式函数 | `useInfiniteScroll` |
+| Vue / React 组件 | `XhInfiniteScrollLoadMoreTrigger` `XhInfiniteScrollRoot` `XhInfiniteScrollSentinel` |
+| Vue 组合式函数 | `useInfiniteScroll` |
 | 状态机 | `infiniteScrollMachine` |
 | 皮肤 | `@xihan-ui/styles/infinite-scroll.css` |
 
@@ -929,16 +1320,16 @@ function onLoad(): void {
 | `distance` | `number` |  | 提前量（px）：哨兵距可视区该距离即视为进入，默认 0（实际出现才计）。扩展的是 getTargetEl 给出的可视区。 |
 | `disabled` | `boolean` |  | 关闭：不再观察，也不再触发。列表已没有下一页时使用。 |
 | `loading` | `boolean` |  | 正在取数：期间不观察、不重复触发。取完由宿主写回 false。 |
-| `onLoad` | `() => void` |  | 应取下一页。 |
+| `onLoadMore` | `() => void` |  | 应取下一页。 |
 | `edge` | `InfiniteScrollEdge` |  | 取数的那一头，缺省 end。start 时哨兵摆在列表开头，新的一页插在已有内容前面： 取数期间（loading 为 true 起、写回 false 之后再守两帧）组件保持可视区离内容底部的距离不变， 新内容插进来视口不跳。需要宿主如实写 loading。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `load` | `` | 应取下一页 |
+| `load-more` | — | 应取下一页 |
 
 ### 插槽
 
@@ -996,7 +1387,7 @@ function onLoad(): void {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
 | `sentinel` | `aria-hidden` | 'true' |
 
 ## 样式参考
@@ -1029,12 +1420,12 @@ function onLoad(): void {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-infinite-scroll-load-more-bg` | `load-more-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | infinite-scroll 的 load-more-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-infinite-scroll-load-more-bg-active` | `load-more-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | infinite-scroll 的 load-more-trigger 部件 background-color 覆盖槽。 |
+| `--xh-infinite-scroll-load-more-bg` | `load-more-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | infinite-scroll 的 load-more-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-infinite-scroll-load-more-bg-hover` | `load-more-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | infinite-scroll 的 load-more-trigger 部件 background-color 覆盖槽。 |
-| `--xh-infinite-scroll-load-more-border` | `load-more-trigger` | `border` | `default` | `--xh-_action-variant-border-rest` | infinite-scroll 的 load-more-trigger 部件 border 覆盖槽。 |
+| `--xh-infinite-scroll-load-more-bg-pressed` | `load-more-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | infinite-scroll 的 load-more-trigger 部件 background-color 覆盖槽。 |
+| `--xh-infinite-scroll-load-more-border` | `load-more-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | infinite-scroll 的 load-more-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-infinite-scroll-load-more-border-hover` | `load-more-trigger` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed` | infinite-scroll 的 load-more-trigger 部件 border-color 覆盖槽。 |
-| `--xh-infinite-scroll-load-more-fg` | `load-more-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | infinite-scroll 的 load-more-trigger 部件 color 覆盖槽。 |
+| `--xh-infinite-scroll-load-more-fg` | `load-more-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | infinite-scroll 的 load-more-trigger 部件 color 覆盖槽。 |
 | `--xh-infinite-scroll-load-more-font-size` | `load-more-trigger` | `font-size` | `default` | `--xh-text-body-size` | infinite-scroll 的 load-more-trigger 部件 font-size 覆盖槽。 |
 | `--xh-infinite-scroll-load-more-gap` | `load-more-trigger` | `gap` | `default` | `--xh-_action-profile-gap` | infinite-scroll 的 load-more-trigger 部件 gap 覆盖槽。 |
 | `--xh-infinite-scroll-load-more-h` | `load-more-trigger` | `block-size`<br>`min-block-size` | `default`<br>`xh-action-profile=row` | `--xh-_action-profile-visual-size` | infinite-scroll 的 load-more-trigger 部件 block-size、min-block-size 覆盖槽。 |

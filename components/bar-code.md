@@ -26,6 +26,15 @@ import { XhBarCode } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhBarCode } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhBarCode value="XH-2026-0915" />;
+}
+```
+
 ```html
 <xh-bar-code value="XH-2026-0915">
   <svg data-xh-part="root"></svg>
@@ -67,6 +76,34 @@ const samples: { format: BarCodeFormat; value: string; name: string }[] = [
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { BarCodeFormat } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhBarCode } from "@xihan-ui/react";
+
+const samples: { format: BarCodeFormat; value: string; name: string }[] = [
+  { format: "ean13", value: "400638133393", name: "EAN-13" },
+  { format: "ean8", value: "9638507", name: "EAN-8" },
+  { format: "upca", value: "03600029145", name: "UPC-A" },
+  { format: "upce", value: "0425261", name: "UPC-E" },
+  { format: "itf14", value: "1540014128876", name: "ITF-14" },
+  { format: "code39", value: "XH-0915", name: "Code 39" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "end" }}>
+      {samples.map(item => (
+        <div key={item.format} style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+          <XhBarCode format={item.format} value={item.value} height={48} />
+          <span style={{ fontSize: "12px" }}>{item.name}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -131,6 +168,24 @@ const value = ["0109501101530003", "17250630", "10ABC123", BAR_FNC1_CHAR, "21SN0
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { BAR_FNC1_CHAR } from "@xihan-ui/headless";
+import { XhBarCode } from "@xihan-ui/react";
+
+// (01) GTIN 定长 14 位、(17) 有效期定长 6 位、(10) 批号变长——它后面才需要分隔，(21) 序列号收尾
+const value = ["0109501101530003", "17250630", "10ABC123", BAR_FNC1_CHAR, "21SN001"].join("");
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "6px", justifyItems: "start" }}>
+      <XhBarCode value={value} gs1 label="GS1-128 物流标签" />
+      <span style={{ fontSize: "12px" }}>(01)09501101530003 (17)250630 (10)ABC123 (21)SN001</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 6px; justify-items: start">
   <xh-bar-code id="bar-code-gs1" gs1 label="GS1-128 物流标签">
@@ -174,6 +229,32 @@ const value = "SIZE";
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhBarCode } from "@xihan-ui/react";
+
+const value = "SIZE";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "end" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhBarCode value={value} barWidth={1} height={40} />
+        <span style={{ fontSize: "12px" }}>barWidth 1 · height 40</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhBarCode value={value} />
+        <span style={{ fontSize: "12px" }}>缺省：barWidth 2 · height 64 · margin 10</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhBarCode value={value} barWidth={3} height={40} margin={2} />
+        <span style={{ fontSize: "12px" }}>barWidth 3 · height 40 · margin 2</span>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -222,6 +303,26 @@ import { XhBarCode } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhBarCode } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "start" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhBarCode format="ean13" value="590123412345" />
+        <span style={{ fontSize: "12px" }}>缺省印文字</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhBarCode format="ean13" value="590123412345" text={false} />
+        <span style={{ fontSize: "12px" }}>text=false</span>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: start">
   <div style="display: grid; gap: 6px; justify-items: center">
@@ -265,6 +366,34 @@ import { XhBarCode } from "@xihan-ui/vue";
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhBarCode } from "@xihan-ui/react";
+
+const blue = { "--xh-bar-code-fg": "#1d4ed8" } as CSSProperties;
+const warm = { "--xh-bar-code-bg": "#fff7ed", "--xh-bar-code-fg": "#431407" } as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "end" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhBarCode value="COLOR" height={48} />
+        <span style={{ fontSize: "12px" }}>缺省</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        {/* 只换条色，人读文字跟着走 */}
+        <XhBarCode value="COLOR" height={48} style={blue} />
+        <span style={{ fontSize: "12px" }}>深蓝条</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhBarCode value="COLOR" height={48} style={warm} />
+        <span style={{ fontSize: "12px" }}>暖底深棕</span>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -331,6 +460,46 @@ function svgOf(box: HTMLElement): Blob {
     </XhDownloadTrigger>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { DownloadIcon } from "@xihan-ui/icons";
+import { XhBarCode, XhDownloadTrigger, XhIcon } from "@xihan-ui/react";
+import { useRef } from "react";
+
+// 按码此刻画出来的样子存成 SVG：皮肤给的底色与前景色写进文件，离开页面也照样能扫
+function svgOf(box: HTMLElement): Blob {
+  const svg = box.querySelector("svg")!;
+  const style = getComputedStyle(svg);
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  copy.setAttribute("width", String(svg.viewBox.baseVal.width));
+  copy.setAttribute("height", String(svg.viewBox.baseVal.height));
+  copy.setAttribute("fill", style.color);
+  const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  background.setAttribute("width", "100%");
+  background.setAttribute("height", "100%");
+  background.setAttribute("fill", style.backgroundColor);
+  copy.prepend(background);
+  return new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml" });
+}
+
+export default function Demo(): ReactNode {
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-3)", justifyItems: "start" }}>
+      <div ref={box}>
+        <XhBarCode value="XH-2026-0915" />
+      </div>
+      <XhDownloadTrigger data={() => svgOf(box.current!)} fileName="xh-2026-0915.svg" mimeType="image/svg+xml">
+        <XhIcon icon={DownloadIcon} />
+        {" "}
+        下载 SVG
+      </XhDownloadTrigger>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -415,7 +584,7 @@ function svgOf(box: HTMLElement): Blob {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-bar-code>` |
-| Vue 组件 | `XhBarCode` |
+| Vue / React 组件 | `XhBarCode` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/bar-code.css` |
 
@@ -478,9 +647,9 @@ function svgOf(box: HTMLElement): Blob {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-hidden` | 'true' \| undefined |
-| `root` | `aria-label` | undefined \| props.label |
-| `root` | `role` | undefined \| 'img' |
+| `root` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `root` | `aria-label` | props.label（条件成立时才出现） |
+| `root` | `role` | 'img'（条件成立时才出现） |
 
 ## 样式参考
 
@@ -494,8 +663,8 @@ function svgOf(box: HTMLElement): Blob {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-format` | props.format |
-| `root` | `data-modules` | undefined \| String(modules) |
+| `root` | `data-format` | 'code128' \| 'ean13' \| 'ean8' \| 'upca' \| 'upce' \| 'itf14' \| 'code39'（条件成立时才出现） |
+| `root` | `data-modules` | 数值（条件成立时才出现） |
 | `root` | `data-state` | 'empty' |
 
 <!-- xh-component-tokens:start -->

@@ -32,6 +32,23 @@ import { XhSeparator } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSeparator } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(480px, 100%)" }}>
+      <strong>账户设置</strong>
+      <p style={{ color: "var(--xh-fg-muted)" }}>管理个人资料与登录方式。</p>
+      <XhSeparator />
+      <strong style={{ display: "block", marginBlockStart: "16px" }}>通知设置</strong>
+      <p style={{ marginBlockEnd: 0, color: "var(--xh-fg-muted)" }}>选择需要接收的消息。</p>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: min(480px, 100%)">
   <strong>账户设置</strong>
@@ -47,6 +64,10 @@ import { XhSeparator } from "@xihan-ui/vue";
 加粗的是必需部件。
 
 `data-scope="separator"`：**`root`** · `line` · `content`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了分节文字时排成线、文字、线三段，没给时 root 自己就是那条线。Vue / React 的 `XhSeparator` 经插槽给分节文字；Web Components 在宿主直接子节点上写 `slot="content"`。
 
 ## 示例
 
@@ -64,6 +85,23 @@ import { XhSeparator } from "@xihan-ui/vue";
     <span>概览</span><XhSeparator orientation="vertical" decorative /><span>分析</span><XhSeparator orientation="vertical" decorative /><span>报告</span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSeparator } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "12px", blockSize: "24px" }}>
+      <span>概览</span>
+      <XhSeparator orientation="vertical" decorative />
+      <span>分析</span>
+      <XhSeparator orientation="vertical" decorative />
+      <span>报告</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -94,6 +132,21 @@ import { XhSeparator } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSeparator } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "20px", inlineSize: "min(480px, 100%)" }}>
+      <XhSeparator decorative>基本信息</XhSeparator>
+      <XhSeparator decorative align="start">联系方式</XhSeparator>
+      <XhSeparator decorative align="end">其他信息</XhSeparator>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 20px; inline-size: min(480px, 100%)">
   <xh-separator decorative style="display: contents"><div data-xh-part="root"><div data-xh-part="line"></div><span data-xh-part="content">基本信息</span><div data-xh-part="line"></div></div></xh-separator>
@@ -102,7 +155,7 @@ import { XhSeparator } from "@xihan-ui/vue";
 </div>
 ```
 
-### 变体
+### 形态
 
 设置分隔线强度和线型
 
@@ -119,6 +172,26 @@ import { XhSeparator } from "@xihan-ui/vue";
     <span>虚线</span><XhSeparator decorative dashed />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSeparator } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "64px minmax(0, 1fr)", alignItems: "center", gap: "16px", inlineSize: "min(480px, 100%)" }}>
+      <span>默认</span>
+      <XhSeparator decorative />
+      <span>弱化</span>
+      <XhSeparator decorative variant="subtle" />
+      <span>强调</span>
+      <XhSeparator decorative variant="strong" />
+      <span>虚线</span>
+      <XhSeparator decorative dashed />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -145,10 +218,8 @@ import { XhSeparator } from "@xihan-ui/vue";
 ### 特性
 
 - 支持水平和垂直方向。
-- 支持默认、弱化、强调和虚线样式。
-- 支持居中或靠边的分组标题。
-- `decorative` 可将纯视觉分隔线移出无障碍树。
-- 分节文字照标准结构排成线、文字、线三段，三端出自同一个结构函数：Vue / React 的 `XhSeparator` 给了插槽内容即是这样；Web Components 不写部件（或只写 `root`）时，宿主直接子节点写 `slot="content"` 就生成这三段，什么都不给即是一条线。
+- 支持默认、弱化、强调（`variant`）和虚线（`dashed`）样式。
+- 分组标题可以居中或靠边（`align`）。
 
 ### 组合
 
@@ -171,7 +242,7 @@ import { XhSeparator } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-separator>` |
-| Vue 组件 | `XhSeparator` `XhSeparatorContent` `XhSeparatorLine` `XhSeparatorRoot` |
+| Vue / React 组件 | `XhSeparator` `XhSeparatorContent` `XhSeparatorLine` `XhSeparatorRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/separator.css` |
 
@@ -209,8 +280,8 @@ import { XhSeparator } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-hidden` | 'true' \| undefined |
-| `root` | `aria-orientation` | 'vertical' \| undefined |
+| `root` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `root` | `aria-orientation` | 'vertical'（条件成立时才出现） |
 | `root` | `role` | 'none' \| 'separator' |
 | `line` | `role` | 'none' |
 
@@ -228,11 +299,11 @@ import { XhSeparator } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-align` | props.align |
+| `root` | `data-align` | 'start' \| 'end' \| 'center'（条件成立时才出现） |
 | `root` | `data-dashed` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
-| `root` | `data-variant` | props.variant |
-| `line` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `data-variant` | 'subtle' \| 'default' \| 'strong'（条件成立时才出现） |
+| `line` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -242,7 +313,7 @@ import { XhSeparator } from "@xihan-ui/vue";
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-separator-align-length` | `line`<br>`root` | `flex` | `align=end`<br>`align=start`<br>`first-child`<br>`last-child` | `--xh-space-6` | separator 的 line、root 部件 flex 覆盖槽。 |
-| `--xh-separator-color` | `line`<br>`root` | `background` | `dashed`<br>`default`<br>`orientation=horizontal`<br>`orientation=vertical`<br>`variant=strong`<br>`variant=subtle` | `--xh-border-default`<br>`--xh-border-strong`<br>`--xh-material-soft-separator` | separator 的 line、root 部件 background 覆盖槽。 |
+| `--xh-separator-bg` | `line`<br>`root` | `background` | `dashed`<br>`default`<br>`orientation=horizontal`<br>`orientation=vertical`<br>`variant=strong`<br>`variant=subtle` | `--xh-border-default`<br>`--xh-border-strong`<br>`--xh-material-soft-separator` | separator 的 line、root 部件 background 覆盖槽。 |
 | `--xh-separator-content-fg` | `content` | `color` | `default` | `--xh-fg-default` | separator 的 content 部件 color 覆盖槽。 |
 | `--xh-separator-content-font-size` | `content` | `font-size` | `default` | `--xh-text-body-size` | separator 的 content 部件 font-size 覆盖槽。 |
 | `--xh-separator-content-font-weight` | `content` | `font-weight` | `default` | `--xh-font-weight-medium` | separator 的 content 部件 font-weight 覆盖槽。 |

@@ -103,6 +103,105 @@ onBeforeUnmount(() => player.dispose());
 </template>
 ```
 
+```tsx
+import type { SoundTheme } from "@xihan-ui/sound";
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhRadioGroupRoot,
+  XhSliderControl,
+  XhSliderLabel,
+  XhSliderRange,
+  XhSliderRoot,
+  XhSliderThumb,
+  XhSliderTrack,
+  XhSwitch,
+} from "@xihan-ui/react";
+import {
+  BUILTIN_SOUND_NAMES,
+  createSoundPlayer,
+  defaultSoundTheme,
+  minimalSoundTheme,
+  softSoundTheme,
+} from "@xihan-ui/sound";
+import { useEffect, useState } from "react";
+
+const themes: Record<string, SoundTheme> = {
+  default: defaultSoundTheme,
+  minimal: minimalSoundTheme,
+  soft: softSoundTheme,
+};
+
+const options = [
+  { value: "default", label: "default 清亮" },
+  { value: "minimal", label: "minimal 极简" },
+  { value: "soft", label: "soft 柔和" },
+];
+
+export default function Demo(): ReactNode {
+  // 建播放器不碰音频上下文，等第一次真的发声才建，放首帧里是安全的
+  const [player] = useState(createSoundPlayer);
+  const [theme, setTheme] = useState("default");
+  // 滑块的值恒为数组，单滑块只有一项
+  const [volume, setVolume] = useState<[number]>([0.5]);
+  const [enabled, setEnabled] = useState(true);
+
+  useEffect(() => {
+    player.setTheme(themes[theme] ?? defaultSoundTheme);
+  }, [player, theme]);
+  useEffect(() => {
+    player.setVolume(volume[0]);
+  }, [player, volume]);
+  useEffect(() => {
+    player.setEnabled(enabled);
+  }, [player, enabled]);
+
+  useEffect(() => () => player.dispose(), [player]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "20px" }}>
+        <XhRadioGroupRoot
+          value={theme}
+          onValueChange={details => setTheme(details.value ?? "default")}
+          collection={options}
+          label="主题"
+          name="sound-theme"
+        />
+        <XhSliderRoot
+          value={volume}
+          onValueChange={details => setVolume(details.value as [number])}
+          min={0}
+          max={1}
+          step={0.05}
+          style={{ inlineSize: "var(--xh-control-w)" }}
+        >
+          <XhSliderLabel>音量</XhSliderLabel>
+          <XhSliderControl>
+            <XhSliderTrack>
+              <XhSliderRange />
+            </XhSliderTrack>
+            <XhSliderThumb />
+          </XhSliderControl>
+        </XhSliderRoot>
+        <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          出声
+          <XhSwitch checked={enabled} onCheckedChange={details => setEnabled(details.checked)} />
+        </label>
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+        {BUILTIN_SOUND_NAMES.map(name => (
+          <XhButton key={name} variant="outline" size="sm" onClick={() => player.play(name)}>
+            {name}
+          </XhButton>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 16px; width: 100%">
   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
@@ -344,6 +443,148 @@ onBeforeUnmount(() => player.dispose());
     >{{ code }}</pre>
   </div>
 </template>
+```
+
+```tsx
+import type { OscillatorLayer, SoundSpec } from "@xihan-ui/sound";
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhRadioGroupRoot,
+  XhSliderControl,
+  XhSliderLabel,
+  XhSliderRange,
+  XhSliderRoot,
+  XhSliderThumb,
+  XhSliderTrack,
+} from "@xihan-ui/react";
+import { createSoundPlayer, glide, strike } from "@xihan-ui/sound";
+import { useEffect, useState } from "react";
+
+const waves = [
+  { value: "sine", label: "sine" },
+  { value: "triangle", label: "triangle" },
+  { value: "square", label: "square" },
+  { value: "sawtooth", label: "sawtooth" },
+];
+
+type Param = "from" | "to" | "attack" | "decay" | "peak" | "space";
+
+// 六个参数各一条滑块：标签、单位与取值范围
+const knobs: { key: Param; label: string; unit: string; min: number; max: number; step: number }[] = [
+  { key: "from", label: "起始", unit: "Hz", min: 80, max: 2400, step: 10 },
+  { key: "to", label: "终止", unit: "Hz", min: 80, max: 2400, step: 10 },
+  { key: "attack", label: "起音", unit: "ms", min: 1, max: 80, step: 1 },
+  { key: "decay", label: "衰减", unit: "ms", min: 20, max: 900, step: 10 },
+  { key: "peak", label: "峰值", unit: "", min: 0.05, max: 0.6, step: 0.05 },
+  { key: "space", label: "空间", unit: "", min: 0, max: 0.6, step: 0.05 },
+];
+
+export default function Demo(): ReactNode {
+  const [wave, setWave] = useState<OscillatorLayer["wave"]>("triangle");
+  // 滑块的值恒为数组，单滑块只有一项
+  const [params, setParams] = useState<Record<Param, [number]>>({
+    from: [880],
+    to: [1320],
+    attack: [5],
+    decay: [180],
+    peak: [0.3],
+    space: [0.15],
+  });
+  const [from] = params.from;
+  const [to] = params.to;
+  const [attack] = params.attack;
+  const [decay] = params.decay;
+  const [peak] = params.peak;
+  const [space] = params.space;
+
+  const seconds = Math.max(0.01, decay / 1000);
+
+  const spec: SoundSpec = {
+    layers: [
+      {
+        kind: "oscillator",
+        wave,
+        frequency: glide(from, to, seconds),
+        gain: strike(peak, attack / 1000, seconds),
+      },
+    ],
+    space,
+  };
+
+  const code = `sound.play({
+  layers: [
+    {
+      kind: 'oscillator',
+      wave: '${wave}',
+      frequency: glide(${from}, ${to}, ${seconds.toFixed(3)}),
+      gain: strike(${peak}, ${(attack / 1000).toFixed(3)}, ${seconds.toFixed(3)}),
+    },
+  ],
+  space: ${space},
+})`;
+
+  const [player] = useState(createSoundPlayer);
+  useEffect(() => () => player.dispose(), [player]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%" }}>
+      <XhRadioGroupRoot
+        value={wave}
+        onValueChange={details => setWave((details.value ?? "triangle") as OscillatorLayer["wave"])}
+        collection={waves}
+        label="波形"
+        name="sound-wave"
+      />
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+          gap: "10px 20px",
+        }}
+      >
+        {knobs.map(knob => (
+          <XhSliderRoot
+            key={knob.key}
+            value={params[knob.key]}
+            onValueChange={details => setParams(prev => ({ ...prev, [knob.key]: details.value as [number] }))}
+            min={knob.min}
+            max={knob.max}
+            step={knob.step}
+          >
+            <XhSliderLabel>{`${knob.label} ${params[knob.key][0]}${knob.unit}`}</XhSliderLabel>
+            <XhSliderControl>
+              <XhSliderTrack>
+                <XhSliderRange />
+              </XhSliderTrack>
+              <XhSliderThumb />
+            </XhSliderControl>
+          </XhSliderRoot>
+        ))}
+      </div>
+
+      <div>
+        <XhButton variant="solid" onClick={() => player.play(spec)}>试听</XhButton>
+      </div>
+
+      <pre
+        data-xh-scroll=""
+        style={{
+          margin: 0,
+          padding: "12px 14px",
+          borderRadius: "var(--xh-shape-surface)",
+          background: "var(--xh-bg-subtle)",
+          fontSize: "12px",
+          lineHeight: 1.6,
+          overflowX: "auto",
+        }}
+      >
+        {code}
+      </pre>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -619,6 +860,50 @@ onBeforeUnmount(() => player.dispose());
 </template>
 ```
 
+```tsx
+import type { SoundLoop } from "@xihan-ui/sound";
+import type { ReactNode } from "react";
+import { XhButton } from "@xihan-ui/react";
+import { createSoundPlayer } from "@xihan-ui/sound";
+import { useEffect, useRef, useState } from "react";
+
+const names = ["ring", "ringback"] as const;
+
+export default function Demo(): ReactNode {
+  const [player] = useState(createSoundPlayer);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const current = useRef<SoundLoop | null>(null);
+
+  useEffect(() => () => player.dispose(), [player]);
+
+  function toggle(name: string): void {
+    current.current?.stop();
+    current.current = null;
+    if (playing === name) {
+      setPlaying(null);
+      return;
+    }
+    current.current = player.loop(name);
+    setPlaying(name);
+  }
+
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+      {names.map(name => (
+        <XhButton
+          key={name}
+          variant={playing === name ? "solid" : "outline"}
+          aria-pressed={playing === name}
+          onClick={() => toggle(name)}
+        >
+          {playing === name ? `停下 ${name}` : name}
+        </XhButton>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div id="sound-loop-names" style="display: flex; flex-wrap: wrap; gap: 8px"></div>
 
@@ -734,6 +1019,73 @@ function upload(): void {
 </template>
 ```
 
+```tsx
+import type { NotificationService } from "@xihan-ui/react";
+import type { ReactNode } from "react";
+import { createNotificationService, XhButton } from "@xihan-ui/react";
+import { withNotificationSound } from "@xihan-ui/react/sound";
+import { useEffect, useRef } from "react";
+
+export default function Demo(): ReactNode {
+  // 惰性建单例：服务要 document，等到第一次调用（必然在客户端）再建
+  const toast = useRef<NotificationService | undefined>(undefined);
+  function use(): NotificationService {
+    toast.current ??= withNotificationSound(createNotificationService({ preset: "toast", placement: "top" }));
+    return toast.current;
+  }
+  useEffect(() => () => toast.current?.dispose(), []);
+
+  function upload(): void {
+    const id = use().loading("上传中");
+    setTimeout(() => use().update(id, { loading: false, tone: "success", title: "上传完成" }), 1200);
+  }
+
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+      <XhButton variant="solid" onClick={() => upload()}>上传（静默转成功才响）</XhButton>
+      <XhButton variant="outline" onClick={() => use().success("已保存")}>success</XhButton>
+      <XhButton variant="outline" onClick={() => use().warning("磁盘快满了")}>warning</XhButton>
+      <XhButton variant="outline" onClick={() => use().danger("同步失败，稍后自动重试")}>
+        danger
+      </XhButton>
+    </div>
+  );
+}
+```
+
+```html
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+  <xh-button id="sound-toast-upload" variant="solid">
+    <button data-xh-part="root">上传（静默转成功才响）</button>
+  </xh-button>
+  <xh-button id="sound-toast-success" variant="outline">
+    <button data-xh-part="root">success</button>
+  </xh-button>
+  <xh-button id="sound-toast-warning" variant="outline">
+    <button data-xh-part="root">warning</button>
+  </xh-button>
+  <xh-button id="sound-toast-danger" variant="outline">
+    <button data-xh-part="root">danger</button>
+  </xh-button>
+</div>
+
+<script type="module">
+  import { createNotificationService } from "@xihan-ui/web-components/services";
+  import { withNotificationSound } from "@xihan-ui/web-components/sound";
+
+  // 包一层现成的服务，调用点照旧
+  const toast = withNotificationSound(createNotificationService({ preset: "toast", placement: "top" }));
+
+  document.getElementById("sound-toast-upload").addEventListener("click", () => {
+    const id = toast.loading("上传中");
+    setTimeout(() => toast.update(id, { loading: false, tone: "success", title: "上传完成" }), 1200);
+  });
+  document.getElementById("sound-toast-success").addEventListener("click", () => toast.success("已保存"));
+  document.getElementById("sound-toast-warning").addEventListener("click", () => toast.warning("磁盘快满了"));
+  document.getElementById("sound-toast-danger").addEventListener("click", () => toast.danger("同步失败，稍后自动重试"));
+</script>
+```
+
 默认映射：
 
 | 调用 | 声音 |
@@ -775,6 +1127,56 @@ import { vSound } from "@xihan-ui/vue/sound";
     <XhButton v-sound disabled variant="outline">禁用不响</XhButton>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton } from "@xihan-ui/react";
+import { useSoundOnPress } from "@xihan-ui/react/sound";
+
+export default function Demo(): ReactNode {
+  // useSoundOnPress 返回一个 ref 回调，挂到元素上即配声；不传参就是 click
+  const press = useSoundOnPress();
+  const send = useSoundOnPress("send");
+  const toggle = useSoundOnPress({ sound: "toggle-on", volume: 0.6 });
+  const muted = useSoundOnPress();
+
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+      <XhButton ref={press} variant="solid">默认 click</XhButton>
+      <XhButton ref={send} variant="outline">发送</XhButton>
+      <XhButton ref={toggle} variant="outline">指定音量</XhButton>
+      <XhButton ref={muted} disabled variant="outline">禁用不响</XhButton>
+    </div>
+  );
+}
+```
+
+```html
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+  <xh-button id="sound-press-default" variant="solid">
+    <button data-xh-part="root">默认 click</button>
+  </xh-button>
+  <xh-button id="sound-press-send" variant="outline">
+    <button data-xh-part="root">发送</button>
+  </xh-button>
+  <xh-button id="sound-press-volume" variant="outline">
+    <button data-xh-part="root">指定音量</button>
+  </xh-button>
+  <xh-button id="sound-press-disabled" disabled variant="outline">
+    <button data-xh-part="root">禁用不响</button>
+  </xh-button>
+</div>
+
+<script type="module">
+  import { bindSoundOnPress } from "@xihan-ui/web-components/sound";
+
+  // 挂在元素宿主上：里面按钮的 click 冒泡上来就响，返回值是撤销函数
+  bindSoundOnPress(document.getElementById("sound-press-default"));
+  bindSoundOnPress(document.getElementById("sound-press-send"), "send");
+  bindSoundOnPress(document.getElementById("sound-press-volume"), { sound: "toggle-on", volume: 0.6 });
+  bindSoundOnPress(document.getElementById("sound-press-disabled"));
+</script>
 ```
 
 指令挂在 `click` 上而不是 `pointerdown`：键盘按 Enter / Space 激活也应发声，按下后拖开取消的不应发声。带 `disabled` / `aria-disabled` / `data-disabled` 的元素不发声。
@@ -819,6 +1221,39 @@ import { useSoundOnPress } from "@xihan-ui/react/sound";
 传入的值每次渲染时读取：更换语义名、音量、播放器都不必解绑重绑，按下时取当前值。ref 回调本身常驻，React 不会因重渲染反复解绑重绑。
 
 给库内组件配声时，把回调挂到它转发的 ref 上；组件不转发 ref 时，包一层自己的元素，声音随该次点击的冒泡触发。
+
+## 在 Web Components 中使用
+
+自定义元素这一侧的适配放在子入口 `@xihan-ui/web-components/sound`。服务层与 Vue、React 同名同形，包装的是 `@xihan-ui/web-components/services` 建出来的服务：
+
+```ts
+import { createSoundPlayer, softSoundTheme } from "@xihan-ui/sound";
+import { createDialogService, createNotificationService } from "@xihan-ui/web-components/services";
+import { setSoundPlayer, withDialogSound, withNotificationSound } from "@xihan-ui/web-components/sound";
+
+// 更换主题、接入用户偏好；不设置时使用默认播放器
+setSoundPlayer(createSoundPlayer({ theme: softSoundTheme, enabled: userPrefs.sound }));
+
+export const toast = withNotificationSound(createNotificationService({ preset: "toast" }));
+export const dialog = withDialogSound(createDialogService());
+```
+
+默认映射、逐项改写与 `autoUnlock` 的口径与上表一致。
+
+给单个元素配声用 `bindSoundOnPress`，返回撤销函数。挂到库内元素（如 `<xh-button>`）的宿主上即可，里面按钮的 click 冒泡上来就发声：
+
+```ts
+import { bindSoundOnPress } from "@xihan-ui/web-components/sound";
+
+bindSoundOnPress(document.querySelector("#submit"));
+bindSoundOnPress(document.querySelector("#send"), "send");
+const off = bindSoundOnPress(panel, { sound: "toggle-on", volume: 0.6 });
+off(); // 撤掉监听
+```
+
+监听同样挂在 `click` 上，禁用的元素不发声。值在绑定时定下，要换语义名或音量就撤掉重绑一次。
+
+三个子入口各持一只共享播放器：同一页面里同时用了两种框架时，各自的 `setSoundPlayer` 只管自己这一侧。
 
 ## 自动播放策略
 

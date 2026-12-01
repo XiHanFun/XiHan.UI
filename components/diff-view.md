@@ -47,6 +47,35 @@ const model = computed(() =>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { createHighlighter } from "@xihan-ui/code-highlight";
+import { computeTextDiff } from "@xihan-ui/headless";
+import { XhDiffViewBody, XhDiffViewHeader, XhDiffViewRoot, XhDiffViewViewport } from "@xihan-ui/react";
+
+const before = `export function clamp(n: number, min: number) {
+  return Math.max(n, min)
+}`;
+
+const after = `export function clamp(n: number, min: number, max: number) {
+  return Math.min(Math.max(n, min), max)
+}`;
+
+// 着色在建模时一次算好：这里手里有完整文本，跨行的记号才切得准
+const model = computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() });
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDiffViewRoot model={model}>
+      <XhDiffViewHeader>src/clamp.ts</XhDiffViewHeader>
+      <XhDiffViewViewport>
+        <XhDiffViewBody />
+      </XhDiffViewViewport>
+    </XhDiffViewRoot>
+  );
+}
+```
+
 ```html
 <xh-diff-view id="diff-view-unified">
   <div data-xh-part="root">
@@ -122,6 +151,44 @@ const expanded = ref<string[]>([]);
     </XhDiffViewViewport>
   </XhDiffViewRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { computeTextDiff } from "@xihan-ui/headless";
+import { XhDiffViewBody, XhDiffViewHeader, XhDiffViewRoot, XhDiffViewSummary, XhDiffViewViewport } from "@xihan-ui/react";
+import { useState } from "react";
+
+const before = Array.from({ length: 24 }, (_, i) => `const step${i} = pipeline.at(${i})`).join("\n");
+const after = before
+  .replace("const step1 = pipeline.at(1)", "const step1 = pipeline.head()")
+  .replace("const step22 = pipeline.at(22)", "const step22 = pipeline.tail()");
+
+// contextLines 给大一点，让模型里保住整段上下文，折叠交给组件
+const model = computeTextDiff(before, after, { contextLines: 24 });
+
+export default function Demo(): ReactNode {
+  const [expanded, setExpanded] = useState<string[]>([]);
+
+  return (
+    <XhDiffViewRoot
+      expandedValue={expanded}
+      onExpandedValueChange={details => setExpanded(details.value)}
+      model={model}
+      view="split"
+      contextLines={3}
+    >
+      <XhDiffViewHeader>
+        <span>src/pipeline.ts</span>
+        <XhDiffViewSummary change="added" />
+        <XhDiffViewSummary change="removed" />
+      </XhDiffViewHeader>
+      <XhDiffViewViewport>
+        <XhDiffViewBody />
+      </XhDiffViewViewport>
+    </XhDiffViewRoot>
+  );
+}
 ```
 
 ```html
@@ -348,6 +415,39 @@ const model = computed(() =>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { createHighlighter } from "@xihan-ui/code-highlight";
+import { computeTextDiff } from "@xihan-ui/headless";
+import { XhDiffViewBody, XhDiffViewHeader, XhDiffViewRoot, XhDiffViewSummary, XhDiffViewViewport } from "@xihan-ui/react";
+
+const before = `const endpoint = "https://api.example.com/v1/workspaces/{id}/documents?include=revisions&limit=50"
+const timeout = 3000
+export const client = createClient({ endpoint, timeout })`;
+
+const after = `const endpoint = "https://api.example.com/v2/workspaces/{id}/documents?include=revisions,authors&limit=100"
+const timeout = 8000
+export const client = createClient({ endpoint, timeout })`;
+
+// 词级差异默认就算，wordDiff: false 可以关掉
+const model = computeTextDiff(before, after, { lang: "typescript", highlighter: createHighlighter() });
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDiffViewRoot model={model} wrap>
+      <XhDiffViewHeader>
+        <span>src/client.ts</span>
+        <XhDiffViewSummary change="added" />
+        <XhDiffViewSummary change="removed" />
+      </XhDiffViewHeader>
+      <XhDiffViewViewport>
+        <XhDiffViewBody />
+      </XhDiffViewViewport>
+    </XhDiffViewRoot>
+  );
+}
+```
+
 ```html
 <xh-diff-view id="diff-view-wrap" wrap>
   <div data-xh-part="root">
@@ -467,6 +567,37 @@ const model = computed(() => computeTextDiff(before, after, { maxLines: 6 }));
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { computeTextDiff } from "@xihan-ui/headless";
+import {
+  XhDiffViewBody,
+  XhDiffViewHeader,
+  XhDiffViewRoot,
+  XhDiffViewTruncation,
+  XhDiffViewViewport,
+} from "@xihan-ui/react";
+
+const before = Array.from({ length: 30 }, (_, i) => `const item${i} = ${i}`).join("\n");
+const after = before.replace("const item2 = 2", "const item2 = 200");
+
+// 上限压到 6 行，两侧各砍掉 24 行
+const model = computeTextDiff(before, after, { maxLines: 6 });
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDiffViewRoot model={model} contextLines={2}>
+      <XhDiffViewHeader>src/items.ts</XhDiffViewHeader>
+      <XhDiffViewViewport>
+        <XhDiffViewBody />
+      </XhDiffViewViewport>
+      {/* 断掉的差异看着仍像一份完整差异，没有这一条读的人会以为自己看完了 */}
+      <XhDiffViewTruncation />
+    </XhDiffViewRoot>
+  );
+}
+```
+
 ```html
 <xh-diff-view id="diff-view-truncated" context-lines="2">
   <div data-xh-part="root">
@@ -538,6 +669,39 @@ const model = computed(() => computeTextDiff(before, after));
     </XhDiffViewRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { computeTextDiff } from "@xihan-ui/headless";
+import { XhDiffViewBody, XhDiffViewHeader, XhDiffViewRoot, XhDiffViewViewport } from "@xihan-ui/react";
+
+const before = `export function clamp(n: number, min: number) {
+  return Math.max(n, min)
+}`;
+
+const after = `export function clamp(n: number, min: number, max: number) {
+  return Math.min(Math.max(n, min), max)
+}`;
+
+const model = computeTextDiff(before, after);
+
+const sizes = ["sm", "md", "lg"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {sizes.map(size => (
+        <XhDiffViewRoot key={size} model={model} size={size}>
+          <XhDiffViewHeader>{`src/clamp.ts · ${size}`}</XhDiffViewHeader>
+          <XhDiffViewViewport>
+            <XhDiffViewBody />
+          </XhDiffViewViewport>
+        </XhDiffViewRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -686,6 +850,97 @@ function save(): void {
     </XhDiffViewViewport>
   </XhDiffViewRoot>
 </template>
+```
+
+```tsx
+import type { DiffViewCommentRequestDetails, DiffViewLineRef } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { computeTextDiff } from "@xihan-ui/headless";
+import {
+  XhButton,
+  XhDiffViewBody,
+  XhDiffViewHeader,
+  XhDiffViewRoot,
+  XhDiffViewSummary,
+  XhDiffViewViewport,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldLabel,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+import { useMemo, useState } from "react";
+
+const before = `export function createClient(base: string) {
+  return fetchJson(base, { timeout: 5000 })
+}`;
+const after = `export function createClient(base: string, token?: string) {
+  const headers = token ? { authorization: token } : {}
+  return fetchJson(base, { timeout: 30000, headers })
+}`;
+const model = computeTextDiff(before, after);
+
+function keyOf(ref: DiffViewLineRef): string {
+  return `${ref.side}:${ref.line}`;
+}
+
+export default function Demo(): ReactNode {
+  // 已有的评论，一行一条
+  const [comments, setComments] = useState(() => new Map([["new:3", "超时从 5 秒放到 30 秒，网关那边的超时也要一起改。"]]));
+  // 正在写的那一条
+  const [draft, setDraft] = useState<DiffViewLineRef | null>(null);
+  const [draftText, setDraftText] = useState("");
+
+  const commentLines = useMemo(() => {
+    const lines: DiffViewLineRef[] = [...comments.keys()].map((key) => {
+      const [side, line] = key.split(":");
+      return { side: side as DiffViewLineRef["side"], line: Number(line) };
+    });
+    if (draft && !comments.has(keyOf(draft)))
+      lines.push(draft);
+    return lines;
+  }, [comments, draft]);
+
+  function request(details: DiffViewCommentRequestDetails): void {
+    setDraft({ side: details.side, line: details.line });
+    setDraftText(comments.get(keyOf(details)) ?? "");
+  }
+
+  function save(): void {
+    if (draft && draftText.trim() !== "")
+      setComments(new Map(comments).set(keyOf(draft), draftText.trim()));
+    setDraft(null);
+  }
+
+  return (
+    <XhDiffViewRoot model={model} commentable commentLines={commentLines} onCommentRequest={request}>
+      <XhDiffViewHeader>
+        <span>src/client.ts</span>
+        <XhDiffViewSummary change="added" />
+        <XhDiffViewSummary change="removed" />
+      </XhDiffViewHeader>
+      <XhDiffViewViewport>
+        <XhDiffViewBody
+          renderComment={({ side, line }) => (draft && keyOf(draft) === keyOf({ side, line })
+            ? (
+                <div style={{ display: "grid", gap: "8px" }}>
+                  <XhTextFieldRoot value={draftText} onValueChange={details => setDraftText(details.value)}>
+                    <XhTextFieldLabel>{`${side === "old" ? "旧" : "新"}第 ${line} 行的评论`}</XhTextFieldLabel>
+                    <XhTextFieldControl>
+                      <XhTextFieldInput />
+                    </XhTextFieldControl>
+                  </XhTextFieldRoot>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <XhButton size="sm" onClick={save}>保存</XhButton>
+                    <XhButton size="sm" variant="ghost" onClick={() => setDraft(null)}>取消</XhButton>
+                  </div>
+                </div>
+              )
+            : comments.get(keyOf({ side, line })))}
+        />
+      </XhDiffViewViewport>
+    </XhDiffViewRoot>
+  );
+}
 ```
 
 ```html
@@ -873,6 +1128,80 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { diffStats, parseUnifiedPatch } from "@xihan-ui/headless";
+import {
+  XhAccordionContent,
+  XhAccordionHeader,
+  XhAccordionIndicator,
+  XhAccordionItem,
+  XhAccordionRoot,
+  XhAccordionTrigger,
+  XhDiffViewBody,
+  XhDiffViewRoot,
+  XhDiffViewViewport,
+} from "@xihan-ui/react";
+
+const patch = `diff --git a/src/client.ts b/src/client.ts
+--- a/src/client.ts
++++ b/src/client.ts
+@@ -1,3 +1,4 @@
+ export function createClient(base: string) {
+-  return fetchJson(base, { timeout: 5000 })
++  const headers = { accept: "application/json" }
++  return fetchJson(base, { timeout: 30000, headers })
+ }
+diff --git a/src/retry.ts b/src/retry.ts
+--- a/src/retry.ts
++++ b/src/retry.ts
+@@ -1,4 +1,4 @@
+-export const MAX_RETRIES = 3
++export const MAX_RETRIES = 5
+ export function shouldRetry(status: number) {
+   return status >= 500
+ }
+`;
+
+// git 的补丁路径带 a/ b/ 前缀，展示与作表格名字时去掉
+const files = parseUnifiedPatch(patch).map((model) => {
+  const path = (model.newPath ?? model.oldPath ?? "").replace(/^[ab]\//, "");
+  return { path, model: { ...model, oldPath: path, newPath: path }, stats: diffStats(model) };
+});
+const added = files.reduce((sum, file) => sum + file.stats.added, 0);
+const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "8px", inlineSize: "100%" }}>
+      <span>{`${files.length} 个文件，+${added} −${removed}`}</span>
+      <XhAccordionRoot multiple defaultValue={files.map(file => file.path)}>
+        {files.map(file => (
+          <XhAccordionItem key={file.path} value={file.path}>
+            <XhAccordionHeader>
+              <XhAccordionTrigger>
+                <span>{file.path}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span>{`+${file.stats.added} −${file.stats.removed}`}</span>
+                  <XhAccordionIndicator />
+                </span>
+              </XhAccordionTrigger>
+            </XhAccordionHeader>
+            <XhAccordionContent>
+              <XhDiffViewRoot model={file.model}>
+                <XhDiffViewViewport>
+                  <XhDiffViewBody />
+                </XhDiffViewViewport>
+              </XhDiffViewRoot>
+            </XhAccordionContent>
+          </XhAccordionItem>
+        ))}
+      </XhAccordionRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 8px; inline-size: 100%">
   <span>2 个文件，+3 −2</span>
@@ -1030,8 +1359,8 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-diff-view>` |
-| Vue 组件 | `XhDiffViewBody` `XhDiffViewEmpty` `XhDiffViewHeader` `XhDiffViewRoot` `XhDiffViewSummary` `XhDiffViewTruncation` `XhDiffViewViewport` |
-| 组合式函数 | `useDiffView` |
+| Vue / React 组件 | `XhDiffViewBody` `XhDiffViewEmpty` `XhDiffViewHeader` `XhDiffViewRoot` `XhDiffViewSummary` `XhDiffViewTruncation` `XhDiffViewViewport` |
+| Vue 组合式函数 | `useDiffView` |
 | 状态机 | `diffViewMachine` |
 | 皮肤 | `@xihan-ui/styles/diff-view.css` |
 
@@ -1064,13 +1393,13 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `comment-mount` | `CustomEvent` | 新铺出一个评论容器；detail 为 `{ side, line, change, text, element }` |
 | `expanded-value-change` | `DiffViewExpandedValueChangeDetails` | 展开集合变化；detail 为 `{ value: string[] }` |
 | `comment-request` | `DiffViewCommentRequestDetails` | 在某一行上点了评论钮；detail 为 `{ side, line, change, text }` |
+| `comment-mount` | `DiffViewCommentMount` | 新铺出一个评论容器；detail 为 `{ side, line, change, text, element }` |
 
 ### 插槽
 
@@ -1172,11 +1501,11 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `body` | `aria-colcount` | 2 \| 1 |
-| `body` | `aria-label` | undefined \| model.newPath |
-| `body` | `aria-labelledby` | `header` 部件的 id \| undefined |
-| `body` | `aria-rowcount` | rows.length |
+| `body` | `aria-label` | model.newPath（条件成立时才出现） |
+| `body` | `aria-labelledby` | `header` 部件的 id（条件成立时才出现） |
+| `body` | `aria-rowcount` | 数值 |
 | `body` | `role` | 'table' |
-| `row` | `aria-rowindex` | rowIndex |
+| `row` | `aria-rowindex` | 数值 |
 | `row` | `role` | 'row' |
 | `line-number` | `aria-hidden` | 'true' |
 | `line-content` | `aria-colindex` | 2 \| 1 |
@@ -1186,7 +1515,7 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | `gap-cell` | `role` | 'cell' |
 | `gap-trigger` | `aria-expanded` | 'true' \| 'false' |
 | `gap-trigger` | `aria-label` | expandGapLabel(hiddenCountOf(gapId)) |
-| `comment-trigger` | `aria-label` | undefined \| commentLabel(ref.line, ref.side) |
+| `comment-trigger` | `aria-label` | commentLabel(ref.line, ref.side)（条件成立时才出现） |
 
 - 表格语义：`role=table` 配 `role=row` 与 `role=cell`，带 `aria-rowcount` / `aria-rowindex` / `aria-colcount` / `aria-colindex`。列数只计算实际暴露的内容列，行号不算列。
 - 表格的名字：渲染了头部且模型带路径时指向头部；没渲染头部时直接用路径，没有路径时用 `translations.diff`。
@@ -1213,36 +1542,37 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | `root` | `data-commentable` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-truncated` | ''（条件成立时才出现） |
-| `root` | `data-view` | props.view |
+| `root` | `data-view` | 'split' \| 'unified' |
 | `root` | `data-wrap` | ''（条件成立时才出现） |
-| `summary` | `data-change` | change |
-| `row` | `data-change` | lineAt(rowIndex)?.change |
+| `summary` | `data-change` | 'added' \| 'removed' \| 'context' |
+| `row` | `data-change` | 'added' \| 'removed' \| 'context'（条件成立时才出现） |
 | `row` | `data-revealed` | ''（条件成立时才出现） |
-| `line-number` | `data-change` | lineAt(rowIndex)?.change |
+| `line-number` | `data-change` | 'added' \| 'removed' \| 'context'（条件成立时才出现） |
 | `line-number` | `data-line-number` | cellNumber({ rowIndex, side })?.toString() |
-| `line-number` | `data-side` | side |
-| `line-content` | `data-change` | lineAt(rowIndex)?.change |
+| `line-number` | `data-side` | 'old' \| 'new' |
+| `line-content` | `data-change` | 'added' \| 'removed' \| 'context'（条件成立时才出现） |
 | `line-content` | `data-empty` | ''（条件成立时才出现） |
-| `line-content` | `data-side` | side |
-| `change-label` | `data-change` | change |
-| `inline-change` | `data-change` | lineAt(rowIndex)?.change \| undefined |
-| `token` | `data-kind` | token.kind |
+| `line-content` | `data-side` | 'old' \| 'new' |
+| `change-label` | `data-change` | 'added' \| 'removed' \| 'context' |
+| `change-label` | `data-xh-visually-hidden` | '' |
+| `inline-change` | `data-change` | 'added' \| 'removed' \| 'context'（条件成立时才出现） |
+| `token` | `data-kind` | 'string' \| 'number' \| 'plain' \| 'punctuation' \| 'comment' \| 'keyword' |
 | `gap` | `data-expanded` | ''（条件成立时才出现） |
-| `gap` | `data-value` | hunkIndex:0 |
+| `gap` | `data-value` | 数值:0 |
 | `gap-trigger` | `data-pressed` | ''（条件成立时才出现） |
-| `gap-trigger` | `data-value` | hunkIndex:0 |
+| `gap-trigger` | `data-value` | 数值:0 |
 | `gap-trigger` | `data-xh-action-control` | '' |
 | `gap-trigger` | `data-xh-action-display` | 'always' |
 | `gap-trigger` | `data-xh-action-profile` | 'disclosure-trigger' |
 | `gap-trigger` | `data-xh-action-size` | props.size |
 | `gap-trigger` | `data-xh-action-variant` | 'ghost' |
-| `comment-trigger` | `data-side` | ref?.side |
+| `comment-trigger` | `data-side` | 'old' \| 'new'（条件成立时才出现） |
 | `comment-trigger` | `data-xh-action-control` | '' |
 | `comment-trigger` | `data-xh-action-display` | 'always' |
 | `comment-trigger` | `data-xh-action-profile` | 'icon' |
 | `comment-trigger` | `data-xh-action-size` | props.size |
 | `comment-trigger` | `data-xh-action-variant` | 'ghost' |
-| `comment-thread` | `data-side` | ref?.side |
+| `comment-thread` | `data-side` | 'old' \| 'new'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1256,7 +1586,7 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | `--xh-diff-view-bg` | `root` | `background` | `default` | `--xh-bg-surface` | diff-view 的 root 部件 background 覆盖槽。 |
 | `--xh-diff-view-border` | `root` | `border` | `default` | `--xh-border-default` | diff-view 的 root 部件 border 覆盖槽。 |
 | `--xh-diff-view-change-bar` | `row` | `background`<br>`box-shadow` | `change=added`<br>`change=removed` | `--xh-stroke-thick` | diff-view 的 row 部件 background、box-shadow 覆盖槽。 |
-| `--xh-diff-view-comment-col` | `comment-trigger`<br>`line-content`<br>`root` | `block-size`<br>`inline-size`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `commentable`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-diff-view-line-height` | diff-view 的 comment-trigger、line-content、root 部件 block-size、inline-size、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
+| `--xh-diff-view-comment-col` | `comment-trigger`<br>`line-content`<br>`root` | `block-size`<br>`inline-size`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `commentable`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-diff-view-leading` | diff-view 的 comment-trigger、line-content、root 部件 block-size、inline-size、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
 | `--xh-diff-view-comment-fg` | `token` | `color` | `kind=comment` | `--xh-fg-muted` | diff-view 的 token 部件 color 覆盖槽。 |
 | `--xh-diff-view-comment-thread-bg` | `comment-thread` | `background` | `default` | `--xh-bg-surface` | diff-view 的 comment-thread 部件 background 覆盖槽。 |
 | `--xh-diff-view-comment-thread-border` | `comment-thread` | `border` | `default` | `--xh-border-default` | diff-view 的 comment-thread 部件 border 覆盖槽。 |
@@ -1265,7 +1595,7 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | `--xh-diff-view-comment-thread-my` | `comment-thread` | `margin-block` | `default` | `--xh-space-2` | diff-view 的 comment-thread 部件 margin-block 覆盖槽。 |
 | `--xh-diff-view-comment-thread-p` | `comment-thread` | `padding` | `default` | `--xh-space-3` | diff-view 的 comment-thread 部件 padding 覆盖槽。 |
 | `--xh-diff-view-comment-thread-radius` | `comment-thread` | `border-radius` | `default` | `--xh-shape-surface` | diff-view 的 comment-thread 部件 border-radius 覆盖槽。 |
-| `--xh-diff-view-comment-trigger-fg` | `comment-trigger` | `color` | `default` | `--xh-fg-muted` | diff-view 的 comment-trigger 部件 color 覆盖槽。 |
+| `--xh-diff-view-comment-trigger-fg` | `comment-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | diff-view 的 comment-trigger 部件 color 覆盖槽。 |
 | `--xh-diff-view-comment-trigger-icon-size` | `comment-trigger` | `--xh-icon-size` | `default` | `--xh-glyph-size-sm` | diff-view 的 comment-trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-diff-view-comment-trigger-radius` | `comment-trigger` | `border-radius` | `default` | `--xh-shape-control` | diff-view 的 comment-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-diff-view-divider` | `header`<br>`line-number`<br>`root` | `border-block-end`<br>`border-inline-end`<br>`border-inline-start` | `@media (min-width: 1024px)`<br>`default`<br>`side=new`<br>`view=split` | `--xh-border-subtle` | diff-view 的 header、line-number、root 部件 border-block-end、border-inline-end、border-inline-start 覆盖槽。 |
@@ -1275,7 +1605,7 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | `--xh-diff-view-font-size` | `body`<br>`gap-trigger` | `font-size` | `default` | `--xh-_diff-view-font-size` | diff-view 的 body、gap-trigger 部件 font-size 覆盖槽。 |
 | `--xh-diff-view-gap-bg` | `gap` | `background` | `default` | `--xh-bg-subtle` | diff-view 的 gap 部件 background 覆盖槽。 |
 | `--xh-diff-view-gap-bg-hover` | `gap-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | diff-view 的 gap-trigger 部件 background-color 覆盖槽。 |
-| `--xh-diff-view-gap-fg` | `gap-trigger` | `color` | `default` | `--xh-fg-muted` | diff-view 的 gap-trigger 部件 color 覆盖槽。 |
+| `--xh-diff-view-gap-fg` | `gap-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | diff-view 的 gap-trigger 部件 color 覆盖槽。 |
 | `--xh-diff-view-gutter` | `line-number` | `inline-size` | `default` | `4ch` | diff-view 的 line-number 部件 inline-size 覆盖槽。 |
 | `--xh-diff-view-header-fg` | `header` | `color` | `default` | `--xh-fg-muted` | diff-view 的 header 部件 color 覆盖槽。 |
 | `--xh-diff-view-header-font-size` | `empty`<br>`header`<br>`truncation` | `font-size` | `default` | `--xh-text-secondary-size` | diff-view 的 empty、header、truncation 部件 font-size 覆盖槽。 |
@@ -1283,8 +1613,8 @@ const removed = files.reduce((sum, file) => sum + file.stats.removed, 0);
 | `--xh-diff-view-icon-size` | `root` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | diff-view 的 root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-diff-view-inline-change-radius` | `inline-change` | `border-radius` | `change` | `--xh-shape-inset` | diff-view 的 inline-change 部件 border-radius 覆盖槽。 |
 | `--xh-diff-view-keyword-fg` | `token` | `color` | `kind=keyword` | `--xh-syntax-keyword` | diff-view 的 token 部件 color 覆盖槽。 |
-| `--xh-diff-view-keyword-weight` | `token` | `font-weight` | `kind=keyword` | `--xh-font-weight-semibold` | diff-view 的 token 部件 font-weight 覆盖槽。 |
-| `--xh-diff-view-line-height` | `body`<br>`comment-trigger`<br>`gap`<br>`gap-trigger`<br>`line-content`<br>`root`<br>`row` | `block-size`<br>`inline-size`<br>`line-height`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `commentable`<br>`default`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-text-code-leading` | diff-view 的 body、comment-trigger、gap、gap-trigger、line-content、root、row 部件 block-size、inline-size、line-height、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
+| `--xh-diff-view-keyword-font-weight` | `token` | `font-weight` | `kind=keyword` | `--xh-font-weight-semibold` | diff-view 的 token 部件 font-weight 覆盖槽。 |
+| `--xh-diff-view-leading` | `body`<br>`comment-trigger`<br>`gap`<br>`gap-trigger`<br>`line-content`<br>`root`<br>`row` | `block-size`<br>`inline-size`<br>`line-height`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `commentable`<br>`default`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-text-code-leading` | diff-view 的 body、comment-trigger、gap、gap-trigger、line-content、root、row 部件 block-size、inline-size、line-height、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
 | `--xh-diff-view-max-h` | `viewport` | `max-block-size` | `default` | `--xh-viewport-max-h` | diff-view 的 viewport 部件 max-block-size 覆盖槽。 |
 | `--xh-diff-view-number-fg` | `line-number` | `color` | `default` | `--xh-fg-subtle` | diff-view 的 line-number 部件 color 覆盖槽。 |
 | `--xh-diff-view-number-token-fg` | `token` | `color` | `kind=number` | `--xh-syntax-number` | diff-view 的 token 部件 color 覆盖槽。 |

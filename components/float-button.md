@@ -34,6 +34,25 @@ import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger, XhIcon } fr
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { MessageCircleIcon, SettingsIcon, ShareIcon } from "@xihan-ui/icons";
+import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger, XhIcon } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFloatButtonRoot style={{ position: "static" }} defaultOpen>
+      <XhFloatButtonTrigger />
+      <XhFloatButtonList>
+        <button type="button" aria-label="消息"><XhIcon icon={MessageCircleIcon} /></button>
+        <button type="button" aria-label="分享"><XhIcon icon={ShareIcon} /></button>
+        <button type="button" aria-label="设置"><XhIcon icon={SettingsIcon} /></button>
+      </XhFloatButtonList>
+    </XhFloatButtonRoot>
+  );
+}
+```
+
 ```html
 <xh-float-button default-open>
   <div data-xh-part="root" style="position: static">
@@ -66,7 +85,7 @@ import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger, XhIcon } fr
 </script>
 
 <template>
-  <XhFloatButtonRoot style="position: static" expand-trigger="hover">
+  <XhFloatButtonRoot style="position: static" expand-on-hover>
     <XhFloatButtonTrigger />
     <XhFloatButtonList>
       <button type="button" aria-label="消息"><XhIcon :icon="MessageCircleIcon" /></button>
@@ -76,8 +95,26 @@ import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger, XhIcon } fr
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { MessageCircleIcon, ShareIcon } from "@xihan-ui/icons";
+import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger, XhIcon } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFloatButtonRoot style={{ position: "static" }} expandOnHover>
+      <XhFloatButtonTrigger />
+      <XhFloatButtonList>
+        <button type="button" aria-label="消息"><XhIcon icon={MessageCircleIcon} /></button>
+        <button type="button" aria-label="分享"><XhIcon icon={ShareIcon} /></button>
+      </XhFloatButtonList>
+    </XhFloatButtonRoot>
+  );
+}
+```
+
 ```html
-<xh-float-button expand-trigger="hover">
+<xh-float-button expand-on-hover>
   <div data-xh-part="root" style="position: static">
     <button data-xh-part="trigger"></button>
     <div data-xh-part="list">
@@ -88,55 +125,84 @@ import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger, XhIcon } fr
 </xh-float-button>
 ```
 
-### 变体
+### 形态与尺寸
 
-设置浮动按钮的表面
+variant 设置浮动按钮的表面，size 取小、中、大三档
 
 ```vue
 <script setup lang="ts">
 import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger } from "@xihan-ui/vue";
 
 const variants = ["outline", "solid", "subtle", "ghost"] as const;
-</script>
-
-<template>
-  <XhFloatButtonRoot v-for="variant in variants" :key="variant" style="position: static" :variant="variant">
-    <XhFloatButtonTrigger />
-    <XhFloatButtonList />
-  </XhFloatButtonRoot>
-</template>
-```
-
-```html
-<xh-float-button variant="solid"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
-<xh-float-button variant="subtle"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
-<xh-float-button variant="outline"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
-<xh-float-button variant="ghost"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
-```
-
-### 尺寸
-
-使用小、中、大三档尺寸
-
-```vue
-<script setup lang="ts">
-import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger } from "@xihan-ui/vue";
-
 const sizes = ["sm", "md", "lg"] as const;
 </script>
 
 <template>
-  <XhFloatButtonRoot v-for="size in sizes" :key="size" style="position: static" :size="size">
-    <XhFloatButtonTrigger />
-    <XhFloatButtonList />
-  </XhFloatButtonRoot>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-4)">
+      <XhFloatButtonRoot v-for="variant in variants" :key="variant" style="position: static" :variant="variant">
+        <XhFloatButtonTrigger />
+        <XhFloatButtonList />
+      </XhFloatButtonRoot>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-4)">
+      <XhFloatButtonRoot v-for="size in sizes" :key="size" style="position: static" :size="size">
+        <XhFloatButtonTrigger />
+        <XhFloatButtonList />
+      </XhFloatButtonRoot>
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { ActionVariant, Size } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger } from "@xihan-ui/react";
+
+const variants: ActionVariant[] = ["outline", "solid", "subtle", "ghost"];
+const sizes: Size[] = ["sm", "md", "lg"];
+
+const row = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-4)" } as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-4)" }}>
+      <div style={row}>
+        {variants.map(variant => (
+          <XhFloatButtonRoot key={variant} style={{ position: "static" }} variant={variant}>
+            <XhFloatButtonTrigger />
+            <XhFloatButtonList />
+          </XhFloatButtonRoot>
+        ))}
+      </div>
+      <div style={row}>
+        {sizes.map(size => (
+          <XhFloatButtonRoot key={size} style={{ position: "static" }} size={size}>
+            <XhFloatButtonTrigger />
+            <XhFloatButtonList />
+          </XhFloatButtonRoot>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<xh-float-button size="sm"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
-<xh-float-button size="md"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
-<xh-float-button size="lg"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-4)">
+    <xh-float-button variant="outline"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+    <xh-float-button variant="solid"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+    <xh-float-button variant="subtle"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+    <xh-float-button variant="ghost"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-4)">
+    <xh-float-button size="sm"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+    <xh-float-button size="md"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+    <xh-float-button size="lg"><div data-xh-part="root" style="position: static"><button data-xh-part="trigger"></button><div data-xh-part="list"></div></div></xh-float-button>
+  </div>
+</div>
 ```
 
 ### 拖动与贴边
@@ -163,6 +229,33 @@ const position = ref<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
     </XhFloatButtonList>
   </XhFloatButtonRoot>
 </template>
+```
+
+```tsx
+import type { FloatButtonPosition } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { MessageCircleIcon, ShareIcon } from "@xihan-ui/icons";
+import { XhFloatButtonList, XhFloatButtonRoot, XhFloatButtonTrigger, XhIcon } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [position, setPosition] = useState<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
+  return (
+    <>
+      <p data-demo-output>
+        当前位置：
+        {JSON.stringify(position)}
+      </p>
+      <XhFloatButtonRoot position={position} onPositionChange={details => setPosition(details.position)} draggable>
+        <XhFloatButtonTrigger />
+        <XhFloatButtonList>
+          <button type="button" aria-label="消息"><XhIcon icon={MessageCircleIcon} /></button>
+          <button type="button" aria-label="分享"><XhIcon icon={ShareIcon} /></button>
+        </XhFloatButtonList>
+      </XhFloatButtonRoot>
+    </>
+  );
+}
 ```
 
 ```html
@@ -209,16 +302,14 @@ const position = ref<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
 ### 特性
 
 - 支持四个视口角与安全区偏移。
-- `draggable` 打开后可按住触发器拖到别处：移动过激活距离才跟手，不到这个距离仍是一次点按；起拖时展开的动作组先收起，拖完补派的点击不开合。
-- 松手按 `snap` 贴边：`inline`（缺省）贴左右两边里近的那条，`block` 贴上下两边，`nearest` 贴四条边里最近的，`none` 停在放手处；甩一下就贴到甩去的那一边。贴过去由弹簧带着松手速度落定，减弱动效下直接到位。
-- 位置由 `position` / `defaultPosition` 给出：贴边写 `{ edge, ratio }`（如 `{ edge: 'inline-end', ratio: 0.75 }` 贴行尾一侧、中心在视口 75% 高处），停在一点写像素坐标 `{ x, y }`；不给时停在 `placement` 那一角。贴边位置按比例记，视口尺寸变了仍贴在同一侧、同一比例上；离两端不足 `offset` 时收回，并与安全区取大的一头。展开组恒朝页面中间长。
-- 拖动落定后才发一次 `onPositionChange`（Vue 为 `position-change` / `v-model:position`）；要记住位置，就在这里存，下次作为 `defaultPosition` 传回。Web Components 的开关是 `button-draggable`：`draggable` 是 HTML 全局属性，写上会让宿主变成原生拖放源。
-- 支持点击或悬停展开；键盘与触控始终使用点击。
-- Escape、层外点击和再次触发均可收起。
-- 收起后动作项退出 Tab 序列。
-- 触发器走 Action Control floating 档：`size` 取 sm / md / lg（32 / 40 / 48px），默认 md 40px 圆形、图标 16px，按下缩放并换底；默认（outline）使用磨砂浮动表面，solid / subtle / ghost 使用对应语义表面。
+- `draggable` 打开后可按住触发器拖到别处：起拖时展开的动作组先收起，拖完补派的点击不开合。
+- 松手按 `snap` 贴边：`inline`（缺省）贴左右两边里近的那条，`block` 贴上下两边，`nearest` 贴四条边里最近的，`none` 停在放手处；甩一下就贴到甩去的那一边。贴过去由弹簧带着松手速度落定，减弱动效下直接到位。拖动与贴边都离视口四边留出 `offset`。
+- 位置由 `position` / `defaultPosition` 给出：贴边写 `{ edge, ratio }`，停在一点写像素坐标 `{ x, y }`；不给时停在 `placement` 那一角。贴边位置按比例记，视口尺寸变了仍贴在同一侧、同一比例上；离两端不足 `offset` 时收回，并与安全区取大的一头。展开组恒朝页面中间长。
+- 要记住拖到的位置，就在 `onPositionChange`（Vue 为 `position-change` / `v-model:position`）里存，下次作为 `defaultPosition` 传回。Web Components 的开关是 `button-draggable`：`draggable` 是 HTML 全局属性，写上会让宿主变成原生拖放源。
+- 层外点击与再次触发也能收起。
+- 触发器是圆形图标钮，图标 16px，按下换底；默认（outline）使用浮层面（实体底加描边与投影），solid / subtle / ghost 使用对应语义表面。
 - 原生按钮动作项自动继承触发器的尺寸与外观。
-- 应用设为 `data-material="liquid"` 时，默认（outline）的触发器换成液态面，按住时液面随手指形变，减弱动效下不形变；展开组里的动作仍是磨砂面。
+- 应用设为 `data-material="liquid"` 时，默认（outline）的触发器换成液态面，按住时液面随手指形变，减弱动效下不形变；展开组里的动作仍是浮层面。
 
 ### 组合
 
@@ -229,7 +320,7 @@ const position = ref<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
 
 - 为每个图标按钮提供可访问名称。
 - 将操作数量控制在 2 至 5 个。
-- 使用 `offset` 避开系统手势区；拖动与贴边同样离视口四边留出这段距离。
+- 使用 `offset` 避开系统手势区。
 - 位置只是外观上的偏好，拖动不承载功能：键盘与读屏用户不需要移动它也能用全部动作。
 
 ### 反模式
@@ -244,8 +335,8 @@ const position = ref<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-float-button>` |
-| Vue 组件 | `XhFloatButtonList` `XhFloatButtonRoot` `XhFloatButtonTrigger` |
-| 组合式函数 | `useFloatButton` |
+| Vue / React 组件 | `XhFloatButtonList` `XhFloatButtonRoot` `XhFloatButtonTrigger` |
+| Vue 组合式函数 | `useFloatButton` |
 | 状态机 | `floatButtonMachine` |
 | 皮肤 | `@xihan-ui/styles/float-button.css` |
 
@@ -253,27 +344,27 @@ const position = ref<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
+| `open` | `boolean` |  |  |
 | `defaultOpen` | `boolean` |  |  |
-| `defaultPosition` | `FloatButtonPosition` |  | 初始位置，例如 `{ edge: 'inline-end', ratio: 0.75 }`：贴右边（LTR）、中心在视口 75% 高处。 |
-| `dir` | `Direction` |  | 文字方向，只作用于排版；作者未提供时不写入。 |
 | `disabled` | `boolean` |  |  |
+| `dir` | `Direction` |  | 文字方向，只作用于排版；作者未提供时不写入。 |
 | `draggable` | `boolean` |  | 能否用指针拖着触发器移动，默认 false。按下后移动过激活距离才算拖动，不到这个距离仍是一次点按。 |
-| `expandTrigger` | `FloatButtonExpandTrigger` |  | 展开方式，默认 click。 |
-| `offset` | `number` |  | 距两条边的距离（px），默认 24。 |
+| `snap` | `FloatButtonSnap` |  | 松手后贴向哪里，默认 inline（贴左右两边里近的那条）。 |
+| `position` | `FloatButtonPosition` |  | 位置。提供即受控：拖动只发 onPositionChange，宿主写回才落到新位置。 |
+| `defaultPosition` | `FloatButtonPosition` |  | 初始位置，例如 `{ edge: 'inline-end', ratio: 0.75 }`：贴右边（LTR）、中心在视口 75% 高处。 |
 | `onOpenChange` | `(details: CollapsibleOpenChangeDetails) => void` |  | open 变化意图；受控时是唯一出口，非受控时随内部转移一并通知。 |
 | `onPositionChange` | `(details: FloatButtonPositionChangeDetails) => void` |  | 拖动落定后的新位置：贴边时给贴边位置（按比例，换个视口尺寸照样成立），snap 为 none 时给像素坐标。 落定才通知一次，拖动途中不发；要记住位置就在这里存。 |
-| `open` | `boolean` |  |  |
+| `expandOnHover` | `boolean` |  | 指针悬停就展开动作组，默认关（点击才展开）。 |
+| `offset` | `number` |  | 距两条边的距离（px），默认 24。 |
 | `placement` | `FloatButtonPlacement` |  | 固定在哪一角，默认 bottom-end。 |
-| `position` | `FloatButtonPosition` |  | 位置。提供即受控：拖动只发 onPositionChange，宿主写回才落到新位置。 |
-| `size` | `Size` |  | 尺寸：sm / md / lg，默认与 lg 同档：悬浮按钮需要易于触达，起始即比行内按钮大一档。 |
-| `snap` | `FloatButtonSnap` |  | 松手后贴向哪里，默认 inline（贴左右两边里近的那条）。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg（28 / 40 / 44px），缺省 md：悬浮按钮需要易于触达，起始即比行内按钮大一档。 |
 | `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `translations` | `Partial<FloatButtonTranslations>` |  |  |
-| `variant` | `ActionVariant` |  | 变体：solid / subtle / outline / ghost，默认 outline（缺省中性，描边 + 磨砂面；solid 才品牌实心）。 |
+| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 outline（缺省中性，描边 + 浮层面；solid 才品牌实心）。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -371,27 +462,28 @@ const position = ref<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-draggable` | ''（条件成立时才出现） |
 | `root` | `data-dragging` | ''（条件成立时才出现） |
-| `root` | `data-edge` | edge?.edge |
+| `root` | `data-edge` | 'inline-start' \| 'inline-end' \| 'block-start' \| 'block-end'（条件成立时才出现） |
 | `root` | `data-moving` | ''（条件成立时才出现） |
-| `root` | `data-placement` | floatButtonPlacementOf(position, context.get('viewpor… \| props.placement |
+| `root` | `data-placement` | 'top-start' \| 'top-end' \| 'bottom-start' \| 'bottom-end'（条件成立时才出现） |
 | `root` | `data-point` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-state` | 'open' \| 'closed' |
-| `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid'（条件成立时才出现） |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |
 | `trigger` | `data-xh-action-profile` | 'floating' |
-| `trigger` | `data-xh-action-size` | props.size |
-| `trigger` | `data-xh-action-variant` | props.variant |
+| `trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `trigger` | `data-xh-action-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid'（条件成立时才出现） |
+| `trigger` | `data-xh-glyph` | '' |
 | `trigger` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `trigger` | `data-xh-liquid` | '' |
-| `trigger` | `data-xh-material` | 'frosted' \| undefined |
+| `trigger` | `data-xh-material` | 'frosted'（条件成立时才出现） |
 | `list` | `data-instant` | ''（条件成立时才出现） |
-| `list` | `data-placement` | floatButtonPlacementOf(position, context.get('viewpor… \| props.placement |
+| `list` | `data-placement` | 'top-start' \| 'top-end' \| 'bottom-start' \| 'bottom-end'（条件成立时才出现） |
 | `list` | `data-state` | 'open' \| 'closed' |
 
 <!-- xh-component-tokens:start -->
@@ -402,8 +494,8 @@ const position = ref<FloatButtonPosition>({ edge: "inline-end", ratio: 0.75 });
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-float-button-bg` | `list`<br>`root`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`disabled`<br>`focus-visible`<br>`not([data-scope])`<br>`variant=outline`<br>`variant=subtle`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled`<br>`--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-rest`<br>`--xh-_float-button-bg`<br>`--xh-_material-bg`<br>`--xh-_material-bg-focus` | float-button 的 list、root、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-float-button-bg-active` | `list`<br>`root`<br>`trigger` | `background-color` | `active`<br>`disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not(:disabled)`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-scope])`<br>`pressed`<br>`variant=outline`<br>`variant=subtle` | `--xh-_action-variant-bg-pressed`<br>`--xh-_float-button-bg-active`<br>`--xh-_material-bg-pressed` | float-button 的 list、root、trigger 部件 background-color 覆盖槽。 |
 | `--xh-float-button-bg-hover` | `list`<br>`root`<br>`trigger` | `background-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`loading`<br>`not(:disabled)`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-scope])`<br>`variant=outline`<br>`variant=subtle` | `--xh-_action-variant-bg-hover`<br>`--xh-_float-button-bg-hover`<br>`--xh-_material-bg-hover` | float-button 的 list、root、trigger 部件 background-color 覆盖槽。 |
+| `--xh-float-button-bg-pressed` | `list`<br>`root`<br>`trigger` | `background-color` | `active`<br>`disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not(:disabled)`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-scope])`<br>`pressed`<br>`variant=outline`<br>`variant=subtle` | `--xh-_action-variant-bg-pressed`<br>`--xh-_float-button-bg-active`<br>`--xh-_material-bg-pressed` | float-button 的 list、root、trigger 部件 background-color 覆盖槽。 |
 | `--xh-float-button-border` | `list`<br>`root`<br>`trigger` | `border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`not([data-scope])`<br>`variant=outline` | `--xh-_action-variant-border-disabled`<br>`--xh-_action-variant-border-focus-visible`<br>`--xh-_action-variant-border-rest`<br>`--xh-_float-button-border`<br>`--xh-_material-border` | float-button 的 list、root、trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-float-button-border-hover` | `list`<br>`root`<br>`trigger` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not(:disabled)`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-scope])`<br>`pressed`<br>`variant=outline` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed`<br>`--xh-_float-button-border-hover`<br>`--xh-_material-border` | float-button 的 list、root、trigger 部件 border-color 覆盖槽。 |
 | `--xh-float-button-fg` | `list`<br>`root`<br>`trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-scope])`<br>`pressed`<br>`variant=outline` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest`<br>`--xh-_float-button-fg`<br>`--xh-_material-fg` | float-button 的 list、root、trigger 部件 color 覆盖槽。 |

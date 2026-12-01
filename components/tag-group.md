@@ -47,6 +47,38 @@ function remove({ value }: { value: string }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTagGroupRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [tags, setTags] = useState([
+    { value: "vue", label: "Vue" },
+    { value: "react", label: "React" },
+    { value: "svelte", label: "Svelte" },
+    { value: "angular", label: "Angular" },
+  ]);
+
+  // 条目的去留归宿主：组件只报「用户要摘这一枚」
+  function remove({ value }: { value: string }): void {
+    setTags(list => list.filter(tag => tag.value !== value));
+  }
+
+  return (
+    <>
+      <XhTagGroupRoot
+        collection={tags}
+        label="技术栈"
+        deletable
+        onItemDelete={remove}
+      />
+      <p data-demo-output>{`还剩：${tags.length ? tags.map(tag => tag.label).join("、") : "（空）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tag-group id="tag-group-basic" deletable>
   <div data-xh-part="root">
@@ -97,7 +129,11 @@ function remove({ value }: { value: string }) {
 
 加粗的是必需部件。
 
-`data-scope="tag-group"`：`root` · `label` · **`list`** · `cell` · `item-indicator`
+`data-scope="tag-group"`：`root` · `label` · **`list`** · `cell` · `item-indicator` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+`label` 给标题文字，接着是标签列表，`collection` 的每条数据一枚标签，格子里依次是文字、选中标记与移除按钮；没给 `collection` 时列表是空的，移除标签由宿主改 `collection`。给了 `name` 才在列表之后铺表单出口。Web Components 里标题与标签文字可以写在宿主的直接子节点 `slot="label"`、`slot="item:<值>"` 上接管。
 
 ## 示例
 
@@ -130,6 +166,38 @@ const topics = [
   />
   <p data-demo-output>已选：{{ picked.length ? picked.join("、") : "（无）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhTagGroupRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const topics = [
+  { value: "design", label: "设计" },
+  { value: "a11y", label: "无障碍" },
+  { value: "motion", label: "动效" },
+  { value: "legacy", label: "已归档", disabled: true },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>(["design"]);
+
+  return (
+    <>
+      <XhTagGroupRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        collection={topics}
+        label="话题"
+        selectionMode="multiple"
+        variant="outline"
+        tone="brand"
+      />
+      <p data-demo-output>{`已选：${picked.length ? picked.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -205,6 +273,27 @@ const tags = [
     <XhTagGroupRoot :collection="tags" size="lg" label="大档" />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhTagGroupRoot } from "@xihan-ui/react";
+
+const tags = [
+  { value: "vue", label: "Vue" },
+  { value: "react", label: "React" },
+  { value: "svelte", label: "Svelte" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" }}>
+      <XhTagGroupRoot collection={tags} size="sm" label="小档" />
+      <XhTagGroupRoot collection={tags} label="缺省档" />
+      <XhTagGroupRoot collection={tags} size="lg" label="大档" />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -328,6 +417,80 @@ const avatar
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhTagGroupCell,
+  XhTagGroupItem,
+  XhTagGroupItemDeleteTrigger,
+  XhTagGroupItemIndicator,
+  XhTagGroupItemText,
+  XhTagGroupLabel,
+  XhTagGroupList,
+  XhTagGroupRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const avatar: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  inlineSize: "16px",
+  blockSize: "16px",
+  borderRadius: "var(--xh-shape-circle)",
+  background: "var(--xh-bg-subtle)",
+  fontSize: "var(--xh-font-size-xs)",
+};
+
+export default function Demo(): ReactNode {
+  const [members, setMembers] = useState([
+    { value: "zhang", label: "张三", initial: "张", tasks: 3 },
+    { value: "li", label: "李四", initial: "李", tasks: 8 },
+    { value: "wang", label: "王五", initial: "王", tasks: 0 },
+  ]);
+
+  const [picked, setPicked] = useState<string[]>(["li"]);
+
+  // 条目的去留归宿主：组件只报「用户要摘这一枚」
+  function remove({ value }: { value: string }): void {
+    setMembers(list => list.filter(member => member.value !== value));
+  }
+
+  return (
+    <>
+      <XhTagGroupRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        collection={members}
+        selectionMode="multiple"
+        variant="outline"
+        deletable
+        onItemDelete={remove}
+      >
+        <XhTagGroupLabel>协作成员</XhTagGroupLabel>
+        <XhTagGroupList>
+          {members.map(member => (
+            <XhTagGroupItem key={member.value} value={member.value}>
+              <XhTagGroupCell>
+                {/* 首字头像只是装饰，连打检索取的是 item-text 里那几个字 */}
+                <span aria-hidden="true" style={avatar}>{member.initial}</span>
+                <XhTagGroupItemText>{member.label}</XhTagGroupItemText>
+                <span aria-hidden="true" style={{ color: "var(--xh-fg-muted)" }}>
+                  {member.tasks}
+                </span>
+                <XhTagGroupItemIndicator />
+                <XhTagGroupItemDeleteTrigger />
+              </XhTagGroupCell>
+            </XhTagGroupItem>
+          ))}
+        </XhTagGroupList>
+      </XhTagGroupRoot>
+      <p data-demo-output>{`已选：${picked.length ? picked.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tag-group
   id="tag-group-parts"
@@ -428,6 +591,123 @@ const avatar
 </script>
 ```
 
+### 随表单提交
+
+写了 name 才带表单出口：选中值按逗号拼成一串随表单提交，required 时一枚都没选就拦下
+
+```vue
+<script setup lang="ts">
+import { XhButton, XhTagGroupRoot } from "@xihan-ui/vue";
+import { ref } from "vue";
+
+const submitted = ref("");
+const topics = [
+  { value: "design", label: "设计" },
+  { value: "a11y", label: "无障碍" },
+  { value: "motion", label: "动效" },
+];
+
+function onSubmit(event: Event) {
+  submitted.value = String(new FormData(event.target as HTMLFormElement).get("topics") ?? "");
+}
+</script>
+
+<template>
+  <form
+    style="display: flex; flex-direction: column; gap: 12px; max-inline-size: 420px"
+    @submit.prevent="onSubmit"
+  >
+    <XhTagGroupRoot
+      :collection="topics"
+      :default-value="['design']"
+      label="关注的话题"
+      name="topics"
+      selection-mode="multiple"
+      required
+    />
+    <XhButton type="submit" variant="outline" style="align-self: start">提交</XhButton>
+    <span data-demo-output>表单收到：{{ submitted || "（还没提交）" }}</span>
+  </form>
+</template>
+```
+
+```tsx
+import type { FormEvent, ReactNode } from "react";
+import { XhButton, XhTagGroupRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const topics = [
+  { value: "design", label: "设计" },
+  { value: "a11y", label: "无障碍" },
+  { value: "motion", label: "动效" },
+];
+
+export default function Demo(): ReactNode {
+  const [submitted, setSubmitted] = useState("");
+
+  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    setSubmitted(String(new FormData(event.currentTarget).get("topics") ?? ""));
+  }
+
+  return (
+    <form
+      style={{ display: "flex", flexDirection: "column", gap: "12px", maxInlineSize: "420px" }}
+      onSubmit={onSubmit}
+    >
+      <XhTagGroupRoot
+        collection={topics}
+        defaultValue={["design"]}
+        label="关注的话题"
+        name="topics"
+        selectionMode="multiple"
+        required
+      />
+      <XhButton type="submit" variant="outline" style={{ alignSelf: "start" }}>提交</XhButton>
+      <span data-demo-output>{`表单收到：${submitted || "（还没提交）"}`}</span>
+    </form>
+  );
+}
+```
+
+```html
+<form
+  id="tag-group-form"
+  style="display: flex; flex-direction: column; gap: 12px; max-inline-size: 420px"
+>
+  <xh-tag-group
+    id="tag-group-form-topics"
+    label="关注的话题"
+    name="topics"
+    selection-mode="multiple"
+    default-value="design"
+    required
+  ></xh-tag-group>
+  <xh-button type="submit" variant="outline" style="align-self: start">
+    <button data-xh-part="root">提交</button>
+  </xh-button>
+  <span data-demo-output>表单收到：<span id="tag-group-form-result">（还没提交）</span></span>
+</form>
+
+<script type="module">
+  const form = document.getElementById("tag-group-form");
+  const group = document.getElementById("tag-group-form-topics");
+  const result = document.getElementById("tag-group-form-result");
+
+  // 条目数据是数组，交不成属性，只走 property
+  group.collection = [
+    { value: "design", label: "设计" },
+    { value: "a11y", label: "无障碍" },
+    { value: "motion", label: "动效" },
+  ];
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    result.textContent = String(new FormData(form).get("topics") ?? "");
+  });
+</script>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -446,17 +726,11 @@ const avatar
 
 ### 特性
 
-- roving tabindex：整组一个 Tab 停靠点，组内使用方向键移动；`Home` / `End` 到端点。
-- `selectionMode` 三档：`none` 只是标记、`single` 单选、`multiple` 可多选（`Ctrl` / `Cmd` + `A` 全选）。
+- `selectionMode` 三档：`none` 只是标记、`single` 单选、`multiple` 可多选。
 - 每一个标签就是库内的[标签](./tag)：标签本体是它的 `root`，文字是它的 `label`，移除按钮是它的 `close-trigger`；组只在其上叠加行角色、Tab 停靠点、选中与锚点。
 - 选中的标签不换面、不换字色，只在文字后展示 `item-indicator` 选中标记（默认绘制对号，也可放入图标）；未选中时该部件收起，不接选中时不出现。
-- `deletable` 显示移除按钮，键盘路径使用 `Delete` / `Backspace`。
 - 选择与移除是两个互斥动作：点击标签本体才选择，点击移除按钮只从选中集合移除并发出 `item-delete`，不会让同一次冒泡 click 把待删值重新选中。
-- 移除一个之后焦点交给前一个；前面没有则交给后一个，没有剩余时交给列表容器。
-- `collection` 是文本、禁用与可移除的事实源；也可以逐个编写。
-- 连续输入按首字母跳转，只移动焦点、不改变选中值。
-- `invalid` 时标签列表报 `aria-invalid`，根与列表带 `data-invalid`；`required` 在根与列表上带 `data-required`。`grid` 角色不收 `aria-required`，放进[表单字段](./field)时必填由字段标题的星号与错误文案告知。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是标签列表，`collection` 的每条数据一枚标签，格子里依次是文字、选中标记与移除按钮；没给 `collection` 时列表是空的，移除标签由宿主改 `collection`。Web Components 里标题与标签文字可以写在宿主的直接子节点 `slot="label"`、`slot="item:<值>"` 上接管。
+- `name` 的表单出口是 `hidden-input` 部件，一份视觉隐藏的文本输入；所在表单重置时选中集合回到 `defaultValue`。
 
 ### 组合
 
@@ -474,7 +748,6 @@ const avatar
 ### 反模式
 
 - 把整排标签铺成十个 Tab 停靠点：这正是本组件要解决的问题，不再逐个编写[标签](./tag)。
-- 移除后不处理焦点：被移除的标签带着焦点一起消失，焦点会回到页面开头。
 - 只用颜色表达含义：色觉障碍的用户无法分辨，文字本身要说明。
 
 ## API 参考
@@ -484,8 +757,8 @@ const avatar
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tag-group>` |
-| Vue 组件 | `XhTagGroupCell` `XhTagGroupItem` `XhTagGroupItemDeleteTrigger` `XhTagGroupItemIndicator` `XhTagGroupItemText` `XhTagGroupLabel` `XhTagGroupList` `XhTagGroupRoot` |
-| 组合式函数 | `useTagGroup` |
+| Vue / React 组件 | `XhTagGroupCell` `XhTagGroupHiddenInput` `XhTagGroupItem` `XhTagGroupItemDeleteTrigger` `XhTagGroupItemIndicator` `XhTagGroupItemText` `XhTagGroupLabel` `XhTagGroupList` `XhTagGroupRoot` |
+| Vue 组合式函数 | `useTagGroup` |
 | 状态机 | `tagGroupMachine` |
 | 皮肤 | `@xihan-ui/styles/tag-group.css` |
 
@@ -503,7 +776,8 @@ const avatar
 | `disabled` | `boolean` |  | 整组禁用：键盘与点击都不再修改选中值，也不可移除任何标签。 |
 | `readOnly` | `boolean` |  | 只读：仍可聚焦、可导航与朗读，但选中值不可修改、标签也不可移除。 |
 | `invalid` | `boolean` |  | 校验失败：标签列表报告 aria-invalid，根与列表带 data-invalid。 |
-| `required` | `boolean` |  | 必填：根与列表带 data-required。grid 角色不收 aria-required，必填由字段的标题与错误文案告知。 |
+| `required` | `boolean` |  | 必填：根与列表带 data-required。grid 角色不收 aria-required，必填由字段的标题与错误文案告知； 给了 name 时 hidden-input 另带原生 required，一枚都没选就拦下表单提交。 |
+| `name` | `string` |  | 表单字段名；提供后 hidden-input 才带 name，选中值按逗号拼成一串随表单提交，一枚都没选时是空串。 值本身含逗号时拼出来的串分不开，这类值请换成不带逗号的键。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `orientation` | `Orientation` |  | 方向键轴向，默认 horizontal：标签成排出现。 |
@@ -528,7 +802,7 @@ const avatar
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -564,7 +838,7 @@ const avatar
 
 **状态**：`idle`
 
-**事件**：`VALUE.SET` · `ITEM.SELECT` · `ITEM.TOGGLE` · `ITEM.FOCUS` · `ITEM.DELETE` · `LIST.BLUR` · `PRESS.START` · `PRESS.END` · `LIST.TRACKED`
+**事件**：`VALUE.SET` · `ITEM.SELECT` · `ITEM.TOGGLE` · `ITEM.FOCUS` · `ITEM.DELETE` · `LIST.BLUR` · `PRESS.START` · `PRESS.END` · `LIST.TRACKED` · `FORM.RESET`
 
 **判据**：`canPress`
 
@@ -596,6 +870,7 @@ const avatar
 | `getItemIndicatorProps` | `(props: TagGroupItemProps) => T['element']` | 选中标记：落在格子内、文字之后与摘除钮之前，选中时展示、未选中时以 hidden 收起； 对读屏隐藏，选中态由标签上的 aria-selected 表达。内容留空时由皮肤绘制对号，也可放入图标。 |
 | `getItemTextProps` | `(props: TagGroupItemProps) => T['element']` | 标签文字：tag 的 label，截断规则挂在该层。 |
 | `getItemDeleteTriggerProps` | `(props: TagGroupItemProps) => T['button']` | 移除按钮：所在标签那份 tag 的 close-trigger，不占 Tab 位；可及名、禁用与收起都由 tag 提供。 |
+| `getHiddenInputProps` | `() => T['input']` | 表单出口：整组一份，视觉隐藏的文本输入，值是按逗号拼起的选中值；给了 name 才参与提交。 不用 type=hidden：那样不进约束校验，required 拦不住空值。 |
 
 ## 无障碍
 
@@ -625,14 +900,15 @@ const avatar
 | `list` | `aria-disabled` | 'true' \| 'false' |
 | `list` | `aria-invalid` | 'true' \| 'false' |
 | `list` | `aria-label` | props.ariaLabel |
-| `list` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `list` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `list` | `aria-multiselectable` | 'true' \| 'false' |
 | `list` | `aria-readonly` | 'true' \| 'false' |
 | `list` | `role` | 'grid' |
 | `cell` | `role` | 'gridcell' |
 | `item-indicator` | `aria-hidden` | 'true' |
+| `hidden-input` | `aria-hidden` | 'true' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
-| `item` | `aria-selected` | 'true' \| 'false' \| undefined |
+| `item` | `aria-selected` | 'true' \| 'false'（条件成立时才出现） |
 | `item` | `role` | 'row' |
 
 一排可移除的标签是“集合 + 每条自带动作”，在 ARIA 中只有表格语义能容纳：可聚焦的移除按钮不允许位于 `option` 等控件角色内，`gridcell` 允许。因此 `list` 是 `grid`、每个标签（[标签](./tag)的 `root`）承担 `row`、标签内的格是 `gridcell`；手写部件时 `cell` 这一层不能省略，使用 `collection` 时由组件铺开。
@@ -653,14 +929,14 @@ const avatar
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-required` | ''（条件成立时才出现） |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `list` | `data-disabled` | ''（条件成立时才出现） |
 | `list` | `data-instant` | ''（条件成立时才出现） |
 | `list` | `data-invalid` | ''（条件成立时才出现） |
-| `list` | `data-orientation` | props.orientation |
+| `list` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `list` | `data-required` | ''（条件成立时才出现） |
 | `cell` | `data-disabled` | ''（条件成立时才出现） |
 | `cell` | `data-highlighted` | ''（条件成立时才出现） |
@@ -668,6 +944,7 @@ const avatar
 | `item-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
 | `item-indicator` | `data-selected` | ''（条件成立时才出现） |
+| `item-indicator` | `data-xh-glyph` | '' |
 | `item` | `data-deletable` | ''（条件成立时才出现） |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-highlighted` | ''（条件成立时才出现） |

@@ -1,0 +1,1 @@
+async function e(){document.getElementById(`descriptions-collection`).collection=[{label:`订单号`,content:`XH-20260810-0042`},{label:`下单时间`,content:`2026-08-10 09:31`},{label:`支付方式`,content:`余额支付`},{label:`商品件数`,content:3},{label:`收货地址`,content:`浙江省杭州市余杭区文一西路 969 号`,span:2}]}export{e as default};

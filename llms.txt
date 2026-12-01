@@ -1,29 +1,29 @@
 # 曦寒视图组件
 
-> 框架无关的设计系统运行时：无头内核提供行为与无障碍，Vue、React 与 Web Components 三个适配器只负责把属性铺到宿主元素上，纯 CSS 皮肤认 `data-scope` / `data-part` 而不是类名。
+> 框架无关的设计系统运行时：无头内核提供行为与无障碍，Vue、React 与 Web Components 三个适配器只负责把属性铺到宿主元素上，纯 CSS 皮肤按部件与状态属性书写、不依赖框架生成的类名。
 
 本文件由文档站构建期生成，内容与仓库文档同源。
 
 ## 机读资产
 
-- [llms-full.txt](https://ui.docs.xihanfun.com/llms-full.txt): 全部 212 页正文，示例已按适配器内联为代码块
-- [llms-components.txt](https://ui.docs.xihanfun.com/llms-components.txt): 144 页组件参考
-- [llms-guide.txt](https://ui.docs.xihanfun.com/llms-guide.txt): 36 页核心概念、适配器与运行时
-- [llms-tokens.txt](https://ui.docs.xihanfun.com/llms-tokens.txt): 810 支设计令牌的名字、类型与缺省取值
+- [llms-full.txt](https://ui.docs.xihanfun.com/llms-full.txt): 全部 220 页正文，示例已按适配器内联为代码块
+- [llms-components.txt](https://ui.docs.xihanfun.com/llms-components.txt): 149 页组件参考
+- [llms-guide.txt](https://ui.docs.xihanfun.com/llms-guide.txt): 39 页核心概念、适配器与运行时
+- [llms-tokens.txt](https://ui.docs.xihanfun.com/llms-tokens.txt): 806 支设计令牌的名字、类型与缺省取值
 - [design.md](https://ui.docs.xihanfun.com/design.md): 缺省主题的设计语言（design.md 格式）：颜色、排版、间距、圆角与组件样式令牌，以及视觉规则
 - [ai/SKILL.md](https://ui.docs.xihanfun.com/ai/SKILL.md): 给 AI 编程工具的 XiHan.UI 使用规范，可放进项目的技能目录
-- 每页 Markdown：把站点地址后缀成 `.md`，如 https://ui.docs.xihanfun.com/adapters/react.md
+- 每页 Markdown：把站点地址后缀成 `.md`，如 https://ui.docs.xihanfun.com/adapters/authoring.md
 
 ## 开始
 
 - [更新日志 · XiHan.UI](https://ui.docs.xihanfun.com/changelog): 本文件记录 XiHan.UI 各版本的变更。
-- [常见问题](https://ui.docs.xihanfun.com/faq): BasicApp 的前端构建于 XiHan.UI 之上：自 BasicApp v4.0.0 起，它的前端整体使用本库重建。
+- [常见问题](https://ui.docs.xihanfun.com/faq): 组件总览按分类列出全部组件，每个组件一页。
 - [曦寒视图组件](https://ui.docs.xihanfun.com/): 快速 轻量 高效 用心的框架无关跨端组件库
 - [安装与接入](https://ui.docs.xihanfun.com/installation): XiHan.UI 的公开包都已发布到 npm，同属一个版本组、始终同号。
 - [XiHan.UI 视图组件](https://ui.docs.xihanfun.com/introduction): XiHan.UI 是一套框架无关的组件库：状态机与无障碍逻辑位于无头内核，每个前端框架只有一层薄适配器。
 - [包与依赖关系](https://ui.docs.xihanfun.com/npm-package-dependency): XiHan.UI 是一个 pnpm workspace。
 - [架构总览](https://ui.docs.xihanfun.com/overview): XiHan.UI 是一个 pnpm + turbo 的 monorepo。
-- [快速上手](https://ui.docs.xihanfun.com/quickstart): 同一个对话框的三种写法。
+- [快速上手](https://ui.docs.xihanfun.com/quickstart): 同一个对话框的四种写法：Vue 组件、React 组件、Vue 组合式函数与原生自定义元素。
 
 ## AI 辅助开发
 
@@ -58,6 +58,7 @@
 - [动画层](https://ui.docs.xihanfun.com/guide/animations): `@xihan-ui/animations` 提供现成的动效：11 个进场预设、6 个注意预设，外加错开起播与文字拆分。
 - [背景层](https://ui.docs.xihanfun.com/guide/backgrounds): `@xihan-ui/backgrounds` 是一层 WebGL2 背景效果与数据驱动粒子点云，框架无关、零第三方依赖。
 - [行为原语](https://ui.docs.xihanfun.com/guide/behavior): `@xihan-ui/core` 中的行为原语收纳跨组件复用的交互机制：对话框、抽屉、气泡、菜单、上下文菜单、悬浮卡片等的差别在触发方式和视觉，但点击外部关闭、焦点陷入、背景禁止滚动是同一套机制。
+- [图表共用约定](https://ui.docs.xihanfun.com/guide/charts): 九个图表组件共用同一套颜色、纹理、交互、提示框、加载、过渡与无障碍规则。
 - [connect 与属性产出](https://ui.docs.xihanfun.com/guide/connect): `connect` 是无头内核的出口：输入是服务与归一化器，输出是一组 props-getter。
 - [日期与时间](https://ui.docs.xihanfun.com/guide/date): `@xihan-ui/core/date` 提供不带时区与带 IANA 时区的日期时间值、公历运算、时区换算、按地区划分的周与格式化。
 - [诊断通道](https://ui.docs.xihanfun.com/guide/diagnostics): 组件在运行期发现契约问题时不直接 `console.warn`，而是向诊断通道投递一条结构化记录。
@@ -70,14 +71,16 @@
 - [指针原语](https://ui.docs.xihanfun.com/guide/pointer): `@xihan-ui/pointer` 收纳指针交互中容易出错的公共几何与生命周期。
 - [浮层定位](https://ui.docs.xihanfun.com/guide/position): `@xihan-ui/position` 负责一件事：把浮层放到锚点旁的正确位置，并在页面变化时持续跟随。
 - [声音层](https://ui.docs.xihanfun.com/guide/sound): `@xihan-ui/sound` 是一层纯 Web Audio 的程序化 UI 音效：零音频文件、零第三方依赖、框架无关。
-- [皮肤与样式分层](https://ui.docs.xihanfun.com/guide/styling): `@xihan-ui/styles` 是纯 CSS 包：不依赖任何 JS 包，也不被任何 JS 包依赖。
+- [皮肤与样式分层](https://ui.docs.xihanfun.com/guide/styling): `@xihan-ui/styles` 的运行时只有 CSS：它只为 `@import` 令牌产物而依赖 `@xihan-ui/tokens`，不被任何 JS 包依赖；另带一个构建期用的 Vite 插件（`@xihan-ui/styles/vite`）。
 - [测试与质量门禁](https://ui.docs.xihanfun.com/guide/testing): 框架无关的组件库最常见的问题是各适配器逐渐偏离。
 - [设计令牌与主题](https://ui.docs.xihanfun.com/guide/theme): `@xihan-ui/tokens` 提供两部分能力：设计令牌（一份 CSS 自定义属性产物）与主题运行时（将用户偏好解析为根元素上的属性）。
 - [版本与兼容性政策](https://ui.docs.xihanfun.com/guide/versioning): 本页回答一个问题：在同一个主版本内升级小版本或补丁版本（版本号第一位不变）时，已依赖的公开面是否会变化。
 
 ## 适配器
 
-- [React 适配器](https://ui.docs.xihanfun.com/adapters/react): `@xihan-ui/react` 是无头内核的 React 外壳。
+- [编写自己的元素](https://ui.docs.xihanfun.com/adapters/authoring): `@xihan-ui/web-components/authoring` 公开库内元素所用的那套基础件，供设计器等第三方编写同样形态的 Light DOM 元素：自研的响应式基类、属性转换器（布尔三态、字符串、数字与两种逗号列表）、按 key 复用生成节点、事件派发、元素注册、读取全局配置与文案的控制器，以及元素自己当配置作用域时用的接口与变更通知。
+- [三端共同约定](https://ui.docs.xihanfun.com/adapters/): Vue、React 与 Web Components 三个适配器是同一个无头内核的三层外壳：把状态机接进宿主的响应式，把部件封装成组件或元素，把 `connect` 产出的属性铺到 DOM 上，自己不实现任何组件逻辑。
+- [React 适配器](https://ui.docs.xihanfun.com/adapters/react): `@xihan-ui/react` 是无头内核的 React 外壳，已覆盖全部组件，与 Vue 侧一致。
 - [Vue 适配器](https://ui.docs.xihanfun.com/adapters/vue): `@xihan-ui/vue` 是无头内核的 Vue 3 外壳。
 - [Web Components 适配器](https://ui.docs.xihanfun.com/adapters/web-components): `@xihan-ui/web-components` 把同一套无头内核封装为原生自定义元素。
 
@@ -110,6 +113,7 @@
 - [Alert 警告提示](https://ui.docs.xihanfun.com/components/alert): 页面内常驻的一条提示，说明一件与当前上下文有关的事。
 - [Anchor 锚点](https://ui.docs.xihanfun.com/components/anchor): 根据滚动位置高亮当前章节的目录。
 - [Approval 审批](https://ui.docs.xihanfun.com/components/approval): 危险操作执行前的人工闸门：批准或拒绝，超时按拒绝处理，可附带勾选式的授权范围。
+- [AspectRatio 宽高比](https://ui.docs.xihanfun.com/components/aspect-ratio): 按固定的宽高比留出一块区域，里面的内容铺满它。
 - [AvatarGroup 头像组](https://ui.docs.xihanfun.com/components/avatar-group): 将若干头像叠成一排，超出上限的部分收为一个计数。
 - [Avatar 头像](https://ui.docs.xihanfun.com/components/avatar): 表示一个人或一个组织的圆形标识：优先显示图片，无法加载时回退到文字或图标。
 - [BackTop 回到顶部](https://ui.docs.xihanfun.com/components/back-top): 滚动超过指定距离后显示返回入口。
@@ -122,7 +126,7 @@
 - [CalendarRangePicker 日历范围选择器](https://ui.docs.xihanfun.com/components/calendar-range-picker): 在日历网格中先选起点再选终点，选出一段连续的天、周、月、季度或年。
 - [Card 卡片](https://ui.docs.xihanfun.com/components/card): 用于组织相关内容与操作的中性表面。
 - [Carousel 走马灯](https://ui.docs.xihanfun.com/components/carousel): 在同一块区域内轮播若干张内容，一次显示一屏。
-- [CartesianChart 直角坐标图](https://ui.docs.xihanfun.com/components/cartesian-chart): 在直角坐标系里画柱、折线与散点：一根自变量轴（类目、数值或时间），一根数值轴，任意多个系列共用这两根轴。
+- [CartesianChart 直角坐标图](https://ui.docs.xihanfun.com/components/cartesian-chart): 在直角坐标系里画柱、折线、散点、K 线与箱线：一根自变量轴（类目、数值或时间），一根数值轴，任意多个系列共用这两根轴。
 - [Cascader 级联选择](https://ui.docs.xihanfun.com/components/cascader): 用于从多层分类中选择完整路径。
 - [CheckboxGroup 复选框组](https://ui.docs.xihanfun.com/components/checkbox-group): 从一组选项中选择任意多项。
 - [Checkbox 复选框](https://ui.docs.xihanfun.com/components/checkbox): 用于选择一个或多个独立选项。
@@ -137,6 +141,7 @@
 - [ColorSwatch 颜色色块](https://ui.docs.xihanfun.com/components/color-swatch): 把一个颜色绘制为一小块用于展示：主题色一览、图例中的一格、当前选中的颜色。
 - [Combobox 组合框](https://ui.docs.xihanfun.com/components/combobox): 将输入框与候选列表结合，用于搜索并选择选项。
 - [Command 命令面板](https://ui.docs.xihanfun.com/components/command): 覆盖在页面上的检索面板：输入筛选命令，方向键选择，回车执行。
+- [Container 容器](https://ui.docs.xihanfun.com/components/container): 把页面内容收进居中限宽的版心，两侧留出随视口变宽的空白。
 - [ContextMenu 上下文菜单](https://ui.docs.xihanfun.com/components/context-menu): 通过右键或长按在指针位置打开命令菜单。
 - [DateField 日期字段](https://ui.docs.xihanfun.com/components/date-field): 按年、月、日逐段输入日期，适合已经知道目标日期、无需浏览日历的场景。
 - [DatePicker 日期选择器](https://ui.docs.xihanfun.com/components/date-picker): 将可键入的分段日期框、日历触发器和选择浮层组合成一个字段。
@@ -157,6 +162,7 @@
 - [Flex 弹性布局](https://ui.docs.xihanfun.com/components/flex): 沿水平或垂直方向排列内容。
 - [FloatButton 浮动按钮](https://ui.docs.xihanfun.com/components/float-button): 用于在视口边缘提供持续可见的操作入口。
 - [FloatingPanel 浮动面板](https://ui.docs.xihanfun.com/components/floating-panel): 浮在页面上、可移动、可调整大小、可收拢与铺满的非模态面板。
+- [FocusTrap 焦点圈定](https://ui.docs.xihanfun.com/components/focus-trap): 激活期间焦点留在区域里：Tab 走到两端回绕，焦点被拉到外面时拉回来，停用时还给激活前的持有者。
 - [Form 表单](https://ui.docs.xihanfun.com/components/form): 管理一组字段的值、校验、提交和重置。
 - [FormatInput 格式输入](https://ui.docs.xihanfun.com/components/format-input): 编辑一份格式说明：先选种类，再填这一种的参数，下方即时显示样例效果。
 - [FunnelChart 漏斗图](https://ui.docs.xihanfun.com/components/funnel-chart): 看一个流程里各阶段的保留量与逐级转化率。
@@ -200,6 +206,7 @@
 - [PinInput 分格输入](https://ui.docs.xihanfun.com/components/pin-input): 把一串短码拆成若干格子，一格一个字符。
 - [Popconfirm 弹出确认](https://ui.docs.xihanfun.com/components/popconfirm): 贴着触发器的一句确认：比对话框轻，但仍能拦住一次误操作。
 - [Popover 气泡卡片](https://ui.docs.xihanfun.com/components/popover): 由点击触发、贴着触发器的一小块浮层，可以放任意内容与交互。
+- [Presence 进出场](https://ui.docs.xihanfun.com/components/presence): 让一块内容按 `present` 出现与消失：出现时淡入，消失时等退场动画播完再撤下，撤下之后通知 `exit-complete`。
 - [Progress 进度条](https://ui.docs.xihanfun.com/components/progress): 表示一件事的完成程度，或一个量在已知区间里的位置。
 - [PromptInput 提示输入框](https://ui.docs.xihanfun.com/components/prompt-input): 会话界面的输入框：值、输入法、能否提交，以及发送与停止共用的按钮。
 - [QuestionFlow 澄清问卷](https://ui.docs.xihanfun.com/components/question-flow): 执行前先提问：一次一题，逐题作答，答完一起提交。
@@ -248,4 +255,5 @@
 - [Truncate 文本截断](https://ui.docs.xihanfun.com/components/truncate): 用于在有限空间内省略过长文本。
 - [Typography 排印](https://ui.docs.xihanfun.com/components/typography): 用于组织标题、正文和富文本内容。
 - [Virtualizer 虚拟滚动](https://ui.docs.xihanfun.com/components/virtualizer): 只渲染窗口内的条目，列表再长也只绘制可见的几十条。
+- [VisuallyHidden 视觉隐藏](https://ui.docs.xihanfun.com/components/visually-hidden): 一段在屏幕上看不见、读屏照读的内容。
 - [Watermark 水印](https://ui.docs.xihanfun.com/components/watermark): 在内容区域上重复显示文字或图片水印。

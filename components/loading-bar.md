@@ -44,6 +44,37 @@ const value = ref(0);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhLoadingBarRange,
+  XhLoadingBarRoot,
+  XhLoadingBarTrack,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [loading, setLoading] = useState(false);
+  // 只读进度用 value-change 接；写进 value prop 会把它变成确定进度，爬升就停了
+  const [value, setValue] = useState(0);
+
+  return (
+    <>
+      <XhLoadingBarRoot loading={loading} onValueChange={details => setValue(details.value)}>
+        <XhLoadingBarTrack>
+          <XhLoadingBarRange />
+        </XhLoadingBarTrack>
+      </XhLoadingBarRoot>
+
+      <XhButton variant="solid" onClick={() => setLoading(true)}>开始加载</XhButton>
+      <XhButton variant="outline" onClick={() => setLoading(false)}>结束加载</XhButton>
+      <span data-demo-output>{`假进度：${Math.round(value)}%`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-loading-bar id="loading-bar-basic">
   <div data-xh-part="root">
@@ -134,6 +165,46 @@ function advance(): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhLoadingBarRange,
+  XhLoadingBarRoot,
+  XhLoadingBarTrack,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [loading, setLoading] = useState(false);
+  const [value, setValue] = useState(0);
+
+  function start(): void {
+    setValue(0);
+    setLoading(true);
+  }
+
+  function advance(): void {
+    setValue(current => Math.min(100, current + 25));
+  }
+
+  return (
+    <>
+      <XhLoadingBarRoot loading={loading} value={value}>
+        <XhLoadingBarTrack>
+          <XhLoadingBarRange />
+        </XhLoadingBarTrack>
+      </XhLoadingBarRoot>
+
+      <XhButton variant="solid" onClick={start}>开始</XhButton>
+      <XhButton variant="outline" onClick={advance}>推进 25%</XhButton>
+      <XhButton variant="ghost" onClick={() => setLoading(false)}>结束</XhButton>
+      <span data-demo-output>{`进度：${value}%`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-loading-bar id="loading-bar-determinate" value="0">
   <div data-xh-part="root">
@@ -217,6 +288,35 @@ const loading = ref(false);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhLoadingBarRange,
+  XhLoadingBarRoot,
+  XhLoadingBarTrack,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [loading, setLoading] = useState(false);
+
+  return (
+    <>
+      <XhLoadingBarRoot loading={loading} height={6} tone="warning">
+        <XhLoadingBarTrack>
+          <XhLoadingBarRange />
+        </XhLoadingBarTrack>
+      </XhLoadingBarRoot>
+
+      <XhButton variant="solid" onClick={() => setLoading(true)}>开始加载</XhButton>
+      <XhButton variant="outline" onClick={() => setLoading(false)}>结束加载</XhButton>
+      <span>6px 厚的警示色条子，仍然贴在视口顶边</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-loading-bar id="loading-bar-appearance" height="6" tone="warning">
   <div data-xh-part="root">
@@ -252,7 +352,7 @@ const loading = ref(false);
 
 ### 关闭爬升
 
-trickle 为 false 时进度条停在起步值 minimum 不动，向前推进全部由宿主收尾
+trickle 为 false 时进度条停在起步值 startValue 不动，向前推进全部由宿主收尾
 
 ```vue
 <script setup lang="ts">
@@ -271,7 +371,7 @@ const loading = ref(false);
   <XhLoadingBarRoot
     :loading="loading"
     :trickle="false"
-    :minimum="30"
+    :start-value="30"
     :height="6"
   >
     <XhLoadingBarTrack>
@@ -285,8 +385,37 @@ const loading = ref(false);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhLoadingBarRange,
+  XhLoadingBarRoot,
+  XhLoadingBarTrack,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [loading, setLoading] = useState(false);
+
+  return (
+    <>
+      <XhLoadingBarRoot loading={loading} trickle={false} startValue={30} height={6}>
+        <XhLoadingBarTrack>
+          <XhLoadingBarRange />
+        </XhLoadingBarTrack>
+      </XhLoadingBarRoot>
+
+      <XhButton variant="solid" onClick={() => setLoading(true)}>开始加载</XhButton>
+      <XhButton variant="outline" onClick={() => setLoading(false)}>结束加载</XhButton>
+      <span>开始后停在 30%，按「结束加载」才冲到 100 并淡出</span>
+    </>
+  );
+}
+```
+
 ```html
-<xh-loading-bar id="loading-bar-trickle" trickle="false" minimum="30" height="6">
+<xh-loading-bar id="loading-bar-trickle" trickle="false" start-value="30" height="6">
   <div data-xh-part="root">
     <div data-xh-part="track">
       <div data-xh-part="range"></div>
@@ -318,7 +447,7 @@ const loading = ref(false);
 </script>
 ```
 
-### 颜色
+### 语气
 
 tone 只更换进度段的底色（取柔和档）；进度条本身是 fixed，这里改写为 absolute 并配一个相对定位的容器，六条才留在示例中而不是叠到页面顶边
 
@@ -347,7 +476,7 @@ const frameStyle: CSSProperties = {
   inlineSize: "100%",
   blockSize: "6px",
   borderRadius: "var(--xh-shape-pill)",
-  background: "var(--xh-bg-muted)",
+  background: "var(--xh-bg-subtle)",
 };
 </script>
 
@@ -377,12 +506,65 @@ const frameStyle: CSSProperties = {
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhLoadingBarRange,
+  XhLoadingBarRoot,
+  XhLoadingBarTrack,
+} from "@xihan-ui/react";
+
+const tones = [
+  { value: "brand", label: "brand 品牌" },
+  { value: "neutral", label: "neutral 中性" },
+  { value: "success", label: "success 成功" },
+  { value: "warning", label: "warning 警示" },
+  { value: "danger", label: "danger 危险" },
+  { value: "info", label: "info 提示" },
+] as const;
+
+// 框住条子：条子改走 absolute，inset 就落在这个框上
+const frameStyle: CSSProperties = {
+  position: "relative",
+  overflow: "hidden",
+  inlineSize: "100%",
+  blockSize: "6px",
+  borderRadius: "var(--xh-shape-pill)",
+  background: "var(--xh-bg-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", inlineSize: "100%" }}>
+      {tones.map(tone => (
+        <div key={tone.value} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <span>{tone.label}</span>
+          <div style={frameStyle}>
+            <XhLoadingBarRoot
+              loading
+              value={60}
+              height={6}
+              tone={tone.value}
+              style={{ position: "absolute" }}
+            >
+              <XhLoadingBarTrack>
+                <XhLoadingBarRange />
+              </XhLoadingBarTrack>
+            </XhLoadingBarRoot>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 12px; inline-size: 100%">
   <div style="display: flex; flex-direction: column; gap: 6px">
     <span>brand 品牌</span>
     <!-- 框住条子：条子改走 absolute，inset 就落在这个框上 -->
-    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-muted)">
+    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-subtle)">
       <xh-loading-bar loading value="60" height="6" tone="brand">
         <div data-xh-part="root" style="position: absolute">
           <div data-xh-part="track">
@@ -395,7 +577,7 @@ const frameStyle: CSSProperties = {
   <div style="display: flex; flex-direction: column; gap: 6px">
     <span>neutral 中性</span>
     <!-- 框住条子：条子改走 absolute，inset 就落在这个框上 -->
-    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-muted)">
+    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-subtle)">
       <xh-loading-bar loading value="60" height="6" tone="neutral">
         <div data-xh-part="root" style="position: absolute">
           <div data-xh-part="track">
@@ -408,7 +590,7 @@ const frameStyle: CSSProperties = {
   <div style="display: flex; flex-direction: column; gap: 6px">
     <span>success 成功</span>
     <!-- 框住条子：条子改走 absolute，inset 就落在这个框上 -->
-    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-muted)">
+    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-subtle)">
       <xh-loading-bar loading value="60" height="6" tone="success">
         <div data-xh-part="root" style="position: absolute">
           <div data-xh-part="track">
@@ -421,7 +603,7 @@ const frameStyle: CSSProperties = {
   <div style="display: flex; flex-direction: column; gap: 6px">
     <span>warning 警示</span>
     <!-- 框住条子：条子改走 absolute，inset 就落在这个框上 -->
-    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-muted)">
+    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-subtle)">
       <xh-loading-bar loading value="60" height="6" tone="warning">
         <div data-xh-part="root" style="position: absolute">
           <div data-xh-part="track">
@@ -434,7 +616,7 @@ const frameStyle: CSSProperties = {
   <div style="display: flex; flex-direction: column; gap: 6px">
     <span>danger 危险</span>
     <!-- 框住条子：条子改走 absolute，inset 就落在这个框上 -->
-    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-muted)">
+    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-subtle)">
       <xh-loading-bar loading value="60" height="6" tone="danger">
         <div data-xh-part="root" style="position: absolute">
           <div data-xh-part="track">
@@ -447,7 +629,7 @@ const frameStyle: CSSProperties = {
   <div style="display: flex; flex-direction: column; gap: 6px">
     <span>info 提示</span>
     <!-- 框住条子：条子改走 absolute，inset 就落在这个框上 -->
-    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-muted)">
+    <div style="position: relative; overflow: hidden; inline-size: 100%; block-size: 6px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-subtle)">
       <xh-loading-bar loading value="60" height="6" tone="info">
         <div data-xh-part="root" style="position: absolute">
           <div data-xh-part="track">
@@ -511,6 +693,50 @@ function reload(): void {
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhButton,
+  XhLoadingBarRange,
+  XhLoadingBarRoot,
+  XhLoadingBarTrack,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const frame: CSSProperties = {
+  position: "relative",
+  overflow: "hidden",
+  inlineSize: "100%",
+  maxInlineSize: "420px",
+  border: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+  borderRadius: "var(--xh-shape-surface)",
+};
+
+export default function Demo(): ReactNode {
+  const [loading, setLoading] = useState(false);
+
+  function reload(): void {
+    setLoading(true);
+    window.setTimeout(setLoading, 1600, false);
+  }
+
+  return (
+    <div style={frame}>
+      <XhLoadingBarRoot loading={loading} height={3} style={{ position: "absolute" }}>
+        <XhLoadingBarTrack>
+          <XhLoadingBarRange />
+        </XhLoadingBarTrack>
+      </XhLoadingBarRoot>
+
+      <div style={{ display: "grid", gap: "10px", padding: "16px" }}>
+        <span>这块卡片自己的加载条，不会跑到页面最上方</span>
+        <XhButton size="sm" variant="outline" onClick={reload}>刷新本卡片</XhButton>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div
   style="
@@ -566,7 +792,7 @@ function reload(): void {
 ### 特性
 
 - 未提供确定进度时自动爬升（`trickle`）：先快后慢，不到 100%，收到完成信号后补满。
-- `minimum` 是起始位置，让用户立即看到反应。
+- `startValue` 是起始位置，让用户立即看到反应。
 - 可以挂在局部容器上，不限于页面顶部。
 
 ### 组合
@@ -590,8 +816,8 @@ function reload(): void {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-loading-bar>` |
-| Vue 组件 | `XhLoadingBarPeg` `XhLoadingBarRange` `XhLoadingBarRoot` `XhLoadingBarTrack` |
-| 组合式函数 | `useLoadingBar` |
+| Vue / React 组件 | `XhLoadingBarPeg` `XhLoadingBarRange` `XhLoadingBarRoot` `XhLoadingBarTrack` |
+| Vue 组合式函数 | `useLoadingBar` |
 | 状态机 | `loadingBarMachine` |
 | 皮肤 | `@xihan-ui/styles/loading-bar.css` |
 
@@ -606,14 +832,14 @@ function reload(): void {
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定进度段使用哪族颜色。需要其他颜色时修改皮肤槽 --xh-loading-bar-range。 |
 | `trickle` | `boolean` |  | 不确定进度时自行向前爬升，默认开启。关闭则停在起步值等待宿主收尾。 |
 | `trickleSpeed` | `number` |  | 爬升节拍毫秒，默认 200；&lt;=0 或非有限数等同于关闭爬升。 |
-| `minimum` | `number` |  | 起步值，默认 8：开始加载时先跳到该值。 |
+| `startValue` | `number` |  | 起步值，默认 8：开始加载时先跳到该值。 |
 | `fadeDuration` | `number` |  | 走满 100 之后的淡出时长毫秒，写进皮肤的淡出时长槽 --xh-loading-bar-fade，不给按退场令牌；淡出过渡真正播完才归零并收起。 |
 | `translations` | `Partial<LoadingBarTranslations>` |  |  |
 | `onValueChange` | `(details: LoadingBarValueChangeDetails) => void` |  | 进度值变化。不确定进度下每爬升一步、到达 100、归零各通知一次。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -641,10 +867,10 @@ function reload(): void {
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
-| `track` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
-| `range` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
-| `peg` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
+| `root` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
+| `track` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
+| `range` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
+| `peg` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
 
 以下名称仅用于内部状态机。
 
@@ -682,9 +908,9 @@ function reload(): void {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-label` | translations.root |
-| `root` | `aria-valuemax` | String(LOADING_BAR_MAX) |
+| `root` | `aria-valuemax` | 100 |
 | `root` | `aria-valuemin` | '0' |
-| `root` | `aria-valuenow` | String(value) \| undefined |
+| `root` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `root` | `role` | 'progressbar' |
 | `peg` | `aria-hidden` | 'true' |
 
@@ -701,11 +927,11 @@ function reload(): void {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-indeterminate` | ''（条件成立时才出现） |
-| `root` | `data-state` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
+| `root` | `data-state` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
 | `root` | `data-tone` | props.tone |
-| `track` | `data-state` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
-| `range` | `data-state` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
-| `peg` | `data-state` | 'idle' \| 'loading' \| 'complete' \| 'finishing' |
+| `track` | `data-state` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
+| `range` | `data-state` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
+| `peg` | `data-state` | 'loading' \| 'idle' \| 'complete' \| 'finishing' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

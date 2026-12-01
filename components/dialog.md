@@ -14,69 +14,90 @@
 
 ## 用法
 
-不传 open 即为非受控；Esc 或点击遮罩关闭，关闭后焦点回到触发按钮
+不写结构时按标准结构铺：标题、说明与触发器文字三项写出一个确认对话框；确认动作返回 Promise 时等它落定才收起，期间确定钮转圈
 
 ```vue
 <script setup lang="ts">
-import {
-  XhButton,
-  XhDialogCloseTrigger,
-  XhDialogContent,
-  XhDialogDescription,
-  XhDialogRoot,
-  XhDialogTitle,
-  XhDialogTrigger,
-} from "@xihan-ui/vue";
+import { XhDialogRoot } from "@xihan-ui/vue";
+import { ref } from "vue";
+
+const archived = ref(false);
+
+function archive(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      archived.value = true;
+      resolve();
+    }, 1200);
+  });
+}
 </script>
 
 <template>
-  <XhDialogRoot v-slot="{ setOpen }" :translations="{ close: '关闭' }">
-    <XhDialogTrigger>打开对话框</XhDialogTrigger>
-    <XhDialogContent>
-      <XhDialogTitle>确认发布</XhDialogTitle>
-      <XhDialogDescription>
-        发布后这篇文档对所有人可见，之后仍可撤回。
-      </XhDialogDescription>
-      <div style="display: flex; justify-content: flex-end; gap: 8px">
-        <XhButton variant="ghost" @click="setOpen(false)">取消</XhButton>
-        <XhButton variant="solid" @click="setOpen(false)">发布</XhButton>
-      </div>
-      <XhDialogCloseTrigger />
-    </XhDialogContent>
-  </XhDialogRoot>
+  <XhDialogRoot
+    trigger-text="归档这个项目"
+    title="归档项目"
+    description="归档后项目转为只读，随时可以恢复。"
+    confirm-text="确认归档"
+    @confirm="archive"
+  />
+  <span data-demo-output>项目状态：{{ archived ? "已归档" : "未归档" }}</span>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhDialogRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [archived, setArchived] = useState(false);
+
+  function archive(): Promise<void> {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        setArchived(true);
+        resolve();
+      }, 1200);
+    });
+  }
+
+  return (
+    <>
+      <XhDialogRoot
+        trigger="归档这个项目"
+        title="归档项目"
+        description="归档后项目转为只读，随时可以恢复。"
+        confirmText="确认归档"
+        onConfirm={archive}
+      />
+      <span data-demo-output>{`项目状态：${archived ? "已归档" : "未归档"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
-<xh-dialog id="dialog-basic">
-  <button data-xh-part="trigger">打开对话框</button>
-  <div data-xh-part="backdrop"></div>
-  <div data-xh-part="positioner">
-    <div data-xh-part="content">
-      <h2 data-xh-part="title">确认发布</h2>
-      <p data-xh-part="description">
-        发布后这篇文档对所有人可见，之后仍可撤回。
-      </p>
-      <div style="display: flex; justify-content: flex-end; gap: 8px">
-        <xh-button variant="ghost">
-          <button data-xh-part="root" data-dismiss>取消</button>
-        </xh-button>
-        <xh-button variant="solid">
-          <button data-xh-part="root" data-dismiss>发布</button>
-        </xh-button>
-      </div>
-      <button data-xh-part="close-trigger" aria-label="关闭"></button>
-    </div>
-  </div>
-</xh-dialog>
+<xh-dialog
+  id="dialog-props"
+  trigger-text="归档这个项目"
+  title-text="归档项目"
+  description="归档后项目转为只读，随时可以恢复。"
+  confirm-text="确认归档"
+></xh-dialog>
+<span data-demo-output>项目状态：<span id="dialog-props-state">未归档</span></span>
 
 <script type="module">
-  // 底部两个按钮把关闭转交给已接线的关闭部件
-  const dialog = document.getElementById("dialog-basic");
-  const close = dialog.querySelector('[data-xh-part="close-trigger"]');
-  for (const button of dialog.querySelectorAll("[data-dismiss]")) {
-    button.addEventListener("click", () => close.click());
-  }
+  const dialog = document.getElementById("dialog-props");
+  const state = document.getElementById("dialog-props-state");
+
+  // 事件拿不到监听函数的返回值：异步动作交给 confirmAction，元素等它兑现才收起
+  dialog.confirmAction = () => new Promise((resolve) => {
+    setTimeout(() => {
+      state.textContent = "已归档";
+      resolve();
+    }, 1200);
+  });
 </script>
 ```
 
@@ -85,6 +106,14 @@ import {
 加粗的是必需部件。
 
 `data-scope="dialog"`：`trigger` · `backdrop` · `positioner` · **`content`** · `header` · `drag-trigger` · `indicator` · `title` · `description` · `body` · `footer` · `confirm-trigger` · `cancel-trigger` · `close-trigger`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件。
+
+- 页头取 `title`、`description`，触发器取触发器文字（Vue 是 `trigger-text`，React 是 `trigger`，Web Components 是 `title-text`、`description`、`trigger-text` 三个属性）；没给触发器文字也没写触发器插槽时不铺触发器，开合交给受控的 `open`。
+- 页脚铺取消与确定两颗钮；`actions` 换成只有确定（`alert`）或不铺（`none`），`confirmText` / `cancelText` 改字，缺省取语言包里 `translations.dialog` 的 `ok` / `cancel`。
+- 正文与整段页脚经 `body`、`footer` 插槽给出（React 是同名属性，Web Components 是 `slot="body"` / `slot="footer"` 的节点）。一个组件加三个 prop 就是一个确认对话框。
+
+标准结构不铺的部件：`drag-trigger` · `indicator`。
 
 ## 示例
 
@@ -121,6 +150,44 @@ const open = ref(false);
     </XhDialogContent>
   </XhDialogRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogRoot,
+  XhDialogTitle,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <XhButton variant="solid" onClick={() => setOpen(true)}>打开</XhButton>
+      <span data-demo-output>{`当前：${open ? "展开" : "收起"}`}</span>
+
+      <XhDialogRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        translations={{ close: "关闭" }}
+      >
+        <XhDialogContent>
+          <XhDialogTitle>受控对话框</XhDialogTitle>
+          <XhDialogDescription>
+            这里没有 trigger，开合完全由外面那颗按钮与 open 决定。
+          </XhDialogDescription>
+          <XhDialogCloseTrigger />
+        </XhDialogContent>
+      </XhDialogRoot>
+    </>
+  );
+}
 ```
 
 ```html
@@ -194,6 +261,44 @@ import {
     </XhDialogContent>
   </XhDialogRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDialogRoot
+      role="alertdialog"
+      closeOnEscape={false}
+      closeOnInteractOutside={false}
+    >
+      {({ setOpen }) => (
+        <>
+          <XhDialogTrigger>删除这台设备</XhDialogTrigger>
+          <XhDialogContent>
+            <XhDialogTitle>删除后不可恢复</XhDialogTitle>
+            <XhDialogDescription>
+              设备上的离线数据会一并清除，请确认这是你要的结果。
+            </XhDialogDescription>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <XhButton variant="outline" onClick={() => setOpen(false)}>再想想</XhButton>
+              <XhButton variant="solid" onClick={() => setOpen(false)}>确认删除</XhButton>
+            </div>
+          </XhDialogContent>
+        </>
+      )}
+    </XhDialogRoot>
+  );
+}
 ```
 
 ```html
@@ -278,6 +383,52 @@ const sizes = [
     </XhDialogRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/react";
+
+// 中间档不传 size，缺省即中档
+const sizes = [
+  { key: "sm", size: "sm", label: "sm 窄" },
+  { key: "md", size: undefined, label: "缺省" },
+  { key: "lg", size: "lg", label: "lg 宽" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+      {sizes.map(s => (
+        <XhDialogRoot key={s.key} size={s.size} translations={{ close: "关闭" }}>
+          {({ setOpen }) => (
+            <>
+              <XhDialogTrigger>{s.label}</XhDialogTrigger>
+              <XhDialogContent>
+                <XhDialogTitle>{`${s.label}对话框`}</XhDialogTitle>
+                <XhDialogDescription>
+                  内边距与字号三档一致，只有宽度上限不同。
+                </XhDialogDescription>
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <XhButton variant="solid" onClick={() => setOpen(false)}>知道了</XhButton>
+                </div>
+                <XhDialogCloseTrigger />
+              </XhDialogContent>
+            </>
+          )}
+        </XhDialogRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -392,6 +543,54 @@ const clauses = Array.from({ length: 16 }, (_, i) => `第 ${i + 1} 条 条款正
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDialogBody,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogFooter,
+  XhDialogHeader,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/react";
+
+const clauses = Array.from({ length: 16 }, (_, i) => `第 ${i + 1} 条 条款正文`);
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDialogRoot translations={{ close: "关闭" }}>
+      {({ setOpen }) => (
+        <>
+          <XhDialogTrigger>阅读服务条款</XhDialogTrigger>
+          <XhDialogContent>
+            <XhDialogHeader>
+              <XhDialogTitle>服务条款</XhDialogTitle>
+              <XhDialogDescription>
+                写了 body 那一段，面板自己封顶、正文自己滚，头尾不跟着走。
+              </XhDialogDescription>
+            </XhDialogHeader>
+            <XhDialogBody>
+              {clauses.map(c => (
+                <p key={c} style={{ margin: "0 0 8px" }}>{c}</p>
+              ))}
+            </XhDialogBody>
+            <XhDialogFooter>
+              <XhButton variant="ghost" onClick={() => setOpen(false)}>再看看</XhButton>
+              <XhButton variant="solid" onClick={() => setOpen(false)}>同意</XhButton>
+            </XhDialogFooter>
+            <XhDialogCloseTrigger />
+          </XhDialogContent>
+        </>
+      )}
+    </XhDialogRoot>
+  );
+}
+```
+
 ```html
 <xh-dialog id="dialog-scroll">
   <button data-xh-part="trigger">阅读服务条款</button>
@@ -504,6 +703,65 @@ function submit() {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhButtonIndicator,
+  XhButtonLabel,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [archived, setArchived] = useState(false);
+
+  function submit(): void {
+    setSubmitting(true);
+    setTimeout(() => {
+      setSubmitting(false);
+      setArchived(true);
+      setOpen(false);
+    }, 1200);
+  }
+
+  return (
+    <>
+      <XhDialogRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        closeOnEscape={!submitting}
+        closeOnInteractOutside={!submitting}
+      >
+        <XhDialogTrigger>归档这个项目</XhDialogTrigger>
+        <XhDialogContent>
+          <XhDialogTitle>归档项目</XhDialogTitle>
+          <XhDialogDescription>
+            {submitting ? "正在归档，先别走开。" : "归档后项目转为只读，随时可以恢复。"}
+          </XhDialogDescription>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+            <XhButton variant="ghost" disabled={submitting} onClick={() => setOpen(false)}>
+              取消
+            </XhButton>
+            <XhButton variant="solid" loading={submitting} onClick={submit}>
+              <XhButtonIndicator />
+              <XhButtonLabel>{submitting ? "归档中" : "确认归档"}</XhButtonLabel>
+            </XhButton>
+          </div>
+        </XhDialogContent>
+      </XhDialogRoot>
+      <span data-demo-output>{`项目状态：${archived ? "已归档" : "未归档"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-dialog id="dialog-async" open="false">
   <button data-xh-part="trigger">归档这个项目</button>
@@ -574,223 +832,6 @@ function submit() {
 </script>
 ```
 
-### 命令式确认框
-
-一次函数调用把描述符推入表中并展开对话框；返回的对象随后可修改标题、正文与按钮状态，表中即当前所有实例
-
-```vue
-<script setup lang="ts">
-import {
-  XhButton,
-  XhButtonIndicator,
-  XhButtonLabel,
-  XhDialogContent,
-  XhDialogDescription,
-  XhDialogRoot,
-  XhDialogTitle,
-} from "@xihan-ui/vue";
-import { computed, reactive, ref } from "vue";
-
-interface Spec {
-  id: number;
-  title: string;
-  text: string;
-  confirmLabel: string;
-  loading: boolean;
-}
-
-const specs = reactive<Spec[]>([]);
-const current = ref<Spec | null>(null);
-const open = ref(false);
-let seq = 0;
-
-// 表里每个描述符一段，合成一行
-const summary = computed(() => `描述符表：${specs.map(spec => `${spec.title}（${spec.loading ? "提交中" : "空闲"}）`).join(" · ") || "（空）"}`);
-
-// 一行调用：造描述符、入表、置为当前并展开，最后把它交回调用方
-function ask(title: string, text: string): Spec {
-  seq += 1;
-  const spec = reactive<Spec>({ id: seq, title, text, confirmLabel: "确认", loading: false });
-  specs.push(spec);
-  current.value = spec;
-  open.value = true;
-  return spec;
-}
-
-// 改的是描述符本身，对话框跟着变
-function submit(): void {
-  const spec = current.value;
-  if (!spec)
-    return;
-  spec.loading = true;
-  spec.confirmLabel = "提交中";
-  spec.text = "正在提交，稍等一下。";
-  setTimeout(() => {
-    spec.loading = false;
-    spec.confirmLabel = "确认";
-    spec.text = "这次已经提交完成。";
-    open.value = false;
-  }, 1200);
-}
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 8px">
-    <XhButton variant="solid" @click="ask('删除工作区', '删除后 30 天内还能恢复。')">
-      删除工作区
-    </XhButton>
-    <XhButton
-      variant="outline"
-      @click="ask('导出数据', '导出任务在后台跑，完成后发一条通知。')"
-    >
-      导出数据
-    </XhButton>
-  </div>
-
-  <span data-demo-output :title="summary">{{ summary }}</span>
-
-  <XhDialogRoot
-    v-model:open="open"
-    :close-on-escape="!current?.loading"
-    :close-on-interact-outside="!current?.loading"
-  >
-    <XhDialogContent v-if="current">
-      <XhDialogTitle>{{ current.title }}</XhDialogTitle>
-      <XhDialogDescription>{{ current.text }}</XhDialogDescription>
-      <div style="display: flex; justify-content: flex-end; gap: 8px">
-        <XhButton variant="ghost" :disabled="current.loading" @click="open = false">
-          取消
-        </XhButton>
-        <XhButton variant="solid" :loading="current.loading" @click="submit">
-          <XhButtonIndicator />
-          <XhButtonLabel>{{ current.confirmLabel }}</XhButtonLabel>
-        </XhButton>
-      </div>
-    </XhDialogContent>
-  </XhDialogRoot>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 8px">
-  <xh-button variant="solid" id="dialog-imperative-remove">
-    <button data-xh-part="root">删除工作区</button>
-  </xh-button>
-  <xh-button variant="outline" id="dialog-imperative-export">
-    <button data-xh-part="root">导出数据</button>
-  </xh-button>
-</div>
-
-<span id="dialog-imperative-specs" data-demo-output>描述符表：（空）</span>
-
-<xh-dialog id="dialog-imperative" open="false">
-  <div data-xh-part="backdrop"></div>
-  <div data-xh-part="positioner">
-    <div data-xh-part="content">
-      <h2 data-xh-part="title"></h2>
-      <p data-xh-part="description"></p>
-      <div style="display: flex; justify-content: flex-end; gap: 8px">
-        <xh-button variant="ghost" id="dialog-imperative-cancel">
-          <button data-xh-part="root">取消</button>
-        </xh-button>
-        <xh-button variant="solid" id="dialog-imperative-ok">
-          <button data-xh-part="root">
-            <span data-xh-part="indicator"></span>
-            <span data-xh-part="label">确认</span>
-          </button>
-        </xh-button>
-      </div>
-    </div>
-  </div>
-</xh-dialog>
-
-<script type="module">
-  const dialog = document.getElementById("dialog-imperative");
-  const title = dialog.querySelector('[data-xh-part="title"]');
-  const description = dialog.querySelector('[data-xh-part="description"]');
-  const cancel = document.getElementById("dialog-imperative-cancel");
-  const ok = document.getElementById("dialog-imperative-ok");
-  const label = ok.querySelector('[data-xh-part="label"]');
-  const table = document.getElementById("dialog-imperative-specs");
-
-  const specs = [];
-  let current = null;
-  let seq = 0;
-
-  // 一行调用：造描述符、入表、置为当前并展开，最后把它交回调用方
-  function ask(specTitle, text) {
-    seq += 1;
-    const spec = {
-      id: seq,
-      title: specTitle,
-      text,
-      confirmLabel: "确认",
-      loading: false,
-    };
-    specs.push(spec);
-    current = spec;
-    dialog.open = true;
-    render();
-    return spec;
-  }
-
-  // 对话框与描述符表都照当前描述符重画；表里每个描述符一段，合成一行
-  function render() {
-    if (current) {
-      title.textContent = current.title;
-      description.textContent = current.text;
-      label.textContent = current.confirmLabel;
-      ok.loading = current.loading;
-      cancel.disabled = current.loading;
-    }
-    const rows = specs.map(
-      (spec) => `${spec.title}（${spec.loading ? "提交中" : "空闲"}）`,
-    );
-    table.textContent = `描述符表：${rows.join(" · ") || "（空）"}`;
-    table.title = table.textContent;
-  }
-
-  // 改的是描述符本身，对话框跟着变
-  function submit() {
-    const spec = current;
-    if (!spec) return;
-    spec.loading = true;
-    spec.confirmLabel = "提交中";
-    spec.text = "正在提交，稍等一下。";
-    render();
-    setTimeout(() => {
-      spec.loading = false;
-      spec.confirmLabel = "确认";
-      spec.text = "这次已经提交完成。";
-      render();
-      dialog.open = false;
-    }, 1200);
-  }
-
-  // 提交在途时不写回 open，Esc 与点遮罩都关不掉
-  dialog.addEventListener("open-change", (event) => {
-    if (current?.loading) return;
-    dialog.open = event.detail.open;
-  });
-
-  document
-    .getElementById("dialog-imperative-remove")
-    .addEventListener("click", () => {
-      ask("删除工作区", "删除后 30 天内还能恢复。");
-    });
-  document
-    .getElementById("dialog-imperative-export")
-    .addEventListener("click", () => {
-      ask("导出数据", "导出任务在后台跑，完成后发一条通知。");
-    });
-
-  cancel.addEventListener("click", () => {
-    dialog.open = false;
-  });
-  ok.addEventListener("click", submit);
-</script>
-```
-
 ### 可拖动
 
 draggable 让标题栏成为拖动区，面板始终夹在视口内；标题栏里的拖动把手让键盘也能挪：方向键挪一步，Enter 回到居中
@@ -826,6 +867,44 @@ import {
     </XhDialogContent>
   </XhDialogRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogDragTrigger,
+  XhDialogHeader,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDialogRoot draggable translations={{ close: "关闭", dragTrigger: "移动对话框" }}>
+      {({ setOpen }) => (
+        <>
+          <XhDialogTrigger>打开可拖动的对话框</XhDialogTrigger>
+          <XhDialogContent>
+            <XhDialogHeader>
+              <XhDialogDragTrigger />
+              <XhDialogTitle>拖住标题栏挪窗口</XhDialogTitle>
+              <XhDialogDescription>每次打开都从正中开始；拖出视口的那一截会被夹回来。</XhDialogDescription>
+            </XhDialogHeader>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <XhButton variant="solid" onClick={() => setOpen(false)}>关闭</XhButton>
+            </div>
+            <XhDialogCloseTrigger />
+          </XhDialogContent>
+        </>
+      )}
+    </XhDialogRoot>
+  );
+}
 ```
 
 ```html
@@ -905,6 +984,50 @@ async function remove(): Promise<void> {
 </template>
 ```
 
+```tsx
+import type { DialogService } from "@xihan-ui/react";
+import type { ReactNode } from "react";
+import { createDialogService, XhButton } from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const modal = useRef<DialogService>(undefined);
+  function use(): DialogService {
+    modal.current ??= createDialogService();
+    return modal.current;
+  }
+  useEffect(() => () => modal.current?.dispose(), []);
+
+  const [lastAnswer, setLastAnswer] = useState("（还没问过）");
+
+  async function remove(): Promise<void> {
+    const ok = await use().confirm({
+      title: "删除工作区",
+      content: "删除后 30 天内还能恢复。",
+      tone: "danger",
+      okText: "删除",
+      onOk: () => new Promise(r => setTimeout(r, 900)),
+    });
+    setLastAnswer(ok ? "已删除" : "取消了");
+  }
+
+  return (
+    <>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+        <XhButton variant="solid" tone="danger" onClick={() => remove()}>删除工作区</XhButton>
+        <XhButton
+          variant="outline"
+          onClick={() => use().error({ title: "同步失败", content: "稍后重试。" })}
+        >
+          error 告知框
+        </XhButton>
+      </div>
+      <span data-demo-output>{`上次答复：${lastAnswer}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
   <xh-button id="dialog-service-remove" variant="solid" tone="danger">
@@ -939,60 +1062,222 @@ async function remove(): Promise<void> {
 </script>
 ```
 
-### props 写法
+### 手写部件
 
-不写结构时按标准结构铺：标题、说明与触发器文字三项写出一个确认对话框；确认动作返回 Promise 时等它落定才收起，期间确定钮转圈
+不传 open 即为非受控；Esc 或点击遮罩关闭，关闭后焦点回到触发按钮
 
 ```vue
 <script setup lang="ts">
-import { XhDialogRoot } from "@xihan-ui/vue";
-import { ref } from "vue";
-
-const archived = ref(false);
-
-function archive(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      archived.value = true;
-      resolve();
-    }, 1200);
-  });
-}
+import {
+  XhButton,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhDialogRoot
-    trigger-text="归档这个项目"
-    title="归档项目"
-    description="归档后项目转为只读，随时可以恢复。"
-    confirm-text="确认归档"
-    @confirm="archive"
-  />
-  <span data-demo-output>项目状态：{{ archived ? "已归档" : "未归档" }}</span>
+  <XhDialogRoot v-slot="{ setOpen }" :translations="{ close: '关闭' }">
+    <XhDialogTrigger>打开对话框</XhDialogTrigger>
+    <XhDialogContent>
+      <XhDialogTitle>确认发布</XhDialogTitle>
+      <XhDialogDescription>
+        发布后这篇文档对所有人可见，之后仍可撤回。
+      </XhDialogDescription>
+      <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <XhButton variant="ghost" @click="setOpen(false)">取消</XhButton>
+        <XhButton variant="solid" @click="setOpen(false)">发布</XhButton>
+      </div>
+      <XhDialogCloseTrigger />
+    </XhDialogContent>
+  </XhDialogRoot>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogDescription,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    // 带载荷的默认插槽写成函数式 children，setOpen 从载荷里取
+    <XhDialogRoot translations={{ close: "关闭" }}>
+      {({ setOpen }) => (
+        <>
+          <XhDialogTrigger>打开对话框</XhDialogTrigger>
+          <XhDialogContent>
+            <XhDialogTitle>确认发布</XhDialogTitle>
+            <XhDialogDescription>
+              发布后这篇文档对所有人可见，之后仍可撤回。
+            </XhDialogDescription>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <XhButton variant="ghost" onClick={() => setOpen(false)}>取消</XhButton>
+              <XhButton variant="solid" onClick={() => setOpen(false)}>发布</XhButton>
+            </div>
+            <XhDialogCloseTrigger />
+          </XhDialogContent>
+        </>
+      )}
+    </XhDialogRoot>
+  );
+}
+```
+
 ```html
-<xh-dialog
-  id="dialog-props"
-  trigger-text="归档这个项目"
-  title-text="归档项目"
-  description="归档后项目转为只读，随时可以恢复。"
-  confirm-text="确认归档"
-></xh-dialog>
-<span data-demo-output>项目状态：<span id="dialog-props-state">未归档</span></span>
+<xh-dialog id="dialog-basic">
+  <button data-xh-part="trigger">打开对话框</button>
+  <div data-xh-part="backdrop"></div>
+  <div data-xh-part="positioner">
+    <div data-xh-part="content">
+      <h2 data-xh-part="title">确认发布</h2>
+      <p data-xh-part="description">
+        发布后这篇文档对所有人可见，之后仍可撤回。
+      </p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <xh-button variant="ghost">
+          <button data-xh-part="root" data-dismiss>取消</button>
+        </xh-button>
+        <xh-button variant="solid">
+          <button data-xh-part="root" data-dismiss>发布</button>
+        </xh-button>
+      </div>
+      <button data-xh-part="close-trigger" aria-label="关闭"></button>
+    </div>
+  </div>
+</xh-dialog>
 
 <script type="module">
-  const dialog = document.getElementById("dialog-props");
-  const state = document.getElementById("dialog-props-state");
+  // 底部两个按钮把关闭转交给已接线的关闭部件
+  const dialog = document.getElementById("dialog-basic");
+  const close = dialog.querySelector('[data-xh-part="close-trigger"]');
+  for (const button of dialog.querySelectorAll("[data-dismiss]")) {
+    button.addEventListener("click", () => close.click());
+  }
+</script>
+```
 
-  // 事件拿不到监听函数的返回值：异步动作交给 confirmAction，元素等它兑现才收起
-  dialog.confirmAction = () => new Promise((resolve) => {
-    setTimeout(() => {
-      state.textContent = "已归档";
-      resolve();
-    }, 1200);
-  });
+### 全屏
+
+fullscreen 让面板铺满视口：头尾定在原处，正文吃掉剩下的高度；内容多到值得占满一屏时用，比如编辑一份长表单
+
+```vue
+<script setup lang="ts">
+import {
+  XhButton,
+  XhDialogBody,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogFooter,
+  XhDialogHeader,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/vue";
+</script>
+
+<template>
+  <XhDialogRoot v-slot="{ setOpen }" fullscreen :translations="{ close: '关闭' }">
+    <XhDialogTrigger>全屏编辑</XhDialogTrigger>
+    <XhDialogContent>
+      <XhDialogHeader>
+        <XhDialogTitle>编辑季度报表</XhDialogTitle>
+      </XhDialogHeader>
+      <XhDialogBody>
+        <p>正文占满头尾之间的全部高度，内容超出时在这一段里滚动。</p>
+      </XhDialogBody>
+      <XhDialogFooter>
+        <XhButton @click="setOpen(false)">取消</XhButton>
+        <XhButton variant="solid" @click="setOpen(false)">保存</XhButton>
+      </XhDialogFooter>
+      <XhDialogCloseTrigger />
+    </XhDialogContent>
+  </XhDialogRoot>
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDialogBody,
+  XhDialogCloseTrigger,
+  XhDialogContent,
+  XhDialogFooter,
+  XhDialogHeader,
+  XhDialogRoot,
+  XhDialogTitle,
+  XhDialogTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDialogRoot fullscreen translations={{ close: "关闭" }}>
+      {({ setOpen }) => (
+        <>
+          <XhDialogTrigger>全屏编辑</XhDialogTrigger>
+          <XhDialogContent>
+            <XhDialogHeader>
+              <XhDialogTitle>编辑季度报表</XhDialogTitle>
+            </XhDialogHeader>
+            <XhDialogBody>
+              <p>正文占满头尾之间的全部高度，内容超出时在这一段里滚动。</p>
+            </XhDialogBody>
+            <XhDialogFooter>
+              <XhButton onClick={() => setOpen(false)}>取消</XhButton>
+              <XhButton variant="solid" onClick={() => setOpen(false)}>保存</XhButton>
+            </XhDialogFooter>
+            <XhDialogCloseTrigger />
+          </XhDialogContent>
+        </>
+      )}
+    </XhDialogRoot>
+  );
+}
+```
+
+```html
+<xh-dialog id="dialog-fullscreen" fullscreen>
+  <button data-xh-part="trigger">全屏编辑</button>
+  <div data-xh-part="backdrop"></div>
+  <!-- 面板靠定位层拉满，全屏时这一层不能省 -->
+  <div data-xh-part="positioner">
+    <div data-xh-part="content">
+      <div data-xh-part="header">
+        <h2 data-xh-part="title">编辑季度报表</h2>
+      </div>
+      <div data-xh-part="body">
+        <p>正文占满头尾之间的全部高度，内容超出时在这一段里滚动。</p>
+      </div>
+      <div data-xh-part="footer">
+        <xh-button>
+          <button data-xh-part="root" data-dismiss>取消</button>
+        </xh-button>
+        <xh-button variant="solid">
+          <button data-xh-part="root" data-dismiss>保存</button>
+        </xh-button>
+      </div>
+      <button data-xh-part="close-trigger" aria-label="关闭"></button>
+    </div>
+  </div>
+</xh-dialog>
+
+<script type="module">
+  // 页脚的两颗按钮把关闭转交给关闭部件
+  const dialog = document.getElementById("dialog-fullscreen");
+  const close = dialog.querySelector('[data-xh-part="close-trigger"]');
+  for (const button of dialog.querySelectorAll("[data-dismiss]"))
+    button.addEventListener("click", () => close.click());
 </script>
 ```
 
@@ -1012,18 +1297,16 @@ function archive(): Promise<void> {
 ### 特性
 
 - `modal` 决定是否锁住下层：非模态不创建遮罩，页面仍可点击、聚焦和滚动；展开期间切换会同步更新这些约束。
-- 焦点进入时落在 `initialFocus`；没给时落在内容里第一个可聚焦的控件上，越过关闭钮与拖动把手（除它们之外没有可聚焦的才落在关闭钮上），`alertdialog` 落在内容容器本身。关闭后归还触发器。
-- `role` 写成 `alertdialog` 时内容是警示对话框：读屏用更强的语气，点外面不关。Web Components 侧的属性是 `dialog-role`：`role` 是 HTML 全局属性，写在宿主上宿主本身就成了对话框，连同里面的触发钮。
-- `closeOnEscape` 与 `closeOnInteractOutside` 可分别关闭，避免填写中的表单因误点外部而丢失。
+- `role` 写成 `alertdialog` 时点外面不关。Web Components 侧的属性是 `dialog-role`：`role` 是 HTML 全局属性，写在宿主上宿主本身就成了对话框，连同里面的触发钮。
+- `closeOnEscape` 与 `closeOnInteractOutside` 分别管 Escape 与点外面能否关闭。
 - 内容区可以内部滚动。Body 是模态滚动面：滚到头不带动页面，内容高度变化时保留稳定的滚动条空道。
-- `draggable` 让面板可以挪走：指针按住标题栏（header，没写 header 时是 title）即跟手，落在标题栏里的按钮、链接与表单控件照常点；面板四边始终夹在视口内，每次打开都从居中落点起。键盘经 `drag-trigger` 挪：它是一块透明的把手，放在 header 里时铺满标题栏，焦点落在它上面时方向键挪一步（10px）、Shift 挪一大步（50px）、Enter / Space 回到居中；初始焦点越过它，落到第一个真正的控件上。位移写成 content 上的两个私有槽、按 transform 平移，与进出场的 translate / scale 叠加，拖过的面板从拖到的位置退场。Web Components 侧的属性是 `panel-draggable`：`draggable` 是 HTML 全局属性，写在宿主上会把它变成原生拖放源。
-- 面板走 sheet 三件套（1px 描边、不透明底、lg 档投影），sheet 圆角 10px，不叠渐变与顶光。分三段时头部是一条 48px 的带（紧凑档 44px），横向内衬 20px；正文纵 24 横 20，尾段纵 16 横 20；头下、尾上各一条贴边的 1px 内部分隔线。不分三段时标题行同样落在顶上那条 48px 带的中线上。触发器与关闭按钮走 Action Control 家族配方：触发器为 text 档中性描边，关闭按钮为 icon 档 ghost 面，悬停与按下沿画布承载阶梯换底，Space / Enter 与触屏按住期间投影 `data-pressed`。关闭钮的叉 12px，距右 16px、落在头部带的中线上。标题取页面级面板标题档（heading-3）、正文色，说明文字为 13px 说明档。
-- 关闭时内容立即失活并退出可访问树，内容与遮罩的有限退场动画全部完成后再释放模态资源，并发出 `onExitComplete` / `exit-complete`。重开撤销旧退出，卸载立即清理。
-- 内容第一次打开才挂载，缺省在退场动画播完后卸载、下次打开重新挂载。反复开合而内容又重时（设置面板、长表单）把 `unmountOnExit` 设为 false：打开过之后收起只隐藏——定位层以内联 `display: none` 收起、遮罩不留、Portal 视觉桥断开——面板里的组件状态、输入与滚动位置都留着，再打开不必重挂。Web Components 的作者节点一向常驻；写进 content 里一个 `<template>` 的内容按同一规则挂卸：第一次打开克隆，缺省退场播完撤走，`unmount-on-exit="false"` 时克隆一次之后常驻。
-- 不写子内容时按标准结构铺：`title`、`description` 与触发器文字给出页头与触发器（Vue 是 `trigger-text`，React 是 `trigger`，Web Components 是 `title-text`、`description`、`trigger-text` 三个属性），页脚铺取消与确定两颗钮；`actions` 换成只有确定（`alert`）或不铺（`none`），`confirmText` / `cancelText` 改字，缺省取语言包里 `translations.dialog` 的 `ok` / `cancel`。正文与整段页脚经 `body`、`footer` 插槽给出（React 是同名属性，Web Components 是 `slot="body"` / `slot="footer"` 的节点）。一个组件加三个 prop 就是一个确认对话框。
-- 确定钮发 `confirm`：`onConfirm` 返回 Promise 时对话框等它兑现才收起、确定钮转圈，期间 Escape 与点外面关不掉，拒绝则留在原地并发 `confirm-error`（Web Components 把异步动作交给 `confirmAction` 属性，`confirm` 事件只作通知）。取消钮发 `cancel-press` 并收起；关闭钮随时收得起，挂起中的确认随之作废。手写部件时 `XhDialogConfirmTrigger` / `XhDialogCancelTrigger` 是同一对按钮，组合写法照旧。
-- 另有命令式服务，业务代码一次调用即可弹出。
-- 命令式服务与声明式组件共用 `Header / Body / Footer` 三段：标题和徽记在 Header，字符串、函数正文及取值表单在 Body，操作按钮在 Footer。长内容只滚动 Body，头尾保留在面板内。
+- `draggable` 让面板可以挪走：落在标题栏里的按钮、链接与表单控件照常点。键盘经 `drag-trigger` 挪：它是一块透明的把手，放在 header 里时铺满标题栏。拖动位移与进出场的平移、缩放叠加，拖过的面板从拖到的位置退场。Web Components 侧的属性是 `panel-draggable`：`draggable` 是 HTML 全局属性，写在宿主上会把它变成原生拖放源。
+- `fullscreen` 下分了 header / body / footer 三段时头尾定在原处、正文吃掉剩下的高度。面板靠 `positioner` 拉满：Vue / React 的 Content 自带这一层，Web Components 要写 `positioner` 部件。
+- 面板是实体面：1px 描边、不透明底、lg 档投影，圆角 10px，不叠渐变与顶光。分三段时头部是一条 48px 的带（紧凑档 44px），横向内衬 20px；正文纵 24 横 20，尾段纵 16 横 20；头下、尾上各一条贴边的 1px 内部分隔线。不分三段时标题行同样落在顶上那条 48px 带的中线上。触发器是中性描边的文字钮，关闭钮是无底（ghost）的图标钮，与[按钮](./button)同一套悬停与按下换底，触屏按住期间也投影 `data-pressed`。关闭钮的叉 12px，距右 16px、落在头部带的中线上。标题取页面级面板标题档（heading-3）、正文色，说明文字为 13px 说明档。
+- 关闭时内容立即失活并退出可访问树，内容与遮罩的退场动画全部完成后再释放模态资源，并发出 `onExitComplete` / `exit-complete`。重开撤销旧退出。
+- `unmountOnExit` 为 false 时，收起由定位层的内联 `display: none` 隐藏、遮罩不留。Web Components 的作者节点一向常驻；写进 content 里一个 `<template>` 的内容按同一规则挂卸：第一次打开克隆，缺省退场播完撤走，`unmount-on-exit="false"` 时克隆一次之后常驻。
+- 确定钮可以挂起异步动作（React 经 `onConfirm`，Web Components 经 `confirmAction`）：挂起期间 Escape 与点外面关不掉，关闭钮随时收得起，挂起中的确认随之作废。手写部件时 `XhDialogConfirmTrigger` / `XhDialogCancelTrigger` 是同一对按钮，组合写法照旧。
+- 另有命令式服务，业务代码一次调用即可弹出。服务与声明式组件共用 `Header / Body / Footer` 三段：标题和徽记在 Header，字符串、函数正文及取值表单在 Body，操作按钮在 Footer。长内容只滚动 Body，头尾保留在面板内。
 - 命令式服务的 `onOk` 返回 `false` 只阻止关闭；同步抛错或 Promise 拒绝会保持对话框打开，设置独立 `service.actionError` 并触发 `onActionError({ cause })`。`cause` 保留原始异常，不直接转成用户提示。
 - 失败提示与确定 / 取消钮缺省取语言包里 `translations.dialog` 的 `actionError` / `ok` / `cancel`（服务 `config` 里的语言包，自定义元素侧取宿主所在处的全局配置），个别服务用 `actionErrorText` / `okText` / `cancelText` 覆盖：Vue 支持字符串/ref/getter，React 支持字符串/getter，Web Components 使用字符串，与各端按钮文案合同一致；提示位于 Body 的 `role=alert` 实时区。重试先清理旧异常，关闭或切换请求后旧 Promise 不再写回。
 - 服务宿主或函数正文渲染失败会拒绝所属请求，`onActionError` 通知自身失败也会拒绝所属请求；业务需要处理返回 Promise 的拒绝。显式 `target` 必须是当前文档中已经连接的元素，无法展示时不会解析为取消或永久等待。
@@ -1050,8 +1333,8 @@ function archive(): Promise<void> {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-dialog>` |
-| Vue 组件 | `XhDialogBody` `XhDialogCancelTrigger` `XhDialogCloseTrigger` `XhDialogConfirmTrigger` `XhDialogContent` `XhDialogDescription` `XhDialogDragTrigger` `XhDialogFooter` `XhDialogHeader` `XhDialogIndicator` `XhDialogRoot` `XhDialogTitle` `XhDialogTrigger` |
-| 组合式函数 | `useDialog` |
+| Vue / React 组件 | `XhDialogBody` `XhDialogCancelTrigger` `XhDialogCloseTrigger` `XhDialogConfirmTrigger` `XhDialogContent` `XhDialogDescription` `XhDialogDragTrigger` `XhDialogFooter` `XhDialogHeader` `XhDialogIndicator` `XhDialogRoot` `XhDialogTitle` `XhDialogTrigger` |
+| Vue 组合式函数 | `useDialog` |
 | 状态机 | `dialogMachine` |
 | 皮肤 | `@xihan-ui/styles/dialog.css` |
 
@@ -1068,6 +1351,7 @@ function archive(): Promise<void> {
 | `restoreFocus` | `boolean` |  |  |
 | `initialFocus` | `string` |  | 展开后先聚焦到 content 内匹配该选择器的元素；选择器不匹配时回退为默认聚焦顺序。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。只影响 content 的最大宽度，写在 content 上（本组件没有 root 部件）。 |
+| `fullscreen` | `boolean` |  | 全屏：面板铺满视口——定位层只留安全区那一段内衬，面板撑满它；贴住视口的边不取圆角、不画描边与投影， 进退场取全屏面的淡变。宽度档 size 与拖动 draggable 在这一档不生效。写在 positioner 与 content 上。默认 false。 |
 | `variant` | `OverlayBackdropVariant` |  | 遮罩形态：opaque / blur / transparent。写在 backdrop 上，只影响该层的底色与模糊。 |
 | `draggable` | `boolean` |  | 可拖动：指针按住标题栏（header，没有 header 时是 title）或 drag-trigger 把面板挪走， 键盘在 drag-trigger 上用方向键挪；面板始终夹在视口内。默认 false。每次打开都从居中落点起。 |
 | `unmountOnExit` | `boolean` |  | 收起动画播完后卸载内容，默认 true。内容总是第一次打开才挂载；设为 false 时此后收起只隐藏、不卸载， 再打开不重挂：内容里的组件状态、输入与滚动位置都留着，重开也不再付一遍挂载开销。 适合反复开合、内容又重（设置面板、长表单）的浮层。 |
@@ -1078,15 +1362,15 @@ function archive(): Promise<void> {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `confirm` | `CustomEvent` | 点了确定钮；随后收起。异步门经 confirmAction 属性：事件拿不到监听函数的返回值， 给元素赋 `confirmAction = () =&gt; thenable` 即挂起确认门，confirm 事件照发只作通知 |
-| `confirm-error` | `CustomEvent` | 确认动作同步抛出或 thenable 拒绝；detail 为 `{ cause }`，保留原始原因 |
-| `cancel-press` | `CustomEvent` | 点了取消钮；随后收起。Escape、层外交互与关闭钮只发 open-change |
-| `exit-complete` | `CustomEvent` | 退出完成且本层资源已释放 |
 | `open-change` | `DialogOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `confirm` | — | 点了确定钮；随后收起。异步门经 confirmAction 属性：事件拿不到监听函数的返回值， 给元素赋 `confirmAction = () =&gt; thenable` 即挂起确认门，confirm 事件照发只作通知 |
+| `confirm-error` | `DialogConfirmErrorDetails` | 确认动作同步抛出或 thenable 拒绝；detail 为 `{ cause }`，保留原始原因 |
+| `cancel-press` | — | 点了取消钮；随后收起。Escape、层外交互与关闭钮只发 open-change |
+| `exit-complete` | — | 退出完成且本层资源已释放 |
 
 ### 插槽
 
@@ -1196,17 +1480,21 @@ function archive(): Promise<void> {
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
-| `content` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
-| `content` | `aria-labelledby` | `title` 部件的 id \| undefined |
+| `backdrop` | `aria-hidden` | 'true' |
+| `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
 | `content` | `aria-modal` | 'true' \| 'false' |
-| `content` | `role` | props.role |
+| `content` | `role` | 'dialog' \| 'alertdialog' |
 | `drag-trigger` | `aria-disabled` | 'false' \| 'true' |
 | `drag-trigger` | `aria-label` | translations.dragTrigger |
 | `indicator` | `aria-hidden` | 'true' |
-| `confirm-trigger` | `aria-busy` | 'true' \| undefined |
-| `confirm-trigger` | `aria-disabled` | 'true' \| undefined |
+| `confirm-trigger` | `aria-busy` | 'true'（条件成立时才出现） |
+| `confirm-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `close-trigger` | `aria-label` | translations.close |
+
+- 焦点进入时落在 `initialFocus`；没给时落在内容里第一个可聚焦的控件上，越过关闭钮与拖动把手（除它们之外没有可聚焦的才落在关闭钮上），`alertdialog` 落在内容容器本身。关闭后归还触发器。
+- `alertdialog` 让读屏用更强的语气念出内容。
 
 ## 样式参考
 
@@ -1232,16 +1520,19 @@ function archive(): Promise<void> {
 | `backdrop` | `data-instant` | ''（条件成立时才出现） |
 | `backdrop` | `data-state` | 'open' \| 'closed' |
 | `backdrop` | `data-variant` | props.variant |
+| `positioner` | `data-fullscreen` | ''（条件成立时才出现） |
 | `positioner` | `data-positioned` | '' |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-draggable` | ''（条件成立时才出现） |
 | `content` | `data-dragging` | ''（条件成立时才出现） |
+| `content` | `data-fullscreen` | ''（条件成立时才出现） |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-size` | props.size |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `header` | `data-draggable` | ''（条件成立时才出现） |
 | `drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `drag-trigger` | `data-dragging` | ''（条件成立时才出现） |
+| `indicator` | `data-xh-glyph` | '' |
 | `title` | `data-draggable` | ''（条件成立时才出现） |
 | `confirm-trigger` | `data-loading` | ''（条件成立时才出现） |
 | `confirm-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -1264,6 +1555,7 @@ function archive(): Promise<void> {
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1280,11 +1572,9 @@ function archive(): Promise<void> {
 | `--xh-dialog-body-px` | `body` | `padding-inline` | `default` | `--xh-overlay-sheet-px` | dialog 的 body 部件 padding-inline 覆盖槽。 |
 | `--xh-dialog-body-py` | `body` | `padding-block` | `default` | `--xh-overlay-sheet-body-py` | dialog 的 body 部件 padding-block 覆盖槽。 |
 | `--xh-dialog-border` | `content` | `border` | `default` | `--xh-material-elevated-border` | dialog 的 content 部件 border 覆盖槽。 |
-| `--xh-dialog-close-bg-active` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | dialog 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-dialog-close-bg-focus` | `close-trigger` | `background-color` | `focus-visible` | `--xh-_action-variant-bg-focus-visible` | dialog 的 close-trigger 部件 background-color 覆盖槽。 |
 | `--xh-dialog-close-bg-hover` | `close-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | dialog 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-dialog-close-fg` | `close-trigger` | `color` | `default` | `--xh-fg-muted` | dialog 的 close-trigger 部件 color 覆盖槽。 |
-| `--xh-dialog-close-fg-focus` | `close-trigger` | `color` | `focus-visible` | `--xh-dialog-close-fg-hover` | dialog 的 close-trigger 部件 color 覆盖槽。 |
+| `--xh-dialog-close-bg-pressed` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | dialog 的 close-trigger 部件 background-color 覆盖槽。 |
+| `--xh-dialog-close-fg` | `close-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | dialog 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-dialog-close-fg-hover` | `close-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed` | dialog 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-dialog-close-radius` | `close-trigger` | `border-radius` | `default` | `--xh-shape-control` | dialog 的 close-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-dialog-close-size` | `close-trigger`<br>`content`<br>`title` | `block-size`<br>`inline-size`<br>`inset-block-start`<br>`padding-inline-end` | `default`<br>`has([data-scope='dialog'][data-part='close-trigger'])`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-h-sm` | dialog 的 close-trigger、content、title 部件 block-size、inline-size、inset-block-start、padding-inline-end 覆盖槽。 |
@@ -1311,7 +1601,7 @@ function archive(): Promise<void> {
 | `--xh-dialog-indicator-size` | `indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-glyph-size-md` | dialog 的 indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
 | `--xh-dialog-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | dialog 的 positioner 部件 z-index 覆盖槽。 |
 | `--xh-dialog-max-w` | `content` | `max-inline-size` | `default` | `--xh-_dialog-max-w` | dialog 的 content 部件 max-inline-size 覆盖槽。 |
-| `--xh-dialog-positioner-padding` | `positioner` | `padding-block-end`<br>`padding-block-start`<br>`padding-inline` | `default` | `--xh-space-4` | dialog 的 positioner 部件 padding-block-end、padding-block-start、padding-inline 覆盖槽。 |
+| `--xh-dialog-positioner-p` | `positioner` | `padding-block-end`<br>`padding-block-start`<br>`padding-inline` | `default` | `--xh-space-4` | dialog 的 positioner 部件 padding-block-end、padding-block-start、padding-inline 覆盖槽。 |
 | `--xh-dialog-px` | `content` | `padding-inline` | `default` | `--xh-overlay-sheet-px` | dialog 的 content 部件 padding-inline 覆盖槽。 |
 | `--xh-dialog-py` | `content` | `padding-block-end`<br>`padding-block-start` | `default` | `--xh-_dialog-header-pt`<br>`--xh-overlay-sheet-body-py` | dialog 的 content 部件 padding-block-end、padding-block-start 覆盖槽。 |
 | `--xh-dialog-radius` | `content` | `border-radius` | `default` | `--xh-shape-sheet` | dialog 的 content 部件 border-radius 覆盖槽。 |

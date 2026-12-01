@@ -87,6 +87,86 @@ function validate(values: Record<string, unknown>) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormErrorSummary,
+  XhFormErrorSummaryItem,
+  XhFormFieldGroup,
+  XhFormResetTrigger,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+} from "@xihan-ui/react";
+
+function validate(values: Record<string, unknown>): Record<string, string> {
+  return {
+    email: String(values.email ?? "").includes("@") ? "" : "邮箱要带一个 @",
+    nickname: String(values.nickname ?? "").trim() ? "" : "昵称不能为空",
+  };
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFormRoot
+      defaultValues={{ email: "", nickname: "" }}
+      validate={validate}
+      style={{ inlineSize: "320px" }}
+    >
+      <XhFormErrorSummary>
+        {({ errorCount }) => (
+          <>
+            <span>{`共 ${errorCount} 处需要修改`}</span>
+            <XhFormErrorSummaryItem name="email">{({ error }) => error}</XhFormErrorSummaryItem>
+            <XhFormErrorSummaryItem name="nickname">{({ error }) => error}</XhFormErrorSummaryItem>
+          </>
+        )}
+      </XhFormErrorSummary>
+
+      <XhFormFieldGroup name="email">
+        {({ value, error, invalid, setValue }) => (
+          <XhFieldRoot invalid={invalid} required>
+            <XhFieldLabel>邮箱</XhFieldLabel>
+            <XhFieldControl>
+              <input
+                type="email"
+                placeholder="you@example.com"
+                value={value as string}
+                onInput={event => setValue((event.target as HTMLInputElement).value)}
+              />
+            </XhFieldControl>
+            <XhFieldErrorText>{error}</XhFieldErrorText>
+          </XhFieldRoot>
+        )}
+      </XhFormFieldGroup>
+
+      <XhFormFieldGroup name="nickname">
+        {({ value, error, invalid, setValue }) => (
+          <XhFieldRoot invalid={invalid} required>
+            <XhFieldLabel>昵称</XhFieldLabel>
+            <XhFieldControl>
+              <input
+                value={value as string}
+                onInput={event => setValue((event.target as HTMLInputElement).value)}
+              />
+            </XhFieldControl>
+            <XhFieldErrorText>{error}</XhFieldErrorText>
+          </XhFieldRoot>
+        )}
+      </XhFormFieldGroup>
+
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+        <XhFormResetTrigger>重置</XhFormResetTrigger>
+      </div>
+    </XhFormRoot>
+  );
+}
+```
+
 ```html
 <xh-form id="form-basic">
   <form data-xh-part="root" style="inline-size: 320px">
@@ -246,6 +326,78 @@ function validate(values: Record<string, unknown>) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormFieldGroup,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+} from "@xihan-ui/react";
+
+function validate(values: Record<string, unknown>): Record<string, string> {
+  const port = String(values.port ?? "").trim();
+  return { port: /^\d+$/.test(port) ? "" : "端口只能是数字" };
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {/* 失焦时校验这一个字段：填的过程中不打断 */}
+      <XhFormRoot
+        defaultValues={{ port: "abc" }}
+        validate={validate}
+        validateOn="blur"
+        style={{ inlineSize: "240px" }}
+      >
+        <XhFormFieldGroup name="port">
+          {({ value, error, invalid, setValue }) => (
+            <XhFieldRoot invalid={invalid}>
+              <XhFieldLabel>端口（失焦校验）</XhFieldLabel>
+              <XhFieldControl>
+                <input
+                  value={value as string}
+                  onInput={event => setValue((event.target as HTMLInputElement).value)}
+                />
+              </XhFieldControl>
+              <XhFieldErrorText>{error}</XhFieldErrorText>
+            </XhFieldRoot>
+          )}
+        </XhFormFieldGroup>
+        <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+      </XhFormRoot>
+
+      {/* 改一个字就校验一次：错误随输入实时消长 */}
+      <XhFormRoot
+        defaultValues={{ port: "abc" }}
+        validate={validate}
+        validateOn="change"
+        style={{ inlineSize: "240px" }}
+      >
+        <XhFormFieldGroup name="port">
+          {({ value, error, invalid, setValue }) => (
+            <XhFieldRoot invalid={invalid}>
+              <XhFieldLabel>端口（改动即校验）</XhFieldLabel>
+              <XhFieldControl>
+                <input
+                  value={value as string}
+                  onInput={event => setValue((event.target as HTMLInputElement).value)}
+                />
+              </XhFieldControl>
+              <XhFieldErrorText>{error}</XhFieldErrorText>
+            </XhFieldRoot>
+          )}
+        </XhFormFieldGroup>
+        <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+      </XhFormRoot>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 失焦时校验这一个字段：填的过程中不打断 -->
 <xh-form id="form-validate-blur" validate-on="blur">
@@ -385,6 +537,76 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldDescription,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormFieldGroup,
+  XhFormResetTrigger,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhFormRoot disabled defaultValues={{ token: "xh-0f2a" }} style={{ inlineSize: "260px" }}>
+        <XhFormFieldGroup name="token">
+          {({ value, setValue }) => (
+            <XhFieldRoot disabled>
+              <XhFieldLabel>接入令牌</XhFieldLabel>
+              <XhFieldControl>
+                <input
+                  disabled
+                  value={value as string}
+                  onInput={event => setValue((event.target as HTMLInputElement).value)}
+                />
+              </XhFieldControl>
+              <XhFieldDescription>整表禁用</XhFieldDescription>
+            </XhFieldRoot>
+          )}
+        </XhFormFieldGroup>
+
+        <div style={{ display: "flex", gap: "8px" }}>
+          <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+          <XhFormResetTrigger>重置</XhFormResetTrigger>
+        </div>
+      </XhFormRoot>
+
+      <XhFormRoot
+        readOnly
+        defaultValues={{ token: "xh-0f2a" }}
+        style={{ inlineSize: "260px" }}
+      >
+        <XhFormFieldGroup name="token">
+          {({ value, setValue }) => (
+            <XhFieldRoot>
+              <XhFieldLabel>接入令牌</XhFieldLabel>
+              <XhFieldControl>
+                <input
+                  readOnly
+                  value={value as string}
+                  onInput={event => setValue((event.target as HTMLInputElement).value)}
+                />
+              </XhFieldControl>
+              <XhFieldDescription>只读：能提交，改不动</XhFieldDescription>
+            </XhFieldRoot>
+          )}
+        </XhFormFieldGroup>
+
+        <div style={{ display: "flex", gap: "8px" }}>
+          <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+          <XhFormResetTrigger>重置</XhFormResetTrigger>
+        </div>
+      </XhFormRoot>
+    </>
+  );
+}
+```
+
 ```html
 <xh-form id="form-disabled" disabled>
   <form data-xh-part="root" style="inline-size: 260px">
@@ -511,6 +733,69 @@ const rules: FormRules<{ username: string }> = {
     <XhFormSubmitTrigger>{{ validating ? "核验中…" : "提交" }}</XhFormSubmitTrigger>
   </XhFormRoot>
 </template>
+```
+
+```tsx
+import type { FormRules } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldDescription,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormFieldGroup,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+} from "@xihan-ui/react";
+
+const taken = ["admin", "root", "xihan"];
+
+// 远程唯一性核验：这里用定时器模拟服务端往返
+const rules: FormRules<{ username: string }> = {
+  username: [
+    { required: true, message: "用户名不能为空" },
+    {
+      validator: async (value) => {
+        await new Promise(r => setTimeout(r, 700));
+        return taken.includes(String(value).trim()) ? "这个用户名已经有人用了" : undefined;
+      },
+    },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFormRoot
+      defaultValues={{ username: "" }}
+      rules={rules}
+      style={{ inlineSize: "320px" }}
+    >
+      {({ validating }) => (
+        <>
+          <XhFormFieldGroup name="username">
+            {({ value, error, invalid, setValue }) => (
+              <XhFieldRoot invalid={invalid} required>
+                <XhFieldLabel>用户名</XhFieldLabel>
+                <XhFieldControl>
+                  <input
+                    placeholder="试试 admin"
+                    value={value as string}
+                    onInput={event => setValue((event.target as HTMLInputElement).value)}
+                  />
+                </XhFieldControl>
+                <XhFieldDescription>{validating ? "正在核验…" : "提交时先问一次服务端，占用的名字会被挡下"}</XhFieldDescription>
+                <XhFieldErrorText>{error}</XhFieldErrorText>
+              </XhFieldRoot>
+            )}
+          </XhFormFieldGroup>
+
+          <XhFormSubmitTrigger>{validating ? "核验中…" : "提交"}</XhFormSubmitTrigger>
+        </>
+      )}
+    </XhFormRoot>
+  );
+}
 ```
 
 ```html
@@ -664,6 +949,80 @@ const fields = [
     <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
   </XhFormRoot>
 </template>
+```
+
+```tsx
+import type { FormRules, FormValidateMessages } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormFieldGroup,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+} from "@xihan-ui/react";
+
+const rules: FormRules<{ username: string; email: string; age: string }> = {
+  username: [
+    { required: true, message: "用户名不能为空" },
+    { min: 3, max: 12 },
+    { pattern: /^[a-z][a-z0-9-]*$/i, message: "只能用字母、数字与连字符，且以字母开头" },
+  ],
+  email: [
+    { required: true, message: "邮箱不能为空" },
+    { type: "email", message: "这不是一个合法邮箱" },
+  ],
+  age: { type: "integer", min: 1, max: 150 },
+};
+
+// 模板统一改成中文；rule.message 写了的仍然赢过它
+const validateMessages: FormValidateMessages = {
+  minLength: "{name} 至少 {min} 个字符",
+  maxLength: "{name} 不能超过 {max} 个字符",
+  minNumber: "{name} 不能小于 {min}",
+  maxNumber: "{name} 不能大于 {max}",
+  type: { integer: "{name} 得是整数" },
+};
+
+const fields = [
+  { name: "username", label: "用户名", placeholder: "3-12 位，字母开头" },
+  { name: "email", label: "邮箱", placeholder: "you@example.com" },
+  { name: "age", label: "年龄", placeholder: "选填" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFormRoot
+      defaultValues={{ username: "", email: "", age: "" }}
+      rules={rules}
+      validateMessages={validateMessages}
+      style={{ inlineSize: "320px", display: "grid", gap: "12px" }}
+    >
+      {fields.map(f => (
+        <XhFormFieldGroup key={f.name} name={f.name}>
+          {({ value, setValue }) => (
+            // Field 不接任何校验 props：invalid、必填星号与错误文案全部从表单上下文自取
+            <XhFieldRoot>
+              <XhFieldLabel>{f.label}</XhFieldLabel>
+              <XhFieldControl>
+                <input
+                  placeholder={f.placeholder}
+                  value={value as string}
+                  onInput={event => setValue((event.target as HTMLInputElement).value)}
+                />
+              </XhFieldControl>
+              <XhFieldErrorText />
+            </XhFieldRoot>
+          )}
+        </XhFormFieldGroup>
+      ))}
+
+      <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+    </XhFormRoot>
+  );
+}
 ```
 
 ```html
@@ -840,6 +1199,81 @@ const rules = {
 </template>
 ```
 
+```tsx
+import type { FormLayout } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormFieldGroup,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+  XhRadioGroupRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const layouts = (["vertical", "horizontal", "inline", "grid"] as const).map(l => ({ value: l, label: l }));
+
+const fields = [
+  { name: "username", label: "用户名", placeholder: "字母开头" },
+  { name: "email", label: "邮箱", placeholder: "you@example.com" },
+  { name: "city", label: "所在城市", placeholder: "选填" },
+];
+
+const rules = {
+  username: { required: true, message: "用户名不能为空" },
+  email: { required: true, message: "邮箱不能为空" },
+};
+
+export default function Demo(): ReactNode {
+  const [layout, setLayout] = useState<FormLayout>("horizontal");
+
+  return (
+    <div style={{ display: "grid", gap: "16px", justifyItems: "start" }}>
+      {/* 分段轨道里不排可见标题：label 只作可及名 */}
+      <XhRadioGroupRoot
+        variant="segmented"
+        collection={layouts}
+        value={layout}
+        label="排布"
+        onValueChange={details => setLayout(details.value as FormLayout)}
+      />
+
+      <XhFormRoot
+        layout={layout}
+        columns={{ base: 1, md: 2 }}
+        labelWidth={96}
+        rules={rules}
+        defaultValues={{ username: "", email: "", city: "" }}
+        style={{ inlineSize: "100%", maxInlineSize: "460px" }}
+      >
+        {fields.map(f => (
+          <XhFormFieldGroup key={f.name} name={f.name}>
+            {({ value, setValue }) => (
+              <XhFieldRoot>
+                <XhFieldLabel>{f.label}</XhFieldLabel>
+                <XhFieldControl>
+                  <input
+                    placeholder={f.placeholder}
+                    value={value as string}
+                    onInput={event => setValue((event.target as HTMLInputElement).value)}
+                  />
+                </XhFieldControl>
+                <XhFieldErrorText />
+              </XhFieldRoot>
+            )}
+          </XhFormFieldGroup>
+        ))}
+
+        <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+      </XhFormRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 16px; justify-items: start">
   <!-- 分段轨道里不排可见标题：label 只作可及名；滑块写在段之前 -->
@@ -1012,6 +1446,65 @@ const fields = [
 </template>
 ```
 
+```tsx
+import type { FormRules } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormFieldGroup,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+} from "@xihan-ui/react";
+
+const rules: FormRules<{ password: string; confirm: string }> = {
+  password: { required: true, message: "请填写密码" },
+  // validator 的第二个参数读得到密码的新值；deps 让密码一改就重验这一条
+  confirm: {
+    validator: (value, values) => (value !== values.password ? "两次输入的密码不一致" : undefined),
+    deps: ["password"],
+  },
+};
+
+const fields = [
+  { name: "password", label: "密码" },
+  { name: "confirm", label: "确认密码" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFormRoot
+      defaultValues={{ password: "", confirm: "" }}
+      rules={rules}
+      validateOn="blur"
+      style={{ inlineSize: "320px", display: "grid", gap: "12px" }}
+    >
+      {fields.map(f => (
+        <XhFormFieldGroup key={f.name} name={f.name}>
+          {({ value, setValue }) => (
+            <XhFieldRoot>
+              <XhFieldLabel>{f.label}</XhFieldLabel>
+              <XhFieldControl>
+                <input
+                  type="password"
+                  value={value as string}
+                  onInput={event => setValue((event.target as HTMLInputElement).value)}
+                />
+              </XhFieldControl>
+              <XhFieldErrorText />
+            </XhFieldRoot>
+          )}
+        </XhFormFieldGroup>
+      ))}
+
+      <XhFormSubmitTrigger>提交</XhFormSubmitTrigger>
+    </XhFormRoot>
+  );
+}
+```
+
 ```html
 <xh-form id="form-dependencies" validate-on="blur">
   <form data-xh-part="root" style="inline-size: 320px; display: grid; gap: 12px">
@@ -1120,6 +1613,65 @@ function save({ values }: FormSubmitDetails): Promise<void> {
 </template>
 ```
 
+```tsx
+import type { FormSubmitDetails } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFormFieldGroup,
+  XhFormRoot,
+  XhFormSubmitTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [saved, setSaved] = useState("");
+
+  // 保存请求在后端，这里用定时器代替
+  function save({ values }: FormSubmitDetails): Promise<void> {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        setSaved(String(values.nickname ?? ""));
+        resolve();
+      }, 1500);
+    });
+  }
+
+  return (
+    <>
+      <XhFormRoot
+        defaultValues={{ nickname: "小明" }}
+        onSubmit={save}
+        style={{ inlineSize: "320px", display: "grid", gap: "12px" }}
+      >
+        {({ submitting }) => (
+          <>
+            <XhFormFieldGroup name="nickname">
+              {({ value, setValue }) => (
+                <XhFieldRoot>
+                  <XhFieldLabel>昵称</XhFieldLabel>
+                  <XhFieldControl>
+                    <input
+                      value={value as string}
+                      onInput={event => setValue((event.target as HTMLInputElement).value)}
+                    />
+                  </XhFieldControl>
+                </XhFieldRoot>
+              )}
+            </XhFormFieldGroup>
+
+            <XhFormSubmitTrigger>{submitting ? "保存中…" : "保存"}</XhFormSubmitTrigger>
+          </>
+        )}
+      </XhFormRoot>
+      <p data-demo-output>{saved ? `已保存：${saved}` : "尚未保存"}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-form id="form-async-submit">
   <form data-xh-part="root" style="inline-size: 320px; display: grid; gap: 12px">
@@ -1216,8 +1768,8 @@ function save({ values }: FormSubmitDetails): Promise<void> {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-form>` |
-| Vue 组件 | `XhFormErrorSummary` `XhFormErrorSummaryItem` `XhFormFieldGroup` `XhFormResetTrigger` `XhFormRoot` `XhFormSubmitTrigger` |
-| 组合式函数 | `useForm` |
+| Vue / React 组件 | `XhFormErrorSummary` `XhFormErrorSummaryItem` `XhFormFieldGroup` `XhFormResetTrigger` `XhFormRoot` `XhFormSubmitTrigger` |
+| Vue 组合式函数 | `useForm` |
 | 状态机 | `formMachine` |
 | 皮肤 | `@xihan-ui/styles/form.css` |
 
@@ -1250,7 +1802,7 @@ function save({ values }: FormSubmitDetails): Promise<void> {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1366,12 +1918,12 @@ function save({ values }: FormSubmitDetails): Promise<void> {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
 | `error-summary` | `aria-atomic` | 'true' |
 | `error-summary` | `aria-live` | 'assertive' |
 | `error-summary` | `role` | 'alert' |
-| `submit-trigger` | `aria-busy` | 'true' \| undefined |
-| `submit-trigger` | `aria-disabled` | 'true' \| undefined |
+| `submit-trigger` | `aria-busy` | 'true'（条件成立时才出现） |
+| `submit-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 
 ## 样式参考
 
@@ -1402,7 +1954,7 @@ function save({ values }: FormSubmitDetails): Promise<void> {
 | `field-group` | `data-invalid` | ''（条件成立时才出现） |
 | `field-group` | `data-readonly` | ''（条件成立时才出现） |
 | `field-group` | `data-span` | fieldSpan(field.span) |
-| `error-summary` | `data-count` | String(summaryErrorNames.length) |
+| `error-summary` | `data-count` | 数值 |
 | `error-summary` | `data-state` | 'invalid' \| 'idle' |
 | `error-summary-item` | `data-invalid` | ''（条件成立时才出现） |
 | `error-summary-item` | `data-pressed` | ''（条件成立时才出现） |
@@ -1437,13 +1989,13 @@ function save({ values }: FormSubmitDetails): Promise<void> {
 | `--xh-form-inline-row-gap` | `root` | `margin-block-end` | `layout=inline`<br>`where(:not(:last-child)`<br>`where([data-scope='form'][data-part='root'])` | `--xh-space-2` | form 的 root 部件 margin-block-end 覆盖槽。 |
 | `--xh-form-label-w` | `root` | `grid-template-columns` | `layout=horizontal` | `calc(100% * 5 / 24)` | form 的 root 部件 grid-template-columns 覆盖槽。 |
 | `--xh-form-loading-duration` | `submit-trigger` | `animation` | `xh-loading-ring` | `--xh-motion-loop-spin` | form 的 submit-trigger 部件 animation 覆盖槽。 |
-| `--xh-form-submit-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | form 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-form-submit-bg-active` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | form 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-form-submit-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | form 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-form-submit-bg-hover` | `submit-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | form 的 submit-trigger 部件 background-color 覆盖槽。 |
-| `--xh-form-submit-border` | `submit-trigger` | `border` | `default` | `--xh-_action-variant-border-rest` | form 的 submit-trigger 部件 border 覆盖槽。 |
-| `--xh-form-submit-border-active` | `submit-trigger` | `border-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-pressed` | form 的 submit-trigger 部件 border-color 覆盖槽。 |
+| `--xh-form-submit-bg-pressed` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | form 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-form-submit-border` | `submit-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | form 的 submit-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-form-submit-border-hover` | `submit-trigger` | `border-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-border-hover` | form 的 submit-trigger 部件 border-color 覆盖槽。 |
-| `--xh-form-submit-fg` | `submit-trigger` | `border`<br>`border-color`<br>`color` | `@media (prefers-reduced-motion: reduce)`<br>`@media print`<br>`default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`motion=reduce`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`where([data-motion='reduce'])`<br>`xh-loading-ring`<br>`xh-loading-ring=overlay` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-loading`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | form 的 submit-trigger 部件 border、border-color、color 覆盖槽。 |
+| `--xh-form-submit-border-pressed` | `submit-trigger` | `border-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-pressed` | form 的 submit-trigger 部件 border-color 覆盖槽。 |
+| `--xh-form-submit-fg` | `submit-trigger` | `border`<br>`border-color`<br>`color` | `@media (prefers-reduced-motion: reduce)`<br>`@media print`<br>`default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`motion=reduce`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`where([data-motion='reduce'])`<br>`xh-loading-ring`<br>`xh-loading-ring=overlay` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-loading`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | form 的 submit-trigger 部件 border、border-color、color 覆盖槽。 |
 | `--xh-form-submit-shadow` | `submit-trigger` | `box-shadow` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_highlight-brand` | form 的 submit-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-form-summary-bg` | `error-summary` | `background` | `default` | `--xh-bg-surface` | form 的 error-summary 部件 background 覆盖槽。 |
 | `--xh-form-summary-border` | `error-summary` | `border` | `default` | `--xh-border-invalid` | form 的 error-summary 部件 border 覆盖槽。 |
@@ -1462,14 +2014,14 @@ function save({ values }: FormSubmitDetails): Promise<void> {
 | `--xh-form-summary-py` | `error-summary` | `padding-block` | `default` | `--xh-space-3` | form 的 error-summary 部件 padding-block 覆盖槽。 |
 | `--xh-form-summary-radius` | `error-summary` | `border-radius` | `default` | `--xh-shape-surface` | form 的 error-summary 部件 border-radius 覆盖槽。 |
 | `--xh-form-summary-shadow` | `error-summary` | `box-shadow` | `default` | `none` | form 的 error-summary 部件 box-shadow 覆盖槽。 |
-| `--xh-form-trigger-bg` | `reset-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | form 的 reset-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-form-trigger-bg-active` | `reset-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | form 的 reset-trigger 部件 background-color 覆盖槽。 |
+| `--xh-form-trigger-bg` | `reset-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | form 的 reset-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-form-trigger-bg-disabled` | `reset-trigger`<br>`submit-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | form 的 reset-trigger、submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-form-trigger-bg-hover` | `reset-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | form 的 reset-trigger 部件 background-color 覆盖槽。 |
-| `--xh-form-trigger-border` | `reset-trigger` | `border` | `default` | `--xh-_action-variant-border-rest` | form 的 reset-trigger 部件 border 覆盖槽。 |
+| `--xh-form-trigger-bg-pressed` | `reset-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | form 的 reset-trigger 部件 background-color 覆盖槽。 |
+| `--xh-form-trigger-border` | `reset-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | form 的 reset-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-form-trigger-border-disabled` | `reset-trigger`<br>`submit-trigger` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | form 的 reset-trigger、submit-trigger 部件 border-color 覆盖槽。 |
 | `--xh-form-trigger-border-hover` | `reset-trigger` | `border-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-border-hover` | form 的 reset-trigger 部件 border-color 覆盖槽。 |
-| `--xh-form-trigger-fg` | `reset-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | form 的 reset-trigger 部件 color 覆盖槽。 |
+| `--xh-form-trigger-fg` | `reset-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | form 的 reset-trigger 部件 color 覆盖槽。 |
 | `--xh-form-trigger-font-size` | `reset-trigger`<br>`submit-trigger` | `font-size` | `default` | `--xh-text-body-size` | form 的 reset-trigger、submit-trigger 部件 font-size 覆盖槽。 |
 | `--xh-form-trigger-h` | `reset-trigger`<br>`submit-trigger` | `block-size` | `default` | `--xh-_action-profile-visual-size` | form 的 reset-trigger、submit-trigger 部件 block-size 覆盖槽。 |
 | `--xh-form-trigger-px` | `reset-trigger`<br>`submit-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | form 的 reset-trigger、submit-trigger 部件 padding-inline 覆盖槽。 |

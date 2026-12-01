@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import {
   XhCodeViewCode,
-  XhCodeViewFilename,
+  XhCodeViewFileName,
   XhCodeViewHeader,
   XhCodeViewLangLabel,
   XhCodeViewPre,
@@ -45,12 +45,12 @@ const sample = `export function createTicker(intervalTime: number) {
   <XhCodeViewRoot
     :code="sample"
     lang="typescript"
-    filename="ticker.ts"
+    file-name="ticker.ts"
     complete
     style="inline-size: 100%;"
   >
     <XhCodeViewHeader>
-      <XhCodeViewFilename />
+      <XhCodeViewFileName />
       <XhCodeViewLangLabel />
     </XhCodeViewHeader>
     <XhCodeViewPre>
@@ -58,6 +58,51 @@ const sample = `export function createTicker(intervalTime: number) {
     </XhCodeViewPre>
   </XhCodeViewRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCodeViewCode,
+  XhCodeViewFileName,
+  XhCodeViewHeader,
+  XhCodeViewLangLabel,
+  XhCodeViewPre,
+  XhCodeViewRoot,
+} from "@xihan-ui/react";
+
+const sample = `export function createTicker(intervalTime: number) {
+  let handle = 0
+  return {
+    start(onTick: () => void) {
+      handle = setInterval(onTick, intervalTime)
+    },
+    stop() {
+      clearInterval(handle)
+    },
+  }
+}`;
+
+export default function Demo(): ReactNode {
+  return (
+    // complete 表示这段代码已经写完，可以放心着色
+    <XhCodeViewRoot
+      code={sample}
+      lang="typescript"
+      fileName="ticker.ts"
+      complete
+      style={{ inlineSize: "100%" }}
+    >
+      <XhCodeViewHeader>
+        <XhCodeViewFileName />
+        <XhCodeViewLangLabel />
+      </XhCodeViewHeader>
+      <XhCodeViewPre>
+        <XhCodeViewCode />
+      </XhCodeViewPre>
+    </XhCodeViewRoot>
+  );
+}
 ```
 
 ```html
@@ -75,13 +120,13 @@ const sample = `export function createTicker(intervalTime: number) {
   }
 }"
   code-lang="typescript"
-  filename="ticker.ts"
+  file-name="ticker.ts"
   complete
   style="inline-size: 100%"
 >
   <div data-xh-part="root">
     <div data-xh-part="header">
-      <span data-xh-part="filename">ticker.ts</span>
+      <span data-xh-part="file-name">ticker.ts</span>
       <span data-xh-part="lang-label">typescript</span>
     </div>
     <!-- 行由元素铺；这里写的原文是 JS 到达之前的样子 -->
@@ -104,7 +149,7 @@ const sample = `export function createTicker(intervalTime: number) {
 
 加粗的是必需部件。
 
-`data-scope="code-view"`：**`root`** · `header` · `filename` · `lang-label` · **`pre`** · **`code`** · `line` · `line-number` · `line-content` · `token` · `fold-trigger` · `line-fold-trigger`
+`data-scope="code-view"`：**`root`** · `header` · `file-name` · `lang-label` · **`pre`** · **`code`** · `line` · `line-number` · `line-content` · `token` · `fold-trigger` · `line-fold-trigger`
 
 ## 示例
 
@@ -141,6 +186,38 @@ const sample = `function resolve(input: string) {
     </XhCodeViewPre>
   </XhCodeViewRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhCodeViewCode, XhCodeViewPre, XhCodeViewRoot } from "@xihan-ui/react";
+
+const sample = `function resolve(input: string) {
+  const trimmed = input.trim()
+  if (trimmed === '') {
+    return null
+  }
+  return trimmed.toLowerCase()
+}`;
+
+export default function Demo(): ReactNode {
+  return (
+    // 这段是从第 42 行摘出来的，高亮那三行是要读者看的地方
+    <XhCodeViewRoot
+      code={sample}
+      lang="typescript"
+      complete
+      lineNumbers
+      startLine={42}
+      highlightLines="44-46"
+      style={{ inlineSize: "100%" }}
+    >
+      <XhCodeViewPre>
+        <XhCodeViewCode />
+      </XhCodeViewPre>
+    </XhCodeViewRoot>
+  );
+}
 ```
 
 ```html
@@ -214,6 +291,46 @@ const translations = { expand: "展开全部 24 行", collapse: "收起" };
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCodeViewCode, XhCodeViewFoldTrigger, XhCodeViewPre, XhCodeViewRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const sample = Array.from(
+  { length: 24 },
+  (_, i) => `const step${i + 1} = pipeline.at(${i})`,
+).join("\n");
+
+// 读屏名由组件按折叠态取 translations 里的一句，钮上的字由作者写：两边取同一张表，看到的与读到的才对得上
+const translations = { expand: "展开全部 24 行", collapse: "收起" };
+
+export default function Demo(): ReactNode {
+  const [clamped, setClamped] = useState(true);
+
+  return (
+    <XhCodeViewRoot
+      clamped={clamped}
+      onClampedChange={details => setClamped(details.clamped)}
+      code={sample}
+      lang="typescript"
+      complete
+      lineNumbers
+      clamp={8}
+      translations={translations}
+      style={{ inlineSize: "100%" }}
+    >
+      <XhCodeViewPre>
+        <XhCodeViewCode />
+      </XhCodeViewPre>
+      {/* 读屏名与 aria-expanded 由组件按折叠态翻面，钮上的字照同一张表跟着翻 */}
+      <XhCodeViewFoldTrigger>
+        {clamped ? translations.expand : translations.collapse}
+      </XhCodeViewFoldTrigger>
+    </XhCodeViewRoot>
+  );
+}
+```
+
 ```html
 <xh-code-view
   id="code-view-fold"
@@ -285,7 +402,7 @@ const step24 = pipeline.at(23)</code></pre>
   // 读屏名由元素按折叠态取 translations 里的一句，钮上的字由作者写：两边取同一张表，看到的与读到的才对得上
   const translations = { expand: "展开全部 24 行", collapse: "收起" };
   view.translations = translations;
-  view.addEventListener("clamp-toggle", (event) => {
+  view.addEventListener("clamped-change", (event) => {
     view.toggleAttribute("clamped", event.detail.clamped);
     trigger.textContent = event.detail.clamped ? translations.expand : translations.collapse;
   });
@@ -339,6 +456,46 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCodeViewCode, XhCodeViewPre, XhCodeViewRoot } from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+const full = `async function load(id: string) {
+  const res = await fetch(\`/api/items/\${id}\`)
+  return res.json()
+}`;
+
+export default function Demo(): ReactNode {
+  const [code, setCode] = useState("");
+  const [complete, setComplete] = useState(false);
+
+  // 追加放在效应里：组件函数体在服务端渲染时也执行，那里没有 window
+  useEffect(() => {
+    if (code.length >= full.length) {
+      setComplete(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setCode(full.slice(0, code.length + 2)), 60);
+    return () => window.clearTimeout(timer);
+  }, [code]);
+
+  return (
+    // complete 翻真的那一刻着色才上；高度一直按当前行数撑着，不会一跳一跳
+    <XhCodeViewRoot
+      code={code}
+      complete={complete}
+      lang="typescript"
+      style={{ inlineSize: "100%" }}
+    >
+      <XhCodeViewPre>
+        <XhCodeViewCode />
+      </XhCodeViewPre>
+    </XhCodeViewRoot>
+  );
+}
+```
+
 ```html
 <xh-code-view id="code-view-streaming" code-lang="typescript" style="inline-size: 100%">
   <div data-xh-part="root">
@@ -383,7 +540,7 @@ import {
   XhClipboardIndicator,
   XhClipboardRoot,
   XhCodeViewCode,
-  XhCodeViewFilename,
+  XhCodeViewFileName,
   XhCodeViewHeader,
   XhCodeViewPre,
   XhCodeViewRoot,
@@ -405,13 +562,13 @@ const sample = `export function createStore(reduce: Reducer, initial: State) {
   <XhCodeViewRoot
     :code="sample"
     lang="typescript"
-    filename="store.ts"
+    file-name="store.ts"
     complete
     style="inline-size: 100%;"
   >
     <XhCodeViewHeader>
       <!-- 文件名占满剩余宽度，复制按钮自然被推到头部条末端 -->
-      <XhCodeViewFilename />
+      <XhCodeViewFileName />
       <!-- 无边无底、矮一档、字号取脚注档：静息与悬停都不画描边，只换底色 -->
       <XhClipboardRoot
         :value="sample"
@@ -438,6 +595,76 @@ const sample = `export function createStore(reduce: Reducer, initial: State) {
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { CheckIcon, CopyIcon } from "@xihan-ui/icons";
+import {
+  XhClipboardCopyTrigger,
+  XhClipboardIndicator,
+  XhClipboardRoot,
+  XhCodeViewCode,
+  XhCodeViewFileName,
+  XhCodeViewHeader,
+  XhCodeViewPre,
+  XhCodeViewRoot,
+  XhIcon,
+} from "@xihan-ui/react";
+
+const sample = `export function createStore(reduce: Reducer, initial: State) {
+  let state = initial
+  return {
+    get: () => state,
+    dispatch(action: Action) {
+      state = reduce(state, action)
+    },
+  }
+}`;
+
+// 无边无底、矮一档、字号取脚注档：静息与悬停都不画描边，只换底色
+const quietTrigger = {
+  "--xh-clipboard-copy-trigger-border": "transparent",
+  "--xh-clipboard-copy-trigger-border-hover": "transparent",
+  "--xh-clipboard-copy-trigger-bg": "transparent",
+  "--xh-clipboard-copy-trigger-h": "var(--xh-control-h-sm)",
+  "--xh-clipboard-copy-trigger-px": "var(--xh-control-px-sm)",
+  "--xh-clipboard-copy-trigger-font-size": "var(--xh-text-caption-size)",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCodeViewRoot
+      code={sample}
+      lang="typescript"
+      fileName="store.ts"
+      complete
+      style={{ inlineSize: "100%" }}
+    >
+      <XhCodeViewHeader>
+        {/* 文件名占满剩余宽度，复制按钮自然被推到头部条末端 */}
+        <XhCodeViewFileName />
+        <XhClipboardRoot value={sample} timeout={1500} style={quietTrigger}>
+          <XhClipboardCopyTrigger>
+            <XhClipboardIndicator>
+              <XhIcon icon={CopyIcon} />
+              {" "}
+              复制
+            </XhClipboardIndicator>
+            <XhClipboardIndicator copied>
+              <XhIcon icon={CheckIcon} />
+              {" "}
+              已复制
+            </XhClipboardIndicator>
+          </XhClipboardCopyTrigger>
+        </XhClipboardRoot>
+      </XhCodeViewHeader>
+      <XhCodeViewPre>
+        <XhCodeViewCode />
+      </XhCodeViewPre>
+    </XhCodeViewRoot>
+  );
+}
+```
+
 ```html
 <xh-code-view
   code="export function createStore(reduce: Reducer, initial: State) {
@@ -450,14 +677,14 @@ const sample = `export function createStore(reduce: Reducer, initial: State) {
   }
 }"
   code-lang="typescript"
-  filename="store.ts"
+  file-name="store.ts"
   complete
   style="inline-size: 100%"
 >
   <div data-xh-part="root">
     <div data-xh-part="header">
       <!-- 文件名占满剩余宽度，复制按钮自然被推到头部条末端 -->
-      <span data-xh-part="filename">store.ts</span>
+      <span data-xh-part="file-name">store.ts</span>
       <!-- 嵌套的 xh-* 子树由外层元素跳过，两个宿主各接各的角色节点 -->
       <xh-clipboard
         value="export function createStore(reduce: Reducer, initial: State) {
@@ -569,6 +796,72 @@ const yamlComments = {
     </XhCodeViewRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhCodeViewCode, XhCodeViewPre, XhCodeViewRoot } from "@xihan-ui/react";
+
+const manifest = `# 部署清单
+image: xihan/ui:latest
+replicas: 2
+env:
+  - name: MODE
+    value: production`;
+
+// 端口只有一个方法：给代码与语言，返回记号序列；返回 null 表示这一次不着色
+const yamlComments = {
+  highlight(code: string, lang: string) {
+    if (lang !== "yaml")
+      return null;
+    return code
+      .split(/(#[^\n]*)/)
+      .filter(text => text !== "")
+      .map(text => ({
+        text,
+        kind: text.startsWith("#") ? ("comment" as const) : ("plain" as const),
+      }));
+  },
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      {/* 自带的着色实现不认识 yaml，退回纯文本；不着色是合法结果 */}
+      <XhCodeViewRoot code={manifest} lang="yaml" complete style={{ inlineSize: "100%" }}>
+        <XhCodeViewPre>
+          <XhCodeViewCode />
+        </XhCodeViewPre>
+      </XhCodeViewRoot>
+
+      {/* 换成自己的实现：只把注释挑出来 */}
+      <XhCodeViewRoot
+        code={manifest}
+        lang="yaml"
+        complete
+        highlighter={yamlComments}
+        style={{ inlineSize: "100%" }}
+      >
+        <XhCodeViewPre>
+          <XhCodeViewCode />
+        </XhCodeViewPre>
+      </XhCodeViewRoot>
+
+      {/* 显式 null：一个记号都不产，每行就一个文本节点 */}
+      <XhCodeViewRoot
+        code={manifest}
+        lang="yaml"
+        complete
+        highlighter={null}
+        style={{ inlineSize: "100%" }}
+      >
+        <XhCodeViewPre>
+          <XhCodeViewCode />
+        </XhCodeViewPre>
+      </XhCodeViewRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -691,6 +984,44 @@ const partial = `const stream = await client.chat({
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCodeViewCode, XhCodeViewPre, XhCodeViewRoot } from "@xihan-ui/react";
+
+// 吐到一半的样子：最后一行断在半个表达式上，围栏也还没闭合
+const partial = `const stream = await client.chat({
+  model: 'demo',
+  messages,
+  onToken(token) {
+    buffer +=`;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      {/* 语言标注也没吐出来：空白、半截、不认识的一律落到 plaintext */}
+      <XhCodeViewRoot code={partial} complete={false} style={{ inlineSize: "100%" }}>
+        <XhCodeViewPre>
+          <XhCodeViewCode />
+        </XhCodeViewPre>
+      </XhCodeViewRoot>
+
+      {/* 打开开关：半截代码也按当前词法着色，每来一个字符可能重新分色 */}
+      <XhCodeViewRoot
+        code={partial}
+        lang="typescript"
+        complete={false}
+        highlightWhileStreaming
+        style={{ inlineSize: "100%" }}
+      >
+        <XhCodeViewPre>
+          <XhCodeViewCode />
+        </XhCodeViewPre>
+      </XhCodeViewRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px">
   <!-- 语言标注也没吐出来：空白、半截、不认识的一律落到 plaintext -->
@@ -743,7 +1074,7 @@ size 切换字号、行高与内边距三档，行号槽与折叠按钮随之变
 <script setup lang="ts">
 import {
   XhCodeViewCode,
-  XhCodeViewFilename,
+  XhCodeViewFileName,
   XhCodeViewHeader,
   XhCodeViewPre,
   XhCodeViewRoot,
@@ -762,12 +1093,12 @@ const sample = `export function clamp(n: number, min: number, max: number) {
       :size="size"
       :code="sample"
       lang="typescript"
-      :filename="`clamp.${size}.ts`"
+      :file-name="`clamp.${size}.ts`"
       complete
       style="inline-size: 100%"
     >
       <XhCodeViewHeader>
-        <XhCodeViewFilename />
+        <XhCodeViewFileName />
       </XhCodeViewHeader>
       <XhCodeViewPre>
         <XhCodeViewCode />
@@ -777,6 +1108,48 @@ const sample = `export function clamp(n: number, min: number, max: number) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCodeViewCode,
+  XhCodeViewFileName,
+  XhCodeViewHeader,
+  XhCodeViewPre,
+  XhCodeViewRoot,
+} from "@xihan-ui/react";
+
+const sample = `export function clamp(n: number, min: number, max: number) {
+  return Math.min(Math.max(n, min), max)
+}`;
+
+const sizes = ["sm", "md", "lg"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {sizes.map(size => (
+        <XhCodeViewRoot
+          key={size}
+          size={size}
+          code={sample}
+          lang="typescript"
+          fileName={`clamp.${size}.ts`}
+          complete
+          style={{ inlineSize: "100%" }}
+        >
+          <XhCodeViewHeader>
+            <XhCodeViewFileName />
+          </XhCodeViewHeader>
+          <XhCodeViewPre>
+            <XhCodeViewCode />
+          </XhCodeViewPre>
+        </XhCodeViewRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 12px">
   <xh-code-view
@@ -784,14 +1157,14 @@ const sample = `export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max)
 }"
     code-lang="typescript"
-    filename="clamp.sm.ts"
+    file-name="clamp.sm.ts"
     size="sm"
     complete
     style="inline-size: 100%"
   >
     <div data-xh-part="root">
       <div data-xh-part="header">
-        <span data-xh-part="filename">clamp.sm.ts</span>
+        <span data-xh-part="file-name">clamp.sm.ts</span>
       </div>
       <pre data-xh-part="pre"><code data-xh-part="code">export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max)
@@ -804,13 +1177,13 @@ const sample = `export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max)
 }"
     code-lang="typescript"
-    filename="clamp.md.ts"
+    file-name="clamp.md.ts"
     complete
     style="inline-size: 100%"
   >
     <div data-xh-part="root">
       <div data-xh-part="header">
-        <span data-xh-part="filename">clamp.md.ts</span>
+        <span data-xh-part="file-name">clamp.md.ts</span>
       </div>
       <pre data-xh-part="pre"><code data-xh-part="code">export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max)
@@ -823,14 +1196,14 @@ const sample = `export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max)
 }"
     code-lang="typescript"
-    filename="clamp.lg.ts"
+    file-name="clamp.lg.ts"
     size="lg"
     complete
     style="inline-size: 100%"
   >
     <div data-xh-part="root">
       <div data-xh-part="header">
-        <span data-xh-part="filename">clamp.lg.ts</span>
+        <span data-xh-part="file-name">clamp.lg.ts</span>
       </div>
       <pre data-xh-part="pre"><code data-xh-part="code">export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max)
@@ -849,7 +1222,7 @@ const sample = `export function clamp(n: number, min: number, max: number) {
 import { DownloadIcon } from "@xihan-ui/icons";
 import {
   XhCodeViewCode,
-  XhCodeViewFilename,
+  XhCodeViewFileName,
   XhCodeViewHeader,
   XhCodeViewPre,
   XhCodeViewRoot,
@@ -857,7 +1230,7 @@ import {
   XhIcon,
 } from "@xihan-ui/vue";
 
-const filename = "retry.ts";
+const fileName = "retry.ts";
 const sample = `export async function retry<T>(run: () => Promise<T>, times = 3): Promise<T> {
   let last: unknown
   for (let i = 0; i < times; i++) {
@@ -873,11 +1246,11 @@ const sample = `export async function retry<T>(run: () => Promise<T>, times = 3)
 </script>
 
 <template>
-  <XhCodeViewRoot :code="sample" lang="typescript" :filename="filename" complete style="inline-size: 100%;">
+  <XhCodeViewRoot :code="sample" lang="typescript" :file-name="fileName" complete style="inline-size: 100%;">
     <XhCodeViewHeader>
       <!-- 文件名占满剩余宽度，下载按钮自然被推到头部条末端 -->
-      <XhCodeViewFilename />
-      <XhDownloadTrigger :data="sample" :file-name="filename" variant="ghost" size="sm">
+      <XhCodeViewFileName />
+      <XhDownloadTrigger :data="sample" :file-name="fileName" variant="ghost" size="sm">
         <XhIcon :icon="DownloadIcon" /> 下载
       </XhDownloadTrigger>
     </XhCodeViewHeader>
@@ -888,12 +1261,59 @@ const sample = `export async function retry<T>(run: () => Promise<T>, times = 3)
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { DownloadIcon } from "@xihan-ui/icons";
+import {
+  XhCodeViewCode,
+  XhCodeViewFileName,
+  XhCodeViewHeader,
+  XhCodeViewPre,
+  XhCodeViewRoot,
+  XhDownloadTrigger,
+  XhIcon,
+} from "@xihan-ui/react";
+
+const fileName = "retry.ts";
+const sample = `export async function retry<T>(run: () => Promise<T>, times = 3): Promise<T> {
+  let last: unknown
+  for (let i = 0; i < times; i++) {
+    try {
+      return await run()
+    }
+    catch (error) {
+      last = error
+    }
+  }
+  throw last
+}`;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCodeViewRoot code={sample} lang="typescript" fileName={fileName} complete style={{ inlineSize: "100%" }}>
+      <XhCodeViewHeader>
+        {/* 文件名占满剩余宽度，下载按钮自然被推到头部条末端 */}
+        <XhCodeViewFileName />
+        <XhDownloadTrigger data={sample} fileName={fileName} variant="ghost" size="sm">
+          <XhIcon icon={DownloadIcon} />
+          {" "}
+          下载
+        </XhDownloadTrigger>
+      </XhCodeViewHeader>
+      <XhCodeViewPre>
+        <XhCodeViewCode />
+      </XhCodeViewPre>
+    </XhCodeViewRoot>
+  );
+}
+```
+
 ```html
-<xh-code-view id="code-view-download" code-lang="typescript" filename="retry.ts" complete style="inline-size: 100%">
+<xh-code-view id="code-view-download" code-lang="typescript" file-name="retry.ts" complete style="inline-size: 100%">
   <div data-xh-part="root">
     <div data-xh-part="header">
       <!-- 文件名占满剩余宽度，下载按钮自然被推到头部条末端 -->
-      <span data-xh-part="filename">retry.ts</span>
+      <span data-xh-part="file-name">retry.ts</span>
       <!-- 嵌套的 xh-* 子树由外层元素跳过，两个宿主各接各的角色节点 -->
       <xh-download-trigger id="code-view-download-trigger" file-name="retry.ts" variant="ghost" size="sm">
         <button data-xh-part="root">
@@ -973,6 +1393,55 @@ const folded = ref([11]);
   </XhCodeViewRoot>
   <span data-demo-output>折叠着的块头：{{ folded.length > 0 ? folded.join("、") : "无" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhCodeViewCode, XhCodeViewPre, XhCodeViewRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const sample = `export function createQueue<T>(limit: number) {
+  const pending: T[] = []
+
+  function push(item: T) {
+    if (pending.length >= limit) {
+      pending.shift()
+    }
+    pending.push(item)
+  }
+
+  function drain(handle: (item: T) => void) {
+    while (pending.length > 0) {
+      handle(pending.shift()!)
+    }
+  }
+
+  return { push, drain }
+}`;
+
+export default function Demo(): ReactNode {
+  // 受控写法：folded 与 onFoldedChange 拿到折叠着的块头行号
+  const [folded, setFolded] = useState<number[]>([11]);
+  return (
+    <>
+      <XhCodeViewRoot
+        code={sample}
+        lang="typescript"
+        complete
+        lineNumbers
+        blockFolding
+        folded={folded}
+        onFoldedChange={details => setFolded(details.folded)}
+        style={{ inlineSize: "100%" }}
+      >
+        <XhCodeViewPre>
+          <XhCodeViewCode />
+        </XhCodeViewPre>
+      </XhCodeViewRoot>
+      <span data-demo-output>{`折叠着的块头：${folded.length > 0 ? folded.join("、") : "无"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1070,8 +1539,8 @@ const folded = ref([11]);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-code-view>` |
-| Vue 组件 | `XhCodeViewCode` `XhCodeViewFilename` `XhCodeViewFoldTrigger` `XhCodeViewHeader` `XhCodeViewLangLabel` `XhCodeViewPre` `XhCodeViewRoot` |
-| 组合式函数 | `useCodeView` |
+| Vue / React 组件 | `XhCodeViewCode` `XhCodeViewFileName` `XhCodeViewFoldTrigger` `XhCodeViewHeader` `XhCodeViewLangLabel` `XhCodeViewPre` `XhCodeViewRoot` |
+| Vue 组合式函数 | `useCodeView` |
 | 状态机 | `codeViewMachine` |
 | 皮肤 | `@xihan-ui/styles/code-view.css` |
 
@@ -1081,8 +1550,8 @@ const folded = ref([11]);
 | --- | --- | --- | --- |
 | `code` | `string` | 是 |  |
 | `lang` | `string` |  | 围栏语言标注，空白一律落为 plaintext。 |
-| `filename` | `string` |  | 文件名，渲染在 header 中；渲染之后它即为 pre 的可访问名。 |
-| `labelled` | `boolean` |  | 作者渲染了 filename 部件时置真，由适配器统计而不是判断 filename 是否有值。 为假时 pre 用 translations.code 兜底：指向未渲染的 id 会使读屏读空。 |
+| `fileName` | `string` |  | 文件名，渲染在 header 中；渲染之后它即为 pre 的可访问名。 |
+| `labelled` | `boolean` |  | 作者渲染了 file-name 部件时置真，由适配器统计而不是判断 fileName 是否有值。 为假时 pre 用 translations.code 兜底：指向未渲染的 id 会使读屏读空。 |
 | `complete` | `boolean` |  | 代码是否已闭合，未闭合时按行数预撑高度且默认不着色。 |
 | `wrap` | `boolean` |  | 长行自动换行，默认关闭（长行横向滚动）。 |
 | `lineNumbers` | `boolean` |  | 渲染行号槽。 |
@@ -1098,16 +1567,16 @@ const folded = ref([11]);
 | `highlightWhileStreaming` | `boolean` |  | 块尚未闭合时也着色，默认 false。 默认关闭是因为未闭合代码的词法本身不稳定：引号、括号随时会配对， 每到一个 token 整块变一次色，比不着色更差。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `translations` | `Partial<CodeViewTranslations>` |  |  |
-| `onClampToggle` | `(details: CodeViewClampToggleDetails) => void` |  | 折叠态切换的意图回调；clamped 是纯受控的，是否落定由宿主决定。 |
+| `onClampedChange` | `(details: CodeViewClampedChangeDetails) => void` |  | 折叠态切换的意图回调；clamped 是纯受控的，是否落定由宿主决定。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `clamp-toggle` | `CustomEvent` | 折叠态切换的意图；detail 为 `{ clamped: boolean }` |
-| `folded-change` | `CustomEvent` | 语法块的折叠集合变化；detail 为 `{ folded: number[] }` |
+| `clamped-change` | `CodeViewClampedChangeDetails` | 折叠态切换的意图；detail 为 `{ clamped: boolean }` |
+| `folded-change` | `CodeViewFoldedChangeDetails` | 语法块的折叠集合变化；detail 为 `{ folded: number[] }` |
 
 ### 插槽
 
@@ -1125,7 +1594,7 @@ const folded = ref([11]);
 | React 组件 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- | --- |
 | `XhCodeViewCode` | `children` | `SlotChildren<CodeViewLineSlotProps>` |  | 逐行接管该行的正文；未提供时按着色结果铺设。 |
-| `XhCodeViewFilename` | `filename` | `string` |  | 未写 children 时显示它；也没给时取 XhCodeViewRoot 上的 filename。 |
+| `XhCodeViewFileName` | `fileName` | `string` |  | 未写 children 时显示它；也没给时取 XhCodeViewRoot 上的 fileName。 |
 | `XhCodeViewRoot` | `children` | `SlotChildren<CodeViewRootSlotProps>` |  |  |
 
 ### 状态
@@ -1152,7 +1621,7 @@ const folded = ref([11]);
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
 | `lang` | `string` |  |
-| `filename` | `string \| undefined` | 文件名；filename 部件没写内容时显示它。 |
+| `fileName` | `string \| undefined` | 文件名；file-name 部件没写内容时显示它。 |
 | `lineCount` | `number` |  |
 | `lines` | `readonly CodeLine[]` | 逐行切分后的文本与记号片段。 |
 | `lineNumberAt` | `(index: number) => number` | 每行的行号，与 lines 同序。 |
@@ -1167,7 +1636,7 @@ const folded = ref([11]);
 | `getLineFoldTriggerProps` | `(props: CodeViewLineProps) => T['button']` |  |
 | `getRootProps` | `() => T['element']` |  |
 | `getHeaderProps` | `() => T['element']` |  |
-| `getFilenameProps` | `() => T['element']` |  |
+| `getFileNameProps` | `() => T['element']` |  |
 | `getLangLabelProps` | `() => T['element']` |  |
 | `getPreProps` | `() => T['element']` |  |
 | `getCodeProps` | `() => T['element']` |  |
@@ -1206,7 +1675,7 @@ const folded = ref([11]);
 | `fold-trigger` | `aria-expanded` | 'false' \| 'true' |
 | `fold-trigger` | `aria-label` | translations.expand \| translations.collapse |
 | `line-fold-trigger` | `aria-expanded` | 'true' \| 'false' |
-| `line-fold-trigger` | `aria-label` | undefined \| foldLabel(lineNumberAt(region.start + 1), lineNumberA… |
+| `line-fold-trigger` | `aria-label` | foldLabel(lineNumberAt(region.start + 1), lineNumberA…（条件成立时才出现） |
 
 - `pre` 可聚焦并带可访问名称：渲染了文件名时指向它，否则使用 `translations.code`。
 - 折叠按钮带 `aria-expanded` 与 `aria-controls`，指向 `pre`。
@@ -1230,38 +1699,38 @@ const folded = ref([11]);
 | `root` | `data-block-folding` | ''（条件成立时才出现） |
 | `root` | `data-clamped` | ''（条件成立时才出现） |
 | `root` | `data-complete` | ''（条件成立时才出现） |
-| `root` | `data-digits` | String(Math.min( String(lineNumberAt(lineCount - 1)).… |
+| `root` | `data-digits` | 数值 |
 | `root` | `data-foldable` | ''（条件成立时才出现） |
 | `root` | `data-lang` | prop('lang')?.trim() \|\| CODE_VIEW_FALLBACK_LANG |
 | `root` | `data-line-numbers` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `pre` | `data-complete` | ''（条件成立时才出现） |
 | `pre` | `data-wrap` | ''（条件成立时才出现） |
 | `code` | `data-lang` | prop('lang')?.trim() \|\| CODE_VIEW_FALLBACK_LANG |
 | `code` | `data-wrap` | ''（条件成立时才出现） |
 | `line` | `data-folded` | ''（条件成立时才出现） |
 | `line` | `data-highlighted` | ''（条件成立时才出现） |
-| `line` | `data-line-number` | String(lineNumberAt(index)) |
+| `line` | `data-line-number` | 数值 |
 | `line` | `data-revealed` | ''（条件成立时才出现） |
 | `line-number` | `data-folded` | ''（条件成立时才出现） |
 | `line-number` | `data-highlighted` | ''（条件成立时才出现） |
-| `line-number` | `data-line-number` | String(lineNumberAt(index)) |
+| `line-number` | `data-line-number` | 数值 |
 | `line-content` | `data-folded` | ''（条件成立时才出现） |
 | `line-content` | `data-highlighted` | ''（条件成立时才出现） |
-| `line-content` | `data-line-number` | String(lineNumberAt(index)) |
-| `token` | `data-kind` | token.kind |
+| `line-content` | `data-line-number` | 数值 |
+| `token` | `data-kind` | 'string' \| 'number' \| 'plain' \| 'punctuation' \| 'comment' \| 'keyword' |
 | `fold-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `fold-trigger` | `data-state` | 'closed' \| 'open' |
 | `fold-trigger` | `data-xh-action-control` | '' |
 | `fold-trigger` | `data-xh-action-display` | 'always' |
 | `fold-trigger` | `data-xh-action-profile` | 'disclosure-trigger' |
-| `fold-trigger` | `data-xh-action-size` | props.size |
+| `fold-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `fold-trigger` | `data-xh-action-variant` | 'ghost' |
 | `line-fold-trigger` | `data-state` | 'open' \| 'closed' |
 | `line-fold-trigger` | `data-xh-action-control` | '' |
 | `line-fold-trigger` | `data-xh-action-display` | 'always' |
 | `line-fold-trigger` | `data-xh-action-profile` | 'icon' |
-| `line-fold-trigger` | `data-xh-action-size` | props.size |
+| `line-fold-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `line-fold-trigger` | `data-xh-action-variant` | 'ghost' |
 
 <!-- xh-component-tokens:start -->
@@ -1275,14 +1744,14 @@ const folded = ref([11]);
 | `--xh-code-view-border` | `root` | `border` | `default` | `--xh-border-default` | code-view 的 root 部件 border 覆盖槽。 |
 | `--xh-code-view-comment-fg` | `token` | `color` | `kind=comment` | `--xh-fg-muted` | code-view 的 token 部件 color 覆盖槽。 |
 | `--xh-code-view-fg` | `root` | `color` | `default` | `--xh-fg-muted` | code-view 的 root 部件 color 覆盖槽。 |
-| `--xh-code-view-filename-fg` | `filename` | `color` | `default` | `--xh-fg-default` | code-view 的 filename 部件 color 覆盖槽。 |
+| `--xh-code-view-file-name-fg` | `file-name` | `color` | `default` | `--xh-fg-default` | code-view 的 file-name 部件 color 覆盖槽。 |
 | `--xh-code-view-fold-bg-hover` | `fold-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | code-view 的 fold-trigger 部件 background-color 覆盖槽。 |
-| `--xh-code-view-fold-col` | `line-content`<br>`line-fold-trigger`<br>`root` | `block-size`<br>`inline-size`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `block-folding`<br>`line-numbers`<br>`not([data-line-numbers])`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-code-view-line-height` | code-view 的 line-content、line-fold-trigger、root 部件 block-size、inline-size、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
-| `--xh-code-view-fold-fg` | `fold-trigger` | `color` | `default` | `--xh-fg-muted` | code-view 的 fold-trigger 部件 color 覆盖槽。 |
+| `--xh-code-view-fold-col` | `line-content`<br>`line-fold-trigger`<br>`root` | `block-size`<br>`inline-size`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `block-folding`<br>`line-numbers`<br>`not([data-line-numbers])`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-code-view-leading` | code-view 的 line-content、line-fold-trigger、root 部件 block-size、inline-size、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
+| `--xh-code-view-fold-fg` | `fold-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | code-view 的 fold-trigger 部件 color 覆盖槽。 |
 | `--xh-code-view-fold-py` | `fold-trigger` | `padding-block` | `xh-action-profile=disclosure-trigger` | `--xh-space-2` | code-view 的 fold-trigger 部件 padding-block 覆盖槽。 |
 | `--xh-code-view-folded-fg` | `line-content` | `background-color` | `folded` | `--xh-fg-subtle` | code-view 的 line-content 部件 background-color 覆盖槽。 |
 | `--xh-code-view-folded-gap` | `line-content` | `margin-inline-start` | `folded` | `--xh-space-1` | code-view 的 line-content 部件 margin-inline-start 覆盖槽。 |
-| `--xh-code-view-font` | `code`<br>`filename` | `font-family` | `default` | `--xh-font-family-mono` | code-view 的 code、filename 部件 font-family 覆盖槽。 |
+| `--xh-code-view-font` | `code`<br>`file-name`<br>`pre` | `font-family` | `default` | `--xh-font-family-mono` | code-view 的 code、file-name、pre 部件 font-family 覆盖槽。 |
 | `--xh-code-view-font-size` | `root` | `font-size` | `default` | `--xh-_code-view-font-size` | code-view 的 root 部件 font-size 覆盖槽。 |
 | `--xh-code-view-gutter-border` | `line-number` | `border-inline-end` | `default` | `--xh-border-subtle` | code-view 的 line-number 部件 border-inline-end 覆盖槽。 |
 | `--xh-code-view-gutter-gap` | `line-number` | `padding-inline-end` | `default` | `--xh-space-1` | code-view 的 line-number 部件 padding-inline-end 覆盖槽。 |
@@ -1298,12 +1767,12 @@ const folded = ref([11]);
 | `--xh-code-view-highlight-fg` | `line` | `box-shadow` | `highlighted` | `--xh-border-strong` | code-view 的 line 部件 box-shadow 覆盖槽。 |
 | `--xh-code-view-icon-size` | `line-fold-trigger` | `--xh-icon-size` | `default` | `--xh-glyph-size-sm` | code-view 的 line-fold-trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-code-view-keyword-fg` | `token` | `color` | `kind=keyword` | `--xh-syntax-keyword` | code-view 的 token 部件 color 覆盖槽。 |
-| `--xh-code-view-keyword-weight` | `token` | `font-weight` | `kind=keyword` | `--xh-font-weight-semibold` | code-view 的 token 部件 font-weight 覆盖槽。 |
+| `--xh-code-view-keyword-font-weight` | `token` | `font-weight` | `kind=keyword` | `--xh-font-weight-semibold` | code-view 的 token 部件 font-weight 覆盖槽。 |
 | `--xh-code-view-label-fg` | `lang-label` | `color` | `default` | `--xh-fg-subtle` | code-view 的 lang-label 部件 color 覆盖槽。 |
 | `--xh-code-view-label-font-size` | `lang-label` | `font-size` | `default` | `--xh-text-caption-size` | code-view 的 lang-label 部件 font-size 覆盖槽。 |
-| `--xh-code-view-line-fold-trigger-fg` | `line-fold-trigger` | `color` | `default` | `--xh-fg-subtle` | code-view 的 line-fold-trigger 部件 color 覆盖槽。 |
+| `--xh-code-view-leading` | `line`<br>`line-content`<br>`line-fold-trigger`<br>`pre`<br>`root` | `block-size`<br>`inline-size`<br>`line-height`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `block-folding`<br>`default`<br>`line-numbers`<br>`not([data-line-numbers])`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-text-code-leading` | code-view 的 line、line-content、line-fold-trigger、pre、root 部件 block-size、inline-size、line-height、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
+| `--xh-code-view-line-fold-trigger-fg` | `line-fold-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-subtle` | code-view 的 line-fold-trigger 部件 color 覆盖槽。 |
 | `--xh-code-view-line-fold-trigger-radius` | `line-fold-trigger` | `border-radius` | `default` | `--xh-shape-control` | code-view 的 line-fold-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-code-view-line-height` | `line`<br>`line-content`<br>`line-fold-trigger`<br>`pre`<br>`root` | `block-size`<br>`inline-size`<br>`line-height`<br>`min-block-size`<br>`min-inline-size`<br>`padding-inline-start` | `block-folding`<br>`default`<br>`line-numbers`<br>`not([data-line-numbers])`<br>`xh-action-profile=disclosure-trigger`<br>`xh-action-profile=icon` | `--xh-text-code-leading` | code-view 的 line、line-content、line-fold-trigger、pre、root 部件 block-size、inline-size、line-height、min-block-size、min-inline-size、padding-inline-start 覆盖槽。 |
 | `--xh-code-view-number-fg` | `line-number` | `color` | `default` | `--xh-fg-subtle` | code-view 的 line-number 部件 color 覆盖槽。 |
 | `--xh-code-view-number-font-size` | `line-number` | `font-size` | `default` | `--xh-text-caption-size` | code-view 的 line-number 部件 font-size 覆盖槽。 |
 | `--xh-code-view-number-token-fg` | `token` | `color` | `kind=number` | `--xh-syntax-number` | code-view 的 token 部件 color 覆盖槽。 |
@@ -1317,7 +1786,7 @@ const folded = ref([11]);
 
 ### 动效
 
-动效角色：按压 · 状态 · 披露 · 出现（见[动效规范](../design/motion#角色)）。
+动效角色：按压 · 状态 · 切换 · 出现（见[动效规范](../design/motion#角色)）。
 
 共享关键帧 `xh-drop-in` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`background-color` · `box-shadow` · `rotate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 

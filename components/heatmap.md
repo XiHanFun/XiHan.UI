@@ -56,6 +56,47 @@ const activity = buildYear(2024);
 </template>
 ```
 
+```tsx
+import type { HeatmapDatum } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { formatHeatmapDate } from "@xihan-ui/headless";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const DAY_MS = 86_400_000;
+
+// 一整年的提交量：工作日多、周末少，三月与十月各有一波冲刺，八月是长假的空档。
+// 数值由天序号哈希出来，同一年恒出同一份数据，示例每次打开都长一样
+function buildYear(year: number): HeatmapDatum[] {
+  const days: HeatmapDatum[] = [];
+  let index = 0;
+  for (let time = Date.UTC(year, 0, 1); time <= Date.UTC(year, 11, 31); time += DAY_MS) {
+    const at = new Date(time);
+    const noise = ((Math.imul(++index, 2654435761) >>> 8) % 1000) / 1000;
+    const month = at.getUTCMonth();
+    // 冲刺月的量翻倍，八月压到最低；周末一律减半
+    const peak = month === 2 || month === 9 ? 16 : month === 7 ? 3 : 8;
+    const weekend = at.getUTCDay() === 0 || at.getUTCDay() === 6;
+    const ceiling = weekend ? peak / 2 : peak;
+    days.push({ date: formatHeatmapDate(time), count: noise < 0.16 ? 0 : Math.round(noise * ceiling) });
+  }
+  return days;
+}
+
+const activity = buildYear(2024);
+
+export default function Demo(): ReactNode {
+  return (
+    // 不写函数式 children 即按区间自动铺开：月份行、七行星期与图例一并渲染。
+    // 一整年 53 列，一屏放不下时网格自己横着滚，行首的星期名钉在原地
+    <XhHeatmapRoot
+      value={activity}
+      startDate="2024-01-01"
+      endDate="2024-12-31"
+    />
+  );
+}
+```
+
 ```html
 <!-- 只写 root：月份行、七行星期、空态与图例由元素按区间生成。
      装热力图的这一层是 flex / grid 项时，会被一整年的网格撑到内容宽；
@@ -101,158 +142,46 @@ const activity = buildYear(2024);
 
 `data-scope="heatmap"`：**`root`** · **`grid`** · `month-block` · `row` · `week-day` · `month-label` · `row-label` · `column-label` · `cell` · `tooltip` · `legend` · `legend-label` · `legend-item` · `empty`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+按 `variant` 铺网格，次序是网格、详情条、空态、对照条：
+
+- `calendar` 先铺一行月份名，再铺网格，每行行首一个星期名；`month` 每月一个 `month-block`，块内是月份名、一行星期名与各周的行；`matrix` 首行是表头（角落占位加列名），其后每行行首一个行名。对照条两端各一个 `legend-label`，中间是逐档色块。
+- 详情条只在写了内容时才铺（`tooltip` 插槽 / `renderTooltip`）；`cell` / `renderCell` 的载荷是日历格或矩阵格，用 `'date' in cell` 区分。
+- Web Components 可以在 `root` 的末尾另写 `tooltip`、`empty`、`legend`，元素只补其余部分，生成的节点带 `data-xh-gen`；详情条的内容经 `datum-active` 事件自行填写，手写的对照条从元素的 `legendText` 读两端文字。在 `root` 里写了 `grid` 时元素不生成任何节点，由作者照 `grid` / `monthGrid` / `matrixGrid` 三个只读属性铺设（每次读取都重算整张网格，读一次后缓存）。
+- 自己铺网格时，锚点从载荷的 `focusedCell` / `anchorCell` 读、用 `setFocusedCell` 移动，这一组三种形态通用；带 `Date` 的那一组在矩阵形态下始终为 null。
+
 ## 示例
 
-### 语气换色
+### 语气、色板与尺寸
 
-tone 决定使用哪族颜色，色阶两端随之更换，格子的分档不变
-
-```vue
-<script setup lang="ts">
-import { XhHeatmapRoot } from "@xihan-ui/vue";
-
-const activity = [
-  { date: "2024-01-02", count: 1 },
-  { date: "2024-01-04", count: 3 },
-  { date: "2024-01-08", count: 6 },
-  { date: "2024-01-11", count: 2 },
-  { date: "2024-01-15", count: 9 },
-  { date: "2024-01-17", count: 4 },
-  { date: "2024-01-22", count: 12 },
-  { date: "2024-01-25", count: 7 },
-  { date: "2024-01-27", count: 2 },
-];
-</script>
-
-<template>
-  <!-- 语气只换颜色族：档位怎么分由数据与 levels 决定，与它无关 -->
-  <XhHeatmapRoot
-    :value="activity"
-    start-date="2024-01-01"
-    end-date="2024-01-28" tone="success"
-  />
-</template>
-```
-
-```html
-<!-- 语气只换颜色族：档位怎么分由数据与 levels 决定，与它无关 -->
-<xh-heatmap id="heatmap-tone" start-date="2024-01-01" end-date="2024-01-28" tone="success">
-  <div data-xh-part="root"></div>
-</xh-heatmap>
-
-<script type="module">
-  // 数据是数组，只走 property：HTML 属性装不下它
-  document.getElementById("heatmap-tone").value = [
-    { date: "2024-01-02", count: 1 },
-    { date: "2024-01-04", count: 3 },
-    { date: "2024-01-08", count: 6 },
-    { date: "2024-01-11", count: 2 },
-    { date: "2024-01-15", count: 9 },
-    { date: "2024-01-17", count: 4 },
-    { date: "2024-01-22", count: 12 },
-    { date: "2024-01-25", count: 7 },
-    { date: "2024-01-27", count: 2 },
-  ];
-</script>
-```
-
-### 色板换色
-
-palette 直接按颜色指定，取基础色板同名色相的满档一端；分档与空格底色都不变
+tone 按语气族换色，palette 直接按颜色指定、取基础色板同名色相的满档一端，两者都只换色阶两端、不改分档；size 改变格子边长与行首星期名的留白，一屏能放下的周数随之变化
 
 ```vue
 <script setup lang="ts">
-import type { HeatmapPalette } from "@xihan-ui/headless";
-import { XhHeatmapRoot } from "@xihan-ui/vue";
-
-// 同一份数据按色板各铺一遍，肉眼比的就只有颜色这一件事
-const activity = [
-  { date: "2024-01-02", count: 1 },
-  { date: "2024-01-04", count: 3 },
-  { date: "2024-01-08", count: 6 },
-  { date: "2024-01-11", count: 2 },
-  { date: "2024-01-15", count: 9 },
-  { date: "2024-01-17", count: 4 },
-  { date: "2024-01-22", count: 12 },
-  { date: "2024-01-25", count: 7 },
-  { date: "2024-01-27", count: 2 },
-];
-
-const palettes: HeatmapPalette[] = ["red", "orange", "amber", "yellow", "lime", "green", "teal", "cyan", "blue", "indigo", "purple", "pink", "gray"];
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 20px">
-    <div v-for="palette in palettes" :key="palette" style="display: grid; gap: 4px">
-      <span style="color: var(--xh-fg-subtle); font-size: 12px">{{ palette }}</span>
-      <!-- 只写 palette：色板管的只有满档实心底那一端，档位怎么分与它无关 -->
-      <XhHeatmapRoot
-        :value="activity"
-        start-date="2024-01-01"
-        end-date="2024-01-28" :palette="palette"
-      />
-    </div>
-  </div>
-</template>
-```
-
-```html
-<div id="heatmap-palette-mount" style="display: flex; flex-wrap: wrap; gap: 20px"></div>
-
-<!-- 只写 root，结构由元素生成；只写 palette：色板管的只有满档实心底那一端，档位怎么分与它无关 -->
-<template id="heatmap-palette-template">
-  <div style="display: grid; gap: 4px">
-    <span style="color: var(--xh-fg-subtle); font-size: 12px"></span>
-    <xh-heatmap start-date="2024-01-01" end-date="2024-01-28">
-      <div data-xh-part="root"></div>
-    </xh-heatmap>
-  </div>
-</template>
-
-<script type="module">
-  // 同一份数据按色板各铺一遍，肉眼比的就只有颜色这一件事
-  const activity = [
-    { date: "2024-01-02", count: 1 },
-    { date: "2024-01-04", count: 3 },
-    { date: "2024-01-08", count: 6 },
-    { date: "2024-01-11", count: 2 },
-    { date: "2024-01-15", count: 9 },
-    { date: "2024-01-17", count: 4 },
-    { date: "2024-01-22", count: 12 },
-    { date: "2024-01-25", count: 7 },
-    { date: "2024-01-27", count: 2 },
-  ];
-
-  const palettes = ["red", "orange", "amber", "yellow", "lime", "green", "teal", "cyan", "blue", "indigo", "purple", "pink", "gray"];
-
-  const mount = document.getElementById("heatmap-palette-mount");
-  const template = document.getElementById("heatmap-palette-template");
-
-  for (const palette of palettes) {
-    const fragment = template.content.cloneNode(true);
-    fragment.querySelector("span").textContent = palette;
-    const heatmap = fragment.querySelector("xh-heatmap");
-    heatmap.setAttribute("palette", palette);
-    mount.append(fragment);
-    // 数据是数组，只走 property：HTML 属性装不下它
-    heatmap.value = activity;
-  }
-</script>
-```
-
-### 尺寸
-
-size 改变格子边长与行首星期名的留白，一屏能放下的周数随之变化
-
-```vue
-<script setup lang="ts">
-import type { HeatmapDatum } from "@xihan-ui/headless";
+import type { HeatmapDatum, HeatmapPalette } from "@xihan-ui/headless";
 import { formatHeatmapDate } from "@xihan-ui/headless";
 import { XhHeatmapRoot } from "@xihan-ui/vue";
 
 const DAY_MS = 86_400_000;
 
-// 与基础用法同一份年度数据：只换尺寸档，看同一年占多宽
+// 换色两行用同一份四周数据各铺一遍，肉眼比的就只有颜色这一件事
+const fourWeeks = [
+  { date: "2024-01-02", count: 1 },
+  { date: "2024-01-04", count: 3 },
+  { date: "2024-01-08", count: 6 },
+  { date: "2024-01-11", count: 2 },
+  { date: "2024-01-15", count: 9 },
+  { date: "2024-01-17", count: 4 },
+  { date: "2024-01-22", count: 12 },
+  { date: "2024-01-25", count: 7 },
+  { date: "2024-01-27", count: 2 },
+];
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+const palettes: HeatmapPalette[] = ["red", "orange", "amber", "yellow", "lime", "green", "teal", "cyan", "blue", "indigo", "purple", "pink", "gray"];
+
+// 尺寸一行与基础用法同一份年度数据：只换尺寸档，看同一年占多宽
 function buildYear(year: number): HeatmapDatum[] {
   const days: HeatmapDatum[] = [];
   let index = 0;
@@ -272,40 +201,217 @@ const activity = buildYear(2024);
 </script>
 
 <template>
-  <div style="display: grid; gap: 16px">
-    <!-- sm 档格子最小：同样一整年 53 列，md 档要 774px，这一档 660px，一屏放得下 -->
-    <XhHeatmapRoot
-      :value="activity"
-      start-date="2024-01-01"
-      end-date="2024-12-31"
-      size="sm"
-    />
-    <!-- lg 档格子 12px：一整年要 880px 上下，多数容器里都会横向滚 -->
-    <XhHeatmapRoot
-      :value="activity"
-      start-date="2024-01-01"
-      end-date="2024-12-31"
-      size="lg"
-    />
+  <!-- 装着一整年网格的这一层是舞台的 flex 项：min-width: 0 让它收进舞台宽度，放不下的那一档才自己横着滚 -->
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-8); min-width: 0">
+    <!-- 语气只换颜色族：档位怎么分由数据与 levels 决定，与它无关 -->
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+      <div v-for="tone in tones" :key="tone" style="display: grid; gap: var(--xh-space-1)">
+        <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">{{ tone }}</span>
+        <XhHeatmapRoot
+          :value="fourWeeks"
+          start-date="2024-01-01"
+          end-date="2024-01-28"
+          :tone="tone"
+        />
+      </div>
+    </div>
+
+    <!-- 只写 palette：色板管的只有满档实心底那一端，档位怎么分与它无关 -->
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+      <div v-for="palette in palettes" :key="palette" style="display: grid; gap: var(--xh-space-1)">
+        <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">{{ palette }}</span>
+        <XhHeatmapRoot
+          :value="fourWeeks"
+          start-date="2024-01-01"
+          end-date="2024-01-28"
+          :palette="palette"
+        />
+      </div>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-4)">
+      <!-- sm 档格子最小：同样一整年 53 列，md 档要 774px，这一档 660px，一屏放得下 -->
+      <XhHeatmapRoot
+        :value="activity"
+        start-date="2024-01-01"
+        end-date="2024-12-31"
+        size="sm"
+      />
+      <!-- lg 档格子 12px：一整年要 880px 上下，多数容器里都会横向滚 -->
+      <XhHeatmapRoot
+        :value="activity"
+        start-date="2024-01-01"
+        end-date="2024-12-31"
+        size="lg"
+      />
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { HeatmapDatum, HeatmapPalette } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { formatHeatmapDate } from "@xihan-ui/headless";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const DAY_MS = 86_400_000;
+
+// 换色两行用同一份四周数据各铺一遍，肉眼比的就只有颜色这一件事
+const fourWeeks = [
+  { date: "2024-01-02", count: 1 },
+  { date: "2024-01-04", count: 3 },
+  { date: "2024-01-08", count: 6 },
+  { date: "2024-01-11", count: 2 },
+  { date: "2024-01-15", count: 9 },
+  { date: "2024-01-17", count: 4 },
+  { date: "2024-01-22", count: 12 },
+  { date: "2024-01-25", count: 7 },
+  { date: "2024-01-27", count: 2 },
+];
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+const palettes: HeatmapPalette[] = ["red", "orange", "amber", "yellow", "lime", "green", "teal", "cyan", "blue", "indigo", "purple", "pink", "gray"];
+
+// 尺寸一行与基础用法同一份年度数据：只换尺寸档，看同一年占多宽
+function buildYear(year: number): HeatmapDatum[] {
+  const days: HeatmapDatum[] = [];
+  let index = 0;
+  for (let time = Date.UTC(year, 0, 1); time <= Date.UTC(year, 11, 31); time += DAY_MS) {
+    const at = new Date(time);
+    const noise = ((Math.imul(++index, 2654435761) >>> 8) % 1000) / 1000;
+    const month = at.getUTCMonth();
+    const peak = month === 2 || month === 9 ? 16 : month === 7 ? 3 : 8;
+    const weekend = at.getUTCDay() === 0 || at.getUTCDay() === 6;
+    const ceiling = weekend ? peak / 2 : peak;
+    days.push({ date: formatHeatmapDate(time), count: noise < 0.16 ? 0 : Math.round(noise * ceiling) });
+  }
+  return days;
+}
+
+const activity = buildYear(2024);
+
+const caption = { color: "var(--xh-fg-muted)", fontSize: "var(--xh-text-caption-size)" } as const;
+
+export default function Demo(): ReactNode {
+  return (
+    // 装着一整年网格的这一层是舞台的 flex 项：min-width: 0 让它收进舞台宽度，放不下的那一档才自己横着滚
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-8)", minWidth: 0 }}>
+      {/* 语气只换颜色族：档位怎么分由数据与 levels 决定，与它无关 */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-5)" }}>
+        {tones.map(tone => (
+          <div key={tone} style={{ display: "grid", gap: "var(--xh-space-1)" }}>
+            <span style={caption}>{tone}</span>
+            <XhHeatmapRoot
+              value={fourWeeks}
+              startDate="2024-01-01"
+              endDate="2024-01-28"
+              tone={tone}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* 只写 palette：色板管的只有满档实心底那一端，档位怎么分与它无关 */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-5)" }}>
+        {palettes.map(palette => (
+          <div key={palette} style={{ display: "grid", gap: "var(--xh-space-1)" }}>
+            <span style={caption}>{palette}</span>
+            <XhHeatmapRoot
+              value={fourWeeks}
+              startDate="2024-01-01"
+              endDate="2024-01-28"
+              palette={palette}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+        {/* sm 档格子最小：同样一整年 53 列，md 档要 774px，这一档 660px，一屏放得下 */}
+        <XhHeatmapRoot
+          value={activity}
+          startDate="2024-01-01"
+          endDate="2024-12-31"
+          size="sm"
+        />
+        {/* lg 档格子 12px：一整年要 880px 上下，多数容器里都会横向滚 */}
+        <XhHeatmapRoot
+          value={activity}
+          startDate="2024-01-01"
+          endDate="2024-12-31"
+          size="lg"
+        />
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<!-- 只写 root，一整年的结构由元素生成。宿主自己就是 grid 项，min-width: 0 写在它身上，放不下的那一档才在栏内横着滚 -->
-<div style="display: grid; gap: 16px">
-  <xh-heatmap start-date="2024-01-01" end-date="2024-12-31" size="sm" style="min-width: 0">
-    <div data-xh-part="root"></div>
-  </xh-heatmap>
-  <xh-heatmap start-date="2024-01-01" end-date="2024-12-31" size="lg" style="min-width: 0">
-    <div data-xh-part="root"></div>
-  </xh-heatmap>
+<!-- 装着一整年网格的这一层是舞台的 flex 项：min-width: 0 让它收进舞台宽度，放不下的那一档才自己横着滚 -->
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-8); min-width: 0">
+  <!-- 语气只换颜色族：档位怎么分由数据与 levels 决定，与它无关 -->
+  <div id="heatmap-tone-mount" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)"></div>
+
+  <!-- 只写 palette：色板管的只有满档实心底那一端，档位怎么分与它无关 -->
+  <div id="heatmap-palette-mount" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)"></div>
+
+  <!-- 只写 root，一整年的结构由元素生成。宿主自己就是 grid 项，min-width: 0 写在它身上，放不下的那一档才在栏内横着滚 -->
+  <div id="heatmap-size-mount" style="display: grid; gap: var(--xh-space-4)">
+    <xh-heatmap start-date="2024-01-01" end-date="2024-12-31" size="sm" style="min-width: 0">
+      <div data-xh-part="root"></div>
+    </xh-heatmap>
+    <xh-heatmap start-date="2024-01-01" end-date="2024-12-31" size="lg" style="min-width: 0">
+      <div data-xh-part="root"></div>
+    </xh-heatmap>
+  </div>
 </div>
 
+<!-- 换色两行每格一样：只写 root，结构由元素生成 -->
+<template id="heatmap-color-template">
+  <div style="display: grid; gap: var(--xh-space-1)">
+    <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)"></span>
+    <xh-heatmap start-date="2024-01-01" end-date="2024-01-28">
+      <div data-xh-part="root"></div>
+    </xh-heatmap>
+  </div>
+</template>
+
 <script type="module">
+  // 换色两行用同一份四周数据各铺一遍，肉眼比的就只有颜色这一件事
+  const fourWeeks = [
+    { date: "2024-01-02", count: 1 },
+    { date: "2024-01-04", count: 3 },
+    { date: "2024-01-08", count: 6 },
+    { date: "2024-01-11", count: 2 },
+    { date: "2024-01-15", count: 9 },
+    { date: "2024-01-17", count: 4 },
+    { date: "2024-01-22", count: 12 },
+    { date: "2024-01-25", count: 7 },
+    { date: "2024-01-27", count: 2 },
+  ];
+
+  const template = document.getElementById("heatmap-color-template");
+
+  function mountEach(mount, attribute, values) {
+    for (const value of values) {
+      const fragment = template.content.cloneNode(true);
+      fragment.querySelector("span").textContent = value;
+      const heatmap = fragment.querySelector("xh-heatmap");
+      heatmap.setAttribute(attribute, value);
+      mount.append(fragment);
+      // 数据是数组，只走 property：HTML 属性装不下它
+      heatmap.value = fourWeeks;
+    }
+  }
+
+  mountEach(document.getElementById("heatmap-tone-mount"), "tone", ["brand", "neutral", "success", "warning", "danger", "info"]);
+  mountEach(document.getElementById("heatmap-palette-mount"), "palette", ["red", "orange", "amber", "yellow", "lime", "green", "teal", "cyan", "blue", "indigo", "purple", "pink", "gray"]);
+
   const DAY_MS = 86400000;
 
-  // 与基础用法同一份年度数据：只换尺寸档，看同一年占多宽。
+  // 尺寸一行与基础用法同一份年度数据：只换尺寸档，看同一年占多宽。
   // sm 档格子最小，同样一整年 53 列只要 660px，md 档要 774px，lg 档要 880px
   function buildYear(year) {
     const days = [];
@@ -326,8 +432,8 @@ const activity = buildYear(2024);
   }
 
   const activity = buildYear(2024);
-  // 数据是数组，只走 property：HTML 属性装不下它
-  for (const heatmap of document.querySelectorAll("xh-heatmap[size]")) heatmap.value = activity;
+  for (const heatmap of document.getElementById("heatmap-size-mount").querySelectorAll("xh-heatmap"))
+    heatmap.value = activity;
 </script>
 ```
 
@@ -363,6 +469,35 @@ const activity = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const activity = [
+  { date: "2024-01-02", count: 1 },
+  { date: "2024-01-04", count: 3 },
+  { date: "2024-01-08", count: 6 },
+  { date: "2024-01-11", count: 2 },
+  { date: "2024-01-15", count: 9 },
+  { date: "2024-01-17", count: 4 },
+  { date: "2024-01-22", count: 12 },
+  { date: "2024-01-25", count: 7 },
+  { date: "2024-01-27", count: 2 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 三档：没有数据、少、多。要自己定分档边界就改传 thresholds
+    <XhHeatmapRoot
+      value={activity}
+      startDate="2024-01-01"
+      endDate="2024-01-28"
+      levels={3}
+    />
+  );
+}
+```
+
 ```html
 <!-- 三档：没有数据、少、多。要自己定分档边界就改传 thresholds -->
 <xh-heatmap id="heatmap-levels" start-date="2024-01-01" end-date="2024-01-28" levels="3">
@@ -382,72 +517,6 @@ const activity = [
     { date: "2024-01-25", count: 7 },
     { date: "2024-01-27", count: 2 },
   ];
-</script>
-```
-
-### 焦点明细
-
-悬停或焦点落到某一天时报告日期与计数，键盘用户与鼠标用户看到同一份明细
-
-```vue
-<script setup lang="ts">
-import { XhHeatmapRoot } from "@xihan-ui/vue";
-import { ref } from "vue";
-
-const activity = [
-  { date: "2024-01-02", count: 1 },
-  { date: "2024-01-04", count: 3 },
-  { date: "2024-01-08", count: 6 },
-  { date: "2024-01-11", count: 2 },
-  { date: "2024-01-15", count: 9 },
-  { date: "2024-01-17", count: 4 },
-  { date: "2024-01-22", count: 12 },
-  { date: "2024-01-25", count: 7 },
-  { date: "2024-01-27", count: 2 },
-];
-
-const readout = ref("（把焦点移到某一格）");
-</script>
-
-<template>
-  <!-- 每格自己就念得出日期与计数；这里再把它显示出来，眼睛也看得见 -->
-  <XhHeatmapRoot
-    :value="activity"
-    start-date="2024-01-01"
-    end-date="2024-01-28"
-    @datum-active="$event && (readout = `${$event.date}：${$event.formatted.value} 次（第 ${$event.level} 档）`)"
-  />
-  <span data-demo-output>{{ readout }}</span>
-</template>
-```
-
-```html
-<!-- 每格自己就念得出日期与计数；这里再把它显示出来，眼睛也看得见 -->
-<xh-heatmap id="heatmap-focus" start-date="2024-01-01" end-date="2024-01-28">
-  <div data-xh-part="root"></div>
-</xh-heatmap>
-<span id="heatmap-focus-readout" data-demo-output>（把焦点移到某一格）</span>
-
-<script type="module">
-  // 数据是数组，只走 property；明细经 datum-active 事件回来，收起时 detail 为 null
-  const host = document.getElementById("heatmap-focus");
-  const readout = document.getElementById("heatmap-focus-readout");
-  host.value = [
-    { date: "2024-01-02", count: 1 },
-    { date: "2024-01-04", count: 3 },
-    { date: "2024-01-08", count: 6 },
-    { date: "2024-01-11", count: 2 },
-    { date: "2024-01-15", count: 9 },
-    { date: "2024-01-17", count: 4 },
-    { date: "2024-01-22", count: 12 },
-    { date: "2024-01-25", count: 7 },
-    { date: "2024-01-27", count: 2 },
-  ];
-  host.addEventListener("datum-active", (event) => {
-    if (!event.detail) return;
-    const { date, formatted, level } = event.detail;
-    readout.textContent = `${date}：${formatted.value} 次（第 ${level} 档）`;
-  });
 </script>
 ```
 
@@ -481,6 +550,35 @@ const activity = [
     end-date="2024-02-11"
   />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const activity = [
+  { date: "2024-01-16", count: 1 },
+  { date: "2024-01-18", count: 3 },
+  { date: "2024-01-22", count: 6 },
+  { date: "2024-01-25", count: 2 },
+  { date: "2024-01-29", count: 9 },
+  { date: "2024-01-31", count: 4 },
+  { date: "2024-02-05", count: 12 },
+  { date: "2024-02-08", count: 7 },
+  { date: "2024-02-10", count: 2 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 连续周列看不出月界，按自然月分块才比得了逐月的分布
+    <XhHeatmapRoot
+      variant="month"
+      value={activity}
+      startDate="2024-01-15"
+      endDate="2024-02-11"
+    />
+  );
+}
 ```
 
 ```html
@@ -541,6 +639,41 @@ const traffic = [
     style="--xh-heatmap-column-w: 44px; --xh-heatmap-row-h: 28px"
   />
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const rows = ["周一", "周二", "周三", "周四", "周五"];
+const columns = ["09:00", "12:00", "15:00", "18:00", "21:00"];
+const traffic = [
+  { row: "周一", column: "09:00", value: 12 },
+  { row: "周一", column: "12:00", value: 30 },
+  { row: "周一", column: "18:00", value: 22 },
+  { row: "周二", column: "12:00", value: 26 },
+  { row: "周二", column: "21:00", value: 9 },
+  { row: "周三", column: "09:00", value: 6 },
+  { row: "周三", column: "15:00", value: 18 },
+  { row: "周四", column: "12:00", value: 34 },
+  { row: "周四", column: "18:00", value: 28 },
+  { row: "周五", column: "15:00", value: 14 },
+  { row: "周五", column: "18:00", value: 40 },
+  { row: "周五", column: "21:00", value: 25 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 行名与列名都是真表头，读屏报某一格时会连着念出它属于哪一行哪一列
+    <XhHeatmapRoot
+      variant="matrix"
+      rows={rows}
+      columns={columns}
+      value={traffic}
+      style={{ "--xh-heatmap-column-w": "44px", "--xh-heatmap-row-h": "28px" } as CSSProperties}
+    />
+  );
+}
 ```
 
 ```html
@@ -621,6 +754,54 @@ const translations = { cellLabel: readout };
     <template #tooltip="details">{{ readout(details) }}</template>
   </XhHeatmapRoot>
 </template>
+```
+
+```tsx
+import type { HeatmapDatum, HeatmapDatumDetails } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { formatHeatmapDate } from "@xihan-ui/headless";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const DAY_MS = 86_400_000;
+
+function buildYear(year: number): HeatmapDatum[] {
+  const days: HeatmapDatum[] = [];
+  let index = 0;
+  for (let time = Date.UTC(year, 0, 1); time <= Date.UTC(year, 11, 31); time += DAY_MS) {
+    const at = new Date(time);
+    const noise = ((Math.imul(++index, 2654435761) >>> 8) % 1000) / 1000;
+    const month = at.getUTCMonth();
+    const peak = month === 2 || month === 9 ? 16 : month === 7 ? 3 : 8;
+    const weekend = at.getUTCDay() === 0 || at.getUTCDay() === 6;
+    const ceiling = weekend ? peak / 2 : peak;
+    days.push({ date: formatHeatmapDate(time), count: noise < 0.16 ? 0 : Math.round(noise * ceiling) });
+  }
+  return days;
+}
+
+const activity = buildYear(2024);
+
+// 详情条里写什么由作者定，组件只报是哪一格、数值多少
+function readout(details: HeatmapDatumDetails | null): string {
+  return details ? `${details.date}：${details.formatted.value} 次（第 ${details.level} 档）` : "";
+}
+
+// 详情条对读屏是藏起来的，同一句必须同时当每格的可及名字，两处才不会各说各的
+const translations = { cellLabel: readout };
+
+export default function Demo(): ReactNode {
+  return (
+    // 写了 renderTooltip 才会铺出详情条；同一份文字也在每格的可及名字里，读屏不缺信息。
+    // 详情条按网格的内边距盒定位，横着滚到年末也照样贴着那一格
+    <XhHeatmapRoot
+      value={activity}
+      translations={translations}
+      startDate="2024-01-01"
+      endDate="2024-12-31"
+      renderTooltip={details => readout(details)}
+    />
+  );
+}
 ```
 
 ```html
@@ -739,6 +920,80 @@ const activity = computed(() => buildRange(active.value.start, active.value.end)
     />
   </div>
 </template>
+```
+
+```tsx
+import type { HeatmapDatum } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { formatHeatmapDate } from "@xihan-ui/headless";
+import { XhButton, XhHeatmapRoot } from "@xihan-ui/react";
+import { useMemo, useState } from "react";
+
+const DAY_MS = 86_400_000;
+
+// 一段区间的提交量：数值由天序号哈希出来，同一段区间恒出同一份数据
+function buildRange(start: string, end: string): HeatmapDatum[] {
+  const days: HeatmapDatum[] = [];
+  const from = Date.parse(`${start}T00:00:00Z`);
+  const to = Date.parse(`${end}T00:00:00Z`);
+  let index = 0;
+  for (let time = from; time <= to; time += DAY_MS) {
+    const at = new Date(time);
+    const noise = ((Math.imul(++index, 2654435761) >>> 8) % 1000) / 1000;
+    const weekend = at.getUTCDay() === 0 || at.getUTCDay() === 6;
+    const ceiling = weekend ? 4 : 8;
+    days.push({ date: formatHeatmapDate(time), count: noise < 0.2 ? 0 : Math.round(noise * ceiling) });
+  }
+  return days;
+}
+
+// 今天按 UTC 取整到当天零点，「最近一年」从它往回数 364 天
+const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+
+const recent = {
+  key: "recent",
+  label: "最近一年",
+  start: formatHeatmapDate(today - 364 * DAY_MS),
+  end: formatHeatmapDate(today),
+};
+
+const ranges = [
+  recent,
+  { key: "2024", label: "2024", start: "2024-01-01", end: "2024-12-31" },
+  { key: "2023", label: "2023", start: "2023-01-01", end: "2023-12-31" },
+  { key: "2022", label: "2022", start: "2022-01-01", end: "2022-12-31" },
+];
+
+export default function Demo(): ReactNode {
+  const [activeKey, setActiveKey] = useState(recent.key);
+  const active = ranges.find(r => r.key === activeKey) ?? recent;
+  // 数据跟着区间换：区间外的日子不进网格，也不把档位标尺顶高
+  const activity = useMemo(() => buildRange(active.start, active.end), [active.start, active.end]);
+
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+        {ranges.map(range => (
+          <XhButton
+            key={range.key}
+            size="sm"
+            variant={range.key === activeKey ? "solid" : "outline"}
+            onClick={() => setActiveKey(range.key)}
+          >
+            {range.label}
+          </XhButton>
+        ))}
+      </div>
+      {/* 换区间不必自己动手清理：上一次聚焦的那一格不在新区间里时，
+          Tab 位自动退回新网格文档序的头一格 */}
+      <XhHeatmapRoot
+        value={activity}
+        startDate={active.start}
+        endDate={active.end}
+      />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -884,6 +1139,64 @@ const stats = computed(() => {
 </template>
 ```
 
+```tsx
+import type { HeatmapDatum } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { buildHeatmapGrid, formatHeatmapDate } from "@xihan-ui/headless";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const DAY_MS = 86_400_000;
+const START = "2024-01-01";
+const END = "2024-12-31";
+
+// 一整年的提交量：数值由天序号哈希出来，同一年恒出同一份数据
+function buildYear(year: number): HeatmapDatum[] {
+  const days: HeatmapDatum[] = [];
+  let index = 0;
+  for (let time = Date.UTC(year, 0, 1); time <= Date.UTC(year, 11, 31); time += DAY_MS) {
+    const at = new Date(time);
+    const noise = ((Math.imul(++index, 2654435761) >>> 8) % 1000) / 1000;
+    const weekend = at.getUTCDay() === 0 || at.getUTCDay() === 6;
+    const ceiling = weekend ? 4 : 10;
+    days.push({ date: formatHeatmapDate(time), count: noise < 0.22 ? 0 : Math.round(noise * ceiling) });
+  }
+  return days;
+}
+
+const activity = buildYear(2024);
+
+// 网格的推导是纯函数，与组件内部用的是同一份；写函数式 children 时载荷里的 grid 也是它
+const grid = buildHeatmapGrid({ value: activity, startDate: START, endDate: END });
+
+const days = grid.cells.size;
+// 空白 = 值为 0 的格子：没有数据的日子与写了 0 的日子都算。
+// 它不是「色阶第 0 档的格子数」——这里没给 thresholds，首个下界恒为 1，两个数才恰好相等
+const empty = grid.emptyCount;
+
+const stats = [
+  { label: "总天数", value: `${days} 天` },
+  { label: "空白", value: `${empty} 天（${days ? Math.round((empty / days) * 100) : 0}%）` },
+  { label: "最多", value: `${grid.max} 次` },
+  { label: "平均", value: `${days ? (grid.total / days).toFixed(1) : "0.0"} 次/天` },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      <XhHeatmapRoot value={activity} startDate={START} endDate={END} />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+        {stats.map(item => (
+          <span key={item.label}>
+            {`${item.label}：`}
+            <strong>{item.value}</strong>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px">
   <div id="heatmap-stats-mount" style="min-width: 0"></div>
@@ -993,6 +1306,45 @@ const correlation = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const metrics = ["时长", "页数", "跳出", "转化"];
+// 对角线是自己和自己，恒为 1；其余两两之间在 ±1 之间
+const correlation = [
+  { row: "时长", column: "时长", value: 1 },
+  { row: "时长", column: "页数", value: 0.72 },
+  { row: "时长", column: "跳出", value: -0.65 },
+  { row: "时长", column: "转化", value: 0.41 },
+  { row: "页数", column: "时长", value: 0.72 },
+  { row: "页数", column: "页数", value: 1 },
+  { row: "页数", column: "跳出", value: -0.58 },
+  { row: "页数", column: "转化", value: 0.36 },
+  { row: "跳出", column: "时长", value: -0.65 },
+  { row: "跳出", column: "页数", value: -0.58 },
+  { row: "跳出", column: "跳出", value: 1 },
+  { row: "跳出", column: "转化", value: -0.47 },
+  { row: "转化", column: "时长", value: 0.41 },
+  { row: "转化", column: "页数", value: 0.36 },
+  { row: "转化", column: "跳出", value: -0.47 },
+  { row: "转化", column: "转化", value: 1 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 不必写 scale：出现负数即按发散色阶，对照条两端的文字缺省就是两侧最远的数
+    <XhHeatmapRoot
+      variant="matrix"
+      rows={metrics}
+      columns={metrics}
+      value={correlation}
+      style={{ "--xh-heatmap-column-w": "44px", "--xh-heatmap-row-h": "28px" } as CSSProperties}
+    />
+  );
+}
+```
+
 ```html
 <!-- 对照条从负向满档经中点排到正向满档，两端文字是两侧最远的数 -->
 <xh-heatmap id="heatmap-diverging" variant="matrix">
@@ -1069,6 +1421,49 @@ const utilization = [
     style="--xh-heatmap-column-w: 36px; --xh-heatmap-row-h: 28px"
   />
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+
+const rooms = ["华北", "华东", "华南"];
+const hours = ["00", "04", "08", "12", "16", "20"];
+// 各机房逐时段的 CPU 利用率（%）：午间几格落在同一档，分档画出来一样深
+const utilization = [
+  { row: "华北", column: "00", value: 31 },
+  { row: "华北", column: "04", value: 28 },
+  { row: "华北", column: "08", value: 57 },
+  { row: "华北", column: "12", value: 74 },
+  { row: "华北", column: "16", value: 69 },
+  { row: "华北", column: "20", value: 48 },
+  { row: "华东", column: "00", value: 35 },
+  { row: "华东", column: "04", value: 30 },
+  { row: "华东", column: "08", value: 62 },
+  { row: "华东", column: "12", value: 81 },
+  { row: "华东", column: "16", value: 77 },
+  { row: "华东", column: "20", value: 55 },
+  { row: "华南", column: "00", value: 29 },
+  { row: "华南", column: "04", value: 26 },
+  { row: "华南", column: "08", value: 54 },
+  { row: "华南", column: "12", value: 70 },
+  { row: "华南", column: "16", value: 72 },
+  { row: "华南", column: "20", value: 51 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 档位照常算：读屏与打印仍按档报，只有颜色走连续比例
+    <XhHeatmapRoot
+      variant="matrix"
+      continuous
+      rows={rooms}
+      columns={hours}
+      value={utilization}
+      style={{ "--xh-heatmap-column-w": "36px", "--xh-heatmap-row-h": "28px" } as CSSProperties}
+    />
+  );
+}
 ```
 
 ```html
@@ -1148,6 +1543,47 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 </template>
 ```
 
+```tsx
+import type { HeatmapDatumDetails } from "@xihan-ui/headless";
+import type { CSSProperties, ReactNode } from "react";
+import { XhHeatmapRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const days = ["周一", "周二", "周三"];
+const slots = ["上午", "下午", "夜里"];
+const orders = [
+  { row: "周一", column: "上午", value: 12 },
+  { row: "周一", column: "下午", value: 30 },
+  { row: "周一", column: "夜里", value: 8 },
+  { row: "周二", column: "上午", value: 26 },
+  { row: "周二", column: "下午", value: 18 },
+  { row: "周二", column: "夜里", value: 4 },
+  { row: "周三", column: "上午", value: 6 },
+  { row: "周三", column: "下午", value: 34 },
+  { row: "周三", column: "夜里", value: 15 },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<HeatmapDatumDetails | null>(null);
+  return (
+    <>
+      {/* 载荷与详情同源：行、列、写好的数值与档位都在里面，不必回头查数据 */}
+      <XhHeatmapRoot
+        variant="matrix"
+        rows={days}
+        columns={slots}
+        value={orders}
+        style={{ "--xh-heatmap-column-w": "44px", "--xh-heatmap-row-h": "28px" } as CSSProperties}
+        onDatumPress={setPicked}
+      />
+      <p data-demo-output aria-live="polite">
+        {picked ? `${picked.row} ${picked.column}：${picked.formatted.value} 单` : "点一格查看明细"}
+      </p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-heatmap id="heatmap-press" variant="matrix">
   <div data-xh-part="root" style="--xh-heatmap-column-w: 44px; --xh-heatmap-row-h: 28px"></div>
@@ -1190,87 +1626,48 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 
 ### 何时不用
 
-- 需要选择日期或区间时，使用[日历选择器](./calendar-picker)或[日历范围选择器](./calendar-range-picker)，它们才有选中语义与表单出口。
+- 需要选择日期或区间时，使用[日历选择器](./calendar-picker)或[日历范围选择器](./calendar-range-picker)：热力图的格子只报告按下，没有选中语义，受控的 `activeKey` 只描圈，不是表单值。
 - 需要读取准确数字、排序或筛选时，使用[表格](./table)。
 - 只报告一个总量或同比时，使用[统计数值](./statistic)。
 
 ### 特性
 
-- 典型用法是一整年：`calendar` 形态给出整年的起止日期，铺出 53 个周列 × 7 行。以下各条的取值都按这个尺度确定。
-- 三种形态由 `variant` 切换，默认 `calendar`：
-  - `calendar`：连续周列 × 星期行，月份名浮在网格上沿作为坐标轴，适合查看整年的节奏；
-  - `month`：按自然月分块，每块是一张真实月历，1 号落在真实的星期位置，适合查看逐月分布；连续周列看不出月界，这是它存在的理由；
-  - `matrix`：行列都由作者通过 `rows` / `columns` 提供，数据按 `(row, column)` 定位，与日期无关。
-- 矩阵形态的格子两向分别度量：宽度使用 `--xh-heatmap-column-w`，高度使用 `--xh-heatmap-row-h`，两者都不使用日历形态的 `--xh-heatmap-cell-size`。日历尺按一年五十多列确定，矩阵的行首挂着行名，格子按它定高会矮于行名，行高由行名文字决定、格子在行内拉成细条。行高未设置时取格宽尺的两倍（sm 16px / md 20px / lg 24px），每一档都高于行名文字；列宽未设置时取行高，默认格子为正方形。行高不使用控件高度尺：该尺用于可交互控件在一行内对齐，矩阵格子不可交互，接入后密度档切换会导致矩阵变形。
-- 月份名与星期名跟随 `locale`：未提供时跟随宿主浏览器语言，读取失败时使用 `en-US`。周首日由 `firstDayOfWeek` 单独决定，默认星期一。
-- 数据接受两种形状之一，按是否含 `date` 区分：日期形态写 `{ date, count }`，矩阵形态写 `{ row, column, value }`。同一格出现多次即累加。
-- 日期只接受 ISO 的 `YYYY-MM-DD` 串，加减以 UTC 计算，不引入日期库。
-- 区间起点不在周首日时会错列，两种日期形态的口径不同：`calendar` 是排在起点星期之前的整行向后错一列，`month` 是本月首格错到 1 号真实的星期位置。两者都不铺没有日期的占位格。
-- 月份名落在该月首日所在的列上；一列跨两个月时整列归后一个月。1 号极少正好是周首日，按列内首日所在月分段会使十二个月份名中的九个整体晚一列，读者顺着“2 月”向下看反而错过月初几天。第 0 列是唯一例外，它按区间首日所在的月归属：起点落在月末（如 `2024-01-29` 起的近 365 天）时该列只露出上月末尾几天，跟随末日会使首月没有名字。代价是这种区间中第二个月的名字排在第 1 列，比 1 号所在的第 0 列晚一列。
-- 一整年放不下一屏时网格横向滚动，行首的星期名列固定在起始缘不随之滚动（矩阵形态的行名同理）。固定列自带 `--xh-bg-surface` 的底色，整块放在其他底色上（卡片、分区）时需要改写 `--xh-heatmap-bg`，否则该列会形成色块。月历形态例外：月块换行排列，宽度不超过容器，不作为滚动容器，也没有固定列。
-- 三张网格的推导都是纯函数（`buildHeatmapGrid` / `buildHeatmapMonthGrid` / `buildHeatmapMatrixGrid`），可脱离组件单独调用以预生成数据。
-- 格距四周相同：数据行的高度固定为格子边长，不由行首星期名的文字撑开。三档尺寸的横向与纵向格距是同一个值（默认 4px），格子 sm 8px / md 10px / lg 12px。
-- 行首的星期名隔行绘制：只保留第 0/2/4/6 行之外的三行，周首日是星期一时是“二 / 四 / 六”，是星期日时是“一 / 三 / 五”。一行只有 10px 高而字号是 12px，七个连续书写会上下重叠；隔行后每个保留的字有两行高度可用。三档尺寸一致，不随档位变化。需要七行全部绘制时把 `--xh-heatmap-week-day-skip` 改为可见颜色，例如 `var(--xh-heatmap-label-fg, var(--xh-fg-subtle))`（此时 `sm` 档会较为紧凑）。跳过的是文字着色而不是盒子：节点、文字、盒子与底色都在，固定列的实色底不能缺四行，否则格子会从行首透出，那四行也会不再参与命中测试。
-- 色阶对照条两端各有一个词（默认 `Less` `More`），一排色块本身无法说明哪端表示多。文案使用 `translations.legendLow` / `legendHigh`（只作用于顺序色阶，发散色阶两端恒写数值），部件是 `legend-label`（`value` 为 `low` 或 `high`）；不写默认插槽（WC 侧只写 `root`）时两端自动铺出，WC 侧手写时从元素的 `legendText` 属性读取。
-- 配色有两条路径，默认为品牌色。一条是 `tone` 语气轴（brand / neutral / success / warning / danger / info），与其他组件共用；另一条是 `palette` 色板轴（基础色板的十二个色相 red / orange / amber / yellow / lime / green / teal / cyan / blue / indigo / purple / pink，加上 gray），直接按颜色指定，满档取同名色相的 600 档。色板只决定色阶满档一端的实心底，0 档的空格底与中间各档的混合方式不变，也不参与语气层的悬停 / 淡底 / 前景派生；它是装饰性的轴，不是语义轴。两者都写时以色板为准：色板指定了具体颜色，语气只能推导出颜色。
-- 色阶有两种，由 `scale` 切换：`sequential` 顺序色阶从空格底到满档单向加深；`diverging` 发散色阶以 `midpoint`（缺省 0）为界，低于中点兑向负向色、高于中点兑向正向色，中点那一格是中性的中点色。不写 `scale` 时按数据定：出现负数即按发散色阶，相关系数、同比涨跌、盈亏这类有正有负的数据不必额外声明；显式写 `sequential` 时负数照旧落第 0 档。发散色阶取数据色的发散三色（`--xh-chart-diverging-negative` / `-center` / `-positive`，组件槽 `--xh-heatmap-diverging-*` 可单独改写），`tone` 与 `palette` 在这一档不生效：两侧的含义由中点决定，不由语气决定。两侧共用同一套档数，按离中点最远的距离均分，离中点同样远的正负两格深浅相同；格子与详情带 `polarity`（`negative` / `positive`，中点那一格为 null）。对照条随之从负向满档经中点排到正向满档，两端文字缺省是两侧最远的那两个数。打印时两侧同档的环一样粗，负向一侧改用点线区分。
-- `continuous` 打开连续色阶：着色按数值在色阶上的确切比例，不按档位取整，挤在同一档里的几格也分得出高低。档位照常计算，格子的 `data-level`、打印纹理与可访问名称里的档位都不变；对照条仍是分档的色块，作为刻度参照。
-- 一格被按下时（指针点击，或焦点在格上按 Enter）派发 `onDatumPress`（事件名 `datum-press`），悬停或聚焦到某一格派发 `onDatumActive`（`datum-active`，收起时为 null），与其余图表同名同义。载荷与详情同源：联动键 `key`、日期或行列、原始值 `count`、按 `format` 写好的 `formatted.value`、档位、侧别、在色阶中的位置，用来下钻到那一天或那一对行列。它只报告按下，不产生选中状态。
-- 联动键：日期形态是 ISO 日期，矩阵形态是 `heatmapMatrixKey(row, column)`。指针或键盘换格时派发 `onActiveKeyChange`（`active-key-change`）；给了 `activeKey` 即受控，指针与键盘都不在网格上时，键命中的那一格描出与悬停相同的一圈，用来与别的图联动，或标出另一处选中的值。联动不打开详情条：详情条的落点在事件那一刻量 DOM，联动没有这一步。联动键只认字符串：日期一律写 ISO 日期串（`YYYY-MM-DD`），`Date` 对象与数字不命中任何一格——热力图的日期是不带时区的墙上日期，组件不替使用者换算。
-- 数值格式由 `format` 决定（`NumberFormatSpec` 或函数），详情的 `formatted.value`、格子的可访问名称与发散色阶对照条两端的数值共用这一份；缺省按 `locale` 的常规数字写法。
-- `pending` 表示数据重取中：网格与月份行保留上一帧、淡到与其余图表相同的 `--xh-chart-pending-alpha`，对照条照常，根上 `aria-busy`。
-- 网格里一条数据都没有时（日期形态看区间内，矩阵形态看行列上）显示 `empty` 部件，叠在热力图上居中，文案取 `translations.emptyText`；取数中还没有数据时改写 `translations.loadingText` 并带一枚加载环。判据是「没有数据」而不是「全为 0」：写了 0 的条目也算数据，0 本身是能画出来的事实。
-- 档数可调：未提供 `thresholds` 时把有数据的那几档在 (0, 最大值] 上等宽分开（分界取整、逐档至少加 1），提供时以其为准。分档由图表引擎的分档比例尺完成；`thresholds` 里有重复或不是有限数的值时剔除并在诊断通道报 `chart.invalid-range`，档数按剩下的算。
-- 在图外报告“总天数 / 空白天数与占比 / 最大值 / 平均值”不需要再次遍历数据：三张网格都带 `max`（最大值）、`total`（总和）与 `emptyCount`（值为 0 的格子数），格子总数从 `cells.size` 读取。`emptyCount` 统计值为 0 的格子：没有数据的日期与写了 0 的日期都计入。它不是色阶第 0 档的格子数：未提供 `thresholds` 时首个下界始终为 1，两个数相等；提供 `thresholds` 后第 0 档还会包含低于首个下界的非零值，两个数不再相等。
-- 悬停或键盘聚焦到某一格时显示详情条，内容由作者编写；组件只提供身份、位置与该格的数据（日期或行列、原始值、档位、在色阶中的位置）。详情条与对照条走 Chart 家族配方：详情条是与其余图表提示框同一副 frosted 材质、overlay 圆角与正文排版，不反白，`--xh-heatmap-tooltip-bg` / `-fg` / `-border` 只换颜色那一层，顶部的边界光与背景模糊照旧。
-- 首次出现时网格、星期名、月份名与对照条原样在场，有颜色的格子从空格底色填到自己的档位色，按日期先后（矩阵按列先后）一路扫过去；数据晚于挂载到达（异步取数，或 Web Components 连上之后才赋 `value`）时同样播这段填色，网格一格颜色都没有时不播。之后的数据变化让各格从旧档的颜色过渡到新档，只在这一段过渡，主题、语气与色板的换色照常一步到位。扫描取 `--xh-motion-duration-reveal`，每格的填色取 `--xh-motion-duration-enter`，数据变化取 `--xh-motion-duration-morph`，在图或它的容器上改写它们只影响这张图。`animated={false}`（Web Components 写 `animated="false"`）关闭过渡；系统开了减弱动效或容器写了 `data-motion="reduce"` 时不再逐格扫过去，各格一起淡变填色，数据变化直接换色。
-- 语气与尺寸两轴与其他组件同源；色板轴是热力图独有的。
-- 三端的作者侧写法不同，最终 DOM 一致：Vue 侧不写默认插槽时按形态自动铺开整棵树，另有 `cell` 插槽向每格放入内容（三种形态都铺，载荷是日历格或矩阵格，用 `'date' in cell` 区分）、`tooltip` 插槽编写详情条内容（写了才铺出详情条）、`empty` 插槽改写空态内容；React 侧对应 `renderCell` / `renderTooltip` / `renderEmpty`；Web Components 侧只写 `root` 时元素按形态在其中生成同一棵树，生成的节点带 `data-xh-gen`、按身份复用。三端的这棵缺省树都出自 headless 的 `heatmapStructure(api)`：它按当前形态的网格模型产出与 anatomy 对应的部件节点（`StructureNode`），Vue / React 照它渲部件组件，Web Components 照它生成节点。
-- Web Components 侧 `root` 里可以另写 `tooltip`、`empty`、`legend`，元素只补其余部分；详情条的内容经 `datum-active` 事件自行填写，`empty` 留空时元素写入空态文案。需要改结构时在 `root` 里写 `grid`：此时元素不生成任何节点，各部件由作者写进标记，可读取 `grid` / `monthGrid` / `matrixGrid` 三个只读属性（三种形态推导出的行、列、月份段、星期名、档位标尺）循环铺设。每次读取都重算整张网格，读取一次后缓存使用。
-- 自行编写默认插槽铺网格时，锚点从载荷的 `focusedCell` / `anchorCell` 读取、用 `setFocusedCell` 移动：这一组三种形态通用，带 `Date` 的一组在矩阵形态下始终为 null。
-
-从其他库迁移时的对照表。左列是那些库写在 `color-theme` 上的取值，右侧是本库的色板轴。色板取基础色板的色相，语气轴取的是语气色（专表好坏），两者的颜色不再相同：只想换颜色时写色板，颜色本身带好坏含义时才写语气：
-
-| 其他库的 `color-theme` | 色板轴 | 满档实心底取的原语 |
-| --- | --- | --- |
-| `green` | `palette="green"` | `--xh-color-green-600` |
-| `blue` | `palette="blue"` | `--xh-color-blue-600` |
-| `orange` | `palette="orange"` | `--xh-color-orange-600` |
-| `purple` | `palette="purple"` | `--xh-color-purple-600` |
-| `red` | `palette="red"` | `--xh-color-red-600` |
-| 其余色相 | `palette="amber"` 等十二个色相名 | `--xh-color-<色相>-600` |
-| （多数库没有） | `palette="gray"` | `--xh-color-neutral-600`；深色态换 `--xh-color-neutral-450` |
-| （多数库默认为绿） | 不写 | `--xh-bg-brand`，跟随使用者的品牌色 |
-
-- 灰色是唯一按主题换档的一族：十二个色相的 600 档明度都是 0.546，深色态的空格底（`neutral-800`，明度 0.269）距离足够；中性 600 档只有 0.439，五档均分后每档只差 0.0425、相邻两档对比度 1.16–1.20，几乎无法分辨。因此深色态改取 `neutral-450`（明度 0.65），步长回到 0.095、相邻两档 1.42–1.50，不输彩色族；不取更亮的 `neutral-400` 是因为高对比档的 `border-default` 正是该档，满档格子的描边会与底色同色。`tone="neutral"` 没有这层处理，需要灰色热力图时写 `palette="gray"`。
-- 色板之外的颜色可以直接指定：改写 `--xh-heatmap-ink`（满档的实心底）与 `--xh-heatmap-empty`（0 档的空格底），中间各档由两端在 oklab 中混合。这个入口优先级最高，色板与语气都不能覆盖它。
+- 加载、过渡开关、详情条与本地化等与其余图表共用的行为见[图表共用约定](../guide/charts)，下面只写热力图的差异。
+- 典型用法是一整年：`calendar` 铺出 53 个周列 × 7 行；`month` 的每一块是一张真实月历，连续周列看不出月界时用它；`matrix` 的数据按 `(row, column)` 定位，与日期无关。
+- 日期只接受 ISO 的 `YYYY-MM-DD` 串，加减以 UTC 计算。区间起点不在周首日时不补占位格：日历形态里排在起点星期之前的几行从下一列起，月历形态的 1 号落在真实的星期位置。月份名落在该月 1 号所在的列上，第 0 列按区间首日所在的月归属。
+- 格子 sm 8px / md 10px / lg 12px，横纵格距相同（缺省 4px）。矩阵形态的格子宽取 `--xh-heatmap-column-w`、高取 `--xh-heatmap-row-h`：行高缺省是格宽尺的两倍（sm 16px / md 20px / lg 24px），列宽缺省取行高，格子为正方形；行高不随密度档变化。
+- 日历形态的星期名隔行绘制（周首日是星期一时留下“二 / 四 / 六”），七个字连写会上下重叠；要七行全画时把 `--xh-heatmap-week-day-skip` 改为可见颜色，如 `var(--xh-heatmap-label-fg, var(--xh-fg-subtle))`。
+- 一屏放不下时网格横向滚动，行首的星期名列（矩阵是行名）固定在起始缘，自带 `--xh-bg-surface` 底色：整块放在卡片这类别的底色上时改写 `--xh-heatmap-bg`，否则该列会形成色块。月历形态的月块换行排列、不滚动。
+- `tone` 专表好坏；`palette` 按颜色点名，满档取同名色相的 600 档，不参与语气层的悬停、淡底与前景派生。`palette="gray"` 在暗色下满档改取更亮一档的中性色，`tone="neutral"` 没有这层处理。要色板之外的颜色时改写 `--xh-heatmap-ink`（满档）与 `--xh-heatmap-empty`（0 档），优先级高于色板与语气。
+- 发散色阶取数据色的发散三色（组件槽 `--xh-heatmap-diverging-*` 可改写）：两侧共用同一套档数，离中点同样远的正负两格深浅相同，格子与详情带 `polarity`（中点那一格为 null）；对照条两端写两侧最远的数，打印时负向一侧改用点线。显式写 `sequential` 时负数落第 0 档。
+- `continuous` 只改着色，对照条仍是分档的色块，作为刻度参照。
+- 未提供 `thresholds` 时把 (0, 最大值] 等宽分档（分界取整、逐档至少加 1）；`thresholds` 里有重复或不是有限数的值时剔除并在诊断通道报 `chart.invalid-range`，档数按剩下的算。
+- 对照条两端各有一个词（缺省 `Less` / `More`，取 `translations.legendLow` / `legendHigh`），一排色块本身说明不了哪端表示多。
+- 三张网格都带 `max`、`total` 与 `emptyCount`，格子总数读 `cells.size`，在图外报告统计不必再遍历数据。`emptyCount` 统计值为 0 的格子（含没有数据的日期），提供 `thresholds` 后不再等于第 0 档的格子数。网格的推导是纯函数（`buildHeatmapGrid` / `buildHeatmapMonthGrid` / `buildHeatmapMatrixGrid`），可脱离组件预生成。
+- 按下与悬停的载荷同源：联动键、日期或行列、原始值、`formatted.value`、档位、侧别与色阶位置。受控的 `activeKey` 不打开详情条；日期一律写 ISO 日期串，`Date` 对象不命中：热力图的日期是不带时区的墙上日期，组件不替使用者换算。
+- 空态的判据是「没有数据」而不是「全为 0」：写了 0 的条目也算数据。
+- 详情条随网格一起横向滚动，上下按格子的行序摆，左右朝两侧空间较大的一边延伸，不越过滚动容器的末缘；容器窄到两侧都放不下时会被裁掉一截。`--xh-heatmap-tooltip-bg` / `-fg` / `-border` 只换颜色。
+- 首次出现时网格与轴原样在场，有颜色的格子按日期先后（矩阵按列先后）从空格底色填到档位色：扫描取 `--xh-motion-duration-reveal`，每格取 `--xh-motion-duration-enter`；数据变化从旧档过渡到新档，取 `--xh-motion-duration-morph`，换主题、语气与色板一步到位。减弱动效下各格一起淡变，数据变化直接换色。
 
 ### 组合
 
-- 详情条不引入浮层引擎，也不参与浮层的层级与关闭协议：它按 root 的内边距盒绝对定位，随网格一起横向滚动，摆在上方还是下方按格子的行序决定，因此始终压在网格自身上。条比一格宽得多，格子末缘之前的空间比起始缘之后多时它改从末缘反向延伸，不越过滚动容器的末缘；否则整年铺开时后三分之一的格子悬停出的条会被裁掉，横向滚动条也会随之伸缩。选择的是两侧空间较大的一边，与条自身的宽度无关（条的宽度在计算落点时尚不可得：内容即将替换，收起时又是 `display:none`）；容器窄到条比较大的一侧还宽时，条仍会被裁掉一截，两侧都放不下时没有解。需要会翻转、会避让视口的真正浮层时，在格子上挂[文字提示](./tooltip)。
+- 需要会翻转、会避让视口的浮层时，在格子上挂[文字提示](./tooltip)。
 - 与[日历选择器](./calendar-picker)并排：一个查看分布，一个选择日期。
 
 ### 最佳实践
 
-- 图例两端的词按默认铺出即可；需要换成“少 / 多”或其他说法时改 `translations.legendLow` / `legendHigh`，不要删除，只有一排色块时读者无法判断深色的含义。
-- 深浅不是唯一线索：数值必须在文案中说明，否则色觉障碍的用户无法读取。
-- 一张图只选一条轴：表达“这一族数据是告警”时写 `tone`，表达“这张图使用绿色”时写 `palette`，两者都写会让读者猜测优先级。同一页并排的几张图更要统一，混用会让读者以为颜色有语义。
-- 色板只改变颜色不改变语义：`palette="red"` 的格子不代表这些天出了问题，该含义只能由标题与文案表达。
-- 数据中出现极端值时自行提供 `thresholds`，按最大值均分会把其余格子全部压到第 0、1 档，整张图变成一片空白加一个亮点。
-- 数据有天然的中点时（相关系数的 0、目标完成率的 100%）写 `scale="diverging"` 与 `midpoint`，读者一眼分得出“高于”与“低于”；只有大小没有方向的数据（次数、时长）用顺序色阶，强行分两侧会让读者以为低于中点是坏事。
-- 一屏放不下时让网格横向滚动，不要把格子压到无法辨认。整年在 `md` 档约需 774px，`sm` 档约 660px，容器窄于该值会出现横向滚动条。
-- 键盘移动到视口外的格子时网格会自动滚动，落点已避开固定列；为 root 另加内边距或更换 `--xh-heatmap-gutter` 时不需要再处理，两处读取同一个值。
-- 矩阵的列名与其下一列的格子同宽：标签较长时整体调大 `--xh-heatmap-column-w`，不只撑开标签，否则标签会与格子错位。
-- 调宽列时一并调高行：只设置 `--xh-heatmap-column-w` 而不设置 `--xh-heatmap-row-h`，格子会横向拉成细条。两个值在 1.5 : 1 左右最易读，一屏放不下时减少列数而不压扁行。
+- 图例两端的词要换说法时改 `translations.legendLow` / `legendHigh`，不要删除。
+- 一张图只选一条轴：表达“这一族数据是告警”时写 `tone`，表达“这张图使用绿色”时写 `palette`。色板不改变语义：`palette="red"` 的格子不代表这些天出了问题。
+- 数据中出现极端值时自行提供 `thresholds`：按最大值均分会把其余格子压到第 0、1 档，整张图只剩一个亮点。
+- 数据有天然的中点时（相关系数的 0、目标完成率的 100%）写 `scale="diverging"` 与 `midpoint`；只有大小没有方向的数据（次数、时长）用顺序色阶。
+- 一屏放不下时让网格横向滚动，不要把格子压到无法辨认：整年在 `md` 档约需 774px，`sm` 档约 660px。
+- 矩阵的列名较长时整体调大 `--xh-heatmap-column-w`，并一并调高 `--xh-heatmap-row-h`，两者在 1.5 : 1 左右最易读；一屏放不下时减少列数而不压扁行。
 - 矩阵的行列顺序就是渲染顺序，按希望读者阅读的次序提供，组件不排序。
-- 月历形态中上下键移动的是“上一周 / 下一周同一天”，可以跨月块：从一月块最后一行按 ↓ 会落到二月块，而月块并排换行，视觉上像向右上方跳动。按块阅读时使用左右键，它逐日移动、次序与视觉一致。矩阵形态没有这种情况，它的行列是无序类目，上下键到边即停。
 
 ### 反模式
 
-- 将它用作日期选择器：格子只报告按下（`onDatumPress`），没有选中语义，也不保留按下过哪一格；受控的 `activeKey` 只描圈，不是表单值。
 - 一次铺多年：列数上千后既看不出节奏，键盘也无法走到尽头。
-- 只用颜色不提供文案：没有可访问名称的方格阵对读屏用户等于空白。
-- 把详情条作为唯一的信息出口：它对读屏隐藏，只写在那里等于只提供给鼠标用户。
+- 改写 `translations` 时把数值从格子的名称里拿掉：没有数值的方格阵对读屏用户等于空白。
 - 矩阵形态中期望组件从数据推断行列：轴上没有的行列，数据中写了也不进入网格。
 
 ## API 参考
@@ -1280,8 +1677,8 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-heatmap>` |
-| Vue 组件 | `XhHeatmapCell` `XhHeatmapColumnLabel` `XhHeatmapEmpty` `XhHeatmapGrid` `XhHeatmapLegend` `XhHeatmapLegendItem` `XhHeatmapLegendLabel` `XhHeatmapMonthBlock` `XhHeatmapMonthLabel` `XhHeatmapRoot` `XhHeatmapRow` `XhHeatmapRowLabel` `XhHeatmapTooltip` `XhHeatmapWeekDay` |
-| 组合式函数 | `useHeatmap` |
+| Vue / React 组件 | `XhHeatmapCell` `XhHeatmapColumnLabel` `XhHeatmapEmpty` `XhHeatmapGrid` `XhHeatmapLegend` `XhHeatmapLegendItem` `XhHeatmapLegendLabel` `XhHeatmapMonthBlock` `XhHeatmapMonthLabel` `XhHeatmapRoot` `XhHeatmapRow` `XhHeatmapRowLabel` `XhHeatmapTooltip` `XhHeatmapWeekDay` |
+| Vue 组合式函数 | `useHeatmap` |
 | 状态机 | `heatmapMachine` |
 | 皮肤 | `@xihan-ui/styles/heatmap.css` |
 
@@ -1308,7 +1705,7 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `animated` | `boolean` |  | 播放过渡，默认开：首次出现时有数据的格子按先后从空格底色填到自己的档位色， 之后的数据变化从旧档的颜色过渡到新档。关闭后直接画终态。 |
 | `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式：详情、格子的可及名与发散色阶对照条两端共用；缺省按 locale 的常规数字写法。 |
-| `pending` | `boolean` |  | 数据重取中：保留上一帧，网格整体降低不透明度，根上 aria-busy。 |
+| `loading` | `boolean` |  | 数据重取中：保留上一帧，网格整体降低不透明度，根上 aria-busy。 |
 | `activeKey` | `string \| null` |  | 激活的键（受控）：日期形态是 ISO 日期，矩阵形态是 `heatmapMatrixKey(row, column)`。 指针与键盘都不在网格上时，键命中的那一格描出与悬停相同的一圈，用来与别的图联动； 字符串之外的键不命中任何一格。 |
 | `onActiveKeyChange` | `(details: HeatmapActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的格子换掉时通知；收起时为 null。 |
 | `translations` | `Partial<HeatmapTranslations>` |  |  |
@@ -1317,7 +1714,7 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1366,7 +1763,7 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 | 部件 | 取值 |
 | --- | --- |
 | `tooltip` | 'hidden' \| 'visible' |
-| `empty` | 'loading' \| undefined |
+| `empty` | 'loading'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -1441,16 +1838,16 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
-| `grid` | `aria-colcount` | counts.columns \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
+| `grid` | `aria-colcount` | 数值（条件成立时才出现） |
 | `grid` | `aria-label` | gridLabel |
 | `grid` | `aria-readonly` | 'true' |
-| `grid` | `aria-rowcount` | counts.rows \| undefined |
+| `grid` | `aria-rowcount` | 数值（条件成立时才出现） |
 | `grid` | `role` | 'grid' |
 | `month-block` | `aria-label` | monthBlockOf.get(block.value)?.long |
 | `month-block` | `role` | 'rowgroup' |
 | `row` | `aria-hidden` | 'true' |
-| `row` | `aria-label` | undefined \| grid.weekDays[row.weekDay]?.long |
+| `row` | `aria-label` | grid.weekDays[row.weekDay]?.long（条件成立时才出现） |
 | `row` | `aria-rowindex` | 1 |
 | `row` | `role` | 'row' |
 | `week-day` | `aria-hidden` | 'true' |
@@ -1458,9 +1855,9 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 | `row-label` | `aria-colindex` | 1 |
 | `row-label` | `aria-hidden` | 'true' |
 | `row-label` | `role` | 'rowheader' |
-| `column-label` | `aria-colindex` | meta.index + 2 \| undefined |
+| `column-label` | `aria-colindex` | 数值（条件成立时才出现） |
 | `column-label` | `role` | 'columnheader' |
-| `cell` | `aria-colindex` | meta.columnIndex + 2 \| undefined |
+| `cell` | `aria-colindex` | 数值（条件成立时才出现） |
 | `cell` | `aria-label` | matrixCellLabel(heatmapDatumDetails({ row, column }, … |
 | `cell` | `role` | 'gridcell' |
 | `tooltip` | `aria-hidden` | 'true' |
@@ -1468,20 +1865,11 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 | `legend` | `role` | 'group' |
 | `legend-item` | `aria-hidden` | 'true' |
 
-- 网格是 `role="grid"` 且 `aria-readonly`，每行一个 `role="row"`，每格一个 `role="gridcell"`。
-- 月历形态中一个自然月是一个 `role="rowgroup"`，块的可访问名称是该月的完整名称；块内的星期名坐标轴整条 `aria-hidden`，读屏看到的每一块只有合法的行。
-- 矩阵形态中行名是 `role="rowheader"`、列名是 `role="columnheader"`，表头行行首的角落占位 `aria-hidden`；行列总数把两条表头计入，读屏报告的行列号才正确。
-- 格子内没有文字，可访问名称完全由文案拼出：日期形态使用 `translations.cellLabel`（日期 + 数值），矩阵形态使用 `translations.matrixCellLabel`（行 + 列 + 数值），务必按本地语言改写。
-- 星期名、月份名与图例中的色块都是视觉坐标轴，一律 `aria-hidden`：每格自身能读出完整身份与数值，再读一遍轴只是噪音。
-- 日历形态中星期名隔行绘制，视觉上可以根据上下文推断被跳过的行：因此每一行自带 `aria-label`，写的是该行星期的全称（如“星期一”）。这个名称跟随 `locale`、不进 `translations`，读的就是坐标轴上的词，两处必须逐字一致（月块的名称同理）。它只是补充：`role="row"` 上的名称并非所有读屏在方向键导航时都播报，而每一格的可访问名称本就带完整日期。
-- 图例整体是 `role="group"`，名称使用 `translations.legendLabel`。两端的词是真实文字、不隐藏，因此能说明色阶的方向；深色表示多还是少是约定而非自明。
-- 详情条 `aria-hidden`：它显示的信息与格子的可访问名称是同一份，读两遍反而干扰。因此详情条内不能出现可访问名称中没有的内容，否则读屏用户会缺少信息。
-- 各行格子数不一定相同（首行可能少一格），格子上带 `aria-colindex`，读屏报出的列号才正确。
-- 整张网格只占一个 Tab 位，进入后靠方向键移动。键盘聚焦与指针悬停触发同一条详情：只支持悬停会把键盘与读屏用户排除在外。
-- Escape 收起详情条但不拦截按键：外层浮层的关闭仍由其自身处理。
-- Enter 按下焦点那一格（`onDatumPress`），与点击同一条路径；Space 不接，照常滚动页面。
-- 取数中根上 `aria-busy`；空态部件是普通文字，有数据时带 `hidden`。
-- 发散色阶不只靠颜色区分两侧：每格的可访问名称写的是带符号的原始值，详情条同理；色觉障碍的读者依然读得出正负。
+- 月历形态的每个自然月是一个 `role="rowgroup"`，名称是该月的全称；矩阵形态的行列总数把两条表头计入，首行可能少一格时靠 `aria-colindex` 报对列号。
+- 格子的可访问名称由文案拼出：日期形态取 `translations.cellLabel`（日期 + 数值），矩阵形态取 `translations.matrixCellLabel`（行 + 列 + 数值）；发散色阶下写带符号的原始值，不靠颜色区分正负。
+- 星期名、月份名与对照条的色块一律 `aria-hidden`。日历形态的每一行另带 `aria-label`，写该行星期的全称；它与月块的名称都跟随 `locale`、不进 `translations`，与坐标轴上的词逐字一致。
+- 对照条两端的词是真实文字、不隐藏，说明色阶的方向。
+- 月历形态里上下键按周走、可以跨月块，月块并排换行时视觉上像跳向右上方；按块阅读时用左右键逐日移动。
 
 ## 样式参考
 
@@ -1500,27 +1888,27 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 | `root` | `data-animating` | ''（条件成立时才出现） |
 | `root` | `data-loading` | ''（条件成立时才出现） |
 | `root` | `data-palette` | props.palette |
-| `root` | `data-scale` | 'diverging' \| undefined |
+| `root` | `data-scale` | 'diverging'（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
 | `root` | `data-variant` | props.variant |
-| `row` | `data-week` | String(row.week) |
-| `row` | `data-week-day` | undefined \| String(row.weekDay) |
-| `week-day` | `data-week-day` | undefined \| String(label.weekDay) |
+| `row` | `data-week` | 数值 |
+| `row` | `data-week-day` | 数值（条件成立时才出现） |
+| `week-day` | `data-week-day` | 数值（条件成立时才出现） |
 | `cell` | `data-drawing` | ''（条件成立时才出现） |
 | `cell` | `data-highlighted` | ''（条件成立时才出现） |
-| `cell` | `data-level` | String(place.level) |
+| `cell` | `data-level` | 数值 |
 | `cell` | `data-polarity` | place.polarity |
-| `tooltip` | `data-inline-anchor` | shownTooltip.tip?.box.inlineAnchor |
-| `tooltip` | `data-placement` | shownTooltip.tip?.placement |
+| `tooltip` | `data-inline-anchor` | 'start' \| 'end'（条件成立时才出现） |
+| `tooltip` | `data-placement` | 'block-start' \| 'block-end'（条件成立时才出现） |
 | `tooltip` | `data-state` | 'hidden' \| 'visible' |
 | `tooltip` | `data-xh-chart-part` | 'tooltip' |
 | `legend` | `data-xh-chart-part` | 'legend' |
-| `legend-label` | `data-bound` | label.bound |
-| `legend-item` | `data-level` | String(item.level) |
-| `legend-item` | `data-polarity` | item.polarity |
+| `legend-label` | `data-bound` | 'low' \| 'high' |
+| `legend-item` | `data-level` | 数值 |
+| `legend-item` | `data-polarity` | 'negative' \| 'positive'（条件成立时才出现） |
 | `empty` | `data-loading` | ''（条件成立时才出现） |
-| `empty` | `data-state` | 'loading' \| undefined |
+| `empty` | `data-state` | 'loading'（条件成立时才出现） |
 | `empty` | `data-xh-chart-part` | 'empty' |
 | `empty` | `data-xh-loading-ring` | '' |
 
@@ -1583,6 +1971,4 @@ const picked = ref<HeatmapDatumDetails | null>(null);
 
 皮肤用逻辑属性排布（`inline-start` 一族），`dir="rtl"` 下自动镜像。
 
-- 横轴沿 inline 方向排列，整页切换为 rtl 时视觉次序整体翻转，左右方向键的语义跟随翻转，上下键不受影响。
-- 方向从 DOM 实时读取，祖先链上任意一处 `dir` 或 CSS `direction` 都有效；`dir` 属性只作显式覆盖。
-- 详情条的落点也按逻辑方向计算：rtl 下从末缘反向度量，样式侧只写一条 `inset-inline-start` 即两向通用。
+- 网格沿 inline 方向排列，rtl 下视觉次序整体翻转，左右方向键跟随翻转，上下键不受影响；祖先链上任意一处 `dir` 或 CSS `direction` 都有效。详情条的落点同样按逻辑方向计算。

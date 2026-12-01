@@ -32,6 +32,25 @@ const topics = ["前端", "无头内核", "可访问性"];
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTagLabel, XhTagRoot } from "@xihan-ui/react";
+
+const topics = ["前端", "无头内核", "可访问性"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+      {topics.map(topic => (
+        <XhTagRoot key={topic}>
+          <XhTagLabel>{topic}</XhTagLabel>
+        </XhTagRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
   <xh-tag>
@@ -62,55 +81,15 @@ const topics = ["前端", "无头内核", "可访问性"];
 
 ## 示例
 
-### 变体
+### 形态、语气、尺寸与状态
 
-variant 决定颜色的使用方式：实心填底、淡色填底、只描边
+variant 决定颜色的使用方式，tone 只更换色相，size 改变内边距、字号与行框（有无关闭按钮同高）；readOnly 只锁关闭按钮、标签不置灰，disabled 连标签一起置灰，关闭按钮都留在原地，宽度不跳变
 
 ```vue
 <script setup lang="ts">
-import { XhTagLabel, XhTagRoot } from "@xihan-ui/vue";
+import { XhTagCloseTrigger, XhTagLabel, XhTagRoot } from "@xihan-ui/vue";
 
 const variants = ["solid", "subtle", "outline"] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-    <XhTagRoot v-for="v in variants" :key="v" :variant="v" tone="brand">
-      <XhTagLabel>{{ v }}</XhTagLabel>
-    </XhTagRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-  <xh-tag variant="solid" tone="brand">
-    <span data-xh-part="root">
-      <span data-xh-part="label">solid</span>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle" tone="brand">
-    <span data-xh-part="root">
-      <span data-xh-part="label">subtle</span>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="outline" tone="brand">
-    <span data-xh-part="root">
-      <span data-xh-part="label">outline</span>
-    </span>
-  </xh-tag>
-</div>
-```
-
-### 颜色
-
-tone 决定使用哪族颜色；语气只更换色相，形态与尺寸不受影响
-
-```vue
-<script setup lang="ts">
-import { XhTagLabel, XhTagRoot } from "@xihan-ui/vue";
 
 const tones = [
   { value: "brand", label: "品牌" },
@@ -120,59 +99,250 @@ const tones = [
   { value: "danger", label: "危险" },
   { value: "info", label: "信息" },
 ] as const;
+
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "缺省" },
+  { size: "lg", label: "大" },
+] as const;
+
+const rowStyle = "display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)";
 </script>
 
 <template>
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-    <XhTagRoot
-      v-for="tone in tones"
-      :key="tone.value"
-      variant="subtle"
-      :tone="tone.value"
-    >
-      <XhTagLabel>{{ tone.label }}</XhTagLabel>
-    </XhTagRoot>
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div :style="rowStyle">
+      <XhTagRoot v-for="v in variants" :key="v" :variant="v" tone="brand">
+        <XhTagLabel>{{ v }}</XhTagLabel>
+      </XhTagRoot>
+    </div>
+
+    <div :style="rowStyle">
+      <XhTagRoot
+        v-for="tone in tones"
+        :key="tone.value"
+        variant="subtle"
+        :tone="tone.value"
+      >
+        <XhTagLabel>{{ tone.label }}</XhTagLabel>
+      </XhTagRoot>
+    </div>
+
+    <div :style="rowStyle">
+      <template v-for="item in sizes" :key="item.label">
+        <XhTagRoot variant="subtle" :size="item.size">
+          <XhTagLabel>{{ item.label }}</XhTagLabel>
+        </XhTagRoot>
+        <XhTagRoot variant="subtle" :size="item.size" closable>
+          <XhTagLabel>{{ item.label }}</XhTagLabel>
+          <XhTagCloseTrigger />
+        </XhTagRoot>
+      </template>
+    </div>
+
+    <div :style="rowStyle">
+      <XhTagRoot variant="subtle" tone="brand" closable>
+        <XhTagLabel>可摘掉</XhTagLabel>
+        <XhTagCloseTrigger />
+      </XhTagRoot>
+      <XhTagRoot variant="subtle" tone="brand" closable read-only>
+        <XhTagLabel>只读</XhTagLabel>
+        <XhTagCloseTrigger />
+      </XhTagRoot>
+      <XhTagRoot variant="subtle" tone="brand" closable disabled>
+        <XhTagLabel>禁用</XhTagLabel>
+        <XhTagCloseTrigger />
+      </XhTagRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhTagCloseTrigger, XhTagLabel, XhTagRoot } from "@xihan-ui/react";
+import { Fragment } from "react";
+
+const variants = ["solid", "subtle", "outline"] as const;
+
+const tones = [
+  { value: "brand", label: "品牌" },
+  { value: "neutral", label: "中性" },
+  { value: "success", label: "成功" },
+  { value: "warning", label: "警告" },
+  { value: "danger", label: "危险" },
+  { value: "info", label: "信息" },
+] as const;
+
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "缺省" },
+  { size: "lg", label: "大" },
+] as const;
+
+const rowStyle: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-2)" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+      <div style={rowStyle}>
+        {variants.map(v => (
+          <XhTagRoot key={v} variant={v} tone="brand">
+            <XhTagLabel>{v}</XhTagLabel>
+          </XhTagRoot>
+        ))}
+      </div>
+
+      <div style={rowStyle}>
+        {tones.map(tone => (
+          <XhTagRoot key={tone.value} variant="subtle" tone={tone.value}>
+            <XhTagLabel>{tone.label}</XhTagLabel>
+          </XhTagRoot>
+        ))}
+      </div>
+
+      <div style={rowStyle}>
+        {sizes.map(item => (
+          <Fragment key={item.label}>
+            <XhTagRoot variant="subtle" size={item.size}>
+              <XhTagLabel>{item.label}</XhTagLabel>
+            </XhTagRoot>
+            <XhTagRoot variant="subtle" size={item.size} closable>
+              <XhTagLabel>{item.label}</XhTagLabel>
+              <XhTagCloseTrigger />
+            </XhTagRoot>
+          </Fragment>
+        ))}
+      </div>
+
+      <div style={rowStyle}>
+        <XhTagRoot variant="subtle" tone="brand" closable>
+          <XhTagLabel>可摘掉</XhTagLabel>
+          <XhTagCloseTrigger />
+        </XhTagRoot>
+        <XhTagRoot variant="subtle" tone="brand" closable readOnly>
+          <XhTagLabel>只读</XhTagLabel>
+          <XhTagCloseTrigger />
+        </XhTagRoot>
+        <XhTagRoot variant="subtle" tone="brand" closable disabled>
+          <XhTagLabel>禁用</XhTagLabel>
+          <XhTagCloseTrigger />
+        </XhTagRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-  <xh-tag variant="subtle" tone="brand">
-    <span data-xh-part="root">
-      <span data-xh-part="label">品牌</span>
-    </span>
-  </xh-tag>
+<div style="display: grid; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+    <xh-tag variant="solid" tone="brand">
+      <span data-xh-part="root">
+        <span data-xh-part="label">solid</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="brand">
+      <span data-xh-part="root">
+        <span data-xh-part="label">subtle</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="outline" tone="brand">
+      <span data-xh-part="root">
+        <span data-xh-part="label">outline</span>
+      </span>
+    </xh-tag>
+  </div>
 
-  <xh-tag variant="subtle" tone="neutral">
-    <span data-xh-part="root">
-      <span data-xh-part="label">中性</span>
-    </span>
-  </xh-tag>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+    <xh-tag variant="subtle" tone="brand">
+      <span data-xh-part="root">
+        <span data-xh-part="label">品牌</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="neutral">
+      <span data-xh-part="root">
+        <span data-xh-part="label">中性</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="success">
+      <span data-xh-part="root">
+        <span data-xh-part="label">成功</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="warning">
+      <span data-xh-part="root">
+        <span data-xh-part="label">警告</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="danger">
+      <span data-xh-part="root">
+        <span data-xh-part="label">危险</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="info">
+      <span data-xh-part="root">
+        <span data-xh-part="label">信息</span>
+      </span>
+    </xh-tag>
+  </div>
 
-  <xh-tag variant="subtle" tone="success">
-    <span data-xh-part="root">
-      <span data-xh-part="label">成功</span>
-    </span>
-  </xh-tag>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+    <xh-tag variant="subtle" size="sm">
+      <span data-xh-part="root">
+        <span data-xh-part="label">小</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" size="sm" closable>
+      <span data-xh-part="root">
+        <span data-xh-part="label">小</span>
+        <button data-xh-part="close-trigger"></button>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle">
+      <span data-xh-part="root">
+        <span data-xh-part="label">缺省</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" closable>
+      <span data-xh-part="root">
+        <span data-xh-part="label">缺省</span>
+        <button data-xh-part="close-trigger"></button>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" size="lg">
+      <span data-xh-part="root">
+        <span data-xh-part="label">大</span>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" size="lg" closable>
+      <span data-xh-part="root">
+        <span data-xh-part="label">大</span>
+        <button data-xh-part="close-trigger"></button>
+      </span>
+    </xh-tag>
+  </div>
 
-  <xh-tag variant="subtle" tone="warning">
-    <span data-xh-part="root">
-      <span data-xh-part="label">警告</span>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle" tone="danger">
-    <span data-xh-part="root">
-      <span data-xh-part="label">危险</span>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle" tone="info">
-    <span data-xh-part="root">
-      <span data-xh-part="label">信息</span>
-    </span>
-  </xh-tag>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+    <xh-tag variant="subtle" tone="brand" closable>
+      <span data-xh-part="root">
+        <span data-xh-part="label">可摘掉</span>
+        <button data-xh-part="close-trigger"></button>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="brand" closable read-only>
+      <span data-xh-part="root">
+        <span data-xh-part="label">只读</span>
+        <button data-xh-part="close-trigger"></button>
+      </span>
+    </xh-tag>
+    <xh-tag variant="subtle" tone="brand" closable disabled>
+      <span data-xh-part="root">
+        <span data-xh-part="label">禁用</span>
+        <button data-xh-part="close-trigger"></button>
+      </span>
+    </xh-tag>
+  </div>
 </div>
 ```
 
@@ -249,6 +419,84 @@ async function remove(tag: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTagCloseTrigger,
+  XhTagLabel,
+  XhTagRoot,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+const all = ["设计", "前端", "无头内核", "可访问性"];
+
+export default function Demo(): ReactNode {
+  const [tags, setTags] = useState<string[]>([...all]);
+  const listEl = useRef<HTMLDivElement | null>(null);
+  // 摘掉的是第几枚：这一轮渲染完才补焦点，先记在这里
+  const removedAt = useRef<number | null>(null);
+
+  function remove(tag: string): void {
+    removedAt.current = tags.indexOf(tag);
+    setTags(list => list.filter(t => t !== tag));
+  }
+
+  useEffect(() => {
+    const index = removedAt.current;
+    if (index == null) {
+      return;
+    }
+    removedAt.current = null;
+
+    // 被摘掉的那一枚带着焦点一起消失，接不住就掉回页面开头：
+    // 交给顶上来的那一枚的关闭钮，摘的是最后一枚就交给剩下的最后一枚，一枚不剩交给"还原"钮
+    const closes = listEl.current
+      ? [
+          ...listEl.current.querySelectorAll<HTMLElement>(
+            "[data-part=\"close-trigger\"]",
+          ),
+        ]
+      : [];
+    const next = closes[Math.min(index, closes.length - 1)];
+    const reset = listEl.current?.querySelector<HTMLElement>(
+      "[data-scope=\"button\"]",
+    );
+    (next ?? reset)?.focus();
+  }, [tags]);
+
+  return (
+    <div
+      ref={listEl}
+      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}
+    >
+      {tags.map(tag => (
+        <XhTagRoot
+          key={tag}
+          variant="subtle"
+          tone="brand"
+          closable
+          open
+          translations={{ close: `移除 ${tag}` }}
+          onOpenChange={() => remove(tag)}
+        >
+          <XhTagLabel>{tag}</XhTagLabel>
+          <XhTagCloseTrigger />
+        </XhTagRoot>
+      ))}
+
+      {!tags.length && <span style={{ fontSize: "13px" }}>已全部移除</span>}
+
+      {tags.length < all.length && (
+        <XhButton size="sm" variant="ghost" onClick={() => setTags([...all])}>
+          还原
+        </XhButton>
+      )}
+    </div>
+  );
+}
+```
+
 ```html
 <div
   id="tag-closable"
@@ -323,182 +571,6 @@ async function remove(tag: string) {
 </script>
 ```
 
-### 禁用
-
-disabled 使标签留在原地但不可移除：关闭按钮仍占据位置，标签宽度不因禁用跳变
-
-```vue
-<script setup lang="ts">
-import { XhTagCloseTrigger, XhTagLabel, XhTagRoot } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-    <XhTagRoot variant="subtle" tone="brand" closable>
-      <XhTagLabel>可摘掉</XhTagLabel>
-      <XhTagCloseTrigger />
-    </XhTagRoot>
-
-    <XhTagRoot variant="subtle" tone="brand" closable disabled>
-      <XhTagLabel>锁定的分类</XhTagLabel>
-      <XhTagCloseTrigger />
-    </XhTagRoot>
-
-    <XhTagRoot variant="outline" disabled>
-      <XhTagLabel>只读</XhTagLabel>
-    </XhTagRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-  <xh-tag variant="subtle" tone="brand" closable>
-    <span data-xh-part="root">
-      <span data-xh-part="label">可摘掉</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle" tone="brand" closable disabled>
-    <span data-xh-part="root">
-      <span data-xh-part="label">锁定的分类</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="outline" disabled>
-    <span data-xh-part="root">
-      <span data-xh-part="label">只读</span>
-    </span>
-  </xh-tag>
-</div>
-```
-
-### 尺寸
-
-size 改变内边距、间距、字号与行框，不写即默认档；同一档有无关闭按钮高度相同，关闭按钮三档同一个尺寸
-
-```vue
-<script setup lang="ts">
-import { XhTagCloseTrigger, XhTagLabel, XhTagRoot } from "@xihan-ui/vue";
-
-const sizes = [
-  { size: "sm", label: "小" },
-  { size: undefined, label: "缺省" },
-  { size: "lg", label: "大" },
-] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-    <template v-for="item in sizes" :key="item.label">
-      <XhTagRoot variant="subtle" :size="item.size">
-        <XhTagLabel>{{ item.label }}</XhTagLabel>
-      </XhTagRoot>
-      <XhTagRoot variant="subtle" :size="item.size" closable>
-        <XhTagLabel>{{ item.label }}</XhTagLabel>
-        <XhTagCloseTrigger />
-      </XhTagRoot>
-    </template>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-  <xh-tag variant="subtle" size="sm">
-    <span data-xh-part="root">
-      <span data-xh-part="label">小</span>
-    </span>
-  </xh-tag>
-  <xh-tag variant="subtle" size="sm" closable>
-    <span data-xh-part="root">
-      <span data-xh-part="label">小</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle">
-    <span data-xh-part="root">
-      <span data-xh-part="label">缺省</span>
-    </span>
-  </xh-tag>
-  <xh-tag variant="subtle" closable>
-    <span data-xh-part="root">
-      <span data-xh-part="label">缺省</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle" size="lg">
-    <span data-xh-part="root">
-      <span data-xh-part="label">大</span>
-    </span>
-  </xh-tag>
-  <xh-tag variant="subtle" size="lg" closable>
-    <span data-xh-part="root">
-      <span data-xh-part="label">大</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-</div>
-```
-
-### 只读
-
-readOnly 只锁定关闭按钮：按钮留在原地但不可按下，标签本身不置灰；与 disabled 的区别只在标签本体的颜色
-
-```vue
-<script setup lang="ts">
-import { XhTagCloseTrigger, XhTagLabel, XhTagRoot } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-    <XhTagRoot variant="subtle" tone="brand" closable>
-      <XhTagLabel>可摘掉</XhTagLabel>
-      <XhTagCloseTrigger />
-    </XhTagRoot>
-
-    <XhTagRoot variant="subtle" tone="brand" closable read-only>
-      <XhTagLabel>只读</XhTagLabel>
-      <XhTagCloseTrigger />
-    </XhTagRoot>
-
-    <XhTagRoot variant="subtle" tone="brand" closable disabled>
-      <XhTagLabel>禁用</XhTagLabel>
-      <XhTagCloseTrigger />
-    </XhTagRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-  <xh-tag variant="subtle" tone="brand" closable>
-    <span data-xh-part="root">
-      <span data-xh-part="label">可摘掉</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle" tone="brand" closable read-only>
-    <span data-xh-part="root">
-      <span data-xh-part="label">只读</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-
-  <xh-tag variant="subtle" tone="brand" closable disabled>
-    <span data-xh-part="root">
-      <span data-xh-part="label">禁用</span>
-      <button data-xh-part="close-trigger"></button>
-    </span>
-  </xh-tag>
-</div>
-```
-
 ### 自定义色相
 
 语气之外的分类色：在标签上写 --xh-tag-bg / --xh-tag-fg / --xh-tag-border，从基础色板取同一色相的浅底深字；light-dark() 让暗色下换成深底浅字
@@ -549,6 +621,53 @@ const tags = [
     </XhTagRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhTagLabel, XhTagRoot } from "@xihan-ui/react";
+
+// 同一色相取三档：浅底、深字、比底深一档的描边；暗色下对调
+// 自定义属性不在 CSSProperties 的键里，样式按它断言
+const tags = [
+  { label: "前端", style: {
+    "--xh-tag-bg": "light-dark(var(--xh-color-teal-100), var(--xh-color-teal-900))",
+    "--xh-tag-fg": "light-dark(var(--xh-color-teal-800), var(--xh-color-teal-100))",
+    "--xh-tag-border": "light-dark(var(--xh-color-teal-200), var(--xh-color-teal-800))",
+  } as CSSProperties },
+  { label: "设计", style: {
+    "--xh-tag-bg": "light-dark(var(--xh-color-purple-100), var(--xh-color-purple-900))",
+    "--xh-tag-fg": "light-dark(var(--xh-color-purple-800), var(--xh-color-purple-100))",
+    "--xh-tag-border": "light-dark(var(--xh-color-purple-200), var(--xh-color-purple-800))",
+  } as CSSProperties },
+  { label: "运营", style: {
+    "--xh-tag-bg": "light-dark(var(--xh-color-orange-100), var(--xh-color-orange-900))",
+    "--xh-tag-fg": "light-dark(var(--xh-color-orange-800), var(--xh-color-orange-100))",
+    "--xh-tag-border": "light-dark(var(--xh-color-orange-200), var(--xh-color-orange-800))",
+  } as CSSProperties },
+  { label: "数据", style: {
+    "--xh-tag-bg": "light-dark(var(--xh-color-blue-100), var(--xh-color-blue-900))",
+    "--xh-tag-fg": "light-dark(var(--xh-color-blue-800), var(--xh-color-blue-100))",
+    "--xh-tag-border": "light-dark(var(--xh-color-blue-200), var(--xh-color-blue-800))",
+  } as CSSProperties },
+  { label: "内测", style: {
+    "--xh-tag-bg": "light-dark(var(--xh-color-pink-100), var(--xh-color-pink-900))",
+    "--xh-tag-fg": "light-dark(var(--xh-color-pink-800), var(--xh-color-pink-100))",
+    "--xh-tag-border": "light-dark(var(--xh-color-pink-200), var(--xh-color-pink-800))",
+  } as CSSProperties },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-2)" }}>
+      {tags.map(tag => (
+        <XhTagRoot key={tag.label} variant="subtle" style={tag.style}>
+          <XhTagLabel>{tag.label}</XhTagLabel>
+        </XhTagRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -636,8 +755,8 @@ const tags = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tag>` |
-| Vue 组件 | `XhTagCloseTrigger` `XhTagLabel` `XhTagRoot` |
-| 组合式函数 | `useTag` |
+| Vue / React 组件 | `XhTagCloseTrigger` `XhTagLabel` `XhTagRoot` |
+| Vue 组合式函数 | `useTag` |
 | 状态机 | `tagMachine` |
 | 皮肤 | `@xihan-ui/styles/tag.css` |
 
@@ -658,7 +777,7 @@ const tags = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -736,6 +855,7 @@ const tags = [
 | `root` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `close-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `close-trigger` | `data-pressed` | ''（条件成立时才出现） |
+| `close-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -745,11 +865,11 @@ const tags = [
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-tag-bg` | `root` | `--xh-ink-surface`<br>`background` | `default`<br>`disabled`<br>`is(:not([data-variant])`<br>`not([data-disabled])`<br>`not([data-tone], [data-disabled])`<br>`tone`<br>`variant`<br>`variant=outline`<br>`variant=solid`<br>`variant=subtle`<br>`where([data-xh-field-chrome][data-variant='subtle']:not(:focus-within)`<br>`xh-field-chrome`<br>`xh-ink-surface` | `--xh-_tone`<br>`--xh-_tone-subtle`<br>`--xh-bg-brand`<br>`--xh-bg-subtle`<br>`--xh-bg-surface` | tag 的 root 部件 --xh-ink-surface、background 覆盖槽。 |
-| `--xh-tag-bg-disabled` | `root` | `--xh-ink-surface`<br>`background` | `disabled`<br>`tone`<br>`variant=solid`<br>`xh-ink-surface` | `--xh-bg-muted`<br>`--xh-bg-muted-opaque` | tag 的 root 部件 --xh-ink-surface、background 覆盖槽。 |
+| `--xh-tag-bg-disabled` | `root` | `--xh-ink-surface`<br>`background` | `disabled`<br>`tone`<br>`variant=solid`<br>`xh-ink-surface` | `--xh-bg-subtle`<br>`--xh-bg-subtle-opaque` | tag 的 root 部件 --xh-ink-surface、background 覆盖槽。 |
 | `--xh-tag-border` | `root` | `border`<br>`border-color` | `default`<br>`disabled`<br>`is(:not([data-variant])`<br>`not([data-disabled])`<br>`not([data-tone], [data-disabled])`<br>`tone`<br>`variant`<br>`variant=outline`<br>`variant=subtle`<br>`where([data-xh-field-chrome][data-variant='subtle']:not(:focus-within)`<br>`xh-field-chrome` | `--xh-_tone-border-control`<br>`--xh-border-default`<br>`transparent` | tag 的 root 部件 border、border-color 覆盖槽。 |
 | `--xh-tag-border-disabled` | `root` | `border-color` | `disabled`<br>`tone` | `--xh-border-default` | tag 的 root 部件 border-color 覆盖槽。 |
-| `--xh-tag-close-bg-active` | `close-trigger`<br>`root` | `background` | `disabled`<br>`is(:active, [data-pressed])`<br>`is(:not([data-variant])`<br>`not(:disabled)`<br>`not([data-disabled])`<br>`not([data-tone], [data-disabled])`<br>`pressed`<br>`tone`<br>`variant`<br>`variant=outline`<br>`variant=subtle`<br>`where([data-xh-field-chrome][data-variant='subtle']:not(:focus-within)`<br>`xh-field-chrome` | `--xh-bg-subtle-hover`<br>`color-mix(in oklab, currentColor 22%, transparent)` | tag 的 close-trigger、root 部件 background 覆盖槽。 |
 | `--xh-tag-close-bg-hover` | `close-trigger`<br>`root` | `background` | `disabled`<br>`hover`<br>`is(:not([data-variant])`<br>`not(:disabled)`<br>`not([data-disabled])`<br>`not([data-tone], [data-disabled])`<br>`tone`<br>`variant`<br>`variant=outline`<br>`variant=subtle`<br>`where([data-xh-field-chrome][data-variant='subtle']:not(:focus-within)`<br>`xh-field-chrome` | `--xh-bg-subtle`<br>`color-mix(in oklab, currentColor 14%, transparent)` | tag 的 close-trigger、root 部件 background 覆盖槽。 |
+| `--xh-tag-close-bg-pressed` | `close-trigger`<br>`root` | `background` | `disabled`<br>`is(:active, [data-pressed])`<br>`is(:not([data-variant])`<br>`not(:disabled)`<br>`not([data-disabled])`<br>`not([data-tone], [data-disabled])`<br>`pressed`<br>`tone`<br>`variant`<br>`variant=outline`<br>`variant=subtle`<br>`where([data-xh-field-chrome][data-variant='subtle']:not(:focus-within)`<br>`xh-field-chrome` | `--xh-bg-subtle-hover`<br>`color-mix(in oklab, currentColor 22%, transparent)` | tag 的 close-trigger、root 部件 background 覆盖槽。 |
 | `--xh-tag-close-fg` | `close-trigger` | `color` | `default` | `currentColor` | tag 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-tag-close-radius` | `close-trigger` | `border-radius` | `default` | `--xh-shape-inset` | tag 的 close-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-tag-close-size` | `close-trigger` | `block-size`<br>`inline-size`<br>`inset` | `default` | `--xh-control-indicator-size` | tag 的 close-trigger 部件 block-size、inline-size、inset 覆盖槽。 |

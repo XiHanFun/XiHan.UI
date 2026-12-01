@@ -45,6 +45,36 @@ const lines = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhLogContent, XhLogLine, XhLogRoot, XhLogViewport } from "@xihan-ui/react";
+
+const lines = [
+  "12:00:01  boot     读取配置 config/app.yaml",
+  "12:00:01  boot     监听 0.0.0.0:8080",
+  "12:00:02  db       连接池就绪，最小 4 最大 32",
+  "12:00:02  cache    命中率统计已开启",
+  "12:00:03  http     GET  /health            200   3ms",
+  "12:00:04  http     POST /api/orders        201  118ms",
+  "12:00:05  http     GET  /api/orders/8812   200   21ms",
+  "12:00:06  job      对账任务排入队列 batch-2026-08-10",
+  "12:00:07  http     GET  /api/orders/8813   404    9ms",
+  "12:00:08  job      对账任务完成，处理 1,204 笔",
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhLogRoot rows={8} style={{ inlineSize: "100%" }}>
+      <XhLogViewport>
+        <XhLogContent>
+          {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+        </XhLogContent>
+      </XhLogViewport>
+    </XhLogRoot>
+  );
+}
+```
+
 ```html
 <xh-log rows="8" style="inline-size: 100%">
   <div data-xh-part="root">
@@ -76,7 +106,7 @@ const lines = [
 
 ### 按行数定高
 
-rows 决定可见几行，一行的高度归皮肤，修改 --xh-log-line-height 两者一起变化
+rows 决定可见几行，一行的高度归皮肤，修改 --xh-log-leading 两者一起变化
 
 ```vue
 <script setup lang="ts">
@@ -107,7 +137,7 @@ const lines = Array.from(
     </XhLogRoot>
 
     <!-- 同样 4 行，行高调宽一档，视口跟着一起长高 -->
-    <XhLogRoot :rows="4" style="--xh-log-line-height: 1.75rem">
+    <XhLogRoot :rows="4" style="--xh-log-leading: 1.75rem">
       <XhLogViewport>
         <XhLogContent>
           <XhLogLine v-for="(line, i) in lines" :key="i">{{ line }}</XhLogLine>
@@ -116,6 +146,47 @@ const lines = Array.from(
     </XhLogRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhLogContent, XhLogLine, XhLogRoot, XhLogViewport } from "@xihan-ui/react";
+
+const lines = Array.from(
+  { length: 24 },
+  (_, i) => `12:0${Math.floor(i / 10)}:${String(i % 10).padStart(2, "0")}  http  GET /api/items/${1000 + i}  200`,
+);
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhLogRoot rows={4}>
+        <XhLogViewport>
+          <XhLogContent>
+            {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+          </XhLogContent>
+        </XhLogViewport>
+      </XhLogRoot>
+
+      <XhLogRoot rows={10}>
+        <XhLogViewport>
+          <XhLogContent>
+            {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+          </XhLogContent>
+        </XhLogViewport>
+      </XhLogRoot>
+
+      {/* 同样 4 行，行高调宽一档，视口跟着一起长高 */}
+      <XhLogRoot rows={4} style={{ "--xh-log-leading": "1.75rem" } as CSSProperties}>
+        <XhLogViewport>
+          <XhLogContent>
+            {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+          </XhLogContent>
+        </XhLogViewport>
+      </XhLogRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -137,7 +208,7 @@ const lines = Array.from(
   </xh-log>
 
   <!-- 同样 4 行，行高调宽一档，视口跟着一起长高 -->
-  <xh-log rows="4" style="--xh-log-line-height: 1.75rem">
+  <xh-log rows="4" style="--xh-log-leading: 1.75rem">
     <div data-xh-part="root">
       <div data-xh-part="viewport">
         <div data-xh-part="content"></div>
@@ -227,6 +298,70 @@ onUnmounted(() => window.clearInterval(timer));
     <span data-demo-output>跟随意图：{{ sticking ? "开" : "关" }}</span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhLogContent, XhLogLine, XhLogRoot, XhLogViewport } from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [lines, setLines] = useState(
+    Array.from({ length: 10 }, (_, i) => `12:00:0${i}  boot  第 ${i + 1} 行 · 往上滚一段试试`),
+  );
+  const seq = useRef(lines.length);
+  const [streaming, setStreaming] = useState(false);
+  const [sticking, setSticking] = useState(true);
+
+  function append(): void {
+    seq.current += 1;
+    const at = seq.current;
+    setLines(prev => [...prev, `12:0${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}  http  第 ${at} 行 · 新来的`]);
+  }
+
+  // 开着输出时每 400ms 追加一行，关掉或离开页面时把定时器收掉
+  useEffect(() => {
+    if (!streaming) {
+      return;
+    }
+    const timer = window.setInterval(append, 400);
+    return () => window.clearInterval(timer);
+  }, [streaming]);
+
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhLogRoot rows={8} onStickChange={details => setSticking(details.sticking)}>
+        {({ atBottom, scrollToBottom }) => (
+          <>
+            <XhLogViewport>
+              <XhLogContent>
+                {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+              </XhLogContent>
+            </XhLogViewport>
+
+            {/* 不在底部时才露出来，排在视口下面 */}
+            {atBottom
+              ? null
+              : (
+                  <div
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "6px 12px" }}
+                  >
+                    <span style={{ fontSize: "13px" }}>已暂停跟随</span>
+                    <XhButton variant="outline" size="sm" onClick={() => scrollToBottom()}>回到最新</XhButton>
+                  </div>
+                )}
+          </>
+        )}
+      </XhLogRoot>
+
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhButton variant="solid" onClick={() => setStreaming(!streaming)}>{streaming ? "停止输出" : "开始输出"}</XhButton>
+        <XhButton variant="outline" onClick={append}>追加一行</XhButton>
+      </div>
+      <span data-demo-output>{`跟随意图：${sticking ? "开" : "关"}`}</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -374,6 +509,57 @@ function fetchMore(): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhLogContent, XhLogLine, XhLogRoot, XhLogViewport } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [lines, setLines] = useState([
+    "12:00:01  boot   服务已启动",
+    "12:00:02  db     连接池就绪",
+    "12:00:03  http   GET /health  200",
+  ]);
+  const [loading, setLoading] = useState(false);
+
+  // 取回来的一批行追加在后面，取的过程里 loading 立着
+  function fetchMore(): void {
+    if (loading) {
+      return;
+    }
+    setLoading(true);
+    window.setTimeout(() => {
+      setLines((prev) => {
+        const base = prev.length;
+        const more = Array.from(
+          { length: 5 },
+          (_, i) => `12:00:0${base + i + 1}  http   GET /api/items/${1000 + base + i + 1}  200`,
+        );
+        return [...prev, ...more];
+      });
+      setLoading(false);
+    }, 1200);
+  }
+
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhLogRoot rows={7} loading={loading}>
+        <XhLogViewport>
+          <XhLogContent>
+            {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+            {loading ? <XhLogLine style={{ color: "var(--xh-fg-muted)" }}>正在拉取下一批…</XhLogLine> : null}
+          </XhLogContent>
+        </XhLogViewport>
+      </XhLogRoot>
+
+      <div>
+        <XhButton variant="solid" disabled={loading} onClick={fetchMore}>再取 5 行</XhButton>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div id="log-loading" style="width: 100%; display: grid; gap: 12px">
   <xh-log id="log-loading-view" rows="7">
@@ -477,6 +663,48 @@ const entries = raw.map(entry => ({
 </template>
 ```
 
+```tsx
+import type { LogLevel } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhLogContent, XhLogLine, XhLogRoot, XhLogViewport } from "@xihan-ui/react";
+
+const raw: { time: string; level: LogLevel; text: string }[] = [
+  { time: "12:00:01", level: "debug", text: "读取配置 config/app.yaml" },
+  { time: "12:00:02", level: "info", text: "数据库连接池就绪" },
+  { time: "12:00:04", level: "info", text: "POST /api/orders  201  118ms" },
+  { time: "12:00:05", level: "warn", text: "慢查询 1,240ms  select * from orders" },
+  { time: "12:00:06", level: "error", text: "支付网关超时，第 1 次重试" },
+  { time: "12:00:08", level: "info", text: "支付网关恢复，订单 8812 已确认" },
+];
+
+// 级别也写成定宽文字标签：颜色之外还有一层不靠色觉的通道。
+// 段与段的间隔补进字符串，标记里不留会被折叠的空白
+const entries = raw.map(entry => ({
+  text: entry.text,
+  time: `${entry.time}  `,
+  level: entry.level,
+  label: `[${entry.level.toUpperCase()}]`.padEnd(9, " "),
+}));
+
+export default function Demo(): ReactNode {
+  return (
+    <XhLogRoot rows={6} style={{ inlineSize: "100%" }}>
+      <XhLogViewport>
+        <XhLogContent>
+          {entries.map((entry, i) => (
+            <XhLogLine key={i} level={entry.level}>
+              <span style={{ color: "var(--xh-fg-subtle)" }}>{entry.time}</span>
+              <span>{entry.label}</span>
+              <span>{entry.text}</span>
+            </XhLogLine>
+          ))}
+        </XhLogContent>
+      </XhLogViewport>
+    </XhLogRoot>
+  );
+}
+```
+
 ```html
 <xh-log rows="6" style="inline-size: 100%">
   <div data-xh-part="root">
@@ -532,6 +760,42 @@ const lines = Array.from(
     </XhScrollbarRoot>
   </XhLogRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhLogContent,
+  XhLogLine,
+  XhLogRoot,
+  XhLogViewport,
+  XhScrollbarRoot,
+  XhScrollbarThumb,
+  XhScrollbarTrack,
+} from "@xihan-ui/react";
+
+const lines = Array.from(
+  { length: 40 },
+  (_, i) => `12:0${Math.floor(i / 10)}:${String(i % 60).padStart(2, "0")}  http     GET  /api/orders/${8800 + i}   200   ${10 + i}ms`,
+);
+
+export default function Demo(): ReactNode {
+  return (
+    <XhLogRoot rows={8} style={{ inlineSize: "100%" }}>
+      <XhLogViewport id="log-scrollbar-viewport">
+        <XhLogContent>
+          {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+        </XhLogContent>
+      </XhLogViewport>
+      {/* 滚动条不必是滚动容器的后代，这里与视口平级摆在日志根里 */}
+      <XhScrollbarRoot controls="log-scrollbar-viewport">
+        <XhScrollbarTrack>
+          <XhScrollbarThumb />
+        </XhScrollbarTrack>
+      </XhScrollbarRoot>
+    </XhLogRoot>
+  );
+}
 ```
 
 ```html
@@ -640,6 +904,66 @@ onUnmounted(() => window.clearTimeout(timer));
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhLogContent,
+  XhLogLine,
+  XhLogLiveRegion,
+  XhLogRoot,
+  XhLogScrollToEndTrigger,
+  XhLogViewport,
+} from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [lines, setLines] = useState(
+    Array.from(
+      { length: 10 },
+      (_, i) => `12:00:0${i}  build  编译 packages/module-${i + 1} · 往上翻一段试试`,
+    ),
+  );
+  const [announcement, setAnnouncement] = useState("");
+
+  // 挂载后才起：效应只在浏览器里跑，服务端渲染那一遍没有 window
+  useEffect(() => {
+    let timer = 0;
+    function tick(): void {
+      setLines((prev) => {
+        const seq = prev.length + 1;
+        if (seq < 24) {
+          timer = window.setTimeout(tick, 700);
+        }
+        else {
+          // 一段输出收尾时才念一句，逐行播报会把读屏淹掉
+          setAnnouncement(`构建完成，共 ${seq} 行输出，0 个错误`);
+        }
+        return [...prev, `12:0${Math.floor(seq / 60)}:${String(seq % 60).padStart(2, "0")}  build  编译 packages/module-${seq}`];
+      });
+    }
+    timer = window.setTimeout(tick, 700);
+    // 离开页面时把定时器收掉
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <XhLogRoot rows={8} style={{ inlineSize: "100%" }}>
+      <XhLogViewport>
+        <XhLogContent>
+          {lines.map((line, i) => <XhLogLine key={i}>{line}</XhLogLine>)}
+        </XhLogContent>
+      </XhLogViewport>
+
+      {/* 留空就由皮肤画一枚向下的字形，往里塞节点即换成自己的图形 */}
+      <XhLogScrollToEndTrigger />
+
+      {/* 视觉隐藏的播报区：念哪一句、什么时候念都归宿主定 */}
+      <XhLogLiveRegion>{announcement}</XhLogLiveRegion>
+    </XhLogRoot>
+  );
+}
+```
+
 ```html
 <xh-log id="log-scroll-button" rows="8" style="inline-size: 100%">
   <div data-xh-part="root">
@@ -721,6 +1045,33 @@ const lines = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhLogContent, XhLogLine, XhLogRoot, XhLogViewport } from "@xihan-ui/react";
+
+const ESC = "\u001B";
+const lines = [
+  `${ESC}[2m$ pnpm build${ESC}[0m`,
+  `${ESC}[36mvite${ESC}[0m v7.1.2 ${ESC}[32mbuilding for production...${ESC}[0m`,
+  `${ESC}[32m✓${ESC}[0m 1,204 modules transformed.`,
+  `${ESC}[33m(!) Some chunks are larger than 500 kB after minification.${ESC}[0m`,
+  `${ESC}[1;31merror${ESC}[0m src/app.ts(12,3): ${ESC}[4mType 'string' is not assignable to type 'number'.${ESC}[0m`,
+  `${ESC}[1;32m✓ built in 4.21s${ESC}[0m`,
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhLogRoot rows={6} style={{ inlineSize: "100%" }}>
+      <XhLogViewport>
+        <XhLogContent>
+          {lines.map((line, i) => <XhLogLine key={i} ansi={line} />)}
+        </XhLogContent>
+      </XhLogViewport>
+    </XhLogRoot>
+  );
+}
+```
+
 ```html
 <xh-log rows="6" style="inline-size: 100%">
   <div data-xh-part="root">
@@ -794,6 +1145,51 @@ const levels = computed(() => selected.value as LogLevel[]);
     </XhLogRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { LogLevel } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhLogContent, XhLogLine, XhLogRoot, XhLogViewport, XhToggleGroupRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const entries: { level: LogLevel; text: string }[] = [
+  { level: "debug", text: "12:00:01  读取配置 config/app.yaml" },
+  { level: "info", text: "12:00:02  数据库连接池就绪" },
+  { level: "info", text: "12:00:04  POST /api/orders  201  118ms" },
+  { level: "warn", text: "12:00:05  慢查询 1,240ms  select * from orders" },
+  { level: "error", text: "12:00:06  支付网关超时，第 1 次重试" },
+  { level: "info", text: "12:00:08  支付网关恢复，订单 8812 已确认" },
+];
+
+const options = [
+  { value: "debug", label: "Debug" },
+  { value: "info", label: "Info" },
+  { value: "warn", label: "Warn" },
+  { value: "error", label: "Error" },
+];
+
+export default function Demo(): ReactNode {
+  const [levels, setLevels] = useState<LogLevel[]>(["info", "warn", "error"]);
+  return (
+    <div style={{ display: "grid", gap: "12px", inlineSize: "100%" }}>
+      <XhToggleGroupRoot
+        value={levels}
+        collection={options}
+        multiple
+        aria-label="显示的级别"
+        onValueChange={details => setLevels(details.value as LogLevel[])}
+      />
+      <XhLogRoot rows={6} levels={levels}>
+        <XhLogViewport>
+          <XhLogContent>
+            {entries.map((entry, i) => <XhLogLine key={i} level={entry.level}>{entry.text}</XhLogLine>)}
+          </XhLogContent>
+        </XhLogViewport>
+      </XhLogRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -881,6 +1277,59 @@ const text = lines.map(stripAnsi).join("\n");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { stripAnsi } from "@xihan-ui/headless";
+import { CheckIcon, ClipboardIcon } from "@xihan-ui/icons";
+import {
+  XhClipboardCopyTrigger,
+  XhClipboardIndicator,
+  XhClipboardRoot,
+  XhIcon,
+  XhLogContent,
+  XhLogLine,
+  XhLogRoot,
+  XhLogViewport,
+} from "@xihan-ui/react";
+
+const ESC = "\u001B";
+const lines = [
+  `${ESC}[2m$ pnpm test${ESC}[0m`,
+  `${ESC}[32m✓${ESC}[0m tests/order.spec.ts (12 tests)`,
+  `${ESC}[31m✗${ESC}[0m tests/payment.spec.ts > 超时重试 ${ESC}[1;31mFAILED${ESC}[0m`,
+  `Tests  ${ESC}[1;31m1 failed${ESC}[0m | ${ESC}[32m12 passed${ESC}[0m (13)`,
+];
+const text = lines.map(stripAnsi).join("\n");
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "8px", inlineSize: "100%" }}>
+      <XhClipboardRoot value={text}>
+        <XhClipboardCopyTrigger>
+          <XhClipboardIndicator>
+            <XhIcon icon={ClipboardIcon} />
+            {" "}
+            复制全部
+          </XhClipboardIndicator>
+          <XhClipboardIndicator copied>
+            <XhIcon icon={CheckIcon} />
+            {" "}
+            已复制
+          </XhClipboardIndicator>
+        </XhClipboardCopyTrigger>
+      </XhClipboardRoot>
+      <XhLogRoot rows={4}>
+        <XhLogViewport>
+          <XhLogContent>
+            {lines.map((line, i) => <XhLogLine key={i} ansi={line} />)}
+          </XhLogContent>
+        </XhLogViewport>
+      </XhLogRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 8px; inline-size: 100%">
   <xh-clipboard id="log-copy-clipboard">
@@ -957,6 +1406,46 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
     </XhLogRoot>
   </XhVirtualizerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhLogLine,
+  XhLogRoot,
+  XhLogViewport,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+
+const lines = Array.from({ length: 10000 }, (_, index) =>
+  `${String(index + 1).padStart(5, "0")}  GET /api/orders/${8000 + index}  200  ${(index % 90) + 10}ms`);
+
+const rootStyle: CSSProperties = { inlineSize: "100%" };
+
+export default function Demo(): ReactNode {
+  return (
+    <XhVirtualizerRoot count={lines.length} estimateSize={20} style={rootStyle}>
+      {({ virtualItems, collectionVirtualizer }) => (
+        <XhLogRoot rows={10} virtualizer={collectionVirtualizer}>
+          <XhLogViewport>
+            <XhVirtualizerViewport>
+              <XhVirtualizerContent>
+                {virtualItems.map(item => (
+                  <XhVirtualizerItem key={item.key} value={item.index}>
+                    <XhLogLine>{lines[item.index]}</XhLogLine>
+                  </XhVirtualizerItem>
+                ))}
+              </XhVirtualizerContent>
+            </XhVirtualizerViewport>
+          </XhLogViewport>
+        </XhLogRoot>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
 ```
 
 ```html
@@ -1052,8 +1541,8 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-log>` |
-| Vue 组件 | `XhLogContent` `XhLogLine` `XhLogLiveRegion` `XhLogRoot` `XhLogScrollToEndTrigger` `XhLogSegment` `XhLogViewport` |
-| 组合式函数 | `useLog` |
+| Vue / React 组件 | `XhLogContent` `XhLogLine` `XhLogLiveRegion` `XhLogRoot` `XhLogScrollToEndTrigger` `XhLogSegment` `XhLogViewport` |
+| Vue 组合式函数 | `useLog` |
 | 状态机 | `logMachine` |
 | 皮肤 | `@xihan-ui/styles/log.css` |
 
@@ -1072,7 +1561,7 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1153,7 +1642,7 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `viewport` | `aria-busy` | 'true' \| undefined |
+| `viewport` | `aria-busy` | 'true'（条件成立时才出现） |
 | `viewport` | `aria-label` | label.log |
 | `viewport` | `aria-live` | 'off' |
 | `viewport` | `role` | 'log' |
@@ -1182,14 +1671,14 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
 | --- | --- | --- |
 | `root` | `data-at-bottom` | ''（条件成立时才出现） |
 | `root` | `data-loading` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-sticking` | ''（条件成立时才出现） |
-| `viewport` | `data-virtualized` | ''（条件成立时才出现） |
-| `line` | `data-level` | line?.level |
+| `viewport` | `data-xh-virtualized` | ''（条件成立时才出现） |
+| `line` | `data-level` | 'info' \| 'error' \| 'debug' \| 'warn'（条件成立时才出现） |
 | `segment` | `data-bold` | ''（条件成立时才出现） |
 | `segment` | `data-bright` | ''（条件成立时才出现） |
-| `segment` | `data-dim` | ''（条件成立时才出现） |
-| `segment` | `data-fg` | segment.fg |
+| `segment` | `data-faint` | ''（条件成立时才出现） |
+| `segment` | `data-fg` | 'red' \| 'green' \| 'blue' \| 'yellow' \| 'cyan' \| 'black' \| 'magenta' \| 'white'（条件成立时才出现） |
 | `segment` | `data-italic` | ''（条件成立时才出现） |
 | `segment` | `data-underline` | ''（条件成立时才出现） |
 | `scroll-to-end-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -1197,10 +1686,12 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
 | `scroll-to-end-trigger` | `data-xh-action-control` | '' |
 | `scroll-to-end-trigger` | `data-xh-action-display` | 'always' |
 | `scroll-to-end-trigger` | `data-xh-action-profile` | 'floating' |
-| `scroll-to-end-trigger` | `data-xh-action-size` | floatingSizeBelow(props.size) |
+| `scroll-to-end-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `scroll-to-end-trigger` | `data-xh-action-variant` | 'ghost' |
+| `scroll-to-end-trigger` | `data-xh-glyph` | '' |
 | `scroll-to-end-trigger` | `data-xh-liquid` | '' |
 | `scroll-to-end-trigger` | `data-xh-material` | 'frosted' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1211,9 +1702,9 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
 | --- | --- | --- | --- | --- | --- |
 | `--xh-log-ansi-black` | `segment` | `color` | `fg=black` | `--xh-fg-default` | log 的 segment 部件 color 覆盖槽。 |
 | `--xh-log-ansi-blue` | `segment` | `color` | `fg=blue` | `--xh-fg-info` | log 的 segment 部件 color 覆盖槽。 |
-| `--xh-log-ansi-bold-weight` | `segment` | `font-weight` | `bold` | `--xh-font-weight-semibold` | log 的 segment 部件 font-weight 覆盖槽。 |
+| `--xh-log-ansi-bold-font-weight` | `segment` | `font-weight` | `bold` | `--xh-font-weight-semibold` | log 的 segment 部件 font-weight 覆盖槽。 |
 | `--xh-log-ansi-cyan` | `segment` | `color` | `fg=cyan` | `--xh-syntax-string` | log 的 segment 部件 color 覆盖槽。 |
-| `--xh-log-ansi-dim-fg` | `segment` | `color` | `dim`<br>`fg`<br>`not([data-fg])` | `--xh-fg-subtle` | log 的 segment 部件 color 覆盖槽。 |
+| `--xh-log-ansi-dim-fg` | `segment` | `color` | `faint`<br>`fg`<br>`not([data-fg])` | `--xh-fg-subtle` | log 的 segment 部件 color 覆盖槽。 |
 | `--xh-log-ansi-green` | `segment` | `color` | `fg=green` | `--xh-fg-success` | log 的 segment 部件 color 覆盖槽。 |
 | `--xh-log-ansi-magenta` | `segment` | `color` | `fg=magenta` | `--xh-syntax-keyword` | log 的 segment 部件 color 覆盖槽。 |
 | `--xh-log-ansi-red` | `segment` | `color` | `fg=red` | `--xh-fg-danger` | log 的 segment 部件 color 覆盖槽。 |
@@ -1221,17 +1712,17 @@ const lines = Array.from({ length: 10000 }, (_, index) =>
 | `--xh-log-ansi-yellow` | `segment` | `color` | `fg=yellow` | `--xh-fg-warning` | log 的 segment 部件 color 覆盖槽。 |
 | `--xh-log-bg` | `root` | `background` | `default` | `--xh-bg-surface` | log 的 root 部件 background 覆盖槽。 |
 | `--xh-log-border` | `root` | `border` | `default` | `--xh-border-default` | log 的 root 部件 border 覆盖槽。 |
-| `--xh-log-content-px` | `content`<br>`line`<br>`viewport` | `padding-inline` | `default`<br>`virtualized` | `--xh-_log-content-px` | log 的 content、line、viewport 部件 padding-inline 覆盖槽。 |
+| `--xh-log-content-px` | `content`<br>`line`<br>`viewport` | `padding-inline` | `default`<br>`xh-virtualized` | `--xh-_log-content-px` | log 的 content、line、viewport 部件 padding-inline 覆盖槽。 |
 | `--xh-log-fg` | `root` | `color` | `default` | `--xh-fg-default` | log 的 root 部件 color 覆盖槽。 |
-| `--xh-log-font` | `content`<br>`viewport` | `font-family` | `default`<br>`virtualized` | `--xh-font-family-mono` | log 的 content、viewport 部件 font-family 覆盖槽。 |
-| `--xh-log-font-size` | `content`<br>`viewport` | `font-size` | `default`<br>`virtualized` | `--xh-_log-font-size` | log 的 content、viewport 部件 font-size 覆盖槽。 |
+| `--xh-log-font` | `content`<br>`viewport` | `font-family` | `default`<br>`xh-virtualized` | `--xh-font-family-mono` | log 的 content、viewport 部件 font-family 覆盖槽。 |
+| `--xh-log-font-size` | `content`<br>`viewport` | `font-size` | `default`<br>`xh-virtualized` | `--xh-_log-font-size` | log 的 content、viewport 部件 font-size 覆盖槽。 |
 | `--xh-log-icon-size` | `scroll-to-end-trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size` | log 的 scroll-to-end-trigger 部件 --xh-icon-size 覆盖槽。 |
+| `--xh-log-leading` | `line`<br>`root`<br>`viewport` | `block-size`<br>`line-height` | `default` | `--xh-text-code-leading` | log 的 line、root、viewport 部件 block-size、line-height 覆盖槽。 |
 | `--xh-log-level-debug-fg` | `line` | `color` | `level=debug` | `--xh-fg-subtle` | log 的 line 部件 color 覆盖槽。 |
 | `--xh-log-level-error-fg` | `line` | `color` | `level=error` | `--xh-fg-danger` | log 的 line 部件 color 覆盖槽。 |
 | `--xh-log-level-info-fg` | `line` | `color` | `level=info` | `--xh-fg-default` | log 的 line 部件 color 覆盖槽。 |
 | `--xh-log-level-warn-fg` | `line` | `color` | `level=warn` | `--xh-fg-warning` | log 的 line 部件 color 覆盖槽。 |
-| `--xh-log-line-height` | `line`<br>`root`<br>`viewport` | `block-size`<br>`line-height` | `default` | `--xh-text-code-leading` | log 的 line、root、viewport 部件 block-size、line-height 覆盖槽。 |
-| `--xh-log-line-px` | `line`<br>`viewport` | `padding-inline` | `virtualized` | `--xh-log-content-px` | log 的 line、viewport 部件 padding-inline 覆盖槽。 |
+| `--xh-log-line-px` | `line`<br>`viewport` | `padding-inline` | `xh-virtualized` | `--xh-log-content-px` | log 的 line、viewport 部件 padding-inline 覆盖槽。 |
 | `--xh-log-radius` | `root` | `border-radius` | `default` | `--xh-shape-surface` | log 的 root 部件 border-radius 覆盖槽。 |
 | `--xh-log-rows` | `viewport` | `block-size` | `default` | `16` | log 的 viewport 部件 block-size 覆盖槽。 |
 | `--xh-log-scroll-to-end-trigger-bg` | `scroll-to-end-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`disabled`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_material-bg`<br>`--xh-_material-bg-focus` | log 的 scroll-to-end-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |

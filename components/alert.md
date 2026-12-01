@@ -33,6 +33,24 @@ import { XhAlertContent, XhAlertDescription, XhAlertRoot, XhAlertTitle } from "@
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAlertContent, XhAlertDescription, XhAlertRoot, XhAlertTitle } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhAlertRoot>
+        <XhAlertContent>
+          <XhAlertTitle>部署已排队</XhAlertTitle>
+          <XhAlertDescription>构建完成后会自动发布。</XhAlertDescription>
+        </XhAlertContent>
+      </XhAlertRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; display: grid; gap: 12px">
   <xh-alert>
@@ -52,9 +70,13 @@ import { XhAlertContent, XhAlertDescription, XhAlertRoot, XhAlertTitle } from "@
 
 `data-scope="alert"`：**`root`** · `indicator` · **`content`** · `title` · `description` · `action` · `close-trigger`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+依次铺图标、文本列、操作区、关闭钮。文本列恒铺，里面给了标题、说明才铺对应一段（标题在前）；标题与说明取 `title`、`description` 或同名插槽，图标与操作区只来自插槽；关闭钮只在写了 `closable` 时铺在末尾，叉由皮肤画。Vue 是 `indicator`、`title`、`description`、`action` 四个具名插槽，React 是同名的四个属性，Web Components 是宿主直接子节点上的同名 `slot`；Web Components 的标题文字写作 `title-text`，宿主上的全局 `title` 会出浏览器原生提示。
+
 ## 示例
 
-### 颜色
+### 语气
 
 tone 只改配色，语义仍由内容与 role 决定
 
@@ -70,6 +92,21 @@ import { XhAlertContent, XhAlertRoot, XhAlertTitle } from "@xihan-ui/vue";
     <XhAlertRoot tone="danger"><XhAlertContent><XhAlertTitle>发布失败</XhAlertTitle></XhAlertContent></XhAlertRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhAlertContent, XhAlertRoot, XhAlertTitle } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhAlertRoot tone="success"><XhAlertContent><XhAlertTitle>保存成功</XhAlertTitle></XhAlertContent></XhAlertRoot>
+      <XhAlertRoot tone="warning"><XhAlertContent><XhAlertTitle>配额即将用尽</XhAlertTitle></XhAlertContent></XhAlertRoot>
+      <XhAlertRoot tone="danger"><XhAlertContent><XhAlertTitle>发布失败</XhAlertTitle></XhAlertContent></XhAlertRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -119,6 +156,32 @@ const open = ref(true);
     <XhButton v-if="!open" size="sm" @click="open = true">再显示一次</XhButton>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAlertCloseTrigger,
+  XhAlertContent,
+  XhAlertRoot,
+  XhAlertTitle,
+  XhButton,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhAlertRoot open={open} onOpenChange={details => setOpen(details.open)} closable>
+        <XhAlertContent><XhAlertTitle>点右侧关闭</XhAlertTitle></XhAlertContent>
+        <XhAlertCloseTrigger />
+      </XhAlertRoot>
+      {!open && <XhButton size="sm" onClick={() => setOpen(true)}>再显示一次</XhButton>}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -204,6 +267,58 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { CheckIcon } from "@xihan-ui/icons";
+import {
+  XhAlertContent,
+  XhAlertDescription,
+  XhAlertIndicator,
+  XhAlertRoot,
+  XhAlertTitle,
+  XhIcon,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      {/* 一个字形就够：图标是纯装饰，读屏不会念它 */}
+      <XhAlertRoot tone="success">
+        <XhAlertIndicator><XhIcon icon={CheckIcon} /></XhAlertIndicator>
+        <XhAlertContent>
+          <XhAlertTitle>发布完成</XhAlertTitle>
+          <XhAlertDescription>三个节点都已切到新版本。</XhAlertDescription>
+        </XhAlertContent>
+      </XhAlertRoot>
+
+      {/* 内联 svg 同样能塞进来，描边取 currentColor 就跟着语气走 */}
+      <XhAlertRoot tone="danger">
+        <XhAlertIndicator>
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3.5L21.5 20H2.5Z" />
+            <path d="M12 9.5v4" />
+            <path d="M12 16.5v.5" />
+          </svg>
+        </XhAlertIndicator>
+        <XhAlertContent>
+          <XhAlertTitle>发布失败</XhAlertTitle>
+          <XhAlertDescription>第 2 个节点健康检查未通过。</XhAlertDescription>
+        </XhAlertContent>
+      </XhAlertRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; display: grid; gap: 12px">
   <!-- 一个字形就够：图标是纯装饰，读屏不会念它 -->
@@ -274,6 +389,32 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAlertAction,
+  XhAlertContent,
+  XhAlertDescription,
+  XhAlertRoot,
+  XhAlertTitle,
+  XhButton,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%" }}>
+      <XhAlertRoot tone="warning">
+        <XhAlertContent>
+          <XhAlertTitle>配额即将用尽</XhAlertTitle>
+          <XhAlertDescription>本月还可处理 120 次请求。</XhAlertDescription>
+        </XhAlertContent>
+        <XhAlertAction><XhButton size="sm" variant="outline">查看用量</XhButton></XhAlertAction>
+      </XhAlertRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-alert tone="warning">
@@ -326,6 +467,39 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAlertCloseTrigger,
+  XhAlertContent,
+  XhAlertDescription,
+  XhAlertRoot,
+  XhAlertTitle,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div
+      style={{
+        width: "100%",
+        overflow: "hidden",
+        border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+        borderRadius: "var(--xh-shape-surface)",
+      }}
+    >
+      <XhAlertRoot banner tone="warning">
+        <XhAlertContent>
+          <XhAlertTitle>系统将于今晚 23:00 维护</XhAlertTitle>
+          <XhAlertDescription>维护约 30 分钟，期间无法提交表单</XhAlertDescription>
+        </XhAlertContent>
+        <XhAlertCloseTrigger />
+      </XhAlertRoot>
+      <p style={{ margin: 0, padding: "var(--xh-space-4)", color: "var(--xh-fg-muted)" }}>页面内容</p>
+    </div>
+  );
+}
+```
+
 ```html
 <div
   style="
@@ -348,6 +522,65 @@ import {
 </div>
 ```
 
+### props 写法
+
+不写结构时按标准结构铺：标题与说明两个属性写出一条提示，图标与操作用同名插槽
+
+```vue
+<script setup lang="ts">
+import { CheckIcon } from "@xihan-ui/icons";
+import { XhAlertRoot, XhButton, XhIcon } from "@xihan-ui/vue";
+</script>
+
+<template>
+  <div style="width: 100%; display: grid; gap: 12px">
+    <XhAlertRoot title="部署已排队" description="构建完成后会自动发布。" />
+
+    <XhAlertRoot tone="success" title="发布完成" description="三个节点都已切到新版本。">
+      <template #indicator><XhIcon :icon="CheckIcon" /></template>
+      <template #action>
+        <XhButton size="sm" variant="outline">查看详情</XhButton>
+      </template>
+    </XhAlertRoot>
+  </div>
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { CheckIcon } from "@xihan-ui/icons";
+import { XhAlertRoot, XhButton, XhIcon } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhAlertRoot title="部署已排队" description="构建完成后会自动发布。" />
+
+      <XhAlertRoot
+        tone="success"
+        title="发布完成"
+        description="三个节点都已切到新版本。"
+        indicator={<XhIcon icon={CheckIcon} />}
+        action={<XhButton size="sm" variant="outline">查看详情</XhButton>}
+      />
+    </div>
+  );
+}
+```
+
+```html
+<div style="width: 100%; display: grid; gap: 12px">
+  <xh-alert title-text="部署已排队" description="构建完成后会自动发布。"></xh-alert>
+
+  <xh-alert tone="success" title-text="发布完成" description="三个节点都已切到新版本。">
+    <span slot="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5L9.5 18L20 6"/></svg></span>
+    <xh-button slot="action" size="sm" variant="outline">
+      <button data-xh-part="root">查看详情</button>
+    </xh-button>
+  </xh-alert>
+</div>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -365,9 +598,8 @@ import {
 
 - 默认使用中性描边表面，语气只强调标题与图标，说明保持次级前景。
 - `content` 是标题与说明共用的必需文本列，操作和关闭入口排在尾端。
-- `closable` 显示关闭按钮，关闭状态可受控。
 - 关闭时先淡出、再收起占位，下方内容随之平移上来；退场播完才藏起，途中不再响应交互。
-- `banner` 把提示改成页面顶部的横幅：贴着页面或容器的边铺满整行，不取圆角，只在朝向页面内容的块尾画一道描边。它说的是提示贴在哪儿，不是面的形态：面、语气、实时区语义与关闭都与页内提示相同。
+- `banner` 只改提示贴在哪儿：实时区语义与关闭也与页内提示相同。
 
 ### 组合
 
@@ -391,7 +623,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-alert>` |
-| Vue 组件 | `XhAlertAction` `XhAlertCloseTrigger` `XhAlertContent` `XhAlertDescription` `XhAlertIndicator` `XhAlertRoot` `XhAlertTitle` |
+| Vue / React 组件 | `XhAlertAction` `XhAlertCloseTrigger` `XhAlertContent` `XhAlertDescription` `XhAlertIndicator` `XhAlertRoot` `XhAlertTitle` |
+| Vue 组合式函数 | `useAlert` |
 | 状态机 | `alertMachine` |
 | 皮肤 | `@xihan-ui/styles/alert.css` |
 
@@ -410,11 +643,23 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `open-change` | `AlertOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhAlertRoot` | `default` | — |  |
+| `XhAlertRoot` | `indicator` | — | 语气图标。 |
+| `XhAlertRoot` | `title` | — | 标题，压过 title。 |
+| `XhAlertRoot` | `description` | — | 说明，压过 description。 |
+| `XhAlertRoot` | `action` | — | 操作按钮。 |
 
 ### React 适配器 props
 
@@ -422,6 +667,10 @@ import {
 
 | React 组件 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- | --- |
+| `XhAlertRoot` | `indicator` | `ReactNode` |  | 语气图标，铺进 indicator 部件。 |
+| `XhAlertRoot` | `title` | `ReactNode` |  | 标题。是字符串时作文字，是别的节点时由标题部件装着。 |
+| `XhAlertRoot` | `description` | `ReactNode` |  | 说明。是字符串时作文字，是别的节点时由说明部件装着。 |
+| `XhAlertRoot` | `action` | `ReactNode` |  | 操作按钮，铺进 action 部件。 |
 | `XhAlertRoot` | `children` | `ReactNode` |  |  |
 
 ### 状态
@@ -477,10 +726,10 @@ import {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-atomic` | 'true' |
-| `root` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `root` | `aria-labelledby` | `title` 部件的 id \| undefined |
-| `root` | `aria-live` | live |
-| `root` | `role` | role |
+| `root` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `root` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
+| `root` | `aria-live` | 'polite' \| 'assertive' |
+| `root` | `role` | 'alert' \| 'status' |
 | `indicator` | `aria-hidden` | 'true' |
 | `close-trigger` | `aria-label` | translations.close |
 
@@ -500,7 +749,7 @@ import {
 | --- | --- | --- |
 | `root` | `data-banner` | ''（条件成立时才出现） |
 | `root` | `data-state` | 'open' \| 'closed' |
-| `root` | `data-tone` | props.tone |
+| `root` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info' |
 | `close-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `close-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `close-trigger` | `data-xh-action-control` | '' |
@@ -508,6 +757,7 @@ import {
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -519,10 +769,10 @@ import {
 | `--xh-alert-action-gap` | `action` | `gap` | `default` | `--xh-space-2` | alert 的 action 部件 gap 覆盖槽。 |
 | `--xh-alert-bg` | `root` | `background` | `default` | `--xh-_tone-subtle` | alert 的 root 部件 background 覆盖槽。 |
 | `--xh-alert-border` | `root` | `border` | `default` | `--xh-_tone-border` | alert 的 root 部件 border 覆盖槽。 |
-| `--xh-alert-close-bg-active` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_tone-subtle-active` | alert 的 close-trigger 部件 background-color 覆盖槽。 |
 | `--xh-alert-close-bg-hover` | `close-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_tone-subtle-hover` | alert 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-alert-close-fg` | `close-trigger` | `color` | `default` | `--xh-fg-muted` | alert 的 close-trigger 部件 color 覆盖槽。 |
-| `--xh-alert-close-fg-hover` | `close-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | alert 的 close-trigger 部件 color 覆盖槽。 |
+| `--xh-alert-close-bg-pressed` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_tone-subtle-active` | alert 的 close-trigger 部件 background-color 覆盖槽。 |
+| `--xh-alert-close-fg` | `close-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | alert 的 close-trigger 部件 color 覆盖槽。 |
+| `--xh-alert-close-fg-hover` | `close-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | alert 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-alert-close-radius` | `close-trigger` | `border-radius` | `default` | `--xh-shape-control` | alert 的 close-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-alert-close-size` | `close-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | alert 的 close-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-alert-content-gap` | `content` | `gap` | `default` | `--xh-space-1` | alert 的 content 部件 gap 覆盖槽。 |
@@ -531,7 +781,7 @@ import {
 | `--xh-alert-fg` | `root` | `color` | `default` | `--xh-fg-default` | alert 的 root 部件 color 覆盖槽。 |
 | `--xh-alert-font-size` | `root` | `font-size` | `default` | `--xh-text-body-size` | alert 的 root 部件 font-size 覆盖槽。 |
 | `--xh-alert-gap` | `root` | `gap` | `default` | `--xh-space-2` | alert 的 root 部件 gap 覆盖槽。 |
-| `--xh-alert-icon-size` | `close-trigger`<br>`root` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md` | alert 的 close-trigger、root 部件 --xh-icon-size 覆盖槽。 |
+| `--xh-alert-icon-size` | `close-trigger`<br>`root` | `--xh-icon-size` | `default` | `--xh-glyph-size-md`<br>`--xh-glyph-size-xs` | alert 的 close-trigger、root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-alert-indicator-fg` | `indicator` | `color` | `default` | `--xh-_tone-fg` | alert 的 indicator 部件 color 覆盖槽。 |
 | `--xh-alert-indicator-p` | `indicator` | `padding` | `default` | `--xh-space-1` | alert 的 indicator 部件 padding 覆盖槽。 |
 | `--xh-alert-leading` | `root` | `line-height` | `default` | `--xh-leading-normal` | alert 的 root 部件 line-height 覆盖槽。 |
@@ -542,7 +792,7 @@ import {
 | `--xh-alert-title-fg` | `title` | `color` | `default` | `--xh-fg-default` | alert 的 title 部件 color 覆盖槽。 |
 | `--xh-alert-title-font-size` | `title` | `font-size` | `default` | `--xh-text-heading-3-size` | alert 的 title 部件 font-size 覆盖槽。 |
 | `--xh-alert-title-font-weight` | `title` | `font-weight` | `default` | `--xh-text-heading-3-weight` | alert 的 title 部件 font-weight 覆盖槽。 |
-| `--xh-alert-title-leading` | `title` | `line-height` | `default` | `--xh-leading-tight` | alert 的 title 部件 line-height 覆盖槽。 |
+| `--xh-alert-title-leading` | `title` | `line-height` | `default` | `--xh-text-heading-3-leading` | alert 的 title 部件 line-height 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
 ### 动效

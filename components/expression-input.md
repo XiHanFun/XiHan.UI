@@ -49,6 +49,43 @@ const formula = ref("ROUND(amount * quantity, 2) + amont");
 </template>
 ```
 
+```tsx
+import type { ExpressionCompletion } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import { createExpressionCheck, createExpressionEngine } from "@xihan-ui/expression";
+import { XhExpressionInputRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const fields: ExpressionCompletion[] = [
+  { label: "amount", kind: "variable", detail: "数字", description: "报销金额" },
+  { label: "quantity", kind: "variable", detail: "数字", description: "数量" },
+  { label: "applicant", kind: "variable", detail: "文本", description: "申请人" },
+];
+
+// 检查与补全用同一份名字：补全给出的名字，检查时不会被判为未知
+const check = createExpressionCheck(createExpressionEngine(), {
+  identifiers: fields.map(field => field.label),
+});
+
+export default function Demo(): ReactNode {
+  const [formula, setFormula] = useState("ROUND(amount * quantity, 2) + amont");
+
+  return (
+    <>
+      <XhExpressionInputRoot
+        value={formula}
+        onValueChange={details => setFormula(details.value)}
+        label="合计公式"
+        completions={fields}
+        check={check}
+        placeholder="如 amount * quantity"
+      />
+      <p data-demo-output>{`值：${formula || "（空）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 只写元素本身：标题、外框、补全浮层与问题列表由元素照标准结构铺出 -->
 <xh-expression-input
@@ -87,6 +124,10 @@ const formula = ref("ROUND(amount * quantity, 2) + amont");
 加粗的是必需部件。
 
 `data-scope="expression-input"`：**`root`** · `label` · **`control`** · **`input`** · `highlight` · `highlight-segment` · `issues` · `issue` · `positioner` · `content` · `item` · `item-prefix` · `item-text` · `item-suffix` · `item-description` · `empty`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+写了 `label` 才铺标题；补全条目、镜像层的分段与问题行都随数据生成，Web Components 里没有可以单独接管的部件。
 
 ## 示例
 
@@ -131,6 +172,47 @@ const formula = ref("$row.price * $row.quantity / $total");
     :check="check"
   />
 </template>
+```
+
+```tsx
+import type { ExpressionCompletion, ExpressionCompletionSource } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import { createExpressionCheck, createExpressionEngine } from "@xihan-ui/expression";
+import { XhExpressionInputRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const roots: ExpressionCompletion[] = [
+  { label: "$row", kind: "variable", detail: "对象", description: "当前行" },
+  { label: "$total", kind: "variable", detail: "数字", description: "全表合计" },
+];
+const rowFields: ExpressionCompletion[] = [
+  { label: "price", kind: "variable", detail: "数字", description: "单价" },
+  { label: "quantity", kind: "variable", detail: "数字", description: "数量" },
+];
+
+// 函数形式由宿主自己过滤：member 是点之前那串名字，word 是光标前正在写的名字
+const completions: ExpressionCompletionSource = ({ word, member }) => {
+  const pool = member === null ? roots : member === "$row" ? rowFields : [];
+  return pool.filter(item => item.label.startsWith(word));
+};
+
+const check = createExpressionCheck(createExpressionEngine(), {
+  identifiers: roots.map(item => item.label),
+});
+
+export default function Demo(): ReactNode {
+  const [formula, setFormula] = useState("$row.price * $row.quantity / $total");
+
+  return (
+    <XhExpressionInputRoot
+      value={formula}
+      onValueChange={details => setFormula(details.value)}
+      label="行占比"
+      completions={completions}
+      check={check}
+    />
+  );
+}
 ```
 
 ```html
@@ -200,6 +282,41 @@ const formula = ref(`IF(level == "gold",
     :check="check"
   />
 </template>
+```
+
+```tsx
+import type { ExpressionCompletion } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import { createExpressionCheck, createExpressionEngine } from "@xihan-ui/expression";
+import { XhExpressionInputRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const fields: ExpressionCompletion[] = [
+  { label: "amount", kind: "variable", detail: "数字", description: "报销金额" },
+  { label: "level", kind: "variable", detail: "文本", description: "会员等级" },
+];
+
+const check = createExpressionCheck(createExpressionEngine(), {
+  identifiers: fields.map(field => field.label),
+});
+
+export default function Demo(): ReactNode {
+  const [formula, setFormula] = useState(`IF(level == "gold",
+  amount * 0.9,
+  amont)`);
+
+  return (
+    <XhExpressionInputRoot
+      value={formula}
+      onValueChange={details => setFormula(details.value)}
+      label="折后金额"
+      multiline
+      autoSize={{ minRows: 3, maxRows: 6 }}
+      completions={fields}
+      check={check}
+    />
+  );
+}
 ```
 
 ```html
@@ -312,6 +429,94 @@ const formula = ref("");
 </template>
 ```
 
+```tsx
+import type { ExpressionCompletion } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import { createExpressionCheck, createExpressionEngine } from "@xihan-ui/expression";
+import {
+  XhButton,
+  XhExpressionInputContent,
+  XhExpressionInputControl,
+  XhExpressionInputEmpty,
+  XhExpressionInputHighlight,
+  XhExpressionInputHighlightSegment,
+  XhExpressionInputInput,
+  XhExpressionInputIssue,
+  XhExpressionInputIssues,
+  XhExpressionInputItem,
+  XhExpressionInputItemDescription,
+  XhExpressionInputItemPrefix,
+  XhExpressionInputItemSuffix,
+  XhExpressionInputItemText,
+  XhExpressionInputLabel,
+  XhExpressionInputPositioner,
+  XhExpressionInputRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const fields: ExpressionCompletion[] = [
+  { label: "amount", kind: "variable", detail: "数字", description: "报销金额" },
+  { label: "quantity", kind: "variable", detail: "数字", description: "数量" },
+];
+
+const check = createExpressionCheck(createExpressionEngine(), {
+  identifiers: fields.map(field => field.label),
+});
+
+export default function Demo(): ReactNode {
+  const [formula, setFormula] = useState("");
+
+  // insert 经函数式 children 交出；写了 children 就由作者摆出各部件，按钮放在标题与外框之间
+  return (
+    <XhExpressionInputRoot
+      value={formula}
+      onValueChange={details => setFormula(details.value)}
+      completions={fields}
+      check={check}
+    >
+      {({ items, issues, segments, emptyText, kindText, insert }) => (
+        <>
+          <XhExpressionInputLabel>合计公式</XhExpressionInputLabel>
+          <div style={{ display: "flex", gap: 8 }}>
+            {fields.map(field => (
+              <XhButton key={field.label} size="sm" variant="outline" onClick={() => insert(field.label)}>
+                {`插入${field.description}`}
+              </XhButton>
+            ))}
+          </div>
+          <XhExpressionInputControl>
+            <XhExpressionInputInput />
+            <XhExpressionInputHighlight>
+              {segments.map((segment, index) => (
+                <XhExpressionInputHighlightSegment key={index} index={String(index)}>{segment.text}</XhExpressionInputHighlightSegment>
+              ))}
+            </XhExpressionInputHighlight>
+          </XhExpressionInputControl>
+          <XhExpressionInputIssues>
+            {issues.map((issue, index) => (
+              <XhExpressionInputIssue key={index} index={String(index)}>{issue.text}</XhExpressionInputIssue>
+            ))}
+          </XhExpressionInputIssues>
+          <XhExpressionInputPositioner>
+            <XhExpressionInputContent>
+              {items.map(item => (
+                <XhExpressionInputItem key={item.key} value={item.key}>
+                  <XhExpressionInputItemPrefix>{kindText(item.kind)}</XhExpressionInputItemPrefix>
+                  <XhExpressionInputItemText>{item.label}</XhExpressionInputItemText>
+                  {item.detail && <XhExpressionInputItemSuffix>{item.detail}</XhExpressionInputItemSuffix>}
+                  {item.description && <XhExpressionInputItemDescription>{item.description}</XhExpressionInputItemDescription>}
+                </XhExpressionInputItem>
+              ))}
+            </XhExpressionInputContent>
+            <XhExpressionInputEmpty>{emptyText}</XhExpressionInputEmpty>
+          </XhExpressionInputPositioner>
+        </>
+      )}
+    </XhExpressionInputRoot>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 8px">
   <div id="expression-input-insert-fields" style="display: flex; gap: 8px">
@@ -376,6 +581,42 @@ const formula = ref("amount > 5000 || dyas > 7");
 </template>
 ```
 
+```tsx
+import type { ExpressionCompletion } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import { createExpressionCheck, createExpressionEngine } from "@xihan-ui/expression";
+import { XhExpressionInputRoot, XhFieldControl, XhFieldDescription, XhFieldLabel, XhFieldRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const fields: ExpressionCompletion[] = [
+  { label: "amount", kind: "variable", detail: "数字", description: "报销金额" },
+  { label: "days", kind: "variable", detail: "数字", description: "出差天数" },
+];
+
+const check = createExpressionCheck(createExpressionEngine(), {
+  identifiers: fields.map(field => field.label),
+});
+
+export default function Demo(): ReactNode {
+  const [formula, setFormula] = useState("amount > 5000 || dyas > 7");
+
+  return (
+    <XhFieldRoot required>
+      <XhFieldLabel>需要复核的条件</XhFieldLabel>
+      <XhFieldControl>
+        <XhExpressionInputRoot
+          value={formula}
+          onValueChange={details => setFormula(details.value)}
+          completions={fields}
+          check={check}
+        />
+      </XhFieldControl>
+      <XhFieldDescription>条件成立时，报销单转给财务复核</XhFieldDescription>
+    </XhFieldRoot>
+  );
+}
+```
+
 ```html
 <xh-field required>
   <div data-xh-part="root">
@@ -418,16 +659,13 @@ const formula = ref("amount > 5000 || dyas > 7");
 
 ### 特性
 
-- 检查由宿主给的 `check` 完成：值变化后去抖（`checkDelay`，缺省 150 毫秒）调用，失焦时立即调用；值为空时不检查。`@xihan-ui/expression` 的 `createExpressionCheck(engine, { identifiers })` 返回的函数可以直接交给它。
-- 问题在两处呈现：镜像层把问题区间画成波浪下划线（error 危险色、warning 警告色），框下的问题列表逐行写「第 3 列：未知的名字 amont」，多行时写「第 2 行第 5 列」。问题列表是 `role=status` 的活区，并进输入框的描述链。
-- 有 error 即 `aria-invalid`；作者给的 `invalid` 与之取或。warning 只提示，不让输入框无效。
-- 补全按光标前的名字给出：输入名字字符且有匹配才打开；名字前紧挨着点时（如 `$row.`）只列宿主给的成员。Ctrl+Space 主动打开，光标前没有名字也列出全部，没有匹配时显示空态。光标在字符串或数字里时不弹补全。
-- 补全来源两处：宿主的 `completions`（静态列表按前缀过滤；函数形式由宿主按查询自己给出），以及 `functions` 函数表（缺省全部内置函数，传空表即不补函数）。函数条目显示签名，如 `IF(条件, 真值[, 假值])`、`SUM(值…)`，下一行是一句话说明。
-- 接受补全时只替换光标处的名字：函数插入 `NAME()` 且光标落在括号里，变量插入名字；`insert(text)` 在选区处插入一段文本，供宿主的「插入字段」按钮使用。
-- 单行时输入框是 `role=combobox`；`multiline` 时是 textarea，保持 textbox 角色、不写 `aria-expanded`，补全浮层锚在光标处。
+- 检查由宿主给的 `check` 完成，按 `checkDelay` 去抖；值为空时不检查。`@xihan-ui/expression` 的 `createExpressionCheck(engine, { identifiers })` 返回的函数可以直接交给它。
+- 问题在两处呈现：镜像层把问题区间画成波浪下划线（error 危险色、warning 警告色），框下的问题列表逐行写「第 3 列：未知的名字 amont」，多行时写「第 2 行第 5 列」。
+- 补全来源是宿主的 `completions`（静态列表按前缀过滤；函数形式由宿主按查询自己给出）与 `functions` 函数表。函数条目显示签名，如 `IF(条件, 真值[, 假值])`、`SUM(值…)`，下一行是一句话说明。
+- `insert(text)` 在选区处插入一段文本，供宿主的「插入字段」按钮使用。
+- 收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`；点在补全列表外、焦点离开输入框报 `interact-outside`；Tab 与 Shift+Tab 报 `tab`；没有高亮的补全时按 Enter 报 `close-trigger`；Enter 或 Tab 接受补全报 `selection`。补全随正文与光标自动收起（光标挪出名字、没有匹配、开始输入法组合、改写正文）不是一次关闭手势，与 `close()` 一样报 `programmatic`。展开时不带。
 - 输入法组合期间不取词、不检查，落定后再按新值处理。
-- 结构由标准结构函数一份给出：Web Components 只写 root 或什么都不写，Vue / React 不写默认插槽时，三端铺出同一棵树；写了 `label` 才铺标题，放进[表单字段](./field)时名字、说明与校验状态由字段接到输入框上。
-- 字段外框与输入框走 Field Chrome 家族，与文本字段同一档高度、内衬与形态三轴；补全列表走磨砂面与集合条目家族。
+- 字段外框与输入框按 Field Chrome 画，与文本字段同一档高度、内衬与形态；补全列表与其它候选浮层同一种面与条目。
 
 ### 组合
 
@@ -452,8 +690,8 @@ const formula = ref("amount > 5000 || dyas > 7");
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-expression-input>` |
-| Vue 组件 | `XhExpressionInputContent` `XhExpressionInputControl` `XhExpressionInputEmpty` `XhExpressionInputHighlight` `XhExpressionInputHighlightSegment` `XhExpressionInputInput` `XhExpressionInputIssue` `XhExpressionInputIssues` `XhExpressionInputItem` `XhExpressionInputItemDescription` `XhExpressionInputItemPrefix` `XhExpressionInputItemSuffix` `XhExpressionInputItemText` `XhExpressionInputLabel` `XhExpressionInputPositioner` `XhExpressionInputRoot` |
-| 组合式函数 | `useExpressionInput` |
+| Vue / React 组件 | `XhExpressionInputContent` `XhExpressionInputControl` `XhExpressionInputEmpty` `XhExpressionInputHighlight` `XhExpressionInputHighlightSegment` `XhExpressionInputInput` `XhExpressionInputIssue` `XhExpressionInputIssues` `XhExpressionInputItem` `XhExpressionInputItemDescription` `XhExpressionInputItemPrefix` `XhExpressionInputItemSuffix` `XhExpressionInputItemText` `XhExpressionInputLabel` `XhExpressionInputPositioner` `XhExpressionInputRoot` |
+| Vue 组合式函数 | `useExpressionInput` |
 | 状态机 | `expressionInputMachine` |
 | 皮肤 | `@xihan-ui/styles/expression-input.css` |
 
@@ -480,9 +718,9 @@ const formula = ref("amount > 5000 || dyas > 7");
 | `autoSize` | `boolean \| ExpressionInputAutoSize` |  | 多行宿主的自动高度，与文本字段同义。 |
 | `checkDelay` | `number` |  | 输入后多久检查，单位毫秒，缺省 150；失焦时立即检查。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
-| `placement` | `Placement` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
 | `dir` | `Direction` |  | 文字方向；只改写浮层在行内轴上 start 与 end 的落点。 |
-| `offset` | `number` |  |  |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost。默认 outline。 |
 | `tone` | `Tone` |  |  |
 | `size` | `Size` |  |  |
@@ -494,14 +732,14 @@ const formula = ref("amount > 5000 || dyas > 7");
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `ExpressionInputValueChangeDetails` | 值变化；detail 为 `{ value: string }` |
 | `issues-change` | `ExpressionInputIssuesChangeDetails` | 检查结果变了；detail 为 `{ issues }` |
 | `completion-select` | `ExpressionInputCompletionSelectDetails` | 接受了一条补全；detail 为 `{ completion }` |
-| `open-change` | `ExpressionInputOpenChangeDetails` | 补全开合；detail 为 `{ open: boolean }` |
+| `open-change` | `ExpressionInputOpenChangeDetails` | 补全开合；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 
 ### 插槽
 
@@ -605,27 +843,31 @@ const formula = ref("amount > 5000 || dyas > 7");
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `input` | `aria-activedescendant` | `item` 部件的 id \| undefined |
+| `input` | `aria-activedescendant` | `item` 部件的 id（条件成立时才出现） |
 | `input` | `aria-autocomplete` | 'list' |
 | `input` | `aria-controls` | `content` 部件的 id |
-| `input` | `aria-describedby` | `issues` 部件的 id \| undefined |
-| `input` | `aria-expanded` | undefined \| 'true' \| 'false' |
+| `input` | `aria-describedby` | `issues` 部件的 id（条件成立时才出现） |
+| `input` | `aria-expanded` | 'true' \| 'false'（条件成立时才出现） |
 | `input` | `aria-haspopup` | 'listbox' |
 | `input` | `aria-invalid` | 'true' \| 'false' |
 | `input` | `aria-label` | props.ariaLabel |
-| `input` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `input` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `input` | `aria-readonly` | 'true' \| 'false' |
 | `input` | `aria-required` | 'true' \| 'false' |
-| `input` | `role` | undefined \| 'combobox' |
+| `input` | `role` | 'combobox'（条件成立时才出现） |
 | `highlight` | `aria-hidden` | 'true' |
 | `issues` | `role` | 'status' |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | t.content |
 | `content` | `role` | 'listbox' |
 | `item` | `aria-selected` | 'true' \| 'false' |
 | `item` | `role` | 'option' |
 | `item-prefix` | `aria-hidden` | 'true' |
 | `empty` | `role` | 'status' |
+
+- 单行时输入框是 `role=combobox`；`multiline` 时是 textarea，保持 textbox 角色、不写 `aria-expanded`。
+- 问题列表是 `role=status` 的活区，并进输入框的描述链。
+- 有 error 即 `aria-invalid`，与作者给的 `invalid` 取或；warning 只提示，不让输入框无效。
 
 ## 样式参考
 
@@ -646,12 +888,12 @@ const formula = ref("amount > 5000 || dyas > 7");
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
 | `input` | `data-disabled` | ''（条件成立时才出现） |
@@ -661,18 +903,18 @@ const formula = ref("amount > 5000 || dyas > 7");
 | `input` | `data-xh-field-input` | '' |
 | `input` | `data-xh-field-layout` | 'textarea' \| 'single-line' |
 | `highlight` | `data-multiline` | ''（条件成立时才出现） |
-| `highlight-segment` | `data-issue` | undefined \| String(segment.issue) |
-| `highlight-segment` | `data-severity` | segment.severity |
+| `highlight-segment` | `data-issue` | 数值（条件成立时才出现） |
+| `highlight-segment` | `data-severity` | 'warning' \| 'error'（条件成立时才出现） |
 | `issues` | `data-invalid` | ''（条件成立时才出现） |
-| `issue` | `data-issue` | String(issue.index) |
-| `issue` | `data-severity` | issue.issue.severity |
+| `issue` | `data-issue` | 数值 |
+| `issue` | `data-severity` | 'warning' \| 'error'（条件成立时才出现） |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
-| `positioner` | `data-variant` | props.variant |
+| `positioner` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-xh-material` | 'frosted' |
@@ -690,6 +932,7 @@ const formula = ref("amount > 5000 || dyas > 7");
 | `item-description` | `data-highlighted` | ''（条件成立时才出现） |
 | `item-description` | `data-xh-collection-slot` | 'description' |
 | `empty` | `data-state` | 'open' \| 'closed' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -727,10 +970,10 @@ const formula = ref("amount > 5000 || dyas > 7");
 | `--xh-expression-input-control-radius` | `control` | `border-radius` | `xh-field-chrome` | `--xh-shape-control` | expression-input 的 control 部件 border-radius 覆盖槽。 |
 | `--xh-expression-input-control-shadow` | `control` | `box-shadow` | `xh-field-chrome` | `none` | expression-input 的 control 部件 box-shadow 覆盖槽。 |
 | `--xh-expression-input-control-w` | `root` | `inline-size`<br>`min-inline-size` | `default` | `--xh-control-w` | expression-input 的 root 部件 inline-size、min-inline-size 覆盖槽。 |
-| `--xh-expression-input-empty-fg` | `empty` | `color` | `default` | `--xh-material-frosted-fg-muted` | expression-input 的 empty 部件 color 覆盖槽。 |
-| `--xh-expression-input-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_expression-input-font-size` | expression-input 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-expression-input-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_expression-input-px` | expression-input 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-expression-input-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | expression-input 的 empty 部件 padding-block 覆盖槽。 |
+| `--xh-expression-input-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | expression-input 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-expression-input-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_expression-input-font-size` | expression-input 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-expression-input-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_expression-input-px` | expression-input 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-expression-input-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | expression-input 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-expression-input-gap` | `label`<br>`root` | `gap`<br>`margin-block-end` | `default` | `--xh-space-1` | expression-input 的 label、root 部件 gap、margin-block-end 覆盖槽。 |
 | `--xh-expression-input-input-autofill-bg` | `input` | `box-shadow` | `-webkit-autofill`<br>`autofill`<br>`xh-field-input` | `--xh-bg-canvas` | expression-input 的 input 部件 box-shadow 覆盖槽。 |
 | `--xh-expression-input-input-autofill-fg` | `input` | `-webkit-text-fill-color` | `-webkit-autofill`<br>`autofill`<br>`xh-field-input` | `--xh-fg-default` | expression-input 的 input 部件 -webkit-text-fill-color 覆盖槽。 |
@@ -745,7 +988,7 @@ const formula = ref("amount > 5000 || dyas > 7");
 | `--xh-expression-input-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle-hover` | expression-input 的 item 部件 background-color 覆盖槽。 |
 | `--xh-expression-input-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-material-frosted-fg` | expression-input 的 item 部件 color 覆盖槽。 |
 | `--xh-expression-input-item-font-size` | `item` | `font-size` | `default` | `--xh-_expression-input-font-size` | expression-input 的 item 部件 font-size 覆盖槽。 |
-| `--xh-expression-input-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_expression-input-gap` | expression-input 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
+| `--xh-expression-input-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `xh-collection-slot=check`<br>`xh-collection-slot=check-lead`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_expression-input-gap` | expression-input 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
 | `--xh-expression-input-item-h` | `item` | `min-block-size` | `default` | `--xh-_expression-input-item-h` | expression-input 的 item 部件 min-block-size 覆盖槽。 |
 | `--xh-expression-input-item-leading` | `item` | `line-height` | `default` | `--xh-leading-normal` | expression-input 的 item 部件 line-height 覆盖槽。 |
 | `--xh-expression-input-item-prefix-fg` | `item-prefix` | `color` | `default` | `--xh-material-frosted-fg-muted` | expression-input 的 item-prefix 部件 color 覆盖槽。 |
@@ -769,7 +1012,7 @@ const formula = ref("amount > 5000 || dyas > 7");
 
 动效角色：按压 · 状态 · 出现（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-drop-in` · `xh-fade-in` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+共享关键帧 `xh-drop-in` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 皮肤之外还有一段：退场由适配器的退场闸门把关，动画播完才真收起。
 

@@ -43,6 +43,35 @@ const cards = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhMasonry } from "@xihan-ui/react";
+
+const cards = [
+  { id: 1, tone: "brand", height: "88px" },
+  { id: 2, tone: "info", height: "136px" },
+  { id: 3, tone: "success", height: "104px" },
+  { id: 4, tone: "warning", height: "128px" },
+  { id: 5, tone: "danger", height: "80px" },
+  { id: 6, tone: "neutral", height: "116px" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMasonry columns={3} gap="md" aria-label="瀑布流占位区块" style={{ inlineSize: "min(680px, 100%)" }}>
+      {cards.map(card => (
+        <article
+          key={card.id}
+          data-demo-block
+          data-tone={card.tone}
+          style={{ "--xh-demo-block-block-size": card.height } as CSSProperties}
+        />
+      ))}
+    </XhMasonry>
+  );
+}
+```
+
 ```html
 <xh-masonry id="masonry-basic" columns="3" gap="md" aria-label="瀑布流占位区块" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(680px, 100%)">
@@ -94,6 +123,28 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhMasonry } from "@xihan-ui/react";
+
+const items = [
+  { id: 1, tone: "brand", height: "64px" },
+  { id: 2, tone: "info", height: "76px" },
+  { id: 3, tone: "success", height: "88px" },
+  { id: 4, tone: "warning", height: "100px" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMasonry columns={{ base: 1, sm: 2, md: 3 }} gap="sm" style={{ inlineSize: "min(720px, 100%)" }}>
+      {items.map(item => (
+        <div key={item.id} data-demo-block data-tone={item.tone} style={{ "--xh-demo-block-block-size": item.height } as CSSProperties} />
+      ))}
+    </XhMasonry>
+  );
+}
+```
+
 ```html
 <xh-masonry columns='{"base":1,"sm":2,"md":3}' gap="sm" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(720px, 100%)">
@@ -141,6 +192,36 @@ const gaps = ["sm", "lg"] as const;
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhMasonry } from "@xihan-ui/react";
+
+const items = [
+  { id: 1, tone: "brand", height: "48px" },
+  { id: 2, tone: "info", height: "58px" },
+  { id: 3, tone: "success", height: "68px" },
+  { id: 4, tone: "warning", height: "78px" },
+] as const;
+const gaps = ["sm", "lg"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
+      {gaps.map(gap => (
+        <div key={gap} style={{ inlineSize: "min(280px, 100%)" }}>
+          <div style={{ marginBlockEnd: "8px", color: "var(--xh-fg-muted)", fontSize: "13px" }}>{gap}</div>
+          <XhMasonry columns={2} gap={gap}>
+            {items.map(item => (
+              <div key={item.id} data-demo-block data-tone={item.tone} style={{ "--xh-demo-block-block-size": item.height, "--xh-demo-block-radius": "var(--xh-shape-control)" } as CSSProperties} />
+            ))}
+          </XhMasonry>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div id="masonry-gap" style="display: flex; flex-wrap: wrap; gap: 24px">
   <div style="inline-size: min(280px, 100%)"><div style="margin-block-end: 8px; color: var(--xh-fg-muted); font-size: 13px">sm</div><xh-masonry columns="2" gap="sm" style="display: contents"><div data-xh-part="root"><div data-xh-part="column"></div><div data-xh-part="column"></div><div data-xh-part="item"><div data-demo-block data-tone="brand" style="--xh-demo-block-block-size: 48px; --xh-demo-block-radius: var(--xh-shape-control)"></div></div><div data-xh-part="item"><div data-demo-block data-tone="info" style="--xh-demo-block-block-size: 58px; --xh-demo-block-radius: var(--xh-shape-control)"></div></div><div data-xh-part="item"><div data-demo-block data-tone="success" style="--xh-demo-block-block-size: 68px; --xh-demo-block-radius: var(--xh-shape-control)"></div></div><div data-xh-part="item"><div data-demo-block data-tone="warning" style="--xh-demo-block-block-size: 78px; --xh-demo-block-radius: var(--xh-shape-control)"></div></div></div></xh-masonry></div>
@@ -177,6 +258,30 @@ const steps = [
     />
   </XhMasonry>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhMasonry } from "@xihan-ui/react";
+
+const steps = [
+  { id: 1, tone: "brand", height: "56px" },
+  { id: 2, tone: "info", height: "72px" },
+  { id: 3, tone: "success", height: "88px" },
+  { id: 4, tone: "warning", height: "56px" },
+  { id: 5, tone: "danger", height: "72px" },
+  { id: 6, tone: "neutral", height: "88px" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMasonry columns={3} gap="sm" sequential style={{ inlineSize: "min(640px, 100%)" }}>
+      {steps.map(step => (
+        <div key={step.id} data-demo-block data-tone={step.tone} style={{ "--xh-demo-block-block-size": step.height } as CSSProperties} />
+      ))}
+    </XhMasonry>
+  );
+}
 ```
 
 ```html
@@ -235,7 +340,7 @@ const steps = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-masonry>` |
-| Vue 组件 | `XhMasonry` |
+| Vue / React 组件 | `XhMasonry` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/masonry.css` |
 
@@ -281,11 +386,11 @@ const steps = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-gap` | props.gap |
+| `root` | `data-gap` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
 | `root` | `data-sequential` | ''（条件成立时才出现） |
-| `column` | `data-index` | String(column.index) |
-| `item` | `data-column` | String(item.column) |
-| `item` | `data-index` | String(item.index) |
+| `column` | `data-index` | 数值 |
+| `item` | `data-column` | 数值 |
+| `item` | `data-index` | 数值 |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

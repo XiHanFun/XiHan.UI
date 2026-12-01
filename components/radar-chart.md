@@ -47,6 +47,37 @@ const indicators = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRadarChartRoot } from "@xihan-ui/react";
+
+// 每行一个实体，指标的值都是 0–100 的评分
+const phones = [
+  { model: "旗舰机", camera: 92, battery: 70, screen: 88, performance: 95, price: 45 },
+  { model: "中端机", camera: 74, battery: 86, screen: 72, performance: 70, price: 82 },
+];
+
+// 指标按顺时针排开；相关的指标排在相邻的位置
+const indicators = [
+  { key: "camera", label: "影像" },
+  { key: "battery", label: "续航" },
+  { key: "screen", label: "屏幕" },
+  { key: "performance", label: "性能" },
+  { key: "price", label: "性价比" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadarChartRoot
+      data={phones}
+      nameField="model"
+      indicators={indicators}
+      caption="两款手机的评测得分"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-radar-chart id="radar-chart-basic" name-field="model">
@@ -126,6 +157,38 @@ const indicators = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRadarChartRoot } from "@xihan-ui/react";
+
+// 六项能力都是 0–100 分：同一种单位，适合共用量程
+const people = [
+  { name: "张三", design: 85, frontend: 92, backend: 60, testing: 70, communication: 78, planning: 66 },
+  { name: "李四", design: 58, frontend: 70, backend: 90, testing: 82, communication: 64, planning: 80 },
+];
+
+const indicators = [
+  { key: "design", label: "设计" },
+  { key: "frontend", label: "前端" },
+  { key: "backend", label: "后端" },
+  { key: "testing", label: "测试" },
+  { key: "communication", label: "沟通" },
+  { key: "planning", label: "规划" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadarChartRoot
+      data={people}
+      nameField="name"
+      indicators={indicators}
+      scale="shared"
+      caption="两名工程师的能力评估"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-radar-chart id="radar-chart-shared" name-field="name" scale="shared">
@@ -194,6 +257,37 @@ const indicators = [
     <template #caption>门店经营指标</template>
   </XhRadarChartRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhRadarChartRoot } from "@xihan-ui/react";
+
+// 五个指标的单位各不相同：客流是人次、客单价是元、复购率是百分比……
+const stores = [
+  { store: "旗舰店", traffic: 5200, basket: 168, repeat: 42, rating: 4.7, staff: 18 },
+  { store: "社区店", traffic: 2100, basket: 96, repeat: 58, rating: 4.5, staff: 7 },
+];
+
+// 每个指标固定自己的量程，写在指标名里读者才知道轴的尺度
+const indicators = [
+  { key: "traffic", label: "客流（人次）", max: 6000 },
+  { key: "basket", label: "客单价（元）", max: 200 },
+  { key: "repeat", label: "复购率（%）", max: 100 },
+  { key: "rating", label: "评分", min: 3, max: 5 },
+  { key: "staff", label: "店员（人）", max: 20 },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadarChartRoot
+      data={stores}
+      nameField="store"
+      indicators={indicators}
+      caption="门店经营指标"
+    />
+  );
+}
 ```
 
 ```html
@@ -266,6 +360,37 @@ const indicators = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRadarChartRoot } from "@xihan-ui/react";
+
+const people = [
+  { name: "张三", design: 85, frontend: 92, backend: 60, testing: 70, communication: 78, planning: 66 },
+  { name: "李四", design: 58, frontend: 70, backend: 90, testing: 82, communication: 64, planning: 80 },
+];
+
+const indicators = [
+  { key: "design", label: "设计" },
+  { key: "frontend", label: "前端" },
+  { key: "backend", label: "后端" },
+  { key: "testing", label: "测试" },
+  { key: "communication", label: "沟通" },
+  { key: "planning", label: "规划" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadarChartRoot
+      data={people}
+      nameField="name"
+      indicators={indicators}
+      shape="circle"
+      caption="两名工程师的能力评估"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-radar-chart id="radar-chart-circle" name-field="name" shape="circle">
@@ -333,6 +458,37 @@ const indicators = [
     <template #caption>三款手机的评测得分</template>
   </XhRadarChartRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhRadarChartRoot } from "@xihan-ui/react";
+
+const phones = [
+  { model: "旗舰机", camera: 92, battery: 70, screen: 88, performance: 95, price: 45 },
+  { model: "中端机", camera: 74, battery: 86, screen: 72, performance: 70, price: 82 },
+  { model: "入门机", camera: 55, battery: 90, screen: 60, performance: 52, price: 95 },
+];
+
+const indicators = [
+  { key: "camera", label: "影像" },
+  { key: "battery", label: "续航" },
+  { key: "screen", label: "屏幕" },
+  { key: "performance", label: "性能" },
+  { key: "price", label: "性价比" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadarChartRoot
+      data={phones}
+      nameField="model"
+      indicators={indicators}
+      area={false}
+      caption="三款手机的评测得分"
+    />
+  );
+}
 ```
 
 ```html
@@ -407,6 +563,40 @@ const indicators = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRadarChartRoot } from "@xihan-ui/react";
+
+// 六项能力都是 0–100 分：同一种单位，适合共用量程
+const people = [
+  { name: "张三", design: 85, frontend: 92, backend: 60, testing: 70, communication: 78, planning: 66 },
+  { name: "李四", design: 58, frontend: 70, backend: 90, testing: 82, communication: 64, planning: 80 },
+];
+
+const indicators = [
+  { key: "design", label: "设计" },
+  { key: "frontend", label: "前端" },
+  { key: "backend", label: "后端" },
+  { key: "testing", label: "测试" },
+  { key: "communication", label: "沟通" },
+  { key: "planning", label: "规划" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadarChartRoot
+      data={people}
+      nameField="name"
+      indicators={indicators}
+      scale="shared"
+      rings={5}
+      ringLabels
+      caption="两名工程师的能力评估"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-radar-chart id="radar-chart-ring-labels" name-field="name" scale="shared" rings="5" ring-labels>
@@ -458,21 +648,16 @@ const indicators = [
 
 ### 特性
 
-- 数据是对象数组，每行一个实体（一个系列）：`nameField` 指定实体名所在的字段，`indicators` 列出指标，每一项写数据里的字段 `key`、显示的名字 `label` 与可选的量程 `min` / `max`。还没给指标时按空态处理；给了但少于 3 个或多于 10 个时报 `chart.indicator-count`，字段不存在时报 `chart.unknown-field`，根上写 `data-state="error"`。
-- 量程由 `scale` 决定：`independent`（缺省）每个指标自己的量程，下限缺省 0（有负值时取最小值），上限按全部实体的最大值取整到刻度上；`shared` 全部指标共用一个量程，适合同一种单位的指标。量程按全部实体算，图例隐藏一个实体时其余实体的形状不变。超出量程的值贴在圆心或最外圈上。
-- 网格的圈数由 `rings` 定（2–10，缺省 4），上限按圈数取整到刻度上，每一圈都落在整数刻度。`ringLabels` 在 12 点方向那根轴的右侧写出每一圈的数值（部件 `ring-label`）；只在各指标量程相同时写（`shared`，或各指标写了同样的上下限），量程各不相同时一根轴的刻度代表不了别的轴，写出来反而误读，这时读数交给提示框与数据表。
-- 网格由 `shape` 决定：`polygon`（缺省）画成与指标同数的多边形，`circle` 画成同心圆；都是等分的四圈加每个指标一根轴，只给眼睛看。指标名写在轴端外侧：右半边从轴端往外写，左半边往回写，正上方与正下方居中；过长时截断。
-- 每个实体一个分组：轮廓线、铺在里面的系列色淡洗（`area`，缺省开）与每个指标上的顶点。`curve="catmull-rom"` 让轮廓平滑地穿过每个顶点；缺失的值落在圆心、不画顶点，也不进焦点次序。
-- 颜色按数据次序依次取分类色 1–8；图例隐藏一个实体后，其余实体的颜色不变。多于 3 个实体时开发期报 `chart.radar-overlap` 提醒（按两两配对检查只有前 3 个色槽都合格），多于 8 个时报错。
-- 颜色不可用或不可靠时改用纹理区分实体：强制色与打印下总是开启，作者在任意祖先上写 `data-xh-chart-patterns` 也会开启。淡洗改用本系列的斜线纹理，轮廓换成各自的线型，图例与提示框的色标画成同一副纹理。
-- 悬停时按角度落到最近的指标轴，那根轴加粗成准线，取这根轴上离指针最近的顶点；提示框列出全部可见实体在这个指标上的值（缺失的写 `translations.missingValue`），被指着的那一行加粗。其余实体淡出到 `--xh-chart-dim-alpha`，悬停图例项时同样只保留那个实体。
-- `format` 指定数值格式（数字格式或函数），提示框、可及名与数据表共用。
-- 多张图接到同一个受控的 `activeKey` 上时，雷达图按指标的 `key` 与其他图对齐。
-- `pending` 表示正在重新取数：保留上一帧、整体降低不透明度并在根上写 `aria-busy`。首次取数、手里还没有数据时，空态写 `translations.loadingText` 并转一个圈，取完仍没有数据才写 `emptyText`。
-- 首次出现时各实体的轮廓与顶点从圆心一起张开，网格与指标名淡入，数据晚于挂载到达（异步取数，或 Web Components 连上之后才赋 `data`）时同样播这段入场（空态里已画出的网格留在原处）；之后的数据变化与图例切换从当前形状插值到新形状，隐藏的实体收回并淡出后才移除。`animated={false}`（Web Components 写 `animated="false"`）关闭过渡；系统开了减弱动效或容器写了 `data-motion="reduce"` 时几何直接到位，只保留淡入淡出。
-- 过渡的快慢由动效令牌决定：入场取 `--xh-motion-duration-reveal`，数据更新与图例切换取 `--xh-motion-duration-morph`，在图或它的容器上改写它们只影响这张图。
-- 三个适配器的作者侧写法不同，最终 DOM 一致：Vue 与 React 不写默认内容时铺开缺省结构（标题、图例、视口与绘图区、空态、提示框），提示框内容可由作用域插槽 / 函数式 children 替换；Web Components 侧作者写外壳（root、caption、legend、viewport 与其中空的 `<svg>` plot，可选 empty 与 tooltip），网格、系列、图例项与提示框的缺省内容由元素生成进去。
-- Web Components 侧的数据、指标与数值格式只走 JS property；实体字段、网格形状、量程、轮廓画法与 `active-key` 另有同名属性。宿主元素缺省是行内元素，放进 flex / grid 时要给它一个宽度。
+- 颜色、纹理、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写雷达图自己的部分。
+- `nameField` 指定实体名所在的字段。还没给指标时按空态处理；给了但少于 3 个或多于 10 个时报 `chart.indicator-count`，字段不存在时报 `chart.unknown-field`，根上写 `data-state="error"`。多于 3 个实体时开发期报 `chart.radar-overlap` 提醒：两两配对检查只有前 3 个色槽都合格。
+- `independent`（缺省）每个指标自己的量程，下限缺省 0（有负值时取最小值），上限按全部实体的最大值取整到刻度上；`shared` 全部指标共用一个量程，适合同一种单位的指标。量程按全部实体算，图例隐藏一个实体时其余实体的形状不变；超出量程的值贴在圆心或最外圈上。
+- `ringLabels` 写在 12 点方向那根轴的右侧（部件 `ring-label`），量程各不相同时不写，读数交给提示框与数据表。
+- 网格（`polygon` 多边形或 `circle` 同心圆）与每个指标一根轴只给眼睛看。指标名写在轴端外侧：右半边从轴端往外写，左半边往回写，正上方与正下方居中，过长时截断。
+- 每个实体一个分组：轮廓线、淡洗与每个指标上的顶点。`curve="catmull-rom"` 让轮廓平滑地穿过每个顶点；缺失的值落在圆心、不画顶点，也不进焦点次序。纹理模式下淡洗换成本系列的斜线纹理，轮廓换成各自的线型。
+- 悬停时按角度落到最近的指标轴，那根轴加粗成准线，取这根轴上离指针最近的顶点；提示框列出全部可见实体在这个指标上的值（缺失的写 `translations.missingValue`），被指着的那一行加粗。
+- 多张图联动时按指标的 `key` 与其他图对齐。
+- 首次出现时各实体的轮廓与顶点从圆心一起张开，网格与指标名淡入；之后从当前形状插值到新形状，隐藏的实体收回并淡出后才移除。
+- Web Components 侧的指标只走 JS property；实体字段、网格形状、量程、轮廓画法与 `active-key` 另有同名属性。
 
 ### 最佳实践
 
@@ -480,14 +665,12 @@ const indicators = [
 - 实体保持在 3 个以内；要比的实体多时，每个实体一张小图，指标次序与量程保持一致。
 - 把相关的指标排在相邻的位置，读者会把相邻的轴读成一组。
 - 指标单位不同时用 `independent`，并在指标名里写出单位或量程；单位相同时用 `shared`，形状的大小才能跨指标比较。
-- 需要读出准确数字时，在旁边放一张[表格](./table)，或把 `api.table` 交给表格组件（Vue 与 React 从根的作用域插槽 / 函数式 children 取 `table`，Web Components 读元素的 `table`）。
 
 ### 反模式
 
 - 用面积大小比较实体：面积随指标的排列次序而变，换个次序结论就不同。
 - 把几十个实体叠在一张图上：多边形糊成一团，读者只能靠图例逐个点开。
 - 混用「越大越好」与「越小越好」的指标：同一个形状的外扩一半是好、一半是坏。
-- 用提示框作为读取数值的唯一途径：提示框对读屏隐藏，数值要能从摘要或数据表读到。
 
 ## API 参考
 
@@ -496,14 +679,51 @@ const indicators = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-radar-chart>` |
-| Vue 组件 | `XhRadarChartCaption` `XhRadarChartEmpty` `XhRadarChartLegend` `XhRadarChartPlot` `XhRadarChartRoot` `XhRadarChartTooltip` `XhRadarChartViewport` |
-| 组合式函数 | `useRadarChart` |
+| Vue / React 组件 | `XhRadarChartCaption` `XhRadarChartEmpty` `XhRadarChartLegend` `XhRadarChartPlot` `XhRadarChartRoot` `XhRadarChartTooltip` `XhRadarChartViewport` |
+| Vue 组合式函数 | `useRadarChart` |
 | 状态机 | `radarChartMachine` |
 | 皮肤 | `@xihan-ui/styles/radar-chart.css` |
 
+### Props
+
+| 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `data` | `readonly ChartRow[]` |  | 数据：对象数组，每行一个实体（一个系列）。 |
+| `nameField` | `string` |  | 实体名所在的字段：图例、提示框与数据表显示它，hiddenSeries 用它。 |
+| `indicators` | `readonly RadarIndicator[]` |  | 指标：3–10 个，按顺时针从 12 点方向排开。 |
+| `shape` | `RadarShape` |  | 网格形状，缺省 polygon。 |
+| `area` | `boolean` |  | 轮廓里铺一层系列色的淡洗，缺省 true。 |
+| `scale` | `RadarScale` |  | 量程，缺省 independent。 |
+| `curve` | `RadarCurve` |  | 轮廓的画法，缺省 linear。 |
+| `rings` | `number` |  | 网格分几圈，2–10，缺省 4；上限按这个圈数取整到刻度上。 |
+| `ringLabels` | `boolean` |  | 在 12 点方向那根轴上写出每一圈的数值，缺省 false。只在各指标量程相同时写 （scale 为 shared，或各指标写了同样的上下限）：量程各不相同时每根轴的刻度不一样，写在一根轴上会误读。 |
+| `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式：提示框、可及名与数据表共用。 |
+| `translations` | `Partial<RadarChartTranslations>` |  |  |
+| `hiddenSeries` | `string[]` |  | 隐藏的系列（受控）；饼图的「系列」是扇区。 |
+| `defaultHiddenSeries` | `string[]` |  | 初始隐藏的系列（非受控）。 |
+| `onHiddenSeriesChange` | `(details: ChartHiddenSeriesChangeDetails) => void` |  | 图例切换显隐时通知。 |
+| `activeKey` | `ChartKey \| null` |  | 激活的自变量键（受控）。多张图接到同一份状态上时，十字准线与提示框随之联动： 两个量纲不共用一根 y 轴，而是两张图在同一个键上一起指示。 |
+| `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
+| `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
+| `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
+| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
+| `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
+
+### RadarIndicator
+
+`indicators` 的元素。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `key` | `string` | 是 |  |
+| `label` | `string` |  | 显示的名字，缺省同 key。 |
+| `min` | `number` |  |  |
+| `max` | `number` |  |  |
+
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -530,27 +750,6 @@ const indicators = [
 
 | React 组件 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- | --- |
-| `XhRadarChartRoot` | `data` | `readonly ChartRow[]` |  | 数据：对象数组，每行一个实体（一个系列）。 |
-| `XhRadarChartRoot` | `nameField` | `string` |  | 实体名所在的字段。 |
-| `XhRadarChartRoot` | `indicators` | `readonly RadarIndicator[]` |  | 指标：3–10 个，自 12 点方向顺时针排开。 |
-| `XhRadarChartRoot` | `shape` | `RadarShape` |  | 网格形状，缺省 polygon。 |
-| `XhRadarChartRoot` | `area` | `boolean` |  | 轮廓里铺一层系列色的淡洗，缺省 true。 |
-| `XhRadarChartRoot` | `scale` | `RadarScale` |  | 量程，缺省 independent。 |
-| `XhRadarChartRoot` | `curve` | `RadarCurve` |  | 轮廓的画法，缺省 linear。 |
-| `XhRadarChartRoot` | `rings` | `number` |  | 网格分几圈，2–10，缺省 4。 |
-| `XhRadarChartRoot` | `ringLabels` | `boolean` |  | 在 12 点方向那根轴上写出每一圈的数值；只在各指标量程相同时写。 |
-| `XhRadarChartRoot` | `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式。 |
-| `XhRadarChartRoot` | `hiddenSeries` | `string[]` |  | 隐藏的实体（受控）。 |
-| `XhRadarChartRoot` | `defaultHiddenSeries` | `string[]` |  | 初始隐藏的实体（非受控）。 |
-| `XhRadarChartRoot` | `activeKey` | `ChartKey \| null` |  | 激活的键（受控）：与别的图联动时是指标的 key。 |
-| `XhRadarChartRoot` | `pending` | `boolean` |  | 数据重取中：保留上一帧、整体降低不透明度。 |
-| `XhRadarChartRoot` | `animated` | `boolean` |  | 播放过渡动画，缺省 true；false 时直接画终态。 |
-| `XhRadarChartRoot` | `locale` | `string` |  |  |
-| `XhRadarChartRoot` | `translations` | `Partial<RadarChartTranslations>` |  |  |
-| `XhRadarChartRoot` | `onHiddenSeriesChange` | `RadarChartProps['onHiddenSeriesChange']` |  |  |
-| `XhRadarChartRoot` | `onActiveKeyChange` | `RadarChartProps['onActiveKeyChange']` |  |  |
-| `XhRadarChartRoot` | `onDatumActive` | `RadarChartProps['onDatumActive']` |  |  |
-| `XhRadarChartRoot` | `onDatumPress` | `RadarChartProps['onDatumPress']` |  |  |
 | `XhRadarChartRoot` | `caption` | `ReactNode` |  | 缺省结构里的标题内容。 |
 | `XhRadarChartRoot` | `renderTooltip` | `(props: RadarChartTooltipSlotProps) => ReactNode` |  | 缺省结构里的提示框内容。 |
 | `XhRadarChartRoot` | `empty` | `ReactNode` |  | 缺省结构里的空态内容。 |
@@ -563,9 +762,9 @@ const indicators = [
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'error' \| undefined |
+| `root` | 'error'（条件成立时才出现） |
 | `tooltip` | 'visible' \| 'hidden' |
-| `empty` | 'loading' \| undefined |
+| `empty` | 'loading'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -644,7 +843,7 @@ const indicators = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
 | `legend` | `aria-label` | translations.legendLabel |
 | `legend` | `role` | 'toolbar' |
 | `legend-item` | `aria-pressed` | 'false' \| 'true' |
@@ -654,18 +853,14 @@ const indicators = [
 | `plot` | `role` | 'graphics-document' |
 | `tooltip` | `aria-hidden` | 'true' |
 | `mark` | `aria-hidden` | 'true' |
-| `mark` | `aria-label` | undefined \| s?.name |
-| `mark` | `aria-roledescription` | undefined \| translations.seriesRoleDescription |
-| `mark` | `role` | undefined \| 'graphics-object' |
+| `mark` | `aria-label` | s?.name（条件成立时才出现） |
+| `mark` | `aria-roledescription` | translations.seriesRoleDescription（条件成立时才出现） |
+| `mark` | `role` | 'graphics-object'（条件成立时才出现） |
 
-- 根是 `<figure>`，可访问名称来自 `caption`；不放标题时在根上写 `aria-label` 或 `aria-labelledby`。绘图区念同一个名字：有 caption 时引用它，没有时沿用根上的那一条。
-- 绘图区是 `role="graphics-document"`，`aria-describedby` 指向组件生成的摘要；每个实体是一个 `role="graphics-object"` 的分组，名称是实体名；每个顶点是 `role="graphics-symbol"`，名称取 `translations.datumLabel`（缺省「指标, 实体 值」），务必按本地语言改写。
-- 绘图区只占一个 Tab 位，焦点落在顶点上：左右键沿顺时针在同一个实体的指标之间走，上下键在同一个指标上换实体，Home / End 到第一个与最后一个指标。焦点环画在顶点之外，只在键盘聚焦时出现。
-- 网格、指标轴、指标名、准线与焦点环一律 `aria-hidden`；提示框同样 `aria-hidden`：它显示的内容与顶点的名称是同一份。
-- 组件在根内生成一段摘要与一张数据表，视觉隐藏、对读屏可见：摘要写实体数、指标数，以及每个实体最高与最低的指标（按在各自量程里的位置比，模板是 `translations.summary`）；数据表首列是实体名（列名取 `translations.nameLabel`），其余每个指标一列。
-- 图例是 `role="toolbar"`，每一项是 `<button aria-pressed>`，按下表示实体可见；图例整体只占一个 Tab 位。
-- 颜色不是区分实体的唯一线索：图例与提示框写出实体名，顶点的名称也带着实体名；强制色与打印下还有各自的纹理与线型。
-- 过渡只改画面：顶点的名称、摘要与数据表在数据变化的那一刻就按新数据更新；收场中的实体 `aria-hidden`、不可聚焦。
+- 共用的根、绘图区、图例与数据表规则见[图表共用约定](../guide/charts#无障碍)。
+- 每个实体是一个 `role="graphics-object"` 的分组，名称是实体名；每个顶点是 `role="graphics-symbol"`，名称缺省形如「指标, 实体 值」。
+- 网格、指标轴、指标名与准线一律 `aria-hidden`。
+- 摘要写实体数、指标数，以及每个实体最高与最低的指标（按在各自量程里的位置比）；数据表首列是实体名（列名取 `translations.nameLabel`），其余每个指标一列。
 
 ## 样式参考
 
@@ -682,7 +877,7 @@ const indicators = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-loading` | ''（条件成立时才出现） |
-| `root` | `data-state` | 'error' \| undefined |
+| `root` | `data-state` | 'error'（条件成立时才出现） |
 | `root` | `data-xh-chart-part` | 'root' |
 | `caption` | `data-xh-chart-part` | 'caption' |
 | `legend` | `data-xh-chart-part` | 'legend' |
@@ -693,35 +888,35 @@ const indicators = [
 | `legend-item` | `data-xh-action-size` | 'xs' |
 | `legend-item` | `data-xh-action-variant` | 'ghost' |
 | `legend-item` | `data-xh-chart-part` | 'legend-item' |
-| `legend-item` | `data-xh-chart-pattern` | String(item.slot) |
-| `legend-item` | `data-xh-chart-slot` | String(item.slot) |
+| `legend-item` | `data-xh-chart-pattern` | 数值 |
+| `legend-item` | `data-xh-chart-slot` | 数值 |
 | `legend-swatch` | `data-xh-chart-part` | 'legend-swatch' |
 | `viewport` | `data-xh-chart-part` | 'viewport' |
 | `plot` | `data-xh-chart-part` | 'plot' |
 | `defs` | `data-xh-chart-part` | 'defs' |
 | `pattern` | `data-xh-chart-part` | 'pattern' |
-| `pattern` | `data-xh-chart-slot` | undefined \| String(pattern.slot) |
+| `pattern` | `data-xh-chart-slot` | 数值（条件成立时才出现） |
 | `pattern-line` | `data-xh-chart-part` | 'pattern-line' |
-| `tooltip` | `data-placement` | 'top' \| 'bottom'-'right' \| 'left' \| undefined |
+| `tooltip` | `data-placement` | 'top' \| 'bottom'-'right' \| 'left'（条件成立时才出现） |
 | `tooltip` | `data-state` | 'visible' \| 'hidden' |
 | `tooltip` | `data-xh-chart-part` | 'tooltip' |
 | `tooltip-header` | `data-xh-chart-part` | 'tooltip-header' |
 | `tooltip-row` | `data-current` | ''（条件成立时才出现） |
 | `tooltip-row` | `data-series-id` | row.seriesId |
 | `tooltip-row` | `data-xh-chart-part` | 'tooltip-row' |
-| `tooltip-row` | `data-xh-chart-pattern` | String(row.slot) |
-| `tooltip-row` | `data-xh-chart-slot` | String(row.slot) |
+| `tooltip-row` | `data-xh-chart-pattern` | 数值 |
+| `tooltip-row` | `data-xh-chart-slot` | 数值 |
 | `tooltip-swatch` | `data-xh-chart-part` | 'tooltip-swatch' |
 | `tooltip-value` | `data-xh-chart-part` | 'tooltip-value' |
 | `tooltip-name` | `data-xh-chart-part` | 'tooltip-name' |
 | `empty` | `data-loading` | ''（条件成立时才出现） |
-| `empty` | `data-state` | 'loading' \| undefined |
+| `empty` | `data-state` | 'loading'（条件成立时才出现） |
 | `empty` | `data-xh-chart-part` | 'empty' |
 | `empty` | `data-xh-loading-ring` | '' |
 | `mark` | `data-dimmed` | ''（条件成立时才出现） |
 | `mark` | `data-series-id` | mark.key.slice('series:'.length) |
-| `mark` | `data-xh-chart-part` | mark.part \| undefined |
-| `mark` | `data-xh-chart-slot` | String(s.slot) \| undefined \| String(mark.paint.slot) |
+| `mark` | `data-xh-chart-part` | 'focus-ring'（条件成立时才出现） |
+| `mark` | `data-xh-chart-slot` | 数值（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -732,10 +927,10 @@ const indicators = [
 | --- | --- | --- | --- | --- | --- |
 | `--xh-radar-chart-empty-gap` | `empty` | `gap` | `state=loading` | `--xh-space-2` | radar-chart 的 empty 部件 gap 覆盖槽。 |
 | `--xh-radar-chart-gap` | `root` | `gap` | `default` | `--xh-space-3` | radar-chart 的 root 部件 gap 覆盖槽。 |
-| `--xh-radar-chart-height` | `viewport` | `block-size` | `default` | `--xh-chart-height` | radar-chart 的 viewport 部件 block-size 覆盖槽。 |
+| `--xh-radar-chart-h` | `viewport` | `block-size` | `default` | `--xh-chart-height` | radar-chart 的 viewport 部件 block-size 覆盖槽。 |
 | `--xh-radar-chart-legend-gap` | `legend` | `gap` | `default` | `--xh-space-1` | radar-chart 的 legend 部件 gap 覆盖槽。 |
 | `--xh-radar-chart-legend-swatch-radius` | `legend-swatch` | `border-radius` | `default` | `--xh-shape-inset` | radar-chart 的 legend-swatch 部件 border-radius 覆盖槽。 |
-| `--xh-radar-chart-line-width` | `legend-swatch`<br>`line`<br>`root`<br>`tooltip-swatch` | `background`<br>`block-size`<br>`stroke-dasharray`<br>`stroke-width` | `@media (forced-colors: active)`<br>`@media print`<br>`default`<br>`mark=line`<br>`where([data-xh-chart-patterns])`<br>`xh-chart-pattern`<br>`xh-chart-pattern=2`<br>`xh-chart-pattern=3`<br>`xh-chart-pattern=4`<br>`xh-chart-pattern=5`<br>`xh-chart-pattern=6`<br>`xh-chart-pattern=7`<br>`xh-chart-pattern=8`<br>`xh-chart-patterns` | `--xh-chart-line-width` | radar-chart 的 legend-swatch、line、root、tooltip-swatch 部件 background、block-size、stroke-dasharray、stroke-width 覆盖槽。 |
+| `--xh-radar-chart-line-thickness` | `legend-swatch`<br>`line`<br>`root`<br>`tooltip-swatch` | `background`<br>`block-size`<br>`stroke-dasharray`<br>`stroke-width` | `@media (forced-colors: active)`<br>`@media print`<br>`default`<br>`mark=line`<br>`where([data-xh-chart-patterns])`<br>`xh-chart-pattern`<br>`xh-chart-pattern=2`<br>`xh-chart-pattern=3`<br>`xh-chart-pattern=4`<br>`xh-chart-pattern=5`<br>`xh-chart-pattern=6`<br>`xh-chart-pattern=7`<br>`xh-chart-pattern=8`<br>`xh-chart-patterns` | `--xh-chart-line-width` | radar-chart 的 legend-swatch、line、root、tooltip-swatch 部件 background、block-size、stroke-dasharray、stroke-width 覆盖槽。 |
 | `--xh-radar-chart-point-size` | `legend-swatch`<br>`root`<br>`tooltip-swatch` | `background` | `@media (forced-colors: active)`<br>`@media print`<br>`where([data-xh-chart-patterns])`<br>`xh-chart-pattern`<br>`xh-chart-pattern=1`<br>`xh-chart-pattern=2`<br>`xh-chart-pattern=3`<br>`xh-chart-pattern=4`<br>`xh-chart-pattern=5`<br>`xh-chart-pattern=6`<br>`xh-chart-pattern=7`<br>`xh-chart-pattern=8`<br>`xh-chart-patterns` | `--xh-chart-point-size` | radar-chart 的 legend-swatch、root、tooltip-swatch 部件 background 覆盖槽。 |
 | `--xh-radar-chart-ring-label-fg` | `ring-label` | `fill` | `default` | `--xh-chart-label` | radar-chart 的 ring-label 部件 fill 覆盖槽。 |
 | `--xh-radar-chart-ring-label-opacity` | `ring-label` | `opacity` | `default` | `0.8` | radar-chart 的 ring-label 部件 opacity 覆盖槽。 |
@@ -762,4 +957,3 @@ const indicators = [
 皮肤用逻辑属性排布（`inline-start` 一族），`dir="rtl"` 下自动镜像。
 
 - 绘图区不随文字方向镜像：指标自 12 点顺时针排列，右键始终是顺时针的下一个指标。
-- 图例、标题与提示框的内容随文字方向排列，图例的左右键跟随视觉次序翻转。

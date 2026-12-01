@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`text-field-mask`),t=document.getElementById(`text-field-mask-digits`);e.addEventListener(`value-change`,e=>{t.textContent=e.detail.unmaskedValue||`（未输入）`})}export{e as default};

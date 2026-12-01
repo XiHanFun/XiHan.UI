@@ -1,0 +1,1 @@
+import{t as e}from"./react.CbNV8_UV.js";var t=e();function n(e){let n=(0,t.createContext)(void 0);return{context:n,use:()=>{let r=(0,t.useContext)(n);if(r==null)throw Error(e);return r},useOptional:()=>(0,t.useContext)(n)}}export{n as t};

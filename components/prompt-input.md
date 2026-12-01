@@ -36,6 +36,29 @@ const sent = ref<string[]>([]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPromptInputInput, XhPromptInputRoot, XhPromptInputSubmitTrigger } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [sent, setSent] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhPromptInputRoot
+        translations={{ input: "给助手写点什么" }}
+        onSubmit={details => setSent(prev => [...prev, details.value])}
+      >
+        <XhPromptInputInput rows={1} placeholder="给助手写点什么…" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+      <p data-demo-output>{`已发出：${sent.join(" / ") || "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-prompt-input id="prompt-input-basic">
   <div data-xh-part="root">
@@ -167,6 +190,111 @@ onBeforeUnmount(() => window.clearTimeout(timer));
     </XhPromptInputRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { PromptInputSubmitDetails } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedItemLabel,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedScrollToEndTrigger,
+  XhMessageFeedViewport,
+  XhPromptInputInput,
+  XhPromptInputRoot,
+  XhPromptInputSubmitTrigger,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+interface Message {
+  id: string;
+  role: "user" | "assistant";
+  who: string;
+  text: string;
+}
+
+export default function Demo(): ReactNode {
+  const [messages, setMessages] = useState<Message[]>([
+    { id: "m0", role: "assistant", who: "助手", text: "问点什么试试。" },
+  ]);
+  const [loading, setLoading] = useState(false);
+
+  const timer = useRef(0);
+  const seq = useRef(0);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function reply(question: string): void {
+    seq.current += 1;
+    const id = `a${seq.current}`;
+    setMessages(prev => [...prev, { id, role: "assistant", who: "助手", text: "" }]);
+    const full = `收到「${question}」，这是一段边写边显示的回复。`;
+    let at = 0;
+    const tick = (): void => {
+      at = Math.min(at + 2, full.length);
+      setMessages(prev => prev.map(m => (m.id === id ? { ...m, text: full.slice(0, at) } : m)));
+      if (at < full.length) {
+        timer.current = window.setTimeout(tick, 60);
+        return;
+      }
+      setLoading(false);
+    };
+    tick();
+  }
+
+  function onSubmit({ value }: PromptInputSubmitDetails): void {
+    seq.current += 1;
+    setMessages(prev => [...prev, { id: `u${seq.current}`, role: "user", who: "我", text: value }]);
+    setLoading(true);
+    reply(value);
+  }
+
+  function onStop(): void {
+    window.clearTimeout(timer.current);
+    setLoading(false);
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", blockSize: "320px" }}>
+      <XhMessageFeedRoot
+        count={messages.length}
+        status={loading ? "streaming" : "idle"}
+        style={{ flex: 1, minBlockSize: 0 }}
+      >
+        <XhMessageFeedViewport>
+          <XhMessageFeedList>
+            {messages.map((message, index) => (
+              <XhMessageFeedItem
+                key={message.id}
+                itemId={message.id}
+                itemIndex={index}
+                itemRole={message.role}
+                itemStreaming={loading && index === messages.length - 1}
+              >
+                <XhMessageFeedItemLabel>{message.who}</XhMessageFeedItemLabel>
+                <div>{message.text}</div>
+              </XhMessageFeedItem>
+            ))}
+          </XhMessageFeedList>
+        </XhMessageFeedViewport>
+        <XhMessageFeedScrollToEndTrigger />
+      </XhMessageFeedRoot>
+
+      {/* loading 期间按钮换成停止，输入框仍可编辑：用户还要能改下一句 */}
+      <XhPromptInputRoot
+        loading={loading}
+        translations={{ input: "给助手写点什么" }}
+        onSubmit={onSubmit}
+        onStop={onStop}
+      >
+        <XhPromptInputInput rows={1} placeholder="给助手写点什么…" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -305,6 +433,67 @@ const sent = ref<string[]>([]);
 </template>
 ```
 
+```tsx
+import type { PromptInputSubmitKey } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhCheckbox,
+  XhPromptInputControl,
+  XhPromptInputInput,
+  XhPromptInputRoot,
+  XhPromptInputSubmitTrigger,
+  XhSelectRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const submitKeys = [
+  { value: "enter", label: "Enter 提交" },
+  { value: "mod-enter", label: "Ctrl/Cmd+Enter 提交" },
+  { value: "none", label: "只用按钮提交" },
+];
+
+export default function Demo(): ReactNode {
+  // 选择器的值恒为数组，单选即长度 1
+  const [submitKey, setSubmitKey] = useState<string[]>(["enter"]);
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhPromptInputRoot
+        loading={loading}
+        submitKey={submitKey[0] as PromptInputSubmitKey}
+        translations={{ input: "给助手写点什么" }}
+        onSubmit={details => setSent(prev => [...prev, details.value])}
+        onStop={() => setLoading(false)}
+      >
+        {({ value }) => (
+          <>
+            <XhPromptInputControl>
+              <XhPromptInputInput rows={1} placeholder="给助手写点什么…" />
+              <XhPromptInputSubmitTrigger />
+            </XhPromptInputControl>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "12px" }}>
+              <XhCheckbox checked={loading} onCheckedChange={details => setLoading(details.checked)} size="sm">
+                生成中
+              </XhCheckbox>
+              <XhSelectRoot
+                value={submitKey}
+                onValueChange={details => setSubmitKey(details.value)}
+                collection={submitKeys}
+                size="sm"
+              />
+              <span style={{ marginInlineStart: "auto" }}>{`${value.length} 字`}</span>
+            </div>
+          </>
+        )}
+      </XhPromptInputRoot>
+      <p data-demo-output>{`已发出：${sent.join(" / ") || "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-prompt-input id="prompt-input-layout">
   <div data-xh-part="root">
@@ -440,6 +629,51 @@ const log = ref("（还没发过）");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPromptInputInput, XhPromptInputRoot, XhPromptInputSubmitTrigger } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [log, setLog] = useState("（还没发过）");
+
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      {/* 默认档：Enter 提交、Shift+Enter 换行，Mod+Enter 也提交 */}
+      <XhPromptInputRoot
+        translations={{ input: "Enter 提交" }}
+        onSubmit={details => setLog(`enter 档发出：${details.value}`)}
+      >
+        <XhPromptInputInput rows={1} placeholder="Enter 就发出去" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      {/* Enter 留给换行，提交收到组合键上：长文起草时不会敲一半被发出去 */}
+      <XhPromptInputRoot
+        submitKey="mod-enter"
+        translations={{ input: "Ctrl 或 Cmd 加 Enter 提交" }}
+        onSubmit={details => setLog(`mod-enter 档发出：${details.value}`)}
+      >
+        <XhPromptInputInput rows={2} placeholder="Enter 换行，Ctrl/Cmd+Enter 才发" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      {/* 键盘一个提交出口都不留：Enter 与 Mod+Enter 都原样交回浏览器插换行 */}
+      <XhPromptInputRoot
+        submitKey="none"
+        translations={{ input: "只用发送按钮提交" }}
+        onSubmit={details => setLog(`none 档发出：${details.value}`)}
+      >
+        <XhPromptInputInput rows={2} placeholder="键盘怎么按都只换行" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      <span data-demo-output>{log}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px">
   <!-- 默认档：Enter 提交、Shift+Enter 换行，Mod+Enter 也提交 -->
@@ -524,6 +758,39 @@ import { XhPromptInputInput, XhPromptInputRoot, XhPromptInputSubmitTrigger } fro
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPromptInputInput, XhPromptInputRoot, XhPromptInputSubmitTrigger } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      {/* 整框禁用：输入框带原生 disabled，提交与停止一并吃掉 */}
+      <XhPromptInputRoot
+        disabled
+        defaultValue="这一台是禁用的"
+        translations={{ input: "已禁用的输入框" }}
+      >
+        <XhPromptInputInput rows={1} />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      {/* 空值：按钮转灰，敲进第一个非空白字符就亮 */}
+      <XhPromptInputRoot translations={{ input: "给助手写点什么" }}>
+        <XhPromptInputInput rows={1} placeholder="空着时发送按钮是灰的" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      {/* 有附件时正文可以为空：allowEmptySubmit 一置真，空值也发得出去 */}
+      <XhPromptInputRoot allowEmptySubmit translations={{ input: "带附件的输入框" }}>
+        <XhPromptInputInput rows={1} placeholder="空着也能发（当作已经挂了附件）" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px">
   <!-- 整框禁用：输入框带原生 disabled，提交与停止一并吃掉 -->
@@ -598,6 +865,47 @@ const log = ref("（还没发过）");
   </XhPromptInputRoot>
   <span data-demo-output>{{ log }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPromptInputInput,
+  XhPromptInputRoot,
+  XhPromptInputSubmitTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const max = 40;
+
+export default function Demo(): ReactNode {
+  const [log, setLog] = useState("（还没发过）");
+
+  return (
+    <>
+      <XhPromptInputRoot
+        defaultValue="框里放了自己的计数与清空钮"
+        translations={{ input: "给助手写点什么" }}
+        onSubmit={details => setLog(`提交：${details.value}`)}
+      >
+        {({ value, setValue }) => (
+          <>
+            {/* maxlength 是原生属性，直接落到 textarea 上 */}
+            <XhPromptInputInput maxLength={max} rows={1} placeholder="最多 40 个字" />
+            <span style={{ fontSize: "13px", whiteSpace: "nowrap" }}>{`${value.length} / ${max}`}</span>
+            {/* 有内容才给清空，清空后按钮自己转灰 */}
+            <XhButton variant="ghost" size="sm" disabled={value === ""} onClick={() => setValue("")}>
+              清空
+            </XhButton>
+            <XhPromptInputSubmitTrigger />
+          </>
+        )}
+      </XhPromptInputRoot>
+      <span data-demo-output>{log}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -675,6 +983,31 @@ const draft = "第一行\n第二行\n第三行\n再多敲几行，框会继续�
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPromptInputInput, XhPromptInputRoot, XhPromptInputSubmitTrigger } from "@xihan-ui/react";
+
+const draft = "第一行\n第二行\n第三行\n再多敲几行，框会继续往下长";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      {/* 起始一行：敲到第二行时框自己变高 */}
+      <XhPromptInputRoot translations={{ input: "给助手写点什么" }}>
+        <XhPromptInputInput rows={1} placeholder="按 Shift+Enter 换行试试" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      {/* 初值就是好几行，挂载时框已经是撑开的 */}
+      <XhPromptInputRoot defaultValue={draft} translations={{ input: "已经有草稿的输入框" }}>
+        <XhPromptInputInput rows={1} />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px">
   <!-- 起始一行：敲到第二行时框自己变高 -->
@@ -749,6 +1082,46 @@ function onSubmit(details: { value: string }): void {
     <span data-demo-output>{{ log }}</span>
   </div>
 </template>
+```
+
+```tsx
+import type { PromptInputSubmitDetails } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPromptInputInput,
+  XhPromptInputRoot,
+  XhPromptInputSubmitTrigger,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [log, setLog] = useState("（还没发过）");
+  // 组件渲染的就是一个原生 textarea，ref 直接落在它身上
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  function onSubmit(details: PromptInputSubmitDetails): void {
+    setLog(`提交：${details.value}`);
+    // 点发送按钮会把焦点留在按钮上，这里送回输入框
+    input.current?.focus();
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      <XhPromptInputRoot translations={{ input: "给助手写点什么" }} onSubmit={onSubmit}>
+        <XhPromptInputInput ref={input} rows={1} placeholder="发一条，焦点会自己回来" />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhButton variant="outline" size="sm" onClick={() => input.current?.focus()}>聚焦</XhButton>
+        <XhButton variant="outline" size="sm" onClick={() => input.current?.select()}>全选</XhButton>
+        <XhButton variant="ghost" size="sm" onClick={() => input.current?.blur()}>失焦</XhButton>
+      </div>
+      <span data-demo-output>{log}</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -851,6 +1224,61 @@ function onSubmit(details: { value: string }): void {
 </template>
 ```
 
+```tsx
+import type { PromptInputSubmitDetails } from "@xihan-ui/headless";
+import type { CSSProperties, ReactNode } from "react";
+import { XhPromptInputInput, XhPromptInputRoot, XhPromptInputSubmitTrigger } from "@xihan-ui/react";
+import { useId, useRef, useState } from "react";
+
+// 边框换成危险档，覆盖的是公开变量
+const invalidStyle = { "--xh-prompt-input-border": "var(--xh-color-danger-500)" } as CSSProperties;
+
+export default function Demo(): ReactNode {
+  const reasonId = useId();
+  const [failed, setFailed] = useState(false);
+  const [log, setLog] = useState("（还没发过）");
+  const attempt = useRef(0);
+
+  function onSubmit(details: PromptInputSubmitDetails): void {
+    attempt.current += 1;
+    // 头一条故意发不出去，再发一条就成
+    const bad = attempt.current % 2 === 1;
+    setFailed(bad);
+    setLog(bad ? `没发出去：${details.value}` : `提交：${details.value}`);
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "8px" }}>
+      <XhPromptInputRoot
+        data-invalid={failed || undefined}
+        style={failed ? invalidStyle : undefined}
+        translations={{ input: "给助手写点什么" }}
+        onSubmit={onSubmit}
+      >
+        <XhPromptInputInput
+          aria-invalid={failed ? "true" : "false"}
+          aria-describedby={failed ? reasonId : undefined}
+          rows={1}
+          placeholder="发一条试试"
+        />
+        <XhPromptInputSubmitTrigger />
+      </XhPromptInputRoot>
+
+      {/* 节点常挂、靠 hidden 显隐：翻出来的那一刻读屏把原因念出来 */}
+      <p
+        id={reasonId}
+        role="alert"
+        hidden={!failed}
+        style={{ margin: 0, fontSize: "13px", color: "var(--xh-fg-danger)" }}
+      >
+        网络不通，这条没能发出去，再发一次
+      </p>
+      <span data-demo-output>{log}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 8px">
   <xh-prompt-input id="prompt-input-invalid">
@@ -903,7 +1331,7 @@ function onSubmit(details: { value: string }): void {
 </script>
 ```
 
-### 颜色
+### 语气
 
 tone 切换聚焦描边与发送按钮使用哪族颜色，输入与提交链路不受影响
 
@@ -927,6 +1355,30 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"];
     </XhPromptInputRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhPromptInputInput, XhPromptInputRoot, XhPromptInputSubmitTrigger } from "@xihan-ui/react";
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {tones.map(tone => (
+        <XhPromptInputRoot
+          key={tone}
+          tone={tone}
+          translations={{ input: "给助手写点什么" }}
+        >
+          <XhPromptInputInput rows={1} placeholder={`${tone} 档`} />
+          <XhPromptInputSubmitTrigger />
+        </XhPromptInputRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1048,6 +1500,77 @@ function send(value: string) {
 </template>
 ```
 
+```tsx
+import type { ChangeEvent, ReactNode } from "react";
+import {
+  XhButton,
+  XhPromptInputControl,
+  XhPromptInputInput,
+  XhPromptInputRoot,
+  XhPromptInputSubmitTrigger,
+  XhTagCloseTrigger,
+  XhTagLabel,
+  XhTagRoot,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+interface Attachment {
+  id: number;
+  name: string;
+}
+
+export default function Demo(): ReactNode {
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [log, setLog] = useState("（还没发过）");
+  const picker = useRef<HTMLInputElement | null>(null);
+  const seq = useRef(0);
+
+  function pick(event: ChangeEvent<HTMLInputElement>): void {
+    const picked = [...(event.target.files ?? [])].map(file => ({ id: ++seq.current, name: file.name }));
+    setAttachments(list => [...list, ...picked]);
+    // 清掉选择器的值：删掉的文件还能再选一次
+    event.target.value = "";
+  }
+
+  function send(value: string): void {
+    const names = attachments.map(item => item.name);
+    setLog(names.length ? `提交：${value}（附件：${names.join("、")}）` : `提交：${value}`);
+    setAttachments([]);
+  }
+
+  return (
+    <>
+      <XhPromptInputRoot translations={{ input: "给助手写点什么" }} onSubmit={details => send(details.value)}>
+        <XhPromptInputControl>
+          <XhPromptInputInput rows={1} placeholder="写点什么，可以附上文件…" />
+          <XhPromptInputSubmitTrigger />
+        </XhPromptInputControl>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+          <input ref={picker} type="file" multiple hidden onChange={pick} />
+          <XhButton variant="ghost" size="sm" onClick={() => picker.current?.click()}>
+            添加附件
+          </XhButton>
+          {attachments.map(item => (
+            <XhTagRoot
+              key={item.id}
+              variant="subtle"
+              closable
+              open
+              translations={{ close: `移除 ${item.name}` }}
+              onOpenChange={() => setAttachments(list => list.filter(other => other.id !== item.id))}
+            >
+              <XhTagLabel>{item.name}</XhTagLabel>
+              <XhTagCloseTrigger />
+            </XhTagRoot>
+          ))}
+        </div>
+      </XhPromptInputRoot>
+      <span data-demo-output>{log}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-prompt-input id="prompt-input-attachments">
   <div data-xh-part="root">
@@ -1131,9 +1654,7 @@ function send(value: string) {
 ### 特性
 
 - 发送与停止原位共用一个节点：正在按它的用户不会按空。生成期间按钮始终可用，此时它的语义是停止。
-- `submitKey` 一个 prop 表达三档：`enter` 档 Enter 提交、Shift+Enter 换行、Mod+Enter 也提交；`mod-enter` 档 Enter 换行，只有 Mod+Enter 提交；`none` 档两种按法都换行，不保留任何键盘提交出口，只剩发送按钮与程序化的 `submit()`。
-- 输入法组合期间的 Enter 一律放行，该按键用于确认候选词。
-- 同一个输入框上叠加了其他处理器且它已处理该按键时，组件让位。
+- `submitKey` 一个 prop 表达 `enter`、`mod-enter`、`none` 三档，各档怎么按见键盘表；`none` 档只剩发送按钮与程序化的 `submit()`。
 - 自动长高是两行 CSS，不进入状态机；引擎不支持时退化为 `rows` 决定的固定行数。
 - 两种排布同一份皮肤：直接把输入框与按钮放进 root 是单行；套一层输入行后 root 变为竖排，输入行上下两侧可以再放附件条与动作行。
 - 默认形态是 outline：不填底、`--xh-border-control` 描边、无影，不画顶光与背景模糊；输入段透明，底由外框承担。发送按钮与 Button 缺省同为品牌实心，生成中降为中性淡底的停止身份。
@@ -1150,13 +1671,12 @@ function send(value: string) {
 ### 最佳实践
 
 - 受控用法下提交后由宿主清空；`clearOnSubmit` 关闭时组件不改动值。
-- 生成期间把 `loading` 置真而不是禁用整个输入框，用户仍需要编辑下一句。
+- 生成期间把 `loading` 置真而不是禁用整个输入框：`disabled` 会连输入一起挡住，用户仍需要编辑下一句，停止的出口也随之关闭。
 - 需要胶囊形状时不必更换形态轴：在任意祖先上写 `--xh-prompt-input-radius: var(--xh-shape-pill)`，按钮另有 `--xh-prompt-input-submit-radius`。形态轴只决定底与描边的画法。
 
 ### 反模式
 
 - 另起一个停止按钮放在旁边：两个按钮的位置会互相挤压，按下的瞬间位置也会变化。
-- 用 `disabled` 表达正在生成：会连输入一起挡住，也关闭了停止的出口。
 
 ## API 参考
 
@@ -1165,8 +1685,8 @@ function send(value: string) {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-prompt-input>` |
-| Vue 组件 | `XhPromptInputControl` `XhPromptInputInput` `XhPromptInputRoot` `XhPromptInputSubmitTrigger` |
-| 组合式函数 | `usePromptInput` |
+| Vue / React 组件 | `XhPromptInputControl` `XhPromptInputInput` `XhPromptInputRoot` `XhPromptInputSubmitTrigger` |
+| Vue 组合式函数 | `usePromptInput` |
 | 状态机 | `promptInputMachine` |
 | 皮肤 | `@xihan-ui/styles/prompt-input.css` |
 
@@ -1191,13 +1711,13 @@ function send(value: string) {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `PromptInputValueChangeDetails` | 值变化；detail 为 `{ value: string }` |
 | `submit` | `PromptInputSubmitDetails` | 提交；detail 为 `{ value: string }`，清空发生在派发之后。 与原生表单提交同名，故不冒泡，请直接在 `&lt;xh-prompt-input&gt;` 元素上监听 |
-| `stop` | `` | 生成期间按下停止；无 detail |
+| `stop` | — | 生成期间按下停止；无 detail |
 
 ### 插槽
 
@@ -1221,7 +1741,7 @@ function send(value: string) {
 
 | 部件 | 取值 |
 | --- | --- |
-| `input` | 'empty' \| 'editing' \| 'disabled' |
+| `input` | 'disabled' \| 'empty' \| 'editing' |
 
 以下名称仅用于内部状态机。
 
@@ -1299,10 +1819,10 @@ function send(value: string) {
 | `root` | `data-loading` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `root` | `data-xh-field-chrome` | '' |
 | `root` | `data-xh-field-size` | props.size |
-| `input` | `data-state` | 'empty' \| 'editing' \| 'disabled' |
+| `input` | `data-state` | 'disabled' \| 'empty' \| 'editing' |
 | `input` | `data-xh-field-input` | '' |
 | `submit-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `submit-trigger` | `data-instant` | ''（条件成立时才出现） |
@@ -1313,6 +1833,7 @@ function send(value: string) {
 | `submit-trigger` | `data-xh-action-profile` | 'text' |
 | `submit-trigger` | `data-xh-action-size` | props.size |
 | `submit-trigger` | `data-xh-action-variant` | 'subtle' \| 'solid' |
+| `submit-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1339,16 +1860,16 @@ function send(value: string) {
 | `--xh-prompt-input-placeholder-fg` | `input` | `color` | `placeholder`<br>`xh-field-input` | `--xh-fg-subtle` | prompt-input 的 input 部件 color 覆盖槽。 |
 | `--xh-prompt-input-radius` | `root` | `border-radius` | `xh-field-chrome` | `--xh-shape-surface` | prompt-input 的 root 部件 border-radius 覆盖槽。 |
 | `--xh-prompt-input-row-gap` | `control` | `gap` | `default` | `--xh-_prompt-input-gap` | prompt-input 的 control 部件 gap 覆盖槽。 |
-| `--xh-prompt-input-send-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | prompt-input 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-prompt-input-send-bg-active` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | prompt-input 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-prompt-input-send-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | prompt-input 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-prompt-input-send-bg-hover` | `submit-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | prompt-input 的 submit-trigger 部件 background-color 覆盖槽。 |
-| `--xh-prompt-input-send-bg-off` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-bg-muted` | prompt-input 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-prompt-input-send-fg` | `submit-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | prompt-input 的 submit-trigger 部件 color 覆盖槽。 |
+| `--xh-prompt-input-send-bg-off` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-bg-subtle` | prompt-input 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-prompt-input-send-bg-pressed` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | prompt-input 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-prompt-input-send-fg` | `submit-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | prompt-input 的 submit-trigger 部件 color 覆盖槽。 |
 | `--xh-prompt-input-shadow` | `root` | `box-shadow` | `xh-field-chrome` | `none` | prompt-input 的 root 部件 box-shadow 覆盖槽。 |
-| `--xh-prompt-input-stop-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `mode=stop`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | prompt-input 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-prompt-input-stop-bg-active` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`mode=stop`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | prompt-input 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-prompt-input-stop-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `focus-visible`<br>`mode=stop`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | prompt-input 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-prompt-input-stop-bg-hover` | `submit-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`mode=stop`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | prompt-input 的 submit-trigger 部件 background-color 覆盖槽。 |
-| `--xh-prompt-input-stop-fg` | `submit-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`mode=stop`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | prompt-input 的 submit-trigger 部件 color 覆盖槽。 |
+| `--xh-prompt-input-stop-bg-pressed` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`mode=stop`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | prompt-input 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-prompt-input-stop-fg` | `submit-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`mode=stop`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | prompt-input 的 submit-trigger 部件 color 覆盖槽。 |
 | `--xh-prompt-input-stop-mark-radius` | `submit-trigger` | `border-radius` | `empty`<br>`mode=stop` | `--xh-shape-inset` | prompt-input 的 submit-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-prompt-input-stop-mark-size` | `submit-trigger` | `block-size`<br>`inline-size` | `empty`<br>`mode=stop` | `--xh-icon-size` | prompt-input 的 submit-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-prompt-input-submit-font-size` | `submit-trigger` | `font-size` | `default` | `--xh-text-label-size` | prompt-input 的 submit-trigger 部件 font-size 覆盖槽。 |

@@ -87,6 +87,78 @@ const collection: SideNavNode[] = [
 </template>
 ```
 
+```tsx
+import type { SideNavNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { HomeIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhSideNavBranch,
+  XhSideNavBranchContent,
+  XhSideNavBranchIndicator,
+  XhSideNavBranchText,
+  XhSideNavBranchTrigger,
+  XhSideNavItem,
+  XhSideNavLink,
+  XhSideNavLinkText,
+  XhSideNavList,
+  XhSideNavRoot,
+} from "@xihan-ui/react";
+
+const collection: SideNavNode[] = [
+  { value: "dashboard", label: "工作台", href: "#/dashboard" },
+  {
+    value: "user",
+    label: "用户管理",
+    children: [
+      { value: "user-list", label: "用户列表", href: "#/user/list" },
+      { value: "user-role", label: "角色权限", href: "#/user/role" },
+    ],
+  },
+  {
+    value: "order",
+    label: "订单管理",
+    children: [
+      { value: "order-list", label: "订单列表", href: "#/order/list" },
+      { value: "order-refund", label: "退款处理", href: "#/order/refund" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSideNavRoot collection={collection} defaultValue="user-list" defaultExpandedValue={["user"]}>
+      <XhSideNavList>
+        <XhSideNavItem>
+          <XhSideNavLink value="dashboard">
+            <XhIcon icon={HomeIcon} aria-hidden="true" />
+            <XhSideNavLinkText>工作台</XhSideNavLinkText>
+          </XhSideNavLink>
+        </XhSideNavItem>
+        {collection.filter(n => n.children).map(branch => (
+          <XhSideNavBranch key={branch.value} value={branch.value}>
+            <XhSideNavBranchTrigger>
+              <XhIcon icon={branch.value === "user" ? UsersIcon : ShoppingCartIcon} aria-hidden="true" />
+              <XhSideNavBranchText>{branch.label}</XhSideNavBranchText>
+              <XhSideNavBranchIndicator />
+            </XhSideNavBranchTrigger>
+            <XhSideNavBranchContent>
+              {branch.children?.map(leaf => (
+                <XhSideNavItem key={leaf.value}>
+                  <XhSideNavLink value={leaf.value}>
+                    <XhSideNavLinkText>{leaf.label}</XhSideNavLinkText>
+                  </XhSideNavLink>
+                </XhSideNavItem>
+              ))}
+            </XhSideNavBranchContent>
+          </XhSideNavBranch>
+        ))}
+      </XhSideNavList>
+    </XhSideNavRoot>
+  );
+}
+```
+
 ```html
 <xh-side-nav id="side-nav-basic" default-value="user-list">
   <nav data-xh-part="root">
@@ -176,6 +248,12 @@ const collection: SideNavNode[] = [
 
 `data-scope="side-nav"`：**`root`** · `input` · **`list`** · **`item`** · `group` · `group-label` · `group-list` · `branch` · `branch-trigger` · `branch-text` · `branch-indicator` · `positioner` · `branch-content` · **`link`** · `link-text` · `empty`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+一个列表，叶子是 `item` 里的一条 `link`（文字放进 `link-text`），`children` 是数组的入口是分支，行按钮里依次是图标、`branch-text` 与指示符，后面是子层，整棵树逐层铺开；入口给了 `icon` 时文字前是一枚[图标](./icon)，折叠成图标栏后就剩这一列。折叠后顶层分支的子层外面套一层定位层，由组件或元素搬到浮层落点。图标栏的名称提示不随标准结构铺，要用时自己放。
+
+标准结构不铺的部件：`input` · `group` · `group-label` · `group-list` · `empty`。
+
 ## 示例
 
 ### 折叠模式
@@ -248,6 +326,79 @@ const icons = {
     </XhSideNavList>
   </XhSideNavRoot>
 </template>
+```
+
+```tsx
+import type { SideNavNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { SettingsIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhSideNavBranch,
+  XhSideNavBranchContent,
+  XhSideNavBranchIndicator,
+  XhSideNavBranchText,
+  XhSideNavBranchTrigger,
+  XhSideNavItem,
+  XhSideNavLink,
+  XhSideNavLinkText,
+  XhSideNavList,
+  XhSideNavRoot,
+} from "@xihan-ui/react";
+
+const collection: SideNavNode[] = [
+  {
+    value: "user",
+    label: "用户管理",
+    children: [
+      { value: "user-list", label: "用户列表", href: "#/user/list" },
+      { value: "user-role", label: "角色权限", href: "#/user/role" },
+    ],
+  },
+  {
+    value: "order",
+    label: "订单管理",
+    children: [{ value: "order-list", label: "订单列表", href: "#/order/list" }],
+  },
+  {
+    value: "system",
+    label: "系统设置",
+    children: [{ value: "system-log", label: "操作日志", href: "#/system/log" }],
+  },
+];
+
+const icons = {
+  user: UsersIcon,
+  order: ShoppingCartIcon,
+  system: SettingsIcon,
+} as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSideNavRoot collection={collection} collapsed accordion>
+      <XhSideNavList>
+        {collection.map(branch => (
+          <XhSideNavBranch key={branch.value} value={branch.value}>
+            <XhSideNavBranchTrigger>
+              <XhIcon icon={icons[branch.value as keyof typeof icons]} aria-hidden="true" />
+              <XhSideNavBranchText>{branch.label}</XhSideNavBranchText>
+              <XhSideNavBranchIndicator />
+            </XhSideNavBranchTrigger>
+            <XhSideNavBranchContent>
+              {branch.children?.map(leaf => (
+                <XhSideNavItem key={leaf.value}>
+                  <XhSideNavLink value={leaf.value}>
+                    <XhSideNavLinkText>{leaf.label}</XhSideNavLinkText>
+                  </XhSideNavLink>
+                </XhSideNavItem>
+              ))}
+            </XhSideNavBranchContent>
+          </XhSideNavBranch>
+        ))}
+      </XhSideNavList>
+    </XhSideNavRoot>
+  );
+}
 ```
 
 ```html
@@ -338,9 +489,9 @@ const icons = {
 </script>
 ```
 
-### 尺寸
+### 尺寸与状态
 
-适配不同密度的应用侧栏
+size 适配不同密度的应用侧栏；禁用的入口保留位置与说明，方向键跳过它，点也不落值
 
 ```vue
 <script setup lang="ts">
@@ -358,7 +509,7 @@ import {
   XhSideNavRoot,
 } from "@xihan-ui/vue";
 
-const collection: SideNavNode[] = [
+const sizeCollection: SideNavNode[] = [
   { value: "dashboard", label: "工作台", href: "#/dashboard" },
   {
     value: "user",
@@ -375,148 +526,6 @@ const rows = [
   { size: undefined, label: "中" },
   { size: "lg", label: "大" },
 ];
-</script>
-
-<template>
-  <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
-    <div v-for="row in rows" :key="row.label" style="display: grid; gap: 6px">
-      <span style="color: var(--xh-fg-muted)">{{ row.label }}</span>
-      <XhSideNavRoot
-        :collection="collection"
-        :size="row.size"
-        default-value="user-list"
-        :default-expanded-value="['user']"
-      >
-        <XhSideNavList>
-          <XhSideNavItem>
-            <XhSideNavLink value="dashboard">
-              <XhSideNavLinkText>工作台</XhSideNavLinkText>
-            </XhSideNavLink>
-          </XhSideNavItem>
-          <XhSideNavBranch value="user">
-            <XhSideNavBranchTrigger>
-              <XhSideNavBranchText>用户管理</XhSideNavBranchText>
-              <XhSideNavBranchIndicator />
-            </XhSideNavBranchTrigger>
-            <XhSideNavBranchContent>
-              <XhSideNavItem>
-                <XhSideNavLink value="user-list">
-                  <XhSideNavLinkText>用户列表</XhSideNavLinkText>
-                </XhSideNavLink>
-              </XhSideNavItem>
-              <XhSideNavItem>
-                <XhSideNavLink value="user-role">
-                  <XhSideNavLinkText>角色权限</XhSideNavLinkText>
-                </XhSideNavLink>
-              </XhSideNavItem>
-            </XhSideNavBranchContent>
-          </XhSideNavBranch>
-        </XhSideNavList>
-      </XhSideNavRoot>
-    </div>
-  </div>
-</template>
-```
-
-```html
-<div id="side-nav-sizes" style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
-  <div style="display: grid; gap: 6px">
-    <span style="color: var(--xh-fg-muted)">小</span>
-    <xh-side-nav class="side-nav-size" size="sm" default-value="user-list">
-      <nav data-xh-part="root">
-        <ul data-xh-part="list">
-          <li data-xh-part="item"><a data-xh-part="link" value="dashboard"><span data-xh-part="link-text">工作台</span></a></li>
-          <li data-xh-part="branch" value="user">
-            <button data-xh-part="branch-trigger"><span data-xh-part="branch-text">用户管理</span><span data-xh-part="branch-indicator"></span></button>
-            <ul data-xh-part="branch-content">
-              <li data-xh-part="item"><a data-xh-part="link" value="user-list"><span data-xh-part="link-text">用户列表</span></a></li>
-              <li data-xh-part="item"><a data-xh-part="link" value="user-role"><span data-xh-part="link-text">角色权限</span></a></li>
-            </ul>
-          </li>
-        </ul>
-      </nav>
-    </xh-side-nav>
-  </div>
-
-  <div style="display: grid; gap: 6px">
-    <span style="color: var(--xh-fg-muted)">中</span>
-    <xh-side-nav class="side-nav-size" default-value="user-list">
-      <nav data-xh-part="root">
-        <ul data-xh-part="list">
-          <li data-xh-part="item"><a data-xh-part="link" value="dashboard"><span data-xh-part="link-text">工作台</span></a></li>
-          <li data-xh-part="branch" value="user">
-            <button data-xh-part="branch-trigger"><span data-xh-part="branch-text">用户管理</span><span data-xh-part="branch-indicator"></span></button>
-            <ul data-xh-part="branch-content">
-              <li data-xh-part="item"><a data-xh-part="link" value="user-list"><span data-xh-part="link-text">用户列表</span></a></li>
-              <li data-xh-part="item"><a data-xh-part="link" value="user-role"><span data-xh-part="link-text">角色权限</span></a></li>
-            </ul>
-          </li>
-        </ul>
-      </nav>
-    </xh-side-nav>
-  </div>
-
-  <div style="display: grid; gap: 6px">
-    <span style="color: var(--xh-fg-muted)">大</span>
-    <xh-side-nav class="side-nav-size" size="lg" default-value="user-list">
-      <nav data-xh-part="root">
-        <ul data-xh-part="list">
-          <li data-xh-part="item"><a data-xh-part="link" value="dashboard"><span data-xh-part="link-text">工作台</span></a></li>
-          <li data-xh-part="branch" value="user">
-            <button data-xh-part="branch-trigger"><span data-xh-part="branch-text">用户管理</span><span data-xh-part="branch-indicator"></span></button>
-            <ul data-xh-part="branch-content">
-              <li data-xh-part="item"><a data-xh-part="link" value="user-list"><span data-xh-part="link-text">用户列表</span></a></li>
-              <li data-xh-part="item"><a data-xh-part="link" value="user-role"><span data-xh-part="link-text">角色权限</span></a></li>
-            </ul>
-          </li>
-        </ul>
-      </nav>
-    </xh-side-nav>
-  </div>
-</div>
-
-<script type="module">
-  const collection = [
-    { value: "dashboard", label: "工作台", href: "#/dashboard" },
-    {
-      value: "user",
-      label: "用户管理",
-      children: [
-        { value: "user-list", label: "用户列表", href: "#/user/list" },
-        { value: "user-role", label: "角色权限", href: "#/user/role" },
-      ],
-    },
-  ];
-
-  for (const nav of document.querySelectorAll(".side-nav-size")) {
-    nav.collection = collection;
-    nav.expandedValue = ["user"];
-    nav.addEventListener("expanded-value-change", (event) => {
-      nav.expandedValue = event.detail.value;
-    });
-  }
-</script>
-```
-
-### 禁用项
-
-保留不可用入口的位置与说明
-
-```vue
-<script setup lang="ts">
-import type { SideNavNode } from "@xihan-ui/headless";
-import {
-  XhSideNavBranch,
-  XhSideNavBranchContent,
-  XhSideNavBranchIndicator,
-  XhSideNavBranchText,
-  XhSideNavBranchTrigger,
-  XhSideNavItem,
-  XhSideNavLink,
-  XhSideNavLinkText,
-  XhSideNavList,
-  XhSideNavRoot,
-} from "@xihan-ui/vue";
 
 const collection: SideNavNode[] = [
   { value: "dashboard", label: "工作台", href: "#/dashboard" },
@@ -548,102 +557,375 @@ const branches = collection.filter(node => node.children);
 </script>
 
 <template>
-  <XhSideNavRoot
-    :collection="collection"
-    default-value="user-list"
-    :default-expanded-value="['user', 'order']"
-    loop
-  >
-    <XhSideNavList>
-      <XhSideNavItem>
-        <XhSideNavLink value="dashboard">
-          <XhSideNavLinkText>工作台</XhSideNavLinkText>
-        </XhSideNavLink>
-      </XhSideNavItem>
-      <XhSideNavBranch v-for="branch in branches" :key="branch.value" :value="branch.value">
-        <XhSideNavBranchTrigger>
-          <XhSideNavBranchText>{{ branch.label }}</XhSideNavBranchText>
-          <XhSideNavBranchIndicator />
-        </XhSideNavBranchTrigger>
-        <XhSideNavBranchContent>
-          <XhSideNavItem v-for="leaf in branch.children" :key="leaf.value">
-            <XhSideNavLink :value="leaf.value">
-              <XhSideNavLinkText>{{ leaf.label }}</XhSideNavLinkText>
-            </XhSideNavLink>
-          </XhSideNavItem>
-        </XhSideNavBranchContent>
-      </XhSideNavBranch>
-    </XhSideNavList>
-  </XhSideNavRoot>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <div style="display: grid; gap: var(--xh-space-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
+      <div v-for="row in rows" :key="row.label" style="display: grid; gap: var(--xh-space-2)">
+        <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">{{ row.label }}</span>
+        <XhSideNavRoot
+          :collection="sizeCollection"
+          :size="row.size"
+          default-value="user-list"
+          :default-expanded-value="['user']"
+        >
+          <XhSideNavList>
+            <XhSideNavItem>
+              <XhSideNavLink value="dashboard">
+                <XhSideNavLinkText>工作台</XhSideNavLinkText>
+              </XhSideNavLink>
+            </XhSideNavItem>
+            <XhSideNavBranch value="user">
+              <XhSideNavBranchTrigger>
+                <XhSideNavBranchText>用户管理</XhSideNavBranchText>
+                <XhSideNavBranchIndicator />
+              </XhSideNavBranchTrigger>
+              <XhSideNavBranchContent>
+                <XhSideNavItem>
+                  <XhSideNavLink value="user-list">
+                    <XhSideNavLinkText>用户列表</XhSideNavLinkText>
+                  </XhSideNavLink>
+                </XhSideNavItem>
+                <XhSideNavItem>
+                  <XhSideNavLink value="user-role">
+                    <XhSideNavLinkText>角色权限</XhSideNavLinkText>
+                  </XhSideNavLink>
+                </XhSideNavItem>
+              </XhSideNavBranchContent>
+            </XhSideNavBranch>
+          </XhSideNavList>
+        </XhSideNavRoot>
+      </div>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
+      <div style="display: grid; gap: var(--xh-space-2)">
+        <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">禁用项</span>
+        <XhSideNavRoot
+          :collection="collection"
+          default-value="user-list"
+          :default-expanded-value="['user', 'order']"
+          loop
+        >
+          <XhSideNavList>
+            <XhSideNavItem>
+              <XhSideNavLink value="dashboard">
+                <XhSideNavLinkText>工作台</XhSideNavLinkText>
+              </XhSideNavLink>
+            </XhSideNavItem>
+            <XhSideNavBranch v-for="branch in branches" :key="branch.value" :value="branch.value">
+              <XhSideNavBranchTrigger>
+                <XhSideNavBranchText>{{ branch.label }}</XhSideNavBranchText>
+                <XhSideNavBranchIndicator />
+              </XhSideNavBranchTrigger>
+              <XhSideNavBranchContent>
+                <XhSideNavItem v-for="leaf in branch.children" :key="leaf.value">
+                  <XhSideNavLink :value="leaf.value">
+                    <XhSideNavLinkText>{{ leaf.label }}</XhSideNavLinkText>
+                  </XhSideNavLink>
+                </XhSideNavItem>
+              </XhSideNavBranchContent>
+            </XhSideNavBranch>
+          </XhSideNavList>
+        </XhSideNavRoot>
+      </div>
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { SideNavNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhSideNavBranch,
+  XhSideNavBranchContent,
+  XhSideNavBranchIndicator,
+  XhSideNavBranchText,
+  XhSideNavBranchTrigger,
+  XhSideNavItem,
+  XhSideNavLink,
+  XhSideNavLinkText,
+  XhSideNavList,
+  XhSideNavRoot,
+} from "@xihan-ui/react";
+
+const sizeCollection: SideNavNode[] = [
+  { value: "dashboard", label: "工作台", href: "#/dashboard" },
+  {
+    value: "user",
+    label: "用户管理",
+    children: [
+      { value: "user-list", label: "用户列表", href: "#/user/list" },
+      { value: "user-role", label: "角色权限", href: "#/user/role" },
+    ],
+  },
+];
+
+const rows = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "中" },
+  { size: "lg", label: "大" },
+] as const;
+
+const collection: SideNavNode[] = [
+  { value: "dashboard", label: "工作台", href: "#/dashboard" },
+  {
+    value: "user",
+    label: "用户管理",
+    children: [
+      { value: "user-list", label: "用户列表", href: "#/user/list" },
+      { value: "user-role", label: "角色权限", href: "#/user/role" },
+    ],
+  },
+  {
+    value: "order",
+    label: "订单管理",
+    children: [
+      { value: "order-list", label: "订单列表", href: "#/order/list" },
+      // 没开这项权限：方向键跳过它，点也不落值
+      { value: "order-refund", label: "退款处理", disabled: true },
+    ],
+  },
+  {
+    value: "system",
+    label: "系统设置",
+    children: [{ value: "system-log", label: "操作日志", href: "#/system/log" }],
+  },
+];
+
+const branches = collection.filter(node => node.children);
+
+const gridStyle = { display: "grid", gap: "var(--xh-space-4)", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" };
+const cellStyle = { display: "grid", gap: "var(--xh-space-2)" };
+const labelStyle = { color: "var(--xh-fg-muted)", fontSize: "var(--xh-text-caption-size)" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <div style={gridStyle}>
+        {rows.map(row => (
+          <div key={row.label} style={cellStyle}>
+            <span style={labelStyle}>{row.label}</span>
+            <XhSideNavRoot collection={sizeCollection} size={row.size} defaultValue="user-list" defaultExpandedValue={["user"]}>
+              <XhSideNavList>
+                <XhSideNavItem>
+                  <XhSideNavLink value="dashboard">
+                    <XhSideNavLinkText>工作台</XhSideNavLinkText>
+                  </XhSideNavLink>
+                </XhSideNavItem>
+                <XhSideNavBranch value="user">
+                  <XhSideNavBranchTrigger>
+                    <XhSideNavBranchText>用户管理</XhSideNavBranchText>
+                    <XhSideNavBranchIndicator />
+                  </XhSideNavBranchTrigger>
+                  <XhSideNavBranchContent>
+                    <XhSideNavItem>
+                      <XhSideNavLink value="user-list">
+                        <XhSideNavLinkText>用户列表</XhSideNavLinkText>
+                      </XhSideNavLink>
+                    </XhSideNavItem>
+                    <XhSideNavItem>
+                      <XhSideNavLink value="user-role">
+                        <XhSideNavLinkText>角色权限</XhSideNavLinkText>
+                      </XhSideNavLink>
+                    </XhSideNavItem>
+                  </XhSideNavBranchContent>
+                </XhSideNavBranch>
+              </XhSideNavList>
+            </XhSideNavRoot>
+          </div>
+        ))}
+      </div>
+
+      <div style={gridStyle}>
+        <div style={cellStyle}>
+          <span style={labelStyle}>禁用项</span>
+          <XhSideNavRoot
+            collection={collection}
+            defaultValue="user-list"
+            defaultExpandedValue={["user", "order"]}
+            loop
+          >
+            <XhSideNavList>
+              <XhSideNavItem>
+                <XhSideNavLink value="dashboard">
+                  <XhSideNavLinkText>工作台</XhSideNavLinkText>
+                </XhSideNavLink>
+              </XhSideNavItem>
+              {branches.map(branch => (
+                <XhSideNavBranch key={branch.value} value={branch.value}>
+                  <XhSideNavBranchTrigger>
+                    <XhSideNavBranchText>{branch.label}</XhSideNavBranchText>
+                    <XhSideNavBranchIndicator />
+                  </XhSideNavBranchTrigger>
+                  <XhSideNavBranchContent>
+                    {branch.children?.map(leaf => (
+                      <XhSideNavItem key={leaf.value}>
+                        <XhSideNavLink value={leaf.value}>
+                          <XhSideNavLinkText>{leaf.label}</XhSideNavLinkText>
+                        </XhSideNavLink>
+                      </XhSideNavItem>
+                    ))}
+                  </XhSideNavBranchContent>
+                </XhSideNavBranch>
+              ))}
+            </XhSideNavList>
+          </XhSideNavRoot>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<xh-side-nav id="side-nav-controlled" default-value="user-list" loop>
-    <nav data-xh-part="root">
-      <ul data-xh-part="list">
-        <li data-xh-part="item">
-          <a data-xh-part="link" value="dashboard">
-            <span data-xh-part="link-text">工作台</span>
-          </a>
-        </li>
-        <li data-xh-part="branch" value="user">
-          <button data-xh-part="branch-trigger">
-            <span data-xh-part="branch-text">用户管理</span>
-            <span data-xh-part="branch-indicator"></span>
-          </button>
-          <ul data-xh-part="branch-content">
-            <li data-xh-part="item">
-              <a data-xh-part="link" value="user-list">
-                <span data-xh-part="link-text">用户列表</span>
-              </a>
-            </li>
-            <li data-xh-part="item">
-              <a data-xh-part="link" value="user-role">
-                <span data-xh-part="link-text">角色权限</span>
-              </a>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <div id="side-nav-sizes" style="display: grid; gap: var(--xh-space-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
+    <div style="display: grid; gap: var(--xh-space-2)">
+      <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">小</span>
+      <xh-side-nav class="side-nav-size" size="sm" default-value="user-list">
+        <nav data-xh-part="root">
+          <ul data-xh-part="list">
+            <li data-xh-part="item"><a data-xh-part="link" value="dashboard"><span data-xh-part="link-text">工作台</span></a></li>
+            <li data-xh-part="branch" value="user">
+              <button data-xh-part="branch-trigger"><span data-xh-part="branch-text">用户管理</span><span data-xh-part="branch-indicator"></span></button>
+              <ul data-xh-part="branch-content">
+                <li data-xh-part="item"><a data-xh-part="link" value="user-list"><span data-xh-part="link-text">用户列表</span></a></li>
+                <li data-xh-part="item"><a data-xh-part="link" value="user-role"><span data-xh-part="link-text">角色权限</span></a></li>
+              </ul>
             </li>
           </ul>
-        </li>
-        <li data-xh-part="branch" value="order">
-          <button data-xh-part="branch-trigger">
-            <span data-xh-part="branch-text">订单管理</span>
-            <span data-xh-part="branch-indicator"></span>
-          </button>
-          <ul data-xh-part="branch-content">
-            <li data-xh-part="item">
-              <a data-xh-part="link" value="order-list">
-                <span data-xh-part="link-text">订单列表</span>
-              </a>
-            </li>
-            <li data-xh-part="item">
-              <a data-xh-part="link" value="order-refund">
-                <span data-xh-part="link-text">退款处理</span>
-              </a>
-            </li>
-          </ul>
-        </li>
-        <li data-xh-part="branch" value="system">
-          <button data-xh-part="branch-trigger">
-            <span data-xh-part="branch-text">系统设置</span>
-            <span data-xh-part="branch-indicator"></span>
-          </button>
-          <ul data-xh-part="branch-content">
-            <li data-xh-part="item">
-              <a data-xh-part="link" value="system-log">
-                <span data-xh-part="link-text">操作日志</span>
-              </a>
+        </nav>
+      </xh-side-nav>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-2)">
+      <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">中</span>
+      <xh-side-nav class="side-nav-size" default-value="user-list">
+        <nav data-xh-part="root">
+          <ul data-xh-part="list">
+            <li data-xh-part="item"><a data-xh-part="link" value="dashboard"><span data-xh-part="link-text">工作台</span></a></li>
+            <li data-xh-part="branch" value="user">
+              <button data-xh-part="branch-trigger"><span data-xh-part="branch-text">用户管理</span><span data-xh-part="branch-indicator"></span></button>
+              <ul data-xh-part="branch-content">
+                <li data-xh-part="item"><a data-xh-part="link" value="user-list"><span data-xh-part="link-text">用户列表</span></a></li>
+                <li data-xh-part="item"><a data-xh-part="link" value="user-role"><span data-xh-part="link-text">角色权限</span></a></li>
+              </ul>
             </li>
           </ul>
-        </li>
-      </ul>
-    </nav>
-  </xh-side-nav>
+        </nav>
+      </xh-side-nav>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-2)">
+      <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">大</span>
+      <xh-side-nav class="side-nav-size" size="lg" default-value="user-list">
+        <nav data-xh-part="root">
+          <ul data-xh-part="list">
+            <li data-xh-part="item"><a data-xh-part="link" value="dashboard"><span data-xh-part="link-text">工作台</span></a></li>
+            <li data-xh-part="branch" value="user">
+              <button data-xh-part="branch-trigger"><span data-xh-part="branch-text">用户管理</span><span data-xh-part="branch-indicator"></span></button>
+              <ul data-xh-part="branch-content">
+                <li data-xh-part="item"><a data-xh-part="link" value="user-list"><span data-xh-part="link-text">用户列表</span></a></li>
+                <li data-xh-part="item"><a data-xh-part="link" value="user-role"><span data-xh-part="link-text">角色权限</span></a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+      </xh-side-nav>
+    </div>
+  </div>
+
+  <div style="display: grid; gap: var(--xh-space-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
+    <div style="display: grid; gap: var(--xh-space-2)">
+      <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">禁用项</span>
+      <xh-side-nav id="side-nav-disabled" default-value="user-list" loop>
+        <nav data-xh-part="root">
+          <ul data-xh-part="list">
+            <li data-xh-part="item">
+              <a data-xh-part="link" value="dashboard">
+                <span data-xh-part="link-text">工作台</span>
+              </a>
+            </li>
+            <li data-xh-part="branch" value="user">
+              <button data-xh-part="branch-trigger">
+                <span data-xh-part="branch-text">用户管理</span>
+                <span data-xh-part="branch-indicator"></span>
+              </button>
+              <ul data-xh-part="branch-content">
+                <li data-xh-part="item">
+                  <a data-xh-part="link" value="user-list">
+                    <span data-xh-part="link-text">用户列表</span>
+                  </a>
+                </li>
+                <li data-xh-part="item">
+                  <a data-xh-part="link" value="user-role">
+                    <span data-xh-part="link-text">角色权限</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            <li data-xh-part="branch" value="order">
+              <button data-xh-part="branch-trigger">
+                <span data-xh-part="branch-text">订单管理</span>
+                <span data-xh-part="branch-indicator"></span>
+              </button>
+              <ul data-xh-part="branch-content">
+                <li data-xh-part="item">
+                  <a data-xh-part="link" value="order-list">
+                    <span data-xh-part="link-text">订单列表</span>
+                  </a>
+                </li>
+                <li data-xh-part="item">
+                  <a data-xh-part="link" value="order-refund">
+                    <span data-xh-part="link-text">退款处理</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            <li data-xh-part="branch" value="system">
+              <button data-xh-part="branch-trigger">
+                <span data-xh-part="branch-text">系统设置</span>
+                <span data-xh-part="branch-indicator"></span>
+              </button>
+              <ul data-xh-part="branch-content">
+                <li data-xh-part="item">
+                  <a data-xh-part="link" value="system-log">
+                    <span data-xh-part="link-text">操作日志</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+      </xh-side-nav>
+    </div>
+  </div>
+</div>
 
 <script type="module">
-  const nav = document.getElementById("side-nav-controlled");
+  const sizeCollection = [
+    { value: "dashboard", label: "工作台", href: "#/dashboard" },
+    {
+      value: "user",
+      label: "用户管理",
+      children: [
+        { value: "user-list", label: "用户列表", href: "#/user/list" },
+        { value: "user-role", label: "角色权限", href: "#/user/role" },
+      ],
+    },
+  ];
 
-  nav.collection = [
+  for (const nav of document.querySelectorAll(".side-nav-size")) {
+    nav.collection = sizeCollection;
+    nav.expandedValue = ["user"];
+    nav.addEventListener("expanded-value-change", (event) => {
+      nav.expandedValue = event.detail.value;
+    });
+  }
+
+  const disabledNav = document.getElementById("side-nav-disabled");
+
+  disabledNav.collection = [
     { value: "dashboard", label: "工作台", href: "#/dashboard" },
     {
       value: "user",
@@ -658,6 +940,7 @@ const branches = collection.filter(node => node.children);
       label: "订单管理",
       children: [
         { value: "order-list", label: "订单列表", href: "#/order/list" },
+        // 没开这项权限：方向键跳过它，点也不落值
         { value: "order-refund", label: "退款处理", disabled: true },
       ],
     },
@@ -668,9 +951,9 @@ const branches = collection.filter(node => node.children);
     },
   ];
 
-  nav.expandedValue = ["user", "order"];
-  nav.addEventListener("expanded-value-change", (event) => {
-    nav.expandedValue = event.detail.value;
+  disabledNav.expandedValue = ["user", "order"];
+  disabledNav.addEventListener("expanded-value-change", (event) => {
+    disabledNav.expandedValue = event.detail.value;
   });
 </script>
 ```
@@ -747,6 +1030,78 @@ const collection: SideNavNode[] = [
     <XhSideNavEmpty />
   </XhSideNavRoot>
 </template>
+```
+
+```tsx
+import type { SideNavNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhSideNavBranch,
+  XhSideNavBranchContent,
+  XhSideNavBranchIndicator,
+  XhSideNavBranchText,
+  XhSideNavBranchTrigger,
+  XhSideNavEmpty,
+  XhSideNavInput,
+  XhSideNavItem,
+  XhSideNavLink,
+  XhSideNavLinkText,
+  XhSideNavList,
+  XhSideNavRoot,
+} from "@xihan-ui/react";
+
+const collection: SideNavNode[] = [
+  { value: "dashboard", label: "工作台", href: "#/dashboard" },
+  {
+    value: "user",
+    label: "用户管理",
+    children: [
+      { value: "user-list", label: "用户列表", href: "#/user/list" },
+      { value: "user-role", label: "角色权限", href: "#/user/role" },
+    ],
+  },
+  {
+    value: "order",
+    label: "订单管理",
+    children: [
+      { value: "order-list", label: "订单列表", href: "#/order/list" },
+      { value: "order-refund", label: "退款处理", href: "#/order/refund" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSideNavRoot collection={collection} translations={{ input: "搜索导航", noMatch: "没有匹配的入口" }}>
+      <XhSideNavInput placeholder="搜索导航" />
+      <XhSideNavList>
+        <XhSideNavItem>
+          <XhSideNavLink value="dashboard">
+            <XhSideNavLinkText>工作台</XhSideNavLinkText>
+          </XhSideNavLink>
+        </XhSideNavItem>
+        {collection.filter(n => n.children).map(branch => (
+          <XhSideNavBranch key={branch.value} value={branch.value}>
+            <XhSideNavBranchTrigger>
+              <XhSideNavBranchText>{branch.label}</XhSideNavBranchText>
+              <XhSideNavBranchIndicator />
+            </XhSideNavBranchTrigger>
+            <XhSideNavBranchContent>
+              {branch.children?.map(leaf => (
+                <XhSideNavItem key={leaf.value}>
+                  <XhSideNavLink value={leaf.value}>
+                    <XhSideNavLinkText>{leaf.label}</XhSideNavLinkText>
+                  </XhSideNavLink>
+                </XhSideNavItem>
+              ))}
+            </XhSideNavBranchContent>
+          </XhSideNavBranch>
+        ))}
+      </XhSideNavList>
+      <XhSideNavEmpty />
+    </XhSideNavRoot>
+  );
+}
 ```
 
 ```html
@@ -874,6 +1229,53 @@ const icons = {
 </template>
 ```
 
+```tsx
+import type { SideNavNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { HomeIcon, SettingsIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhSideNavItem,
+  XhSideNavLink,
+  XhSideNavLinkText,
+  XhSideNavList,
+  XhSideNavRoot,
+  XhSideNavTooltip,
+} from "@xihan-ui/react";
+
+const collection: SideNavNode[] = [
+  { value: "dashboard", label: "工作台", href: "#/dashboard" },
+  { value: "user", label: "用户管理", href: "#/user" },
+  { value: "order", label: "订单管理", href: "#/order" },
+  { value: "system", label: "系统设置", href: "#/system" },
+];
+
+const icons = {
+  dashboard: HomeIcon,
+  user: UsersIcon,
+  order: ShoppingCartIcon,
+  system: SettingsIcon,
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSideNavRoot collection={collection} collapsed defaultValue="dashboard">
+      <XhSideNavList>
+        {collection.map(node => (
+          <XhSideNavItem key={node.value}>
+            <XhSideNavLink value={node.value}>
+              <XhIcon icon={icons[node.value as keyof typeof icons]} aria-hidden="true" />
+              <XhSideNavLinkText>{node.label}</XhSideNavLinkText>
+            </XhSideNavLink>
+          </XhSideNavItem>
+        ))}
+      </XhSideNavList>
+      <XhSideNavTooltip />
+    </XhSideNavRoot>
+  );
+}
+```
+
 ```html
 <xh-side-nav id="side-nav-collapsed-tooltip" collapsed default-value="dashboard">
   <nav data-xh-part="root">
@@ -921,6 +1323,113 @@ const icons = {
 </script>
 ```
 
+### 数据写法
+
+只给 collection、不写结构时按标准结构铺：叶子是链接，带 children 的是可展开的分支，给了 icon 的入口在文字前带图标
+
+```vue
+<script setup lang="ts">
+import type { SideNavNode } from "@xihan-ui/headless";
+import { HomeIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
+import { XhSideNavRoot } from "@xihan-ui/vue";
+
+const collection: SideNavNode[] = [
+  { value: "dashboard", label: "工作台", href: "#/dashboard", icon: HomeIcon },
+  {
+    value: "user",
+    label: "用户管理",
+    icon: UsersIcon,
+    children: [
+      { value: "user-list", label: "用户列表", href: "#/user/list" },
+      { value: "user-role", label: "角色权限", href: "#/user/role" },
+    ],
+  },
+  {
+    value: "order",
+    label: "订单管理",
+    icon: ShoppingCartIcon,
+    children: [
+      { value: "order-list", label: "订单列表", href: "#/order/list" },
+      { value: "order-refund", label: "退款处理", href: "#/order/refund" },
+    ],
+  },
+];
+</script>
+
+<template>
+  <XhSideNavRoot
+    :collection="collection"
+    default-value="user-list"
+    :default-expanded-value="['user']"
+  />
+</template>
+```
+
+```tsx
+import type { SideNavNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { HomeIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
+import { XhSideNavRoot } from "@xihan-ui/react";
+
+const collection: SideNavNode[] = [
+  { value: "dashboard", label: "工作台", href: "#/dashboard", icon: HomeIcon },
+  {
+    value: "user",
+    label: "用户管理",
+    icon: UsersIcon,
+    children: [
+      { value: "user-list", label: "用户列表", href: "#/user/list" },
+      { value: "user-role", label: "角色权限", href: "#/user/role" },
+    ],
+  },
+  {
+    value: "order",
+    label: "订单管理",
+    icon: ShoppingCartIcon,
+    children: [
+      { value: "order-list", label: "订单列表", href: "#/order/list" },
+      { value: "order-refund", label: "退款处理", href: "#/order/refund" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return <XhSideNavRoot collection={collection} defaultValue="user-list" defaultExpandedValue={["user"]} />;
+}
+```
+
+```html
+<xh-side-nav id="side-nav-collection" default-value="user-list"></xh-side-nav>
+
+<script type="module">
+  import { HomeIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
+
+  const nav = document.getElementById("side-nav-collection");
+  nav.collection = [
+    { value: "dashboard", label: "工作台", href: "#/dashboard", icon: HomeIcon },
+    {
+      value: "user",
+      label: "用户管理",
+      icon: UsersIcon,
+      children: [
+        { value: "user-list", label: "用户列表", href: "#/user/list" },
+        { value: "user-role", label: "角色权限", href: "#/user/role" },
+      ],
+    },
+    {
+      value: "order",
+      label: "订单管理",
+      icon: ShoppingCartIcon,
+      children: [
+        { value: "order-list", label: "订单列表", href: "#/order/list" },
+        { value: "order-refund", label: "退款处理", href: "#/order/refund" },
+      ],
+    },
+  ];
+  nav.defaultExpandedValue = ["user"];
+</script>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -935,15 +1444,10 @@ const icons = {
 
 ### 特性
 
-- 支持分组、嵌套分支与当前项高亮：当前项铺品牌淡底行面、字取淡底前景，不另画指示条；通往当前项的展开分支只落与悬停同档的中性面。
-- `accordion` 限制同一层级只展开一个分支。
-- 入口可逐条声明语气，不向下传导；当前项的品牌淡底压过它。
-- 折叠后保留图标入口，子级在浮层中展示。
-- 放一个 `tooltip` 部件，折叠成图标栏后只剩图标的入口（顶层叶子；`collapsedPopout` 关掉时也含顶层分支）悬停或聚焦时在行尾一侧显示名称。它就是库内的 [文字提示](./tooltip)：悬停延时、接替窗口、提示组与外观都与 Tooltip 一致，放在 `XhTooltipProvider` 里同样归那一组；弹出分支的面板自己就是去处，不再叠一层提示。
-- 方向键上下移动，左右键展开或收起分支。
-- 放一个 `input` 即可按标签过滤导航树：命中入口的祖先保留并展开，没命中的整行、整枝收起，分组的成员一个都没命中就整组收起；`filter` 可换成自定义匹配。
-- 命中的入口整枝留下：分支本身命中时，它的子项照常在里面，不因命中而自动展开。
-- 搜索里的展开收起只记在搜索视图里，不改写 `expandedValue`、也不发 `expanded-value-change`；清空检索词即回到整棵树与原来的展开态。
+- 当前项铺品牌淡底行面、字取淡底前景，不另画指示条；通往当前项的展开分支只落与悬停同档的中性面。
+- 放一个 `XhSideNavTooltip`（Web Components 写 `tooltip-positioner` 套 `tooltip`），折叠成图标栏后只剩图标的入口（顶层叶子；`collapsedPopout` 关掉时也含顶层分支）悬停或聚焦时在行尾一侧显示名称。它就是库内的 [文字提示](./tooltip)：悬停延时、接替窗口、提示组与外观都与 Tooltip 一致，放在 `XhTooltipProvider` 里同样归那一组；弹出分支的面板自己就是去处，不再叠一层提示。
+- 放一个 `input` 即可按标签过滤导航树，分组的成员一个都没命中就整组收起。分支本身命中时，它的子项照常在里面，不因命中而自动展开。
+- 搜索里的展开收起不发 `expanded-value-change`。
 - 一条都没命中时 `empty` 露面；没写内容时显示 `translations.noMatch`。
 - 折叠成图标栏时过滤暂停，搜索框留着高度但不可见、不可聚焦，展开回来接着按原词过滤。
 
@@ -1001,7 +1505,7 @@ const icons = {
 
 - Vue / React 的 `link` 缺省渲染 `<a>`，`href` 由作者写或取自 `collection`。接客户端路由时给 `XhSideNavLink` 加 `asChild`，把路由链接放进去当唯一的子节点：部件属性、按压与聚焦接线合到它渲出的元素上，跳转交给路由；子节点不是恰好一个元素时直接报错。
 - 当前项跟着路由走：把当前路径换算成 `value` 受控传入。点选只发 `value-change`，真正的当前项仍以路由为准。
-- Web Components 不需要 asChild：`link` 本来就是作者写的节点，元素只往它身上写属性与监听、不替换它。路由库自己的链接元素，或自行拦截点击的 `<a>`，直接标 `data-xh-part="link"` 即可。
+- Web Components 不需要 `asChild`：路由库的链接元素或自行拦截点击的 `<a>` 直接标 `data-xh-part="link"`（与 Vue / React 的差异见[asChild 与事件取消](../adapters/#aschild-与事件取消)）。
 
 ```vue
 <XhSideNavLink value="orders" as-child>
@@ -1036,8 +1540,8 @@ const icons = {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-side-nav>` |
-| Vue 组件 | `XhSideNavBranch` `XhSideNavBranchContent` `XhSideNavBranchIndicator` `XhSideNavBranchText` `XhSideNavBranchTrigger` `XhSideNavEmpty` `XhSideNavGroup` `XhSideNavGroupLabel` `XhSideNavGroupList` `XhSideNavInput` `XhSideNavItem` `XhSideNavLink` `XhSideNavLinkText` `XhSideNavList` `XhSideNavRoot` `XhSideNavTooltip` |
-| 组合式函数 | `useSideNav` |
+| Vue / React 组件 | `XhSideNavBranch` `XhSideNavBranchContent` `XhSideNavBranchIndicator` `XhSideNavBranchText` `XhSideNavBranchTrigger` `XhSideNavEmpty` `XhSideNavGroup` `XhSideNavGroupLabel` `XhSideNavGroupList` `XhSideNavInput` `XhSideNavItem` `XhSideNavLink` `XhSideNavLinkText` `XhSideNavList` `XhSideNavRoot` `XhSideNavTooltip` |
+| Vue 组合式函数 | `useSideNav` |
 | 状态机 | `sideNavMachine` |
 | 皮肤 | `@xihan-ui/styles/side-nav.css` |
 
@@ -1073,12 +1577,13 @@ const icons = {
 | `label` | `string` |  | 入口文本；默认回退为 value，也是连打检索的取字来源。 |
 | `disabled` | `boolean` |  | 入口禁用：方向键跳过它，但它仍可聚焦。不向下传导给子级。 |
 | `tone` | `Tone` |  | 该入口自身的性质：危险区域写 danger、需要留意的写 warning。不写即与其余入口同档， 也不向下传导给子级——每一层各自声明。只换字色与悬停 / 按下的面，不表达当前页； 当前项的品牌淡底与禁用都压过它。彩字不是唯一通道，要紧的差别仍要配图标。 |
+| `icon` | `IconRecord` |  | 图标：标准结构把它铺成一枚 Icon，排在行文字之前；折叠为图标栏后只剩这一列。纯装饰，读屏从行文字取意。 手写结构时不读这一项，图标由作者自己摆。 |
 | `href` | `string` |  | 直达目标；只对叶子有意义。 |
 | `children` | `SideNavNode[]` |  |  |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1133,6 +1638,7 @@ const icons = {
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
+| `collection` | `readonly SideNavNode[]` | 入口树，即 collection 原样；未提供时为空数组。标准结构照它铺整棵树，搜索时的收起归各部件的 hidden。 |
 | `value` | `string \| null` | 选中的叶子；尚未选中时为 null。 |
 | `expandedValue` | `string[]` |  |
 | `collapsed` | `boolean` | 折叠为图标栏；顶层分支改为浮层弹出子级面板。 |
@@ -1214,11 +1720,11 @@ const icons = {
 | `branch-trigger` | `aria-disabled` | 'true' \| 'false' |
 | `branch-trigger` | `aria-expanded` | 'true' \| 'false' |
 | `branch-indicator` | `aria-hidden` | 'true' |
-| `branch-content` | `aria-hidden` | !open \|\| undefined |
-| `link` | `aria-current` | 'page' \| undefined |
-| `link` | `aria-disabled` | 'true' \| undefined |
+| `branch-content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `link` | `aria-current` | 'page'（条件成立时才出现） |
+| `link` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `empty` | `role` | 'status' |
-| `popout-positioner` | `aria-hidden` | !open \|\| undefined |
+| `popout-positioner` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `tooltip-content` | `aria-hidden` | 'true' |
 | `tooltip-content` | `role` | undefined |
 
@@ -1227,7 +1733,7 @@ const icons = {
 - 将文字放入 `branch-text` 或 `link-text`，确保折叠后仍有可访问名称。
 - 装饰图标使用 `aria-hidden="true"`。
 - 搜索框没有可见标签，可及名取 `translations.input`；聚焦不画环，插入符就是焦点指示，与级联选择、命令面板的搜索框同一种写法；空态以 `role="status"` 露面即播报。
-- 图标栏的名称提示对读屏隐藏，行上也不挂 `aria-describedby`：行文字已是可及名，提示只给看得见的人补上被裁掉的那段字。Escape 收起提示，焦点留在行上。
+- 图标栏的名称提示对读屏隐藏，行上也不挂 `aria-describedby`：行文字已是可及名，提示只给看得见的人补上被裁掉的那段字。
 
 ## 样式参考
 
@@ -1261,7 +1767,7 @@ const icons = {
 | `branch-trigger` | `data-in-path` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-state` | 'open' \| 'closed' |
-| `branch-trigger` | `data-tone` | metaOf(v)?.tone |
+| `branch-trigger` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `branch-trigger` | `data-value` | itemValue(el) |
 | `branch-trigger` | `data-xh-collection-context` | 'page' |
 | `branch-trigger` | `data-xh-collection-item` | '' |
@@ -1269,20 +1775,22 @@ const icons = {
 | `branch-text` | `data-xh-collection-slot` | 'text' |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
 | `branch-indicator` | `data-xh-collection-slot` | 'suffix' |
+| `branch-indicator` | `data-xh-glyph` | '' |
 | `branch-content` | `data-popout` | '' |
 | `branch-content` | `data-state` | 'open' \| 'closed' |
 | `link` | `data-current` | ''（条件成立时才出现） |
 | `link` | `data-disabled` | ''（条件成立时才出现） |
 | `link` | `data-highlighted` | ''（条件成立时才出现） |
 | `link` | `data-pressed` | ''（条件成立时才出现） |
-| `link` | `data-tone` | metaOf(v)?.tone |
+| `link` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `link` | `data-value` | itemValue(el) |
 | `link` | `data-xh-collection-context` | 'page' |
 | `link` | `data-xh-collection-item` | '' |
 | `link` | `data-xh-collection-size` | props.size |
 | `link-text` | `data-xh-collection-slot` | 'text' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `popout-positioner` | `data-hidden` | ''（条件成立时才出现） |
-| `popout-positioner` | `data-placement` | placed?.placement |
+| `popout-positioner` | `data-placement` | 'top-start' \| 'top-end' \| 'bottom-start' \| 'bottom-end' \| 'top' \| 'right' \| 'bottom' \| 'left' \| 'top-center' \| 'right-start' \| 'right-end' \| 'right-center' \| 'bottom-center' \| 'left-start' \| 'left-end' \| 'left-center' |
 | `popout-positioner` | `data-positioned` | ''（条件成立时才出现） |
 | `popout-positioner` | `data-size` | props.size |
 | `popout-positioner` | `data-state` | 'open' \| 'closed' |
@@ -1297,17 +1805,20 @@ const icons = {
 | --- | --- | --- | --- | --- | --- |
 | `--xh-side-nav-branch-indicator-size` | `branch-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | side-nav 的 branch-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
 | `--xh-side-nav-collapsed-w` | `root` | `inline-size` | `collapsed` | `--xh-sider-collapsed-w` | side-nav 的 root 部件 inline-size 覆盖槽。 |
-| `--xh-side-nav-empty-fg` | `empty` | `color` | `default` | `--xh-fg-muted` | side-nav 的 empty 部件 color 覆盖槽。 |
-| `--xh-side-nav-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_side-nav-row-font-size` | side-nav 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-side-nav-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_side-nav-row-px` | side-nav 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-side-nav-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | side-nav 的 empty 部件 padding-block 覆盖槽。 |
+| `--xh-side-nav-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | side-nav 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-side-nav-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_side-nav-row-font-size` | side-nav 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-side-nav-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_side-nav-row-px` | side-nav 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-side-nav-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | side-nav 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-side-nav-fg` | `root` | `color` | `default` | `--xh-fg-default` | side-nav 的 root 部件 color 覆盖槽。 |
 | `--xh-side-nav-gap` | `branch`<br>`branch-content`<br>`group`<br>`group-list`<br>`list`<br>`root` | `gap` | `default` | `--xh-space-1` | side-nav 的 branch、branch-content、group、group-list、list、root 部件 gap 覆盖槽。 |
+| `--xh-side-nav-group-label-fg` | `group-label` | `color` | `default` | `--xh-fg-muted` | side-nav 的 group-label 部件 color 覆盖槽。 |
+| `--xh-side-nav-group-label-font-size` | `group-label` | `font-size` | `default` | `--xh-text-caption-size` | side-nav 的 group-label 部件 font-size 覆盖槽。 |
+| `--xh-side-nav-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-medium` | side-nav 的 group-label 部件 font-weight 覆盖槽。 |
 | `--xh-side-nav-group-label-px` | `group-label` | `padding-inline` | `default` | `--xh-_side-nav-row-px` | side-nav 的 group-label 部件 padding-inline 覆盖槽。 |
 | `--xh-side-nav-group-label-py` | `group-label` | `padding-block` | `default` | `--xh-space-1` | side-nav 的 group-label 部件 padding-block 覆盖槽。 |
 | `--xh-side-nav-icon-size` | `branch-trigger`<br>`link`<br>`positioner`<br>`root` | `--xh-icon-size` | `default`<br>`is([data-part='root'], [data-part='positioner'])`<br>`size=lg`<br>`size=sm` | `--xh-_collection-glyph-size`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | side-nav 的 branch-trigger、link、positioner、root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-side-nav-indent` | `branch-content` | `padding-inline-start` | `default` | `--xh-space-4` | side-nav 的 branch-content 部件 padding-inline-start 覆盖槽。 |
-| `--xh-side-nav-indicator-color` | `branch-trigger`<br>`link` | `color` | `current`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=page`<br>`xh-collection-slot=indicator` | `--xh-fg-brand` | side-nav 的 branch-trigger、link 部件 color 覆盖槽。 |
+| `--xh-side-nav-indicator-fg` | `branch-trigger`<br>`link` | `color` | `current`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=page`<br>`xh-collection-slot=indicator` | `--xh-fg-brand` | side-nav 的 branch-trigger、link 部件 color 覆盖槽。 |
 | `--xh-side-nav-input-autofill-bg` | `input` | `box-shadow` | `-webkit-autofill`<br>`autofill` | `--xh-bg-surface` | side-nav 的 input 部件 box-shadow 覆盖槽。 |
 | `--xh-side-nav-input-autofill-fg` | `input` | `-webkit-text-fill-color` | `-webkit-autofill`<br>`autofill` | `--xh-fg-default` | side-nav 的 input 部件 -webkit-text-fill-color 覆盖槽。 |
 | `--xh-side-nav-input-font-size` | `input` | `font-size` | `default` | `--xh-_side-nav-row-font-size` | side-nav 的 input 部件 font-size 覆盖槽。 |
@@ -1329,14 +1840,14 @@ const icons = {
 | `--xh-side-nav-popout-p` | `branch-content` | `padding` | `popout` | `--xh-space-1` | side-nav 的 branch-content 部件 padding 覆盖槽。 |
 | `--xh-side-nav-popout-radius` | `branch-content` | `border-radius` | `popout` | `--xh-shape-overlay` | side-nav 的 branch-content 部件 border-radius 覆盖槽。 |
 | `--xh-side-nav-popout-shadow` | `branch-content` | `box-shadow` | `popout` | `--xh-elevation-floating` | side-nav 的 branch-content 部件 box-shadow 覆盖槽。 |
-| `--xh-side-nav-row-bg-active` | `branch-trigger`<br>`link` | `background-color` | `current`<br>`disabled`<br>`error`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=page` | `--xh-bg-brand-subtle` | side-nav 的 branch-trigger、link 部件 background-color 覆盖槽。 |
+| `--xh-side-nav-row-bg-current` | `branch-trigger`<br>`link` | `background-color` | `current`<br>`disabled`<br>`error`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=page` | `--xh-bg-brand-subtle` | side-nav 的 branch-trigger、link 部件 background-color 覆盖槽。 |
 | `--xh-side-nav-row-bg-hover` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])` | `--xh-bg-subtle` | side-nav 的 branch-trigger、link 部件 background-color 覆盖槽。 |
 | `--xh-side-nav-row-bg-in-path` | `branch-trigger`<br>`link` | `background-color` | `in-path` | `--xh-bg-subtle` | side-nav 的 branch-trigger、link 部件 background-color 覆盖槽。 |
 | `--xh-side-nav-row-bg-pressed` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed` | `--xh-bg-subtle-hover` | side-nav 的 branch-trigger、link 部件 background-color 覆盖槽。 |
 | `--xh-side-nav-row-fg` | `branch-trigger`<br>`link` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed` | `currentColor` | side-nav 的 branch-trigger、link 部件 color 覆盖槽。 |
-| `--xh-side-nav-row-fg-active` | `branch-trigger`<br>`link` | `color` | `current`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=page` | `--xh-fg-on-brand-subtle` | side-nav 的 branch-trigger、link 部件 color 覆盖槽。 |
+| `--xh-side-nav-row-fg-current` | `branch-trigger`<br>`link` | `color` | `current`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=page` | `--xh-fg-on-brand-subtle` | side-nav 的 branch-trigger、link 部件 color 覆盖槽。 |
 | `--xh-side-nav-row-fg-in-path` | `branch-trigger`<br>`link` | `color` | `in-path` | `--xh-side-nav-row-fg` | side-nav 的 branch-trigger、link 部件 color 覆盖槽。 |
-| `--xh-side-nav-row-font-weight-active` | `branch-trigger`<br>`link` | `font-weight` | `current`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=page` | `--xh-font-weight-semibold` | side-nav 的 branch-trigger、link 部件 font-weight 覆盖槽。 |
+| `--xh-side-nav-row-font-weight-current` | `branch-trigger`<br>`link` | `font-weight` | `current`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=page` | `--xh-font-weight-semibold` | side-nav 的 branch-trigger、link 部件 font-weight 覆盖槽。 |
 | `--xh-side-nav-search-divider` | `input` | `border-block-end` | `default` | `--xh-material-solid-separator` | side-nav 的 input 部件 border-block-end 覆盖槽。 |
 | `--xh-side-nav-w` | `root` | `inline-size` | `default` | `--xh-sider-w` | side-nav 的 root 部件 inline-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
@@ -1345,7 +1856,7 @@ const icons = {
 
 动效角色：按压 · 状态 · 指示与换位 · 披露 · 出现（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`color` · `inline-size` · `opacity` · `rotate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+共享关键帧 `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`color` · `inline-size` · `opacity` · `rotate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 皮肤之外还有一段：退场由适配器的退场闸门把关，动画播完才真收起。
 

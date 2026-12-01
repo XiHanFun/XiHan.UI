@@ -38,6 +38,41 @@ const swatches = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhColorSwatchPickerRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const swatches = [
+  { value: "#e11d48", label: "玫红" },
+  { value: "#f59e0b", label: "琥珀" },
+  { value: "#10b981", label: "翠绿" },
+  { value: "#3b82f6", label: "天蓝" },
+  { value: "#8b5cf6", label: "紫罗兰" },
+  { value: "#64748b", label: "石板灰" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string | null>("#3b82f6");
+
+  return (
+    <>
+      <XhColorSwatchPickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        swatches={swatches}
+        label="主题色"
+        name="theme"
+      />
+      <span data-demo-output>
+        当前：
+        <code>{value ?? "（未选）"}</code>
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 自定义元素不替作者建节点：格子由作者手写，value 属性声明颜色串；名字交给 swatches 数据 -->
 <xh-color-swatch-picker id="swatch-picker-basic" default-value="#3b82f6" name="theme">
@@ -101,6 +136,10 @@ const swatches = [
 
 `data-scope="color-swatch-picker"`：**`root`** · `label` · **`item`** · **`swatch`** · `indicator` · `hidden-input`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `label` 才铺标题，接着是 `swatches` 的每一格，格里依次是表单影子、色块面与选中标记；没给 `swatches` 时只有标题。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
 ## 示例
 
 ### 手写格子
@@ -125,6 +164,32 @@ const value = ref<string | null>("rgb(225, 29, 72)");
   </XhColorSwatchPickerRoot>
   <span data-demo-output>当前：<code>{{ value ?? "（未选）" }}</code></span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhColorSwatchPickerItem, XhColorSwatchPickerLabel, XhColorSwatchPickerRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string | null>("rgb(225, 29, 72)");
+
+  return (
+    <>
+      <XhColorSwatchPickerRoot value={value} onValueChange={details => setValue(details.value)}>
+        <XhColorSwatchPickerLabel>高亮色</XhColorSwatchPickerLabel>
+        <XhColorSwatchPickerItem value="#e11d48" label="玫红" />
+        <XhColorSwatchPickerItem value="#e11d4880" label="半透明玫红" />
+        <XhColorSwatchPickerItem value="#f59e0b" label="琥珀" disabled />
+        <XhColorSwatchPickerItem value="hsl(217 91% 60%)" label="天蓝" />
+      </XhColorSwatchPickerRoot>
+      <span data-demo-output>
+        当前：
+        <code>{value ?? "（未选）"}</code>
+      </span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -167,123 +232,16 @@ const value = ref<string | null>("rgb(225, 29, 72)");
 </script>
 ```
 
-### 状态
+### 语气、尺寸与状态
 
-禁用整组置灰、只读只阻止落值不阻止焦点、无效把描边转为警示色
-
-```vue
-<script setup lang="ts">
-import { XhColorSwatchPickerRoot } from "@xihan-ui/vue";
-
-const swatches = [
-  { value: "#e11d48", label: "玫红" },
-  { value: "#f59e0b", label: "琥珀" },
-  { value: "#10b981", label: "翠绿" },
-  { value: "#3b82f6", label: "天蓝" },
-];
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 24px">
-    <XhColorSwatchPickerRoot :swatches="swatches" default-value="#10b981" label="禁用" disabled />
-    <XhColorSwatchPickerRoot :swatches="swatches" default-value="#10b981" label="只读" read-only />
-    <XhColorSwatchPickerRoot :swatches="swatches" label="必填未选" invalid required />
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 24px">
-  <xh-color-swatch-picker default-value="#10b981" disabled>
-    <div data-xh-part="root">
-      <span data-xh-part="label">禁用</span>
-      <div data-xh-part="item" value="#e11d48" label="玫红">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#f59e0b" label="琥珀">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#10b981" label="翠绿">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#3b82f6" label="天蓝">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-    </div>
-  </xh-color-swatch-picker>
-
-  <xh-color-swatch-picker default-value="#10b981" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">只读</span>
-      <div data-xh-part="item" value="#e11d48" label="玫红">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#f59e0b" label="琥珀">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#10b981" label="翠绿">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#3b82f6" label="天蓝">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-    </div>
-  </xh-color-swatch-picker>
-
-  <xh-color-swatch-picker invalid required>
-    <div data-xh-part="root">
-      <span data-xh-part="label">必填未选</span>
-      <div data-xh-part="item" value="#e11d48" label="玫红">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#f59e0b" label="琥珀">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#10b981" label="翠绿">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-      <div data-xh-part="item" value="#3b82f6" label="天蓝">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="swatch"></span>
-        <span data-xh-part="indicator"></span>
-      </div>
-    </div>
-  </xh-color-swatch-picker>
-</div>
-```
-
-### 尺寸与语气
-
-格子边长跟随控件行高分三档；tone 决定选中描边与选中徽标使用哪族颜色
+tone 决定选中描边与选中徽标用哪族颜色，格子边长随控件行高分三档；禁用整组置灰，只读只阻止落值不阻止焦点，无效把描边转为警示色
 
 ```vue
 <script setup lang="ts">
 import { XhColorSwatchPickerRoot } from "@xihan-ui/vue";
 
-const sizes = ["sm", "md", "lg"] as const;
 const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+const sizes = ["sm", "md", "lg"] as const;
 const swatches = [
   { value: "#e11d48", label: "玫红" },
   { value: "#f59e0b", label: "琥珀" },
@@ -293,18 +251,8 @@ const swatches = [
 </script>
 
 <template>
-  <div style="display: flex; flex-direction: column; gap: 16px">
-    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
-      <XhColorSwatchPickerRoot
-        v-for="s in sizes"
-        :key="s"
-        :swatches="swatches"
-        :label="s"
-        :size="s"
-        default-value="#3b82f6"
-      />
-    </div>
-    <div style="display: flex; flex-wrap: wrap; gap: 24px">
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6)">
       <XhColorSwatchPickerRoot
         v-for="t in tones"
         :key="t"
@@ -315,15 +263,67 @@ const swatches = [
         default-value="#f59e0b"
       />
     </div>
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6); align-items: flex-start">
+      <XhColorSwatchPickerRoot
+        v-for="s in sizes"
+        :key="s"
+        :swatches="swatches"
+        :label="s"
+        :size="s"
+        default-value="#3b82f6"
+      />
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6)">
+      <XhColorSwatchPickerRoot :swatches="swatches" default-value="#10b981" label="禁用" disabled />
+      <XhColorSwatchPickerRoot :swatches="swatches" default-value="#10b981" label="只读" read-only />
+      <XhColorSwatchPickerRoot :swatches="swatches" label="必填未选" invalid required />
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhColorSwatchPickerRoot } from "@xihan-ui/react";
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+const sizes = ["sm", "md", "lg"] as const;
+const swatches = [
+  { value: "#e11d48", label: "玫红" },
+  { value: "#f59e0b", label: "琥珀" },
+  { value: "#10b981", label: "翠绿" },
+  { value: "#3b82f6", label: "天蓝" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-6)" }}>
+        {tones.map(t => (
+          <XhColorSwatchPickerRoot key={t} swatches={swatches} label={t} tone={t} size="sm" defaultValue="#f59e0b" />
+        ))}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-6)", alignItems: "flex-start" }}>
+        {sizes.map(s => (
+          <XhColorSwatchPickerRoot key={s} swatches={swatches} label={s} size={s} defaultValue="#3b82f6" />
+        ))}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-6)" }}>
+        <XhColorSwatchPickerRoot swatches={swatches} defaultValue="#10b981" label="禁用" disabled />
+        <XhColorSwatchPickerRoot swatches={swatches} defaultValue="#10b981" label="只读" readOnly />
+        <XhColorSwatchPickerRoot swatches={swatches} label="必填未选" invalid required />
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<!-- 九组结构相同，只有 size / tone 不同：由脚本铺出来，免得同一段标记抄九遍 -->
-<div style="display: flex; flex-direction: column; gap: 16px">
-  <div id="swatch-picker-sizes" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start"></div>
-  <div id="swatch-picker-tones" style="display: flex; flex-wrap: wrap; gap: 24px"></div>
+<!-- 十二组结构相同，只有 tone / size / 状态不同：由脚本铺出来，免得同一段标记抄十二遍 -->
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <div id="swatch-picker-tones" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6)"></div>
+  <div id="swatch-picker-sizes" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6); align-items: flex-start"></div>
+  <div id="swatch-picker-states" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6)"></div>
 </div>
 
 <script type="module">
@@ -348,7 +348,8 @@ const swatches = [
     const picker = document.createElement("xh-color-swatch-picker");
     for (const [name, value] of Object.entries(attrs))
       picker.setAttribute(name, value);
-    picker.setAttribute("default-value", initial);
+    if (initial)
+      picker.setAttribute("default-value", initial);
     const root = document.createElement("div");
     root.setAttribute("data-xh-part", "root");
     const label = document.createElement("span");
@@ -363,12 +364,16 @@ const swatches = [
     host.append(picker);
     picker.swatches = swatches;
   }
-  const sizes = document.getElementById("swatch-picker-sizes");
-  for (const size of ["sm", "md", "lg"])
-    mount(sizes, build(size, { size }, "#3b82f6"));
   const tones = document.getElementById("swatch-picker-tones");
   for (const tone of ["brand", "neutral", "success", "warning", "danger", "info"])
     mount(tones, build(tone, { tone, size: "sm" }, "#f59e0b"));
+  const sizes = document.getElementById("swatch-picker-sizes");
+  for (const size of ["sm", "md", "lg"])
+    mount(sizes, build(size, { size }, "#3b82f6"));
+  const states = document.getElementById("swatch-picker-states");
+  mount(states, build("禁用", { disabled: "" }, "#10b981"));
+  mount(states, build("只读", { "read-only": "" }, "#10b981"));
+  mount(states, build("必填未选", { invalid: "", required: "" }));
 </script>
 ```
 
@@ -389,16 +394,12 @@ const swatches = [
 
 ### 特性
 
-- 选中按颜色比较而不按字符串比较：`rgb(255, 0, 0)` 与 `#ff0000` 是同一格，受控 `value` 使用任一写法都能匹配。
-- 与单选组同一套 roving tabindex：整组只占一个 Tab 位，四个方向键在格子间移动焦点并选中，到末端回绕，禁用格跳过；Space 选中当前格。
-- 焦点从组外进入时落在已选中的格子，没有选中时落在第一格。
-- `swatches` 提供数据：可访问名称与禁用从数据中读取，格子部件只需报告 `value`；不写默认内容时按数据自动铺开。
-- 每格的色块面由 Swatch 家族绘制：无法解析的串只显示棋盘格，半透明颜色铺在棋盘格上。
-- `readOnly` 时方向键照常移动焦点但不取值；`disabled` 整组置灰，格子仍可聚焦。
+- 选中按颜色比较：`rgb(255, 0, 0)` 与 `#ff0000` 是同一格。
+- 每格的色块面与[颜色色块](./color-swatch)同一副画法：无法解析的串只显示棋盘格，半透明颜色铺在棋盘格上。
+- `disabled` 整组置灰，格子仍可聚焦。
 - 尺寸 sm / md / lg 三档：格子边长跟随控件行高，与旁边的按钮、字段等高。
 - 选中徽标与色块的品牌描边随 `data-tone` 变化；徽标自带一圈画布色描边，落在任何颜色上都可见。
 - 高对比模式下色块保留原色，选中描边与徽标换用系统高亮色；打印时徽标改为实边。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是 `swatches` 的每一格，格里依次是表单影子、色块面与选中标记；没给 `swatches` 时只有标题。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
 
 ### 组合
 
@@ -425,8 +426,8 @@ const swatches = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-color-swatch-picker>` |
-| Vue 组件 | `XhColorSwatchPickerItem` `XhColorSwatchPickerLabel` `XhColorSwatchPickerRoot` |
-| 组合式函数 | `useColorSwatchPicker` |
+| Vue / React 组件 | `XhColorSwatchPickerItem` `XhColorSwatchPickerLabel` `XhColorSwatchPickerRoot` |
+| Vue 组合式函数 | `useColorSwatchPicker` |
 | 状态机 | `colorSwatchPickerMachine` |
 | 皮肤 | `@xihan-ui/styles/color-swatch-picker.css` |
 
@@ -462,7 +463,7 @@ const swatches = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -548,7 +549,7 @@ const swatches = [
 | --- | --- | --- |
 | `root` | `aria-invalid` | 'true' \| 'false' |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `root` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `root` | `aria-readonly` | 'true' \| 'false' |
 | `root` | `aria-required` | 'true' \| 'false' |
 | `root` | `role` | 'radiogroup' |
@@ -563,7 +564,7 @@ const swatches = [
 - 根是 `role=radiogroup`，名称取 label 部件，未提供时读 `translations.group`；`label` 部件真渲染了时才输出 `aria-labelledby`。Vue / React 的 `label` 属性不论手写格子还是数据驱动都会铺出标题。
 - 直接放进[表单字段](./field)时，字段的标题并进组名、说明进描述链。
 - 每格是 `role=radio` 并显式输出 `aria-checked`；名称依次取 `label`、`swatches` 中的 `label`、`translations.swatch(value)`，颜色串无法表达含义时务必提供名称。
-- 禁用格用 `aria-disabled` 表达，仍可聚焦，仍是方向键的起点。
+- 禁用格用 `aria-disabled` 表达。
 - 每格内有一个 `inert` 的隐藏原生 radio 承接表单提交，不进入焦点序列与可访问树。
 
 ## 样式参考

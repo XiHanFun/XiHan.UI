@@ -78,6 +78,69 @@ const translations = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhReasoningContent,
+  XhReasoningIndicator,
+  XhReasoningLabel,
+  XhReasoningRoot,
+  XhReasoningTrigger,
+} from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+const full = "先看约束：只读一次文件，别改它。再看目标：找出导出面。";
+
+// 名字位不写内容时显示这几句，{seconds} 由组件代入
+const translations = {
+  label: "思考过程",
+  thinking: "正在思考…",
+  thinkingFor: "已想了 {seconds} 秒…",
+  thoughtFor: "想了 {seconds} 秒",
+};
+
+export default function Demo(): ReactNode {
+  const [streaming, setStreaming] = useState(true);
+  const [startTime, setStartTime] = useState(() => Date.now());
+  const [endTime, setEndTime] = useState<number | undefined>(undefined);
+  const [text, setText] = useState("");
+
+  // 挂载后才开始追加：组件函数体在服务端渲染时也执行，那里没有 window
+  useEffect(() => {
+    let at = 0;
+    let timer = 0;
+    setStartTime(Date.now());
+    function tick(): void {
+      at = Math.min(at + 2, full.length);
+      setText(full.slice(0, at));
+      if (at < full.length) {
+        timer = window.setTimeout(tick, 240);
+        return;
+      }
+      setEndTime(Date.now());
+      setStreaming(false);
+    }
+    tick();
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <XhReasoningRoot
+      streaming={streaming}
+      startTime={startTime}
+      endTime={endTime}
+      translations={translations}
+    >
+      <XhReasoningTrigger>
+        <XhReasoningIndicator />
+        <XhReasoningLabel />
+      </XhReasoningTrigger>
+      <XhReasoningContent>{text}</XhReasoningContent>
+    </XhReasoningRoot>
+  );
+}
+```
+
 ```html
 <xh-reasoning id="reasoning-basic" streaming>
   <div data-xh-part="root">
@@ -199,6 +262,64 @@ const notes = [
 </style>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhReasoningContent,
+  XhReasoningDuration,
+  XhReasoningIcon,
+  XhReasoningIndicator,
+  XhReasoningLabel,
+  XhReasoningRoot,
+  XhReasoningTrigger,
+} from "@xihan-ui/react";
+
+const notes = [
+  {
+    id: "a",
+    start: 0,
+    end: 2400,
+    text: "先确认这次只改皮肤：解剖与事件都不动，公开面就只增不减。",
+  },
+  {
+    id: "b",
+    start: 0,
+    end: 700,
+    text: "再看形态轴：ghost 关掉底与描边，缩进由左侧那条竖线接管。",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-2)" }}>
+      <p>把两处思考穿插在同一段回答里，它们不再各自占一张卡：</p>
+      {notes.map(note => (
+        <XhReasoningRoot
+          key={note.id}
+          variant="ghost"
+          startTime={note.start}
+          endTime={note.end}
+        >
+          {({ durationMs }) => (
+            <>
+              <XhReasoningTrigger>
+                <XhReasoningIcon />
+                <XhReasoningIndicator />
+                <XhReasoningLabel>思考过程</XhReasoningLabel>
+                <XhReasoningDuration>
+                  {`${((durationMs ?? 0) / 1000).toFixed(1)} 秒`}
+                </XhReasoningDuration>
+              </XhReasoningTrigger>
+              <XhReasoningContent>{note.text}</XhReasoningContent>
+            </>
+          )}
+        </XhReasoningRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <p>把两处思考穿插在同一段回答里，它们不再各自占一张卡：</p>
 
@@ -298,6 +419,53 @@ const rows = [
     </XhReasoningRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhReasoningContent,
+  XhReasoningIndicator,
+  XhReasoningLabel,
+  XhReasoningRoot,
+  XhReasoningTrigger,
+} from "@xihan-ui/react";
+
+const translations = {
+  label: "思考过程",
+  thinking: "正在思考…",
+  thoughtFor: "想了 {seconds} 秒",
+};
+
+const rows = [
+  { tone: "success", size: "md", label: "success" },
+  { tone: "warning", size: "md", label: "warning" },
+  { tone: "danger", size: "md", label: "danger" },
+  { tone: "brand", size: "sm", label: "sm" },
+  { tone: "brand", size: "lg", label: "lg" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {rows.map(row => (
+        <XhReasoningRoot
+          key={row.label}
+          tone={row.tone}
+          size={row.size}
+          translations={translations}
+          streaming
+        >
+          <XhReasoningTrigger>
+            <XhReasoningIndicator />
+            <XhReasoningLabel />
+          </XhReasoningTrigger>
+          <XhReasoningContent>{`${row.label}：先看约束，再看目标。`}</XhReasoningContent>
+        </XhReasoningRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -443,6 +611,92 @@ const translations = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhReasoningContent,
+  XhReasoningIndicator,
+  XhReasoningLabel,
+  XhReasoningRoot,
+  XhReasoningTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const notes = [
+  {
+    id: "plan",
+    start: 0,
+    end: 2400,
+    text: "先确认这次只改皮肤：解剖与事件都不动，公开面就只增不减。",
+  },
+  {
+    id: "check",
+    start: 0,
+    end: 900,
+    text: "再看形态轴：outline 只留一条描边，底色交回页面。",
+  },
+];
+
+const translations = {
+  label: "思考过程",
+  thinking: "正在思考…",
+  thoughtFor: "想了 {seconds} 秒",
+};
+
+export default function Demo(): ReactNode {
+  // 每段各占一位，外面那两颗钮改的是同一份状态
+  const [open, setOpen] = useState([true, false]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhButton size="sm" variant="outline" onClick={() => setOpen(open.map(() => true))}>
+          全部展开
+        </XhButton>
+        <XhButton size="sm" variant="outline" onClick={() => setOpen(open.map(() => false))}>
+          全部收起
+        </XhButton>
+      </div>
+
+      {notes.map((note, index) => (
+        <XhReasoningRoot
+          key={note.id}
+          open={open[index]}
+          onOpenChange={details => setOpen(open.map((v, i) => (i === index ? details.open : v)))}
+          variant="outline"
+          startTime={note.start}
+          endTime={note.end}
+          translations={translations}
+        >
+          <XhReasoningTrigger>
+            <XhReasoningIndicator />
+            <XhReasoningLabel />
+          </XhReasoningTrigger>
+          <XhReasoningContent>{note.text}</XhReasoningContent>
+        </XhReasoningRoot>
+      ))}
+
+      {/* 归档的那一段：开关按不动，正文停在收起 */}
+      <XhReasoningRoot
+        variant="outline"
+        disabled
+        open={false}
+        startTime={0}
+        endTime={12000}
+        translations={translations}
+      >
+        <XhReasoningTrigger>
+          <XhReasoningIndicator />
+          <XhReasoningLabel />
+        </XhReasoningTrigger>
+        <XhReasoningContent>这一段已归档，正文不再展开。</XhReasoningContent>
+      </XhReasoningRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div id="reasoning-controlled-demo" style="display: flex; flex-direction: column; gap: 12px">
   <div style="display: flex; gap: 8px">
@@ -570,8 +824,8 @@ const translations = {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-reasoning>` |
-| Vue 组件 | `XhReasoningContent` `XhReasoningDuration` `XhReasoningIcon` `XhReasoningIndicator` `XhReasoningLabel` `XhReasoningRoot` `XhReasoningTrigger` |
-| 组合式函数 | `useReasoning` |
+| Vue / React 组件 | `XhReasoningContent` `XhReasoningDuration` `XhReasoningIcon` `XhReasoningIndicator` `XhReasoningLabel` `XhReasoningRoot` `XhReasoningTrigger` |
+| Vue 组合式函数 | `useReasoning` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/reasoning.css` |
 
@@ -594,7 +848,7 @@ const translations = {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -691,11 +945,11 @@ const translations = {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-streaming` | ''（条件成立时才出现） |
-| `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost'（条件成立时才出现） |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
@@ -703,11 +957,12 @@ const translations = {
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |
 | `trigger` | `data-xh-action-profile` | 'disclosure-trigger' |
-| `trigger` | `data-xh-action-size` | props.size |
+| `trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `trigger` | `data-xh-action-variant` | 'ghost' |
 | `icon` | `data-streaming` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `label` | `data-instant` | ''（条件成立时才出现） |
 | `label` | `data-streaming` | ''（条件成立时才出现） |
 | `duration` | `data-instant` | ''（条件成立时才出现） |
@@ -736,6 +991,7 @@ const translations = {
 | `--xh-reasoning-icon-size` | `root` | `--xh-icon-size` | `default` | `--xh-_reasoning-icon-size` | reasoning 的 root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-reasoning-icon-streaming-fg` | `icon` | `color` | `streaming` | `--xh-fg-muted` | reasoning 的 icon 部件 color 覆盖槽。 |
 | `--xh-reasoning-indicator-fg` | `indicator` | `color` | `default` | `--xh-fg-subtle` | reasoning 的 indicator 部件 color 覆盖槽。 |
+| `--xh-reasoning-indicator-size` | `indicator` | `--xh-icon-size` | `default` | `--xh-_reasoning-indicator` | reasoning 的 indicator 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-reasoning-label-font-weight` | `label` | `font-weight` | `default` | `--xh-text-label-weight` | reasoning 的 label 部件 font-weight 覆盖槽。 |
 | `--xh-reasoning-label-streaming-fg` | `label` | `color` | `@media (prefers-reduced-motion: reduce)`<br>`@media print`<br>`motion=reduce`<br>`streaming`<br>`where([data-motion='reduce'])` | `--xh-fg-default` | reasoning 的 label 部件 color 覆盖槽。 |
 | `--xh-reasoning-px` | `content`<br>`trigger` | `margin-inline-start`<br>`padding-inline`<br>`padding-inline-end` | `default` | `--xh-_reasoning-px` | reasoning 的 content、trigger 部件 margin-inline-start、padding-inline、padding-inline-end 覆盖槽。 |
@@ -743,7 +999,7 @@ const translations = {
 | `--xh-reasoning-radius` | `root` | `border-radius` | `default` | `--xh-shape-surface` | reasoning 的 root 部件 border-radius 覆盖槽。 |
 | `--xh-reasoning-rail` | `content` | `border-inline-start` | `default` | `--xh-border-subtle` | reasoning 的 content 部件 border-inline-start 覆盖槽。 |
 | `--xh-reasoning-rail-inset` | `content` | `margin-inline-start` | `default` | `--xh-reasoning-px` | reasoning 的 content 部件 margin-inline-start 覆盖槽。 |
-| `--xh-reasoning-rail-width` | `content` | `border-inline-start` | `default` | `--xh-stroke-thin` | reasoning 的 content 部件 border-inline-start 覆盖槽。 |
+| `--xh-reasoning-rail-thickness` | `content` | `border-inline-start` | `default` | `--xh-stroke-thin` | reasoning 的 content 部件 border-inline-start 覆盖槽。 |
 | `--xh-reasoning-shadow` | `root` | `box-shadow` | `default`<br>`tone` | `0 0 0 transparent`<br>`none` | reasoning 的 root 部件 box-shadow 覆盖槽。 |
 | `--xh-reasoning-shimmer-duration` | `label` | `animation` | `streaming` | `--xh-motion-loop-shimmer` | reasoning 的 label 部件 animation 覆盖槽。 |
 | `--xh-reasoning-shimmer-from` | `label` | `background-image` | `streaming` | `--xh-fg-subtle` | reasoning 的 label 部件 background-image 覆盖槽。 |
@@ -751,7 +1007,7 @@ const translations = {
 | `--xh-reasoning-tone-bar` | `root` | `box-shadow` | `tone` | `--xh-stroke-thick` | reasoning 的 root 部件 box-shadow 覆盖槽。 |
 | `--xh-reasoning-tone-fg` | `root` | `box-shadow` | `tone` | `--xh-_tone-soft` | reasoning 的 root 部件 box-shadow 覆盖槽。 |
 | `--xh-reasoning-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | reasoning 的 trigger 部件 background-color 覆盖槽。 |
-| `--xh-reasoning-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-muted` | reasoning 的 trigger 部件 color 覆盖槽。 |
+| `--xh-reasoning-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-muted` | reasoning 的 trigger 部件 color 覆盖槽。 |
 | `--xh-reasoning-trigger-gap` | `trigger` | `gap` | `default` | `--xh-space-2` | reasoning 的 trigger 部件 gap 覆盖槽。 |
 | `--xh-reasoning-trigger-radius` | `root`<br>`trigger` | `border-radius` | `variant=ghost` | `--xh-shape-control` | reasoning 的 root、trigger 部件 border-radius 覆盖槽。 |
 <!-- xh-component-tokens:end -->

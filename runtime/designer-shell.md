@@ -502,7 +502,7 @@ overlay.addEventListener("transform", (event) => {
 | --- | --- |
 | `startMove(event, { copy? })` | 越过激活距离后移动全部选中项 |
 | `startMarquee(event, { additive? })` | 越过激活距离后开始框选 |
-| `cancel()` | 取消进行中的手势，派发 `cancel` |
+| `cancel()` | 取消进行中的手势：移动、缩放、旋转以 `phase: 'cancel'` 派发 `transform`，框选以 `phase: 'cancel'` 派发 `marquee` |
 | `focusToolbar()` | 把焦点交给上下文工具条：先交给工具条里 roving 的当前条目，没有就交给第一个能聚焦的；工具条没显示时什么都不做。返回是否交了 |
 | `focusMeasure()` | 把焦点交给尺寸徽标里第一个能改的数字框；徽标没显示数字框时什么都不做。返回是否交了 |
 
@@ -1348,7 +1348,7 @@ designer.extensions = [...presets, {
 
 ### 设置分区
 
-扩展的 `settings` 是若干设置分区，形状见上文「设置」。用 `collectSettingsSections` 把各款自己的分区与扩展的合起来交给设置对话框；分区 id 与内建的 `general`、`layout`、`toolbar` 或别的扩展重名时抛 `DesignerExtensionError`（名字空间 `settings-section`）。
+扩展的 `settings` 是若干设置分区，形状见上文「设置」。用 `collectSettingsSections` 把各款自己的分区与扩展的合起来交给设置对话框；分区 id 与内建的 `general`、`language`、`layout`、`toolbar`、`help`、`shortcuts`、`about` 或别的扩展重名时抛 `DesignerExtensionError`（名字空间 `settings-section`）。
 
 ### 引导步骤
 

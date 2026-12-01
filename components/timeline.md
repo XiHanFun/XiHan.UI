@@ -67,6 +67,60 @@ const events = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimelineConnector,
+  XhTimelineContent,
+  XhTimelineDescription,
+  XhTimelineIndicator,
+  XhTimelineItem,
+  XhTimelineRoot,
+  XhTimelineTime,
+  XhTimelineTitle,
+} from "@xihan-ui/react";
+
+const events = [
+  {
+    at: "2026-07-01T09:12",
+    label: "7 月 1 日 09:12",
+    title: "订单已创建",
+    description: "下单来源：网页端",
+  },
+  {
+    at: "2026-07-01T10:30",
+    label: "7 月 1 日 10:30",
+    title: "已发货",
+    description: "承运商已揽收",
+  },
+  {
+    at: "2026-07-02T14:05",
+    label: "7 月 2 日 14:05",
+    title: "已签收",
+    description: "本人签收",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTimelineRoot style={{ maxInlineSize: "360px" }}>
+      {events.map(e => (
+        <XhTimelineItem key={e.at}>
+          <XhTimelineIndicator />
+          <XhTimelineConnector />
+          <XhTimelineContent>
+            {/* datetime 由作者写，组件不代填机读时间 */}
+            <XhTimelineTime dateTime={e.at}>{e.label}</XhTimelineTime>
+            <XhTimelineTitle>{e.title}</XhTimelineTitle>
+            <XhTimelineDescription>{e.description}</XhTimelineDescription>
+          </XhTimelineContent>
+        </XhTimelineItem>
+      ))}
+    </XhTimelineRoot>
+  );
+}
+```
+
 ```html
 <xh-timeline>
   <ol data-xh-part="root" style="max-inline-size: 360px">
@@ -108,11 +162,15 @@ const events = [
 
 `data-scope="timeline"`：**`root`** · **`item`** · `label` · `indicator` · `connector` · `content` · `title` · `description` · `time`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `collection` 才铺：`<ol>` 里每条一个 `<li>`，依次是坐标列、圆点、连线与内容，内容里依次是时刻、标题与说明；条目字段与部件同名（`label`、`time`、`title`、`description`），给了哪项才铺哪一块，`datetime` 写成 `<time>` 的机读时间。圆点里的图标与待定项的转圈要用时手写结构。
+
 ## 示例
 
-### 逐条语气
+### 语气与尺寸
 
-tone 写在条目上，只为该条的圆点上色；不写 tone 的条目是中性圆点
+tone 写在条目上，只为该条的圆点上色，不写 tone 的条目是中性圆点；size 改变圆点直径、条目间距与字号，不传 size 即默认档
 
 ```vue
 <script setup lang="ts">
@@ -135,74 +193,268 @@ const events = [
   { tone: "danger", label: "09:26", title: "单元测试失败", description: "3 个用例未通过" },
   { tone: "success", label: "09:41", title: "重跑后通过", description: "产物已上传" },
 ] as const;
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "大" },
+] as const;
+
+const steps = [
+  { title: "提交", description: "12 个文件" },
+  { title: "合并", description: "两条评审意见" },
+];
 </script>
 
 <template>
-  <XhTimelineRoot style="max-inline-size: 360px">
-    <XhTimelineItem v-for="e in events" :key="e.title" :tone="e.tone">
-      <XhTimelineIndicator />
-      <XhTimelineConnector />
-      <XhTimelineContent>
-        <XhTimelineTime>{{ e.label }}</XhTimelineTime>
-        <XhTimelineTitle>{{ e.title }}</XhTimelineTitle>
-        <XhTimelineDescription>{{ e.description }}</XhTimelineDescription>
-      </XhTimelineContent>
-    </XhTimelineItem>
-  </XhTimelineRoot>
+  <div style="display: grid; gap: var(--xh-space-8)">
+    <XhTimelineRoot style="max-inline-size: 360px">
+      <XhTimelineItem v-for="e in events" :key="e.title" :tone="e.tone">
+        <XhTimelineIndicator />
+        <XhTimelineConnector />
+        <XhTimelineContent>
+          <XhTimelineTime>{{ e.label }}</XhTimelineTime>
+          <XhTimelineTitle>{{ e.title }}</XhTimelineTitle>
+          <XhTimelineDescription>{{ e.description }}</XhTimelineDescription>
+        </XhTimelineContent>
+      </XhTimelineItem>
+    </XhTimelineRoot>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-6)">
+      <div v-for="s in sizes" :key="s.label" style="inline-size: 200px">
+        <div style="margin-block-end: var(--xh-space-2); color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">
+          {{ s.label }}
+        </div>
+        <XhTimelineRoot :size="s.size">
+          <XhTimelineItem v-for="e in steps" :key="e.title">
+            <XhTimelineIndicator />
+            <XhTimelineConnector />
+            <XhTimelineContent>
+              <XhTimelineTitle>{{ e.title }}</XhTimelineTitle>
+              <XhTimelineDescription>{{ e.description }}</XhTimelineDescription>
+            </XhTimelineContent>
+          </XhTimelineItem>
+        </XhTimelineRoot>
+      </div>
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimelineConnector,
+  XhTimelineContent,
+  XhTimelineDescription,
+  XhTimelineIndicator,
+  XhTimelineItem,
+  XhTimelineRoot,
+  XhTimelineTime,
+  XhTimelineTitle,
+} from "@xihan-ui/react";
+
+// 第一条不写 tone，用 undefined 表达
+const events = [
+  { tone: undefined, label: "09:12", title: "收到请求", description: "队列长度 3" },
+  { tone: "info", label: "09:13", title: "开始构建", description: "拉取依赖" },
+  { tone: "warning", label: "09:21", title: "两条依赖有告警", description: "已按锁文件继续" },
+  { tone: "danger", label: "09:26", title: "单元测试失败", description: "3 个用例未通过" },
+  { tone: "success", label: "09:41", title: "重跑后通过", description: "产物已上传" },
+] as const;
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "大" },
+] as const;
+
+const steps = [
+  { title: "提交", description: "12 个文件" },
+  { title: "合并", description: "两条评审意见" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-8)" }}>
+      <XhTimelineRoot style={{ maxInlineSize: "360px" }}>
+        {events.map(e => (
+          <XhTimelineItem key={e.title} tone={e.tone}>
+            <XhTimelineIndicator />
+            <XhTimelineConnector />
+            <XhTimelineContent>
+              <XhTimelineTime>{e.label}</XhTimelineTime>
+              <XhTimelineTitle>{e.title}</XhTimelineTitle>
+              <XhTimelineDescription>{e.description}</XhTimelineDescription>
+            </XhTimelineContent>
+          </XhTimelineItem>
+        ))}
+      </XhTimelineRoot>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--xh-space-6)" }}>
+        {sizes.map(s => (
+          <div key={s.label} style={{ inlineSize: "200px" }}>
+            <div
+              style={{
+                marginBlockEnd: "var(--xh-space-2)",
+                color: "var(--xh-fg-muted)",
+                fontSize: "var(--xh-text-caption-size)",
+              }}
+            >
+              {s.label}
+            </div>
+            <XhTimelineRoot size={s.size}>
+              {steps.map(e => (
+                <XhTimelineItem key={e.title}>
+                  <XhTimelineIndicator />
+                  <XhTimelineConnector />
+                  <XhTimelineContent>
+                    <XhTimelineTitle>{e.title}</XhTimelineTitle>
+                    <XhTimelineDescription>{e.description}</XhTimelineDescription>
+                  </XhTimelineContent>
+                </XhTimelineItem>
+              ))}
+            </XhTimelineRoot>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<xh-timeline>
-  <ol data-xh-part="root" style="max-inline-size: 360px">
-    <!-- 第一条不写 tone -->
-    <li data-xh-part="item">
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="connector"></span>
-      <div data-xh-part="content">
-        <time data-xh-part="time">09:12</time>
-        <div data-xh-part="title">收到请求</div>
-        <div data-xh-part="description">队列长度 3</div>
-      </div>
-    </li>
-    <li data-xh-part="item" tone="info">
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="connector"></span>
-      <div data-xh-part="content">
-        <time data-xh-part="time">09:13</time>
-        <div data-xh-part="title">开始构建</div>
-        <div data-xh-part="description">拉取依赖</div>
-      </div>
-    </li>
-    <li data-xh-part="item" tone="warning">
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="connector"></span>
-      <div data-xh-part="content">
-        <time data-xh-part="time">09:21</time>
-        <div data-xh-part="title">两条依赖有告警</div>
-        <div data-xh-part="description">已按锁文件继续</div>
-      </div>
-    </li>
-    <li data-xh-part="item" tone="danger">
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="connector"></span>
-      <div data-xh-part="content">
-        <time data-xh-part="time">09:26</time>
-        <div data-xh-part="title">单元测试失败</div>
-        <div data-xh-part="description">3 个用例未通过</div>
-      </div>
-    </li>
-    <li data-xh-part="item" tone="success">
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="connector"></span>
-      <div data-xh-part="content">
-        <time data-xh-part="time">09:41</time>
-        <div data-xh-part="title">重跑后通过</div>
-        <div data-xh-part="description">产物已上传</div>
-      </div>
-    </li>
-  </ol>
-</xh-timeline>
+<div style="display: grid; gap: var(--xh-space-8)">
+  <div style="display: grid">
+    <xh-timeline>
+      <ol data-xh-part="root" style="max-inline-size: 360px">
+        <!-- 第一条不写 tone -->
+        <li data-xh-part="item">
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="connector"></span>
+          <div data-xh-part="content">
+            <time data-xh-part="time">09:12</time>
+            <div data-xh-part="title">收到请求</div>
+            <div data-xh-part="description">队列长度 3</div>
+          </div>
+        </li>
+        <li data-xh-part="item" tone="info">
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="connector"></span>
+          <div data-xh-part="content">
+            <time data-xh-part="time">09:13</time>
+            <div data-xh-part="title">开始构建</div>
+            <div data-xh-part="description">拉取依赖</div>
+          </div>
+        </li>
+        <li data-xh-part="item" tone="warning">
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="connector"></span>
+          <div data-xh-part="content">
+            <time data-xh-part="time">09:21</time>
+            <div data-xh-part="title">两条依赖有告警</div>
+            <div data-xh-part="description">已按锁文件继续</div>
+          </div>
+        </li>
+        <li data-xh-part="item" tone="danger">
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="connector"></span>
+          <div data-xh-part="content">
+            <time data-xh-part="time">09:26</time>
+            <div data-xh-part="title">单元测试失败</div>
+            <div data-xh-part="description">3 个用例未通过</div>
+          </div>
+        </li>
+        <li data-xh-part="item" tone="success">
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="connector"></span>
+          <div data-xh-part="content">
+            <time data-xh-part="time">09:41</time>
+            <div data-xh-part="title">重跑后通过</div>
+            <div data-xh-part="description">产物已上传</div>
+          </div>
+        </li>
+      </ol>
+    </xh-timeline>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-6)">
+    <div style="inline-size: 200px">
+      <div style="margin-block-end: var(--xh-space-2); color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">小</div>
+      <xh-timeline size="sm">
+        <ol data-xh-part="root">
+          <li data-xh-part="item">
+            <span data-xh-part="indicator"></span>
+            <span data-xh-part="connector"></span>
+            <div data-xh-part="content">
+              <div data-xh-part="title">提交</div>
+              <div data-xh-part="description">12 个文件</div>
+            </div>
+          </li>
+          <li data-xh-part="item">
+            <span data-xh-part="indicator"></span>
+            <span data-xh-part="connector"></span>
+            <div data-xh-part="content">
+              <div data-xh-part="title">合并</div>
+              <div data-xh-part="description">两条评审意见</div>
+            </div>
+          </li>
+        </ol>
+      </xh-timeline>
+    </div>
+
+    <div style="inline-size: 200px">
+      <div style="margin-block-end: var(--xh-space-2); color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">默认</div>
+      <!-- 这一档不写 size -->
+      <xh-timeline>
+        <ol data-xh-part="root">
+          <li data-xh-part="item">
+            <span data-xh-part="indicator"></span>
+            <span data-xh-part="connector"></span>
+            <div data-xh-part="content">
+              <div data-xh-part="title">提交</div>
+              <div data-xh-part="description">12 个文件</div>
+            </div>
+          </li>
+          <li data-xh-part="item">
+            <span data-xh-part="indicator"></span>
+            <span data-xh-part="connector"></span>
+            <div data-xh-part="content">
+              <div data-xh-part="title">合并</div>
+              <div data-xh-part="description">两条评审意见</div>
+            </div>
+          </li>
+        </ol>
+      </xh-timeline>
+    </div>
+
+    <div style="inline-size: 200px">
+      <div style="margin-block-end: var(--xh-space-2); color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">大</div>
+      <xh-timeline size="lg">
+        <ol data-xh-part="root">
+          <li data-xh-part="item">
+            <span data-xh-part="indicator"></span>
+            <span data-xh-part="connector"></span>
+            <div data-xh-part="content">
+              <div data-xh-part="title">提交</div>
+              <div data-xh-part="description">12 个文件</div>
+            </div>
+          </li>
+          <li data-xh-part="item">
+            <span data-xh-part="indicator"></span>
+            <span data-xh-part="connector"></span>
+            <div data-xh-part="content">
+              <div data-xh-part="title">合并</div>
+              <div data-xh-part="description">两条评审意见</div>
+            </div>
+          </li>
+        </ol>
+      </xh-timeline>
+    </div>
+  </div>
+</div>
 ```
 
 ### 内容所在的一侧
@@ -252,6 +504,56 @@ const events = [
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimelineConnector,
+  XhTimelineContent,
+  XhTimelineDescription,
+  XhTimelineIndicator,
+  XhTimelineItem,
+  XhTimelineRoot,
+  XhTimelineTitle,
+} from "@xihan-ui/react";
+
+// 中间一档不写 placement，用 undefined 表达
+const placements = [
+  { placement: undefined, label: "默认（内容在结束侧）" },
+  { placement: "start", label: "start（内容在起始侧）" },
+  { placement: "alternate", label: "alternate（逐条交替）" },
+] as const;
+
+const events = [
+  { title: "立项", description: "需求评审通过" },
+  { title: "开发", description: "三个迭代" },
+  { title: "上线", description: "灰度两周" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      {placements.map(p => (
+        <div key={p.label}>
+          <div style={{ marginBlockEnd: "8px", fontSize: "12px" }}>{p.label}</div>
+          <XhTimelineRoot placement={p.placement} style={{ inlineSize: "100%" }}>
+            {events.map(e => (
+              <XhTimelineItem key={e.title}>
+                <XhTimelineIndicator />
+                <XhTimelineConnector />
+                <XhTimelineContent>
+                  <XhTimelineTitle>{e.title}</XhTimelineTitle>
+                  <XhTimelineDescription>{e.description}</XhTimelineDescription>
+                </XhTimelineContent>
+              </XhTimelineItem>
+            ))}
+          </XhTimelineRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -393,6 +695,43 @@ const events = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimelineConnector,
+  XhTimelineContent,
+  XhTimelineIndicator,
+  XhTimelineItem,
+  XhTimelineRoot,
+  XhTimelineTime,
+  XhTimelineTitle,
+} from "@xihan-ui/react";
+
+const events = [
+  { tone: "success", label: "Q1", title: "内测" },
+  { tone: "success", label: "Q2", title: "公测" },
+  { tone: "info", label: "Q3", title: "商业化" },
+  { tone: undefined, label: "Q4", title: "海外版" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTimelineRoot orientation="horizontal" style={{ inlineSize: "100%" }}>
+      {events.map(e => (
+        <XhTimelineItem key={e.label} tone={e.tone}>
+          <XhTimelineIndicator />
+          <XhTimelineConnector />
+          <XhTimelineContent>
+            <XhTimelineTime>{e.label}</XhTimelineTime>
+            <XhTimelineTitle>{e.title}</XhTimelineTitle>
+          </XhTimelineContent>
+        </XhTimelineItem>
+      ))}
+    </XhTimelineRoot>
+  );
+}
+```
+
 ```html
 <xh-timeline orientation="horizontal">
   <ol data-xh-part="root" style="inline-size: 100%">
@@ -432,131 +771,6 @@ const events = [
 </xh-timeline>
 ```
 
-### 尺寸
-
-size 改变圆点直径、条目间距与字号，不传 size 即默认档
-
-```vue
-<script setup lang="ts">
-import {
-  XhTimelineConnector,
-  XhTimelineContent,
-  XhTimelineDescription,
-  XhTimelineIndicator,
-  XhTimelineItem,
-  XhTimelineRoot,
-  XhTimelineTitle,
-} from "@xihan-ui/vue";
-
-// 中间一档不写 size，用 undefined 表达
-const sizes = [
-  { size: "sm", label: "小" },
-  { size: undefined, label: "默认" },
-  { size: "lg", label: "大" },
-] as const;
-
-const events = [
-  { title: "提交", description: "12 个文件" },
-  { title: "合并", description: "两条评审意见" },
-];
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
-    <div v-for="s in sizes" :key="s.label" style="inline-size: 200px">
-      <div style="margin-block-end: 8px; font-size: 12px">{{ s.label }}</div>
-      <XhTimelineRoot :size="s.size">
-        <XhTimelineItem v-for="e in events" :key="e.title">
-          <XhTimelineIndicator />
-          <XhTimelineConnector />
-          <XhTimelineContent>
-            <XhTimelineTitle>{{ e.title }}</XhTimelineTitle>
-            <XhTimelineDescription>{{ e.description }}</XhTimelineDescription>
-          </XhTimelineContent>
-        </XhTimelineItem>
-      </XhTimelineRoot>
-    </div>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
-  <div style="inline-size: 200px">
-    <div style="margin-block-end: 8px; font-size: 12px">小</div>
-    <xh-timeline size="sm">
-      <ol data-xh-part="root">
-        <li data-xh-part="item">
-          <span data-xh-part="indicator"></span>
-          <span data-xh-part="connector"></span>
-          <div data-xh-part="content">
-            <div data-xh-part="title">提交</div>
-            <div data-xh-part="description">12 个文件</div>
-          </div>
-        </li>
-        <li data-xh-part="item">
-          <span data-xh-part="indicator"></span>
-          <span data-xh-part="connector"></span>
-          <div data-xh-part="content">
-            <div data-xh-part="title">合并</div>
-            <div data-xh-part="description">两条评审意见</div>
-          </div>
-        </li>
-      </ol>
-    </xh-timeline>
-  </div>
-
-  <div style="inline-size: 200px">
-    <div style="margin-block-end: 8px; font-size: 12px">默认</div>
-    <!-- 这一档不写 size -->
-    <xh-timeline>
-      <ol data-xh-part="root">
-        <li data-xh-part="item">
-          <span data-xh-part="indicator"></span>
-          <span data-xh-part="connector"></span>
-          <div data-xh-part="content">
-            <div data-xh-part="title">提交</div>
-            <div data-xh-part="description">12 个文件</div>
-          </div>
-        </li>
-        <li data-xh-part="item">
-          <span data-xh-part="indicator"></span>
-          <span data-xh-part="connector"></span>
-          <div data-xh-part="content">
-            <div data-xh-part="title">合并</div>
-            <div data-xh-part="description">两条评审意见</div>
-          </div>
-        </li>
-      </ol>
-    </xh-timeline>
-  </div>
-
-  <div style="inline-size: 200px">
-    <div style="margin-block-end: 8px; font-size: 12px">大</div>
-    <xh-timeline size="lg">
-      <ol data-xh-part="root">
-        <li data-xh-part="item">
-          <span data-xh-part="indicator"></span>
-          <span data-xh-part="connector"></span>
-          <div data-xh-part="content">
-            <div data-xh-part="title">提交</div>
-            <div data-xh-part="description">12 个文件</div>
-          </div>
-        </li>
-        <li data-xh-part="item">
-          <span data-xh-part="indicator"></span>
-          <span data-xh-part="connector"></span>
-          <div data-xh-part="content">
-            <div data-xh-part="title">合并</div>
-            <div data-xh-part="description">两条评审意见</div>
-          </div>
-        </li>
-      </ol>
-    </xh-timeline>
-  </div>
-</div>
-```
-
 ### 坐标列
 
 label 与内容对置：逐条交替排布时时间戳仍停在同一侧，不随内容左右跳动
@@ -594,6 +808,44 @@ const releases = [
     </XhTimelineItem>
   </XhTimelineRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimelineConnector,
+  XhTimelineContent,
+  XhTimelineDescription,
+  XhTimelineIndicator,
+  XhTimelineItem,
+  XhTimelineLabel,
+  XhTimelineRoot,
+  XhTimelineTitle,
+} from "@xihan-ui/react";
+
+const releases = [
+  { at: "2026-05-12", title: "1.0.0", description: "首个正式版" },
+  { at: "2026-06-30", title: "1.1.0", description: "拖拽排序与滚动条" },
+  { at: "2026-08-10", title: "1.2.0", description: "AI 组件族" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTimelineRoot placement="alternate" style={{ maxInlineSize: "520px" }}>
+      {releases.map(r => (
+        <XhTimelineItem key={r.title}>
+          <XhTimelineLabel>{r.at}</XhTimelineLabel>
+          <XhTimelineIndicator />
+          <XhTimelineConnector />
+          <XhTimelineContent>
+            <XhTimelineTitle>{r.title}</XhTimelineTitle>
+            <XhTimelineDescription>{r.description}</XhTimelineDescription>
+          </XhTimelineContent>
+        </XhTimelineItem>
+      ))}
+    </XhTimelineRoot>
+  );
+}
 ```
 
 ```html
@@ -669,6 +921,53 @@ const events = [
     </XhTimelineItem>
   </XhTimelineRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { PackageIcon, ReceiptIcon, TruckIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhTimelineConnector,
+  XhTimelineContent,
+  XhTimelineDescription,
+  XhTimelineIndicator,
+  XhTimelineItem,
+  XhTimelineRoot,
+  XhTimelineTime,
+  XhTimelineTitle,
+} from "@xihan-ui/react";
+
+const events = [
+  { tone: "success", icon: ReceiptIcon, time: "09-26 10:02", title: "已下单", description: "订单号 A-20931" },
+  { tone: "success", icon: PackageIcon, time: "09-26 16:40", title: "已出库", description: "上海仓 · 2 件" },
+  { tone: "info", icon: TruckIcon, time: "09-27 08:15", title: "运输中", description: "预计明天送达" },
+] as const;
+
+// 自定义属性不在 CSSProperties 的键里，整份样式按它断言
+const rootStyle = {
+  "maxInlineSize": "360px",
+  "--xh-timeline-indicator-size": "var(--xh-space-6)",
+  "--xh-icon-size": "var(--xh-glyph-size-sm)",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTimelineRoot style={rootStyle}>
+      {events.map(e => (
+        <XhTimelineItem key={e.title} tone={e.tone}>
+          <XhTimelineIndicator><XhIcon icon={e.icon} /></XhTimelineIndicator>
+          <XhTimelineConnector />
+          <XhTimelineContent>
+            <XhTimelineTime>{e.time}</XhTimelineTime>
+            <XhTimelineTitle>{e.title}</XhTimelineTitle>
+            <XhTimelineDescription>{e.description}</XhTimelineDescription>
+          </XhTimelineContent>
+        </XhTimelineItem>
+      ))}
+    </XhTimelineRoot>
+  );
+}
 ```
 
 ```html
@@ -760,6 +1059,57 @@ const events = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhSpinner,
+  XhTimelineConnector,
+  XhTimelineContent,
+  XhTimelineDescription,
+  XhTimelineIndicator,
+  XhTimelineItem,
+  XhTimelineRoot,
+  XhTimelineTime,
+  XhTimelineTitle,
+} from "@xihan-ui/react";
+
+const events = [
+  { tone: "success", time: "09-25 14:20", title: "提交报销", description: "差旅费 · ¥3,280" },
+  { tone: "success", time: "09-25 17:05", title: "部门经理通过", description: "王五 · 附言“同意”" },
+] as const;
+
+// 自定义属性不在 CSSProperties 的键里，整份样式按它断言
+const pendingIndicator = { "--xh-timeline-indicator-bg": "transparent" } as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTimelineRoot style={{ maxInlineSize: "360px" }}>
+      {events.map(e => (
+        <XhTimelineItem key={e.title} tone={e.tone}>
+          <XhTimelineIndicator />
+          <XhTimelineConnector />
+          <XhTimelineContent>
+            <XhTimelineTime>{e.time}</XhTimelineTime>
+            <XhTimelineTitle>{e.title}</XhTimelineTitle>
+            <XhTimelineDescription>{e.description}</XhTimelineDescription>
+          </XhTimelineContent>
+        </XhTimelineItem>
+      ))}
+      {/* 待定的一步：没有时刻，只说在等什么 */}
+      <XhTimelineItem>
+        <XhTimelineIndicator style={pendingIndicator}>
+          <XhSpinner size="sm" label="等待财务审批" />
+        </XhTimelineIndicator>
+        <XhTimelineContent>
+          <XhTimelineTitle>等待财务审批</XhTimelineTitle>
+          <XhTimelineDescription>通常在一个工作日内处理</XhTimelineDescription>
+        </XhTimelineContent>
+      </XhTimelineItem>
+    </XhTimelineRoot>
+  );
+}
+```
+
 ```html
 <xh-timeline>
   <ol data-xh-part="root" style="max-inline-size: 360px">
@@ -797,6 +1147,57 @@ const events = [
 </xh-timeline>
 ```
 
+### 数据写法
+
+只给 collection、不写结构时按标准结构铺：一条一个事件，坐标列、时刻、标题与说明给了哪项铺哪项，语气只染该条的圆点
+
+```vue
+<script setup lang="ts">
+import type { TimelineNode } from "@xihan-ui/headless";
+import { XhTimelineRoot } from "@xihan-ui/vue";
+
+const events: TimelineNode[] = [
+  { value: "submit", time: "09-25 14:20", datetime: "2026-09-25T14:20", title: "提交报销", description: "差旅费 · ¥3,280", tone: "success" },
+  { value: "manager", time: "09-25 17:05", datetime: "2026-09-25T17:05", title: "部门经理通过", description: "附言“同意”", tone: "success" },
+  { value: "finance", time: "09-26 10:12", datetime: "2026-09-26T10:12", title: "财务退回", description: "缺少住宿发票", tone: "danger" },
+];
+</script>
+
+<template>
+  <XhTimelineRoot :collection="events" style="max-inline-size: 360px" />
+</template>
+```
+
+```tsx
+import type { TimelineNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhTimelineRoot } from "@xihan-ui/react";
+
+const events: TimelineNode[] = [
+  { value: "submit", time: "09-25 14:20", datetime: "2026-09-25T14:20", title: "提交报销", description: "差旅费 · ¥3,280", tone: "success" },
+  { value: "manager", time: "09-25 17:05", datetime: "2026-09-25T17:05", title: "部门经理通过", description: "附言“同意”", tone: "success" },
+  { value: "finance", time: "09-26 10:12", datetime: "2026-09-26T10:12", title: "财务退回", description: "缺少住宿发票", tone: "danger" },
+];
+
+export default function Demo(): ReactNode {
+  return <XhTimelineRoot collection={events} style={{ maxInlineSize: 360 }} />;
+}
+```
+
+```html
+<xh-timeline id="timeline-collection">
+  <ol data-xh-part="root" style="max-inline-size: 360px"></ol>
+</xh-timeline>
+
+<script type="module">
+  document.getElementById("timeline-collection").collection = [
+    { value: "submit", time: "09-25 14:20", datetime: "2026-09-25T14:20", title: "提交报销", description: "差旅费 · ¥3,280", tone: "success" },
+    { value: "manager", time: "09-25 17:05", datetime: "2026-09-25T17:05", title: "部门经理通过", description: "附言“同意”", tone: "success" },
+    { value: "finance", time: "09-26 10:12", datetime: "2026-09-26T10:12", title: "财务退回", description: "缺少住宿发票", tone: "danger" },
+  ];
+</script>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -811,9 +1212,7 @@ const events = [
 ### 特性
 
 - 逐条可以有自己的语气（成功 / 失败 / 进行中）。
-- 内容可以固定在一侧，也可以左右交替。
-- 支持横排。
-- `label` 是与内容对置的一列，承载该条的坐标（日期、版本号）；逐条交替排布时时间戳不随内容左右跳动。
+- `label` 列与内容对置：逐条交替排布时坐标不随内容左右跳动。
 
 ### 组合
 
@@ -836,7 +1235,7 @@ const events = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-timeline>` |
-| Vue 组件 | `XhTimelineConnector` `XhTimelineContent` `XhTimelineDescription` `XhTimelineIndicator` `XhTimelineItem` `XhTimelineLabel` `XhTimelineRoot` `XhTimelineTime` `XhTimelineTitle` |
+| Vue / React 组件 | `XhTimelineConnector` `XhTimelineContent` `XhTimelineDescription` `XhTimelineIndicator` `XhTimelineItem` `XhTimelineLabel` `XhTimelineRoot` `XhTimelineTime` `XhTimelineTitle` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/timeline.css` |
 
@@ -844,9 +1243,24 @@ const events = [
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
+| `collection` | `readonly TimelineNode[]` |  | 事件数据：给了且不写结构时（Vue 不写默认插槽、React 不给 children、Web Components 只写 root）按它铺出标准结构。 作者手写结构时不读它。 |
 | `orientation` | `Orientation` |  | 事件排列方向：vertical 自上而下、horizontal 自起点向终点，默认 vertical。 |
 | `placement` | `TimelinePlacement` |  | 内容位于线的哪一侧：start / end / alternate，未提供时内容落在结束侧。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定圆点直径、条目间距与字号。 |
+
+### TimelineNode
+
+`collection` 的元素。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `string` |  | 条目身份，同一条时间线里唯一；不写时取下标。 |
+| `label` | `string` |  | 与内容对置的那一列：这一条的坐标（日期、版本号）。 |
+| `time` | `string` |  | 时刻文本，铺进 time。 |
+| `datetime` | `string` |  | time 的机读时间（`&lt;time datetime&gt;`）；组件拿不到时区与精度，不代填，给了才写。 |
+| `title` | `string` |  | 事件标题。 |
+| `description` | `string` |  | 标题下的说明。 |
+| `tone` | `Tone` |  | 该条的语气，只为该条的圆点上色。 |
 
 ### React 适配器 props
 
@@ -862,6 +1276,7 @@ const events = [
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
+| `collection` | `readonly TimelineNodeMeta[]` | 由 collection 推导的条目元信息，按数据顺序排列；未提供 collection 时为空数组。 |
 | `getRootProps` | `() => T['element']` |  |
 | `getItemProps` | `() => T['element']` |  |
 | `getLabelProps` | `() => T['element']` | 与内容对置的一列，放置该条的坐标；排布随整条线的方向与侧别变化。 |
@@ -905,15 +1320,15 @@ const events = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-orientation` | props.orientation |
-| `root` | `data-placement` | props.placement |
-| `root` | `data-size` | props.size |
-| `item` | `data-orientation` | props.orientation |
-| `item` | `data-placement` | props.placement |
-| `label` | `data-orientation` | props.orientation |
-| `label` | `data-placement` | props.placement |
-| `indicator` | `data-tone` | item.tone |
-| `connector` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `data-placement` | 'start' \| 'end' \| 'alternate'（条件成立时才出现） |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `item` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `item` | `data-placement` | 'start' \| 'end' \| 'alternate'（条件成立时才出现） |
+| `label` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `label` | `data-placement` | 'start' \| 'end' \| 'alternate'（条件成立时才出现） |
+| `indicator` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `connector` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

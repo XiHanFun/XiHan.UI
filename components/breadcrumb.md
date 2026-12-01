@@ -33,6 +33,22 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhBreadcrumbRoot } from "@xihan-ui/react";
+
+const items = [
+  { value: "home", label: "首页", href: "#/" },
+  { value: "components", label: "组件", href: "#/components" },
+  { value: "navigation", label: "导航", href: "#/components#navigation" },
+  { value: "breadcrumb", label: "面包屑", current: true },
+];
+
+export default function Demo(): ReactNode {
+  return <XhBreadcrumbRoot collection={items} />;
+}
+```
+
 ```html
 <xh-breadcrumb>
   <nav data-xh-part="root">
@@ -54,6 +70,10 @@ const items = [
 加粗的是必需部件。
 
 `data-scope="breadcrumb"`：**`root`** · **`list`** · **`item`** · **`link`** · `link-icon` · `separator` · `ellipsis` · `ellipsis-trigger`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+有序列表里按折叠后的序列一项一个 li，层与层之间是分隔符，被折叠的一段是装着展开按钮的折叠位；链接带图标时图标在前。Web Components 里分隔符与折叠位按钮的内容可用宿主直接子节点 `slot="separator:<后一项的值>"`（折叠位前的写 `separator:ellipsis`）与 `slot="ellipsis"` 给出。
 
 ## 示例
 
@@ -77,6 +97,23 @@ const items = [
 <template>
   <XhBreadcrumbRoot :collection="items" :max-items="3" />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhBreadcrumbRoot } from "@xihan-ui/react";
+
+const items = [
+  { value: "home", label: "首页", href: "#/" },
+  { value: "docs", label: "文档", href: "#/docs" },
+  { value: "guides", label: "指南", href: "#/docs/guides" },
+  { value: "components", label: "组件", href: "#/docs/guides/components" },
+  { value: "breadcrumb", label: "面包屑", current: true },
+];
+
+export default function Demo(): ReactNode {
+  return <XhBreadcrumbRoot collection={items} maxItems={3} />;
+}
 ```
 
 ```html
@@ -121,6 +158,21 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhBreadcrumbRoot } from "@xihan-ui/react";
+
+const items = [
+  { value: "workspace", label: "工作台", href: "#/workspace" },
+  { value: "projects", label: "项目", href: "#/workspace/projects" },
+  { value: "xihan-ui", label: "XiHan.UI", current: true },
+];
+
+export default function Demo(): ReactNode {
+  return <XhBreadcrumbRoot collection={items} renderSeparator={() => "•"} />;
+}
+```
+
 ```html
 <xh-breadcrumb>
   <nav data-xh-part="root">
@@ -163,6 +215,35 @@ const sizes = [
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhBreadcrumbRoot } from "@xihan-ui/react";
+
+const items = [
+  { value: "home", label: "首页", href: "#/" },
+  { value: "components", label: "组件", href: "#/components" },
+  { value: "breadcrumb", label: "面包屑", current: true },
+];
+const sizes = [
+  { label: "小", value: "sm" },
+  { label: "中", value: undefined },
+  { label: "大", value: "lg" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "16px", inlineSize: "min(560px, 100%)" }}>
+      {sizes.map(({ label, value }) => (
+        <div key={label} style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <span style={{ inlineSize: "24px", color: "var(--xh-fg-muted)" }}>{label}</span>
+          <XhBreadcrumbRoot collection={items} size={value} />
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -226,23 +307,20 @@ const sizes = [
 
 ### 特性
 
-- `collection` 可直接生成完整路径，也支持手写部件。
-- 不写结构时照标准结构铺：有序列表里按折叠后的序列一项一个 li，层与层之间是分隔符，被折叠的一段是装着展开按钮的折叠位；链接带图标时图标在前。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 root）时生成的节点出自同一个结构函数；Web Components 里分隔符与折叠位按钮的内容可用宿主直接子节点 `slot="separator:<后一项的值>"`（折叠位前的写 `separator:ellipsis`）与 `slot="ellipsis"` 给出。
-- `maxItems` 将过长路径的中间层折叠为一个省略位。省略位里的 `ellipsis-trigger` 是被折叠层级的入口：它是一枚按钮，键盘可达、读屏念出 `translations.ellipsis`（缺省 Show full path），按下即就地展开完整路径，省略位收起，焦点落到第一条展开出来的链接上；展开后不再折回。
+- `maxItems` 折起的中间层就地展开后不再折回。
 - Vue / React 由 `collection` 铺开时自动折叠与展开；Web Components 把完整路径逐层写成部件，在首层之后放一个装着触发器的省略位，元素按 `max-items` 收起中间层，展开后放出来。
 - 默认分隔符为一条斜线，可通过插槽或渲染函数替换。
-- 当前页使用 `aria-current="page"`，不参与键盘导航。
 
 ### 组合
 
 - 通常放在页头或正文标题之前。
-- `ellipsis` 是路径里的一个列表项，里面放 `ellipsis-trigger`；触发器不写内容时由皮肤画一枚省略号字形，写了内容即换成作者的，可及名始终取 `translations.ellipsis`。被收起的层级与展开后的省略位带 `hidden`，紧跟在它后面的分隔符由皮肤一并收起。
+- `ellipsis` 是路径里的一个列表项，里面放 `ellipsis-trigger`；触发器不写内容时由皮肤画一枚省略号字形，写了内容即换成作者的，可及名始终取 `translations.ellipsis`（缺省 Show full path）。被收起的层级与展开后的省略位带 `hidden`，紧跟在它后面的分隔符由皮肤一并收起。
 
 ### 接路由
 
 - Vue / React 的 `link` 缺省渲染 `<a>`，`href` 由作者写或取自 `collection`。接客户端路由时给 `XhBreadcrumbLink` 加 `asChild`，把路由链接放进去当唯一的子节点：部件属性与按压接线合到它渲出的元素上，跳转交给路由；子节点不是恰好一个元素时直接报错。
 - 当前页那条部件照样对点击 `preventDefault`、退出 Tab 序列；路由链接跳往当前路由本来也是空操作。
-- Web Components 不需要 asChild：`link` 本来就是作者写的节点，元素只往它身上写属性与监听、不替换它。路由库自己的链接元素，或自行拦截点击的 `<a>`，直接标 `data-xh-part="link"` 即可。
+- Web Components 不需要 `asChild`：路由库的链接元素或自行拦截点击的 `<a>` 直接标 `data-xh-part="link"`（与 Vue / React 的差异见[asChild 与事件取消](../adapters/#aschild-与事件取消)）。
 
 ```vue
 <XhBreadcrumbItem>
@@ -277,8 +355,8 @@ const sizes = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-breadcrumb>` |
-| Vue 组件 | `XhBreadcrumbEllipsis` `XhBreadcrumbEllipsisTrigger` `XhBreadcrumbItem` `XhBreadcrumbLink` `XhBreadcrumbLinkIcon` `XhBreadcrumbList` `XhBreadcrumbRoot` `XhBreadcrumbSeparator` |
-| 组合式函数 | `useBreadcrumb` |
+| Vue / React 组件 | `XhBreadcrumbEllipsis` `XhBreadcrumbEllipsisTrigger` `XhBreadcrumbItem` `XhBreadcrumbLink` `XhBreadcrumbLinkIcon` `XhBreadcrumbList` `XhBreadcrumbRoot` `XhBreadcrumbSeparator` |
+| Vue 组合式函数 | `useBreadcrumb` |
 | 状态机 | `breadcrumbMachine` |
 | 皮肤 | `@xihan-ui/styles/breadcrumb.css` |
 
@@ -366,7 +444,7 @@ const sizes = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-label` | translations.root |
-| `link` | `aria-current` | 'page' \| undefined |
+| `link` | `aria-current` | 'page'（条件成立时才出现） |
 | `link` | `aria-disabled` | 'true' \| 'false' |
 | `link-icon` | `aria-hidden` | 'true' |
 | `separator` | `aria-hidden` | 'true' |
@@ -395,9 +473,11 @@ const sizes = [
 | `link` | `data-xh-collection-item` | '' |
 | `link` | `data-xh-collection-size` | props.size |
 | `link` | `data-xh-collection-terminal` | ''（条件成立时才出现） |
+| `separator` | `data-xh-glyph` | '' |
 | `ellipsis-trigger` | `data-xh-collection-context` | 'nav' |
 | `ellipsis-trigger` | `data-xh-collection-item` | '' |
 | `ellipsis-trigger` | `data-xh-collection-size` | props.size |
+| `ellipsis-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

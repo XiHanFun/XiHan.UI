@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`spinner-overlay-toggle`),t=document.getElementById(`spinner-overlay`);e.addEventListener(`click`,()=>{t.loading=t.loading===!1,e.textContent=t.loading===!1?`重新加载`:`数据回来了`})}export{e as default};

@@ -14,24 +14,11 @@
 
 ## 用法
 
-按层级选择完整地区路径
+只写根组件就按 collection 铺出标题、触发器与逐级展开的各列，按层级选择完整地区路径；Web Components 的数据经 property 交
 
 ```vue
 <script setup lang="ts">
-import {
-  XhCascaderColumn,
-  XhCascaderContent,
-  XhCascaderControl,
-  XhCascaderIndicator,
-  XhCascaderItem,
-  XhCascaderItemIndicator,
-  XhCascaderItemText,
-  XhCascaderLabel,
-  XhCascaderPositioner,
-  XhCascaderRoot,
-  XhCascaderTrigger,
-  XhCascaderValueText,
-} from "@xihan-ui/vue";
+import { XhCascaderRoot } from "@xihan-ui/vue";
 
 const regions = [
   {
@@ -71,92 +58,60 @@ const regions = [
 </script>
 
 <template>
-  <XhCascaderRoot v-slot="{ levels }" :collection="regions" placeholder="请选择地区">
-    <XhCascaderLabel>收货地区</XhCascaderLabel>
-    <XhCascaderControl>
-      <XhCascaderTrigger>
-        <XhCascaderValueText />
-        <XhCascaderIndicator />
-      </XhCascaderTrigger>
-    </XhCascaderControl>
-    <XhCascaderPositioner>
-      <XhCascaderContent>
-        <XhCascaderColumn v-for="lv in levels" :key="lv.level" :level="lv.level">
-          <XhCascaderItem v-for="node in lv.items" :key="node.value" :value="node.value">
-            <XhCascaderItemText>{{ node.label }}</XhCascaderItemText>
-            <XhCascaderItemIndicator />
-          </XhCascaderItem>
-        </XhCascaderColumn>
-      </XhCascaderContent>
-    </XhCascaderPositioner>
-  </XhCascaderRoot>
+  <XhCascaderRoot :collection="regions" label="收货地区" placeholder="请选择地区" />
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCascaderRoot } from "@xihan-ui/react";
+
+const regions = [
+  {
+    value: "zhejiang",
+    label: "浙江",
+    children: [
+      {
+        value: "hangzhou",
+        label: "杭州",
+        children: [
+          { value: "xihu", label: "西湖区" },
+          { value: "binjiang", label: "滨江区" },
+        ],
+      },
+      {
+        value: "ningbo",
+        label: "宁波",
+        children: [{ value: "haishu", label: "海曙区" }],
+      },
+    ],
+  },
+  {
+    value: "jiangsu",
+    label: "江苏",
+    children: [
+      {
+        value: "nanjing",
+        label: "南京",
+        children: [
+          { value: "xuanwu", label: "玄武区" },
+          { value: "gulou", label: "鼓楼区（暂不开放）", disabled: true },
+        ],
+      },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return <XhCascaderRoot collection={regions} label="收货地区" placeholder="请选择地区" />;
+}
+```
+
 ```html
-<xh-cascader id="cascader-basic" placeholder="请选择地区">
-  <div data-xh-part="root">
-    <span data-xh-part="label">收货地区</span>
-    <div data-xh-part="control">
-      <button data-xh-part="trigger">
-        <span data-xh-part="value-text"></span>
-        <span data-xh-part="indicator"></span>
-      </button>
-    </div>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        <div data-xh-part="column" level="0">
-          <div data-xh-part="item" value="zhejiang">
-            <span data-xh-part="item-text">浙江</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="jiangsu">
-            <span data-xh-part="item-text">江苏</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-        <div data-xh-part="column" level="1">
-          <div data-xh-part="item" value="hangzhou">
-            <span data-xh-part="item-text">杭州</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="ningbo">
-            <span data-xh-part="item-text">宁波</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="nanjing">
-            <span data-xh-part="item-text">南京</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-        <div data-xh-part="column" level="2">
-          <div data-xh-part="item" value="xihu">
-            <span data-xh-part="item-text">西湖区</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="binjiang">
-            <span data-xh-part="item-text">滨江区</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="haishu">
-            <span data-xh-part="item-text">海曙区</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="xuanwu">
-            <span data-xh-part="item-text">玄武区</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="gulou">
-            <span data-xh-part="item-text">鼓楼区（暂不开放）</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</xh-cascader>
+<xh-cascader id="cascader-basic" label="收货地区" placeholder="请选择地区"></xh-cascader>
 
 <script type="module">
+  // 层级数据只走属性：标题、触发器与各列都照它铺
   const cascader = document.getElementById("cascader-basic");
   cascader.collection = [
     {
@@ -193,7 +148,6 @@ const regions = [
       ],
     },
   ];
-
 </script>
 ```
 
@@ -202,6 +156,12 @@ const regions = [
 加粗的是必需部件。
 
 `data-scope="cascader"`：`root` · `hidden-input` · `label` · `control` · **`trigger`** · `value-text` · `tag-list` · `indicator` · `clear-trigger` · `positioner` · **`content`** · `input` · `search-list` · `search-item` · `column` · `group` · `group-label` · `item` · `item-text` · `item-description` · `item-suffix` · `item-indicator` · `empty` · `loading` · `branch-loading` · `branch-error` · `branch-retry-trigger` · `footer`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+`label` 给标题文字，接着是盒（触发钮，`clearable` 时带清空钮）与浮层。触发钮里是值串、多选的标签行（只作展示，摆不下的折进 +N）与展开箭头；浮层里开了 `searchable` 时先是搜索框与候选列表，再是当前展开的各列（懒分支那一列末尾带在途、失败与重试三块），末尾是空态与在途占位。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
+标准结构不铺的部件：`hidden-input` · `group` · `group-label` · `item-suffix` · `footer`。
 
 ## 示例
 
@@ -288,6 +248,96 @@ const picked = ref<string[][]>([["fruit", "apple"], ["vegetable", "tomato"]]);
     </XhCascaderPositioner>
   </XhCascaderRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCascaderClearTrigger,
+  XhCascaderColumn,
+  XhCascaderContent,
+  XhCascaderControl,
+  XhCascaderIndicator,
+  XhCascaderItem,
+  XhCascaderItemIndicator,
+  XhCascaderItemText,
+  XhCascaderLabel,
+  XhCascaderOverflowTag,
+  XhCascaderPositioner,
+  XhCascaderRoot,
+  XhCascaderTag,
+  XhCascaderTagList,
+  XhCascaderTrigger,
+  XhCascaderValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const catalog = [
+  {
+    value: "fruit",
+    label: "水果",
+    children: [
+      { value: "apple", label: "苹果" },
+      { value: "banana", label: "香蕉" },
+    ],
+  },
+  {
+    value: "vegetable",
+    label: "蔬菜",
+    children: [
+      { value: "tomato", label: "番茄" },
+      { value: "potato", label: "土豆" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[][]>([["fruit", "apple"], ["vegetable", "tomato"]]);
+
+  return (
+    <XhCascaderRoot
+      value={picked}
+      onValueChange={details => setPicked(details.value)}
+      collection={catalog}
+      multiple
+      placeholder="可以多挑几条"
+    >
+      {({ levels, tags }) => (
+        <>
+          <XhCascaderLabel>采购清单</XhCascaderLabel>
+          <XhCascaderControl>
+            <XhCascaderTrigger>
+              <XhCascaderValueText />
+              {/* 标签行：有选中时露面、占位文字让位；标签身份写路径的比较键 */}
+              <XhCascaderTagList>
+                {tags.map(tag => (
+                  <XhCascaderTag key={tag.key} value={tag.key}>{tag.label}</XhCascaderTag>
+                ))}
+                <XhCascaderOverflowTag />
+              </XhCascaderTagList>
+              <XhCascaderIndicator />
+            </XhCascaderTrigger>
+            <XhCascaderClearTrigger />
+          </XhCascaderControl>
+          <XhCascaderPositioner>
+            <XhCascaderContent>
+              {levels.map(lv => (
+                <XhCascaderColumn key={lv.level} level={lv.level}>
+                  {lv.items.map(node => (
+                    <XhCascaderItem key={node.value} value={node.value}>
+                      <XhCascaderItemText>{node.label}</XhCascaderItemText>
+                      <XhCascaderItemIndicator />
+                    </XhCascaderItem>
+                  ))}
+                </XhCascaderColumn>
+              ))}
+            </XhCascaderContent>
+          </XhCascaderPositioner>
+        </>
+      )}
+    </XhCascaderRoot>
+  );
+}
 ```
 
 ```html
@@ -473,6 +523,90 @@ const invalid = computed(() => dept.value.length === 0);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCascaderClearTrigger,
+  XhCascaderColumn,
+  XhCascaderContent,
+  XhCascaderControl,
+  XhCascaderIndicator,
+  XhCascaderItem,
+  XhCascaderItemIndicator,
+  XhCascaderItemText,
+  XhCascaderLabel,
+  XhCascaderPositioner,
+  XhCascaderRoot,
+  XhCascaderTrigger,
+  XhCascaderValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const departments = [
+  {
+    value: "product",
+    label: "产品线",
+    children: [
+      { value: "design", label: "设计组" },
+      { value: "research", label: "用研组" },
+    ],
+  },
+  {
+    value: "tech",
+    label: "技术线",
+    children: [
+      { value: "web", label: "前端组" },
+      { value: "server", label: "服务端组" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [dept, setDept] = useState<string[][]>([]);
+  const invalid = dept.length === 0;
+
+  return (
+    <>
+      <XhCascaderRoot
+        value={dept}
+        onValueChange={details => setDept(details.value)}
+        collection={departments}
+        invalid={invalid}
+        placeholder="请选到具体的组"
+      >
+        {({ levels }) => (
+          <>
+            <XhCascaderLabel>所属部门</XhCascaderLabel>
+            <XhCascaderControl>
+              <XhCascaderTrigger>
+                <XhCascaderValueText />
+                <XhCascaderIndicator />
+              </XhCascaderTrigger>
+              <XhCascaderClearTrigger />
+            </XhCascaderControl>
+            <XhCascaderPositioner>
+              <XhCascaderContent>
+                {levels.map(lv => (
+                  <XhCascaderColumn key={lv.level} level={lv.level}>
+                    {lv.items.map(node => (
+                      <XhCascaderItem key={node.value} value={node.value}>
+                        <XhCascaderItemText>{node.label}</XhCascaderItemText>
+                        <XhCascaderItemIndicator />
+                      </XhCascaderItem>
+                    ))}
+                  </XhCascaderColumn>
+                ))}
+              </XhCascaderContent>
+            </XhCascaderPositioner>
+          </>
+        )}
+      </XhCascaderRoot>
+      {invalid && <p style={{ color: "var(--xh-fg-danger)" }}>这一项必填</p>}
+    </>
+  );
+}
+```
+
 ```html
 <xh-cascader id="cascader-invalid" invalid placeholder="请选到具体的组">
   <div data-xh-part="root">
@@ -630,6 +764,88 @@ function loadChildren({ node, signal }: CascaderLoadChildrenRequest): Promise<Ca
     </XhCascaderPositioner>
   </XhCascaderRoot>
 </template>
+```
+
+```tsx
+import type { CascaderLoadChildrenRequest, CascaderNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhCascaderColumn,
+  XhCascaderContent,
+  XhCascaderControl,
+  XhCascaderIndicator,
+  XhCascaderItem,
+  XhCascaderItemIndicator,
+  XhCascaderItemText,
+  XhCascaderLabel,
+  XhCascaderPositioner,
+  XhCascaderRoot,
+  XhCascaderTrigger,
+  XhCascaderValueText,
+} from "@xihan-ui/react";
+
+// 只写到省一级：下一层等展开时再取
+const regions: CascaderNode[] = [
+  { value: "zhejiang", label: "浙江", hasChildren: true },
+  { value: "jiangsu", label: "江苏", hasChildren: true },
+];
+
+// 下一层的数据在后端，这里用定时器代替一次请求
+const remote: Record<string, CascaderNode[]> = {
+  zhejiang: [
+    { value: "hangzhou", label: "杭州" },
+    { value: "ningbo", label: "宁波" },
+    { value: "wenzhou", label: "温州" },
+  ],
+  jiangsu: [
+    { value: "nanjing", label: "南京" },
+    { value: "suzhou", label: "苏州" },
+  ],
+};
+
+// 浮层收起或展开路径离开这一支时 signal 中止，把定时器一起撤掉
+function loadChildren({ node, signal }: CascaderLoadChildrenRequest): Promise<CascaderNode[]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, 800, remote[node.value] ?? []);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    });
+  });
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCascaderRoot collection={regions} loadChildren={loadChildren} placeholder="请选择地区">
+      {({ levels }) => (
+        <>
+          <XhCascaderLabel>收货地区</XhCascaderLabel>
+          <XhCascaderControl>
+            <XhCascaderTrigger>
+              <XhCascaderValueText />
+              <XhCascaderIndicator />
+            </XhCascaderTrigger>
+          </XhCascaderControl>
+          <XhCascaderPositioner>
+            <XhCascaderContent>
+              {/* levels 含取回的那一层；还没取回时也有一个空层，在途提示铺在它里面 */}
+              {levels.map(lv => (
+                <XhCascaderColumn key={lv.level} level={lv.level}>
+                  {lv.items.map(node => (
+                    <XhCascaderItem key={node.value} value={node.value}>
+                      <XhCascaderItemText>{node.label}</XhCascaderItemText>
+                      <XhCascaderItemIndicator />
+                    </XhCascaderItem>
+                  ))}
+                </XhCascaderColumn>
+              ))}
+            </XhCascaderContent>
+          </XhCascaderPositioner>
+        </>
+      )}
+    </XhCascaderRoot>
+  );
+}
 ```
 
 ```html
@@ -798,6 +1014,97 @@ const regions = [
     </XhCascaderPositioner>
   </XhCascaderRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCascaderColumn,
+  XhCascaderContent,
+  XhCascaderControl,
+  XhCascaderIndicator,
+  XhCascaderInput,
+  XhCascaderItem,
+  XhCascaderItemIndicator,
+  XhCascaderItemText,
+  XhCascaderLabel,
+  XhCascaderPositioner,
+  XhCascaderRoot,
+  XhCascaderSearchList,
+  XhCascaderTrigger,
+  XhCascaderValueText,
+} from "@xihan-ui/react";
+
+const regions = [
+  {
+    value: "zhejiang",
+    label: "浙江",
+    children: [
+      {
+        value: "hangzhou",
+        label: "杭州",
+        children: [
+          { value: "xihu", label: "西湖区" },
+          { value: "binjiang", label: "滨江区" },
+        ],
+      },
+      { value: "ningbo", label: "宁波", children: [{ value: "haishu", label: "海曙区" }] },
+    ],
+  },
+  {
+    value: "jiangsu",
+    label: "江苏",
+    children: [
+      {
+        value: "nanjing",
+        label: "南京",
+        children: [
+          { value: "xuanwu", label: "玄武区" },
+          { value: "gulou", label: "鼓楼区（暂不开放）", disabled: true },
+        ],
+      },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCascaderRoot
+      collection={regions}
+      translations={{ noMatch: "未找到匹配的地区" }}
+      searchable
+      placeholder="试试输入「西湖」或「苏州」"
+    >
+      {({ levels }) => (
+        <>
+          <XhCascaderLabel>收货地区</XhCascaderLabel>
+          <XhCascaderControl>
+            <XhCascaderTrigger>
+              <XhCascaderValueText />
+              <XhCascaderIndicator />
+            </XhCascaderTrigger>
+          </XhCascaderControl>
+          <XhCascaderPositioner>
+            <XhCascaderContent>
+              <XhCascaderInput placeholder="搜索地区" />
+              <XhCascaderSearchList />
+              {levels.map(lv => (
+                <XhCascaderColumn key={lv.level} level={lv.level}>
+                  {lv.items.map(node => (
+                    <XhCascaderItem key={node.value} value={node.value}>
+                      <XhCascaderItemText>{node.label}</XhCascaderItemText>
+                      <XhCascaderItemIndicator />
+                    </XhCascaderItem>
+                  ))}
+                </XhCascaderColumn>
+              ))}
+            </XhCascaderContent>
+          </XhCascaderPositioner>
+        </>
+      )}
+    </XhCascaderRoot>
+  );
+}
 ```
 
 ```html
@@ -1035,6 +1342,116 @@ const filter: CascaderFilter = (candidate, query) =>
 </template>
 ```
 
+```tsx
+import type { CascaderFilter } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhCascaderColumn,
+  XhCascaderContent,
+  XhCascaderControl,
+  XhCascaderIndicator,
+  XhCascaderInput,
+  XhCascaderItem,
+  XhCascaderItemIndicator,
+  XhCascaderItemText,
+  XhCascaderLabel,
+  XhCascaderPositioner,
+  XhCascaderRoot,
+  XhCascaderSearchList,
+  XhCascaderTrigger,
+  XhCascaderValueText,
+} from "@xihan-ui/react";
+
+const regions = [
+  {
+    value: "zhejiang",
+    label: "浙江",
+    children: [
+      {
+        value: "hangzhou",
+        label: "杭州",
+        children: [
+          { value: "xihu", label: "西湖区" },
+          { value: "binjiang", label: "滨江区" },
+        ],
+      },
+      { value: "ningbo", label: "宁波", children: [{ value: "haishu", label: "海曙区" }] },
+    ],
+  },
+  {
+    value: "jiangsu",
+    label: "江苏",
+    children: [
+      {
+        value: "nanjing",
+        label: "南京",
+        children: [
+          { value: "xuanwu", label: "玄武区" },
+          { value: "gulou", label: "鼓楼区（暂不开放）", disabled: true },
+        ],
+      },
+    ],
+  },
+];
+
+// 每一段的拼音首字母；filter 按值查它，连成整条路径再比
+const initials: Record<string, string> = {
+  zhejiang: "zj",
+  hangzhou: "hz",
+  xihu: "xh",
+  binjiang: "bj",
+  ningbo: "nb",
+  haishu: "hs",
+  jiangsu: "js",
+  nanjing: "nj",
+  xuanwu: "xw",
+  gulou: "gl",
+};
+
+const filter: CascaderFilter = (candidate, query) =>
+  candidate.path.map(value => initials[value] ?? "").join("").includes(query.toLowerCase());
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCascaderRoot
+      collection={regions}
+      translations={{ noMatch: "未找到匹配的地区" }}
+      searchable
+      filter={filter}
+      placeholder="试试输入「zjhz」或「xh」"
+    >
+      {({ levels }) => (
+        <>
+          <XhCascaderLabel>收货地区</XhCascaderLabel>
+          <XhCascaderControl>
+            <XhCascaderTrigger>
+              <XhCascaderValueText />
+              <XhCascaderIndicator />
+            </XhCascaderTrigger>
+          </XhCascaderControl>
+          <XhCascaderPositioner>
+            <XhCascaderContent>
+              <XhCascaderInput placeholder="输入拼音首字母" />
+              <XhCascaderSearchList />
+              {levels.map(lv => (
+                <XhCascaderColumn key={lv.level} level={lv.level}>
+                  {lv.items.map(node => (
+                    <XhCascaderItem key={node.value} value={node.value}>
+                      <XhCascaderItemText>{node.label}</XhCascaderItemText>
+                      <XhCascaderItemIndicator />
+                    </XhCascaderItem>
+                  ))}
+                </XhCascaderColumn>
+              ))}
+            </XhCascaderContent>
+          </XhCascaderPositioner>
+        </>
+      )}
+    </XhCascaderRoot>
+  );
+}
+```
+
 ```html
 <xh-cascader id="cascader-custom-filter" searchable placeholder="试试输入「zjhz」或「xh」">
   <div data-xh-part="root">
@@ -1197,20 +1614,20 @@ const filter: CascaderFilter = (candidate, query) =>
 ### 特性
 
 - `changeOnSelect` 允许选择中间层。
-- `expandTrigger` 支持点击或悬停展开。
-- `multiple`、`cascade` 与 `checkedStrategy` 控制多选及路径收敛方式。
-- 多选的已选路径在触发器里排成标签，与[选择器](./select)同一套呈现：文字是整条路径（按 `separator` 连缀），超出 `maxTagCount`（默认 3）合并为 `+N`；标签身份写路径的比较键（`api.tags` 里的 `key`），触发器外可放带删除钮的标签，value-text 仍留在 DOM 里给触发器的可及名。
+- 缺省点击展开子列，`expandOnHover` 改为指针划过就展开。
+- `multiple`、`cascade` 与 `checkedStrategy` 控制多选及路径收敛方式。多选时列里的条目用行首勾选框标出勾选，级联半选在方框里画横杠；单选仍是行尾对号。搜索候选是整条路径的一行，仍在行尾标勾。
+- 多选的已选路径在触发器里排成标签，与[选择器](./select)同一套呈现：文字是整条路径（按 `separator` 连缀），超出 `maxTagCount` 合并为 `+N`；标签身份写路径的比较键（`api.tags` 里的 `key`），触发器外可放带删除钮的标签，value-text 仍留在 DOM 里给触发器的可及名。
+- `maxSelected` 给多选设上限，只在不开 `cascade` 时生效。
 - `searchable` 按完整路径筛选选项；`filter` 接管匹配规则，拿到的候选是一条可落值的完整路径（`path` 与逐段的 `labels`），检索词已 trim，空串不调用。搜索框与命令面板、穿梭框的搜索框同一种写法：控件高与字号随尺寸档，只画一道面内分隔的下划线，聚焦不画环（插入符就是焦点指示），占位文字与其它字段同一支前景。
 - 选项可逐条声明语气，不向下传导；搜索结果取整条路径末段的语气。
 - 选项可写副文本，第 2 行放一句解释，与标题同列、走 muted 档。
 - 选项行尾留一格给作者（计数、徽标）。
-- 懒加载：节点写 `hasChildren: true` 不给 `children` 即是懒分支，照样算分支、右边开一列；展开路径走到它时由 `loadChildren({ node, path, signal })` 取回直接子项，结果留在组件里并进 `api.collection` 与 `levels`，宿主不必重建 collection。那一列在途时报 `aria-busy` 并露出 `branch-loading`，失败时露出 `branch-error` 与 `branch-retry-trigger`（不占 Tab 位，父条目上按 Enter / Space 同样重试）；取回空数组即成了叶子，可以落值。三块由适配器在列末自动铺出，文案走 `translations.loading` / `branchError` / `retry`。展开路径离开、浮层收起、重试、节点换代与卸载都会中止在途请求，迟到的结果不写回。`onBranchLoadStart` / `onBranchLoad` / `onBranchLoadError`（三端事件 `branch-load-start` / `branch-load` / `branch-load-error`）公开有效请求的生命周期，`api.branchLoadState(value)` 读取状态。
+- 懒加载：节点写 `hasChildren: true` 不给 `children` 即是懒分支，展开路径走到它时由 `loadChildren({ node, path, signal })` 取回直接子项，结果并进 `api.collection` 与 `levels`。那一列在途时报 `aria-busy` 并露出 `branch-loading`，失败时露出 `branch-error` 与 `branch-retry-trigger`（不占 Tab 位），文案走 `translations.loading` / `branchError` / `retry`。展开路径离开、浮层收起、重试、节点换代与卸载都会中止在途请求，迟到的结果不写回。`onBranchLoadStart` / `onBranchLoad` / `onBranchLoadError` 公开有效请求的生命周期，`api.branchLoadState(value)` 读取状态。
 - 支持空状态、整浮层加载状态与原生表单提交。
-- 选中项使用末端标记，半选项使用横线。
 - 浮层锚在字段盒上、与盒起始缘对齐，宽度按内容定：每一列按条目的自然宽度，不随字段盒拉伸，长选项撑到条目上限为止、余下的在条目里截断；搜索框不参与定宽，铺满列撑出的宽度；面板随列数伸展，宽过可用区时收成可用宽度并在面内横滚。
 - 面板含多列，取不透景的实体浮起面，与时间选择同一档。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是盒（触发钮，`clearable` 时带清空钮）与浮层。触发钮里是值串、多选的标签行（只作展示，摆不下的折进 +N）与展开箭头；浮层里开了 `searchable` 时先是搜索框与候选列表，再是当前展开的各列（懒分支那一列末尾带在途、失败与重试三块），末尾是空态与在途占位。分组、条目行尾与底部操作区不在其中，要用时手写结构。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+- 表格每行一个级联选择时，用 `lazyMount` 推迟、`unmountOnExit` 收回各列与搜索框的挂载；触发器里的选中文字与标签按 `collection` 算，不受这两项影响。Web Components 生成的内容照同一规则增删；手写的内容写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- 占位态照[集合的占位规则](../design/patterns#占位态)；每列定高，空态与在途占位撑到一列的高度、居中落在面板里，开合之间面板不跳高。
 
 ### 组合
 
@@ -1222,11 +1639,11 @@ const filter: CascaderFilter = (candidate, query) =>
 - 层级建议控制在三层以内。
 - 回显完整路径，避免同名末级选项产生歧义。
 - 自定义条目时保留 `item-text` 与 `item-indicator`。
+- 多选时明确约定 `checkedStrategy`。
 
 ### 反模式
 
 - 不要在异步加载时隐藏已有列。
-- 多选时明确约定 `checkedStrategy`。
 
 ## API 参考
 
@@ -1235,8 +1652,8 @@ const filter: CascaderFilter = (candidate, query) =>
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-cascader>` |
-| Vue 组件 | `XhCascaderClearTrigger` `XhCascaderColumn` `XhCascaderContent` `XhCascaderControl` `XhCascaderFooter` `XhCascaderGroup` `XhCascaderGroupLabel` `XhCascaderIndicator` `XhCascaderInput` `XhCascaderItem` `XhCascaderItemDeleteTrigger` `XhCascaderItemDescription` `XhCascaderItemIndicator` `XhCascaderItemSuffix` `XhCascaderItemText` `XhCascaderLabel` `XhCascaderLoading` `XhCascaderOverflowTag` `XhCascaderPositioner` `XhCascaderRoot` `XhCascaderSearchList` `XhCascaderTag` `XhCascaderTagLabel` `XhCascaderTagList` `XhCascaderTrigger` `XhCascaderValueText` |
-| 组合式函数 | `useCascader` |
+| Vue / React 组件 | `XhCascaderClearTrigger` `XhCascaderColumn` `XhCascaderContent` `XhCascaderControl` `XhCascaderFooter` `XhCascaderGroup` `XhCascaderGroupLabel` `XhCascaderIndicator` `XhCascaderInput` `XhCascaderItem` `XhCascaderItemDeleteTrigger` `XhCascaderItemDescription` `XhCascaderItemIndicator` `XhCascaderItemSuffix` `XhCascaderItemText` `XhCascaderLabel` `XhCascaderLoading` `XhCascaderOverflowTag` `XhCascaderPositioner` `XhCascaderRoot` `XhCascaderSearchList` `XhCascaderTag` `XhCascaderTagLabel` `XhCascaderTagList` `XhCascaderTrigger` `XhCascaderValueText` |
+| Vue 组合式函数 | `useCascader` |
 | 状态机 | `cascaderMachine` |
 | 皮肤 | `@xihan-ui/styles/cascader.css` |
 
@@ -1254,10 +1671,11 @@ const filter: CascaderFilter = (candidate, query) =>
 | `form` | `string` |  | 关联的原生表单 ID；指定后覆盖祖先表单归属。 |
 | `open` | `boolean` |  | 展开态。提供即受控：内部不再自行修改，只发 onOpenChange。 |
 | `defaultOpen` | `boolean` |  |  |
-| `expandTrigger` | `CascaderExpandTrigger` |  | 子列的展开方式，默认 click。 |
+| `expandOnHover` | `boolean` |  | 指针划过条目就展开子列，默认关（点击条目才展开）。键盘一律使用右方向键，不受该开关影响。 |
 | `changeOnSelect` | `boolean` |  | 中间层（分支）也可以落值。关闭时点击分支只展开子列，不改变选中值。 |
 | `multiple` | `boolean` |  | 多选：选中为路径集合，选中后浮层不收起、焦点留在列中以便继续选择；已选路径在触发器里排成标签。 |
 | `maxTagCount` | `number` |  | 多选标签最多显示的数量，其余折叠进 overflowCount、合成 +N 标签；默认 3。 |
+| `maxSelected` | `number` |  | 多选下最多选几条路径，只在不开 cascade 时生效：级联勾选一次带上整枝，对外值的条数又随收敛策略变，上限在那里没有唯一的算法。 选满后没选中的叶子转 aria-disabled、点击与确认键都选不进去，但方向键照样落得上去；分支照常铺开子列—— changeOnSelect 下它只是不落值、勾选框降级，行不换禁用面。搜索结果是平铺的列表，没选中的候选按禁用处理。 已选的照旧可以点掉，点掉一条即腾出名额。只拦用户这一路的加选，setValue 与受控 value 原样收下。 非整数向下取整，小于 1 或不是有限数时不设上限；单选下不生效。 |
 | `searchable` | `boolean` |  | 开启搜索：input 部件可用，输入后整条路径连缀过滤、候选替换列视图。 |
 | `filter` | `CascaderFilter` |  | 自定义搜索匹配；缺省为整条路径的显示名连缀后大小写不敏感包含。 |
 | `cascade` | `boolean` |  | 多选下父子级联勾选：点击分支整枝传导、子全勾父勾、部分勾选半选， 禁用子树整棵冻结。默认 false（按路径原样切换）；单选下无效。 |
@@ -1273,9 +1691,11 @@ const filter: CascaderFilter = (candidate, query) =>
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定触发框与条目的几何档位。 |
 | `placeholder` | `string` |  | 无选中时 value-text 显示的占位文字。 |
 | `separator` | `string` |  | 路径回显的连接符，默认 ' / '。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `loop` | `boolean` |  | 列内上下键到达首尾是否回绕，默认 true。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的各列与搜索框，默认 false。页面上级联选择很多（表格每行一个）时， 收起态每个实例背着的整份列是挂载开销的大头。positioner、content 与空态、在途两个占位照旧常驻，触发器的 aria-controls 始终指得到它。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的各列与搜索框，默认 false；下次展开重新挂载。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr；只对调左右方向键的进入子列 / 返回上一列语义。 |
 | `onValueChange` | `(details: CascaderValueChangeDetails) => void` |  | value 变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
 | `onClear` | `() => void` |  | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
@@ -1300,12 +1720,12 @@ const filter: CascaderFilter = (candidate, query) =>
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `CascaderValueChangeDetails` | 选中路径集合变化；detail 为 `{ value: string[][] }` |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 | `open-change` | `CascaderOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
 | `branch-load-start` | `CascaderBranchLoadStartDetails` | 懒分支请求开始；detail 为 `{ value, path, node, reason }` |
 | `branch-load` | `CascaderBranchLoadDetails` | 懒分支请求成功；detail 为 `{ value, path, node, children }` |
@@ -1391,6 +1811,7 @@ const filter: CascaderFilter = (candidate, query) =>
 | `canClear` | `boolean` | 清空按钮当前是否可按。 |
 | `tags` | `CascaderTagMeta[]` | 可见标签（受 maxTagCount 截断），与 value 同序；文字是整条路径的显示名按 separator 连缀。 |
 | `overflowCount` | `number` | 被 maxTagCount 折叠的标签数。 |
+| `maxSelected` | `number \| null` | 生效的多选上限；单选、开了级联或没设上限时为 null。 |
 | `overflowText` | `string` | +N 标签显示的文字（由 translations.overflowTag 计算）；没有折叠的标签时为空串。 |
 | `isSelected` | `(value: string) => boolean` | 该条目是否为某条选中路径的末项。 |
 | `isIndeterminate` | `(value: string) => boolean` | 级联模式下该分支是否半选（有效叶后代部分勾选）；非级联恒为 false。 |
@@ -1443,6 +1864,7 @@ const filter: CascaderFilter = (candidate, query) =>
 | `getItemDescriptionProps` | `(props: CascaderItemProps) => T['element']` |  |
 | `getItemSuffixProps` | `(props: CascaderItemProps) => T['element']` |  |
 | `getItemIndicatorProps` | `(props: CascaderItemProps) => T['element']` |  |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的各列与搜索框此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner、content 与空态、在途两个占位不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -1499,31 +1921,31 @@ const filter: CascaderFilter = (candidate, query) =>
 | `trigger` | `role` | 'combobox' |
 | `indicator` | `aria-hidden` | 'true' |
 | `clear-trigger` | `aria-label` | translations.clearTrigger |
-| `content` | `aria-busy` | 'true' \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
-| `input` | `aria-activedescendant` | `search-item` 部件的 id \| undefined |
+| `content` | `aria-busy` | 'true'（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `input` | `aria-activedescendant` | `search-item` 部件的 id（条件成立时才出现） |
 | `input` | `aria-autocomplete` | 'list' |
 | `input` | `aria-controls` | `search-list` 部件的 id |
 | `input` | `aria-label` | translations.searchInput |
 | `search-list` | `aria-label` | translations.searchList |
 | `search-list` | `aria-multiselectable` | 'true' \| 'false' |
 | `search-list` | `role` | 'listbox' |
-| `search-item` | `aria-checked` | 'true' \| 'mixed' \| 'false' \| undefined |
+| `search-item` | `aria-checked` | 'true' \| 'mixed' \| 'false'（条件成立时才出现） |
 | `search-item` | `aria-disabled` | 'true' \| 'false' |
 | `search-item` | `aria-selected` | 'true' \| 'false' |
 | `search-item` | `role` | 'option' |
-| `column` | `aria-busy` | 'true' \| undefined |
-| `column` | `aria-disabled` | 'true' \| 'false' \| undefined |
-| `column` | `aria-label` | translations.column \| undefined |
-| `column` | `aria-labelledby` | undefined \| `label` 部件的 id `value-text` 部件的 id \| `trigger` 部件的 id `value-text` 部件的 id \| `value-text` 部件的 id \| `item` 部件的 id |
-| `column` | `aria-multiselectable` | 'true' \| 'false' \| undefined |
-| `column` | `aria-orientation` | 'vertical' \| undefined |
-| `column` | `role` | 'listbox' \| undefined |
+| `column` | `aria-busy` | 'true'（条件成立时才出现） |
+| `column` | `aria-disabled` | 'true' \| 'false'（条件成立时才出现） |
+| `column` | `aria-label` | translations.column（条件成立时才出现） |
+| `column` | `aria-labelledby` | `label` 部件的 id `value-text` 部件的 id \| `trigger` 部件的 id `value-text` 部件的 id \| `value-text` 部件的 id \| `item` 部件的 id（条件成立时才出现） |
+| `column` | `aria-multiselectable` | 'true' \| 'false'（条件成立时才出现） |
+| `column` | `aria-orientation` | 'vertical'（条件成立时才出现） |
+| `column` | `role` | 'listbox'（条件成立时才出现） |
 | `group` | `aria-labelledby` | `group-label` 部件的 id |
 | `group` | `role` | 'group' |
-| `item` | `aria-checked` | 'true' \| 'mixed' \| 'false' \| undefined |
+| `item` | `aria-checked` | 'true' \| 'mixed' \| 'false'（条件成立时才出现） |
 | `item` | `aria-disabled` | 'true' \| 'false' |
-| `item` | `aria-haspopup` | 'listbox' \| undefined |
+| `item` | `aria-haspopup` | 'listbox'（条件成立时才出现） |
 | `item` | `aria-selected` | 'true' \| 'false' |
 | `item` | `role` | 'option' |
 | `item-indicator` | `aria-hidden` | 'true' |
@@ -1555,14 +1977,14 @@ const filter: CascaderFilter = (candidate, query) =>
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `label` | `data-required` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
 | `control` | `data-state` | 'open' \| 'closed' |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
@@ -1579,6 +2001,7 @@ const filter: CascaderFilter = (candidate, query) =>
 | `indicator` | `data-clearable` | ''（条件成立时才出现） |
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -1586,13 +2009,14 @@ const filter: CascaderFilter = (candidate, query) =>
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
-| `positioner` | `data-variant` | props.variant |
+| `positioner` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `content` | `data-empty` | ''（条件成立时才出现） |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
@@ -1604,11 +2028,11 @@ const filter: CascaderFilter = (candidate, query) =>
 | `search-item` | `data-highlighted` | ''（条件成立时才出现） |
 | `search-item` | `data-pressed` | ''（条件成立时才出现） |
 | `search-item` | `data-state` | 'checked' \| 'indeterminate' \| 'unchecked' |
-| `search-item` | `data-tone` | undefined \| metaOf(v)?.tone |
+| `search-item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `search-item` | `data-xh-collection-context` | 'overlay' |
 | `search-item` | `data-xh-collection-item` | '' |
 | `search-item` | `data-xh-collection-size` | props.size |
-| `column` | `data-level` | String(column.level) |
+| `column` | `data-level` | 数值 |
 | `column` | `data-state` | 'open' \| 'closed' |
 | `group` | `data-disabled` | ''（条件成立时才出现） |
 | `group-label` | `data-disabled` | ''（条件成立时才出现） |
@@ -1618,12 +2042,12 @@ const filter: CascaderFilter = (candidate, query) =>
 | `item` | `data-highlighted` | ''（条件成立时才出现） |
 | `item` | `data-in-path` | ''（条件成立时才出现） |
 | `item` | `data-instant` | ''（条件成立时才出现） |
-| `item` | `data-level` | String(meta.level) \| undefined |
-| `item` | `data-load-state` | branchLoadState(item.value)?.status |
+| `item` | `data-level` | 数值（条件成立时才出现） |
+| `item` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `item` | `data-loading` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
 | `item` | `data-state` | 'indeterminate' \| 'checked' \| 'unchecked' |
-| `item` | `data-tone` | undefined \| metaOf(v)?.tone |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `item` | `data-xh-collection-context` | 'overlay' |
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
@@ -1646,20 +2070,24 @@ const filter: CascaderFilter = (candidate, query) =>
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
 | `item-indicator` | `data-in-path` | ''（条件成立时才出现） |
 | `item-indicator` | `data-state` | 'indeterminate' \| 'checked' \| 'unchecked' |
-| `item-indicator` | `data-xh-collection-slot` | 'indicator' |
+| `item-indicator` | `data-xh-check-mark` | 'indeterminate' \| 'checked' \| 'unchecked'（条件成立时才出现） |
+| `item-indicator` | `data-xh-check-mark-profile` | 'box'（条件成立时才出现） |
+| `item-indicator` | `data-xh-collection-slot` | 'check-lead' \| 'indicator' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `loading` | `data-loading` | ''（条件成立时才出现） |
 | `loading` | `data-xh-loading-ring` | '' |
-| `branch-loading` | `data-level` | String(column.level) |
-| `branch-error` | `data-level` | String(column.level) |
+| `loading` | `data-xh-placeholder` | 'loading' |
+| `branch-loading` | `data-level` | 数值 |
+| `branch-error` | `data-level` | 数值 |
 | `branch-retry-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `branch-retry-trigger` | `data-level` | String(column.level) |
+| `branch-retry-trigger` | `data-level` | 数值 |
 | `branch-retry-trigger` | `data-xh-action-control` | '' |
 | `branch-retry-trigger` | `data-xh-action-display` | 'always' |
 | `branch-retry-trigger` | `data-xh-action-profile` | 'text' |
 | `branch-retry-trigger` | `data-xh-action-size` | props.size |
 | `branch-retry-trigger` | `data-xh-action-variant` | 'ghost' |
 | `footer` | `data-state` | 'open' \| 'closed' |
-| `overflow-tag` | `data-count` | String(overflowCount) |
+| `overflow-tag` | `data-count` | 数值 |
 | `tag` | `data-value` | cascaderPathKey(path) |
 
 <!-- xh-component-tokens:start -->
@@ -1669,13 +2097,13 @@ const filter: CascaderFilter = (candidate, query) =>
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-cascader-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | cascader 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-cascader-action-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | cascader 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-cascader-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | cascader 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-cascader-action-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | cascader 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-cascader-action-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-field-clear` | cascader 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-cascader-action-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | cascader 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-cascader-action-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear` | cascader 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-cascader-action-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | cascader 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-cascader-action-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | cascader 的 clear-trigger 部件 font-size 覆盖槽。 |
-| `--xh-cascader-action-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-circle` | cascader 的 clear-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-cascader-action-radius` | `clear-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle` | cascader 的 clear-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-cascader-action-size` | `clear-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | cascader 的 clear-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-cascader-branch-arrow-fg` | `item` | `background-color` | `branch` | `--xh-fg-muted` | cascader 的 item 部件 background-color 覆盖槽。 |
 | `--xh-cascader-branch-arrow-size` | `item` | `block-size`<br>`inline-size` | `branch` | `--xh-control-indicator-size` | cascader 的 item 部件 block-size、inline-size 覆盖槽。 |
@@ -1688,7 +2116,7 @@ const filter: CascaderFilter = (candidate, query) =>
 | `--xh-cascader-column-h` | `column`<br>`search-list` | `block-size` | `default` | `--xh-viewport-h-sm` | cascader 的 column、search-list 部件 block-size 覆盖槽。 |
 | `--xh-cascader-column-min-w` | `column` | `min-inline-size` | `default` | `--xh-overlay-cascade-min-w` | cascader 的 column 部件 min-inline-size 覆盖槽。 |
 | `--xh-cascader-column-px` | `column` | `padding-inline` | `default` | `--xh-space-1` | cascader 的 column 部件 padding-inline 覆盖槽。 |
-| `--xh-cascader-column-py` | `column` | `padding-block` | `default` | `--xh-space-1` | cascader 的 column 部件 padding-block 覆盖槽。 |
+| `--xh-cascader-column-py` | `column` | `padding-block` | `default` | `--xh-surface-pad-xs` | cascader 的 column 部件 padding-block 覆盖槽。 |
 | `--xh-cascader-content-bg` | `content` | `background` | `default` | `--xh-bg-surface` | cascader 的 content 部件 background 覆盖槽。 |
 | `--xh-cascader-content-border` | `content` | `border` | `default` | `--xh-border-default` | cascader 的 content 部件 border 覆盖槽。 |
 | `--xh-cascader-content-fg` | `content` | `color` | `default` | `--xh-fg-default` | cascader 的 content 部件 color 覆盖槽。 |
@@ -1712,23 +2140,24 @@ const filter: CascaderFilter = (candidate, query) =>
 | `--xh-cascader-control-radius` | `control` | `border-radius` | `xh-field-chrome` | `--xh-shape-control` | cascader 的 control 部件 border-radius 覆盖槽。 |
 | `--xh-cascader-control-shadow` | `control` | `box-shadow` | `xh-field-chrome` | `none` | cascader 的 control 部件 box-shadow 覆盖槽。 |
 | `--xh-cascader-control-w` | `root` | `inline-size`<br>`min-inline-size` | `default` | `--xh-control-w` | cascader 的 root 部件 inline-size、min-inline-size 覆盖槽。 |
-| `--xh-cascader-empty-fg` | `empty` | `color` | `default` | `--xh-fg-subtle` | cascader 的 empty 部件 color 覆盖槽。 |
+| `--xh-cascader-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | cascader 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
 | `--xh-cascader-empty-min-h` | `empty` | `min-block-size` | `default` | `--xh-viewport-h-sm` | cascader 的 empty 部件 min-block-size 覆盖槽。 |
-| `--xh-cascader-empty-p` | `empty` | `padding` | `default` | `--xh-space-3` | cascader 的 empty 部件 padding 覆盖槽。 |
-| `--xh-cascader-footer-border` | `footer` | `border-block-start` | `default` | `--xh-material-solid-border` | cascader 的 footer 部件 border-block-start 覆盖槽。 |
+| `--xh-cascader-empty-p` | `empty` | `--xh-placeholder-px`<br>`--xh-placeholder-py` | `default` | `--xh-_cascader-row-px`<br>`--xh-space-3` | cascader 的 empty 部件 --xh-placeholder-px、--xh-placeholder-py 覆盖槽。 |
+| `--xh-cascader-footer-border` | `footer` | `border-block-start` | `default` | `--xh-material-solid-separator` | cascader 的 footer 部件 border-block-start 覆盖槽。 |
 | `--xh-cascader-footer-fg` | `footer` | `color` | `default` | `--xh-fg-muted` | cascader 的 footer 部件 color 覆盖槽。 |
-| `--xh-cascader-footer-font-size` | `footer` | `font-size` | `default` | `--xh-_cascader-font-size` | cascader 的 footer 部件 font-size 覆盖槽。 |
+| `--xh-cascader-footer-font-size` | `footer` | `font-size` | `default` | `--xh-text-secondary-size` | cascader 的 footer 部件 font-size 覆盖槽。 |
 | `--xh-cascader-footer-gap` | `footer` | `gap` | `default` | `--xh-space-2` | cascader 的 footer 部件 gap 覆盖槽。 |
 | `--xh-cascader-footer-px` | `footer` | `padding-inline` | `default` | `--xh-_cascader-row-px` | cascader 的 footer 部件 padding-inline 覆盖槽。 |
 | `--xh-cascader-footer-py` | `footer` | `padding-block` | `default` | `--xh-space-2` | cascader 的 footer 部件 padding-block 覆盖槽。 |
 | `--xh-cascader-gap` | `label`<br>`root` | `gap`<br>`margin-block-end` | `default` | `--xh-space-1` | cascader 的 label、root 部件 gap、margin-block-end 覆盖槽。 |
 | `--xh-cascader-group-gap` | `group` | `gap` | `default` | `--xh-list-option-gap` | cascader 的 group 部件 gap 覆盖槽。 |
-| `--xh-cascader-group-label-fg` | `group-label` | `color` | `default` | `--xh-fg-subtle` | cascader 的 group-label 部件 color 覆盖槽。 |
+| `--xh-cascader-group-label-fg` | `group-label` | `color` | `default` | `--xh-fg-muted` | cascader 的 group-label 部件 color 覆盖槽。 |
 | `--xh-cascader-group-label-font-size` | `group-label` | `font-size` | `default` | `--xh-text-caption-size` | cascader 的 group-label 部件 font-size 覆盖槽。 |
-| `--xh-cascader-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-regular` | cascader 的 group-label 部件 font-weight 覆盖槽。 |
+| `--xh-cascader-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-medium` | cascader 的 group-label 部件 font-weight 覆盖槽。 |
 | `--xh-cascader-group-label-px` | `group-label` | `padding-inline` | `default` | `--xh-_cascader-row-px` | cascader 的 group-label 部件 padding-inline 覆盖槽。 |
 | `--xh-cascader-group-label-py` | `group-label` | `padding-block` | `default` | `--xh-space-1` | cascader 的 group-label 部件 padding-block 覆盖槽。 |
-| `--xh-cascader-group-spacing` | `group` | `margin-block-start` | `default` | `--xh-space-1_5` | cascader 的 group 部件 margin-block-start 覆盖槽。 |
+| `--xh-cascader-group-separator-border` | `group` | `border-block-start` | `default` | `--xh-material-solid-separator` | cascader 的 group 部件 border-block-start 覆盖槽。 |
+| `--xh-cascader-group-spacing` | `group` | `padding-block-start` | `default` | `--xh-space-1_5` | cascader 的 group 部件 padding-block-start 覆盖槽。 |
 | `--xh-cascader-icon-size` | `control`<br>`item`<br>`positioner`<br>`root` | `--xh-icon-size` | `default`<br>`is([data-part='root'], [data-part='positioner'])`<br>`size=lg`<br>`size=sm`<br>`xh-field-chrome` | `--xh-_collection-glyph-size`<br>`--xh-_field-size-glyph-size`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | cascader 的 control、item、positioner、root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-cascader-indicator-fg` | `indicator` | `color` | `default` | `--xh-fg-muted` | cascader 的 indicator 部件 color 覆盖槽。 |
 | `--xh-cascader-input-autofill-bg` | `input` | `box-shadow` | `-webkit-autofill`<br>`autofill` | `--xh-bg-surface` | cascader 的 input 部件 box-shadow 覆盖槽。 |
@@ -1736,19 +2165,27 @@ const filter: CascaderFilter = (candidate, query) =>
 | `--xh-cascader-input-font-size` | `input` | `font-size` | `default` | `--xh-_cascader-font-size` | cascader 的 input 部件 font-size 覆盖槽。 |
 | `--xh-cascader-input-h` | `input` | `block-size` | `default` | `--xh-_cascader-h` | cascader 的 input 部件 block-size 覆盖槽。 |
 | `--xh-cascader-input-px` | `input` | `margin-inline-end`<br>`padding-inline` | `default` | `--xh-_cascader-px` | cascader 的 input 部件 margin-inline-end、padding-inline 覆盖槽。 |
-| `--xh-cascader-item-active-font-weight` | `item` | `font-weight` | `in-path` | `--xh-font-weight-regular` | cascader 的 item 部件 font-weight 覆盖槽。 |
-| `--xh-cascader-item-bg-active` | `item` | `background-color` | `in-path` | `--xh-bg-subtle` | cascader 的 item 部件 background-color 覆盖槽。 |
 | `--xh-cascader-item-bg-hover` | `item`<br>`search-item` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:focus-visible, [data-highlighted])`<br>`is(:hover, [data-highlighted], [data-in-path])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`not([data-disabled])`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle` | cascader 的 item、search-item 部件 background-color 覆盖槽。 |
+| `--xh-cascader-item-bg-open` | `item` | `background-color` | `in-path` | `--xh-bg-subtle` | cascader 的 item 部件 background-color 覆盖槽。 |
 | `--xh-cascader-item-bg-pressed` | `item`<br>`search-item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`not([data-disabled])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle-hover` | cascader 的 item、search-item 部件 background-color 覆盖槽。 |
 | `--xh-cascader-item-check-fg` | `item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-cascader-item-indicator-fg` | cascader 的 item 部件 color 覆盖槽。 |
+| `--xh-cascader-item-checkbox-bg` | `item-indicator` | `background-color` | `xh-check-mark` | `transparent` | cascader 的 item-indicator 部件 background-color 覆盖槽。 |
+| `--xh-cascader-item-checkbox-bg-checked` | `item-indicator` | `background-color`<br>`border-color` | `is([data-xh-check-mark='checked'], [data-xh-check-mark='indeterminate'])`<br>`xh-check-mark=checked`<br>`xh-check-mark=indeterminate` | `--xh-bg-brand` | cascader 的 item-indicator 部件 background-color、border-color 覆盖槽。 |
+| `--xh-cascader-item-checkbox-bg-disabled` | `item-indicator` | `background-color` | `disabled`<br>`xh-check-mark` | `--xh-bg-subtle` | cascader 的 item-indicator 部件 background-color 覆盖槽。 |
+| `--xh-cascader-item-checkbox-border` | `item-indicator` | `border` | `xh-check-mark` | `--xh-border-strong` | cascader 的 item-indicator 部件 border 覆盖槽。 |
+| `--xh-cascader-item-checkbox-border-disabled` | `item-indicator` | `border-color` | `disabled`<br>`xh-check-mark` | `--xh-border-default` | cascader 的 item-indicator 部件 border-color 覆盖槽。 |
+| `--xh-cascader-item-checkbox-border-hover` | `item`<br>`item-indicator` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled])`<br>`not([data-disabled])`<br>`xh-check-mark=unchecked` | `--xh-border-control-hover` | cascader 的 item、item-indicator 部件 border-color 覆盖槽。 |
+| `--xh-cascader-item-checkbox-fg` | `item-indicator` | `--xh-check-mark-fg` | `xh-check-mark` | `--xh-fg-on-brand` | cascader 的 item-indicator 部件 --xh-check-mark-fg 覆盖槽。 |
+| `--xh-cascader-item-checkbox-radius` | `item-indicator` | `border-radius` | `xh-check-mark` | `--xh-shape-inset` | cascader 的 item-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-cascader-item-fg` | `item`<br>`search-item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-material-frosted-fg` | cascader 的 item、search-item 部件 color 覆盖槽。 |
 | `--xh-cascader-item-fg-selected` | `item`<br>`search-item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-cascader-item-fg` | cascader 的 item、search-item 部件 color 覆盖槽。 |
-| `--xh-cascader-item-font-size` | `empty`<br>`item`<br>`search-item` | `font-size` | `default` | `--xh-_cascader-font-size` | cascader 的 empty、item、search-item 部件 font-size 覆盖槽。 |
+| `--xh-cascader-item-font-size` | `empty`<br>`item`<br>`search-item` | `--xh-placeholder-font-size`<br>`font-size` | `default` | `--xh-_cascader-font-size` | cascader 的 empty、item、search-item 部件 --xh-placeholder-font-size、font-size 覆盖槽。 |
+| `--xh-cascader-item-font-weight-open` | `item` | `font-weight` | `in-path` | `--xh-font-weight-regular` | cascader 的 item 部件 font-weight 覆盖槽。 |
 | `--xh-cascader-item-font-weight-selected` | `item`<br>`search-item` | `font-weight` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-font-weight-medium` | cascader 的 item、search-item 部件 font-weight 覆盖槽。 |
-| `--xh-cascader-item-gap` | `item`<br>`search-item` | `margin-inline-end`<br>`margin-inline-start`<br>`padding-inline-end` | `branch`<br>`default`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_cascader-gap` | cascader 的 item、search-item 部件 margin-inline-end、margin-inline-start、padding-inline-end 覆盖槽。 |
+| `--xh-cascader-item-gap` | `item`<br>`search-item` | `margin-inline-end`<br>`margin-inline-start`<br>`padding-inline-end` | `branch`<br>`default`<br>`xh-collection-slot=check`<br>`xh-collection-slot=check-lead`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_cascader-gap` | cascader 的 item、search-item 部件 margin-inline-end、margin-inline-start、padding-inline-end 覆盖槽。 |
 | `--xh-cascader-item-h` | `item`<br>`search-item` | `min-block-size` | `default` | `--xh-_cascader-row-h` | cascader 的 item、search-item 部件 min-block-size 覆盖槽。 |
 | `--xh-cascader-item-indicator-fg` | `item`<br>`search-item` | `background-color`<br>`color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-_cascader-accent` | cascader 的 item、search-item 部件 background-color、color 覆盖槽。 |
-| `--xh-cascader-item-indicator-size` | `item-indicator`<br>`search-item` | `--xh-icon-size`<br>`block-size`<br>`inline-size`<br>`padding-inline-end` | `default` | `--xh-control-indicator-size` | cascader 的 item-indicator、search-item 部件 --xh-icon-size、block-size、inline-size、padding-inline-end 覆盖槽。 |
+| `--xh-cascader-item-indicator-size` | `item-indicator`<br>`search-item` | `--xh-icon-size`<br>`block-size`<br>`inline-size`<br>`padding-inline-end` | `default`<br>`xh-check-mark` | `--xh-control-indicator-size` | cascader 的 item-indicator、search-item 部件 --xh-icon-size、block-size、inline-size、padding-inline-end 覆盖槽。 |
 | `--xh-cascader-item-leading` | `item`<br>`search-item` | `line-height` | `default` | `--xh-leading-normal` | cascader 的 item、search-item 部件 line-height 覆盖槽。 |
 | `--xh-cascader-item-max-w` | `item` | `max-inline-size` | `default` | `--xh-overlay-max-w` | cascader 的 item 部件 max-inline-size 覆盖槽。 |
 | `--xh-cascader-item-px` | `item`<br>`search-item` | `inset-inline-end`<br>`padding-inline`<br>`padding-inline-end` | `default` | `--xh-_cascader-row-px` | cascader 的 item、search-item 部件 inset-inline-end、padding-inline、padding-inline-end 覆盖槽。 |
@@ -1760,13 +2197,13 @@ const filter: CascaderFilter = (candidate, query) =>
 | `--xh-cascader-label-font-weight` | `label` | `font-weight` | `default` | `--xh-text-label-weight` | cascader 的 label 部件 font-weight 覆盖槽。 |
 | `--xh-cascader-label-gap` | `label` | `margin-block-end` | `default` | `--xh-space-2` | cascader 的 label 部件 margin-block-end 覆盖槽。 |
 | `--xh-cascader-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | cascader 的 positioner 部件 z-index 覆盖槽。 |
-| `--xh-cascader-loading-fg` | `loading` | `color` | `default` | `--xh-fg-subtle` | cascader 的 loading 部件 color 覆盖槽。 |
-| `--xh-cascader-loading-font-size` | `loading` | `font-size` | `default` | `--xh-_cascader-font-size` | cascader 的 loading 部件 font-size 覆盖槽。 |
+| `--xh-cascader-loading-fg` | `loading` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | cascader 的 loading 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-cascader-loading-font-size` | `loading` | `--xh-placeholder-font-size` | `default` | `--xh-_cascader-font-size` | cascader 的 loading 部件 --xh-placeholder-font-size 覆盖槽。 |
 | `--xh-cascader-loading-min-h` | `loading` | `min-block-size` | `default` | `--xh-viewport-h-sm` | cascader 的 loading 部件 min-block-size 覆盖槽。 |
-| `--xh-cascader-loading-p` | `loading` | `padding` | `default` | `--xh-space-3` | cascader 的 loading 部件 padding 覆盖槽。 |
+| `--xh-cascader-loading-p` | `loading` | `--xh-placeholder-px`<br>`--xh-placeholder-py` | `default` | `--xh-_cascader-row-px`<br>`--xh-space-3` | cascader 的 loading 部件 --xh-placeholder-px、--xh-placeholder-py 覆盖槽。 |
 | `--xh-cascader-loading-ring-fg` | `loading` | `border`<br>`border-color` | `@media (prefers-reduced-motion: reduce)`<br>`@media print`<br>`motion=reduce`<br>`where([data-motion='reduce'])`<br>`xh-loading-ring`<br>`xh-loading-ring=overlay` | `--xh-fg-brand` | cascader 的 loading 部件 border、border-color 覆盖槽。 |
 | `--xh-cascader-placeholder-fg` | `input`<br>`value-text` | `color` | `placeholder`<br>`xh-field-input` | `--xh-fg-subtle` | cascader 的 input、value-text 部件 color 覆盖槽。 |
-| `--xh-cascader-search-divider` | `input` | `border-block-end` | `default` | `--xh-material-solid-border` | cascader 的 input 部件 border-block-end 覆盖槽。 |
+| `--xh-cascader-search-divider` | `input` | `border-block-end` | `default` | `--xh-material-solid-separator` | cascader 的 input 部件 border-block-end 覆盖槽。 |
 | `--xh-cascader-search-list-gap` | `search-list` | `gap` | `default` | `--xh-list-option-gap` | cascader 的 search-list 部件 gap 覆盖槽。 |
 | `--xh-cascader-search-p` | `search-list` | `padding` | `default` | `--xh-space-1` | cascader 的 search-list 部件 padding 覆盖槽。 |
 | `--xh-cascader-tag-list-gap` | `tag-list` | `gap` | `xh-tag-list` | `--xh-space-1` | cascader 的 tag-list 部件 gap 覆盖槽。 |
@@ -1779,7 +2216,7 @@ const filter: CascaderFilter = (candidate, query) =>
 
 动效角色：按压 · 状态 · 切换 · 指示与换位 · 出现 · 列表（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`-webkit-mask-size` · `background-color` · `border-color` · `color` · `mask-size` · `opacity` · `rotate` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`-webkit-mask-size` · `background-color` · `border-color` · `clip-path` · `color` · `mask-size` · `opacity` · `rotate` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 皮肤之外还有一段：退场由适配器的退场闸门把关，动画播完才真收起。
 

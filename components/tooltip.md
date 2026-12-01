@@ -40,6 +40,31 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTooltipArrow,
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTooltipRoot>
+      <XhTooltipTrigger>保存</XhTooltipTrigger>
+      <XhTooltipPositioner>
+        <XhTooltipContent>
+          写入草稿箱，不会发布
+          <XhTooltipArrow />
+        </XhTooltipContent>
+      </XhTooltipPositioner>
+    </XhTooltipRoot>
+  );
+}
+```
+
 ```html
 <xh-tooltip>
   <button data-xh-part="trigger">保存</button>
@@ -57,6 +82,12 @@ import {
 加粗的是必需部件。
 
 `data-scope="tooltip"`：**`trigger`** · `positioner` · **`content`** · `text` · `shortcut` · `arrow`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件。
+
+铺一颗触发按钮，定位层里的 content 先是装提示文字的 `text`、再是箭头。触发按钮的内容取 `trigger-text`（React 是 `trigger`）或 `trigger` 插槽，提示文字取 `content` 或 `content` 插槽；Web Components 是 `trigger-text`、`content` 两个属性与宿主直接子节点上的 `slot="trigger"` / `slot="content"`。触发器总是一颗库生成的按钮，要借用自己的控件当触发器（`asChild`）时手写部件。`shortcut` 只在委托模式下由组件自己铺。
+
+标准结构不铺的部件：`shortcut`。
 
 ## 示例
 
@@ -100,6 +131,42 @@ const placements = [
     </XhTooltipRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTooltipArrow,
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+
+const placements = [
+  { value: "top", label: "上方" },
+  { value: "right", label: "右侧" },
+  { value: "bottom", label: "下方" },
+  { value: "left", label: "左侧" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
+      {placements.map(p => (
+        <XhTooltipRoot key={p.value} placement={p.value} openDelay={0}>
+          <XhTooltipTrigger>{p.label}</XhTooltipTrigger>
+          <XhTooltipPositioner>
+            <XhTooltipContent>
+              {`请求朝向 ${p.value}`}
+              <XhTooltipArrow />
+            </XhTooltipContent>
+          </XhTooltipPositioner>
+        </XhTooltipRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -186,6 +253,43 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
+      <XhTooltipRoot>
+        <XhTooltipTrigger>默认（150 / 100）</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>停够 150ms 才出来</XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+
+      <XhTooltipRoot openDelay={0} closeDelay={0}>
+        <XhTooltipTrigger>无延时</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>指针一进就出，一走就收</XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+
+      <XhTooltipRoot openDelay={1500}>
+        <XhTooltipTrigger>慢一点（1500）</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>用 Tab 聚焦它，立刻就出来</XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 24px">
   <xh-tooltip>
@@ -211,13 +315,14 @@ import {
 </div>
 ```
 
-### 禁用
+### 语气、尺寸与状态
 
-disabled 只关闭提示本身，被包裹的触发器照常可点击、可聚焦
+六种语气更换浮层实心底与其上的文字色，箭头一并随之变化；size 三档只改变浮层的内边距，字号不变，不写即默认档；disabled 只关闭提示本身，被包裹的触发器照常可点击、可聚焦。把指针停在触发器上（或用 Tab 聚焦）查看差别
 
 ```vue
 <script setup lang="ts">
 import {
+  XhTooltipArrow,
   XhTooltipContent,
   XhTooltipPositioner,
   XhTooltipRoot,
@@ -225,28 +330,260 @@ import {
 } from "@xihan-ui/vue";
 import { ref } from "vue";
 
+const tones = [
+  { value: "brand", label: "品牌" },
+  { value: "neutral", label: "中性" },
+  { value: "success", label: "成功" },
+  { value: "warning", label: "警告" },
+  { value: "danger", label: "危险" },
+  { value: "info", label: "信息" },
+] as const;
+
+const sizes = [
+  { value: "sm", label: "小" },
+  { value: undefined, label: "缺省" },
+  { value: "lg", label: "大" },
+] as const;
+
 const clicks = ref(0);
+
+const rowStyle = "display: flex; flex-wrap: wrap; gap: var(--xh-space-6)";
 </script>
 
 <template>
-  <XhTooltipRoot disabled>
-    <XhTooltipTrigger @click="clicks++">点我（提示已关）</XhTooltipTrigger>
-    <XhTooltipPositioner>
-      <XhTooltipContent>这段话不会出现</XhTooltipContent>
-    </XhTooltipPositioner>
-  </XhTooltipRoot>
+  <div style="display: grid; gap: var(--xh-space-8)">
+    <div :style="rowStyle">
+      <XhTooltipRoot
+        v-for="t in tones"
+        :key="t.value"
+        :tone="t.value"
+        placement="bottom"
+        :open-delay="0"
+      >
+        <XhTooltipTrigger>{{ t.label }}</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>
+            tone = {{ t.value }}
+            <XhTooltipArrow />
+          </XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+    </div>
+
+    <div :style="rowStyle">
+      <XhTooltipRoot
+        v-for="s in sizes"
+        :key="s.label"
+        :size="s.value"
+        placement="bottom"
+        :open-delay="0"
+      >
+        <XhTooltipTrigger>{{ s.label }}</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>
+            size = {{ s.value ?? "未指定" }}
+            <XhTooltipArrow />
+          </XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+    </div>
+
+    <div style="display: flex">
+      <XhTooltipRoot disabled>
+        <XhTooltipTrigger @click="clicks++">点我（提示已关）</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>这段话不会出现</XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+    </div>
+  </div>
   <span data-demo-output>已点 {{ clicks }} 次</span>
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhTooltipArrow,
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const tones = [
+  { value: "brand", label: "品牌" },
+  { value: "neutral", label: "中性" },
+  { value: "success", label: "成功" },
+  { value: "warning", label: "警告" },
+  { value: "danger", label: "危险" },
+  { value: "info", label: "信息" },
+] as const;
+
+const sizes = [
+  { value: "sm", label: "小" },
+  { value: undefined, label: "缺省" },
+  { value: "lg", label: "大" },
+] as const;
+
+const rowStyle: CSSProperties = { display: "flex", flexWrap: "wrap", gap: "var(--xh-space-6)" };
+
+export default function Demo(): ReactNode {
+  const [clicks, setClicks] = useState(0);
+
+  return (
+    <>
+      <div style={{ display: "grid", gap: "var(--xh-space-8)" }}>
+        <div style={rowStyle}>
+          {tones.map(t => (
+            <XhTooltipRoot key={t.value} tone={t.value} placement="bottom" openDelay={0}>
+              <XhTooltipTrigger>{t.label}</XhTooltipTrigger>
+              <XhTooltipPositioner>
+                <XhTooltipContent>
+                  {`tone = ${t.value}`}
+                  <XhTooltipArrow />
+                </XhTooltipContent>
+              </XhTooltipPositioner>
+            </XhTooltipRoot>
+          ))}
+        </div>
+
+        <div style={rowStyle}>
+          {sizes.map(s => (
+            <XhTooltipRoot key={s.label} size={s.value} placement="bottom" openDelay={0}>
+              <XhTooltipTrigger>{s.label}</XhTooltipTrigger>
+              <XhTooltipPositioner>
+                <XhTooltipContent>
+                  {`size = ${s.value ?? "未指定"}`}
+                  <XhTooltipArrow />
+                </XhTooltipContent>
+              </XhTooltipPositioner>
+            </XhTooltipRoot>
+          ))}
+        </div>
+
+        <div style={{ display: "flex" }}>
+          <XhTooltipRoot disabled>
+            <XhTooltipTrigger onClick={() => setClicks(n => n + 1)}>点我（提示已关）</XhTooltipTrigger>
+            <XhTooltipPositioner>
+              <XhTooltipContent>这段话不会出现</XhTooltipContent>
+            </XhTooltipPositioner>
+          </XhTooltipRoot>
+        </div>
+      </div>
+      <span data-demo-output>{`已点 ${clicks} 次`}</span>
+    </>
+  );
+}
+```
+
 ```html
-<xh-tooltip id="tooltip-disabled" disabled>
-  <button data-xh-part="trigger">点我（提示已关）</button>
-  <div data-xh-part="positioner">
-    <div data-xh-part="content">这段话不会出现</div>
+<div style="display: grid; gap: var(--xh-space-8)">
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6)">
+    <xh-tooltip tone="brand" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">品牌</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          tone = brand
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+
+    <xh-tooltip tone="neutral" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">中性</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          tone = neutral
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+
+    <xh-tooltip tone="success" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">成功</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          tone = success
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+
+    <xh-tooltip tone="warning" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">警告</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          tone = warning
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+
+    <xh-tooltip tone="danger" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">危险</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          tone = danger
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+
+    <xh-tooltip tone="info" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">信息</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          tone = info
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
   </div>
-</xh-tooltip>
-<span data-demo-output>已点 <span id="tooltip-disabled-clicks">0</span> 次</span>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-6)">
+    <xh-tooltip size="sm" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">小</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          size = sm
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+
+    <xh-tooltip placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">缺省</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          size = 未指定
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+
+    <xh-tooltip size="lg" placement="bottom" open-delay="0">
+      <button data-xh-part="trigger">大</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">
+          size = lg
+          <div data-xh-part="arrow"></div>
+        </div>
+      </div>
+    </xh-tooltip>
+  </div>
+
+  <div style="display: flex">
+    <xh-tooltip id="tooltip-disabled" disabled>
+      <button data-xh-part="trigger">点我（提示已关）</button>
+      <div data-xh-part="positioner">
+        <div data-xh-part="content">这段话不会出现</div>
+      </div>
+    </xh-tooltip>
+    <span data-demo-output>已点 <span id="tooltip-disabled-clicks">0</span> 次</span>
+  </div>
+</div>
 
 <script type="module">
   // 触发器的点击照常到达，计数跟着走
@@ -259,191 +596,6 @@ const clicks = ref(0);
     readout.textContent = String(clicks);
   });
 </script>
-```
-
-### 颜色
-
-六种语气更换浮层实心底与其上的文字色，箭头一并随之变化；把指针停在触发器上（或用 Tab 聚焦）查看差别
-
-```vue
-<script setup lang="ts">
-import {
-  XhTooltipArrow,
-  XhTooltipContent,
-  XhTooltipPositioner,
-  XhTooltipRoot,
-  XhTooltipTrigger,
-} from "@xihan-ui/vue";
-
-const tones = [
-  { value: "brand", label: "品牌" },
-  { value: "neutral", label: "中性" },
-  { value: "success", label: "成功" },
-  { value: "warning", label: "警告" },
-  { value: "danger", label: "危险" },
-  { value: "info", label: "信息" },
-] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 24px">
-    <XhTooltipRoot
-      v-for="t in tones"
-      :key="t.value"
-      :tone="t.value"
-      placement="bottom"
-      :open-delay="0"
-    >
-      <XhTooltipTrigger>{{ t.label }}</XhTooltipTrigger>
-      <XhTooltipPositioner>
-        <XhTooltipContent>
-          tone = {{ t.value }}
-          <XhTooltipArrow />
-        </XhTooltipContent>
-      </XhTooltipPositioner>
-    </XhTooltipRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 24px">
-  <xh-tooltip tone="brand" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">品牌</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        tone = brand
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-
-  <xh-tooltip tone="neutral" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">中性</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        tone = neutral
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-
-  <xh-tooltip tone="success" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">成功</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        tone = success
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-
-  <xh-tooltip tone="warning" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">警告</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        tone = warning
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-
-  <xh-tooltip tone="danger" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">危险</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        tone = danger
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-
-  <xh-tooltip tone="info" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">信息</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        tone = info
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-</div>
-```
-
-### 尺寸
-
-三档改变浮层的内边距与字号，不写 size 即默认档；把指针停在触发器上（或用 Tab 聚焦）查看差别
-
-```vue
-<script setup lang="ts">
-import {
-  XhTooltipArrow,
-  XhTooltipContent,
-  XhTooltipPositioner,
-  XhTooltipRoot,
-  XhTooltipTrigger,
-} from "@xihan-ui/vue";
-
-const sizes = [
-  { value: "sm", label: "小" },
-  { value: undefined, label: "缺省" },
-  { value: "lg", label: "大" },
-] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 24px">
-    <XhTooltipRoot
-      v-for="s in sizes"
-      :key="s.label"
-      :size="s.value"
-      placement="bottom"
-      :open-delay="0"
-    >
-      <XhTooltipTrigger>{{ s.label }}</XhTooltipTrigger>
-      <XhTooltipPositioner>
-        <XhTooltipContent>
-          size = {{ s.value ?? "未指定" }}
-          <XhTooltipArrow />
-        </XhTooltipContent>
-      </XhTooltipPositioner>
-    </XhTooltipRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 24px">
-  <xh-tooltip size="sm" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">小</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        size = sm
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-
-  <xh-tooltip placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">缺省</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        size = 未指定
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-
-  <xh-tooltip size="lg" placement="bottom" open-delay="0">
-    <button data-xh-part="trigger">大</button>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        size = lg
-        <div data-xh-part="arrow"></div>
-      </div>
-    </div>
-  </xh-tooltip>
-</div>
 ```
 
 ### 受控
@@ -492,6 +644,54 @@ function onOpenChange(details: { open: boolean }) {
   </XhButton>
   <span data-demo-output>最近意图：{{ log.join(" ← ") || "（还没动过）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTooltipArrow,
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [log, setLog] = useState<string[]>([]);
+
+  // 只留最近三条意图
+  function onOpenChange(details: { open: boolean }): void {
+    setOpen(details.open);
+    setLog(list => [details.open ? "要展开" : "要收起", ...list].slice(0, 3));
+  }
+
+  return (
+    <>
+      <XhTooltipRoot
+        open={open}
+        placement="bottom"
+        openDelay={0}
+        onOpenChange={onOpenChange}
+      >
+        <XhTooltipTrigger>把指针停上来</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>
+            显隐完全跟着 open 走
+            <XhTooltipArrow />
+          </XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+
+      <XhButton variant="outline" onClick={() => setOpen(!open)}>
+        {open ? "收起" : "展开"}
+      </XhButton>
+      <span data-demo-output>{`最近意图：${log.join(" ← ") || "（还没动过）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -574,6 +774,45 @@ const text = "导出会把当前筛选条件下的全部行写进文件，行数
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhTooltipArrow,
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+
+const text = "导出会把当前筛选条件下的全部行写进文件，行数很多时要等上一会儿。";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
+      <XhTooltipRoot placement="bottom" openDelay={0}>
+        <XhTooltipTrigger>缺省上限</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent>
+            {text}
+            <XhTooltipArrow />
+          </XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+
+      <XhTooltipRoot placement="bottom" openDelay={0}>
+        <XhTooltipTrigger>放宽到 360px</XhTooltipTrigger>
+        <XhTooltipPositioner>
+          <XhTooltipContent style={{ "--xh-tooltip-max-w": "360px" } as CSSProperties}>
+            {text}
+            <XhTooltipArrow />
+          </XhTooltipContent>
+        </XhTooltipPositioner>
+      </XhTooltipRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 24px">
   <xh-tooltip placement="bottom" open-delay="0">
@@ -620,7 +859,7 @@ const tools = [
 </script>
 
 <template>
-  <XhTooltipProvider :open-delay="400" :skip-delay-duration="500">
+  <XhTooltipProvider :open-delay="400" :skip-delay="500">
     <div style="display: flex; gap: 8px">
       <XhTooltipRoot v-for="tool in tools" :key="tool.label">
         <XhTooltipTrigger>{{ tool.label }}</XhTooltipTrigger>
@@ -633,8 +872,42 @@ const tools = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipProvider,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+
+const tools = [
+  { label: "加粗", tip: "加粗（Ctrl+B）" },
+  { label: "斜体", tip: "斜体（Ctrl+I）" },
+  { label: "下划线", tip: "下划线（Ctrl+U）" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTooltipProvider openDelay={400} skipDelay={500}>
+      <div style={{ display: "flex", gap: "8px" }}>
+        {tools.map(tool => (
+          <XhTooltipRoot key={tool.label}>
+            <XhTooltipTrigger>{tool.label}</XhTooltipTrigger>
+            <XhTooltipPositioner>
+              <XhTooltipContent>{tool.tip}</XhTooltipContent>
+            </XhTooltipPositioner>
+          </XhTooltipRoot>
+        ))}
+      </div>
+    </XhTooltipProvider>
+  );
+}
+```
+
 ```html
-<xh-tooltip-provider open-delay="400" skip-delay-duration="500">
+<xh-tooltip-provider open-delay="400" skip-delay="500">
   <div style="display: flex; gap: 8px">
     <xh-tooltip>
       <button data-xh-part="trigger">加粗</button>
@@ -684,6 +957,31 @@ import {
     </XhTooltipPositioner>
   </XhTooltipRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTooltipArrow,
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTooltipRoot followCursor openDelay={0}>
+      <XhTooltipTrigger style={{ inlineSize: "100%", blockSize: "96px" }}>在这块区域里移动指针</XhTooltipTrigger>
+      <XhTooltipPositioner>
+        <XhTooltipContent>
+          提示跟着指针走
+          <XhTooltipArrow />
+        </XhTooltipContent>
+      </XhTooltipPositioner>
+    </XhTooltipRoot>
+  );
+}
 ```
 
 ```html
@@ -744,6 +1042,45 @@ const tools = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTooltipArrow,
+  XhTooltipContent,
+  XhTooltipPositioner,
+  XhTooltipRoot,
+  XhTooltipTrigger,
+} from "@xihan-ui/react";
+
+const tools = [
+  { label: "撤销", keys: "Control+Z" },
+  { label: "重做", keys: "Control+Shift+Z" },
+  { label: "删除", tip: "删除选中的对象", keys: "Delete" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTooltipRoot delegate="button">
+      <XhTooltipTrigger>
+        <div style={{ display: "flex", gap: "8px" }}>
+          {tools.map(tool => (
+            <XhButton key={tool.label} variant="outline" aria-keyshortcuts={tool.keys} data-xh-tooltip={tool.tip}>
+              {tool.label}
+            </XhButton>
+          ))}
+        </div>
+      </XhTooltipTrigger>
+      <XhTooltipPositioner>
+        <XhTooltipContent>
+          <XhTooltipArrow />
+        </XhTooltipContent>
+      </XhTooltipPositioner>
+    </XhTooltipRoot>
+  );
+}
+```
+
 ```html
 <xh-tooltip delegate="button">
   <div data-xh-part="trigger">
@@ -759,6 +1096,33 @@ const tools = [
     </div>
   </div>
 </xh-tooltip>
+```
+
+### props 写法
+
+不写结构时按标准结构铺：触发器文字与提示文字两个属性写出一条提示，箭头随结构一并铺上
+
+```vue
+<script setup lang="ts">
+import { XhTooltipRoot } from "@xihan-ui/vue";
+</script>
+
+<template>
+  <XhTooltipRoot trigger-text="保存" content="写入草稿箱，不会发布" />
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhTooltipRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhTooltipRoot trigger="保存" content="写入草稿箱，不会发布" />;
+}
+```
+
+```html
+<xh-tooltip trigger-text="保存" content="写入草稿箱，不会发布"></xh-tooltip>
 ```
 
 ## 设计指引
@@ -777,22 +1141,22 @@ const tools = [
 ### 特性
 
 - `openDelay` / `closeDelay` 防止指针经过时连续闪烁。
-- 同页的提示共用一个接替窗口（`skipDelayDuration`，默认 300ms）：另一个提示还开着、或刚收起一个不到这么久时，指向下一个不再等 `openDelay`、也不播进场，直接接替，上一个随之收起。横扫一排工具栏钮时提示一个个跟上。
-- `XhTooltipProvider`（Web Components 为 `<xh-tooltip-provider>` 容器元素）把子树里的提示放进同一组：组内共用接替窗口、同一时刻只开一个，不同组之间互不接替、互不收起；组上的 `openDelay` / `closeDelay` / `skipDelayDuration` 是组内提示的缺省，提示自己写了就以提示为准。没放进 Provider 的提示同属页面级的那一组。Provider 自身不渲染节点，Web Components 那个元素是 `display: contents`。
-- `followCursor` 让由指针打开的提示锚在指针落点上，指针在触发器上挪动时跟过去；触屏没有悬停落点、键盘聚焦没有指针，这两种情形仍锚在触发器上。跟随中的浮层不接指针，免得挡住触发器上的移动；位置跟手，不做过渡。
+- 同页的提示共用一个接替窗口（`skipDelay`）：横扫一排工具栏钮时提示一个个跟上，不再逐个等延时。
+- `XhTooltipProvider`（Web Components 为 `<xh-tooltip-provider>` 容器元素）把子树里的提示放进同一组：组内共用接替窗口、同一时刻只开一个，不同组之间互不接替、互不收起；组上的 `openDelay` / `closeDelay` / `skipDelay` 是组内提示的缺省，提示自己写了就以提示为准。没放进 Provider 的提示同属页面级的那一组。Provider 自身不渲染节点，Web Components 那个元素是 `display: contents`。
+- `followCursor` 下跟随中的浮层不接指针，免得挡住触发器上的移动；位置跟手，不做过渡。
 - `delegate` 让一个提示管一整个容器，一条工具栏不必每个按钮各包一个提示：
-  - 值是 CSS 选择器。trigger 此时是容器，皮肤让它不占盒子；容器里命中选择器的元素就是一个个锚点。
-  - 悬停或键盘聚焦到锚点时打开，提示锚在这个元素上；指针或焦点挪到另一个锚点时直接换过去，不再等延时、也不重播进场。
-  - 指针移出容器、焦点离开容器或按 Esc 时收起；按下仍让位给真正的操作，随按下而来的聚焦不打开。
-  - 文字取锚点的 `data-xh-tooltip`，没写时取锚点的可及名；快捷键取锚点的 `aria-keyshortcuts`（规范写法，如 `Control+Shift+Z`），按 `platform` 写成 ⌘⇧Z 或 Ctrl+Shift+Z。两者铺在 content 里的 `text` 与 `shortcut` 部件里，排在作者写的箭头之后。
-  - 提示文字与锚点的名字不同（写了 `data-xh-tooltip`）时，锚点的 `aria-describedby` 引用 `text`；相同就不引用，读屏不念两遍。快捷键只由锚点自己的 `aria-keyshortcuts` 报给读屏。
+  - trigger 此时是容器，皮肤让它不占盒子。锚点之间换过去时不再等延时、也不重播进场。
+  - 指针移出容器或焦点离开容器时收起；按下仍让位给真正的操作，随按下而来的聚焦不打开。
+  - 锚点的 `aria-keyshortcuts` 用规范写法（如 `Control+Shift+Z`），按 `platform` 显示成 ⌘⇧Z 或 Ctrl+Shift+Z。文字与快捷键铺在 content 里的 `text` 与 `shortcut` 部件里，排在作者写的箭头之后。
   - 原生禁用的按钮仍收得到指针事件，悬停照样出提示；键盘本来就停不到它。
-- 聚焦也能触发，键盘用户可以访问。
+- `crossOffset`、`flip` 与 `boundary` 原样交给定位引擎，不写就留给引擎缺省。
+- content 里的内容缺省常驻、收起只隐藏；`lazyMount` / `unmountOnExit` 改变这一点时，委托模式下组件铺的 `text` 与 `shortcut` 一同挂卸。Web Components 写进 content 里一个 `<template>` 的内容按同一规则挂卸。
+- 收起时 `onOpenChange` 带上关闭原因 `reason`：指针移开、等过 `closeDelay` 与同组另一处提示露面把它顶掉报 `hover`；焦点离开、点在提示外报 `interact-outside`；按下触发器报 `close-trigger`；Escape 报 `esc`；`setOpen(false)` 报 `programmatic`。展开时不带。
 - 按下触发器即收起，让位给真正的操作；点击带来的那次聚焦不再把提示打开，指针移开再回来、或用键盘聚焦时照常出现。
-- 语气与尺寸两轴。
-- 默认与 Popover 同一副浮层面（compact 档 frosted）：底、字、边取 frosted 材质，两个主题都不反白，与 Popover 靠一行字的尺寸与控件圆角区分。写了 `tone` 换实心语气底配不透明文字，边界由 on 色 20% 的拼色描边承担（中性描边压在彩色底上看不见），这时面内成为墨色域。箭头和气泡同色同边，不画顶部高光；圆角取控件档。
-- 正文 14px；内距缺省纵 8 横 12，`sm` 只收纵向（纵 4 横 12），`lg` 纵 12 横 16，三档字号不变。
-- 进退场走弹层那一套（`xh-overlay-pop-in` / `xh-pop-out`）：从锚点一侧短移、淡入放大，退场缩小淡出；入场 `--xh-motion-duration-enter`（200ms），退场 `--xh-motion-duration-exit`（150ms），与其他锚定列表浮层同一节奏。
+- 长句在最大宽度内换行，连续长词也会断行，不会把浮层撑出窄屏。
+- 默认与[气泡卡片](./popover)同一副浮层面：底、字、边取同一种磨砂材质，两个主题都不反白，与气泡卡片靠一行字的尺寸与控件圆角区分。写了 `tone` 换实心语气底配不透明文字，边界由 on 色 20% 的拼色描边承担（中性描边压在彩色底上看不见）。箭头和气泡同色同边，不画顶部高光；圆角取控件档。
+- 正文 14px；内距缺省纵 8 横 12，`sm` 只收纵向（纵 4 横 12），`lg` 纵 12 横 16。
+- 进退场与其他锚定列表浮层同一节奏：从锚点一侧短移、淡入放大，退场缩小淡出；入场 `--xh-motion-duration-enter`（200ms），退场 `--xh-motion-duration-exit`（150ms）。
 
 ### 组合
 
@@ -801,13 +1165,7 @@ const tools = [
 ### 最佳实践
 
 - 一句话说完，超过一行应换其他形式。
-- 必须显示较长的单句时让它在最大宽度内换行；连续长词也会断行，不会把浮层撑出窄屏。
 - 图标按钮的可访问名称写在按钮上（`aria-label`），提示只是视觉补充。
-
-### 当前边界
-
-- 触发器滚动关闭仍是后续独立行为功能。
-- 共享浮层位移原语当前最小档是 4px；Tooltip 与其余弹层使用同一 `xh-overlay-pop-in` / `xh-pop-out` 定义。规格中的 2px 需要新增公共 motion distance 档后统一接入，不能局部改写现有语义令牌。
 
 ### 反模式
 
@@ -821,8 +1179,8 @@ const tools = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tooltip>` |
-| Vue 组件 | `XhTooltipArrow` `XhTooltipContent` `XhTooltipPositioner` `XhTooltipProvider` `XhTooltipRoot` `XhTooltipShortcut` `XhTooltipText` `XhTooltipTrigger` |
-| 组合式函数 | `useTooltip` |
+| Vue / React 组件 | `XhTooltipArrow` `XhTooltipContent` `XhTooltipPositioner` `XhTooltipProvider` `XhTooltipRoot` `XhTooltipShortcut` `XhTooltipText` `XhTooltipTrigger` |
+| Vue 组合式函数 | `useTooltip` |
 | 状态机 | `tooltipMachine` |
 | 皮肤 | `@xihan-ui/styles/tooltip.css` |
 
@@ -835,25 +1193,30 @@ const tools = [
 | `placement` | `Placement` |  | 请求的浮层朝向，默认 bottom；空间不足时由定位引擎避让。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 |
 | `offset` | `number` |  | 浮层与锚点的间距（px）。 |
+| `crossOffset` | `number` |  | 交叉轴上再挪多少，缺省 0。正值往交叉轴的结束方向挪：落在上下两侧时往行内结束方向（RTL 下向左）， 落在左右两侧时往下；先于翻面与贴边挪位，箭头仍对着触发器中心。 |
+| `flip` | `boolean` |  | 空间不足时翻到对侧，默认 true；false 时守着 placement 那一侧，交叉轴贴边挪位照旧。 |
+| `boundary` | `Element \| VirtualAnchor \| null` |  | 碰撞边界：提示只在这块区域与视口的交集里摆，翻面与贴边挪位都以交集为界。 收元素或带 getBoundingClientRect() 的对象；缺省只受视口与裁剪祖先约束。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的内容，默认 false。表格、工具栏里成排的提示收起态各背着一份内容，开了它首屏只建触发器。 positioner 与 content 节点照旧常驻；trigger 只在展开期间指向 content，收起态的提示本来就不进描述。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的内容，默认 false；下次展开重新挂载。 |
 | `openDelay` | `number` |  | 悬停进入到展开的等待毫秒，默认 150。 |
 | `closeDelay` | `number` |  | 悬停移出到收起的等待毫秒，默认 100。 |
-| `skipDelayDuration` | `number` |  | 跳过等待的窗口毫秒，默认 300：另一个提示还开着，或刚收起一个不到这么久时，指向这一个不等 openDelay、 也不播进场，直接接替（上一个随之收起）。0 或负数表示不参与接替，每次都等 openDelay。 |
+| `skipDelay` | `number` |  | 跳过等待的窗口毫秒，默认 300：另一个提示还开着，或刚收起一个不到这么久时，指向这一个不等 openDelay、 也不播进场，直接接替（上一个随之收起）。0 或负数表示不参与接替，每次都等 openDelay。 |
 | `disabled` | `boolean` |  | 只关闭提示本身，不影响被包裹控件的可用性。 |
 | `followCursor` | `boolean` |  | 跟随鼠标：由指针打开的提示锚在指针落点上，随指针在 trigger 上移动而更新，默认 false。 触屏没有悬停落点、聚焦打开没有指针，这两种情形退回锚定到 trigger。 |
 | `delegate` | `string` |  | 委托模式：值是一个 CSS 选择器。trigger 此时是容器，容器里命中选择器的元素在悬停或键盘聚焦时打开提示， 提示锚在这个元素上；指针或焦点挪到另一个锚点时提示直接换过去。文字取锚点的 data-xh-tooltip， 没写时取锚点的可及名；快捷键取锚点的 aria-keyshortcuts。 |
 | `platform` | `KbdPlatform` |  | 委托模式下快捷键按哪个平台的写法显示：auto（缺省）在指向锚点时测一次。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定提示的底色与其上的文字色。 |
-| `size` | `Size` |  | 尺寸：sm / md / lg，决定内边距与字号档位。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg，只换内距，三档字号相同。 |
 | `translations` | `Partial<TooltipTranslations>` |  |  |
 | `onOpenChange` | `(details: TooltipOpenChangeDetails) => void` |  | open 变化意图回调；受控时是唯一出口，非受控时随内部转移一并通知。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `open-change` | `TooltipOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `open-change` | `TooltipOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 
 ### 插槽
 
@@ -862,6 +1225,8 @@ const tools = [
 | Vue 组件 | 插槽 | 载荷 | 说明 |
 | --- | --- | --- | --- |
 | `XhTooltipRoot` | `default` | `TooltipRootSlotProps` |  |
+| `XhTooltipRoot` | `trigger` | — | 触发按钮的内容，压过 trigger-text；委托模式下是装在容器里的一个个锚点。 |
+| `XhTooltipRoot` | `content` | — | 提示文字，压过 content。 |
 
 ### React 适配器 props
 
@@ -872,8 +1237,10 @@ const tools = [
 | `XhTooltipPositioner` | `container` | `() => Element \| null` |  | 浮层挂载的容器；未提供时按全局配置，再未提供时挂载到 body。 |
 | `XhTooltipProvider` | `openDelay` | `number` |  | 组内提示悬停进入到展开的缺省等待毫秒；提示自己写了就以提示为准。 |
 | `XhTooltipProvider` | `closeDelay` | `number` |  | 组内提示悬停移出到收起的缺省等待毫秒。 |
-| `XhTooltipProvider` | `skipDelayDuration` | `number` |  | 组内提示的缺省接替窗口毫秒；0 表示组内不接替。 |
+| `XhTooltipProvider` | `skipDelay` | `number` |  | 组内提示的缺省接替窗口毫秒；0 表示组内不接替。 |
 | `XhTooltipProvider` | `children` | `ReactNode` |  |  |
+| `XhTooltipRoot` | `trigger` | `ReactNode` |  | 触发按钮的内容；委托模式下是装在容器里的一个个锚点。 |
+| `XhTooltipRoot` | `content` | `ReactNode` |  | 提示文字。 |
 | `XhTooltipRoot` | `children` | `SlotChildren<TooltipRootSlotProps>` |  |  |
 
 ### 状态
@@ -911,6 +1278,7 @@ const tools = [
 | `getArrowProps` | `() => T['element']` |  |
 | `getTextProps` | `() => T['element']` |  |
 | `getShortcutProps` | `() => T['element']` |  |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的内容（含委托模式下组件铺的 text 与 shortcut）此刻该不该挂载。`present` 是适配器的退场闸门： 展开中或收起动画还没播完为真。缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -929,11 +1297,13 @@ const tools = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `trigger` | `aria-describedby` | `content` 部件的 id \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `trigger` | `aria-describedby` | `content` 部件的 id（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `role` | 'tooltip' |
 | `shortcut` | `aria-hidden` | 'true' |
 | `arrow` | `aria-hidden` | 'true' |
+
+- 委托模式下提示文字与锚点的名字不同（写了 `data-xh-tooltip`）时，锚点的 `aria-describedby` 引用 `text`；相同就不引用，读屏不念两遍。快捷键只由锚点自己的 `aria-keyshortcuts` 报给读屏。
 
 ## 样式参考
 

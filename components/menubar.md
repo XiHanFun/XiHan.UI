@@ -32,6 +32,43 @@ const menus = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhMenubarRoot } from "@xihan-ui/react";
+
+const menus = [
+  {
+    value: "file",
+    label: "文件",
+    items: [
+      { value: "new", label: "新建" },
+      { value: "open", label: "打开" },
+      { value: "save", label: "保存" },
+    ],
+  },
+  {
+    value: "edit",
+    label: "编辑",
+    items: [
+      { value: "undo", label: "撤销" },
+      { value: "redo", label: "重做" },
+    ],
+  },
+  {
+    value: "view",
+    label: "视图",
+    items: [
+      { value: "sidebar", label: "侧栏" },
+      { value: "terminal", label: "终端" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return <XhMenubarRoot collection={menus} style={{ background: "var(--xh-bg-subtle)" }} />;
+}
+```
+
 ```html
 <xh-menubar>
   <div data-xh-part="root" style="background: var(--xh-bg-subtle)">
@@ -51,6 +88,12 @@ const menus = [
 加粗的是必需部件。
 
 `data-scope="menubar"`：**`root`** · **`trigger`** · `positioner` · **`content`** · **`item`** · `item-icon` · `item-text` · `item-description` · `item-shortcut` · `item-suffix` · `item-indicator` · `separator` · `group` · `group-label` · `arrow`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+先是一排入口按钮（文字取入口的 `label`），其后是各自菜单的定位层，里面按这张菜单的 `items` 铺条目、分组与分隔线；条目的 `item` 插槽只接管条目文字，带 `children` 的条目是一个嵌套的子菜单，入口与普通条目一样铺图标（`icon`）与文字。Web Components 里条目文字、行首、行尾可用宿主直接子节点 `slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出，子菜单生成嵌套的 `<xh-menu submenu>`。
+
+标准结构不铺的部件：`arrow`。
 
 ## 示例
 
@@ -93,6 +136,46 @@ import {
     </XhMenubarPositioner>
   </XhMenubarRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMenubarContent,
+  XhMenubarGroup,
+  XhMenubarGroupLabel,
+  XhMenubarItem,
+  XhMenubarItemText,
+  XhMenubarPositioner,
+  XhMenubarRoot,
+  XhMenubarSeparator,
+  XhMenubarTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenubarRoot style={{ background: "var(--xh-bg-subtle)" }}>
+      <XhMenubarTrigger value="view">视图</XhMenubarTrigger>
+      <XhMenubarPositioner value="view">
+        <XhMenubarContent>
+          <XhMenubarGroup value="theme">
+            <XhMenubarGroupLabel>主题</XhMenubarGroupLabel>
+            <XhMenubarItem value="light">
+              <XhMenubarItemText>浅色</XhMenubarItemText>
+            </XhMenubarItem>
+            <XhMenubarItem value="dark"><XhMenubarItemText>深色</XhMenubarItemText></XhMenubarItem>
+          </XhMenubarGroup>
+          <XhMenubarSeparator />
+          <XhMenubarGroup value="panels">
+            <XhMenubarGroupLabel>面板</XhMenubarGroupLabel>
+            <XhMenubarItem value="sidebar"><XhMenubarItemText>侧栏</XhMenubarItemText></XhMenubarItem>
+            <XhMenubarItem value="terminal"><XhMenubarItemText>终端</XhMenubarItemText></XhMenubarItem>
+          </XhMenubarGroup>
+        </XhMenubarContent>
+      </XhMenubarPositioner>
+    </XhMenubarRoot>
+  );
+}
 ```
 
 ```html
@@ -159,6 +242,64 @@ import {
     </XhMenubarPositioner>
   </XhMenubarRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { FileIcon, FolderIcon, PencilIcon, PlusIcon, SaveIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhMenubarContent,
+  XhMenubarItem,
+  XhMenubarItemIcon,
+  XhMenubarItemShortcut,
+  XhMenubarItemText,
+  XhMenubarPositioner,
+  XhMenubarRoot,
+  XhMenubarSeparator,
+  XhMenubarTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenubarRoot style={{ background: "var(--xh-bg-subtle)" }}>
+      <XhMenubarTrigger value="file">
+        <XhIcon icon={FileIcon} size="sm" />
+        文件
+      </XhMenubarTrigger>
+      <XhMenubarTrigger value="edit">
+        <XhIcon icon={PencilIcon} size="sm" />
+        编辑
+      </XhMenubarTrigger>
+      <XhMenubarPositioner value="file">
+        <XhMenubarContent>
+          <XhMenubarItem value="new">
+            <XhMenubarItemIcon><XhIcon icon={PlusIcon} size="sm" /></XhMenubarItemIcon>
+            <XhMenubarItemText>新建</XhMenubarItemText>
+            <XhMenubarItemShortcut>⌘ N</XhMenubarItemShortcut>
+          </XhMenubarItem>
+          <XhMenubarItem value="open">
+            <XhMenubarItemIcon><XhIcon icon={FolderIcon} size="sm" /></XhMenubarItemIcon>
+            <XhMenubarItemText>打开</XhMenubarItemText>
+            <XhMenubarItemShortcut>⌘ O</XhMenubarItemShortcut>
+          </XhMenubarItem>
+          <XhMenubarSeparator />
+          <XhMenubarItem value="save">
+            <XhMenubarItemIcon><XhIcon icon={SaveIcon} size="sm" /></XhMenubarItemIcon>
+            <XhMenubarItemText>保存</XhMenubarItemText>
+            <XhMenubarItemShortcut>⌘ S</XhMenubarItemShortcut>
+          </XhMenubarItem>
+        </XhMenubarContent>
+      </XhMenubarPositioner>
+      <XhMenubarPositioner value="edit">
+        <XhMenubarContent>
+          <XhMenubarItem value="undo">撤销</XhMenubarItem>
+          <XhMenubarItem value="redo">重做</XhMenubarItem>
+        </XhMenubarContent>
+      </XhMenubarPositioner>
+    </XhMenubarRoot>
+  );
+}
 ```
 
 ```html
@@ -232,6 +373,56 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMenubarContent,
+  XhMenubarItem,
+  XhMenubarPositioner,
+  XhMenubarRoot,
+  XhMenubarSeparator,
+  XhMenubarSub,
+  XhMenubarSubTrigger,
+  XhMenubarTrigger,
+  XhMenuContent,
+  XhMenuItem,
+  XhMenuPositioner,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenubarRoot style={{ background: "var(--xh-bg-subtle)" }}>
+      <XhMenubarTrigger value="file">文件</XhMenubarTrigger>
+      <XhMenubarTrigger value="edit">编辑</XhMenubarTrigger>
+      <XhMenubarPositioner value="file">
+        <XhMenubarContent>
+          <XhMenubarItem value="open">打开</XhMenubarItem>
+          <XhMenubarItem value="save">保存</XhMenubarItem>
+          <XhMenubarSeparator />
+          <XhMenubarSub value="share">
+            <XhMenubarSubTrigger>发送到</XhMenubarSubTrigger>
+            <XhMenuPositioner>
+              <XhMenuContent>
+                <XhMenuItem value="email">邮件</XhMenuItem>
+                <XhMenuItem value="message">消息</XhMenuItem>
+              </XhMenuContent>
+            </XhMenuPositioner>
+          </XhMenubarSub>
+          <XhMenubarSeparator />
+          <XhMenubarItem value="close">关闭</XhMenubarItem>
+        </XhMenubarContent>
+      </XhMenubarPositioner>
+      <XhMenubarPositioner value="edit">
+        <XhMenubarContent>
+          <XhMenubarItem value="undo">撤销</XhMenubarItem>
+          <XhMenubarItem value="redo">重做</XhMenubarItem>
+        </XhMenubarContent>
+      </XhMenubarPositioner>
+    </XhMenubarRoot>
+  );
+}
+```
+
 ```html
 <xh-menubar>
   <div data-xh-part="root" style="background: var(--xh-bg-subtle)">
@@ -289,6 +480,26 @@ const collection: MenubarNode[] = [{
 </template>
 ```
 
+```tsx
+import type { MenubarNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhMenubarRoot } from "@xihan-ui/react";
+
+const collection: MenubarNode[] = [{
+  value: "view",
+  label: "视图",
+  items: [
+    { value: "status", label: "状态栏", kind: "checkbox" },
+    { value: "comfortable", label: "宽松", kind: "radio", group: "density", groupLabel: "密度" },
+    { value: "compact", label: "紧凑", kind: "radio", group: "density" },
+  ],
+}];
+
+export default function Demo(): ReactNode {
+  return <XhMenubarRoot collection={collection} defaultCheckboxValue={["status"]} defaultRadioValue={{ density: "comfortable" }} />;
+}
+```
+
 ```html
 <xh-menubar id="menubar-choice">
   <div data-xh-part="root">
@@ -335,11 +546,9 @@ const collection: MenubarNode[] = [{
 
 - 同一时间只展开一个顶层菜单。
 - 展开后移向相邻入口会直接切换菜单。
-- 不写结构时照标准结构铺：一排入口按钮（文字取入口的 `label`），其后是各自菜单的定位层，里面按这张菜单的 `items` 铺条目、分组与分隔线；条目的 `item` 插槽只接管条目文字，带 `children` 的条目是一个嵌套的子菜单，入口与普通条目一样铺图标（`icon`）与文字。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 root）时生成的节点出自同一个结构函数；Web Components 里条目文字、行首、行尾可用宿主直接子节点 `slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出，子菜单生成嵌套的 `<xh-menu submenu>`。指向锚点的箭头要手写结构时自己摆。
-- 支持方向键、首字符检索、禁用项、分组与子菜单。数据驱动时菜单里的条目写 `children`（一组菜单条目）即为子菜单入口，默认树按 `children` 递归铺出下一层，深度不限；子层条目按数据铺，不经本层的插槽。手写时用 `XhMenubarSub`。子菜单那一层的勾选值与单选值写在带 `children` 的条目上（`checkboxValue` / `radioValue`），与子菜单自己的同名属性同义，写了即受控；按数据铺时子层的勾选改动不另外上报，勾选条目写 `closeOnSelect`，由根上的 `item-select` 得知。
-- 条目可逐条声明语气；顶层入口表达的是位置，不接语气。
-- 说明与快捷键提示都可写进 `collection`；快捷键贴行尾，与说明同档同色。快捷键提示只是看的，读屏不念；要读屏念出快捷键，条目再写 `keyshortcuts`，落成条目的 `aria-keyshortcuts`。勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列，图标与普通条目左缘对齐；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
-- 条目可组合图标、文字、说明和快捷键提示。同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。
+- 按数据铺的子菜单条目不经本层的插槽。
+- 勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
+- 同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。
 - 下拉与它的子菜单只按落定那一侧的可用高度封顶（留出与视口边缘的间距），和桌面应用的菜单栏一样，不叠菜单 20rem 那一档；要收矮写 `--xh-menubar-max-h`。
 - 菜单内支持 `CheckboxItem` 与 `RadioGroup / RadioItem`；选择值独立于当前展开的顶层菜单，切换后默认保持菜单栏展开。
 - 首次展开与最终关闭使用短距离淡变，顶层菜单切换不播放交叉动画。
@@ -357,7 +566,6 @@ const collection: MenubarNode[] = [{
 
 ### 反模式
 
-- 不要在菜单栏中堆积过多顶层入口。
 - 不要用菜单栏代替持久选项控件。
 
 ## API 参考
@@ -367,8 +575,8 @@ const collection: MenubarNode[] = [{
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-menubar>` |
-| Vue 组件 | `XhMenubarArrow` `XhMenubarCheckboxItem` `XhMenubarContent` `XhMenubarGroup` `XhMenubarGroupLabel` `XhMenubarItem` `XhMenubarItemDescription` `XhMenubarItemIcon` `XhMenubarItemIndicator` `XhMenubarItemShortcut` `XhMenubarItemSuffix` `XhMenubarItemText` `XhMenubarPositioner` `XhMenubarRadioGroup` `XhMenubarRadioItem` `XhMenubarRoot` `XhMenubarSeparator` `XhMenubarSub` `XhMenubarSubTrigger` `XhMenubarTrigger` |
-| 组合式函数 | `useMenubar` |
+| Vue / React 组件 | `XhMenubarArrow` `XhMenubarCheckboxItem` `XhMenubarContent` `XhMenubarGroup` `XhMenubarGroupLabel` `XhMenubarItem` `XhMenubarItemDescription` `XhMenubarItemIcon` `XhMenubarItemIndicator` `XhMenubarItemShortcut` `XhMenubarItemSuffix` `XhMenubarItemText` `XhMenubarPositioner` `XhMenubarRadioGroup` `XhMenubarRadioItem` `XhMenubarRoot` `XhMenubarSeparator` `XhMenubarSub` `XhMenubarSubTrigger` `XhMenubarTrigger` |
+| Vue 组合式函数 | `useMenubar` |
 | 状态机 | `menubarMachine` |
 | 皮肤 | `@xihan-ui/styles/menubar.css` |
 
@@ -388,8 +596,8 @@ const collection: MenubarNode[] = [{
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `disabled` | `boolean` |  | 整条菜单栏禁用，展开与选中都不发生。 |
 | `typeahead` | `boolean` |  | 菜单内的连打检索，默认开启。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `translations` | `Partial<MenubarTranslations>` |  |  |
@@ -424,7 +632,7 @@ const collection: MenubarNode[] = [{
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -475,8 +683,8 @@ const collection: MenubarNode[] = [{
 | `XhMenubarSub` | `offset` | `number` |  |  |
 | `XhMenubarSub` | `loop` | `boolean` |  |  |
 | `XhMenubarSub` | `openOnHover` | `boolean` |  |  |
-| `XhMenubarSub` | `hoverOpenDelay` | `number` |  |  |
-| `XhMenubarSub` | `hoverCloseDelay` | `number` |  |  |
+| `XhMenubarSub` | `openDelay` | `number` |  |  |
+| `XhMenubarSub` | `closeDelay` | `number` |  |  |
 | `XhMenubarSub` | `dir` | `Direction` |  | 文字方向；默认继承父层。子层被迁移到浮层落点，无法继承父层的方向。 |
 | `XhMenubarSub` | `tone` | `Tone` |  | 语气；默认继承父层。子层是浮层落点下的同级节点，CSS 私有槽无法继承。 |
 | `XhMenubarSub` | `size` | `Size` |  | 尺寸；默认继承父层，理由同 tone。 |
@@ -496,7 +704,7 @@ const collection: MenubarNode[] = [{
 | `trigger` | 'open' \| 'closed' |
 | `positioner` | 'open' \| 'closed' |
 | `content` | 'open' \| 'closed' |
-| `item-indicator` | 'checked' \| 'unchecked' \| 'checked' \| 'unchecked' \| undefined |
+| `item-indicator` | 'checked' \| 'unchecked'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -579,14 +787,14 @@ const collection: MenubarNode[] = [{
 | --- | --- | --- |
 | `root` | `aria-disabled` | 'true' \| 'false' |
 | `root` | `aria-label` | translations.root |
-| `root` | `aria-orientation` | props.orientation |
+| `root` | `aria-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `role` | 'menubar' |
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-disabled` | 'true' \| 'false' |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'menu' |
 | `trigger` | `role` | 'menuitem' |
-| `content` | `aria-hidden` | !isOpen \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-labelledby` | `trigger` 部件的 id |
 | `content` | `role` | 'menu' |
 | `item-icon` | `aria-hidden` | 'true' |
@@ -615,7 +823,7 @@ const collection: MenubarNode[] = [{
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
@@ -627,13 +835,13 @@ const collection: MenubarNode[] = [{
 | `trigger` | `data-xh-collection-item` | '' |
 | `trigger` | `data-xh-collection-size` | props.size |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
-| `positioner` | `data-placement` | 定位引擎算出的实际落位 \| undefined |
+| `positioner` | `data-placement` | 定位引擎算出的实际落位（条件成立时才出现） |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
 | `content` | `data-instant` | ''（条件成立时才出现） |
-| `content` | `data-placement` | 定位引擎算出的实际落位 \| undefined |
+| `content` | `data-placement` | 定位引擎算出的实际落位（条件成立时才出现） |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-xh-material` | 'frosted' |
 | `item` | `data-xh-collection-context` | 'overlay' |
@@ -655,9 +863,9 @@ const collection: MenubarNode[] = [{
 | `item-suffix` | `data-xh-collection-slot` | 'suffix' |
 | `item-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
-| `item-indicator` | `data-state` | 'checked' \| 'unchecked' \| 'checked' \| 'unchecked' \| undefined |
+| `item-indicator` | `data-state` | 'checked' \| 'unchecked'（条件成立时才出现） |
 | `item-indicator` | `data-xh-collection-slot` | 'indicator' |
-| `item-indicator` | `data-xh-menu-choice-indicator` | item.kind \| undefined |
+| `item-indicator` | `data-xh-menu-choice-indicator` | 'checkbox' \| 'radio'（条件成立时才出现） |
 | `separator` | `data-xh-collection-separator` | '' |
 | `arrow` | `data-placement` | 定位引擎算出的实际落位 |
 | `radio-group` | `data-value` | group.value |
@@ -685,17 +893,17 @@ const collection: MenubarNode[] = [{
 | `--xh-menubar-group-gap` | `group` | `gap` | `default` | `--xh-list-option-gap` | menubar 的 group 部件 gap 覆盖槽。 |
 | `--xh-menubar-group-label-fg` | `group-label` | `color` | `default` | `--xh-material-frosted-fg-muted` | menubar 的 group-label 部件 color 覆盖槽。 |
 | `--xh-menubar-group-label-font-size` | `group-label` | `font-size` | `default` | `--xh-text-caption-size` | menubar 的 group-label 部件 font-size 覆盖槽。 |
-| `--xh-menubar-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-regular` | menubar 的 group-label 部件 font-weight 覆盖槽。 |
+| `--xh-menubar-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-medium` | menubar 的 group-label 部件 font-weight 覆盖槽。 |
 | `--xh-menubar-group-label-mt` | `group-label` | `margin-block-start` | `default` | `--xh-space-2` | menubar 的 group-label 部件 margin-block-start 覆盖槽。 |
 | `--xh-menubar-group-label-px` | `group-label` | `padding-inline` | `default` | `--xh-_menubar-item-px` | menubar 的 group-label 部件 padding-inline 覆盖槽。 |
 | `--xh-menubar-group-label-py` | `group-label` | `padding-block` | `default` | `--xh-space-1` | menubar 的 group-label 部件 padding-block 覆盖槽。 |
 | `--xh-menubar-highlight` | `content` | `background` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-highlight` | menubar 的 content 部件 background 覆盖槽。 |
 | `--xh-menubar-icon-size` | `positioner`<br>`root` | `--xh-icon-size` | `is([data-part='root'], [data-part='positioner'])`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | menubar 的 positioner、root 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-menubar-item-bg-active` | `item` | `background-color` | `in-path`<br>`xh-collection-context=nav` | `--xh-bg-subtle` | menubar 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menubar-item-bg-hover` | `item` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-bg-subtle` | menubar 的 item 部件 background-color 覆盖槽。 |
+| `--xh-menubar-item-bg-open` | `item` | `background-color` | `in-path`<br>`xh-collection-context=nav` | `--xh-bg-subtle` | menubar 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menubar-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-bg-subtle-hover` | menubar 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menubar-item-description-fg` | `item-description` | `color` | `default` | `--xh-material-frosted-fg-muted` | menubar 的 item-description 部件 color 覆盖槽。 |
-| `--xh-menubar-item-description-font-size` | `item-description` | `font-size` | `default` | `--xh-control-caption-md` | menubar 的 item-description 部件 font-size 覆盖槽。 |
+| `--xh-menubar-item-description-font-size` | `item-description` | `font-size` | `default` | `--xh-_collection-caption-size` | menubar 的 item-description 部件 font-size 覆盖槽。 |
 | `--xh-menubar-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-material-frosted-fg` | menubar 的 item 部件 color 覆盖槽。 |
 | `--xh-menubar-item-font-size` | `item` | `font-size` | `default` | `--xh-_menubar-font-size` | menubar 的 item 部件 font-size 覆盖槽。 |
 | `--xh-menubar-item-gap` | `item` | `gap` | `default` | `--xh-_menubar-item-gap` | menubar 的 item 部件 gap 覆盖槽。 |
@@ -713,14 +921,14 @@ const collection: MenubarNode[] = [{
 | `--xh-menubar-px` | `root` | `padding-inline` | `default` | `--xh-space-1` | menubar 的 root 部件 padding-inline 覆盖槽。 |
 | `--xh-menubar-py` | `root` | `padding-block` | `default` | `--xh-space-1` | menubar 的 root 部件 padding-block 覆盖槽。 |
 | `--xh-menubar-radius` | `root` | `border-radius` | `default` | `--xh-shape-control` | menubar 的 root 部件 border-radius 覆盖槽。 |
-| `--xh-menubar-separator-color` | `separator` | `background` | `default` | `--xh-material-frosted-separator` | menubar 的 separator 部件 background 覆盖槽。 |
-| `--xh-menubar-separator-my` | `separator` | `margin-block` | `default` | `--xh-space-0_5` | menubar 的 separator 部件 margin-block 覆盖槽。 |
-| `--xh-menubar-separator-radius` | `separator` | `border-radius` | `default` | `--xh-shape-pill` | menubar 的 separator 部件 border-radius 覆盖槽。 |
-| `--xh-menubar-separator-thickness` | `separator` | `block-size` | `default` | `--xh-stroke-thin` | menubar 的 separator 部件 block-size 覆盖槽。 |
+| `--xh-menubar-separator-bg` | `separator` | `background-color` | `xh-collection-separator` | `--xh-material-frosted-separator` | menubar 的 separator 部件 background-color 覆盖槽。 |
+| `--xh-menubar-separator-my` | `separator` | `margin-block` | `xh-collection-separator` | `--xh-space-0_5` | menubar 的 separator 部件 margin-block 覆盖槽。 |
+| `--xh-menubar-separator-radius` | `separator` | `border-radius` | `xh-collection-separator` | `--xh-shape-pill` | menubar 的 separator 部件 border-radius 覆盖槽。 |
+| `--xh-menubar-separator-thickness` | `separator` | `block-size` | `xh-collection-separator` | `--xh-stroke-thin` | menubar 的 separator 部件 block-size 覆盖槽。 |
 | `--xh-menubar-submenu-indicator-fg` | `item` | `background-color` | `default` | `currentColor` | menubar 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menubar-submenu-indicator-size` | `item` | `block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | menubar 的 item 部件 block-size、inline-size 覆盖槽。 |
-| `--xh-menubar-trigger-bg-active` | `trigger` | `background-color` | `in-path`<br>`xh-collection-context=nav` | `--xh-bg-subtle` | menubar 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-menubar-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`error`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-bg-subtle` | menubar 的 trigger 部件 background-color 覆盖槽。 |
+| `--xh-menubar-trigger-bg-open` | `trigger` | `background-color` | `in-path`<br>`xh-collection-context=nav` | `--xh-bg-subtle` | menubar 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-menubar-trigger-bg-pressed` | `trigger` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-bg-subtle-hover` | menubar 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-menubar-trigger-fg` | `trigger` | `color` | `default`<br>`xh-collection-context=nav` | `--xh-fg-default` | menubar 的 trigger 部件 color 覆盖槽。 |
 | `--xh-menubar-trigger-font-size` | `trigger` | `font-size` | `default` | `--xh-_menubar-font-size` | menubar 的 trigger 部件 font-size 覆盖槽。 |

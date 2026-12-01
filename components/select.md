@@ -34,6 +34,23 @@ const fruits = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+
+const fruits = [
+  { value: "apple", label: "苹果" },
+  { value: "banana", label: "香蕉" },
+  { value: "blueberry", label: "蓝莓" },
+  { value: "cherry", label: "樱桃（缺货）", disabled: true },
+  { value: "durian", label: "榴莲" },
+];
+
+export default function Demo(): ReactNode {
+  return <XhSelectRoot collection={fruits} defaultValue={["banana"]} label="水果" placeholder="请选择" />;
+}
+```
+
 ```html
 <xh-select default-value="banana" placeholder="请选择">
   <div data-xh-part="root">
@@ -80,18 +97,43 @@ const fruits = [
 
 `data-scope="select"`：`root` · `label` · `control` · **`trigger`** · `value-text` · `indicator` · `clear-trigger` · `tag-list` · `positioner` · **`content`** · **`list`** · `footer` · `group` · `group-label` · `item` · `item-prefix` · `item-text` · `item-description` · `item-suffix` · `item-indicator` · `empty` · `loading` · `error` · `retry-trigger` · `hidden-select`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+- 次序是表单影子、标题（给了 `label` 才铺）、盒与浮层：盒里触发器在前，`clearable` 时清空钮在后；多选的已选项在触发器里排成标签。
+- 浮层里列表之后铺空态、在途、取数失败的提示与重试钮，露哪一种按 `loading`、`error` 与条数收放；文字取 `translations`，空态文字可由 `empty` 给出。
+- Web Components 里标题、空态、条目文字与行首行尾可以写在宿主的直接子节点上接管：`slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"`；Vue 用同名插槽，React 给 `empty` 一个节点。
+
+标准结构不铺的部件：`footer` · `group` · `group-label`。
+
 ## 示例
 
 ### 多选
 
-已选项在触发器里排成标签
+已选项在触发器里排成标签，超出 max-tag-count 的合并为 +N；按钮不能套按钮，带删除钮的标签只能排在触发器外
 
 ```vue
 <script setup lang="ts">
-import { XhSelectRoot } from "@xihan-ui/vue";
+import {
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemDeleteTrigger,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectOverflowTag,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTag,
+  XhSelectTagList,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/vue";
 import { ref } from "vue";
 
-const picked = ref<string[]>(["apple"]);
+const picked = ref<string[]>(["apple", "banana", "blueberry"]);
 const fruits = [
   { value: "apple", label: "苹果" },
   { value: "banana", label: "香蕉" },
@@ -102,29 +144,147 @@ const fruits = [
 
 <template>
   <XhSelectRoot
+    v-slot="{ tags }"
     v-model:value="picked"
     :collection="fruits"
+    :max-tag-count="2"
     multiple
-    label="水果（多选）"
     placeholder="请选择"
-  />
+  >
+    <XhSelectLabel>水果（多选）</XhSelectLabel>
+    <XhSelectControl>
+      <XhSelectTrigger>
+        <!-- 占位文字与标签行同时写着：有选中时标签行露面、占位让位，无选中时反过来。行里每枚标签与 +N 都是 tag 的 root，样子归 tag.css -->
+        <XhSelectValueText />
+        <XhSelectTagList>
+          <XhSelectTag v-for="t in tags" :key="t.value" :value="t.value">{{ t.label }}</XhSelectTag>
+          <XhSelectOverflowTag />
+        </XhSelectTagList>
+        <XhSelectIndicator />
+      </XhSelectTrigger>
+    </XhSelectControl>
+    <XhSelectPositioner>
+      <XhSelectContent>
+        <XhSelectList>
+          <XhSelectItem v-for="f in fruits" :key="f.value" :value="f.value">
+            <XhSelectItemText>{{ f.label }}</XhSelectItemText>
+            <XhSelectItemIndicator />
+          </XhSelectItem>
+        </XhSelectList>
+      </XhSelectContent>
+    </XhSelectPositioner>
+    <!-- 触发器外的可删标签行：按钮不能套按钮，删除钮只能放在这里 -->
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-1); margin-block-start: var(--xh-space-2)">
+      <XhSelectTag v-for="v in picked" :key="v" :value="v">
+        {{ fruits.find((f) => f.value === v)?.label ?? v }}
+        <XhSelectItemDeleteTrigger />
+      </XhSelectTag>
+    </div>
+  </XhSelectRoot>
   <p data-demo-output>已选：{{ picked.length ? picked.join("、") : "（无）" }}</p>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemDeleteTrigger,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectOverflowTag,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTag,
+  XhSelectTagList,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const fruits = [
+  { value: "apple", label: "苹果" },
+  { value: "banana", label: "香蕉" },
+  { value: "blueberry", label: "蓝莓" },
+  { value: "durian", label: "榴莲" },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>(["apple", "banana", "blueberry"]);
+
+  return (
+    <>
+      <XhSelectRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        collection={fruits}
+        maxTagCount={2}
+        multiple
+        placeholder="请选择"
+      >
+        {({ tags }) => (
+          <>
+            <XhSelectLabel>水果（多选）</XhSelectLabel>
+            <XhSelectControl>
+              <XhSelectTrigger>
+                {/* 占位文字与标签行同时写着：有选中时标签行露面、占位让位，无选中时反过来。行里每枚标签与 +N 都是 tag 的 root，样子归 tag.css */}
+                <XhSelectValueText />
+                <XhSelectTagList>
+                  {tags.map(t => (
+                    <XhSelectTag key={t.value} value={t.value}>{t.label}</XhSelectTag>
+                  ))}
+                  <XhSelectOverflowTag />
+                </XhSelectTagList>
+                <XhSelectIndicator />
+              </XhSelectTrigger>
+            </XhSelectControl>
+            <XhSelectPositioner>
+              <XhSelectContent>
+                <XhSelectList>
+                  {fruits.map(f => (
+                    <XhSelectItem key={f.value} value={f.value}>
+                      <XhSelectItemText>{f.label}</XhSelectItemText>
+                      <XhSelectItemIndicator />
+                    </XhSelectItem>
+                  ))}
+                </XhSelectList>
+              </XhSelectContent>
+            </XhSelectPositioner>
+            {/* 触发器外的可删标签行：按钮不能套按钮，删除钮只能放在这里 */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-1)", marginBlockStart: "var(--xh-space-2)" }}>
+              {picked.map(v => (
+                <XhSelectTag key={v} value={v}>
+                  {fruits.find(f => f.value === v)?.label ?? v}
+                  <XhSelectItemDeleteTrigger />
+                </XhSelectTag>
+              ))}
+            </div>
+          </>
+        )}
+      </XhSelectRoot>
+      <p data-demo-output>
+        已选：
+        {picked.length ? picked.join("、") : "（无）"}
+      </p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-select
-  id="select-multiple"
-  multiple
-  default-value="apple"
-  placeholder="请选择"
->
+<xh-select id="select-multiple" multiple max-tag-count="2" placeholder="请选择">
   <div data-xh-part="root">
     <span data-xh-part="label">水果（多选）</span>
     <div data-xh-part="control">
       <button data-xh-part="trigger">
+        <!-- 占位文字与标签行同时写着：有选中时标签行露面、占位让位，无选中时反过来 -->
         <span data-xh-part="value-text"></span>
-        <!-- 标签行：可见的几枚由脚本按 tags 渲染，+N 那一枚常挂、由元素填字；触发器里的标签只作展示 -->
+        <!-- 触发器里的标签只作展示：按钮不能套按钮，这里不放删除钮；tag / overflow-tag 接的都是 tag 的 root，只有文字的由元素包一层 label，+N 那一枚由元素填字 -->
         <span data-xh-part="tag-list">
           <span data-xh-part="overflow-tag"></span>
         </span>
@@ -153,53 +313,83 @@ const fruits = [
         </div>
       </div>
     </div>
+    <!-- 触发器外的可删标签行：删除钮只能放在这里 -->
+    <div
+      id="select-multiple-row"
+      style="display: flex; flex-wrap: wrap; gap: var(--xh-space-1); margin-block-start: var(--xh-space-2)"
+    ></div>
   </div>
 </xh-select>
-<p data-demo-output>已选：<span id="select-multiple-value">apple</span></p>
+<p data-demo-output>已选：<span id="select-multiple-value">apple、banana、blueberry</span></p>
 
 <script type="module">
   const select = document.getElementById("select-multiple");
   const overflow = select.querySelector('[data-xh-part="overflow-tag"]');
+  const row = document.getElementById("select-multiple-row");
   const readout = document.getElementById("select-multiple-value");
 
-  // 摆得下几枚由组件按 max-tag-count 算好：按值复用已有的节点，只增删变了的那几枚
-  function renderTags() {
-    const current = new Map(
-      [...select.querySelectorAll('[data-xh-part="tag-list"] > [data-xh-part="tag"]')].map((el) => [el.getAttribute("value"), el]),
-    );
-    const next = select.tags.map((tag) => {
-      if (current.has(tag.value))
-        return current.get(tag.value);
-      const el = document.createElement("span");
-      el.setAttribute("data-xh-part", "tag");
-      el.setAttribute("value", tag.value);
-      el.textContent = tag.label;
-      return el;
-    });
-    for (const el of current.values()) {
-      if (!next.includes(el))
-        el.remove();
+  const fruits = [
+    { value: "apple", label: "苹果" },
+    { value: "banana", label: "香蕉" },
+    { value: "blueberry", label: "蓝莓" },
+    { value: "durian", label: "榴莲" },
+  ];
+  select.collection = fruits;
+
+  let picked = ["apple", "banana", "blueberry"];
+
+  // 一枚标签：带删除钮的那一份放在触发器外面
+  function tagOf(value, label, deletable) {
+    const tag = document.createElement("span");
+    tag.setAttribute("data-xh-part", "tag");
+    tag.setAttribute("value", value);
+    tag.textContent = label;
+    if (deletable) {
+      const remove = document.createElement("button");
+      remove.setAttribute("data-xh-part", "item-delete-trigger");
+      tag.append(remove);
     }
-    overflow.before(...next);
+    return tag;
   }
 
-  // 选中集合回显在标签行与下面那行文字里；等元素把这一轮更新落定再按 tags 重排
-  select.addEventListener("value-change", async (event) => {
-    readout.textContent = event.detail.value.join("、") || "（无）";
-    await select.updateComplete;
-    renderTags();
+  function render() {
+    select.value = picked;
+    readout.textContent = picked.join("、") || "（无）";
+
+    // 摆得下几枚由组件按 max-tag-count 算好；标签行里 +N 那一枚常挂，标签插在它前面
+    for (const stale of select.querySelectorAll('[data-xh-part="tag-list"] [data-xh-part="tag"]'))
+      stale.remove();
+    overflow.before(...select.tags.map((tag) => tagOf(tag.value, tag.label, false)));
+
+    // 外面这一行不截断，逐个都摆出来，标签文字回自己那份数据里查
+    row.replaceChildren(
+      ...picked.map((value) =>
+        tagOf(
+          value,
+          fruits.find((fruit) => fruit.value === value)?.label ?? value,
+          true,
+        ),
+      ),
+    );
+  }
+
+  select.addEventListener("value-change", (event) => {
+    picked = event.detail.value;
+    render();
   });
-  select.updateComplete.then(renderTags);
+
+  render();
 </script>
 ```
 
 ### 受控
 
-由 value 和 value-change 控制
+由 value 和 value-change 控制；外部按钮经插槽状态的 setOpen 与 setValue 开合与清空，改值同样经 value-change 回到宿主
 
 ```vue
 <script setup lang="ts">
 import {
+  XhButton,
   XhSelectContent,
   XhSelectControl,
   XhSelectIndicator,
@@ -232,7 +422,12 @@ function onValueChange(details: { value: string[] }) {
 </script>
 
 <template>
-  <XhSelectRoot :value="value" placeholder="请选择" @value-change="onValueChange">
+  <XhSelectRoot
+    v-slot="{ open, setOpen, setValue }"
+    :value="value"
+    placeholder="请选择"
+    @value-change="onValueChange"
+  >
     <XhSelectLabel>水果</XhSelectLabel>
     <XhSelectControl>
       <XhSelectTrigger>
@@ -250,13 +445,99 @@ function onValueChange(details: { value: string[] }) {
         </XhSelectList>
       </XhSelectContent>
     </XhSelectPositioner>
+    <div style="display: flex; gap: var(--xh-space-2); margin-block-start: var(--xh-space-2)">
+      <XhButton variant="outline" size="sm" @click="setOpen(!open)">
+        {{ open ? "收起" : "展开" }}
+      </XhButton>
+      <XhButton variant="ghost" size="sm" :disabled="value.length === 0" @click="setValue([])">
+        清空
+      </XhButton>
+    </div>
   </XhSelectRoot>
-  <p data-demo-output>宿主持有的值：{{ value.join("、") }}{{ rejected ? " · 上一次选择被拒绝" : "" }}</p>
+  <p data-demo-output>宿主持有的值：{{ value.join("、") || "（空）" }}{{ rejected ? " · 上一次选择被拒绝" : "" }}</p>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const fruits = [
+  { value: "apple", label: "苹果" },
+  { value: "banana", label: "香蕉" },
+  { value: "cherry", label: "樱桃（选不中）" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["banana"]);
+  const [rejected, setRejected] = useState(false);
+
+  // 只有通过校验的值才写回，未写回则界面停在原值
+  function onValueChange(details: { value: string[] }): void {
+    const bad = details.value.includes("cherry");
+    setRejected(bad);
+    if (!bad)
+      setValue(details.value);
+  }
+
+  return (
+    <>
+      <XhSelectRoot value={value} placeholder="请选择" onValueChange={onValueChange}>
+        {api => (
+          <>
+            <XhSelectLabel>水果</XhSelectLabel>
+            <XhSelectControl>
+              <XhSelectTrigger>
+                <XhSelectValueText />
+                <XhSelectIndicator />
+              </XhSelectTrigger>
+            </XhSelectControl>
+            <XhSelectPositioner>
+              <XhSelectContent>
+                <XhSelectList>
+                  {fruits.map(f => (
+                    <XhSelectItem key={f.value} value={f.value}>
+                      <XhSelectItemText>{f.label}</XhSelectItemText>
+                      <XhSelectItemIndicator />
+                    </XhSelectItem>
+                  ))}
+                </XhSelectList>
+              </XhSelectContent>
+            </XhSelectPositioner>
+            <div style={{ display: "flex", gap: "var(--xh-space-2)", marginBlockStart: "var(--xh-space-2)" }}>
+              <XhButton variant="outline" size="sm" onClick={() => api.setOpen(!api.open)}>
+                {api.open ? "收起" : "展开"}
+              </XhButton>
+              <XhButton variant="ghost" size="sm" disabled={value.length === 0} onClick={() => api.setValue([])}>
+                清空
+              </XhButton>
+            </div>
+          </>
+        )}
+      </XhSelectRoot>
+      <p data-demo-output>{`宿主持有的值：${value.join("、") || "（空）"}${rejected ? " · 上一次选择被拒绝" : ""}`}</p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-select id="select-controlled" value="banana" placeholder="请选择">
+<xh-select id="select-controlled" value="banana" open="false" placeholder="请选择">
   <div data-xh-part="root">
     <span data-xh-part="label">水果</span>
     <div data-xh-part="control">
@@ -283,429 +564,74 @@ function onValueChange(details: { value: string[] }) {
         </div>
       </div>
     </div>
+    <div style="display: flex; gap: var(--xh-space-2); margin-block-start: var(--xh-space-2)">
+      <xh-button variant="outline" size="sm" id="select-controlled-toggle">
+        <button data-xh-part="root">展开</button>
+      </xh-button>
+      <xh-button variant="ghost" size="sm" id="select-controlled-clear">
+        <button data-xh-part="root">清空</button>
+      </xh-button>
+    </div>
   </div>
 </xh-select>
 <p data-demo-output>宿主持有的值：<span id="select-controlled-value">banana</span></p>
 
 <script type="module">
-  // 只有通过校验的值才写回，未写回则界面停在原值
+  // Web Components 没有插槽状态：开合与值都由宿主持有，按钮直接改宿主那一份再写回元素
   const select = document.getElementById("select-controlled");
   const readout = document.getElementById("select-controlled-value");
+  const toggle = document.getElementById("select-controlled-toggle");
+  const toggleLabel = toggle.querySelector('[data-xh-part="root"]');
+  const clear = document.getElementById("select-controlled-clear");
+
+  let open = false;
   let value = ["banana"];
+  let rejected = false;
 
-  select.addEventListener("value-change", (event) => {
-    const rejected = event.detail.value.includes("cherry");
-    if (!rejected) {
-      value = event.detail.value;
-      select.value = value;
-    }
-    readout.textContent = value.join("、") + (rejected ? " · 上一次选择被拒绝" : "");
+  function apply() {
+    select.open = open;
+    select.value = value;
+    toggleLabel.textContent = open ? "收起" : "展开";
+    clear.disabled = value.length === 0;
+    readout.textContent = (value.join("、") || "（空）") + (rejected ? " · 上一次选择被拒绝" : "");
+  }
+
+  select.addEventListener("open-change", (event) => {
+    open = event.detail.open;
+    apply();
   });
+  // 只有通过校验的值才写回，未写回则界面停在原值
+  select.addEventListener("value-change", (event) => {
+    rejected = event.detail.value.includes("cherry");
+    if (!rejected)
+      value = event.detail.value;
+    apply();
+  });
+
+  toggle.addEventListener("click", () => {
+    open = !open;
+    apply();
+  });
+  clear.addEventListener("click", () => {
+    rejected = false;
+    value = [];
+    apply();
+  });
+
+  apply();
 </script>
 ```
 
-### 禁用
+### 形态、语气、尺寸与状态
 
-禁止展开和聚焦
-
-```vue
-<script setup lang="ts">
-import { XhSelectRoot } from "@xihan-ui/vue";
-
-const fruits = [
-  { value: "apple", label: "苹果" },
-  { value: "banana", label: "香蕉" },
-];
-</script>
-
-<template>
-  <XhSelectRoot
-    :collection="fruits"
-    :default-value="['apple']"
-    disabled
-    label="水果"
-    placeholder="请选择"
-  />
-</template>
-```
-
-```html
-<xh-select disabled default-value="apple" placeholder="请选择">
-  <div data-xh-part="root">
-    <span data-xh-part="label">水果</span>
-    <div data-xh-part="control">
-      <button data-xh-part="trigger">
-        <span data-xh-part="value-text"></span>
-        <span data-xh-part="indicator"></span>
-      </button>
-    </div>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        <div data-xh-part="list">
-          <div data-xh-part="item" value="apple">
-            <span data-xh-part="item-text">苹果</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="banana">
-            <span data-xh-part="item-text">香蕉</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</xh-select>
-```
-
-### 变体
-
-outline、subtle 和 ghost
+形态有 outline、subtle 和 ghost；tone 六种语气；size 小、中、大三档；disabled 禁止展开和聚焦
 
 ```vue
 <script setup lang="ts">
 import { XhSelectRoot } from "@xihan-ui/vue";
 
 const variants = ["outline", "subtle", "ghost"] as const;
-const fruits = [
-  { value: "apple", label: "苹果" },
-  { value: "banana", label: "香蕉" },
-  { value: "cherry", label: "樱桃" },
-];
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px">
-    <XhSelectRoot
-      v-for="v in variants"
-      :key="v"
-      :variant="v"
-      :collection="fruits"
-      :default-value="['apple']"
-      :label="v"
-      placeholder="请选择"
-    />
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 16px">
-  <xh-select variant="outline" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">outline</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-
-  <xh-select variant="subtle" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">subtle</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-
-  <xh-select variant="ghost" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">ghost</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-</div>
-```
-
-### 颜色
-
-六种语气
-
-```vue
-<script setup lang="ts">
-import { XhSelectRoot } from "@xihan-ui/vue";
-
 const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
-const fruits = [
-  { value: "apple", label: "苹果" },
-  { value: "banana", label: "香蕉" },
-  { value: "cherry", label: "樱桃" },
-];
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px">
-    <XhSelectRoot
-      v-for="t in tones"
-      :key="t"
-      variant="outline"
-      :tone="t"
-      :collection="fruits"
-      :default-value="['apple']"
-      :label="t"
-      placeholder="请选择"
-    />
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 16px">
-  <xh-select variant="outline" tone="brand" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">brand</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-
-  <xh-select variant="outline" tone="neutral" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">neutral</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-
-  <xh-select variant="outline" tone="success" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">success</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-
-  <xh-select variant="outline" tone="warning" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">warning</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-
-  <xh-select variant="outline" tone="danger" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">danger</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-
-  <xh-select variant="outline" tone="info" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">info</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-select>
-</div>
-```
-
-### 尺寸
-
-小、中、大三档
-
-```vue
-<script setup lang="ts">
-import { XhSelectRoot } from "@xihan-ui/vue";
-
 // 中间一档不写 size，用 undefined 表达
 const sizes = [
   { size: "sm", label: "小" },
@@ -720,111 +646,531 @@ const fruits = [
 </script>
 
 <template>
-  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
-    <XhSelectRoot
-      v-for="s in sizes"
-      :key="s.label"
-      :size="s.size"
-      :collection="fruits"
-      :default-value="['apple']"
-      :label="s.label"
-      placeholder="请选择"
-    />
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+      <XhSelectRoot
+        v-for="v in variants"
+        :key="v"
+        :variant="v"
+        :collection="fruits"
+        :default-value="['apple']"
+        :label="v"
+        placeholder="请选择"
+      />
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+      <XhSelectRoot
+        v-for="t in tones"
+        :key="t"
+        variant="outline"
+        :tone="t"
+        :collection="fruits"
+        :default-value="['apple']"
+        :label="t"
+        placeholder="请选择"
+      />
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-4)">
+      <XhSelectRoot
+        v-for="s in sizes"
+        :key="s.label"
+        :size="s.size"
+        :collection="fruits"
+        :default-value="['apple']"
+        :label="s.label"
+        placeholder="请选择"
+      />
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+      <XhSelectRoot
+        :collection="fruits"
+        :default-value="['apple']"
+        disabled
+        label="禁用"
+        placeholder="请选择"
+      />
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+
+const variants = ["outline", "subtle", "ghost"] as const;
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "大" },
+] as const;
+const fruits = [
+  { value: "apple", label: "苹果" },
+  { value: "banana", label: "香蕉" },
+  { value: "cherry", label: "樱桃" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)" }}>
+        {variants.map(v => (
+          <XhSelectRoot
+            key={v}
+            variant={v}
+            collection={fruits}
+            defaultValue={["apple"]}
+            label={v}
+            placeholder="请选择"
+          />
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)" }}>
+        {tones.map(t => (
+          <XhSelectRoot
+            key={t}
+            variant="outline"
+            tone={t}
+            collection={fruits}
+            defaultValue={["apple"]}
+            label={t}
+            placeholder="请选择"
+          />
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "var(--xh-space-4)" }}>
+        {sizes.map(s => (
+          <XhSelectRoot
+            key={s.label}
+            size={s.size}
+            collection={fruits}
+            defaultValue={["apple"]}
+            label={s.label}
+            placeholder="请选择"
+          />
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)" }}>
+        <XhSelectRoot
+          collection={fruits}
+          defaultValue={["apple"]}
+          disabled
+          label="禁用"
+          placeholder="请选择"
+        />
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
-  <xh-select size="sm" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">小</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+    <xh-select variant="outline" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">outline</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-select>
+    </xh-select>
 
-  <xh-select default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">默认</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
+    <xh-select variant="subtle" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">subtle</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-select>
+    </xh-select>
 
-  <xh-select size="lg" default-value="apple" placeholder="请选择">
-    <div data-xh-part="root">
-      <span data-xh-part="label">大</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="list">
-            <div data-xh-part="item" value="apple">
-              <span data-xh-part="item-text">苹果</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="banana">
-              <span data-xh-part="item-text">香蕉</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="cherry">
-              <span data-xh-part="item-text">樱桃</span>
-              <span data-xh-part="item-indicator"></span>
+    <xh-select variant="ghost" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">ghost</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-select>
+    </xh-select>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+    <xh-select variant="outline" tone="brand" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">brand</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+
+    <xh-select variant="outline" tone="neutral" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">neutral</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+
+    <xh-select variant="outline" tone="success" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">success</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+
+    <xh-select variant="outline" tone="warning" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">warning</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+
+    <xh-select variant="outline" tone="danger" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">danger</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+
+    <xh-select variant="outline" tone="info" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">info</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-4)">
+    <xh-select size="sm" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">小</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+
+    <xh-select default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">默认</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+
+    <xh-select size="lg" default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">大</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+    <xh-select disabled default-value="apple" placeholder="请选择">
+      <div data-xh-part="root">
+        <span data-xh-part="label">禁用</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="list">
+              <div data-xh-part="item" value="apple">
+                <span data-xh-part="item-text">苹果</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="banana">
+                <span data-xh-part="item-text">香蕉</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+              <div data-xh-part="item" value="cherry">
+                <span data-xh-part="item-text">樱桃</span>
+                <span data-xh-part="item-indicator"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-select>
+  </div>
 </div>
 ```
 
@@ -902,6 +1248,92 @@ function onOpenChange(details: { open: boolean }): void {
   </XhSelectRoot>
   <p data-demo-output>当前值：{{ value[0] ?? "（未选）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectLoading,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+interface Song {
+  value: string;
+  label: string;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+  const [songs, setSongs] = useState<Song[]>([]);
+  const [loading, setLoading] = useState(false);
+  const requested = useRef(false);
+
+  // 展开一次即发起请求，拿到数据后不再重复取
+  function onOpenChange(details: { open: boolean }): void {
+    if (!details.open || requested.current)
+      return;
+    requested.current = true;
+    setLoading(true);
+    window.setTimeout(() => {
+      setSongs([
+        { value: "song1", label: "起风了" },
+        { value: "song2", label: "夜空中最亮的星" },
+        { value: "song3", label: "海阔天空" },
+        { value: "song4", label: "晴天" },
+      ]);
+      setLoading(false);
+    }, 800);
+  }
+
+  return (
+    <>
+      <XhSelectRoot
+        value={value}
+        loading={loading}
+        onValueChange={details => setValue(details.value)}
+        placeholder="请选择"
+        onOpenChange={onOpenChange}
+      >
+        <XhSelectLabel>曲目</XhSelectLabel>
+        <XhSelectControl>
+          <XhSelectTrigger>
+            <XhSelectValueText />
+            <XhSelectIndicator />
+          </XhSelectTrigger>
+        </XhSelectControl>
+        <XhSelectPositioner>
+          <XhSelectContent>
+            <XhSelectList>
+              {songs.map(s => (
+                <XhSelectItem key={s.value} value={s.value}>
+                  <XhSelectItemText>{s.label}</XhSelectItemText>
+                  <XhSelectItemIndicator />
+                </XhSelectItem>
+              ))}
+            </XhSelectList>
+            <XhSelectLoading>加载中…</XhSelectLoading>
+          </XhSelectContent>
+        </XhSelectPositioner>
+      </XhSelectRoot>
+      <p data-demo-output>
+        当前值：
+        {value[0] ?? "（未选）"}
+      </p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1041,6 +1473,87 @@ const plans = [
     </XhSelectRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+
+const plans = [
+  { value: "basic", label: "基础版" },
+  { value: "pro", label: "专业版" },
+  { value: "long", label: "旗舰版 · 含无限席位与专属客户成功经理的年度合约" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      <XhSelectRoot defaultValue={["long"]} placeholder="请选择">
+        <XhSelectLabel>缺省宽度</XhSelectLabel>
+        <XhSelectControl>
+          <XhSelectTrigger>
+            <XhSelectValueText />
+            <XhSelectIndicator />
+          </XhSelectTrigger>
+        </XhSelectControl>
+        <XhSelectPositioner>
+          <XhSelectContent>
+            <XhSelectList>
+              {plans.map(p => (
+                <XhSelectItem key={p.value} value={p.value}>
+                  <XhSelectItemText>{p.label}</XhSelectItemText>
+                  <XhSelectItemIndicator />
+                </XhSelectItem>
+              ))}
+            </XhSelectList>
+          </XhSelectContent>
+        </XhSelectPositioner>
+      </XhSelectRoot>
+
+      <XhSelectRoot
+        defaultValue={["long"]}
+        placeholder="请选择"
+        style={{
+          "--xh-select-control-w": "20rem",
+          "--xh-select-content-min-w": "22rem",
+        } as CSSProperties}
+      >
+        <XhSelectLabel>加宽</XhSelectLabel>
+        <XhSelectControl>
+          <XhSelectTrigger>
+            <XhSelectValueText />
+            <XhSelectIndicator />
+          </XhSelectTrigger>
+        </XhSelectControl>
+        <XhSelectPositioner>
+          <XhSelectContent>
+            <XhSelectList>
+              {plans.map(p => (
+                <XhSelectItem key={p.value} value={p.value}>
+                  <XhSelectItemText>{p.label}</XhSelectItemText>
+                  <XhSelectItemIndicator />
+                </XhSelectItem>
+              ))}
+            </XhSelectList>
+          </XhSelectContent>
+        </XhSelectPositioner>
+      </XhSelectRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1192,6 +1705,90 @@ const current = computed(() => members.find(m => m.value === picked.value[0]) ??
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAvatarFallback,
+  XhAvatarImage,
+  XhAvatarRoot,
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const members = [
+  { value: "liuyi", name: "刘一", initial: "刘", team: "设计组" },
+  { value: "chener", name: "陈二", initial: "陈", team: "前端组" },
+  { value: "zhangsan", name: "张三", initial: "张", team: "服务端组" },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>(["liuyi"]);
+  const current = members.find(m => m.value === picked[0]) ?? null;
+
+  return (
+    <XhSelectRoot
+      value={picked}
+      onValueChange={details => setPicked(details.value)}
+      placeholder="请选择成员"
+    >
+      <XhSelectLabel>负责人</XhSelectLabel>
+      <XhSelectControl>
+        <XhSelectTrigger>
+          <XhSelectValueText>
+            {current
+              ? (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                    <XhAvatarRoot size="sm">
+                      <XhAvatarImage />
+                      <XhAvatarFallback>{current.initial}</XhAvatarFallback>
+                    </XhAvatarRoot>
+                    {current.name}
+                  </span>
+                )
+              : <span>请选择成员</span>}
+          </XhSelectValueText>
+          <XhSelectIndicator />
+        </XhSelectTrigger>
+      </XhSelectControl>
+      <XhSelectPositioner>
+        <XhSelectContent>
+          <XhSelectList>
+            {members.map(m => (
+              <XhSelectItem key={m.value} value={m.value}>
+                <XhSelectItemText>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                    <XhAvatarRoot size="sm">
+                      <XhAvatarImage />
+                      <XhAvatarFallback>{m.initial}</XhAvatarFallback>
+                    </XhAvatarRoot>
+                    <span>
+                      {m.name}
+                      <span style={{ color: "var(--xh-fg-muted)", fontSize: "12px" }}>{m.team}</span>
+                    </span>
+                  </span>
+                </XhSelectItemText>
+                <XhSelectItemIndicator />
+              </XhSelectItem>
+            ))}
+          </XhSelectList>
+        </XhSelectContent>
+      </XhSelectPositioner>
+    </XhSelectRoot>
+  );
+}
+```
+
 ```html
 <xh-select id="select-custom" default-value="liuyi" placeholder="请选择成员">
   <div data-xh-part="root">
@@ -1279,146 +1876,6 @@ const current = computed(() => members.find(m => m.value === picked.value[0]) ??
 </script>
 ```
 
-### 操作入口
-
-通过插槽状态控制开合和值
-
-```vue
-<script setup lang="ts">
-import {
-  XhButton,
-  XhSelectContent,
-  XhSelectControl,
-  XhSelectIndicator,
-  XhSelectItem,
-  XhSelectItemIndicator,
-  XhSelectItemText,
-  XhSelectLabel,
-  XhSelectList,
-  XhSelectPositioner,
-  XhSelectRoot,
-  XhSelectTrigger,
-  XhSelectValueText,
-} from "@xihan-ui/vue";
-
-const fruits = [
-  { value: "apple", label: "苹果" },
-  { value: "banana", label: "香蕉" },
-  { value: "cherry", label: "樱桃" },
-];
-</script>
-
-<template>
-  <XhSelectRoot
-    v-slot="{ open, value, setOpen, setValue }"
-    placeholder="请选择"
-  >
-    <XhSelectLabel>水果</XhSelectLabel>
-    <XhSelectControl>
-      <XhSelectTrigger>
-        <XhSelectValueText />
-        <XhSelectIndicator />
-      </XhSelectTrigger>
-    </XhSelectControl>
-    <XhSelectPositioner>
-      <XhSelectContent>
-        <XhSelectList>
-          <XhSelectItem v-for="f in fruits" :key="f.value" :value="f.value">
-            <XhSelectItemText>{{ f.label }}</XhSelectItemText>
-            <XhSelectItemIndicator />
-          </XhSelectItem>
-        </XhSelectList>
-      </XhSelectContent>
-    </XhSelectPositioner>
-    <div style="display: flex; gap: 8px; margin-block-start: 8px">
-      <XhButton variant="outline" size="sm" @click="setOpen(!open)">
-        {{ open ? "收起" : "展开" }}
-      </XhButton>
-      <XhButton variant="ghost" size="sm" :disabled="value.length === 0" @click="setValue([])">
-        清空
-      </XhButton>
-    </div>
-  </XhSelectRoot>
-</template>
-```
-
-```html
-<xh-select id="select-actions" open="false" placeholder="请选择">
-  <div data-xh-part="root">
-    <span data-xh-part="label">水果</span>
-    <div data-xh-part="control">
-      <button data-xh-part="trigger">
-        <span data-xh-part="value-text"></span>
-        <span data-xh-part="indicator"></span>
-      </button>
-    </div>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        <div data-xh-part="list">
-          <div data-xh-part="item" value="apple">
-            <span data-xh-part="item-text">苹果</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="banana">
-            <span data-xh-part="item-text">香蕉</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="cherry">
-            <span data-xh-part="item-text">樱桃</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div style="display: flex; gap: 8px; margin-block-start: 8px">
-      <xh-button variant="outline" size="sm" id="select-actions-toggle">
-        <button data-xh-part="root">展开</button>
-      </xh-button>
-      <xh-button variant="ghost" size="sm" id="select-actions-clear" disabled>
-        <button data-xh-part="root">清空</button>
-      </xh-button>
-    </div>
-  </div>
-</xh-select>
-
-<script type="module">
-  const select = document.getElementById("select-actions");
-  const toggle = document.getElementById("select-actions-toggle");
-  const toggleLabel = toggle.querySelector('[data-xh-part="root"]');
-  const clear = document.getElementById("select-actions-clear");
-
-  let open = false;
-  let value = [];
-
-  function apply() {
-    select.open = open;
-    select.value = value;
-    toggleLabel.textContent = open ? "收起" : "展开";
-    clear.disabled = value.length === 0;
-  }
-
-  select.addEventListener("open-change", (event) => {
-    open = event.detail.open;
-    apply();
-  });
-  select.addEventListener("value-change", (event) => {
-    value = event.detail.value;
-    apply();
-  });
-
-  toggle.addEventListener("click", () => {
-    open = !open;
-    apply();
-  });
-  clear.addEventListener("click", () => {
-    value = [];
-    apply();
-  });
-
-  apply();
-</script>
-```
-
 ### 大量选项
 
 列表内部滚动并支持连打检索
@@ -1438,6 +1895,18 @@ const options = Array.from(letters, letter => ({ value: letter, label: `${letter
     placeholder="敲 M 试试"
   />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const options = Array.from(letters, letter => ({ value: letter, label: `${letter} 区` }));
+
+export default function Demo(): ReactNode {
+  return <XhSelectRoot collection={options} label="仓位" placeholder="敲 M 试试" />;
+}
 ```
 
 ```html
@@ -1638,6 +2107,90 @@ const picked = ref<string[]>([]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectGroup,
+  XhSelectGroupLabel,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const groups = [
+  {
+    id: "fruit",
+    label: "水果",
+    items: [
+      { value: "apple", label: "苹果" },
+      { value: "banana", label: "香蕉" },
+    ],
+  },
+  {
+    id: "vegetable",
+    label: "蔬菜",
+    items: [
+      { value: "carrot", label: "胡萝卜" },
+      { value: "celery", label: "芹菜" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhSelectRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        placeholder="请选择"
+      >
+        <XhSelectLabel>食材</XhSelectLabel>
+        <XhSelectControl>
+          <XhSelectTrigger>
+            <XhSelectValueText />
+            <XhSelectIndicator />
+          </XhSelectTrigger>
+        </XhSelectControl>
+        <XhSelectPositioner>
+          <XhSelectContent>
+            <XhSelectList>
+              {/* 段标题不带条目标记，导航与检索都跳过它 */}
+              {groups.map(g => (
+                <XhSelectGroup key={g.id} value={g.id}>
+                  <XhSelectGroupLabel>{g.label}</XhSelectGroupLabel>
+                  {g.items.map(o => (
+                    <XhSelectItem key={o.value} value={o.value}>
+                      <XhSelectItemText>{o.label}</XhSelectItemText>
+                      <XhSelectItemIndicator />
+                    </XhSelectItem>
+                  ))}
+                </XhSelectGroup>
+              ))}
+            </XhSelectList>
+          </XhSelectContent>
+        </XhSelectPositioner>
+      </XhSelectRoot>
+      <p data-demo-output>
+        当前值：
+        {picked[0] ?? "（未选）"}
+      </p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-select id="select-group" placeholder="请选择">
   <div data-xh-part="root">
@@ -1688,193 +2241,6 @@ const picked = ref<string[]>([]);
   select.addEventListener("value-change", (event) => {
     readout.textContent = event.detail.value[0] ?? "（未选）";
   });
-</script>
-```
-
-### 多选标签
-
-超出数量合并为 +N
-
-```vue
-<script setup lang="ts">
-import {
-  XhSelectContent,
-  XhSelectControl,
-  XhSelectIndicator,
-  XhSelectItem,
-  XhSelectItemDeleteTrigger,
-  XhSelectItemIndicator,
-  XhSelectItemText,
-  XhSelectLabel,
-  XhSelectList,
-  XhSelectOverflowTag,
-  XhSelectPositioner,
-  XhSelectRoot,
-  XhSelectTag,
-  XhSelectTagList,
-  XhSelectTrigger,
-  XhSelectValueText,
-} from "@xihan-ui/vue";
-import { ref } from "vue";
-
-const options = [
-  { value: "vue", label: "Vue" },
-  { value: "svelte", label: "Svelte" },
-  { value: "solid", label: "Solid" },
-  { value: "lit", label: "Lit" },
-  { value: "preact", label: "Preact" },
-];
-
-const picked = ref<string[]>(["vue", "svelte", "solid"]);
-</script>
-
-<template>
-  <XhSelectRoot
-    v-slot="{ tags }"
-    v-model:value="picked"
-    :collection="options"
-    :max-tag-count="2"
-    multiple
-    placeholder="请选择"
-  >
-    <XhSelectLabel>技术栈</XhSelectLabel>
-    <XhSelectControl>
-      <XhSelectTrigger>
-        <!-- 占位文字与标签行同时写着：有选中时标签行露面、占位让位，无选中时反过来。行里每枚标签与 +N 都是 tag 的 root，样子归 tag.css -->
-        <XhSelectValueText />
-        <XhSelectTagList>
-          <XhSelectTag v-for="t in tags" :key="t.value" :value="t.value">{{ t.label }}</XhSelectTag>
-          <XhSelectOverflowTag />
-        </XhSelectTagList>
-        <XhSelectIndicator />
-      </XhSelectTrigger>
-    </XhSelectControl>
-    <XhSelectPositioner>
-      <XhSelectContent>
-        <XhSelectList>
-          <XhSelectItem v-for="o in options" :key="o.value" :value="o.value">
-            <XhSelectItemText>{{ o.label }}</XhSelectItemText>
-            <XhSelectItemIndicator />
-          </XhSelectItem>
-        </XhSelectList>
-      </XhSelectContent>
-    </XhSelectPositioner>
-    <!-- 触发器外的可删标签行：按钮不能套按钮，删除钮只能放在这里 -->
-    <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: 6px">
-      <XhSelectTag v-for="v in picked" :key="v" :value="v">
-        {{ options.find((o) => o.value === v)?.label ?? v }}
-        <XhSelectItemDeleteTrigger />
-      </XhSelectTag>
-    </div>
-  </XhSelectRoot>
-</template>
-```
-
-```html
-<xh-select id="select-tags" multiple max-tag-count="2" placeholder="请选择">
-  <div data-xh-part="root">
-    <span data-xh-part="label">技术栈</span>
-    <div data-xh-part="control">
-      <button data-xh-part="trigger">
-        <!-- 占位文字与标签行同时写着：有选中时标签行露面、占位让位，无选中时反过来 -->
-        <span data-xh-part="value-text"></span>
-        <!-- 触发器里的标签只作展示：按钮不能套按钮，这里不放删除钮；tag / overflow-tag 接的都是 tag 的 root，只有文字的由元素包一层 label，+N 那一枚由元素填字 -->
-        <span data-xh-part="tag-list">
-          <span data-xh-part="overflow-tag"></span>
-        </span>
-        <span data-xh-part="indicator"></span>
-      </button>
-    </div>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        <div data-xh-part="list">
-          <div data-xh-part="item" value="vue">
-            <span data-xh-part="item-text">Vue</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="svelte">
-            <span data-xh-part="item-text">Svelte</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="solid">
-            <span data-xh-part="item-text">Solid</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="lit">
-            <span data-xh-part="item-text">Lit</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="preact">
-            <span data-xh-part="item-text">Preact</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- 触发器外的可删标签行：删除钮只能放在这里 -->
-    <div
-      id="select-tags-row"
-      style="display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: 6px"
-    ></div>
-  </div>
-</xh-select>
-
-<script type="module">
-  const select = document.getElementById("select-tags");
-  const overflow = select.querySelector('[data-xh-part="overflow-tag"]');
-  const row = document.getElementById("select-tags-row");
-
-  const options = [
-    { value: "vue", label: "Vue" },
-    { value: "svelte", label: "Svelte" },
-    { value: "solid", label: "Solid" },
-    { value: "lit", label: "Lit" },
-    { value: "preact", label: "Preact" },
-  ];
-  select.collection = options;
-
-  let picked = ["vue", "svelte", "solid"];
-
-  // 一枚标签：带删除钮的那一份放在触发器外面
-  function tagOf(value, label, deletable) {
-    const tag = document.createElement("span");
-    tag.setAttribute("data-xh-part", "tag");
-    tag.setAttribute("value", value);
-    tag.textContent = label;
-    if (deletable) {
-      const remove = document.createElement("button");
-      remove.setAttribute("data-xh-part", "item-delete-trigger");
-      tag.append(remove);
-    }
-    return tag;
-  }
-
-  function render() {
-    select.value = picked;
-
-    // 摆得下几枚由组件按 max-tag-count 算好；标签行里 +N 那一枚常挂，标签插在它前面
-    for (const stale of select.querySelectorAll('[data-xh-part="tag-list"] [data-xh-part="tag"]'))
-      stale.remove();
-    overflow.before(...select.tags.map((tag) => tagOf(tag.value, tag.label, false)));
-
-    // 外面这一行不截断，逐个都摆出来，标签文字回自己那份数据里查
-    row.replaceChildren(
-      ...picked.map((value) =>
-        tagOf(
-          value,
-          options.find((option) => option.value === value)?.label ?? value,
-          true,
-        ),
-      ),
-    );
-  }
-
-  select.addEventListener("value-change", (event) => {
-    picked = event.detail.value;
-    render();
-  });
-
-  render();
 </script>
 ```
 
@@ -1934,6 +2300,70 @@ const invalid = computed(() => picked.value.length === 0);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const departments = [
+  { value: "design", label: "设计组" },
+  { value: "frontend", label: "前端组" },
+  { value: "server", label: "服务端组" },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>([]);
+  const invalid = picked.length === 0;
+
+  return (
+    <>
+      <XhSelectRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        invalid={invalid}
+        placeholder="必须选一个"
+      >
+        <XhSelectLabel>所属部门</XhSelectLabel>
+        <XhSelectControl>
+          <XhSelectTrigger aria-describedby={invalid ? "select-invalid-tip" : undefined}>
+            <XhSelectValueText />
+            <XhSelectIndicator />
+          </XhSelectTrigger>
+        </XhSelectControl>
+        <XhSelectPositioner>
+          <XhSelectContent>
+            <XhSelectList>
+              {departments.map(d => (
+                <XhSelectItem key={d.value} value={d.value}>
+                  <XhSelectItemText>{d.label}</XhSelectItemText>
+                  <XhSelectItemIndicator />
+                </XhSelectItem>
+              ))}
+            </XhSelectList>
+          </XhSelectContent>
+        </XhSelectPositioner>
+      </XhSelectRoot>
+      {invalid
+        ? <p id="select-invalid-tip" style={{ color: "var(--xh-fg-danger)" }}>这一项必填</p>
+        : null}
+    </>
+  );
+}
+```
+
 ```html
 <xh-select id="select-invalid" invalid placeholder="必须选一个">
   <div data-xh-part="root">
@@ -1984,25 +2414,11 @@ const invalid = computed(() => picked.value.length === 0);
 
 ### 滚动加载
 
-到达列表底部加载下一页
+列表滚到底派发 load-more，宿主取下一页接到 collection 末尾
 
 ```vue
 <script setup lang="ts">
-import {
-  XhSelectContent,
-  XhSelectControl,
-  XhSelectIndicator,
-  XhSelectItem,
-  XhSelectItemIndicator,
-  XhSelectItemText,
-  XhSelectLabel,
-  XhSelectList,
-  XhSelectLoading,
-  XhSelectPositioner,
-  XhSelectRoot,
-  XhSelectTrigger,
-  XhSelectValueText,
-} from "@xihan-ui/vue";
+import { XhSelectRoot } from "@xihan-ui/vue";
 import { ref } from "vue";
 
 interface Ticket {
@@ -2024,12 +2440,9 @@ const tickets = ref<Ticket[]>(makePage(0));
 const loading = ref(false);
 const picked = ref<string[]>([]);
 
-// 距底不足 8px 视为触底，取下一页
-function onScroll(event: Event): void {
-  const el = event.currentTarget as HTMLElement;
-  if (loading.value || tickets.value.length >= TOTAL)
-    return;
-  if (el.scrollTop + el.clientHeight < el.scrollHeight - 8)
+// 在途时不会再派发；取完了就不再取
+function loadMore(): void {
+  if (tickets.value.length >= TOTAL)
     return;
   loading.value = true;
   window.setTimeout(() => {
@@ -2040,299 +2453,99 @@ function onScroll(event: Event): void {
 </script>
 
 <template>
-  <XhSelectRoot v-model:value="picked" :loading="loading" placeholder="请选择">
-    <XhSelectLabel>工单</XhSelectLabel>
-    <XhSelectControl>
-      <XhSelectTrigger>
-        <XhSelectValueText />
-        <XhSelectIndicator />
-      </XhSelectTrigger>
-    </XhSelectControl>
-    <XhSelectPositioner>
-      <XhSelectContent>
-        <XhSelectList @scroll="onScroll">
-          <XhSelectItem v-for="t in tickets" :key="t.value" :value="t.value">
-            <XhSelectItemText>{{ t.label }}</XhSelectItemText>
-            <XhSelectItemIndicator />
-          </XhSelectItem>
-        </XhSelectList>
-        <XhSelectLoading>加载中…</XhSelectLoading>
-      </XhSelectContent>
-    </XhSelectPositioner>
-  </XhSelectRoot>
+  <XhSelectRoot
+    v-model:value="picked"
+    :collection="tickets"
+    :loading="loading"
+    label="工单"
+    placeholder="请选择"
+    @load-more="loadMore"
+  />
   <p data-demo-output>已加载 {{ tickets.length }} / {{ TOTAL }} 条</p>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+interface Ticket {
+  value: string;
+  label: string;
+}
+
+const PAGE_SIZE = 20;
+const TOTAL = 80;
+
+function makePage(from: number): Ticket[] {
+  return Array.from({ length: PAGE_SIZE }, (_, i) => ({
+    value: `no-${from + i + 1}`,
+    label: `第 ${from + i + 1} 号工单`,
+  }));
+}
+
+export default function Demo(): ReactNode {
+  const [tickets, setTickets] = useState<Ticket[]>(() => makePage(0));
+  const [loading, setLoading] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+
+  // 在途时不会再派发；取完了就不再取
+  function loadMore(): void {
+    if (tickets.length >= TOTAL)
+      return;
+    setLoading(true);
+    window.setTimeout(() => {
+      setTickets(prev => [...prev, ...makePage(prev.length)]);
+      setLoading(false);
+    }, 500);
+  }
+
+  return (
+    <>
+      <XhSelectRoot
+        collection={tickets}
+        value={picked}
+        loading={loading}
+        onValueChange={details => setPicked(details.value)}
+        onLoadMore={loadMore}
+        label="工单"
+        placeholder="请选择"
+      />
+      <p data-demo-output>{`已加载 ${tickets.length} / ${TOTAL} 条`}</p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-select id="select-scroll" placeholder="请选择">
-  <div data-xh-part="root">
-    <span data-xh-part="label">工单</span>
-    <div data-xh-part="control">
-      <button data-xh-part="trigger">
-        <span data-xh-part="value-text"></span>
-        <span data-xh-part="indicator"></span>
-      </button>
-    </div>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        <div data-xh-part="list">
-          <div data-xh-part="item" value="no-1">
-            <span data-xh-part="item-text">第 1 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-2">
-            <span data-xh-part="item-text">第 2 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-3">
-            <span data-xh-part="item-text">第 3 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-4">
-            <span data-xh-part="item-text">第 4 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-5">
-            <span data-xh-part="item-text">第 5 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-6">
-            <span data-xh-part="item-text">第 6 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-7">
-            <span data-xh-part="item-text">第 7 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-8">
-            <span data-xh-part="item-text">第 8 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-9">
-            <span data-xh-part="item-text">第 9 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-10">
-            <span data-xh-part="item-text">第 10 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-11">
-            <span data-xh-part="item-text">第 11 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-12">
-            <span data-xh-part="item-text">第 12 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-13">
-            <span data-xh-part="item-text">第 13 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-14">
-            <span data-xh-part="item-text">第 14 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-15">
-            <span data-xh-part="item-text">第 15 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-16">
-            <span data-xh-part="item-text">第 16 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-17">
-            <span data-xh-part="item-text">第 17 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-18">
-            <span data-xh-part="item-text">第 18 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-19">
-            <span data-xh-part="item-text">第 19 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="no-20">
-            <span data-xh-part="item-text">第 20 号工单</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-        <div data-xh-part="loading">加载中…</div>
-      </div>
-    </div>
-  </div>
+<xh-select id="select-scroll" label="工单" placeholder="请选择">
+  <div data-xh-part="root"></div>
 </xh-select>
 <p data-demo-output>已加载 <span id="select-scroll-count">20</span> / 80 条</p>
 
 <script type="module">
   const select = document.getElementById("select-scroll");
-  const list = select.querySelector('[data-xh-part="list"]');
   const count = document.getElementById("select-scroll-count");
   const PAGE_SIZE = 20;
   const TOTAL = 80;
-  let loaded = PAGE_SIZE;
-  let loading = false;
 
-  function makeItem(value, text) {
-    const item = document.createElement("div");
-    item.dataset.xhPart = "item";
-    item.setAttribute("value", value);
-    const label = document.createElement("span");
-    label.dataset.xhPart = "item-text";
-    label.textContent = text;
-    item.append(label);
-    const indicator = document.createElement("span");
-    indicator.dataset.xhPart = "item-indicator";
-    item.append(indicator);
-    return item;
+  function makePage(from) {
+    return Array.from({ length: PAGE_SIZE }, (_, i) => ({ value: `no-${from + i + 1}`, label: `第 ${from + i + 1} 号工单` }));
   }
 
-  // 距底不足 8px 视为触底，取下一页
-  list.addEventListener("scroll", () => {
-    if (loading || loaded >= TOTAL) return;
-    if (list.scrollTop + list.clientHeight < list.scrollHeight - 8) return;
-    loading = true;
+  select.collection = makePage(0);
+
+  // 在途时不会再派发；取完了就不再取
+  select.addEventListener("load-more", () => {
+    if (select.collection.length >= TOTAL) return;
     select.loading = true;
     window.setTimeout(() => {
-      for (let i = 0; i < PAGE_SIZE; i += 1)
-        list.append(makeItem(`no-${loaded + i + 1}`, `第 ${loaded + i + 1} 号工单`));
-      loaded += PAGE_SIZE;
-      count.textContent = String(loaded);
-      loading = false;
+      select.collection = [...select.collection, ...makePage(select.collection.length)];
+      count.textContent = String(select.collection.length);
       select.loading = false;
     }, 500);
   });
-</script>
-```
-
-### 命令式聚焦
-
-聚焦触发器
-
-```vue
-<script setup lang="ts">
-import {
-  XhButton,
-  XhSelectContent,
-  XhSelectControl,
-  XhSelectIndicator,
-  XhSelectItem,
-  XhSelectItemIndicator,
-  XhSelectItemText,
-  XhSelectLabel,
-  XhSelectList,
-  XhSelectPositioner,
-  XhSelectRoot,
-  XhSelectTrigger,
-  XhSelectValueText,
-} from "@xihan-ui/vue";
-import { ref } from "vue";
-
-const levels = [
-  { value: "p0", label: "紧急" },
-  { value: "p1", label: "高" },
-  { value: "p2", label: "普通" },
-];
-
-const picked = ref<string[]>([]);
-const trigger = ref<InstanceType<typeof XhSelectTrigger> | null>(null);
-const submitted = ref(false);
-
-// 提交时没选值就把焦点送回触发器
-function submit(): void {
-  submitted.value = true;
-  if (picked.value.length === 0)
-    trigger.value?.$el.focus();
-}
-</script>
-
-<template>
-  <XhSelectRoot v-model:value="picked" placeholder="请选择">
-    <XhSelectLabel>优先级</XhSelectLabel>
-    <XhSelectControl>
-      <XhSelectTrigger ref="trigger">
-        <XhSelectValueText />
-        <XhSelectIndicator />
-      </XhSelectTrigger>
-    </XhSelectControl>
-    <XhSelectPositioner>
-      <XhSelectContent>
-        <XhSelectList>
-          <XhSelectItem v-for="l in levels" :key="l.value" :value="l.value">
-            <XhSelectItemText>{{ l.label }}</XhSelectItemText>
-            <XhSelectItemIndicator />
-          </XhSelectItem>
-        </XhSelectList>
-      </XhSelectContent>
-    </XhSelectPositioner>
-  </XhSelectRoot>
-  <div style="display: flex; gap: 8px; margin-block-start: 8px">
-    <XhButton variant="outline" size="sm" @click="submit">提交</XhButton>
-  </div>
-  <p v-if="submitted && picked.length === 0" style="color: var(--xh-fg-danger)">
-    还没选优先级，焦点已回到选择器
-  </p>
-</template>
-```
-
-```html
-<xh-select id="select-focus" placeholder="请选择">
-  <div data-xh-part="root">
-    <span data-xh-part="label">优先级</span>
-    <div data-xh-part="control">
-      <button data-xh-part="trigger">
-        <span data-xh-part="value-text"></span>
-        <span data-xh-part="indicator"></span>
-      </button>
-    </div>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        <div data-xh-part="list">
-          <div data-xh-part="item" value="p0">
-            <span data-xh-part="item-text">紧急</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="p1">
-            <span data-xh-part="item-text">高</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-          <div data-xh-part="item" value="p2">
-            <span data-xh-part="item-text">普通</span>
-            <span data-xh-part="item-indicator"></span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</xh-select>
-<div style="display: flex; gap: 8px; margin-block-start: 8px">
-  <xh-button variant="outline" size="sm">
-    <button data-xh-part="root" id="select-focus-submit">提交</button>
-  </xh-button>
-</div>
-<p id="select-focus-tip" style="color: var(--xh-fg-danger)" hidden>
-  还没选优先级，焦点已回到选择器
-</p>
-
-<script type="module">
-  const select = document.getElementById("select-focus");
-  const trigger = select.querySelector('[data-xh-part="trigger"]');
-  const tip = document.getElementById("select-focus-tip");
-  let picked = [];
-
-  select.addEventListener("value-change", (event) => {
-    picked = event.detail.value;
-    tip.hidden = true;
-  });
-
-  // 提交时没选值就把焦点送回触发器
-  document.getElementById("select-focus-submit").addEventListener("click", () => {
-    if (picked.length > 0) return;
-    tip.hidden = false;
-    trigger.focus();
-  });
-
 </script>
 ```
 
@@ -2361,6 +2574,30 @@ const teams = [
     placeholder="选一个组"
   />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+
+const teams = [
+  { value: "design", label: "设计组" },
+  { value: "frontend", label: "前端组" },
+  { value: "server", label: "服务端组" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSelectRoot
+      collection={teams}
+      defaultValue={["frontend"]}
+      translations={{ clearTrigger: "清空所选" }}
+      clearable
+      label="所属小组"
+      placeholder="选一个组"
+    />
+  );
+}
 ```
 
 ```html
@@ -2469,6 +2706,87 @@ function addOne() {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { PlusIcon } from "@xihan-ui/icons";
+import {
+  XhButton,
+  XhIcon,
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectFooter,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectLabel,
+  XhSelectList,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [fruits, setFruits] = useState([
+    { value: "apple", label: "苹果" },
+    { value: "banana", label: "香蕉" },
+    { value: "cherry", label: "樱桃" },
+  ]);
+  const seq = useRef(0);
+
+  function addOne(): void {
+    seq.current += 1;
+    setFruits(prev => [...prev, { value: `new-${seq.current}`, label: `新水果 ${seq.current}` }]);
+  }
+
+  return (
+    <>
+      <XhSelectRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        placeholder="请选择"
+      >
+        <XhSelectLabel>水果</XhSelectLabel>
+        <XhSelectControl>
+          <XhSelectTrigger>
+            <XhSelectValueText />
+            <XhSelectIndicator />
+          </XhSelectTrigger>
+        </XhSelectControl>
+        <XhSelectPositioner>
+          <XhSelectContent>
+            {/* 条目住在 list 里：role=listbox 只许拥有 option */}
+            <XhSelectList>
+              {fruits.map(f => (
+                <XhSelectItem key={f.value} value={f.value}>
+                  <XhSelectItemText>{f.label}</XhSelectItemText>
+                  <XhSelectItemIndicator />
+                </XhSelectItem>
+              ))}
+            </XhSelectList>
+            {/* 按钮放这里才不违反 listbox 的子节点约束；条目多到要滚时它也贴在下沿不动 */}
+            <XhSelectFooter>
+              <XhButton variant="ghost" size="sm" onClick={addOne}>
+                <XhIcon icon={PlusIcon} />
+                新建
+              </XhButton>
+            </XhSelectFooter>
+          </XhSelectContent>
+        </XhSelectPositioner>
+      </XhSelectRoot>
+
+      <p data-demo-output>
+        当前值：
+        {picked[0] ?? "（未选）"}
+      </p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-select id="select-footer" placeholder="请选择">
   <div data-xh-part="root">
@@ -2536,105 +2854,6 @@ function addOne() {
 </script>
 ```
 
-### Popover + Listbox
-
-不参与表单的选择
-
-```vue
-<script setup lang="ts">
-import {
-  XhListboxRoot,
-  XhPopoverContent,
-  XhPopoverPositioner,
-  XhPopoverRoot,
-  XhPopoverTrigger,
-} from "@xihan-ui/vue";
-import { computed, ref } from "vue";
-
-const orders = [
-  { value: "latest", label: "最新发布" },
-  { value: "hot", label: "最多讨论" },
-  { value: "price", label: "价格从低到高" },
-];
-
-const order = ref<string[]>(["latest"]);
-const open = ref(false);
-const label = computed(() => orders.find(o => o.value === order.value[0])?.label ?? "排序");
-
-// 单选：落值即收起浮层
-function onValueChange(details: { value: string[] }): void {
-  if (details.value.length > 0)
-    open.value = false;
-}
-</script>
-
-<template>
-  <XhPopoverRoot v-model:open="open" placement="bottom-start">
-    <XhPopoverTrigger>排序：{{ label }}</XhPopoverTrigger>
-    <XhPopoverPositioner>
-      <XhPopoverContent>
-        <XhListboxRoot
-          v-model:value="order"
-          :collection="orders"
-          style="min-inline-size: 180px"
-          @value-change="onValueChange"
-        />
-      </XhPopoverContent>
-    </XhPopoverPositioner>
-  </XhPopoverRoot>
-</template>
-```
-
-```html
-<xh-popover id="select-combo" open="false" placement="bottom-start">
-  <button data-xh-part="trigger">排序：最新发布</button>
-  <div data-xh-part="positioner">
-    <div data-xh-part="content">
-      <xh-listbox id="select-combo-list" value="latest">
-        <div data-xh-part="root" style="min-inline-size: 180px">
-          <div data-xh-part="content">
-            <div data-xh-part="item" value="latest">
-              <span data-xh-part="item-text">最新发布</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="hot">
-              <span data-xh-part="item-text">最多讨论</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="item" value="price">
-              <span data-xh-part="item-text">价格从低到高</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </xh-listbox>
-    </div>
-  </div>
-</xh-popover>
-
-<script type="module">
-  const popover = document.getElementById("select-combo");
-  const list = document.getElementById("select-combo-list");
-  // 触发器的 id 归连接层写，作者按部件取节点
-  const trigger = popover.querySelector('[data-xh-part="trigger"]');
-
-  // 浮层受控：开合写回
-  popover.addEventListener("open-change", (event) => {
-    popover.open = event.detail.open;
-  });
-
-  // 单选：落值即收起浮层，触发器换成当前选中项
-  list.addEventListener("value-change", (event) => {
-    list.value = event.detail.value;
-    const picked = list.querySelector(
-      `[data-xh-part="item"][value="${event.detail.value[0]}"]`,
-    );
-    trigger.textContent = `排序：${picked ? picked.textContent.trim() : "未选"}`;
-    if (event.detail.value.length > 0) popover.open = false;
-  });
-</script>
-```
-
 ### 选项副文本
 
 一行放不下的解释写在第 2 行
@@ -2654,6 +2873,22 @@ const plans: SelectNode[] = [
 <template>
   <XhSelectRoot :collection="plans" :default-value="['team']" label="订阅方案" placeholder="请选择" />
 </template>
+```
+
+```tsx
+import type { SelectNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+
+const plans: SelectNode[] = [
+  { value: "free", label: "免费版", description: "单人使用，保留 30 天历史" },
+  { value: "team", label: "团队版", description: "最多 20 人，共享工作区与审计日志" },
+  { value: "enterprise", label: "企业版", description: "单点登录、私有部署与专属支持" },
+];
+
+export default function Demo(): ReactNode {
+  return <XhSelectRoot collection={plans} defaultValue={["team"]} label="订阅方案" placeholder="请选择" />;
+}
 ```
 
 ```html
@@ -2723,6 +2958,39 @@ const key = (node: SelectNodeMeta): keyof typeof dot => node.value as keyof type
 </template>
 ```
 
+```tsx
+import type { SelectNode, SelectNodeMeta } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+
+const states: SelectNode[] = [
+  { value: "open", label: "进行中", description: "已排期，尚未合并" },
+  { value: "merged", label: "已合并", description: "进入主干" },
+  { value: "closed", label: "已关闭", description: "不再处理" },
+];
+
+const dot = { open: "var(--xh-fg-warning)", merged: "var(--xh-fg-success)", closed: "var(--xh-fg-muted)" };
+const count = { open: 12, merged: 148, closed: 31 };
+const key = (node: SelectNodeMeta): keyof typeof dot => node.value as keyof typeof dot;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSelectRoot
+      collection={states}
+      defaultValue={["open"]}
+      label="状态"
+      placeholder="请选择"
+      renderItemPrefix={node => (
+        <span style={{ display: "block", inlineSize: "8px", blockSize: "8px", borderRadius: "var(--xh-shape-pill)", background: dot[key(node)] }} />
+      )}
+      renderItemSuffix={node => (
+        <span style={{ color: "var(--xh-fg-muted)", fontSize: "var(--xh-control-caption-md)" }}>{count[key(node)]}</span>
+      )}
+    />
+  );
+}
+```
+
 ```html
 <xh-select default-value="open" placeholder="请选择">
   <div data-xh-part="root">
@@ -2780,6 +3048,17 @@ const options = Array.from({ length: 10000 }, (_, index) => ({ value: `option-${
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+
+const options = Array.from({ length: 10000 }, (_, index) => ({ value: `option-${index + 1}`, label: `选项 ${index + 1}` }));
+
+export default function Demo(): ReactNode {
+  return <XhSelectRoot collection={options} virtual label="长列表" placeholder="请选择" />;
+}
+```
+
 ```html
 <xh-select id="select-virtualized" virtual label="长列表" placeholder="请选择">
   <div data-xh-part="root"></div>
@@ -2828,6 +3107,46 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+interface Member {
+  id: number;
+  name: string;
+  team: string;
+}
+
+const members: Member[] = [
+  { id: 1, name: "赵一", team: "平台研发" },
+  { id: 2, name: "钱二", team: "前端体验" },
+  { id: 3, name: "孙三", team: "基础架构" },
+  { id: 4, name: "李四", team: "质量保障" },
+];
+
+const options = members.map(member => ({ value: member, label: member.name, description: member.team }));
+
+export default function Demo(): ReactNode {
+  // 初值是另一份内容相同的对象（比如从地址栏还原的），按 id 认得出来
+  const [picked, setPicked] = useState<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
+  return (
+    <div style={{ display: "grid", gap: "12px", width: "100%", maxWidth: "320px" }}>
+      <XhSelectRoot
+        multiple
+        value={picked}
+        valueKey="id"
+        collection={options}
+        onValueChange={({ value }) => setPicked(value)}
+        label="负责人"
+        placeholder="请选择"
+      />
+      <span data-demo-output>{picked.map(member => `${member.name}（${member.team}）`).join("、") || "未选"}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px; width: 100%; max-width: 320px">
   <xh-select id="select-object-value" multiple value-key="id" label="负责人" placeholder="请选择">
@@ -2864,6 +3183,113 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 </script>
 ```
 
+### 限定多选数量
+
+max-selected=2：选满后其余选项不可再选，点掉一个即腾出名额
+
+```vue
+<script setup lang="ts">
+import { XhSelectRoot } from "@xihan-ui/vue";
+import { ref } from "vue";
+
+const picked = ref<string[]>(["apple"]);
+const fruits = [
+  { value: "apple", label: "苹果" },
+  { value: "banana", label: "香蕉" },
+  { value: "blueberry", label: "蓝莓" },
+  { value: "durian", label: "榴莲" },
+];
+</script>
+
+<template>
+  <XhSelectRoot
+    v-model:value="picked"
+    :collection="fruits"
+    multiple
+    :max-selected="2"
+    label="水果（最多两种）"
+    placeholder="请选择"
+  />
+  <p data-demo-output>已选 {{ picked.length }} / 2：{{ picked.length ? picked.join("、") : "（无）" }}</p>
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSelectRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const fruits = [
+  { value: "apple", label: "苹果" },
+  { value: "banana", label: "香蕉" },
+  { value: "blueberry", label: "蓝莓" },
+  { value: "durian", label: "榴莲" },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>(["apple"]);
+
+  return (
+    <>
+      <XhSelectRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        collection={fruits}
+        multiple
+        maxSelected={2}
+        label="水果（最多两种）"
+        placeholder="请选择"
+      />
+      <p data-demo-output>
+        已选
+        {" "}
+        {picked.length}
+        {" "}
+        / 2：
+        {picked.length ? picked.join("、") : "（无）"}
+      </p>
+    </>
+  );
+}
+```
+
+```html
+<xh-select
+  id="select-max-selected"
+  multiple
+  max-selected="2"
+  label="水果（最多两种）"
+  placeholder="请选择"
+>
+  <div data-xh-part="root"></div>
+</xh-select>
+<p data-demo-output>已选 <span id="select-max-selected-output"></span></p>
+
+<script type="module">
+  const select = document.getElementById("select-max-selected");
+  const output = document.getElementById("select-max-selected-output");
+  const render = (picked) => {
+    output.textContent = `${picked.length} / 2：${picked.join("、") || "（无）"}`;
+  };
+
+  // 选项与选中集合都是数组，只走属性
+  select.collection = [
+    { value: "apple", label: "苹果" },
+    { value: "banana", label: "香蕉" },
+    { value: "blueberry", label: "蓝莓" },
+    { value: "durian", label: "榴莲" },
+  ];
+  select.value = ["apple"];
+  render(select.value);
+
+  // 受控：组件发的事件宿主写回才算数
+  select.addEventListener("value-change", (event) => {
+    select.value = event.detail.value;
+    render(event.detail.value);
+  });
+</script>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -2881,32 +3307,31 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 ### 特性
 
 - 通过 `hidden-select` 参与表单。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数；`label` 给标题文字、`clearable` 带清空按钮。浮层里列表之后铺空态、在途、取数失败的提示与重试钮，露哪一种按 `loading`、`error` 与条数收放；文字取 `translations`，空态文字可由 `empty` 给出。Web Components 里标题、空态、条目文字与行首行尾可以写在宿主的直接子节点上接管：`slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"`；Vue 用同名插槽，React 给 `empty` 一个节点。
-- 多选值在触发器里排成标签（不写结构时直接铺出），超出 `maxTagCount` 后合并为 `+N`；组合框、树选择与级联选择的多选用同一套呈现。
-- 支持分组、加载、空状态、底部操作区和滚动加载。
+- 多选值在触发器里排成标签，超出 `maxTagCount` 后合并为 `+N`；组合框、树选择与级联选择的多选用同一套呈现。
+- `maxSelected` 给多选设上限，选满后没选中的条目按禁用处理，已选的照旧可以点掉。
+- 支持分组、加载、空状态和底部操作区。
 - 选项可逐条声明语气，失效或需要留意的那条自带该族字色与高亮底。
 - 选项可写副文本，第 2 行放一句解释，与标题同列、走 muted 档。
 - 选项来自模板或宿主数据时，用 `@xihan-ui/core/options` 导出的 `findOptionViolation(collection, { tree?, unique?, requireLabel?, strict?, isValue? })` 先校验结构（`isValue` 换掉缺省只收字符串的 `value` 检查，供取值是数字、布尔的选项列表用），返回第一处问题的 JSON Pointer 与原因；单选组、复选组、组合框、树选择与级联吃同一套节点形状，同样适用。
 - 行首与行尾两格各有逐条钩子：只想加个图标或计数，不必把整条重搭。
 - 同一层里只要有一条写了行首格，这一层的行首格都至少一个图标宽，没写的条目也空出这一格，正文左缘对齐；整层都没有就不留。
-- 控件使用 Field Chrome，浮层使用 M2 磨砂表面；候选面板与字段盒等宽，长选项在条目里截断。
+- 控件使用 Field Chrome，浮层使用实体弹出面（描边加投影）；候选面板与字段盒等宽，长选项在条目里截断。
 - 选中项保留普通文字，通过末端对号表示状态。
-- 关闭时立即退出交互，资源在退场动画结束后释放。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- `lazyMount` 让列表内容第一次展开时才挂载、之后常驻：页面上 Select 很多（表格每行一个、长表单）时，收起态每个实例背着的整份条目是挂载开销的大头。打开前的选中文字与收起态连打按 `collection` 计算，所以要配 `collection` 用；没给时打开前选中文字退回值本身、连打不生效。Web Components 里把条目写进 list 里的一个 `<template>`，第一次展开才克隆。
-- 值可以是任意类型：`value`、`defaultValue` 与 `collection` 里交进来数字、对象都行，`onValueChange`、`v-model`、插槽与 `renderItem` 拿到的是原值；Vue 与 React 按 `value` 或 `collection` 推断值的类型，两处对不上、`valueKey` 写错字段编译即报错。数字转成字符串当键，对象值给 `valueKey`（字段名或取值函数），同一个选项每次都是新对象（接口刚取回来）也认得出来，不给按对象身份认；键也是条目的 `data-value`与随表单提交的值。Vue 的 `h()` 推断不了泛型，那里按宽松的类型检查；Web Components 经 property 交值，写 `querySelector<XhSelectElement<number>>("xh-select")` 收窄。
+- 关闭时立即退出交互；列表内容缺省常驻，开着 `unmountOnExit` 时等退场动画播完才卸载。
+- 占位态照[集合的占位规则](../design/patterns#占位态)。
+- `onLoadMore` 接分页候选：开了虚拟化时按视口判断末端，一下跳到新末端（End 键、命令式滚动）也算跨进末端。
+- 页面上 Select 很多（表格每行一个、长表单）时，用 `lazyMount` 推迟、`unmountOnExit` 收回列表内容的挂载，两者都要配 `collection`。content 节点一向常驻。Web Components 按数据铺的条目照同一规则增删；手写的条目写进 list 里的一个 `<template>`，按同一规则克隆或撤走。
+- 值可以是任意类型：`value`、`defaultValue` 与 `collection` 里交进来数字、对象都行，`onValueChange`、`v-model`、插槽与 `renderItem` 拿到的是原值；Vue 与 React 按 `value` 或 `collection` 推断值的类型，两处对不上、`valueKey` 写错字段编译即报错。数字转成字符串当键，对象值给 `valueKey`（字段名或取值函数），同一个选项每次都是新对象（接口刚取回来）也认得出来，不给按对象身份认；键也是条目的 `data-value` 与随表单提交的值。Vue 的 `h()` 推断不了泛型，那里按宽松的类型检查；Web Components 经 property 交值，写 `querySelector<XhSelectElement<number>>("xh-select")` 收窄。
 
 ### 组合
 
 - 与[表单字段](./field)组合。
-- 不参与表单时使用 [气泡卡片](./popover) 与 [列表框](./listbox)。
 - 长选项列表不写结构时只写 `virtual`：浮层里只铺滚到的那一屏条目，方向键、Home / End 与按字跳转仍跨完整 collection，自绘滚动条跟着视口走；条目按 `estimateSize`（缺省 36）起算、渲出后按实测校正，带副文本的两行条目也对得齐。虚拟化那一块按需加载，没开的选择器不为 Virtualizer 的内核付体积；挂载后立刻展开、或 `lazyMount` 下第一次展开时它还在路上，到了之后焦点照样补进列表。
 - 手写结构时照旧把完整 collection 与 [Virtualizer](./virtualizer) 的 `collectionVirtualizer` 同时交给根，浮层内只渲染 `virtualItems`；`virtual` 只管标准结构。
 
 ### 最佳实践
 
 - 固定触发器宽度，避免选中值改变布局。
-- 选项较多或需要搜索时使用 Combobox。
 - 自定义内容中的主要文字放在 `item-text` 中。
 
 ### 反模式
@@ -2921,8 +3346,8 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-select>` |
-| Vue 组件 | `XhSelectClearTrigger` `XhSelectContent` `XhSelectControl` `XhSelectEmpty` `XhSelectError` `XhSelectFooter` `XhSelectGroup` `XhSelectGroupLabel` `XhSelectIndicator` `XhSelectItem` `XhSelectItemDeleteTrigger` `XhSelectItemDescription` `XhSelectItemIndicator` `XhSelectItemPrefix` `XhSelectItemSuffix` `XhSelectItemText` `XhSelectLabel` `XhSelectList` `XhSelectLoading` `XhSelectOverflowTag` `XhSelectPositioner` `XhSelectRetryTrigger` `XhSelectRoot` `XhSelectTag` `XhSelectTagLabel` `XhSelectTagList` `XhSelectTrigger` `XhSelectValueText` |
-| 组合式函数 | `useSelect` |
+| Vue / React 组件 | `XhSelectClearTrigger` `XhSelectContent` `XhSelectControl` `XhSelectEmpty` `XhSelectError` `XhSelectFooter` `XhSelectGroup` `XhSelectGroupLabel` `XhSelectIndicator` `XhSelectItem` `XhSelectItemDeleteTrigger` `XhSelectItemDescription` `XhSelectItemIndicator` `XhSelectItemPrefix` `XhSelectItemSuffix` `XhSelectItemText` `XhSelectLabel` `XhSelectList` `XhSelectLoading` `XhSelectOverflowTag` `XhSelectPositioner` `XhSelectRetryTrigger` `XhSelectRoot` `XhSelectTag` `XhSelectTagLabel` `XhSelectTagList` `XhSelectTrigger` `XhSelectValueText` |
+| Vue 组合式函数 | `useSelect` |
 | 状态机 | `selectMachine` |
 | 皮肤 | `@xihan-ui/styles/select.css` |
 
@@ -2936,6 +3361,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `valueKey` | `SelectionValueKey<V>` |  | 对象值怎样取键：字段名或取值函数。同一个选项每次都是新对象（接口刚取回来）时给它； 不给时按对象身份认。值不是对象时用不着。键也是条目的 data-value 与随表单提交的值。 |
 | `virtualizer` | `CollectionVirtualizer` |  | 完整 collection 与 Virtualizer 的焦点桥；count 必须与 collection.length 一致。 |
 | `lazyMount` | `boolean` |  | 列表内容第一次展开时才挂载，默认 false（随组件一起挂载、收起时只隐藏）。挂过之后一直留着，来回开合不重建。 页面上 Select 很多（表格每行一个、长表单）时打开它：收起态每个实例都背着一整份条目，挂载开销大半在这里。 打开前的选中文字与收起态连打按 collection 计算；没给 collection 时，打开前选中文字退回值本身、连打不生效。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载列表内容，默认 false；下次展开重新挂载。收起之后的连打按 collection 计算； 没给 collection 时，收起期间换了值，选中文字退回值本身，连打不生效。 |
 | `value` | `V \| V[] \| null` |  | 选中值。裸串是单选的简写，null 是受控且无选中，未提供（undefined）才是非受控；内部一律按数组处理。 受控时 cell 直读 prop，写入只发 onValueChange 不落内部值。 |
 | `defaultValue` | `V \| V[] \| null` |  | 非受控初始选中值。与 value 同样接受裸值与 null。 |
 | `multiple` | `boolean` |  | 允许选中多项。单选时选完即收起，多选时保持展开继续选。 |
@@ -2948,11 +3374,12 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `error` | `boolean` |  | 整表取数失败：浮层里露出 error 部件（role=alert）与 retry-trigger，空态占位让位；loading 同时为真时在途占位优先。 点重试钮、或浮层里没有高亮条目时按 Enter / Space，派发 onRetry；宿主重新取数时撤掉 error、置上 loading。 |
 | `translations` | `Partial<SelectTranslations>` |  | 读屏文案，默认英文。 |
 | `maxTagCount` | `number` |  | 多选标签最多显示的数量，其余折叠进 overflowCount、合成 +N 标签；默认 3（SELECT_DEFAULT_MAX_TAG_COUNT）。 |
+| `maxSelected` | `number` |  | 多选下最多选几项。选满后没选中的条目按禁用处理：转 aria-disabled，方向键与连打检索跳过，点击与确认键都加不进去； 已选的照旧可以点掉，点掉一个即腾出名额。只拦用户这一路的加选，setValue 与受控 value 原样收下。 非整数向下取整，小于 1 或不是有限数时不设上限；单选下不生效。 |
 | `required` | `boolean` |  | 原生表单校验：无选中值时提交被拦截。 |
 | `name` | `string` |  | 表单字段名。提供后隐藏 select 才带 name，选中值随表单一并提交。 |
 | `placeholder` | `string` |  | 无选中时 value-text 显示的占位文字。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost，决定触发器的描边与底色使用方式。默认 outline。 |
@@ -2962,6 +3389,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `onClear` | `() => void` |  | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 | `onOpenChange` | `(details: SelectOpenChangeDetails) => void` |  | open 变化意图回调；受控时是唯一出口，非受控时随内部转移一并通知。 |
 | `onRetry` | `() => void` |  | 整表取数失败后请求重试：点了 retry-trigger，或浮层里没有高亮条目时按了 Enter / Space。 |
+| `onLoadMore` | `() => void` |  | 浮层里的列表滚到末端时请求下一页：只在跨进末端的那一下派发，停在末端不重复；内容不溢出、滚不动时不派发，第一页要多到能填满浮层。 loading、error 或 disabled 为真时不派发，宿主收到后置上 loading、把新一页接到 collection 末尾再撤掉。取数期间照旧只报 aria-busy、已有候选原样留着；新一页接到 collection 末尾后再滚到底才派发下一次。没有下一页时不给它。 |
 
 ### SelectNode
 
@@ -2977,14 +3405,15 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `SelectValueChangeDetails` | 选中值变化；detail 为 `{ value: 值[] }`，值是 value / collection 里交进来的原值（字符串、数字或对象） |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 | `open-change` | `SelectOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
-| `retry` | `` | 整表取数失败后请求重试：点了 retry-trigger，或浮层里没有高亮条目时按了 Enter / Space |
+| `retry` | — | 整表取数失败后请求重试：点了 retry-trigger，或浮层里没有高亮条目时按了 Enter / Space |
+| `load-more` | — | 浮层里的列表滚到末端时请求下一页：只在跨进末端那一下派发；loading、error、disabled 时不派发 |
 
 ### 插槽
 
@@ -3072,6 +3501,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `canClear` | `boolean` | 当前能否清空：有选中且既不禁用也不只读。 |
 | `tags` | `SelectTagMeta<V>[]` | 可见标签（受 maxTagCount 截断），与 value / valueText 同序。 |
 | `overflowCount` | `number` | 被 maxTagCount 折叠的标签数。 |
+| `maxSelected` | `number \| null` | 生效的多选上限；单选或没设上限时为 null。 |
 | `overflowText` | `string` | +N 标签显示的文字（由 translations.overflowTag 计算）；没有折叠的标签时为空串。 |
 | `highlightedValue` | `V \| null` | 高亮锚点；收起时为 null。 |
 | `setOpen` | `(next: boolean) => void` |  |
@@ -3092,7 +3522,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `getItemDeleteTriggerProps` | `(props: SelectTagProps<V>) => T['button']` | 标签删除按钮：即所在标签那份 tag 的 close-trigger（data-scope="tag"），可及名使用 translations.deleteItem，禁用时保留位置、原生 disabled；点击移除所在标签的选中值；须放在标签中。 |
 | `getPositionerProps` | `() => T['element']` |  |
 | `getContentProps` | `() => T['element']` | 浮层外壳：描边、底色、阴影与键盘收口都在它身上。 |
-| `isContentMounted` | `() => boolean` | content 里的列表内容此刻该不该挂载。未开 lazyMount 时恒为真；开了的话第一次展开起为真。 content 节点本身始终在场，只有它的内容按此挂载。 |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的列表内容此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 content 节点本身始终在场，只有它的内容按此挂载。 |
 | `getListProps` | `() => T['element']` | 列表框本体，滚动在这一层；role=listbox 与条目的拥有关系都归它。 |
 | `getFooterProps` | `() => T['element']` | 浮层底部的操作区，是 list 的兄弟；不在列表框的拥有关系中，也不参与方向键与连打检索。 |
 | `getEmptyProps` | `() => T['element']` | 空态占位：放在 content 中、list 的兄弟。 提供 collection 时由连接层按条数收放；条目手写时不写 hidden，是否显示由作者决定。 |
@@ -3151,8 +3581,8 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `trigger` | `role` | 'combobox' |
 | `indicator` | `aria-hidden` | 'true' |
 | `clear-trigger` | `aria-label` | translations.clearTrigger |
-| `content` | `aria-hidden` | !open \|\| undefined |
-| `list` | `aria-busy` | 'true' \| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `list` | `aria-busy` | 'true'（条件成立时才出现） |
 | `list` | `aria-label` | translations.content |
 | `list` | `aria-labelledby` | `label` 部件的 id `value-text` 部件的 id \| `trigger` 部件的 id `value-text` 部件的 id \| `value-text` 部件的 id |
 | `list` | `aria-multiselectable` | 'true' \| 'false' |
@@ -3188,13 +3618,13 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
 | `control` | `data-state` | 'open' \| 'closed' |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
@@ -3208,6 +3638,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `indicator` | `data-clearable` | ''（条件成立时才出现） |
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -3215,6 +3646,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `tag-list` | `data-disabled` | ''（条件成立时才出现） |
 | `tag-list` | `data-instant` | ''（条件成立时才出现） |
 | `tag-list` | `data-xh-tag-list` | '' |
@@ -3224,7 +3656,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
-| `positioner` | `data-variant` | props.variant |
+| `positioner` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
 | `content` | `data-state` | 'open' \| 'closed' |
@@ -3235,7 +3667,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `item` | `data-highlighted` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
 | `item` | `data-state` | 'checked' \| 'unchecked' |
-| `item` | `data-tone` | metaOf.get(item.value)?.tone |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `item` | `data-xh-collection-context` | 'overlay' |
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
@@ -3254,17 +3686,21 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `item-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `item-indicator` | `data-state` | 'checked' \| 'unchecked' |
 | `item-indicator` | `data-xh-collection-slot` | 'indicator' |
+| `item-indicator` | `data-xh-glyph` | '' |
 | `empty` | `data-state` | 'open' \| 'closed' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `loading` | `data-loading` | ''（条件成立时才出现） |
 | `loading` | `data-state` | 'open' \| 'closed' |
 | `loading` | `data-xh-loading-ring` | '' |
+| `loading` | `data-xh-placeholder` | 'loading' |
 | `error` | `data-state` | 'open' \| 'closed' |
+| `error` | `data-xh-placeholder` | 'error' |
 | `retry-trigger` | `data-xh-action-control` | '' |
 | `retry-trigger` | `data-xh-action-display` | 'always' |
 | `retry-trigger` | `data-xh-action-profile` | 'text' |
 | `retry-trigger` | `data-xh-action-size` | props.size |
 | `retry-trigger` | `data-xh-action-variant` | 'ghost' |
-| `overflow-tag` | `data-count` | String(overflowCount) |
+| `overflow-tag` | `data-count` | 数值 |
 | `tag` | `data-value` | v |
 
 <!-- xh-component-tokens:start -->
@@ -3274,13 +3710,13 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-select-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | select 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-select-action-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | select 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-select-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | select 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-select-action-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | select 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-select-action-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-field-clear` | select 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-select-action-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | select 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-select-action-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear` | select 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-select-action-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | select 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-select-action-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | select 的 clear-trigger 部件 font-size 覆盖槽。 |
-| `--xh-select-action-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-circle` | select 的 clear-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-select-action-radius` | `clear-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle` | select 的 clear-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-select-action-size` | `clear-trigger`<br>`indicator` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size`<br>`--xh-control-action-size` | select 的 clear-trigger、indicator 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-select-content-backdrop` | `content` | `-webkit-backdrop-filter`<br>`backdrop-filter` | `xh-material=frosted` | `--xh-_material-backdrop` | select 的 content 部件 -webkit-backdrop-filter、backdrop-filter 覆盖槽。 |
 | `--xh-select-content-bg` | `content` | `background` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-bg` | select 的 content 部件 background 覆盖槽。 |
@@ -3291,7 +3727,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `--xh-select-content-max-w` | `content` | `max-inline-size` | `default` | `none` | select 的 content 部件 max-inline-size 覆盖槽。 |
 | `--xh-select-content-min-w` | `content` | `inline-size` | `default` | `--xh-overlay-menu-min-w` | select 的 content 部件 inline-size 覆盖槽。 |
 | `--xh-select-content-px` | `content` | `padding-inline` | `default` | `--xh-space-1` | select 的 content 部件 padding-inline 覆盖槽。 |
-| `--xh-select-content-py` | `content` | `padding-block` | `default` | `--xh-space-1` | select 的 content 部件 padding-block 覆盖槽。 |
+| `--xh-select-content-py` | `content` | `padding-block` | `default` | `--xh-surface-pad-xs` | select 的 content 部件 padding-block 覆盖槽。 |
 | `--xh-select-content-radius` | `content` | `border-radius` | `default` | `--xh-shape-overlay` | select 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-select-content-shadow` | `content` | `box-shadow` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-shadow` | select 的 content 部件 box-shadow 覆盖槽。 |
 | `--xh-select-control-bg` | `control` | `background-color` | `xh-field-chrome` | `--xh-_field-variant-bg-rest` | select 的 control 部件 background-color 覆盖槽。 |
@@ -3310,14 +3746,14 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `--xh-select-control-radius` | `control` | `border-radius` | `xh-field-chrome` | `--xh-shape-control` | select 的 control 部件 border-radius 覆盖槽。 |
 | `--xh-select-control-shadow` | `control` | `box-shadow` | `xh-field-chrome` | `none` | select 的 control 部件 box-shadow 覆盖槽。 |
 | `--xh-select-control-w` | `root` | `inline-size`<br>`min-inline-size` | `default` | `--xh-control-w` | select 的 root 部件 inline-size、min-inline-size 覆盖槽。 |
-| `--xh-select-empty-fg` | `empty` | `color` | `default` | `--xh-material-frosted-fg-muted` | select 的 empty 部件 color 覆盖槽。 |
-| `--xh-select-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_select-font-size` | select 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-select-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_select-item-px` | select 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-select-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | select 的 empty 部件 padding-block 覆盖槽。 |
-| `--xh-select-error-fg` | `error` | `color` | `default` | `--xh-material-frosted-fg-muted` | select 的 error 部件 color 覆盖槽。 |
-| `--xh-select-error-font-size` | `error` | `font-size` | `default` | `--xh-_select-font-size` | select 的 error 部件 font-size 覆盖槽。 |
-| `--xh-select-error-px` | `error` | `padding-inline` | `default` | `--xh-_select-item-px` | select 的 error 部件 padding-inline 覆盖槽。 |
-| `--xh-select-error-py` | `error` | `padding-block` | `default` | `--xh-space-3` | select 的 error 部件 padding-block 覆盖槽。 |
+| `--xh-select-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | select 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-select-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_select-font-size` | select 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-select-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_select-item-px` | select 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-select-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | select 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
+| `--xh-select-error-fg` | `error` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | select 的 error 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-select-error-font-size` | `error` | `--xh-placeholder-font-size` | `default` | `--xh-_select-font-size` | select 的 error 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-select-error-px` | `error` | `--xh-placeholder-px` | `default` | `--xh-_select-item-px` | select 的 error 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-select-error-py` | `error` | `--xh-placeholder-py` | `default` | `--xh-space-3` | select 的 error 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-select-footer-border` | `footer` | `border-block-start` | `default` | `--xh-material-frosted-separator` | select 的 footer 部件 border-block-start 覆盖槽。 |
 | `--xh-select-footer-fg` | `footer` | `color` | `default` | `--xh-material-frosted-fg-muted` | select 的 footer 部件 color 覆盖槽。 |
 | `--xh-select-footer-font-size` | `footer` | `font-size` | `default` | `--xh-text-secondary-size` | select 的 footer 部件 font-size 覆盖槽。 |
@@ -3331,7 +3767,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `--xh-select-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-medium` | select 的 group-label 部件 font-weight 覆盖槽。 |
 | `--xh-select-group-label-px` | `group-label` | `padding-inline` | `default` | `--xh-_select-item-px` | select 的 group-label 部件 padding-inline 覆盖槽。 |
 | `--xh-select-group-label-py` | `group-label` | `padding-block` | `default` | `--xh-space-1` | select 的 group-label 部件 padding-block 覆盖槽。 |
-| `--xh-select-group-separator-color` | `group` | `border-block-start` | `default` | `--xh-material-frosted-separator` | select 的 group 部件 border-block-start 覆盖槽。 |
+| `--xh-select-group-separator-border` | `group` | `border-block-start` | `default` | `--xh-material-frosted-separator` | select 的 group 部件 border-block-start 覆盖槽。 |
 | `--xh-select-group-spacing` | `group` | `padding-block-start` | `default` | `--xh-space-1_5` | select 的 group 部件 padding-block-start 覆盖槽。 |
 | `--xh-select-icon-size` | `control`<br>`root` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm`<br>`xh-field-chrome` | `--xh-_field-size-glyph-size`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | select 的 control、root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-select-indicator-fg` | `indicator` | `color` | `default` | `--xh-fg-muted` | select 的 indicator 部件 color 覆盖槽。 |
@@ -3342,7 +3778,7 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `--xh-select-item-fg-selected` | `item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-select-item-fg` | select 的 item 部件 color 覆盖槽。 |
 | `--xh-select-item-font-size` | `item` | `font-size` | `default` | `--xh-_select-font-size` | select 的 item 部件 font-size 覆盖槽。 |
 | `--xh-select-item-font-weight-selected` | `item` | `font-weight` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-font-weight-medium` | select 的 item 部件 font-weight 覆盖槽。 |
-| `--xh-select-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_select-gap` | select 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
+| `--xh-select-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=check`<br>`xh-collection-slot=check-lead`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_select-gap` | select 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
 | `--xh-select-item-h` | `item` | `min-block-size` | `default` | `--xh-_select-item-h` | select 的 item 部件 min-block-size 覆盖槽。 |
 | `--xh-select-item-indicator-size` | `item-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | select 的 item-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
 | `--xh-select-item-leading` | `item` | `line-height` | `default` | `--xh-leading-normal` | select 的 item 部件 line-height 覆盖槽。 |
@@ -3356,10 +3792,10 @@ const picked = ref<Member[]>([{ id: 2, name: "钱二", team: "前端体验" }]);
 | `--xh-select-label-gap` | `label` | `margin-block-end` | `default` | `--xh-space-2` | select 的 label 部件 margin-block-end 覆盖槽。 |
 | `--xh-select-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | select 的 positioner 部件 z-index 覆盖槽。 |
 | `--xh-select-list-gap` | `list` | `gap` | `default` | `--xh-list-option-gap` | select 的 list 部件 gap 覆盖槽。 |
-| `--xh-select-loading-fg` | `loading` | `color` | `default` | `--xh-material-frosted-fg-muted` | select 的 loading 部件 color 覆盖槽。 |
-| `--xh-select-loading-font-size` | `loading` | `font-size` | `default` | `--xh-_select-font-size` | select 的 loading 部件 font-size 覆盖槽。 |
-| `--xh-select-loading-px` | `loading` | `padding-inline` | `default` | `--xh-_select-item-px` | select 的 loading 部件 padding-inline 覆盖槽。 |
-| `--xh-select-loading-py` | `loading` | `padding-block` | `default` | `--xh-space-3` | select 的 loading 部件 padding-block 覆盖槽。 |
+| `--xh-select-loading-fg` | `loading` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | select 的 loading 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-select-loading-font-size` | `loading` | `--xh-placeholder-font-size` | `default` | `--xh-_select-font-size` | select 的 loading 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-select-loading-px` | `loading` | `--xh-placeholder-px` | `default` | `--xh-_select-item-px` | select 的 loading 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-select-loading-py` | `loading` | `--xh-placeholder-py` | `default` | `--xh-space-3` | select 的 loading 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-select-placeholder-fg` | `value-text` | `color` | `placeholder` | `--xh-fg-subtle` | select 的 value-text 部件 color 覆盖槽。 |
 | `--xh-select-tag-list-gap` | `tag-list` | `gap` | `xh-tag-list` | `--xh-space-1` | select 的 tag-list 部件 gap 覆盖槽。 |
 | `--xh-select-trigger-fg` | `trigger` | `color` | `default` | `--xh-fg-default` | select 的 trigger 部件 color 覆盖槽。 |

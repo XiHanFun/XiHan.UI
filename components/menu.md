@@ -41,6 +41,34 @@ const actions = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { ChevronDownIcon } from "@xihan-ui/icons";
+import { XhButton, XhIcon, XhMenuRoot } from "@xihan-ui/react";
+
+const actions = [
+  { value: "new", label: "新建文件" },
+  { value: "open", label: "打开文件" },
+  { value: "save", label: "保存" },
+  { value: "delete", label: "移到回收站", separatorBefore: true },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenuRoot
+      collection={actions}
+      triggerAsChild
+      trigger={(
+        <XhButton variant="subtle">
+          操作
+          <XhIcon icon={ChevronDownIcon} />
+        </XhButton>
+      )}
+    />
+  );
+}
+```
+
 ```html
 <xh-menu>
   <xh-button data-xh-part="trigger" variant="subtle">
@@ -69,81 +97,86 @@ const actions = [
 
 `data-scope="menu"`：`trigger` · `positioner` · **`content`** · **`item`** · `item-icon` · `item-text` · `item-description` · `item-shortcut` · `item-suffix` · `item-indicator` · `separator` · `group` · `group-label` · `arrow`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件。
+
+铺出触发按钮（内容归作者，没写时取 `label`）与定位层里的条目、分组与分隔线；带 `children` 的条目是一个嵌套的子菜单，它的触发条目与普通条目一样铺：图标取 `icon`（铺进 `item-icon`），文字取 `label`（铺进 `item-text`）。Web Components 的部件直接长在 `<xh-menu>` 里，触发按钮的内容与条目可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"` 等接管（只到根菜单这一层），子菜单生成嵌套的 `<xh-menu submenu>`，触发条目写着它的 `value`。
+
+标准结构不铺的部件：`arrow`。
+
 ## 示例
 
-### 图标与快捷键
+### 图标、说明与快捷键
 
-为常用命令补充识别信息
+为常用命令补充识别信息：只交数据，图标排在文字之前，副文本与按键提示自动落位
 
 ```vue
 <script setup lang="ts">
-import { CopyIcon, PencilIcon, TrashIcon } from "@xihan-ui/icons";
-import {
-  XhButton,
-  XhIcon,
-  XhMenuContent,
-  XhMenuItem,
-  XhMenuItemIcon,
-  XhMenuItemShortcut,
-  XhMenuItemText,
-  XhMenuPositioner,
-  XhMenuRoot,
-  XhMenuSeparator,
-  XhMenuTrigger,
-} from "@xihan-ui/vue";
+import type { MenuNode } from "@xihan-ui/headless";
+import { ArchiveIcon, CopyIcon, DownloadIcon } from "@xihan-ui/icons";
+import { XhButton, XhMenuRoot } from "@xihan-ui/vue";
+
+const actions: MenuNode[] = [
+  { value: "duplicate", label: "创建副本", icon: CopyIcon, description: "保留当前版本，另存一份", shortcut: "⌘ D" },
+  { value: "export", label: "导出", icon: DownloadIcon, description: "生成 PDF 或 PNG", shortcut: "⌘ E" },
+  { value: "archive", label: "归档", icon: ArchiveIcon, description: "移出列表，随时可以恢复", shortcut: "⌘ ⇧ A", separatorBefore: true },
+];
 </script>
 
 <template>
-  <XhMenuRoot>
-    <XhMenuTrigger as-child>
-      <XhButton variant="subtle">编辑</XhButton>
-    </XhMenuTrigger>
-    <XhMenuPositioner>
-      <XhMenuContent>
-        <XhMenuItem value="copy">
-          <XhMenuItemIcon><XhIcon :icon="CopyIcon" size="sm" /></XhMenuItemIcon>
-          <XhMenuItemText>复制</XhMenuItemText>
-          <XhMenuItemShortcut>⌘ C</XhMenuItemShortcut>
-        </XhMenuItem>
-        <XhMenuItem value="rename">
-          <XhMenuItemIcon><XhIcon :icon="PencilIcon" size="sm" /></XhMenuItemIcon>
-          <XhMenuItemText>重命名</XhMenuItemText>
-          <XhMenuItemShortcut>F2</XhMenuItemShortcut>
-        </XhMenuItem>
-        <XhMenuSeparator />
-        <XhMenuItem value="delete">
-          <XhMenuItemIcon><XhIcon :icon="TrashIcon" size="sm" /></XhMenuItemIcon>
-          <XhMenuItemText>移到回收站</XhMenuItemText>
-          <XhMenuItemShortcut>⌫</XhMenuItemShortcut>
-        </XhMenuItem>
-      </XhMenuContent>
-    </XhMenuPositioner>
+  <XhMenuRoot :collection="actions" trigger-as-child>
+    <template #trigger><XhButton variant="subtle">更多</XhButton></template>
   </XhMenuRoot>
 </template>
+```
+
+```tsx
+import type { MenuNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { ArchiveIcon, CopyIcon, DownloadIcon } from "@xihan-ui/icons";
+import { XhButton, XhMenuRoot } from "@xihan-ui/react";
+
+const actions: MenuNode[] = [
+  { value: "duplicate", label: "创建副本", icon: CopyIcon, description: "保留当前版本，另存一份", shortcut: "⌘ D" },
+  { value: "export", label: "导出", icon: DownloadIcon, description: "生成 PDF 或 PNG", shortcut: "⌘ E" },
+  { value: "archive", label: "归档", icon: ArchiveIcon, description: "移出列表，随时可以恢复", shortcut: "⌘ ⇧ A", separatorBefore: true },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenuRoot
+      collection={actions}
+      triggerAsChild
+      trigger={<XhButton variant="subtle">更多</XhButton>}
+    />
+  );
+}
 ```
 
 ```html
 <xh-menu>
   <xh-button data-xh-part="trigger" variant="subtle">
-    <button data-xh-part="root">编辑</button>
+    <button data-xh-part="root">更多</button>
   </xh-button>
   <div data-xh-part="positioner">
     <div data-xh-part="content">
-      <div data-xh-part="item" value="copy">
+      <div data-xh-part="item" value="duplicate">
         <span data-xh-part="item-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span>
-        <span data-xh-part="item-text">复制</span>
-        <span data-xh-part="item-shortcut">⌘ C</span>
+        <span data-xh-part="item-text">创建副本</span>
+        <span data-xh-part="item-description">保留当前版本，另存一份</span>
+        <span data-xh-part="item-shortcut">⌘ D</span>
       </div>
-      <div data-xh-part="item" value="rename">
-        <span data-xh-part="item-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span>
-        <span data-xh-part="item-text">重命名</span>
-        <span data-xh-part="item-shortcut">F2</span>
+      <div data-xh-part="item" value="export">
+        <span data-xh-part="item-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10L12 15L17 10"/><path d="M12 3V15"/></svg></span>
+        <span data-xh-part="item-text">导出</span>
+        <span data-xh-part="item-description">生成 PDF 或 PNG</span>
+        <span data-xh-part="item-shortcut">⌘ E</span>
       </div>
       <div data-xh-part="separator"></div>
-      <div data-xh-part="item" value="delete">
-        <span data-xh-part="item-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></span>
-        <span data-xh-part="item-text">移到回收站</span>
-        <span data-xh-part="item-shortcut">⌫</span>
+      <div data-xh-part="item" value="archive">
+        <span data-xh-part="item-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="5" rx="1"/><path d="M4.5 8v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8"/><path d="M10 12.5h4"/></svg></span>
+        <span data-xh-part="item-text">归档</span>
+        <span data-xh-part="item-description">移出列表，随时可以恢复</span>
+        <span data-xh-part="item-shortcut">⌘ ⇧ A</span>
       </div>
     </div>
   </div>
@@ -171,6 +204,28 @@ const actions = [
     <template #trigger><XhButton variant="subtle">视图</XhButton></template>
   </XhMenuRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhMenuRoot } from "@xihan-ui/react";
+
+const actions = [
+  { value: "compact", label: "紧凑", group: "density", groupLabel: "行高" },
+  { value: "comfortable", label: "宽松", group: "density" },
+  { value: "sidebar", label: "侧栏", group: "panels", groupLabel: "面板", separatorBefore: true },
+  { value: "inspector", label: "属性面板", group: "panels" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenuRoot
+      collection={actions}
+      triggerAsChild
+      trigger={<XhButton variant="subtle">视图</XhButton>}
+    />
+  );
+}
 ```
 
 ```html
@@ -240,6 +295,49 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhMenuContent,
+  XhMenuItem,
+  XhMenuPositioner,
+  XhMenuRoot,
+  XhMenuSeparator,
+  XhMenuSub,
+  XhMenuSubTrigger,
+  XhMenuTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenuRoot>
+      <XhMenuTrigger asChild>
+        <XhButton variant="subtle">文件操作</XhButton>
+      </XhMenuTrigger>
+      <XhMenuPositioner>
+        <XhMenuContent>
+          <XhMenuItem value="open">打开</XhMenuItem>
+          <XhMenuItem value="rename">重命名</XhMenuItem>
+          <XhMenuSeparator />
+          <XhMenuSub value="share">
+            <XhMenuSubTrigger>发送到</XhMenuSubTrigger>
+            <XhMenuPositioner>
+              <XhMenuContent>
+                <XhMenuItem value="email">邮件</XhMenuItem>
+                <XhMenuItem value="message">消息</XhMenuItem>
+              </XhMenuContent>
+            </XhMenuPositioner>
+          </XhMenuSub>
+          <XhMenuSeparator />
+          <XhMenuItem value="delete">移到回收站</XhMenuItem>
+        </XhMenuContent>
+      </XhMenuPositioner>
+    </XhMenuRoot>
+  );
+}
+```
+
 ```html
 <xh-menu>
   <xh-button data-xh-part="trigger" variant="subtle">
@@ -296,6 +394,34 @@ const iconOf = (node: MenuNodeMeta) => icons[node.value as keyof typeof icons];
 </template>
 ```
 
+```tsx
+import type { MenuNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { CopyIcon, PencilIcon, TrashIcon } from "@xihan-ui/icons";
+import { XhButton, XhIcon, XhMenuRoot } from "@xihan-ui/react";
+
+const actions: MenuNode[] = [
+  { value: "copy", label: "复制", shortcut: "⌘ C" },
+  { value: "rename", label: "重命名", shortcut: "F2" },
+  { value: "delete", label: "移到回收站", tone: "danger", shortcut: "⌫", separatorBefore: true },
+];
+
+const icons = { copy: CopyIcon, rename: PencilIcon, delete: TrashIcon };
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMenuRoot
+      collection={actions}
+      triggerAsChild
+      trigger={<XhButton variant="subtle">文件</XhButton>}
+      renderItemPrefix={node => (
+        <XhIcon icon={icons[node.value as keyof typeof icons]} size="sm" />
+      )}
+    />
+  );
+}
+```
+
 ```html
 <xh-menu>
   <xh-button data-xh-part="trigger" variant="subtle">
@@ -318,57 +444,6 @@ const iconOf = (node: MenuNodeMeta) => icons[node.value as keyof typeof icons];
         <span data-xh-part="item-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></span>
         <span data-xh-part="item-text">移到回收站</span>
         <span data-xh-part="item-shortcut">⌫</span>
-      </div>
-    </div>
-  </div>
-</xh-menu>
-```
-
-### 说明与快捷键
-
-只交数据，副文本与按键提示自动落位
-
-```vue
-<script setup lang="ts">
-import type { MenuNode } from "@xihan-ui/headless";
-import { XhButton, XhMenuRoot } from "@xihan-ui/vue";
-
-const actions: MenuNode[] = [
-  { value: "duplicate", label: "创建副本", description: "保留当前版本，另存一份", shortcut: "⌘ D" },
-  { value: "export", label: "导出", description: "生成 PDF 或 PNG", shortcut: "⌘ E" },
-  { value: "archive", label: "归档", description: "移出列表，随时可以恢复", shortcut: "⌘ ⇧ A", separatorBefore: true },
-];
-</script>
-
-<template>
-  <XhMenuRoot :collection="actions" trigger-as-child>
-    <template #trigger><XhButton variant="subtle">更多</XhButton></template>
-  </XhMenuRoot>
-</template>
-```
-
-```html
-<xh-menu>
-  <xh-button data-xh-part="trigger" variant="subtle">
-    <button data-xh-part="root">更多</button>
-  </xh-button>
-  <div data-xh-part="positioner">
-    <div data-xh-part="content">
-      <div data-xh-part="item" value="duplicate">
-        <span data-xh-part="item-text">创建副本</span>
-        <span data-xh-part="item-description">保留当前版本，另存一份</span>
-        <span data-xh-part="item-shortcut">⌘ D</span>
-      </div>
-      <div data-xh-part="item" value="export">
-        <span data-xh-part="item-text">导出</span>
-        <span data-xh-part="item-description">生成 PDF 或 PNG</span>
-        <span data-xh-part="item-shortcut">⌘ E</span>
-      </div>
-      <div data-xh-part="separator"></div>
-      <div data-xh-part="item" value="archive">
-        <span data-xh-part="item-text">归档</span>
-        <span data-xh-part="item-description">移出列表，随时可以恢复</span>
-        <span data-xh-part="item-shortcut">⌘ ⇧ A</span>
       </div>
     </div>
   </div>
@@ -431,6 +506,58 @@ const radioValue = ref({ density: "comfortable" });
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhMenuCheckboxItem,
+  XhMenuContent,
+  XhMenuItemIndicator,
+  XhMenuItemText,
+  XhMenuPositioner,
+  XhMenuRadioGroup,
+  XhMenuRadioItem,
+  XhMenuRoot,
+  XhMenuTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [checkboxValue, setCheckboxValue] = useState(["wrap"]);
+  const [radioValue, setRadioValue] = useState<Record<string, string>>({ density: "comfortable" });
+  return (
+    <XhMenuRoot
+      checkboxValue={checkboxValue}
+      radioValue={radioValue}
+      onCheckboxValueChange={({ value }) => setCheckboxValue(value)}
+      onRadioValueChange={({ value }) => setRadioValue(value)}
+    >
+      <XhMenuTrigger asChild>
+        <XhButton variant="subtle">视图设置</XhButton>
+      </XhMenuTrigger>
+      <XhMenuPositioner>
+        <XhMenuContent>
+          <XhMenuCheckboxItem value="wrap">
+            <XhMenuItemText>自动换行</XhMenuItemText>
+            <XhMenuItemIndicator />
+          </XhMenuCheckboxItem>
+          <XhMenuRadioGroup value="density">
+            <XhMenuRadioItem value="comfortable">
+              <XhMenuItemText>宽松</XhMenuItemText>
+              <XhMenuItemIndicator />
+            </XhMenuRadioItem>
+            <XhMenuRadioItem value="compact">
+              <XhMenuItemText>紧凑</XhMenuItemText>
+              <XhMenuItemIndicator />
+            </XhMenuRadioItem>
+          </XhMenuRadioGroup>
+        </XhMenuContent>
+      </XhMenuPositioner>
+    </XhMenuRoot>
+  );
+}
+```
+
 ```html
 <xh-menu id="menu-choice">
   <xh-button data-xh-part="trigger" variant="subtle">
@@ -476,19 +603,12 @@ const radioValue = ref({ density: "comfortable" });
 
 ### 特性
 
-- `collection` 可直接生成条目、分组、图标、说明、快捷键提示和分隔线。条目的 `icon` 是图标记录，铺进文字之前的 `item-icon`（装饰态，读屏从条目文字取意），`item-prefix` 插槽也落在这一格、压过 `icon`。同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。勾选与单选条目的勾在 `item-indicator`，两者各占一格。勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列，图标与普通条目左缘对齐；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
-- 只给 `collection` 时照标准结构铺：触发按钮（内容归作者，没写时取 `label`），定位层里的条目、分组与分隔线；带 `children` 的条目是一个嵌套的子菜单，它的触发条目与普通条目一样铺：图标取 `icon`（铺进 `item-icon`），文字取 `label`（铺进 `item-text`）。Vue / React 不写默认插槽与 Web Components 不写部件时生成的节点出自同一个结构函数；Web Components 的部件直接长在 `<xh-menu>` 里，触发按钮的内容与条目可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"` 等接管（只到根菜单这一层），子菜单生成嵌套的 `<xh-menu submenu>`，触发条目写着它的 `value`。指向锚点的箭头要手写结构时自己摆。
-- `anchor` 换成外部锚点：由别处的按钮（工具栏命令等）受控打开时，把那颗按钮交给 `anchor`，菜单就贴着它定位、收起时焦点归还给它；按数据铺设时不再铺触发按钮。展开期间这颗按钮带 `aria-haspopup`、`aria-expanded` 与 `aria-controls`，收起或换锚点时还原；点它算菜单内的交互，开合交给打开它的那条命令。没有触发器替菜单命名，名字写在 `translations.content` 上。
-- 触发按钮里只放图标（皮肤画的字形，没有文字）时，名字写在 `translations.trigger` 上，落成按钮的 `aria-label`；菜单容器经 `aria-labelledby` 指回触发器，跟着取到同一个名字。表格数据驱动模式下列头里的筛选钮就是这样一颗菜单。
-- 条目可逐条声明语气，删除一类命令自带该族字色与高亮底。
-- 快捷键提示贴行尾，与说明同档同色；它是纯装饰，读屏从命令文字取意。要读屏念出快捷键，条目再写 `keyshortcuts`，落成条目的 `aria-keyshortcuts`。
-- 支持方向键、首字符检索、禁用条目和多级子菜单。数据驱动时节点写 `children` 即为子菜单入口，Vue / React 的默认树按 `children` 递归铺出下一层，深度不限，路由菜单这类按数据生成的多级菜单不必手写 `Sub` 部件；子层与本层同用 `item` / `item-prefix` / `item-suffix` 插槽，叶子的选中汇到根级 `item-select`。入口只能是普通条目，勾选与单选条目带 `children` 直接报错。子菜单那一层的勾选值与单选值写在带 `children` 的条目上（`checkboxValue` / `radioValue`），与子菜单自己的同名属性同义，写了即受控；按数据铺时子层的勾选改动不另外上报，勾选条目写 `closeOnSelect`，由根上的 `item-select` 得知。
-- 子菜单使用安全三角避免指针斜向移动时误关闭。
-- 内容高度缺省以 20rem 一档封顶，`--xh-menu-max-h` 可改；写 `fitAvailableHeight` 则只按落定那一侧的可用高度封顶，菜单栏的子菜单由菜单栏自动带上。
-- 条目可组合图标、文字、说明和快捷键提示。
-- `CheckboxItem` 与 `RadioGroup / RadioItem` 表达菜单内的持久选项，值分别由 `checkboxValue` 与 `radioValue` 控制；默认切换后保持展开，逐条可用 `closeOnSelect` 改为收起。
-- 行首与行尾两格各有逐条钩子，只想加个图标不必把整条重搭；`item` 插槽仍是整条的接管口。
-- 选中命令后发出根级 `item-select` 并关闭菜单链。
+- 同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。`item-prefix` 插槽也落在这一格、压过 `icon`。
+- 勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
+- `anchor` 用于由别处的按钮（工具栏命令等）受控打开菜单：点那颗按钮算菜单内的交互，开合交给打开它的那条命令。
+- 按数据铺的多级菜单（路由菜单这类）不必手写 `Sub` 部件：子层与本层同用 `item` / `item-prefix` / `item-suffix` 插槽，只想加个图标不必把整条重搭；叶子的选中汇到根级 `item-select` 并关闭整条菜单链。勾选与单选条目带 `children` 直接报错。
+- `lazyMount` 与 `unmountOnExit` 只写在根菜单上，子菜单随父层的条目一起挂卸。Web Components 按数据铺的条目照同一规则增删；手写的条目写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- `CheckboxItem` 与 `RadioGroup / RadioItem` 表达菜单内的持久选项，切换后缺省保持展开。
 
 ### 组合
 
@@ -503,7 +623,6 @@ const radioValue = ref({ density: "comfortable" });
 
 ### 反模式
 
-- 不要用命令菜单代替持久选择控件。
 - 不要在菜单中放置长段说明或复杂表单。
 
 ## API 参考
@@ -513,8 +632,8 @@ const radioValue = ref({ density: "comfortable" });
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-menu>` |
-| Vue 组件 | `XhMenuArrow` `XhMenuCheckboxItem` `XhMenuContent` `XhMenuGroup` `XhMenuGroupLabel` `XhMenuItem` `XhMenuItemDescription` `XhMenuItemIcon` `XhMenuItemIndicator` `XhMenuItemShortcut` `XhMenuItemSuffix` `XhMenuItemText` `XhMenuPositioner` `XhMenuRadioGroup` `XhMenuRadioItem` `XhMenuRoot` `XhMenuSeparator` `XhMenuSub` `XhMenuSubTrigger` `XhMenuTrigger` |
-| 组合式函数 | `useMenu` |
+| Vue / React 组件 | `XhMenuArrow` `XhMenuCheckboxItem` `XhMenuContent` `XhMenuGroup` `XhMenuGroupLabel` `XhMenuItem` `XhMenuItemDescription` `XhMenuItemIcon` `XhMenuItemIndicator` `XhMenuItemShortcut` `XhMenuItemSuffix` `XhMenuItemText` `XhMenuPositioner` `XhMenuRadioGroup` `XhMenuRadioItem` `XhMenuRoot` `XhMenuSeparator` `XhMenuSub` `XhMenuSubTrigger` `XhMenuTrigger` |
+| Vue 组合式函数 | `useMenu` |
 | 状态机 | `menuMachine` |
 | 皮肤 | `@xihan-ui/styles/menu.css` |
 
@@ -530,20 +649,22 @@ const radioValue = ref({ density: "comfortable" });
 | `open` | `boolean` |  | 展开态，提供即受控；受控下内部不自行修改，只发 onOpenChange。 |
 | `defaultOpen` | `boolean` |  |  |
 | `anchor` | `HTMLElement \| null` |  | 外部锚点：给了就锚在它上面、收起时焦点归还到它，不再取 trigger；用于由别处的按钮受控打开菜单，按数据铺设时不再铺触发按钮。 展开期间它带 aria-haspopup、aria-expanded、aria-controls，收起或换锚点时还原；点它算层内交互，不会先被判为层外交互关掉。 content 不再由触发器命名，名字写在 translations.content 上。只用于根菜单。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `tone` | `Tone` |  | 整张菜单的语气：brand / neutral / success / warning / danger / info。 只为浮层与作者放进来的内容备好该族颜色，不下发给条目——条目保持中性档， 逐条的语气写在 collection 的 `tone` 上（见 MenuNode）。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定条目高度、内边距与字号档位。 |
 | `fitAvailableHeight` | `boolean` |  | 内容只按落定那一侧的可用高度封顶，不叠菜单的固定上限（20rem 一档）；作者写的 `--xh-menu-max-h` 照样生效。 菜单栏的子菜单由菜单栏传入，再往下一层跟着上一层；单独用的菜单一般不写。 |
 | `typeahead` | `boolean` |  | 首字符连打检索，默认开启。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的条目，默认 false。页面上菜单很多（表格每行一个操作菜单）时， 收起态每个实例背着的整份条目是挂载开销的大头。positioner 与 content 节点照旧常驻，trigger 的 aria-controls 始终指得到它。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的条目，默认 false；下次展开重新挂载。 |
 | `disabled` | `boolean` |  | 整张菜单禁用：触发器不再展开，条目全部为 aria-disabled。 |
 | `translations` | `Partial<MenuTranslations>` |  |  |
 | `submenu` | `boolean` |  | 本菜单是另一张菜单的子菜单：触发器渲染为父菜单的条目形态 （经 getSubmenuTriggerProps），默认落位改为侧向，悬停触发默认开启。 |
 | `openOnHover` | `boolean` |  | 悬停触发：进入触发器延时展开、经安全三角离开才收起。子菜单默认开启，普通菜单默认关闭。 |
-| `hoverOpenDelay` | `number` |  | 悬停到展开的延时（ms），默认 100。 |
-| `hoverCloseDelay` | `number` |  | 离开到收起的延时（ms），也是安全三角中的停滞上限，默认 300。 |
+| `openDelay` | `number` |  | 悬停到展开的延时（ms），默认 100。 |
+| `closeDelay` | `number` |  | 离开到收起的延时（ms），也是安全三角中的停滞上限，默认 300。 |
 | `onOpenChange` | `(details: MenuOpenChangeDetails) => void` |  | open 变化回调。 |
 | `onItemSelect` | `(details: MenuItemSelectDetails) => void` |  | 条目被选中；菜单随之关闭。 |
 | `onCheckboxValueChange` | `(details: MenuCheckboxValueChangeDetails) => void` |  |  |
@@ -574,7 +695,7 @@ const radioValue = ref({ density: "comfortable" });
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -627,8 +748,8 @@ const radioValue = ref({ density: "comfortable" });
 | `XhMenuSub` | `offset` | `number` |  |  |
 | `XhMenuSub` | `loop` | `boolean` |  |  |
 | `XhMenuSub` | `openOnHover` | `boolean` |  |  |
-| `XhMenuSub` | `hoverOpenDelay` | `number` |  |  |
-| `XhMenuSub` | `hoverCloseDelay` | `number` |  |  |
+| `XhMenuSub` | `openDelay` | `number` |  |  |
+| `XhMenuSub` | `closeDelay` | `number` |  |  |
 | `XhMenuSub` | `dir` | `Direction` |  | 文字方向；默认继承父层。子层被迁移到浮层落点，无法继承父层的方向。 |
 | `XhMenuSub` | `tone` | `Tone` |  | 语气；默认继承父层。子层是浮层落点下的同级节点，CSS 私有槽无法继承。 |
 | `XhMenuSub` | `size` | `Size` |  | 尺寸；默认继承父层，理由同 tone。 |
@@ -646,7 +767,7 @@ const radioValue = ref({ density: "comfortable" });
 | `trigger` | 'open' \| 'closed' |
 | `positioner` | 'open' \| 'closed' |
 | `content` | 'open' \| 'closed' |
-| `item-indicator` | 'checked' \| 'unchecked' \| 'checked' \| 'unchecked' \| undefined |
+| `item-indicator` | 'checked' \| 'unchecked'（条件成立时才出现） |
 | `submenu-trigger` | 'open' \| 'closed' |
 
 以下名称仅用于内部状态机。
@@ -692,6 +813,7 @@ const radioValue = ref({ density: "comfortable" });
 | `getRadioGroupProps` | `(props: MenuGroupProps) => T['element']` |  |
 | `getGroupLabelProps` | `(props: MenuGroupProps) => T['element']` |  |
 | `getArrowProps` | `() => T['element']` |  |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的条目此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -722,9 +844,9 @@ const radioValue = ref({ density: "comfortable" });
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'menu' |
 | `trigger` | `aria-label` | props.translations.trigger |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | props.translations.content |
-| `content` | `aria-labelledby` | `trigger` 部件的 id \| undefined |
+| `content` | `aria-labelledby` | `trigger` 部件的 id（条件成立时才出现） |
 | `content` | `role` | 'menu' |
 | `item-icon` | `aria-hidden` | 'true' |
 | `item-shortcut` | `aria-hidden` | 'true' |
@@ -742,6 +864,8 @@ const radioValue = ref({ density: "comfortable" });
 | `submenu-trigger` | `role` | 'menuitem' |
 | `radio-group` | `role` | 'group' |
 
+- 触发按钮里只放图标（皮肤画的字形，没有文字）时，名字写在 `translations.trigger` 上，落成按钮的 `aria-label`；菜单容器经 `aria-labelledby` 指回触发器，跟着取到同一个名字。
+
 ## 样式参考
 
 ### 皮肤
@@ -758,6 +882,7 @@ const radioValue = ref({ density: "comfortable" });
 | --- | --- | --- |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
+| `trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
@@ -788,9 +913,9 @@ const radioValue = ref({ density: "comfortable" });
 | `item-suffix` | `data-xh-collection-slot` | 'suffix' |
 | `item-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
-| `item-indicator` | `data-state` | 'checked' \| 'unchecked' \| 'checked' \| 'unchecked' \| undefined |
+| `item-indicator` | `data-state` | 'checked' \| 'unchecked'（条件成立时才出现） |
 | `item-indicator` | `data-xh-collection-slot` | 'indicator' |
-| `item-indicator` | `data-xh-menu-choice-indicator` | item.kind \| undefined |
+| `item-indicator` | `data-xh-menu-choice-indicator` | 'checkbox' \| 'radio'（条件成立时才出现） |
 | `separator` | `data-xh-collection-separator` | '' |
 | `arrow` | `data-placement` | 定位引擎算出的实际落位 |
 | `submenu-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -822,17 +947,17 @@ const radioValue = ref({ density: "comfortable" });
 | `--xh-menu-group-gap` | `group` | `gap` | `default` | `--xh-list-option-gap` | menu 的 group 部件 gap 覆盖槽。 |
 | `--xh-menu-group-label-fg` | `group-label` | `color` | `default` | `--xh-material-frosted-fg-muted` | menu 的 group-label 部件 color 覆盖槽。 |
 | `--xh-menu-group-label-font-size` | `group-label` | `font-size` | `default` | `--xh-text-caption-size` | menu 的 group-label 部件 font-size 覆盖槽。 |
-| `--xh-menu-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-regular` | menu 的 group-label 部件 font-weight 覆盖槽。 |
+| `--xh-menu-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-medium` | menu 的 group-label 部件 font-weight 覆盖槽。 |
 | `--xh-menu-group-label-mt` | `group-label` | `margin-block-start` | `default` | `--xh-space-2` | menu 的 group-label 部件 margin-block-start 覆盖槽。 |
 | `--xh-menu-group-label-px` | `group-label` | `padding-inline` | `default` | `--xh-_menu-item-px` | menu 的 group-label 部件 padding-inline 覆盖槽。 |
 | `--xh-menu-group-label-py` | `group-label` | `padding-block` | `default` | `--xh-space-1` | menu 的 group-label 部件 padding-block 覆盖槽。 |
 | `--xh-menu-highlight` | `content` | `background` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-highlight` | menu 的 content 部件 background 覆盖槽。 |
 | `--xh-menu-icon-size` | `content` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | menu 的 content 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-menu-item-bg-active` | `item` | `background-color` | `in-path` | `--xh-bg-subtle` | menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menu-item-bg-hover` | `item` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])` | `--xh-bg-subtle` | menu 的 item 部件 background-color 覆盖槽。 |
+| `--xh-menu-item-bg-open` | `item` | `background-color` | `in-path` | `--xh-bg-subtle` | menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menu-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed` | `--xh-bg-subtle-hover` | menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menu-item-description-fg` | `item-description` | `color` | `default` | `--xh-material-frosted-fg-muted` | menu 的 item-description 部件 color 覆盖槽。 |
-| `--xh-menu-item-description-font-size` | `item-description` | `font-size` | `default` | `--xh-control-caption-md` | menu 的 item-description 部件 font-size 覆盖槽。 |
+| `--xh-menu-item-description-font-size` | `item-description` | `font-size` | `default` | `--xh-_collection-caption-size` | menu 的 item-description 部件 font-size 覆盖槽。 |
 | `--xh-menu-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed` | `--xh-material-frosted-fg` | menu 的 item 部件 color 覆盖槽。 |
 | `--xh-menu-item-font-size` | `item` | `font-size` | `default` | `--xh-_menu-font-size` | menu 的 item 部件 font-size 覆盖槽。 |
 | `--xh-menu-item-gap` | `item` | `gap` | `default` | `--xh-_menu-item-gap` | menu 的 item 部件 gap 覆盖槽。 |
@@ -847,13 +972,13 @@ const radioValue = ref({ density: "comfortable" });
 | `--xh-menu-max-h` | `content` | `max-block-size` | `default` | `--xh-_menu-max-h` | menu 的 content 部件 max-block-size 覆盖槽。 |
 | `--xh-menu-max-w` | `content` | `max-inline-size` | `default` | `--xh-overlay-max-w` | menu 的 content 部件 max-inline-size 覆盖槽。 |
 | `--xh-menu-min-w` | `content` | `min-inline-size` | `default` | `--xh-overlay-menu-min-w` | menu 的 content 部件 min-inline-size 覆盖槽。 |
-| `--xh-menu-separator-color` | `separator` | `background` | `default` | `--xh-material-frosted-separator` | menu 的 separator 部件 background 覆盖槽。 |
-| `--xh-menu-separator-my` | `separator` | `margin-block` | `default` | `--xh-space-0_5` | menu 的 separator 部件 margin-block 覆盖槽。 |
-| `--xh-menu-separator-radius` | `separator` | `border-radius` | `default` | `--xh-shape-pill` | menu 的 separator 部件 border-radius 覆盖槽。 |
-| `--xh-menu-separator-thickness` | `separator` | `block-size` | `default` | `--xh-stroke-thin` | menu 的 separator 部件 block-size 覆盖槽。 |
+| `--xh-menu-separator-bg` | `separator` | `background-color` | `xh-collection-separator` | `--xh-material-frosted-separator` | menu 的 separator 部件 background-color 覆盖槽。 |
+| `--xh-menu-separator-my` | `separator` | `margin-block` | `xh-collection-separator` | `--xh-space-0_5` | menu 的 separator 部件 margin-block 覆盖槽。 |
+| `--xh-menu-separator-radius` | `separator` | `border-radius` | `xh-collection-separator` | `--xh-shape-pill` | menu 的 separator 部件 border-radius 覆盖槽。 |
+| `--xh-menu-separator-thickness` | `separator` | `block-size` | `xh-collection-separator` | `--xh-stroke-thin` | menu 的 separator 部件 block-size 覆盖槽。 |
 | `--xh-menu-submenu-indicator-fg` | `item` | `background-color` | `default` | `currentColor` | menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-menu-submenu-indicator-size` | `item` | `block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | menu 的 item 部件 block-size、inline-size 覆盖槽。 |
-| `--xh-menu-trigger-bg-active` | `trigger` | `background` | `disabled`<br>`not([data-disabled])`<br>`state=open` | `--xh-bg-subtle` | menu 的 trigger 部件 background 覆盖槽。 |
+| `--xh-menu-trigger-bg-open` | `trigger` | `background` | `disabled`<br>`not([data-disabled])`<br>`state=open` | `--xh-bg-subtle` | menu 的 trigger 部件 background 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
 ### 动效

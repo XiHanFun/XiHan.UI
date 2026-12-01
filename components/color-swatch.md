@@ -33,6 +33,26 @@ const colors = ["#e11d48", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6"];
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhColorSwatch } from "@xihan-ui/react";
+
+const colors = ["#e11d48", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+      {colors.map(color => (
+        <span key={color} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+          <XhColorSwatch value={color} />
+          <code style={{ fontSize: "12px" }}>{color}</code>
+        </span>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
   <span style="display: inline-flex; align-items: center; gap: 6px">
@@ -84,6 +104,21 @@ import { XhColorSwatch } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhColorSwatch } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+      <XhColorSwatch value="#3b82f6" size="sm" label="小" />
+      <XhColorSwatch value="#3b82f6" label="中" />
+      <XhColorSwatch value="#3b82f6" size="lg" label="大" />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
   <xh-color-swatch value="#3b82f6" size="sm" label="小"><span data-xh-part="root"></span></xh-color-swatch>
@@ -112,6 +147,27 @@ const values = ["#e11d48", "#e11d48bf", "rgba(225, 29, 72, 0.5)", "hsla(347, 77%
     </span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhColorSwatch } from "@xihan-ui/react";
+
+// 同一个颜色的三种写法，与四档透明度
+const values = ["#e11d48", "#e11d48bf", "rgba(225, 29, 72, 0.5)", "hsla(347, 77%, 50%, 0.25)"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+      {values.map(value => (
+        <span key={value} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+          <XhColorSwatch value={value} size="lg" />
+          <code style={{ fontSize: "12px" }}>{value}</code>
+        </span>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -166,6 +222,38 @@ const legend = [
     </span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhColorSwatch } from "@xihan-ui/react";
+
+const legend = [
+  { label: "已完成", value: "#10b981" },
+  { label: "进行中", value: "#3b82f6" },
+  { label: "已逾期", value: "#e11d48" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <ul style={{ display: "flex", gap: "16px", margin: 0, padding: 0, listStyle: "none" }}>
+        {legend.map(item => (
+          <li key={item.value} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            {/* 读屏念「已完成」，不念 #10b981 */}
+            <XhColorSwatch value={item.value} label={item.label} size="sm" />
+            <span style={{ fontSize: "13px" }}>{item.label}</span>
+          </li>
+        ))}
+      </ul>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+        {/* 颜色关键字不在支持的写法里：只画棋盘格，描边换成危险色，名字仍念作者写的串 */}
+        <XhColorSwatch value="tomato" />
+        <span style={{ fontSize: "13px" }}>tomato（无效：不认颜色关键字）</span>
+      </span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -236,7 +324,7 @@ const legend = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-color-swatch>` |
-| Vue 组件 | `XhColorSwatch` |
+| Vue / React 组件 | `XhColorSwatch` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/color-swatch.css` |
 
@@ -274,9 +362,9 @@ const legend = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-hidden` | undefined \| 'true' |
+| `root` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `root` | `aria-label` | props.label |
-| `root` | `role` | 'img' \| undefined |
+| `root` | `role` | 'img'（条件成立时才出现） |
 
 ## 样式参考
 
@@ -291,10 +379,10 @@ const legend = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-value` | value \|\| undefined |
 | `root` | `data-xh-swatch` | '' |
-| `root` | `data-xh-swatch-size` | props.size |
+| `root` | `data-xh-swatch-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

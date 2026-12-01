@@ -42,13 +42,51 @@ const items = ["项目概览", "组件规范", "设计令牌", "无障碍", "交
       </div>
     </div>
 
-    <XhScrollbarRoot :scrollable="box" type="always">
+    <XhScrollbarRoot :scrollable="box" reveal-mode="always">
       <XhScrollbarTrack>
         <XhScrollbarThumb />
       </XhScrollbarTrack>
     </XhScrollbarRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhScrollbarRoot, XhScrollbarThumb, XhScrollbarTrack } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const items = ["项目概览", "组件规范", "设计令牌", "无障碍", "交互状态", "主题配置", "发布记录", "迁移指南"];
+
+const boxStyle = {
+  blockSize: "144px",
+  overflow: "auto",
+  borderRadius: "var(--xh-shape-surface)",
+  background: "var(--xh-bg-subtle)",
+  padding: "12px",
+} as const;
+
+export default function Demo(): ReactNode {
+  const box = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ position: "relative", inlineSize: "240px" }}>
+      <div ref={box} style={boxStyle}>
+        {items.map(item => (
+          <div key={item} style={{ paddingBlock: "6px" }}>
+            {item}
+          </div>
+        ))}
+      </div>
+
+      <XhScrollbarRoot scrollable={() => box.current} revealMode="always">
+        <XhScrollbarTrack>
+          <XhScrollbarThumb />
+        </XhScrollbarTrack>
+      </XhScrollbarRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -64,7 +102,7 @@ const items = ["项目概览", "组件规范", "设计令牌", "无障碍", "交
     <div style="padding-block: 6px">迁移指南</div>
   </div>
 
-  <xh-scrollbar controls="scrollbar-basic-box" type="always">
+  <xh-scrollbar controls="scrollbar-basic-box" reveal-mode="always">
     <div data-xh-part="root">
       <div data-xh-part="track">
         <div data-xh-part="thumb"></div>
@@ -127,7 +165,7 @@ const cells = Array.from({ length: 24 }, (_, i) => `第 ${i + 1} 列`);
       :scrollable="box"
       controls="scrollbar-focusable-box"
       orientation="horizontal"
-      type="always"
+      reveal-mode="always"
       size="lg"
       focusable
       :translations="{ thumb: '横向滚动条' }"
@@ -138,6 +176,58 @@ const cells = Array.from({ length: 24 }, (_, i) => `第 ${i + 1} 列`);
     </XhScrollbarRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhScrollbarRoot, XhScrollbarThumb, XhScrollbarTrack } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const cells = Array.from({ length: 24 }, (_, i) => `第 ${i + 1} 列`);
+
+const boxStyle = {
+  overflow: "auto",
+  border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+  borderRadius: "var(--xh-shape-surface)",
+  padding: "8px",
+} as const;
+
+const cellStyle = {
+  padding: "6px 12px",
+  borderRadius: "var(--xh-shape-control)",
+  background: "var(--xh-bg-subtle)",
+  whiteSpace: "nowrap",
+} as const;
+
+export default function Demo(): ReactNode {
+  const box = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ position: "relative", inlineSize: "320px" }}>
+      <div id="scrollbar-focusable-box" ref={box} style={boxStyle}>
+        <div style={{ display: "flex", gap: "8px", inlineSize: "max-content" }}>
+          {cells.map(cell => (
+            <div key={cell} style={cellStyle}>{cell}</div>
+          ))}
+        </div>
+      </div>
+
+      <XhScrollbarRoot
+        scrollable={() => box.current}
+        controls="scrollbar-focusable-box"
+        orientation="horizontal"
+        revealMode="always"
+        size="lg"
+        focusable
+        translations={{ thumb: "横向滚动条" }}
+      >
+        <XhScrollbarTrack>
+          <XhScrollbarThumb />
+        </XhScrollbarTrack>
+      </XhScrollbarRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -158,7 +248,7 @@ const cells = Array.from({ length: 24 }, (_, i) => `第 ${i + 1} 列`);
     id="scrollbar-focusable"
     controls="scrollbar-focusable-box"
     orientation="horizontal"
-    type="always"
+    reveal-mode="always"
     size="lg"
     focusable
   >
@@ -226,19 +316,74 @@ const rows = Array.from({ length: 30 }, (_, r) => Array.from({ length: 12 }, (_,
       </div>
     </div>
 
-    <XhScrollbarRoot :scrollable="box" type="auto" gutter>
+    <XhScrollbarRoot :scrollable="box" reveal-mode="auto" gutter>
       <XhScrollbarTrack>
         <XhScrollbarThumb />
       </XhScrollbarTrack>
       <XhScrollbarCorner />
     </XhScrollbarRoot>
-    <XhScrollbarRoot :scrollable="box" type="auto" orientation="horizontal" gutter>
+    <XhScrollbarRoot :scrollable="box" reveal-mode="auto" orientation="horizontal" gutter>
       <XhScrollbarTrack>
         <XhScrollbarThumb />
       </XhScrollbarTrack>
     </XhScrollbarRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhScrollbarCorner, XhScrollbarRoot, XhScrollbarThumb, XhScrollbarTrack } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const rows = Array.from({ length: 30 }, (_, r) => Array.from({ length: 12 }, (_, c) => `${r + 1}-${c + 1}`));
+
+const boxStyle = {
+  blockSize: "200px",
+  overflow: "auto",
+  border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+  borderRadius: "var(--xh-shape-surface)",
+  padding: "8px",
+} as const;
+
+const cellStyle = {
+  inlineSize: "56px",
+  color: "var(--xh-fg-muted)",
+  fontVariantNumeric: "tabular-nums",
+};
+
+export default function Demo(): ReactNode {
+  const box = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ position: "relative", inlineSize: "320px" }}>
+      <div ref={box} style={boxStyle}>
+        {rows.map((row, r) => (
+          <div
+            key={r}
+            style={{ display: "flex", gap: "8px", inlineSize: "max-content", paddingBlock: "2px" }}
+          >
+            {row.map(cell => (
+              <span key={cell} style={cellStyle}>{cell}</span>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <XhScrollbarRoot scrollable={() => box.current} revealMode="auto" gutter>
+        <XhScrollbarTrack>
+          <XhScrollbarThumb />
+        </XhScrollbarTrack>
+        <XhScrollbarCorner />
+      </XhScrollbarRoot>
+      <XhScrollbarRoot scrollable={() => box.current} revealMode="auto" orientation="horizontal" gutter>
+        <XhScrollbarTrack>
+          <XhScrollbarThumb />
+        </XhScrollbarTrack>
+      </XhScrollbarRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -254,7 +399,7 @@ const rows = Array.from({ length: 30 }, (_, r) => Array.from({ length: 12 }, (_,
     "
   ></div>
 
-  <xh-scrollbar controls="scrollbar-both-box" type="auto" gutter>
+  <xh-scrollbar controls="scrollbar-both-box" reveal-mode="auto" gutter>
     <div data-xh-part="root">
       <div data-xh-part="track">
         <div data-xh-part="thumb"></div>
@@ -262,7 +407,7 @@ const rows = Array.from({ length: 30 }, (_, r) => Array.from({ length: 12 }, (_,
       <div data-xh-part="corner"></div>
     </div>
   </xh-scrollbar>
-  <xh-scrollbar controls="scrollbar-both-box" type="auto" orientation="horizontal" gutter>
+  <xh-scrollbar controls="scrollbar-both-box" reveal-mode="auto" orientation="horizontal" gutter>
     <div data-xh-part="root">
       <div data-xh-part="track">
         <div data-xh-part="thumb"></div>
@@ -301,11 +446,11 @@ const rows = Array.from({ length: 30 }, (_, r) => Array.from({ length: 12 }, (_,
 
 ```vue
 <script setup lang="ts">
-import type { ScrollbarType } from "@xihan-ui/headless";
+import type { ScrollbarRevealMode } from "@xihan-ui/headless";
 import { XhScrollbarRoot, XhScrollbarThumb, XhScrollbarTrack } from "@xihan-ui/vue";
 import { ref } from "vue";
 
-const types: ScrollbarType[] = ["scroll-hover", "auto", "always", "scroll", "hover"];
+const types: ScrollbarRevealMode[] = ["scroll-hover", "auto", "always", "scroll", "hover"];
 const boxes = ref<Record<string, HTMLElement | null>>({});
 const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 </script>
@@ -313,7 +458,7 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 <template>
   <div style="display: flex; flex-wrap: wrap; gap: 16px">
     <div v-for="type in types" :key="type" style="display: flex; flex-direction: column; gap: 6px">
-      <span style="font-size: 13px; color: var(--xh-fg-muted)">type="{{ type }}"</span>
+      <span style="font-size: 13px; color: var(--xh-fg-muted)">reveal-mode="{{ type }}"</span>
       <div style="position: relative; inline-size: 150px">
         <div
           :ref="(el) => { boxes[type] = el as HTMLElement | null }"
@@ -327,7 +472,7 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
         >
           <div v-for="line in lines" :key="line" style="padding-block: 2px">{{ line }}</div>
         </div>
-        <XhScrollbarRoot :scrollable="() => boxes[type] ?? null" :type="type" :hide-delay="400">
+        <XhScrollbarRoot :scrollable="() => boxes[type] ?? null" :reveal-mode="type" :hide-delay="400">
           <XhScrollbarTrack>
             <XhScrollbarThumb />
           </XhScrollbarTrack>
@@ -336,6 +481,56 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhScrollbarRoot, XhScrollbarThumb, XhScrollbarTrack } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const types = ["scroll-hover", "auto", "always", "scroll", "hover"] as const;
+const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
+
+const boxStyle = {
+  blockSize: "140px",
+  overflow: "auto",
+  border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+  borderRadius: "var(--xh-shape-surface)",
+  padding: "8px",
+} as const;
+
+export default function Demo(): ReactNode {
+  const boxes = useRef<Record<string, HTMLDivElement | null>>({});
+
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {types.map(type => (
+        <div key={type} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <span style={{ fontSize: "13px", color: "var(--xh-fg-muted)" }}>{`revealMode="${type}"`}</span>
+          <div style={{ position: "relative", inlineSize: "150px" }}>
+            <div
+              ref={(el) => { boxes.current[type] = el; }}
+              style={boxStyle}
+            >
+              {lines.map(line => (
+                <div key={line} style={{ paddingBlock: "2px" }}>{line}</div>
+              ))}
+            </div>
+            <XhScrollbarRoot
+              scrollable={() => boxes.current[type] ?? null}
+              revealMode={type}
+              hideDelay={400}
+            >
+              <XhScrollbarTrack>
+                <XhScrollbarThumb />
+              </XhScrollbarTrack>
+            </XhScrollbarRoot>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -352,7 +547,7 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
     const caption = document.createElement("span");
     caption.style.fontSize = "13px";
     caption.style.color = "var(--xh-fg-muted)";
-    caption.textContent = `type="${type}"`;
+    caption.textContent = `reveal-mode="${type}"`;
 
     const frame = document.createElement("div");
     frame.style.position = "relative";
@@ -373,7 +568,7 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 
     const bar = document.createElement("xh-scrollbar");
     bar.setAttribute("controls", box.id);
-    bar.setAttribute("type", type);
+    bar.setAttribute("reveal-mode", type);
     bar.setAttribute("hide-delay", "400");
     bar.innerHTML =
       '<div data-xh-part="root"><div data-xh-part="track"><div data-xh-part="thumb"></div></div></div>';
@@ -430,8 +625,8 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-scrollbar>` |
-| Vue 组件 | `XhScrollbarCorner` `XhScrollbarRoot` `XhScrollbarThumb` `XhScrollbarTrack` |
-| 组合式函数 | `useScrollbar` |
+| Vue / React 组件 | `XhScrollbarCorner` `XhScrollbarRoot` `XhScrollbarThumb` `XhScrollbarTrack` |
+| Vue 组合式函数 | `useScrollbar` |
 | 状态机 | `scrollbarMachine` |
 | 皮肤 | `@xihan-ui/styles/scrollbar.css` |
 
@@ -440,8 +635,8 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `orientation` | `Orientation` |  | 该滚动条管理的轴，默认 vertical。 |
-| `type` | `ScrollbarType` |  | 显示的时机，默认 scroll-hover。 |
-| `hideDelay` | `number` |  | 收起前的等待毫秒（type 为 scroll / hover / scroll-hover 时生效），默认 600。 |
+| `revealMode` | `ScrollbarRevealMode` |  | 显示的时机，默认 scroll-hover。 |
+| `hideDelay` | `number` |  | 收起前的等待毫秒（revealMode 为 scroll / hover / scroll-hover 时生效），默认 600。 |
 | `minThumbSize` | `number` |  | 滑块的最小像素长度，默认 20。长文档中的滑块再短也可按下。 |
 | `step` | `number` |  | 方向键一步滚动的像素数，默认 40。翻页键按视口长度计算，不使用该值。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，影响滚动条厚度。 |
@@ -462,15 +657,14 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `name` | `CustomEvent` |  |
-| `scroll-start` | `` | 开始滚动；detail 为 `{ offset: number, max: number }` |
-| `scroll-end` | `` | 一段滚动结束（停止 120ms）；detail 同上 |
-| `drag-start` | `` | 按住滑块；detail 同上 |
-| `drag-end` | `` | 松开滑块；detail 同上 |
+| `scroll-start` | `ScrollbarScrollDetails` | 开始滚动；detail 为 `{ offset: number, max: number }` |
+| `scroll-end` | `ScrollbarScrollDetails` | 一段滚动结束（停止 120ms）；detail 同上 |
+| `drag-start` | `ScrollbarScrollDetails` | 按住滑块；detail 同上 |
+| `drag-end` | `ScrollbarScrollDetails` | 松开滑块；detail 同上 |
 
 ### 插槽
 
@@ -513,9 +707,9 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
 | `orientation` | `Orientation` |  |
-| `type` | `ScrollbarType` |  |
+| `revealMode` | `ScrollbarRevealMode` |  |
 | `overflow` | `boolean` | 内容比可视区长。不溢出时 auto 档整条不显示。 |
-| `visible` | `boolean` | 当前是否应显示（已把 type、disabled 与触屏原生路径都计算在内）。 |
+| `visible` | `boolean` | 当前是否应显示（已把 revealMode、disabled 与触屏原生路径都计算在内）。 |
 | `native` | `boolean` | 已交给原生滚动：粗指针设备且未开启 forceVisible，整条不显示。 |
 | `hover` | `boolean` | 指针当前在滚动容器或滚动条上。 |
 | `dragging` | `boolean` | 指针按在滑块上。 |
@@ -554,15 +748,15 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-hidden` | undefined \| 'true' |
-| `thumb` | `aria-controls` | props.controls \| undefined |
-| `thumb` | `aria-disabled` | 'true' \| undefined |
-| `thumb` | `aria-label` | translations.thumb \| undefined |
-| `thumb` | `aria-orientation` | props.orientation \| undefined |
-| `thumb` | `aria-valuemax` | Math.round(max) \| undefined |
-| `thumb` | `aria-valuemin` | 0 \| undefined |
-| `thumb` | `aria-valuenow` | Math.round(metrics.scroll) \| undefined |
-| `thumb` | `role` | 'scrollbar' \| undefined |
+| `root` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `thumb` | `aria-controls` | props.controls（条件成立时才出现） |
+| `thumb` | `aria-disabled` | 'true'（条件成立时才出现） |
+| `thumb` | `aria-label` | translations.thumb（条件成立时才出现） |
+| `thumb` | `aria-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `thumb` | `aria-valuemax` | 数值（条件成立时才出现） |
+| `thumb` | `aria-valuemin` | 0（条件成立时才出现） |
+| `thumb` | `aria-valuenow` | 数值（条件成立时才出现） |
+| `thumb` | `role` | 'scrollbar'（条件成立时才出现） |
 
 ## 样式参考
 
@@ -576,22 +770,22 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-anchor` | 'layer' \| undefined |
+| `root` | `data-anchor` | 'layer'（条件成立时才出现） |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-dragging` | ''（条件成立时才出现） |
 | `root` | `data-gutter` | ''（条件成立时才出现） |
 | `root` | `data-native` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
-| `root` | `data-reveal-mode` | props.type |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
+| `root` | `data-reveal-mode` | 'auto' \| 'always' \| 'scroll' \| 'hover' \| 'scroll-hover' |
 | `root` | `data-scrolling` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'visible' \| 'hidden' |
 | `track` | `data-disabled` | ''（条件成立时才出现） |
-| `track` | `data-orientation` | props.orientation |
+| `track` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `thumb` | `data-disabled` | ''（条件成立时才出现） |
 | `thumb` | `data-dragging` | ''（条件成立时才出现） |
-| `thumb` | `data-orientation` | props.orientation |
-| `corner` | `data-orientation` | props.orientation |
+| `thumb` | `data-orientation` | 'horizontal' \| 'vertical' |
+| `corner` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `corner` | `data-size` | props.size |
 | `corner` | `data-state` | 'visible' \| 'hidden' |
 
@@ -604,8 +798,8 @@ const lines = Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`);
 | --- | --- | --- | --- | --- | --- |
 | `--xh-scrollbar-corner-bg` | `corner` | `background` | `default` | `--xh-scrollbar-track-bg` | scrollbar 的 corner 部件 background 覆盖槽。 |
 | `--xh-scrollbar-thumb-bg` | `thumb` | `background` | `default` | `--xh-fg-scrollbar-thumb` | scrollbar 的 thumb 部件 background 覆盖槽。 |
-| `--xh-scrollbar-thumb-bg-active` | `thumb` | `background` | `dragging` | `--xh-fg-scrollbar-thumb-active` | scrollbar 的 thumb 部件 background 覆盖槽。 |
 | `--xh-scrollbar-thumb-bg-disabled` | `thumb` | `background` | `disabled` | `--xh-border-subtle` | scrollbar 的 thumb 部件 background 覆盖槽。 |
+| `--xh-scrollbar-thumb-bg-dragging` | `thumb` | `background` | `dragging` | `--xh-fg-scrollbar-thumb-active` | scrollbar 的 thumb 部件 background 覆盖槽。 |
 | `--xh-scrollbar-thumb-bg-hover` | `thumb` | `background` | `hover` | `--xh-fg-scrollbar-thumb-hover` | scrollbar 的 thumb 部件 background 覆盖槽。 |
 | `--xh-scrollbar-thumb-radius` | `thumb` | `border-radius` | `default` | `--xh-shape-pill` | scrollbar 的 thumb 部件 border-radius 覆盖槽。 |
 | `--xh-scrollbar-track-bg` | `corner`<br>`track` | `background` | `default` | `--xh-bg-scrollbar-track`<br>`transparent` | scrollbar 的 corner、track 部件 background 覆盖槽。 |

@@ -4,12 +4,12 @@
 
 深色不是把浅色反相。皮肤从头到尾只写语义令牌，`data-theme="dark"` 换掉的是语义层的取值：面往中性色阶的暗端走、品牌往亮端走、投影换成纯黑加一条浅色上沿。切主题时没有一行组件 CSS 需要改。
 
-## 一条轴，七条轴
+## 一条轴，八条轴
 
-明暗只是视觉环境七条轴里的一条。它们由同一个控制器维护、投影成根元素上的一组属性，Portal 出去的浮层由 Core 桥接同一组值：
+明暗只是视觉环境八条轴里的一条。它们由同一个控制器维护、投影成根元素上的一组属性，Portal 出去的浮层由 Core 桥接同一组值：
 
 ```html
-<html data-theme="dark" data-brand="xihan" data-density="compact" data-contrast="more" data-motion="reduce" data-transparency="reduce" dir="rtl">
+<html data-theme="dark" data-brand="xihan" data-density="compact" data-contrast="more" data-motion="reduce" data-transparency="reduce" data-material="liquid" dir="rtl">
 ```
 
 | 轴 | 取值 | 管什么 |
@@ -21,24 +21,30 @@
 | `data-contrast` | `default` / `more`（偏好可写 `system`） | 加强边界：控件边界升到 3:1、装饰边加深 |
 | `data-motion` | `default` / `reduce`（偏好可写 `system`） | 局部关闭位移与缩放动效 |
 | `data-transparency` | `default` / `reduce`（偏好可写 `system`） | 主题开出的透景材质切回实体配方 |
+| `data-material` | `standard` / `liquid` | 浮在内容之上的导航层部件换成液态面 |
 
 主题与对比度可以分别落在不同层级：每一层采用最近的 `data-theme` 与 `data-contrast`，子主题不撤销祖先的高对比；深色取值块里声明了 `color-scheme`，嵌套深色区域的原生控件也跟着走。接法见 [设计令牌与主题 · 八轴视觉环境运行时](/guide/theme#八轴视觉环境运行时)。
 
 ## 语义角色怎么翻
 
-| 角色 | 浅色 | 深色 | 为什么这样 |
-| --- | --- | --- | --- |
-| `--xh-bg-page` | neutral 100 | neutral 950 | 页面底始终比面低一档：浅色是冷灰底上放白面 |
-| `--xh-bg-surface` | neutral 0 | neutral 900 | 面 |
-| `--xh-bg-surface-raised` | neutral 0 | neutral 750 | 深色档取半档 750，与淡底差一道明度，抬起面上取淡底的部件静态时才有身形 |
-| `--xh-bg-subtle` → `-hover` → `-active` | 墨色 4.7% → 10.2% → 16.9% | 墨色 6.2% → 17.4% → 20.7% | 墨色浅色档是纯黑、深色档是纯白，交互阶梯在深色档自然往亮端走 |
-| `--xh-bg-brand` → `-hover` → `-active` | brand 600 → 700 → 800 | brand 500 → 400 → 300 | 深底上品牌往亮端走才有对比 |
-| `--xh-bg-brand-subtle` | 12% 品牌兑 surface | 12% 品牌兑 surface（neutral 900） | 兑 canvas（950）只得 L 0.202，比面还暗；兑面才比面亮一档 |
-| `--xh-fg-default` / `-muted` / `-subtle` / `-disabled` | 900 / 600 / 550 / 400 | 50 / 400 / 450 / 600 | 层级同向，比值逐条核 |
-| `--xh-fg-on-brand` | neutral 0 | neutral 950 | 深色档品牌实心底是 brand 500，白字够不着 4.5:1，改深字 |
-| `--xh-border-default` / `-subtle` / `-strong` | 墨色 10.2% / 4.7% / 16.9% | 墨色 22% / 11.5% / 31.9% | 深色档描边按最深的页面底（neutral 950）求比例，压在哪种面上都不比原中性色淡 |
-| `--xh-border-control` | = default | = default | 控件边界与装饰边同一条规则 |
-| `--xh-ring-focus` | brand 600 | brand 400 | 对画布、面、淡底都 ≥ 3:1 |
+<XhTokenTable
+  :names="['--xh-bg-page', '--xh-bg-surface', '--xh-bg-surface-raised', '--xh-bg-subtle', '--xh-bg-subtle-hover', '--xh-bg-subtle-active', '--xh-bg-brand', '--xh-bg-brand-hover', '--xh-bg-brand-active', '--xh-bg-brand-subtle', '--xh-fg-default', '--xh-fg-muted', '--xh-fg-subtle', '--xh-fg-disabled', '--xh-fg-on-brand', '--xh-border-default', '--xh-border-subtle', '--xh-border-strong', '--xh-border-control', '--xh-ring-focus']"
+  value-label="浅色"
+  :modes="['dark']"
+  :notes="{
+    '--xh-bg-page': '页面底始终比面低一档：浅色是冷灰底上放白面',
+    '--xh-bg-surface': '面',
+    '--xh-bg-surface-raised': '深色档取半档 750，与淡底差一道明度，抬起面上取淡底的部件静态时才有身形',
+    '--xh-bg-subtle': '墨色浅色档是纯黑、深色档是纯白，交互阶梯在深色档自然往亮端走',
+    '--xh-bg-brand': '深底上品牌往亮端走才有对比',
+    '--xh-bg-brand-subtle': '兑 canvas（950）只得 L 0.202，比面还暗；兑面才比面亮一档',
+    '--xh-fg-default': '层级同向，比值逐条核',
+    '--xh-fg-on-brand': '深色档品牌实心底是 brand 500，白字够不着 4.5:1，改深字',
+    '--xh-border-default': '深色档描边按最深的页面底（neutral 950）求比例，压在哪种面上都不比原中性色淡',
+    '--xh-border-control': '控件边界与装饰边同一条规则',
+    '--xh-ring-focus': '对画布、面、淡底都 ≥ 3:1',
+  }"
+/>
 
 下面这几块画的是当前主题的取值，切换文档站右上角的明暗看它们翻转：
 
@@ -57,7 +63,7 @@
 
 ## 怎么接
 
-- 首屏由服务端直接输出七个已解析属性，客户端接管前不闪。
+- 首屏由服务端直接输出八个已解析属性，客户端接管前不闪。
 - 用 `createVisualEnvironmentController` 或框架的 `XhConfigProvider` / `provideXhConfig` / `<xh-config>` 维护状态；局部区域用带 `parent` 的子控制器，只覆盖自己关心的轴。
 - 自定义节点想跟着主题走，只写语义令牌与 `--xh-tone-*`，不写原语：原语在两套主题下是同一个值。
 

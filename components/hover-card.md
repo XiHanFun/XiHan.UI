@@ -56,6 +56,47 @@ const following = ref(false);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhHoverCardArrow,
+  XhHoverCardContent,
+  XhHoverCardDescription,
+  XhHoverCardPositioner,
+  XhHoverCardRoot,
+  XhHoverCardTitle,
+  XhHoverCardTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [following, setFollowing] = useState(false);
+
+  return (
+    <div>
+      最近这批组件由
+      <XhHoverCardRoot placement="bottom-start">
+        <XhHoverCardTrigger>@xihan</XhHoverCardTrigger>
+        <XhHoverCardPositioner>
+          <XhHoverCardContent>
+            <XhHoverCardArrow />
+            <XhHoverCardTitle>XiHan.UI</XhHoverCardTitle>
+            <XhHoverCardDescription>
+              框架无关的设计系统运行时，Vue 与 Web Components 共用同一套无头内核。
+            </XhHoverCardDescription>
+            <XhButton size="sm" variant="outline" onClick={() => setFollowing(!following)}>
+              {following ? "已关注" : "关注"}
+            </XhButton>
+          </XhHoverCardContent>
+        </XhHoverCardPositioner>
+      </XhHoverCardRoot>
+      推上来。
+    </div>
+  );
+}
+```
+
 ```html
 <div>
   最近这批组件由
@@ -138,6 +179,43 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhHoverCardArrow,
+  XhHoverCardContent,
+  XhHoverCardPositioner,
+  XhHoverCardRoot,
+  XhHoverCardTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
+      <XhHoverCardRoot placement="bottom-start">
+        <XhHoverCardTrigger>默认（700 / 300）</XhHoverCardTrigger>
+        <XhHoverCardPositioner>
+          <XhHoverCardContent>
+            <XhHoverCardArrow />
+            <span>停够 700ms 才展开，指针移开 300ms 才收起。</span>
+          </XhHoverCardContent>
+        </XhHoverCardPositioner>
+      </XhHoverCardRoot>
+
+      <XhHoverCardRoot placement="bottom-start" openDelay={0} closeDelay={800}>
+        <XhHoverCardTrigger>快开慢收（0 / 800）</XhHoverCardTrigger>
+        <XhHoverCardPositioner>
+          <XhHoverCardContent>
+            <XhHoverCardArrow />
+            <span>指针一进就展开，移开后还留 800ms 给你走回来。</span>
+          </XhHoverCardContent>
+        </XhHoverCardPositioner>
+      </XhHoverCardRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 24px">
   <xh-hover-card placement="bottom-start">
@@ -202,6 +280,47 @@ const open = ref(false);
   </XhButton>
   <span data-demo-output>当前：{{ open ? "展开" : "收起" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhHoverCardArrow,
+  XhHoverCardContent,
+  XhHoverCardPositioner,
+  XhHoverCardRoot,
+  XhHoverCardTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <XhHoverCardRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        placement="bottom-start"
+      >
+        <XhHoverCardTrigger>@xihan</XhHoverCardTrigger>
+        <XhHoverCardPositioner>
+          <XhHoverCardContent>
+            <XhHoverCardArrow />
+            <strong>XiHan.UI</strong>
+            <span>卡片从不抢焦点，也不锁页面滚动。</span>
+          </XhHoverCardContent>
+        </XhHoverCardPositioner>
+      </XhHoverCardRoot>
+
+      <XhButton variant="outline" onClick={() => setOpen(!open)}>
+        {open ? "收起" : "展开"}
+      </XhButton>
+      <span data-demo-output>{`当前：${open ? "展开" : "收起"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -282,6 +401,47 @@ const sizes = [
     </XhHoverCardRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhHoverCardArrow,
+  XhHoverCardContent,
+  XhHoverCardPositioner,
+  XhHoverCardRoot,
+  XhHoverCardTrigger,
+} from "@xihan-ui/react";
+
+const sizes = [
+  { value: "sm", label: "小" },
+  { value: undefined, label: "缺省" },
+  { value: "lg", label: "大" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
+      {sizes.map(s => (
+        <XhHoverCardRoot
+          key={s.label}
+          size={s.value}
+          placement="bottom-start"
+          openDelay={0}
+        >
+          <XhHoverCardTrigger>{s.label}</XhHoverCardTrigger>
+          <XhHoverCardPositioner>
+            <XhHoverCardContent>
+              <XhHoverCardArrow />
+              <strong>{`${s.label}档`}</strong>
+              <span>{`size = ${s.value ?? "未指定"}。`}</span>
+            </XhHoverCardContent>
+          </XhHoverCardPositioner>
+        </XhHoverCardRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -370,6 +530,47 @@ const cases = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhHoverCardArrow,
+  XhHoverCardContent,
+  XhHoverCardPositioner,
+  XhHoverCardRoot,
+  XhHoverCardTrigger,
+} from "@xihan-ui/react";
+
+const cases = [
+  { placement: "top", offset: 8, label: "上方" },
+  { placement: "right", offset: 8, label: "右侧" },
+  { placement: "bottom-end", offset: 20, label: "下方靠尾（间距 20）" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
+      {cases.map(c => (
+        <XhHoverCardRoot
+          key={c.placement}
+          placement={c.placement}
+          offset={c.offset}
+          openDelay={0}
+        >
+          <XhHoverCardTrigger>{c.label}</XhHoverCardTrigger>
+          <XhHoverCardPositioner>
+            <XhHoverCardContent>
+              <XhHoverCardArrow />
+              <strong>{c.label}</strong>
+              <span>{`请求的朝向是 ${c.placement}，间距 ${c.offset}px。`}</span>
+            </XhHoverCardContent>
+          </XhHoverCardPositioner>
+        </XhHoverCardRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 24px">
   <xh-hover-card placement="top" offset="8" open-delay="0">
@@ -445,6 +646,37 @@ const clicks = ref(0);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhHoverCardArrow,
+  XhHoverCardContent,
+  XhHoverCardPositioner,
+  XhHoverCardRoot,
+  XhHoverCardTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [clicks, setClicks] = useState(0);
+
+  return (
+    <>
+      <XhHoverCardRoot disabled placement="bottom-start" openDelay={0}>
+        <XhHoverCardTrigger onClick={() => setClicks(clicks + 1)}>@xihan（卡片已关）</XhHoverCardTrigger>
+        <XhHoverCardPositioner>
+          <XhHoverCardContent>
+            <XhHoverCardArrow />
+            <span>这张卡片不会出现。</span>
+          </XhHoverCardContent>
+        </XhHoverCardPositioner>
+      </XhHoverCardRoot>
+      <span data-demo-output>{`已点 ${clicks} 次`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-hover-card id="hover-card-disabled" disabled placement="bottom-start" open-delay="0">
   <div data-xh-part="root">
@@ -489,6 +721,9 @@ const clicks = ref(0);
 
 - `openDelay` 与 `closeDelay` 成对：进入需要停留、离开有宽限，指针斜向移到卡片上不会误收。
 - 开合状态可受控。
+- `crossOffset` 沿交叉轴再挪一段：正值往结束方向，落在上下两侧时往行内结束方向（RTL 下向左），落在左右两侧时往下，箭头仍对着触发器中心。`flip` 为 false 时不再自动翻面，守着 `placement` 那一侧，交叉轴贴边挪位照旧；`boundary` 给一块碰撞边界（元素或带 `getBoundingClientRect()` 的对象），浮层只在它与视口的交集里摆，翻面、贴边与可用空间都以交集为界。三项原样交给定位引擎，不写就留给引擎缺省。
+- content 里的内容缺省常驻、收起只隐藏。`lazyMount` 让它第一次展开时才挂载、之后常驻：列表里每行一张悬浮卡片时省下收起态的整份卡片内容；`unmountOnExit` 让它在退场动画播完后卸载、下次展开重新挂载。positioner 与 content 节点一向常驻。Web Components 写进 content 里一个 `<template>` 的内容按同一规则挂卸。
+- 收起时 `onOpenChange` 带上关闭原因 `reason`：指针移开、等过 `closeDelay` 报 `hover`；焦点离开触发器与卡片、点在卡片外报 `interact-outside`；Escape 报 `esc`；`setOpen(false)` 报 `programmatic`。展开时不带。
 - 内容与 Popover 共用 frosted 面：实体底、1px 描边与一层浮层投影，内衬、标题与说明的排版同 Popover。箭头只复用底色与边界；减少透明、高对比与强制色偏好由材质令牌统一响应。`--xh-hover-card-backdrop` 可给面加背景滤镜；打印时整块预览收起。
 
 ### 组合
@@ -512,8 +747,8 @@ const clicks = ref(0);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-hover-card>` |
-| Vue 组件 | `XhHoverCardArrow` `XhHoverCardContent` `XhHoverCardDescription` `XhHoverCardPositioner` `XhHoverCardRoot` `XhHoverCardTitle` `XhHoverCardTrigger` |
-| 组合式函数 | `useHoverCard` |
+| Vue / React 组件 | `XhHoverCardArrow` `XhHoverCardContent` `XhHoverCardDescription` `XhHoverCardPositioner` `XhHoverCardRoot` `XhHoverCardTitle` `XhHoverCardTrigger` |
+| Vue 组合式函数 | `useHoverCard` |
 | 状态机 | `hoverCardMachine` |
 | 皮肤 | `@xihan-ui/styles/hover-card.css` |
 
@@ -525,6 +760,11 @@ const clicks = ref(0);
 | `defaultOpen` | `boolean` |  |  |
 | `placement` | `Placement` |  | 请求的浮层朝向，默认 bottom；空间不足时由定位引擎避让。 |
 | `offset` | `number` |  | 浮层与锚点的间距（px）。 |
+| `crossOffset` | `number` |  | 交叉轴上再挪多少，缺省 0。正值往交叉轴的结束方向挪：落在上下两侧时往行内结束方向（RTL 下向左）， 落在左右两侧时往下；先于翻面与贴边挪位，箭头仍对着触发器中心。 |
+| `flip` | `boolean` |  | 空间不足时翻到对侧，默认 true；false 时守着 placement 那一侧，交叉轴贴边挪位照旧。 |
+| `boundary` | `Element \| VirtualAnchor \| null` |  | 碰撞边界：卡片只在这块区域与视口的交集里摆，翻面、贴边挪位与可用空间都以交集为界。 收元素或带 getBoundingClientRect() 的对象；缺省只受视口与裁剪祖先约束。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的内容，默认 false。列表里每行一张悬浮卡片时，收起态背着的整份卡片内容是挂载开销的大头。 positioner 与 content 节点照旧常驻。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的内容，默认 false；下次展开重新挂载。 |
 | `openDelay` | `number` |  | 悬停进入到展开的等待毫秒，默认 700。 |
 | `closeDelay` | `number` |  | 指针离开 trigger 或 content 到收起的等待毫秒，默认 300。 |
 | `dir` | `Direction` |  | 文字方向，仅在显式提供时写到根节点上。 |
@@ -535,11 +775,11 @@ const clicks = ref(0);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `open-change` | `HoverCardOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `open-change` | `HoverCardOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 
 ### 插槽
 
@@ -592,6 +832,7 @@ const clicks = ref(0);
 | `getTitleProps` | `() => T['element']` |  |
 | `getDescriptionProps` | `() => T['element']` |  |
 | `getArrowProps` | `() => T['element']` |  |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的内容此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -613,8 +854,8 @@ const clicks = ref(0);
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
-| `content` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-labelledby` | `title` 部件的 id \| `trigger` 部件的 id |
 | `content` | `aria-modal` | 'false' |
 | `content` | `role` | 'dialog' |
@@ -671,7 +912,7 @@ const clicks = ref(0);
 | `--xh-hover-card-py` | `content` | `padding-block` | `default` | `--xh-_hover-card-py` | hover-card 的 content 部件 padding-block 覆盖槽。 |
 | `--xh-hover-card-radius` | `content` | `border-radius` | `default` | `--xh-shape-overlay` | hover-card 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-hover-card-shadow` | `content` | `box-shadow` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-shadow` | hover-card 的 content 部件 box-shadow 覆盖槽。 |
-| `--xh-hover-card-title-fg` | `title` | `color` | `default` | `--xh-fg-default` | hover-card 的 title 部件 color 覆盖槽。 |
+| `--xh-hover-card-title-fg` | `title` | `color` | `default` | `--xh-material-frosted-fg` | hover-card 的 title 部件 color 覆盖槽。 |
 | `--xh-hover-card-title-font-size` | `title` | `font-size` | `default` | `--xh-text-label-size` | hover-card 的 title 部件 font-size 覆盖槽。 |
 | `--xh-hover-card-title-font-weight` | `title` | `font-weight` | `default` | `--xh-font-weight-medium` | hover-card 的 title 部件 font-weight 覆盖槽。 |
 | `--xh-hover-card-trigger-gap` | `trigger` | `gap` | `default` | `--xh-control-gap-sm` | hover-card 的 trigger 部件 gap 覆盖槽。 |

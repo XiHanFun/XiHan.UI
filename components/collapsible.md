@@ -50,6 +50,41 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCollapsibleContent,
+  XhCollapsibleIndicator,
+  XhCollapsibleRoot,
+  XhCollapsibleTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px", display: "grid", gap: "12px" }}>
+      <XhCollapsibleRoot>
+        <XhCollapsibleTrigger>
+          {/* 指示符空着就由皮肤画一枚箭头，展开时转向 */}
+          <XhCollapsibleIndicator />
+          <span>展开详情</span>
+        </XhCollapsibleTrigger>
+        <XhCollapsibleContent>
+          收起时内容只加 hidden，节点不卸载，里面的输入框与滚动位置都留着。
+        </XhCollapsibleContent>
+      </XhCollapsibleRoot>
+
+      <XhCollapsibleRoot defaultOpen>
+        <XhCollapsibleTrigger>
+          <XhCollapsibleIndicator />
+          <span>一上来就开着</span>
+        </XhCollapsibleTrigger>
+        <XhCollapsibleContent>defaultOpen 只影响初始状态。</XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px; display: grid; gap: 12px">
   <xh-collapsible>
@@ -118,6 +153,36 @@ const open = ref(false);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhCollapsibleContent,
+  XhCollapsibleRoot,
+  XhCollapsibleTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div style={{ width: "100%", maxWidth: "420px", display: "grid", gap: "12px" }}>
+      <XhButton size="sm" onClick={() => setOpen(!open)}>
+        {`从外面${open ? "收起" : "展开"}`}
+      </XhButton>
+
+      <XhCollapsibleRoot open={open} onOpenChange={details => setOpen(details.open)}>
+        <XhCollapsibleTrigger>面板标题</XhCollapsibleTrigger>
+        <XhCollapsibleContent>
+          {`当前状态：${open ? "展开" : "收起"}。触发器与上面的按钮改的是同一份状态。`}
+        </XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px; display: grid; gap: 12px">
   <xh-button size="sm">
@@ -156,9 +221,9 @@ const open = ref(false);
 </script>
 ```
 
-### 禁用
+### 语气、尺寸与状态
 
-disabled 把触发器整个关停，点击与键盘都不再改变开合，已展开的内容维持原样
+tone 落在触发按钮的展开态上，size 改变触发按钮的高度、内边距与字号；disabled 把触发器整个关停，点击与键盘都不再改变开合，已展开的内容维持原样
 
 ```vue
 <script setup lang="ts">
@@ -167,110 +232,225 @@ import {
   XhCollapsibleRoot,
   XhCollapsibleTrigger,
 } from "@xihan-ui/vue";
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
 </script>
 
 <template>
-  <div style="width: 100%; max-width: 420px; display: grid; gap: 12px">
-    <XhCollapsibleRoot disabled>
-      <XhCollapsibleTrigger>收起且禁用</XhCollapsibleTrigger>
-      <XhCollapsibleContent>点不开。</XhCollapsibleContent>
-    </XhCollapsibleRoot>
+  <div style="display: grid; gap: var(--xh-space-6); width: 100%">
+    <div
+      style="
+        display: grid;
+        gap: var(--xh-space-4);
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        align-items: start;
+      "
+    >
+      <XhCollapsibleRoot v-for="tone in tones" :key="tone" :tone="tone" default-open>
+        <XhCollapsibleTrigger>{{ tone }}</XhCollapsibleTrigger>
+        <XhCollapsibleContent>收起后触发按钮保持默认颜色。</XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
 
-    <XhCollapsibleRoot default-open disabled>
-      <XhCollapsibleTrigger>展开且禁用</XhCollapsibleTrigger>
-      <XhCollapsibleContent>内容停在展开态，收不上。</XhCollapsibleContent>
-    </XhCollapsibleRoot>
+    <div
+      style="
+        display: grid;
+        gap: var(--xh-space-4);
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        align-items: start;
+      "
+    >
+      <XhCollapsibleRoot size="sm" default-open>
+        <XhCollapsibleTrigger>小号 sm</XhCollapsibleTrigger>
+        <XhCollapsibleContent>按钮最矮，字号也最小。</XhCollapsibleContent>
+      </XhCollapsibleRoot>
+
+      <XhCollapsibleRoot default-open>
+        <XhCollapsibleTrigger>缺省档</XhCollapsibleTrigger>
+        <XhCollapsibleContent>不写 size 就是这一档。</XhCollapsibleContent>
+      </XhCollapsibleRoot>
+
+      <XhCollapsibleRoot size="lg" default-open>
+        <XhCollapsibleTrigger>大号 lg</XhCollapsibleTrigger>
+        <XhCollapsibleContent>按钮最高，字号也最大。</XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
+
+    <div style="max-width: 420px; display: grid; gap: var(--xh-space-3)">
+      <XhCollapsibleRoot disabled>
+        <XhCollapsibleTrigger>收起且禁用</XhCollapsibleTrigger>
+        <XhCollapsibleContent>点不开。</XhCollapsibleContent>
+      </XhCollapsibleRoot>
+
+      <XhCollapsibleRoot default-open disabled>
+        <XhCollapsibleTrigger>展开且禁用</XhCollapsibleTrigger>
+        <XhCollapsibleContent>内容停在展开态，收不上。</XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
   </div>
 </template>
 ```
 
-```html
-<div style="width: 100%; max-width: 420px; display: grid; gap: 12px">
-  <xh-collapsible disabled>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">收起且禁用</button>
-      <div data-xh-part="content">点不开。</div>
-    </div>
-  </xh-collapsible>
-
-  <xh-collapsible default-open disabled>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">展开且禁用</button>
-      <div data-xh-part="content">内容停在展开态，收不上。</div>
-    </div>
-  </xh-collapsible>
-</div>
-```
-
-### 尺寸
-
-size 改变触发按钮的高度、内边距与字号，三档并排对照
-
-```vue
-<script setup lang="ts">
+```tsx
+import type { ReactNode } from "react";
 import {
   XhCollapsibleContent,
   XhCollapsibleRoot,
   XhCollapsibleTrigger,
-} from "@xihan-ui/vue";
-</script>
+} from "@xihan-ui/react";
 
-<template>
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+const row = {
+  display: "grid",
+  gap: "var(--xh-space-4)",
+  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+  alignItems: "start",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)", width: "100%" }}>
+      <div style={row}>
+        {tones.map(tone => (
+          <XhCollapsibleRoot key={tone} tone={tone} defaultOpen>
+            <XhCollapsibleTrigger>{tone}</XhCollapsibleTrigger>
+            <XhCollapsibleContent>收起后触发按钮保持默认颜色。</XhCollapsibleContent>
+          </XhCollapsibleRoot>
+        ))}
+      </div>
+
+      <div style={row}>
+        <XhCollapsibleRoot size="sm" defaultOpen>
+          <XhCollapsibleTrigger>小号 sm</XhCollapsibleTrigger>
+          <XhCollapsibleContent>按钮最矮，字号也最小。</XhCollapsibleContent>
+        </XhCollapsibleRoot>
+
+        <XhCollapsibleRoot defaultOpen>
+          <XhCollapsibleTrigger>缺省档</XhCollapsibleTrigger>
+          <XhCollapsibleContent>不写 size 就是这一档。</XhCollapsibleContent>
+        </XhCollapsibleRoot>
+
+        <XhCollapsibleRoot size="lg" defaultOpen>
+          <XhCollapsibleTrigger>大号 lg</XhCollapsibleTrigger>
+          <XhCollapsibleContent>按钮最高，字号也最大。</XhCollapsibleContent>
+        </XhCollapsibleRoot>
+      </div>
+
+      <div style={{ maxWidth: "420px", display: "grid", gap: "var(--xh-space-3)" }}>
+        <XhCollapsibleRoot disabled>
+          <XhCollapsibleTrigger>收起且禁用</XhCollapsibleTrigger>
+          <XhCollapsibleContent>点不开。</XhCollapsibleContent>
+        </XhCollapsibleRoot>
+
+        <XhCollapsibleRoot defaultOpen disabled>
+          <XhCollapsibleTrigger>展开且禁用</XhCollapsibleTrigger>
+          <XhCollapsibleContent>内容停在展开态，收不上。</XhCollapsibleContent>
+        </XhCollapsibleRoot>
+      </div>
+    </div>
+  );
+}
+```
+
+```html
+<div style="display: grid; gap: var(--xh-space-6); width: 100%">
   <div
     style="
       display: grid;
-      gap: 16px;
+      gap: var(--xh-space-4);
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       align-items: start;
     "
   >
-    <XhCollapsibleRoot size="sm" default-open>
-      <XhCollapsibleTrigger>小号 sm</XhCollapsibleTrigger>
-      <XhCollapsibleContent>按钮最矮，字号也最小。</XhCollapsibleContent>
-    </XhCollapsibleRoot>
+    <xh-collapsible tone="brand" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">brand</button>
+        <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
+      </div>
+    </xh-collapsible>
 
-    <XhCollapsibleRoot default-open>
-      <XhCollapsibleTrigger>缺省档</XhCollapsibleTrigger>
-      <XhCollapsibleContent>不写 size 就是这一档。</XhCollapsibleContent>
-    </XhCollapsibleRoot>
+    <xh-collapsible tone="neutral" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">neutral</button>
+        <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
+      </div>
+    </xh-collapsible>
 
-    <XhCollapsibleRoot size="lg" default-open>
-      <XhCollapsibleTrigger>大号 lg</XhCollapsibleTrigger>
-      <XhCollapsibleContent>按钮最高，字号也最大。</XhCollapsibleContent>
-    </XhCollapsibleRoot>
+    <xh-collapsible tone="success" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">success</button>
+        <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
+      </div>
+    </xh-collapsible>
+
+    <xh-collapsible tone="warning" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">warning</button>
+        <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
+      </div>
+    </xh-collapsible>
+
+    <xh-collapsible tone="danger" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">danger</button>
+        <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
+      </div>
+    </xh-collapsible>
+
+    <xh-collapsible tone="info" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">info</button>
+        <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
+      </div>
+    </xh-collapsible>
   </div>
-</template>
-```
 
-```html
-<div
-  style="
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    align-items: start;
-  "
->
-  <xh-collapsible size="sm" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">小号 sm</button>
-      <div data-xh-part="content">按钮最矮，字号也最小。</div>
-    </div>
-  </xh-collapsible>
+  <div
+    style="
+      display: grid;
+      gap: var(--xh-space-4);
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      align-items: start;
+    "
+  >
+    <xh-collapsible size="sm" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">小号 sm</button>
+        <div data-xh-part="content">按钮最矮，字号也最小。</div>
+      </div>
+    </xh-collapsible>
 
-  <xh-collapsible default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">缺省档</button>
-      <div data-xh-part="content">不写 size 就是这一档。</div>
-    </div>
-  </xh-collapsible>
+    <xh-collapsible default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">缺省档</button>
+        <div data-xh-part="content">不写 size 就是这一档。</div>
+      </div>
+    </xh-collapsible>
 
-  <xh-collapsible size="lg" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">大号 lg</button>
-      <div data-xh-part="content">按钮最高，字号也最大。</div>
-    </div>
-  </xh-collapsible>
+    <xh-collapsible size="lg" default-open>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">大号 lg</button>
+        <div data-xh-part="content">按钮最高，字号也最大。</div>
+      </div>
+    </xh-collapsible>
+  </div>
+
+  <div style="max-width: 420px; display: grid; gap: var(--xh-space-3)">
+    <xh-collapsible disabled>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">收起且禁用</button>
+        <div data-xh-part="content">点不开。</div>
+      </div>
+    </xh-collapsible>
+
+    <xh-collapsible default-open disabled>
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">展开且禁用</button>
+        <div data-xh-part="content">内容停在展开态，收不上。</div>
+      </div>
+    </xh-collapsible>
+  </div>
 </div>
 ```
 
@@ -312,6 +492,43 @@ const open = ref(false);
     </XhCollapsibleRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { ChevronDownIcon } from "@xihan-ui/icons";
+import {
+  XhCollapsibleContent,
+  XhCollapsibleIndicator,
+  XhCollapsibleRoot,
+  XhCollapsibleTrigger,
+  XhIcon,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div style={{ width: "100%", maxWidth: "420px", display: "grid", gap: "12px" }}>
+      <XhCollapsibleRoot open={open} onOpenChange={details => setOpen(details.open)}>
+        <XhCollapsibleTrigger>
+          <span>高级筛选</span>
+          <span style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "2px" }}>
+            {open ? "收起" : "展开"}
+            {/* 部件里放什么归作者；transform 由皮肤跟着 data-state 打 */}
+            <XhCollapsibleIndicator>
+              <XhIcon icon={ChevronDownIcon} />
+            </XhCollapsibleIndicator>
+          </span>
+        </XhCollapsibleTrigger>
+        <XhCollapsibleContent>
+          创建时间、负责人、标签这些不常用的条件收在这里。
+        </XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -386,6 +603,46 @@ const open = ref(false);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCollapsibleContent,
+  XhCollapsibleRoot,
+  XhCollapsibleTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div style={{ width: "100%", maxWidth: "420px", display: "grid", gap: "12px" }}>
+      <XhCollapsibleRoot open={open} onOpenChange={details => setOpen(details.open)}>
+        <XhCollapsibleTrigger>{open ? "收起详情" : "展开详情"}</XhCollapsibleTrigger>
+        {/* 行高在 0fr 与 1fr 之间过渡，不必测量内容高度；
+            内边距挪到内层，收起时外层才不留白；display 被接管后，收起态改用 inert 隔离 */}
+        <XhCollapsibleContent
+          inert={!open || undefined}
+          style={{
+            display: "grid",
+            gridTemplateRows: open ? "1fr" : "0fr",
+            paddingBlock: "0",
+            transition:
+              "grid-template-rows var(--xh-motion-duration-enter) var(--xh-motion-ease-enter)",
+          }}
+        >
+          <div style={{ overflow: "hidden" }}>
+            <p style={{ margin: 0, paddingBlock: "12px" }}>
+              展开与收起都走同一条过渡，中途再点一次会从当前高度掉头。
+            </p>
+          </div>
+        </XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px; display: grid; gap: 12px">
   <xh-collapsible id="collapsible-transition">
@@ -425,87 +682,6 @@ const open = ref(false);
     panel.style.gridTemplateRows = event.detail.open ? "1fr" : "0fr";
   });
 </script>
-```
-
-### 颜色
-
-tone 落在触发按钮的展开态上，六种颜色各展开一份做对照
-
-```vue
-<script setup lang="ts">
-import { XhCollapsibleContent, XhCollapsibleRoot, XhCollapsibleTrigger } from "@xihan-ui/vue";
-
-const tones = ["brand", "neutral", "success", "warning", "danger", "info"];
-</script>
-
-<template>
-  <div
-    style="
-      display: grid;
-      gap: 16px;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      align-items: start;
-    "
-  >
-    <XhCollapsibleRoot v-for="tone in tones" :key="tone" :tone="tone" default-open>
-      <XhCollapsibleTrigger>{{ tone }}</XhCollapsibleTrigger>
-      <XhCollapsibleContent>收起后触发按钮保持默认颜色。</XhCollapsibleContent>
-    </XhCollapsibleRoot>
-  </div>
-</template>
-```
-
-```html
-<div
-  style="
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    align-items: start;
-  "
->
-  <xh-collapsible tone="brand" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">brand</button>
-      <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
-    </div>
-  </xh-collapsible>
-
-  <xh-collapsible tone="neutral" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">neutral</button>
-      <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
-    </div>
-  </xh-collapsible>
-
-  <xh-collapsible tone="success" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">success</button>
-      <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
-    </div>
-  </xh-collapsible>
-
-  <xh-collapsible tone="warning" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">warning</button>
-      <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
-    </div>
-  </xh-collapsible>
-
-  <xh-collapsible tone="danger" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">danger</button>
-      <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
-    </div>
-  </xh-collapsible>
-
-  <xh-collapsible tone="info" default-open>
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">info</button>
-      <div data-xh-part="content">收起后触发按钮保持默认颜色。</div>
-    </div>
-  </xh-collapsible>
-</div>
 ```
 
 ### 内容懒挂载
@@ -559,6 +735,56 @@ import {
     </XhCollapsibleRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCollapsibleContent,
+  XhCollapsibleIndicator,
+  XhCollapsibleRoot,
+  XhCollapsibleTrigger,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldLabel,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px", display: "grid", gap: "12px" }}>
+      <XhCollapsibleRoot lazyMount>
+        <XhCollapsibleTrigger>
+          <XhCollapsibleIndicator />
+          <span>第一次展开才挂载</span>
+        </XhCollapsibleTrigger>
+        <XhCollapsibleContent>
+          <XhTextFieldRoot placeholder="输入后收起再展开，内容还在">
+            <XhTextFieldLabel>备注</XhTextFieldLabel>
+            <XhTextFieldControl>
+              <XhTextFieldInput />
+            </XhTextFieldControl>
+          </XhTextFieldRoot>
+        </XhCollapsibleContent>
+      </XhCollapsibleRoot>
+
+      <XhCollapsibleRoot lazyMount unmountOnExit>
+        <XhCollapsibleTrigger>
+          <XhCollapsibleIndicator />
+          <span>只在展开期间存在</span>
+        </XhCollapsibleTrigger>
+        <XhCollapsibleContent>
+          <XhTextFieldRoot placeholder="输入后收起再展开，内容已清空">
+            <XhTextFieldLabel>草稿</XhTextFieldLabel>
+            <XhTextFieldControl>
+              <XhTextFieldInput />
+            </XhTextFieldControl>
+          </XhTextFieldRoot>
+        </XhCollapsibleContent>
+      </XhCollapsibleRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -646,8 +872,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-collapsible>` |
-| Vue 组件 | `XhCollapsibleContent` `XhCollapsibleHeader` `XhCollapsibleIndicator` `XhCollapsibleRoot` `XhCollapsibleTrigger` |
-| 组合式函数 | `useCollapsible` |
+| Vue / React 组件 | `XhCollapsibleContent` `XhCollapsibleHeader` `XhCollapsibleIndicator` `XhCollapsibleRoot` `XhCollapsibleTrigger` |
+| Vue 组合式函数 | `useCollapsible` |
 | 状态机 | `collapsibleMachine` |
 | 皮肤 | `@xihan-ui/styles/collapsible.css` |
 
@@ -667,7 +893,7 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -770,6 +996,7 @@ import {
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -786,11 +1013,12 @@ import {
 | `--xh-collapsible-header-gap` | `header` | `gap` | `default` | `--xh-_collapsible-trigger-gap` | collapsible 的 header 部件 gap 覆盖槽。 |
 | `--xh-collapsible-icon-size` | `root`<br>`trigger` | `--xh-icon-size` | `default` | `--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | collapsible 的 root、trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-collapsible-indicator-fg` | `indicator` | `color` | `default` | `--xh-fg-subtle` | collapsible 的 indicator 部件 color 覆盖槽。 |
-| `--xh-collapsible-trigger-bg` | `trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | collapsible 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-collapsible-indicator-size` | `indicator` | `--xh-icon-size` | `default` | `--xh-_collapsible-indicator` | collapsible 的 indicator 部件 --xh-icon-size 覆盖槽。 |
+| `--xh-collapsible-trigger-bg` | `trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | collapsible 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-collapsible-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | collapsible 的 trigger 部件 background-color 覆盖槽。 |
-| `--xh-collapsible-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | collapsible 的 trigger 部件 color 覆盖槽。 |
+| `--xh-collapsible-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | collapsible 的 trigger 部件 color 覆盖槽。 |
 | `--xh-collapsible-trigger-fg-disabled` | `trigger` | `color` | `disabled` | `--xh-_action-variant-fg-disabled` | collapsible 的 trigger 部件 color 覆盖槽。 |
-| `--xh-collapsible-trigger-fg-open` | `trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=open` | `--xh-_collapsible-open-fg` | collapsible 的 trigger 部件 color 覆盖槽。 |
+| `--xh-collapsible-trigger-fg-open` | `trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=open` | `--xh-_collapsible-open-fg` | collapsible 的 trigger 部件 color 覆盖槽。 |
 | `--xh-collapsible-trigger-font-size` | `trigger` | `font-size` | `default` | `--xh-_action-profile-font-size` | collapsible 的 trigger 部件 font-size 覆盖槽。 |
 | `--xh-collapsible-trigger-font-weight` | `trigger` | `font-weight` | `default`<br>`state=open` | `--xh-text-label-weight` | collapsible 的 trigger 部件 font-weight 覆盖槽。 |
 | `--xh-collapsible-trigger-font-weight-open` | `trigger` | `font-weight` | `state=open` | `--xh-collapsible-trigger-font-weight` | collapsible 的 trigger 部件 font-weight 覆盖槽。 |

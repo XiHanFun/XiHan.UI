@@ -9,7 +9,7 @@
 | 文件 | 说明 |
 | --- | --- |
 | [llms.txt](https://ui.docs.xihanfun.com/llms.txt) | 索引：全部页面的标题、一句话摘要与地址，以及下列资产的入口 |
-| [llms-full.txt](https://ui.docs.xihanfun.com/llms-full.txt) | 全站正文，组件示例已内联为 Vue 与 Web Components 源码 |
+| [llms-full.txt](https://ui.docs.xihanfun.com/llms-full.txt) | 全站正文，组件示例已内联为 Vue、React 与 Web Components 源码 |
 | [llms-components.txt](https://ui.docs.xihanfun.com/llms-components.txt) | 组件参考：部件、Props、事件、状态、键盘、数据属性、CSS 变量与示例 |
 | [llms-guide.txt](https://ui.docs.xihanfun.com/llms-guide.txt) | 核心概念、适配器与服务运行时 |
 | [llms-tokens.txt](https://ui.docs.xihanfun.com/llms-tokens.txt) | 设计令牌全表：名字、类型、缺省取值与改写档 |
@@ -19,6 +19,8 @@
 **单页 Markdown**：任何一页的站点地址后加 `.md` 即可取到这一页的 Markdown，如 [components/select.md](https://ui.docs.xihanfun.com/components/select.md)、[guide/theme.md](https://ui.docs.xihanfun.com/guide/theme.md)。每页正文上方的「取本页 Markdown」也指向它。
 
 `llms-full.txt` 体积较大，多数场景读 `llms.txt` 索引后按需取单页，或只取 `llms-components.txt` 中用到的组件。
+
+**仓库技能**：在本仓库里改代码的 AI 工具，支持 Agent Skills 的可以直接读取仓库根的 `.agents/skills/`，站点也发布了一份：[`component-design`](https://ui.docs.xihanfun.com/skills/component-design/SKILL.md) 负责设计与视觉，[`component-development`](https://ui.docs.xihanfun.com/skills/component-development/SKILL.md) 负责实现与仓库流程，[`framework-adapters`](https://ui.docs.xihanfun.com/skills/framework-adapters/SKILL.md) 负责三端接法。开发技能提供四个只读脚本；脚本严格读取当前检出，找不到仓库时直接报错，不使用已发布站点的内容代替本地事实。
 
 ## 在 AI 工具中使用
 

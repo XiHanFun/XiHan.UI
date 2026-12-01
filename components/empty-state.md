@@ -46,6 +46,35 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhEmptyStateAction,
+  XhEmptyStateDescription,
+  XhEmptyStateIndicator,
+  XhEmptyStateRoot,
+  XhEmptyStateTitle,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhEmptyStateRoot style={{ inlineSize: "100%" }}>
+      {/* 图标是装饰性的，内容由作者塞：字形、内联 svg 都行 */}
+      <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+      <XhEmptyStateTitle>还没有任何工单</XhEmptyStateTitle>
+      <XhEmptyStateDescription>
+        新建一条工单，或者换个筛选条件再看看。
+      </XhEmptyStateDescription>
+      <XhEmptyStateAction>
+        <XhButton variant="solid">新建工单</XhButton>
+        <XhButton variant="ghost">清空筛选</XhButton>
+      </XhEmptyStateAction>
+    </XhEmptyStateRoot>
+  );
+}
+```
+
 ```html
 <xh-empty-state>
   <div data-xh-part="root" style="inline-size: 100%">
@@ -71,67 +100,201 @@ import {
 
 `data-scope="empty-state"`：**`root`** · `media` · `indicator` · `title` · `description` · `action`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+依次铺插画、图标、标题、说明、操作，给了哪段才铺哪段。标题与说明取 `title`、`description` 或同名插槽，插画、图标与操作区只来自插槽。Vue 是 `media`、`indicator`、`title`、`description`、`action` 五个具名插槽，React 是同名的五个属性，Web Components 是宿主直接子节点上的同名 `slot`；Web Components 的标题文字写作 `title-text`，宿主上的全局 `title` 会出浏览器原生提示。
+
 ## 示例
 
-### 尺寸
+### 语气与尺寸
 
-size 只改变留白与字号，语义不变；不传即 md
+tone 为图标区上语气色，与全库同一根轴，绘制什么图标仍由作者放置；size 只改变留白与字号，语义不变，不传即 md
 
 ```vue
 <script setup lang="ts">
+import { CheckIcon, InfoIcon, TriangleAlertIcon, XIcon } from "@xihan-ui/icons";
 import {
   XhEmptyStateDescription,
   XhEmptyStateIndicator,
   XhEmptyStateRoot,
   XhEmptyStateTitle,
+  XhIcon,
 } from "@xihan-ui/vue";
+
+const results = [
+  { tone: "success", glyph: CheckIcon, title: "全部导入成功", description: "128 条记录已入库。" },
+  { tone: "warning", glyph: TriangleAlertIcon, title: "部分行被跳过", description: "有 6 行缺少必填字段。" },
+  { tone: "danger", glyph: XIcon, title: "导入没有完成", description: "这次改动已经整体回滚。" },
+  { tone: "info", glyph: InfoIcon, title: "任务已排队", description: "前面还有 3 个任务在跑。" },
+] as const;
 </script>
 
 <template>
-  <XhEmptyStateRoot size="sm" style="inline-size: 220px">
-    <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
-    <XhEmptyStateTitle>sm</XhEmptyStateTitle>
-    <XhEmptyStateDescription>塞进侧栏或卡片里的那一档。</XhEmptyStateDescription>
-  </XhEmptyStateRoot>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-8)">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+      <!-- 随页面一起出现的静态结果，不是就地更新的活区，所以关掉播报 -->
+      <XhEmptyStateRoot
+        v-for="r in results"
+        :key="r.tone"
+        :tone="r.tone"
+        live="off"
+        size="sm"
+        style="inline-size: 200px"
+      >
+        <XhEmptyStateIndicator><XhIcon :icon="r.glyph" /></XhEmptyStateIndicator>
+        <XhEmptyStateTitle>{{ r.title }}</XhEmptyStateTitle>
+        <XhEmptyStateDescription>{{ r.description }}</XhEmptyStateDescription>
+      </XhEmptyStateRoot>
+    </div>
 
-  <XhEmptyStateRoot style="inline-size: 220px">
-    <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
-    <XhEmptyStateTitle>md</XhEmptyStateTitle>
-    <XhEmptyStateDescription>缺省档，列表与表格用它。</XhEmptyStateDescription>
-  </XhEmptyStateRoot>
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+      <XhEmptyStateRoot size="sm" style="inline-size: 220px">
+        <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+        <XhEmptyStateTitle>sm</XhEmptyStateTitle>
+        <XhEmptyStateDescription>塞进侧栏或卡片里的那一档。</XhEmptyStateDescription>
+      </XhEmptyStateRoot>
 
-  <XhEmptyStateRoot size="lg" style="inline-size: 220px">
-    <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
-    <XhEmptyStateTitle>lg</XhEmptyStateTitle>
-    <XhEmptyStateDescription>整页只有这一块时用它。</XhEmptyStateDescription>
-  </XhEmptyStateRoot>
+      <XhEmptyStateRoot style="inline-size: 220px">
+        <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+        <XhEmptyStateTitle>md</XhEmptyStateTitle>
+        <XhEmptyStateDescription>缺省档，列表与表格用它。</XhEmptyStateDescription>
+      </XhEmptyStateRoot>
+
+      <XhEmptyStateRoot size="lg" style="inline-size: 220px">
+        <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+        <XhEmptyStateTitle>lg</XhEmptyStateTitle>
+        <XhEmptyStateDescription>整页只有这一块时用它。</XhEmptyStateDescription>
+      </XhEmptyStateRoot>
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { CheckIcon, InfoIcon, TriangleAlertIcon, XIcon } from "@xihan-ui/icons";
+import {
+  XhEmptyStateDescription,
+  XhEmptyStateIndicator,
+  XhEmptyStateRoot,
+  XhEmptyStateTitle,
+  XhIcon,
+} from "@xihan-ui/react";
+
+const results = [
+  { tone: "success", glyph: CheckIcon, title: "全部导入成功", description: "128 条记录已入库。" },
+  { tone: "warning", glyph: TriangleAlertIcon, title: "部分行被跳过", description: "有 6 行缺少必填字段。" },
+  { tone: "danger", glyph: XIcon, title: "导入没有完成", description: "这次改动已经整体回滚。" },
+  { tone: "info", glyph: InfoIcon, title: "任务已排队", description: "前面还有 3 个任务在跑。" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-8)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--xh-space-4)" }}>
+        {/* 随页面一起出现的静态结果，不是就地更新的活区，所以关掉播报 */}
+        {results.map(r => (
+          <XhEmptyStateRoot
+            key={r.tone}
+            tone={r.tone}
+            live="off"
+            size="sm"
+            style={{ inlineSize: "200px" }}
+          >
+            <XhEmptyStateIndicator><XhIcon icon={r.glyph} /></XhEmptyStateIndicator>
+            <XhEmptyStateTitle>{r.title}</XhEmptyStateTitle>
+            <XhEmptyStateDescription>{r.description}</XhEmptyStateDescription>
+          </XhEmptyStateRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--xh-space-4)" }}>
+        <XhEmptyStateRoot size="sm" style={{ inlineSize: "220px" }}>
+          <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+          <XhEmptyStateTitle>sm</XhEmptyStateTitle>
+          <XhEmptyStateDescription>塞进侧栏或卡片里的那一档。</XhEmptyStateDescription>
+        </XhEmptyStateRoot>
+
+        <XhEmptyStateRoot style={{ inlineSize: "220px" }}>
+          <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+          <XhEmptyStateTitle>md</XhEmptyStateTitle>
+          <XhEmptyStateDescription>缺省档，列表与表格用它。</XhEmptyStateDescription>
+        </XhEmptyStateRoot>
+
+        <XhEmptyStateRoot size="lg" style={{ inlineSize: "220px" }}>
+          <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+          <XhEmptyStateTitle>lg</XhEmptyStateTitle>
+          <XhEmptyStateDescription>整页只有这一块时用它。</XhEmptyStateDescription>
+        </XhEmptyStateRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<xh-empty-state size="sm">
-  <div data-xh-part="root" style="inline-size: 220px">
-    <span data-xh-part="indicator">∅</span>
-    <p data-xh-part="title">sm</p>
-    <p data-xh-part="description">塞进侧栏或卡片里的那一档。</p>
-  </div>
-</xh-empty-state>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-8)">
+  <!-- 随页面一起出现的静态结果，不是就地更新的活区，所以关掉播报 -->
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+    <xh-empty-state tone="success" live="off" size="sm">
+      <div data-xh-part="root" style="inline-size: 200px">
+        <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5L9.5 18L20 6"/></svg></span>
+        <p data-xh-part="title">全部导入成功</p>
+        <p data-xh-part="description">128 条记录已入库。</p>
+      </div>
+    </xh-empty-state>
 
-<xh-empty-state>
-  <div data-xh-part="root" style="inline-size: 220px">
-    <span data-xh-part="indicator">∅</span>
-    <p data-xh-part="title">md</p>
-    <p data-xh-part="description">缺省档，列表与表格用它。</p>
-  </div>
-</xh-empty-state>
+    <xh-empty-state tone="warning" live="off" size="sm">
+      <div data-xh-part="root" style="inline-size: 200px">
+        <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L21 20H3Z"/><path d="M12 10V14"/><path d="M12 17.5h.01"/></svg></span>
+        <p data-xh-part="title">部分行被跳过</p>
+        <p data-xh-part="description">有 6 行缺少必填字段。</p>
+      </div>
+    </xh-empty-state>
 
-<xh-empty-state size="lg">
-  <div data-xh-part="root" style="inline-size: 220px">
-    <span data-xh-part="indicator">∅</span>
-    <p data-xh-part="title">lg</p>
-    <p data-xh-part="description">整页只有这一块时用它。</p>
+    <xh-empty-state tone="danger" live="off" size="sm">
+      <div data-xh-part="root" style="inline-size: 200px">
+        <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6L18 18"/><path d="M18 6L6 18"/></svg></span>
+        <p data-xh-part="title">导入没有完成</p>
+        <p data-xh-part="description">这次改动已经整体回滚。</p>
+      </div>
+    </xh-empty-state>
+
+    <xh-empty-state tone="info" live="off" size="sm">
+      <div data-xh-part="root" style="inline-size: 200px">
+        <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11V16.5"/><path d="M12 7.5h.01"/></svg></span>
+        <p data-xh-part="title">任务已排队</p>
+        <p data-xh-part="description">前面还有 3 个任务在跑。</p>
+      </div>
+    </xh-empty-state>
   </div>
-</xh-empty-state>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+    <xh-empty-state size="sm">
+      <div data-xh-part="root" style="inline-size: 220px">
+        <span data-xh-part="indicator">∅</span>
+        <p data-xh-part="title">sm</p>
+        <p data-xh-part="description">塞进侧栏或卡片里的那一档。</p>
+      </div>
+    </xh-empty-state>
+
+    <xh-empty-state>
+      <div data-xh-part="root" style="inline-size: 220px">
+        <span data-xh-part="indicator">∅</span>
+        <p data-xh-part="title">md</p>
+        <p data-xh-part="description">缺省档，列表与表格用它。</p>
+      </div>
+    </xh-empty-state>
+
+    <xh-empty-state size="lg">
+      <div data-xh-part="root" style="inline-size: 220px">
+        <span data-xh-part="indicator">∅</span>
+        <p data-xh-part="title">lg</p>
+        <p data-xh-part="description">整页只有这一块时用它。</p>
+      </div>
+    </xh-empty-state>
+  </div>
+</div>
 ```
 
 ### 播报方式
@@ -182,6 +345,60 @@ function search(): void {
     <p v-else style="margin: 0">{{ hits[0] }}</p>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhEmptyStateDescription,
+  XhEmptyStateIndicator,
+  XhEmptyStateRoot,
+  XhEmptyStateTitle,
+  XhInputGroupRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [keyword, setKeyword] = useState("曦寒");
+  const [hits, setHits] = useState<string[]>([]);
+
+  function search(): void {
+    // 演示用：偶数长度的关键词当作有结果
+    setHits(keyword.length % 2 === 0 ? ["一条命中的记录"] : []);
+  }
+
+  return (
+    <div style={{ inlineSize: "100%", display: "grid", gap: "12px" }}>
+      <XhInputGroupRoot>
+        <XhTextFieldRoot
+          value={keyword}
+          onValueChange={details => setKeyword(details.value)}
+          type="search"
+        >
+          <XhTextFieldControl>
+            <XhTextFieldInput aria-label="关键词" />
+          </XhTextFieldControl>
+        </XhTextFieldRoot>
+        <XhButton variant="outline" onClick={search}>搜索</XhButton>
+      </XhInputGroupRoot>
+
+      {/* 结果换成空的那一刻，读屏会在不打断当前朗读的前提下把标题念出来 */}
+      {hits.length
+        ? <p style={{ margin: 0 }}>{hits[0]}</p>
+        : (
+            <XhEmptyStateRoot live="polite">
+              <XhEmptyStateIndicator>∅</XhEmptyStateIndicator>
+              <XhEmptyStateTitle>{`没有匹配「${keyword}」的结果`}</XhEmptyStateTitle>
+              <XhEmptyStateDescription>换个词，或者去掉几个筛选条件。</XhEmptyStateDescription>
+            </XhEmptyStateRoot>
+          )}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -290,6 +507,66 @@ const results = [
     </XhEmptyStateAction>
   </XhEmptyStateRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhEmptyStateAction,
+  XhEmptyStateDescription,
+  XhEmptyStateIndicator,
+  XhEmptyStateRoot,
+  XhEmptyStateTitle,
+} from "@xihan-ui/react";
+
+const results = [
+  {
+    status: "404" as const,
+    glyph: "?",
+    title: "404 页面不存在",
+    description: "地址可能敲错了，或者这条记录已经被删掉。",
+    action: "回到首页",
+  },
+  {
+    status: "403" as const,
+    glyph: "⊘",
+    title: "403 没有权限",
+    description: "这块内容需要更高的角色，找管理员要一下。",
+    action: "申请权限",
+  },
+  {
+    status: "500" as const,
+    glyph: "!",
+    title: "500 服务出错",
+    description: "请求没能处理完，稍后再试一次。",
+    action: "重试",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {/* 随页面一起出现的静态结果，不是就地更新的活区，所以关掉播报 */}
+      {results.map(r => (
+        <XhEmptyStateRoot
+          key={r.title}
+          status={r.status}
+          live="off"
+          size="sm"
+          style={{ inlineSize: "240px" }}
+        >
+          <XhEmptyStateIndicator>{r.glyph}</XhEmptyStateIndicator>
+          <XhEmptyStateTitle>{r.title}</XhEmptyStateTitle>
+          <XhEmptyStateDescription>{r.description}</XhEmptyStateDescription>
+          <XhEmptyStateAction>
+            <XhButton size="sm" variant="outline">{r.action}</XhButton>
+          </XhEmptyStateAction>
+        </XhEmptyStateRoot>
+      ))}
+    </>
+  );
+}
 ```
 
 ```html
@@ -446,6 +723,118 @@ const results = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhEmptyStateAction,
+  XhEmptyStateDescription,
+  XhEmptyStateIndicator,
+  XhEmptyStateRoot,
+  XhEmptyStateTitle,
+  XhIcon,
+} from "@xihan-ui/react";
+
+const CheckCircleIcon = {
+  name: "check-circle",
+  viewBox: "0 0 24 24",
+  attrs: {
+    "fill": "none",
+    "stroke": "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  },
+  nodes: [
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "9" } },
+    { tag: "path", attrs: { d: "M8 12.5L11 15.5L16 9" } },
+  ],
+} as const;
+
+const AlertIcon = {
+  name: "alert",
+  viewBox: "0 0 24 24",
+  attrs: {
+    "fill": "none",
+    "stroke": "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  },
+  nodes: [
+    { tag: "path", attrs: { d: "M12 4L21 19H3Z" } },
+    { tag: "path", attrs: { d: "M12 10V14" } },
+    { tag: "path", attrs: { d: "M12 16.5V17" } },
+  ],
+} as const;
+
+const CrossCircleIcon = {
+  name: "cross-circle",
+  viewBox: "0 0 24 24",
+  attrs: {
+    "fill": "none",
+    "stroke": "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  },
+  nodes: [
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "9" } },
+    { tag: "path", attrs: { d: "M9 9L15 15" } },
+    { tag: "path", attrs: { d: "M15 9L9 15" } },
+  ],
+} as const;
+
+const results = [
+  {
+    icon: CheckCircleIcon,
+    tone: "success",
+    title: "全部导入成功",
+    description: "128 条记录已入库，没有需要人工处理的行。",
+    action: "查看结果",
+  },
+  {
+    icon: AlertIcon,
+    tone: "warning",
+    title: "部分行被跳过",
+    description: "有 6 行缺少必填字段，这次没有导入它们。",
+    action: "下载跳过清单",
+  },
+  {
+    icon: CrossCircleIcon,
+    tone: "danger",
+    title: "导入没有完成",
+    description: "文件读到一半中断，这次改动已经整体回滚。",
+    action: "重新上传",
+  },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {/* 图标槽收任意内容，放一枚带语气的图标，着色就落在这一处，标题与说明不动 */}
+      {results.map(r => (
+        <XhEmptyStateRoot
+          key={r.title}
+          live="off"
+          size="sm"
+          style={{ inlineSize: "240px" }}
+        >
+          <XhEmptyStateIndicator>
+            <XhIcon icon={r.icon} tone={r.tone} size="lg" />
+          </XhEmptyStateIndicator>
+          <XhEmptyStateTitle>{r.title}</XhEmptyStateTitle>
+          <XhEmptyStateDescription>{r.description}</XhEmptyStateDescription>
+          <XhEmptyStateAction>
+            <XhButton size="sm" variant="outline">{r.action}</XhButton>
+          </XhEmptyStateAction>
+        </XhEmptyStateRoot>
+      ))}
+    </>
+  );
+}
+```
+
 ```html
 <!-- 图标槽收任意内容，放一枚带语气的图标，着色就落在这一处，标题与说明不动 -->
 <xh-empty-state live="off" size="sm">
@@ -540,82 +929,55 @@ const results = [
 </script>
 ```
 
-### 颜色
+### props 写法
 
-tone 为图标区上语气色，与全库同一根轴；绘制什么图标仍由作者放置
+不写结构时按标准结构铺：标题与说明两个属性写出一块空状态，图标与操作用同名插槽
 
 ```vue
 <script setup lang="ts">
-import { CheckIcon, InfoIcon, TriangleAlertIcon, XIcon } from "@xihan-ui/icons";
-import {
-  XhEmptyStateDescription,
-  XhEmptyStateIndicator,
-  XhEmptyStateRoot,
-  XhEmptyStateTitle,
-  XhIcon,
-} from "@xihan-ui/vue";
-
-const results = [
-  { tone: "success", glyph: CheckIcon, title: "全部导入成功", description: "128 条记录已入库。" },
-  { tone: "warning", glyph: TriangleAlertIcon, title: "部分行被跳过", description: "有 6 行缺少必填字段。" },
-  { tone: "danger", glyph: XIcon, title: "导入没有完成", description: "这次改动已经整体回滚。" },
-  { tone: "info", glyph: InfoIcon, title: "任务已排队", description: "前面还有 3 个任务在跑。" },
-] as const;
+import { XhButton, XhEmptyStateRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
-    <!-- 随页面一起出现的静态结果，不是就地更新的活区，所以关掉播报 -->
-    <XhEmptyStateRoot
-      v-for="r in results"
-      :key="r.tone"
-      :tone="r.tone"
-      live="off"
-      size="sm"
-      style="inline-size: 200px"
-    >
-      <XhEmptyStateIndicator><XhIcon :icon="r.glyph" /></XhEmptyStateIndicator>
-      <XhEmptyStateTitle>{{ r.title }}</XhEmptyStateTitle>
-      <XhEmptyStateDescription>{{ r.description }}</XhEmptyStateDescription>
-    </XhEmptyStateRoot>
-  </div>
+  <XhEmptyStateRoot
+    title="还没有任何工单"
+    description="新建一条工单，或者换个筛选条件再看看。"
+    style="inline-size: 100%"
+  >
+    <template #indicator>∅</template>
+    <template #action>
+      <XhButton variant="solid">新建工单</XhButton>
+    </template>
+  </XhEmptyStateRoot>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhEmptyStateRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhEmptyStateRoot
+      title="还没有任何工单"
+      description="新建一条工单，或者换个筛选条件再看看。"
+      indicator="∅"
+      action={<XhButton variant="solid">新建工单</XhButton>}
+      style={{ inlineSize: "100%" }}
+    />
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
-  <xh-empty-state tone="success" live="off" size="sm">
-    <div data-xh-part="root" style="inline-size: 200px">
-      <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5L9.5 18L20 6"/></svg></span>
-      <p data-xh-part="title">全部导入成功</p>
-      <p data-xh-part="description">128 条记录已入库。</p>
-    </div>
-  </xh-empty-state>
-
-  <xh-empty-state tone="warning" live="off" size="sm">
-    <div data-xh-part="root" style="inline-size: 200px">
-      <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L21 20H3Z"/><path d="M12 10V14"/><path d="M12 17.5h.01"/></svg></span>
-      <p data-xh-part="title">部分行被跳过</p>
-      <p data-xh-part="description">有 6 行缺少必填字段。</p>
-    </div>
-  </xh-empty-state>
-
-  <xh-empty-state tone="danger" live="off" size="sm">
-    <div data-xh-part="root" style="inline-size: 200px">
-      <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6L18 18"/><path d="M18 6L6 18"/></svg></span>
-      <p data-xh-part="title">导入没有完成</p>
-      <p data-xh-part="description">这次改动已经整体回滚。</p>
-    </div>
-  </xh-empty-state>
-
-  <xh-empty-state tone="info" live="off" size="sm">
-    <div data-xh-part="root" style="inline-size: 200px">
-      <span data-xh-part="indicator"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11V16.5"/><path d="M12 7.5h.01"/></svg></span>
-      <p data-xh-part="title">任务已排队</p>
-      <p data-xh-part="description">前面还有 3 个任务在跑。</p>
-    </div>
-  </xh-empty-state>
-</div>
+<xh-empty-state title-text="还没有任何工单" description="新建一条工单，或者换个筛选条件再看看。">
+  <!-- 只写一个空的 root 承载样式，各段由元素生成 -->
+  <div data-xh-part="root" style="inline-size: 100%"></div>
+  <span slot="indicator">∅</span>
+  <xh-button slot="action" variant="solid">
+    <button data-xh-part="root">新建工单</button>
+  </xh-button>
+</xh-empty-state>
 ```
 
 ## 设计指引
@@ -634,7 +996,6 @@ const results = [
 
 - 图标、标题、描述、操作四段都可选。
 - `live` 决定内容出现时读屏如何播报，搜索结果变空时尤其重要。
-- `status` 只接受 404 / 403 / 500 三个状态码，各并入最接近的一族语气色；`tone` 直接指定语气，两者都写时以 `tone` 为准。
 - 开幕只在出现时播放：页面加载完成之前挂上或服务端渲染后水合的空状态直接呈现；筛选、删除或新数据带来的出现，以及 root 从 `hidden` 恢复显示，图标、标题、说明、操作依次开幕。
 
 ### 组合
@@ -661,7 +1022,8 @@ const results = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-empty-state>` |
-| Vue 组件 | `XhEmptyStateAction` `XhEmptyStateDescription` `XhEmptyStateIndicator` `XhEmptyStateMedia` `XhEmptyStateRoot` `XhEmptyStateTitle` |
+| Vue / React 组件 | `XhEmptyStateAction` `XhEmptyStateDescription` `XhEmptyStateIndicator` `XhEmptyStateMedia` `XhEmptyStateRoot` `XhEmptyStateTitle` |
+| Vue 组合式函数 | `useEmptyState` |
 | 状态机 | `emptyStateMachine` |
 | 皮肤 | `@xihan-ui/styles/empty-state.css` |
 
@@ -673,6 +1035,31 @@ const results = [
 | `size` | `Size` |  | 尺寸档位，只影响留白与字号，不改变语义。 |
 | `status` | `EmptyStateStatus` |  | 结果页的状态码，只写为 root 的 data-status；皮肤据此把图标区并入最接近的一族语气色，图标内容由作者放入图标槽。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定图标区使用哪族颜色；与 status 都提供时以它为准。未提供时保持中性。 |
+
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhEmptyStateRoot` | `default` | — |  |
+| `XhEmptyStateRoot` | `media` | — | 插画，与 indicator 二选一。 |
+| `XhEmptyStateRoot` | `indicator` | — | 装饰图标。 |
+| `XhEmptyStateRoot` | `title` | — | 标题，压过 title。 |
+| `XhEmptyStateRoot` | `description` | — | 说明，压过 description。 |
+| `XhEmptyStateRoot` | `action` | — | 操作按钮。 |
+
+### React 适配器 props
+
+只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
+
+| React 组件 | 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- | --- |
+| `XhEmptyStateRoot` | `media` | `ReactNode` |  | 插画，铺进 media 部件；与 indicator 二选一。 |
+| `XhEmptyStateRoot` | `indicator` | `ReactNode` |  | 装饰图标，铺进 indicator 部件。 |
+| `XhEmptyStateRoot` | `title` | `ReactNode` |  | 标题。是字符串时作文字，是别的节点时由标题部件装着。 |
+| `XhEmptyStateRoot` | `description` | `ReactNode` |  | 说明。是字符串时作文字，是别的节点时由说明部件装着。 |
+| `XhEmptyStateRoot` | `action` | `ReactNode` |  | 操作按钮，铺进 action 部件。 |
 
 ### 状态
 
@@ -710,7 +1097,7 @@ const results = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `role` | undefined \| 'status' |
+| `root` | `role` | 'status'（条件成立时才出现） |
 | `media` | `aria-hidden` | 'true' |
 | `indicator` | `aria-hidden` | 'true' |
 
@@ -727,7 +1114,7 @@ const results = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-size` | props.size |
-| `root` | `data-status` | props.status |
+| `root` | `data-status` | '404' \| '403' \| '500'（条件成立时才出现） |
 | `root` | `data-tone` | props.tone |
 | `media` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
@@ -762,7 +1149,7 @@ const results = [
 | `--xh-empty-state-title-fg` | `title` | `color` | `default` | `--xh-fg-default` | empty-state 的 title 部件 color 覆盖槽。 |
 | `--xh-empty-state-title-font-size` | `title` | `font-size` | `default` | `--xh-_empty-state-title-size` | empty-state 的 title 部件 font-size 覆盖槽。 |
 | `--xh-empty-state-title-font-weight` | `title` | `font-weight` | `default` | `--xh-font-weight-medium` | empty-state 的 title 部件 font-weight 覆盖槽。 |
-| `--xh-empty-state-title-leading` | `title` | `line-height` | `default` | `--xh-leading-normal` | empty-state 的 title 部件 line-height 覆盖槽。 |
+| `--xh-empty-state-title-leading` | `title` | `line-height` | `default` | `--xh-_empty-state-title-leading` | empty-state 的 title 部件 line-height 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
 ### 动效

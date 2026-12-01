@@ -58,6 +58,51 @@ const members = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhListboxContent,
+  XhListboxItem,
+  XhListboxItemIndicator,
+  XhListboxItemText,
+  XhListboxLabel,
+  XhListboxRoot,
+} from "@xihan-ui/react";
+
+const members = [
+  { value: "lin", name: "林知夏", email: "lin@xihan.dev", initial: "林" },
+  { value: "chen", name: "陈望舒", email: "chen@xihan.dev", initial: "陈" },
+  { value: "zhou", name: "周予安", email: "zhou@xihan.dev", initial: "周" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListboxRoot defaultValue={["lin"]} style={{ inlineSize: "min(100%, 300px)" }}>
+      <XhListboxLabel>团队成员</XhListboxLabel>
+      <XhListboxContent>
+        {members.map(member => (
+          <XhListboxItem key={member.value} value={member.value}>
+            <span
+              aria-hidden="true"
+              style={{ display: "grid", flex: "none", placeItems: "center", inlineSize: "32px", blockSize: "32px", borderRadius: "var(--xh-shape-circle)", background: "var(--xh-bg-brand-subtle)", color: "var(--xh-fg-brand-strong)", fontWeight: 600 }}
+            >
+              {member.initial}
+            </span>
+            <XhListboxItemText>
+              <span style={{ display: "grid", gap: "2px" }}>
+                <span>{member.name}</span>
+                <span style={{ color: "var(--xh-fg-subtle)", fontSize: "var(--xh-text-caption-size)" }}>{member.email}</span>
+              </span>
+            </XhListboxItemText>
+            <XhListboxItemIndicator />
+          </XhListboxItem>
+        ))}
+      </XhListboxContent>
+    </XhListboxRoot>
+  );
+}
+```
+
 ```html
 <xh-listbox default-value="lin">
   <div data-xh-part="root" style="inline-size: min(100%, 300px)">
@@ -104,6 +149,13 @@ const members = [
 
 `data-scope="listbox"`：`root` · `label` · **`content`** · `item` · `item-prefix` · `item-text` · `item-description` · `item-suffix` · `item-indicator` · `group` · `group-label` · `empty` · `loading` · `load-more-trigger`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+- 次序是标题（给了 `label` 才铺）、列表、空态与在途占位。`collection` 的每条数据一个条目（文字、有副文本时的副文本与选中标记），没给 `collection` 时列表是空的；空态与在途的文字取 `translations`（`empty`、`loading`），按状态收放。
+- Web Components 里标题、空态、条目文字与行首行尾可以写在宿主的直接子节点 `slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 上接管。
+
+标准结构不铺的部件：`group` · `group-label` · `load-more-trigger`。
+
 ## 示例
 
 ### 多选
@@ -131,6 +183,30 @@ const options = [
     style="inline-size: min(100%, 300px)"
   />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhListboxRoot } from "@xihan-ui/react";
+
+const options = [
+  { value: "design", label: "产品设计" },
+  { value: "engineering", label: "工程研发" },
+  { value: "marketing", label: "市场运营" },
+  { value: "support", label: "客户支持" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListboxRoot
+      collection={options}
+      defaultValue={["design"]}
+      label="参与团队"
+      selectionMode="multiple"
+      style={{ inlineSize: "min(100%, 300px)" }}
+    />
+  );
+}
 ```
 
 ```html
@@ -213,6 +289,61 @@ const groups = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhListboxContent,
+  XhListboxGroup,
+  XhListboxGroupLabel,
+  XhListboxItem,
+  XhListboxItemIndicator,
+  XhListboxItemText,
+  XhListboxLabel,
+  XhListboxRoot,
+} from "@xihan-ui/react";
+
+const groups = [
+  {
+    value: "asia",
+    label: "亚洲",
+    items: [
+      { value: "bangkok", label: "Bangkok 曼谷" },
+      { value: "beijing", label: "Beijing 北京" },
+      { value: "chengdu", label: "Chengdu 成都" },
+    ],
+  },
+  {
+    value: "europe",
+    label: "欧洲",
+    items: [
+      { value: "berlin", label: "Berlin 柏林" },
+      { value: "london", label: "London 伦敦" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListboxRoot defaultValue={["beijing"]} style={{ inlineSize: "min(100%, 300px)" }}>
+      <XhListboxLabel>城市</XhListboxLabel>
+      <XhListboxContent>
+        {groups.map(g => (
+          <XhListboxGroup key={g.value} value={g.value}>
+            <XhListboxGroupLabel>{g.label}</XhListboxGroupLabel>
+            {g.items.map(c => (
+              <XhListboxItem key={c.value} value={c.value}>
+                <XhListboxItemText>{c.label}</XhListboxItemText>
+                <XhListboxItemIndicator />
+              </XhListboxItem>
+            ))}
+          </XhListboxGroup>
+        ))}
+      </XhListboxContent>
+    </XhListboxRoot>
+  );
+}
+```
+
 ```html
 <xh-listbox default-value="beijing">
   <div data-xh-part="root" style="inline-size: min(100%, 300px)">
@@ -273,6 +404,27 @@ const tracks = Array.from({ length: 12 }, (_, index) => ({
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhListboxRoot } from "@xihan-ui/react";
+
+const tracks = Array.from({ length: 12 }, (_, index) => ({
+  value: `track-${index + 1}`,
+  label: `曲目 ${String(index + 1).padStart(2, "0")}`,
+}));
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListboxRoot
+      collection={tracks}
+      defaultValue={["track-1"]}
+      label="播放列表"
+      style={{ "inlineSize": "min(100%, 300px)", "--xh-listbox-content-max-h": "180px" } as CSSProperties}
+    />
+  );
+}
+```
+
 ```html
 <xh-listbox default-value="track-1">
   <div
@@ -319,6 +471,26 @@ import {
     <XhListboxEmpty>暂无成员</XhListboxEmpty>
   </XhListboxRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhListboxContent,
+  XhListboxEmpty,
+  XhListboxLabel,
+  XhListboxRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListboxRoot collection={[]} style={{ inlineSize: "min(100%, 300px)" }}>
+      <XhListboxLabel>团队成员</XhListboxLabel>
+      <XhListboxContent />
+      <XhListboxEmpty>暂无成员</XhListboxEmpty>
+    </XhListboxRoot>
+  );
+}
 ```
 
 ```html
@@ -386,6 +558,58 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
     </XhListboxRoot>
   </XhVirtualizerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhListboxContent,
+  XhListboxItem,
+  XhListboxItemIndicator,
+  XhListboxItemText,
+  XhListboxLabel,
+  XhListboxRoot,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+
+const items = Array.from({ length: 1000 }, (_, index) => ({
+  value: `member-${index + 1}`,
+  label: `成员 ${index + 1}`,
+}));
+
+const rootStyle: CSSProperties = { inlineSize: "min(100%, 320px)" };
+const contentStyle: CSSProperties = { overflow: "visible", maxBlockSize: "none" };
+const viewportStyle: CSSProperties = { blockSize: 240 };
+const itemStyle: CSSProperties = { blockSize: 36 };
+
+export default function Demo(): ReactNode {
+  return (
+    <XhVirtualizerRoot count={items.length} estimateSize={36} viewportTabIndex={-1} style={rootStyle}>
+      {({ virtualItems, collectionVirtualizer }) => (
+        <XhListboxRoot collection={items} virtualizer={collectionVirtualizer}>
+          <XhListboxLabel>团队成员</XhListboxLabel>
+          <XhListboxContent style={contentStyle}>
+            <XhVirtualizerViewport style={viewportStyle}>
+              <XhVirtualizerContent>
+                {virtualItems.map(virtualItem => (
+                  <XhVirtualizerItem key={virtualItem.key} value={virtualItem.index} style={itemStyle}>
+                    <XhListboxItem value={items[virtualItem.index]!.value}>
+                      <XhListboxItemText>{items[virtualItem.index]!.label}</XhListboxItemText>
+                      <XhListboxItemIndicator />
+                    </XhListboxItem>
+                  </XhVirtualizerItem>
+                ))}
+              </XhVirtualizerContent>
+            </XhVirtualizerViewport>
+          </XhListboxContent>
+        </XhListboxRoot>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
 ```
 
 ```html
@@ -458,16 +682,16 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 ### 特性
 
 - 支持 `single`、`multiple` 和 `extended` 三种选择模式。
-- 支持方向键导航、连续输入检索与范围选择。
+- `extended` 下的指针操作：裸点替换选中，Ctrl / Cmd 点加选单个，Shift 点连选区间。
+- 单选与 `extended` 与下拉候选同一种读法：行不换面、不换字色，只在行尾画对号；`multiple` 换成行首勾选框，排在 `item-prefix` 的图标、头像之前，一眼看得出点一下是勾上这一项、而不是换掉已选的那一项。
 - 支持分组、禁用条目和定高滚动。
 - 条目可逐条声明语气，失效或需要留意的那条自带该族字色与高亮底。
 - 条目可写副文本，第 2 行放一句解释，与标题同列、走 muted 档。
 - 行首与行尾两格各有逐条钩子：只想加个图标或计数，不必把整条重搭。
 - 同一层里只要有一条写了行首格，这一层的行首格都至少一个图标宽，没写的条目也空出这一格，正文左缘对齐；整层都没有就不留。
 - 提供空态、加载态与加载更多部件。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是列表、空态与在途占位：`collection` 的每条数据一个条目（文字、有副文本时的副文本与选中标记），没给 `collection` 时列表是空的；空态与在途的文字取 `translations`（`empty`、`loading`），按状态收放。分组与加载更多不在其中，要用时手写结构。Web Components 里标题、空态、条目文字与行首行尾可以写在宿主的直接子节点 `slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 上接管。
-- 值可以是任意类型：`value`、`defaultValue` 与 `collection` 里交进来数字、对象都行，`onValueChange`、`v-model`、插槽与 `renderItem` 拿到的是原值；Vue 与 React 按 `value` 或 `collection` 推断值的类型，两处对不上、`valueKey` 写错字段编译即报错。数字转成字符串当键，对象值给 `valueKey`（字段名或取值函数），同一个选项每次都是新对象（接口刚取回来）也认得出来，不给按对象身份认；键也是条目的 `data-value`。Vue 的 `h()` 推断不了泛型，那里按宽松的类型检查；Web Components 经 property 交值，写 `querySelector<XhListboxElement<number>>("xh-listbox")` 收窄。
+- 占位态照[集合的占位规则](../design/patterns#占位态)。
+- 值可以是数字、对象等任意类型，规则同[选择器](./select#特性)；列表框不参与表单提交，对象值的键写进条目的 `data-value`。
 
 ### 组合
 
@@ -478,9 +702,9 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 
 ### 最佳实践
 
-- 使用 `item-indicator` 表示选中，并始终保留其空间。选中与下拉候选同一种读法：行不换面、不换字色，只在行尾画对号。
+- 手写条目时用 `item-indicator` 表示选中，并始终保留其空间。
 - 条目标题保持简短，补充信息使用次级文字。
-- 长列表设置固定高度，并按需启用虚拟化。
+- 长列表设置固定高度。
 - 空态与加载态放在 `content` 外，与其互斥显示。
 
 ### 反模式
@@ -495,8 +719,8 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-listbox>` |
-| Vue 组件 | `XhListboxContent` `XhListboxEmpty` `XhListboxGroup` `XhListboxGroupLabel` `XhListboxItem` `XhListboxItemDescription` `XhListboxItemIndicator` `XhListboxItemPrefix` `XhListboxItemSuffix` `XhListboxItemText` `XhListboxLabel` `XhListboxLoadMoreTrigger` `XhListboxLoading` `XhListboxRoot` |
-| 组合式函数 | `useListbox` |
+| Vue / React 组件 | `XhListboxContent` `XhListboxEmpty` `XhListboxGroup` `XhListboxGroupLabel` `XhListboxItem` `XhListboxItemDescription` `XhListboxItemIndicator` `XhListboxItemPrefix` `XhListboxItemSuffix` `XhListboxItemText` `XhListboxLabel` `XhListboxLoadMoreTrigger` `XhListboxLoading` `XhListboxRoot` |
+| Vue 组合式函数 | `useListbox` |
 | 状态机 | `listboxMachine` |
 | 皮肤 | `@xihan-ui/styles/listbox.css` |
 
@@ -539,7 +763,7 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -656,13 +880,13 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `content` | `aria-busy` | 'true' \| undefined |
+| `content` | `aria-busy` | 'true'（条件成立时才出现） |
 | `content` | `aria-disabled` | 'true' \| 'false' |
 | `content` | `aria-invalid` | 'true' \| 'false' |
 | `content` | `aria-label` | props.ariaLabel |
-| `content` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `content` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `content` | `aria-multiselectable` | 'true' \| 'false' |
-| `content` | `aria-orientation` | props.orientation |
+| `content` | `aria-orientation` | 'horizontal' \| 'vertical' |
 | `content` | `aria-readonly` | 'true' \| 'false' |
 | `content` | `role` | 'listbox' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
@@ -690,21 +914,21 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-loading` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `content` | `data-disabled` | ''（条件成立时才出现） |
 | `content` | `data-invalid` | ''（条件成立时才出现） |
-| `content` | `data-orientation` | props.orientation |
+| `content` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `content` | `data-readonly` | ''（条件成立时才出现） |
 | `content` | `data-xh-virtualized` | ''（条件成立时才出现） |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-highlighted` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
 | `item` | `data-state` | 'checked' \| 'unchecked' |
-| `item` | `data-tone` | metaOf.get(item.value)?.tone |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `item` | `data-xh-collection-context` | 'overlay' |
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
@@ -727,13 +951,18 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 | `item-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
 | `item-indicator` | `data-state` | 'checked' \| 'unchecked' |
-| `item-indicator` | `data-xh-collection-slot` | 'indicator' |
+| `item-indicator` | `data-xh-check-mark` | 'checked' \| 'unchecked'（条件成立时才出现） |
+| `item-indicator` | `data-xh-check-mark-profile` | 'box'（条件成立时才出现） |
+| `item-indicator` | `data-xh-collection-slot` | 'check-lead' \| 'indicator' |
+| `item-indicator` | `data-xh-glyph` | '' |
 | `group` | `data-disabled` | ''（条件成立时才出现） |
 | `group-label` | `data-disabled` | ''（条件成立时才出现） |
 | `empty` | `data-disabled` | ''（条件成立时才出现） |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `loading` | `data-disabled` | ''（条件成立时才出现） |
 | `loading` | `data-loading` | ''（条件成立时才出现） |
 | `loading` | `data-xh-loading-ring` | '' |
+| `loading` | `data-xh-placeholder` | 'loading' |
 | `load-more-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `load-more-trigger` | `data-loading` | ''（条件成立时才出现） |
 | `load-more-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -757,12 +986,12 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 | `--xh-listbox-content-gap` | `content` | `gap` | `default` | `--xh-list-option-gap` | listbox 的 content 部件 gap 覆盖槽。 |
 | `--xh-listbox-content-max-h` | `content` | `max-block-size` | `default` | `--xh-viewport-h-md` | listbox 的 content 部件 max-block-size 覆盖槽。 |
 | `--xh-listbox-content-px` | `content` | `padding-inline` | `default` | `--xh-space-1` | listbox 的 content 部件 padding-inline 覆盖槽。 |
-| `--xh-listbox-content-py` | `content` | `padding-block` | `default` | `--xh-space-1` | listbox 的 content 部件 padding-block 覆盖槽。 |
+| `--xh-listbox-content-py` | `content` | `padding-block` | `default` | `--xh-surface-pad-xs` | listbox 的 content 部件 padding-block 覆盖槽。 |
 | `--xh-listbox-content-radius` | `content` | `border-radius` | `default` | `--xh-shape-surface` | listbox 的 content 部件 border-radius 覆盖槽。 |
-| `--xh-listbox-empty-fg` | `empty` | `color` | `default` | `--xh-fg-muted` | listbox 的 empty 部件 color 覆盖槽。 |
-| `--xh-listbox-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_listbox-font-size` | listbox 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-listbox-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_listbox-item-px` | listbox 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-listbox-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | listbox 的 empty 部件 padding-block 覆盖槽。 |
+| `--xh-listbox-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | listbox 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-listbox-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_listbox-font-size` | listbox 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-listbox-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_listbox-item-px` | listbox 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-listbox-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | listbox 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-listbox-gap` | `root` | `gap` | `default` | `--xh-space-2` | listbox 的 root 部件 gap 覆盖槽。 |
 | `--xh-listbox-group-gap` | `group` | `gap` | `default` | `--xh-list-option-gap` | listbox 的 group 部件 gap 覆盖槽。 |
 | `--xh-listbox-group-label-fg` | `group-label` | `color` | `default` | `--xh-fg-muted` | listbox 的 group-label 部件 color 覆盖槽。 |
@@ -774,14 +1003,21 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 | `--xh-listbox-icon-size` | `item`<br>`root` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm` | `--xh-_collection-glyph-size`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | listbox 的 item、root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-listbox-item-bg-hover` | `item` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle` | listbox 的 item 部件 background-color 覆盖槽。 |
 | `--xh-listbox-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle-hover` | listbox 的 item 部件 background-color 覆盖槽。 |
-| `--xh-listbox-item-check-fg` | `item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-listbox-item-indicator-fg` | listbox 的 item 部件 color 覆盖槽。 |
+| `--xh-listbox-item-check-fg` | `item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-_listbox-accent` | listbox 的 item 部件 color 覆盖槽。 |
+| `--xh-listbox-item-checkbox-bg` | `item-indicator` | `background-color` | `xh-check-mark` | `transparent` | listbox 的 item-indicator 部件 background-color 覆盖槽。 |
+| `--xh-listbox-item-checkbox-bg-checked` | `item-indicator` | `background-color`<br>`border-color` | `is([data-xh-check-mark='checked'], [data-xh-check-mark='indeterminate'])`<br>`xh-check-mark=checked`<br>`xh-check-mark=indeterminate` | `--xh-bg-brand` | listbox 的 item-indicator 部件 background-color、border-color 覆盖槽。 |
+| `--xh-listbox-item-checkbox-bg-disabled` | `item-indicator` | `background-color` | `disabled`<br>`xh-check-mark` | `--xh-bg-subtle` | listbox 的 item-indicator 部件 background-color 覆盖槽。 |
+| `--xh-listbox-item-checkbox-border` | `item-indicator` | `border` | `xh-check-mark` | `--xh-border-strong` | listbox 的 item-indicator 部件 border 覆盖槽。 |
+| `--xh-listbox-item-checkbox-border-disabled` | `item-indicator` | `border-color` | `disabled`<br>`xh-check-mark` | `--xh-border-default` | listbox 的 item-indicator 部件 border-color 覆盖槽。 |
+| `--xh-listbox-item-checkbox-border-hover` | `item`<br>`item-indicator` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled])`<br>`not([data-disabled])`<br>`xh-check-mark=unchecked` | `--xh-border-control-hover` | listbox 的 item、item-indicator 部件 border-color 覆盖槽。 |
+| `--xh-listbox-item-checkbox-fg` | `item-indicator` | `--xh-check-mark-fg` | `xh-check-mark` | `--xh-fg-on-brand` | listbox 的 item-indicator 部件 --xh-check-mark-fg 覆盖槽。 |
+| `--xh-listbox-item-checkbox-radius` | `item-indicator` | `border-radius` | `xh-check-mark` | `--xh-shape-inset` | listbox 的 item-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-listbox-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-fg-default` | listbox 的 item 部件 color 覆盖槽。 |
 | `--xh-listbox-item-fg-selected` | `item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-listbox-item-fg` | listbox 的 item 部件 color 覆盖槽。 |
 | `--xh-listbox-item-font-size` | `item` | `font-size` | `default` | `--xh-_listbox-font-size` | listbox 的 item 部件 font-size 覆盖槽。 |
 | `--xh-listbox-item-font-weight-selected` | `item` | `font-weight` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-font-weight-medium` | listbox 的 item 部件 font-weight 覆盖槽。 |
-| `--xh-listbox-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_listbox-gap` | listbox 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
-| `--xh-listbox-item-indicator-fg` | `item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-_listbox-accent` | listbox 的 item 部件 color 覆盖槽。 |
-| `--xh-listbox-item-indicator-size` | `item-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | listbox 的 item-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
+| `--xh-listbox-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=check`<br>`xh-collection-slot=check-lead`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_listbox-gap` | listbox 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
+| `--xh-listbox-item-indicator-size` | `item-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default`<br>`xh-check-mark` | `--xh-control-indicator-size` | listbox 的 item-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
 | `--xh-listbox-item-leading` | `item` | `line-height` | `default` | `--xh-leading-normal` | listbox 的 item 部件 line-height 覆盖槽。 |
 | `--xh-listbox-item-px` | `item` | `padding-inline` | `default` | `--xh-_listbox-item-px` | listbox 的 item 部件 padding-inline 覆盖槽。 |
 | `--xh-listbox-item-py` | `item` | `padding-block` | `default` | `--xh-_listbox-item-py` | listbox 的 item 部件 padding-block 覆盖槽。 |
@@ -790,25 +1026,29 @@ const items = Array.from({ length: 1000 }, (_, index) => ({
 | `--xh-listbox-label-font-size` | `label` | `font-size` | `default` | `--xh-text-label-size` | listbox 的 label 部件 font-size 覆盖槽。 |
 | `--xh-listbox-label-font-weight` | `label` | `font-weight` | `default` | `--xh-text-label-weight` | listbox 的 label 部件 font-weight 覆盖槽。 |
 | `--xh-listbox-load-more-trigger-bg-hover` | `load-more-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | listbox 的 load-more-trigger 部件 background-color 覆盖槽。 |
-| `--xh-listbox-load-more-trigger-fg` | `load-more-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_tone-fg` | listbox 的 load-more-trigger 部件 color 覆盖槽。 |
+| `--xh-listbox-load-more-trigger-fg` | `load-more-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_tone-fg` | listbox 的 load-more-trigger 部件 color 覆盖槽。 |
 | `--xh-listbox-load-more-trigger-font-size` | `load-more-trigger` | `font-size` | `default` | `--xh-_listbox-font-size` | listbox 的 load-more-trigger 部件 font-size 覆盖槽。 |
 | `--xh-listbox-load-more-trigger-gap` | `load-more-trigger` | `gap` | `default` | `--xh-_listbox-gap` | listbox 的 load-more-trigger 部件 gap 覆盖槽。 |
 | `--xh-listbox-load-more-trigger-px` | `load-more-trigger` | `padding-inline` | `default` | `--xh-_listbox-item-px` | listbox 的 load-more-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-listbox-load-more-trigger-py` | `load-more-trigger` | `padding-block` | `xh-action-profile=row` | `--xh-_listbox-item-py` | listbox 的 load-more-trigger 部件 padding-block 覆盖槽。 |
 | `--xh-listbox-load-more-trigger-radius` | `load-more-trigger` | `border-radius` | `default` | `--xh-shape-control` | listbox 的 load-more-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-listbox-loading-fg` | `loading` | `color` | `default` | `--xh-fg-muted` | listbox 的 loading 部件 color 覆盖槽。 |
-| `--xh-listbox-loading-font-size` | `loading` | `font-size` | `default` | `--xh-_listbox-font-size` | listbox 的 loading 部件 font-size 覆盖槽。 |
-| `--xh-listbox-loading-px` | `loading` | `padding-inline` | `default` | `--xh-_listbox-item-px` | listbox 的 loading 部件 padding-inline 覆盖槽。 |
-| `--xh-listbox-loading-py` | `loading` | `padding-block` | `default` | `--xh-space-3` | listbox 的 loading 部件 padding-block 覆盖槽。 |
+| `--xh-listbox-loading-fg` | `loading` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | listbox 的 loading 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-listbox-loading-font-size` | `loading` | `--xh-placeholder-font-size` | `default` | `--xh-_listbox-font-size` | listbox 的 loading 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-listbox-loading-px` | `loading` | `--xh-placeholder-px` | `default` | `--xh-_listbox-item-px` | listbox 的 loading 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-listbox-loading-py` | `loading` | `--xh-placeholder-py` | `default` | `--xh-space-3` | listbox 的 loading 部件 --xh-placeholder-py 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
 ### 动效
 
-动效角色：按压 · 状态 · 出现（见[动效规范](../design/motion#角色)）。
+动效角色：按压 · 状态 · 切换 · 出现（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`border-color` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+`-webkit-mask-size` · `background-color` · `border-color` · `clip-path` · `mask-size` · `opacity` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 系统开启减弱动效时由令牌层统一收敛，皮肤不另作判断。
+
+### 响应式
+
+皮肤另按输入能力分档：`hover: hover`：同一份皮肤在触屏与带指针的设备上不一样，与视口宽度无关。
 
 ### RTL
 

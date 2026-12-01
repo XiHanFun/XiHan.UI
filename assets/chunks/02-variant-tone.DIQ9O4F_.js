@@ -1,0 +1,1 @@
+async function e(){for(let e of document.querySelectorAll(`[data-demo='sparkline-variant']`))e.data=[18,24,21,30,27,35,32,41];document.getElementById(`sparkline-tone`).data=[.4,.5,.3,.6,.9,1.4,1.2,1.8,2.3,2.1]}export{e as default};

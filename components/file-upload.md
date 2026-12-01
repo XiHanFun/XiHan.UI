@@ -14,87 +14,37 @@
 
 ## 用法
 
-投放区自身就是一个大按钮，隐藏输入是必备部件，缺少它无法选择文件
+只写根组件就按标准结构铺出标题、投放区与文件列表；投放区本身就是打开文件选择的按钮，拖进来的文件同样收下
 
 ```vue
 <script setup lang="ts">
-import {
-  XhFileUploadDropzone,
-  XhFileUploadHiddenInput,
-  XhFileUploadItem,
-  XhFileUploadItemDeleteTrigger,
-  XhFileUploadItemName,
-  XhFileUploadItemPreview,
-  XhFileUploadItemSizeText,
-  XhFileUploadLabel,
-  XhFileUploadList,
-  XhFileUploadRoot,
-  XhFileUploadTrigger,
-} from "@xihan-ui/vue";
+import { XhFileUploadRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
   <div style="width: 100%; max-width: 480px">
-    <XhFileUploadRoot v-slot="{ acceptedFiles }">
-      <XhFileUploadLabel>附件</XhFileUploadLabel>
-      <XhFileUploadDropzone>
-        <span>把文件拖到这里</span>
-        <span>或者用下面的按钮挑一个</span>
-      </XhFileUploadDropzone>
-      <div>
-        <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
-      </div>
-      <XhFileUploadHiddenInput />
-      <XhFileUploadList>
-        <!-- key 取 File 本身：同名同大小是两份不同的文件，拿文件名当 key 会撞 -->
-        <XhFileUploadItem v-for="file in acceptedFiles" :key="file" :file="file">
-          <XhFileUploadItemPreview />
-          <XhFileUploadItemName />
-          <XhFileUploadItemSizeText />
-          <XhFileUploadItemDeleteTrigger />
-        </XhFileUploadItem>
-      </XhFileUploadList>
-    </XhFileUploadRoot>
+    <XhFileUploadRoot label="附件" />
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhFileUploadRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: 480 }}>
+      <XhFileUploadRoot label="附件" />
+    </div>
+  );
+}
+```
+
 ```html
-<xh-file-upload id="file-upload-basic">
-  <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 480px">
-    <label data-xh-part="label">附件</label>
-    <div data-xh-part="dropzone">
-      <span>把文件拖到这里</span>
-      <span>或者用下面的按钮挑一个</span>
-    </div>
-    <div>
-      <button data-xh-part="trigger">选择文件</button>
-    </div>
-    <input data-xh-part="hidden-input" />
-    <div data-xh-part="list"></div>
-  </div>
-</xh-file-upload>
-
-<script type="module">
-  const upload = document.getElementById("file-upload-basic");
-  const group = upload.querySelector('[data-xh-part="list"]');
-
-  // 条目节点由作者渲染，元素随后按文档序把文件名、大小与删除按钮接上去
-  upload.addEventListener("files-change", (event) => {
-    group.replaceChildren(
-      ...event.detail.files.map(() => {
-        const item = document.createElement("div");
-        item.dataset.xhPart = "item";
-        item.innerHTML =
-          '<span data-xh-part="item-preview"></span>' +
-          '<span data-xh-part="item-name"></span>' +
-          '<span data-xh-part="item-size-text"></span>' +
-          '<button data-xh-part="item-delete-trigger"></button>';
-        return item;
-      })
-    );
-  });
-</script>
+<div style="width: 100%; max-width: 480px">
+  <xh-file-upload label="附件"></xh-file-upload>
+</div>
 ```
 
 ## 组件结构
@@ -102,6 +52,12 @@ import {
 加粗的是必需部件。
 
 `data-scope="file-upload"`：`root` · `label` · `dropzone` · `trigger` · **`hidden-input`** · `list` · `item` · `item-name` · `item-link` · `item-size-text` · `item-preview` · `item-progress` · `item-delete-trigger` · `clear-trigger`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、投放区、表单影子、文件列表，`clearable` 时末尾带清空钮。给了 `label` 才铺标题；投放区的说明文字取 `translations.dropzone`，投放区是唯一可聚焦的打开入口，不另铺选择钮。列表里 `allFiles` 每个文件一行（缩略图、文件名、大小、进度与删除钮），按 `fileKey` 认行，删掉中间一行时替身留在原处淡出。远程附件的 `url` 经安全判定（只放行 http、https、mailto、tel 与相对地址）后，文件名铺成链接 `item-link`；地址不安全时文件名是纯文字。Web Components 里标题与投放区的内容可以写在宿主的直接子节点 `slot="label"`、`slot="dropzone"` 上接管。
+
+标准结构不铺的部件：`trigger`。
 
 ## 示例
 
@@ -185,6 +141,96 @@ const translations = {
     <span data-demo-output :title="rejected || undefined">被拒：{{ rejected || "（暂无）" }}</span>
   </div>
 </template>
+```
+
+```tsx
+import type { FileUploadFile } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFileUploadClearTrigger,
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemPreview,
+  XhFileUploadItemSizeText,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const reasonText: Record<string, string> = {
+  "type": "类型不符",
+  "size-too-large": "太大",
+  "size-too-small": "太小",
+  "too-many-files": "放不下",
+};
+
+// 单条删除按钮的可及名字带上文件名，读屏才分得出删的是哪一条
+const translations = {
+  deleteItem: (file: FileUploadFile) => `删除 ${file.name}`,
+  clearTrigger: "清空全部",
+};
+
+// key 只收字符串：同名同大小是两份不同的文件，把改动时间也拼进去才分得开
+function keyOf(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+export default function Demo(): ReactNode {
+  const [rejected, setRejected] = useState("");
+
+  // 一个文件可能同时命中多条理由
+  function onReject(details: { files: { file: File; reasons: string[] }[] }): void {
+    setRejected(details.files
+      .map(
+        it => `${it.file.name}（${it.reasons.map(r => reasonText[r] ?? r).join("、")}）`,
+      )
+      .join("；"));
+  }
+
+  return (
+    <div style={{ width: "100%", maxWidth: "480px", display: "grid", gap: "12px" }}>
+      <XhFileUploadRoot
+        accept="image/*"
+        maxFiles={3}
+        maxFileSize={512 * 1024}
+        translations={translations}
+        onFileReject={onReject}
+      >
+        {({ acceptedFiles }) => (
+          <>
+            <XhFileUploadLabel>图片</XhFileUploadLabel>
+            <XhFileUploadDropzone>
+              <span>只收图片，最多 3 张</span>
+              <span>单张不超过 512 KB</span>
+            </XhFileUploadDropzone>
+            <div>
+              <XhFileUploadTrigger>选择图片</XhFileUploadTrigger>
+            </div>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList>
+              {acceptedFiles.map(file => (
+                <XhFileUploadItem key={keyOf(file)} file={file}>
+                  <XhFileUploadItemPreview />
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemSizeText />
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+            {/* 列表为空时清空按钮照常在位可聚焦，只打 data-empty 由皮肤压淡 */}
+            <XhFileUploadClearTrigger>清空</XhFileUploadClearTrigger>
+          </>
+        )}
+      </XhFileUploadRoot>
+      <span data-demo-output title={rejected || undefined}>{`被拒：${rejected || "（暂无）"}`}</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -326,6 +372,73 @@ function onFilesChange(details: { files: File[] }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemSizeText,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// key 只收字符串：同名同大小是两份不同的文件，把改动时间也拼进去才分得开
+function keyOf(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+export default function Demo(): ReactNode {
+  const [files, setFiles] = useState<File[]>([]);
+
+  // 变化之后的完整列表，不是增量
+  function onFilesChange(details: { files: File[] }): void {
+    setFiles(details.files);
+  }
+
+  return (
+    <div style={{ width: "100%", maxWidth: "480px", display: "grid", gap: "12px" }}>
+      <XhFileUploadRoot files={files} maxFiles={5} onFilesChange={onFilesChange}>
+        {({ acceptedFiles }) => (
+          <>
+            <XhFileUploadLabel>受控列表</XhFileUploadLabel>
+            <XhFileUploadDropzone>
+              <span>选进来的文件由外部数组保管</span>
+            </XhFileUploadDropzone>
+            <div>
+              <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
+            </div>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList>
+              {acceptedFiles.map(file => (
+                <XhFileUploadItem key={keyOf(file)} file={file}>
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemSizeText />
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+          </>
+        )}
+      </XhFileUploadRoot>
+
+      <div>
+        <XhButton size="sm" disabled={!files.length} onClick={() => setFiles([])}>
+          从外面清空
+        </XhButton>
+      </div>
+      <span data-demo-output>{`宿主持有 ${files.length} 个文件`}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <xh-file-upload id="file-upload-controlled" max-files="5">
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 480px">
@@ -417,6 +530,34 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadLabel,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "480px" }}>
+      <XhFileUploadRoot disabled>
+        <XhFileUploadLabel>附件</XhFileUploadLabel>
+        <XhFileUploadDropzone>
+          <span>当前不接受上传</span>
+        </XhFileUploadDropzone>
+        <div>
+          <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
+        </div>
+        <XhFileUploadHiddenInput />
+      </XhFileUploadRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <xh-file-upload disabled>
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 480px">
@@ -492,6 +633,71 @@ const translations = { clearTrigger: "清空全部" };
     </XhFileUploadRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFileUploadClearTrigger,
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemPreview,
+  XhFileUploadItemSizeText,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+
+// 预置项就是普通的 File，与用户挑进来的那些没有区别
+const initialFiles = [
+  new File(["甲方与乙方就本次合作达成如下条款……"], "合同正文.txt", { type: "text/plain" }),
+  new File(["# 交付说明\n\n分三批交付。"], "交付说明.md", { type: "text/markdown" }),
+];
+
+// 清空钮写了「清空」两个字，读屏名得以它开头：名字取 translations
+const translations = { clearTrigger: "清空全部" };
+
+// key 只收字符串：同名同大小是两份不同的文件，把改动时间也拼进去才分得开
+function keyOf(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "480px" }}>
+      <XhFileUploadRoot defaultFiles={initialFiles} maxFiles={4} translations={translations}>
+        {({ acceptedFiles }) => (
+          <>
+            <XhFileUploadLabel>随件资料</XhFileUploadLabel>
+            <XhFileUploadDropzone>
+              <span>已经带了两份进来</span>
+              <span>再拖几份也收，最多 4 份</span>
+            </XhFileUploadDropzone>
+            <div>
+              <XhFileUploadTrigger>继续添加</XhFileUploadTrigger>
+            </div>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList>
+              {acceptedFiles.map(file => (
+                <XhFileUploadItem key={keyOf(file)} file={file}>
+                  <XhFileUploadItemPreview />
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemSizeText />
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+            <XhFileUploadClearTrigger>清空</XhFileUploadClearTrigger>
+          </>
+        )}
+      </XhFileUploadRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -601,6 +807,60 @@ const noLimit = Number.POSITIVE_INFINITY;
     </XhFileUploadRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemSizeText,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+
+const noLimit = Number.POSITIVE_INFINITY;
+
+// key 只收字符串：同名同大小是两份不同的文件，把改动时间也拼进去才分得开
+function keyOf(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "480px" }}>
+      <XhFileUploadRoot directory maxFiles={noLimit}>
+        {({ acceptedFiles }) => (
+          <>
+            <XhFileUploadLabel>整个目录</XhFileUploadLabel>
+            <XhFileUploadDropzone>
+              <span>挑一个目录，里面的文件全收</span>
+            </XhFileUploadDropzone>
+            <div>
+              <XhFileUploadTrigger>选择目录</XhFileUploadTrigger>
+            </div>
+            <XhFileUploadHiddenInput />
+            <span data-demo-output>{`共 ${acceptedFiles.length} 个文件`}</span>
+            <XhFileUploadList style={{ maxBlockSize: "220px", overflow: "auto" }}>
+              {acceptedFiles.map(file => (
+                <XhFileUploadItem key={keyOf(file)} file={file}>
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemSizeText />
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+          </>
+        )}
+      </XhFileUploadRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -731,6 +991,98 @@ onBeforeUnmount(() => {
 </template>
 ```
 
+```tsx
+import type { FileUploadFile } from "@xihan-ui/headless";
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemPreview,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+import { useEffect, useRef } from "react";
+
+const wall: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+};
+
+const card = {
+  "flexDirection": "column",
+  "alignItems": "stretch",
+  "--xh-file-upload-preview-size": "96px",
+} as CSSProperties;
+
+// 单条删除钮写了「移除」，读屏名得以它开头，再带上文件名才分得出移的是哪一张
+const translations = {
+  deleteItem: (file: FileUploadFile) => `移除 ${file.name}`,
+};
+
+// key 只收字符串：同名同大小是两份不同的文件，把改动时间也拼进去才分得开
+function keyOf(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+export default function Demo(): ReactNode {
+  // 一个文件一条地址，取过就留着，卸载时统一交还
+  const urls = useRef(new Map<File, string>());
+
+  useEffect(() => {
+    const cache = urls.current;
+    return () => {
+      cache.forEach(url => URL.revokeObjectURL(url));
+      cache.clear();
+    };
+  }, []);
+
+  function previewUrl(file: File): string {
+    const cached = urls.current.get(file);
+    if (cached) {
+      return cached;
+    }
+    const url = URL.createObjectURL(file);
+    urls.current.set(file, url);
+    return url;
+  }
+
+  return (
+    <div style={{ width: "100%", maxWidth: "480px" }}>
+      <XhFileUploadRoot accept="image/*" maxFiles={6} translations={translations}>
+        {({ acceptedFiles }) => (
+          <>
+            <XhFileUploadLabel>相册</XhFileUploadLabel>
+            <XhFileUploadDropzone>
+              <span>把图片拖进来，最多 6 张</span>
+            </XhFileUploadDropzone>
+            <div>
+              <XhFileUploadTrigger>选择图片</XhFileUploadTrigger>
+            </div>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList style={wall}>
+              {acceptedFiles.map(file => (
+                <XhFileUploadItem key={keyOf(file)} file={file} style={card}>
+                  <XhFileUploadItemPreview>
+                    <img src={previewUrl(file)} alt="" />
+                  </XhFileUploadItemPreview>
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemDeleteTrigger>移除</XhFileUploadItemDeleteTrigger>
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+          </>
+        )}
+      </XhFileUploadRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <xh-file-upload id="file-upload-wall" accept="image/*" max-files="6">
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 480px">
@@ -847,6 +1199,82 @@ function onFileReject(details: { files: { file: File; reasons: string[] }[] }) {
     <span data-demo-output :title="dropped || undefined">同名挡下：{{ dropped || "（暂无）" }}</span>
   </div>
 </template>
+```
+
+```tsx
+import type { FileUploadValidateContext } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemSizeText,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// key 只收字符串：同名同大小是两份不同的文件，把改动时间也拼进去才分得开
+function keyOf(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+// 列表里已有同名的，或同一批里排在它前面的有同名的，就报 duplicate
+function validate(file: File, context: FileUploadValidateContext): string | null {
+  const earlier = context.files.slice(0, context.files.indexOf(file));
+  const taken = [...context.acceptedFiles, ...earlier].some(other => other.name === file.name);
+  return taken ? "duplicate" : null;
+}
+
+export default function Demo(): ReactNode {
+  const [dropped, setDropped] = useState("");
+
+  // 拒收的文件与内建原因（类型、大小、数量）走同一条通道，按码挑出自己关心的那一类
+  function onFileReject(details: { files: { file: File; reasons: string[] }[] }): void {
+    setDropped(details.files
+      .filter(rejection => rejection.reasons.includes("duplicate"))
+      .map(rejection => rejection.file.name)
+      .join("、"));
+  }
+
+  return (
+    <div style={{ width: "100%", maxWidth: "480px", display: "grid", gap: "12px" }}>
+      <XhFileUploadRoot
+        maxFiles={6}
+        validate={validate}
+        onFileReject={onFileReject}
+      >
+        {({ acceptedFiles }) => (
+          <>
+            <XhFileUploadLabel>去重后的附件</XhFileUploadLabel>
+            <XhFileUploadDropzone>
+              <span>同名文件只收最先来的那份</span>
+            </XhFileUploadDropzone>
+            <div>
+              <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
+            </div>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList>
+              {acceptedFiles.map(file => (
+                <XhFileUploadItem key={keyOf(file)} file={file}>
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemSizeText />
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+          </>
+        )}
+      </XhFileUploadRoot>
+
+      <span data-demo-output title={dropped || undefined}>{`同名挡下：${dropped || "（暂无）"}`}</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -989,6 +1417,97 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
   </XhFileUploadRoot>
   <p>试试选一个文件名带「坏」字的文件，看失败与重试。</p>
 </template>
+```
+
+```tsx
+import type { FileUploadRequest, FileUploadResult } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+  XhProgress,
+} from "@xihan-ui/react";
+
+// 演示用的假传输：一秒走完，文件名带「坏」字的在半路失败；真实实现把 signal 接给请求库即可
+function upload(request: FileUploadRequest): Promise<FileUploadResult> {
+  return new Promise((resolve, reject) => {
+    let progress = 0;
+    const timer = setInterval(() => {
+      if (request.signal.aborted) {
+        clearInterval(timer);
+        reject(new Error("aborted"));
+        return;
+      }
+      progress += 20;
+      request.onProgress(progress);
+      if (progress >= 60 && request.file.name.includes("坏")) {
+        clearInterval(timer);
+        reject(new Error("网络中断"));
+        return;
+      }
+      if (progress >= 100) {
+        clearInterval(timer);
+        resolve({ url: `https://cdn.example.com/${request.file.name}` });
+      }
+    }, 200);
+    request.signal.addEventListener("abort", () => clearInterval(timer));
+  });
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhFileUploadRoot
+        maxFiles={Infinity}
+        upload={upload}
+        style={{ maxInlineSize: "420px" }}
+      >
+        {({ acceptedFiles, uploadOf, startUpload }) => (
+          <>
+            <XhFileUploadLabel>附件</XhFileUploadLabel>
+            <XhFileUploadDropzone>拖进来或点击选择，收下即开传</XhFileUploadDropzone>
+            <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList>
+              {acceptedFiles.map((file) => {
+                const snapshot = uploadOf(file);
+                return (
+                  <XhFileUploadItem key={file.name} file={file}>
+                    <XhFileUploadItemName />
+                    {snapshot?.status === "uploading"
+                      ? <XhProgress value={snapshot.progress} style={{ flex: 1 }} />
+                      : null}
+                    {snapshot?.status === "done"
+                      ? <span>{`已传到 ${snapshot.url}`}</span>
+                      : null}
+                    {snapshot?.status === "error"
+                      ? (
+                          <>
+                            <span style={{ color: "var(--xh-fg-danger)" }}>失败</span>
+                            <XhButton size="sm" variant="outline" onClick={() => startUpload(file)}>重试</XhButton>
+                          </>
+                        )
+                      : null}
+                    <XhFileUploadItemDeleteTrigger />
+                  </XhFileUploadItem>
+                );
+              })}
+            </XhFileUploadList>
+          </>
+        )}
+      </XhFileUploadRoot>
+      <p>试试选一个文件名带「坏」字的文件，看失败与重试。</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1208,6 +1727,90 @@ onBeforeUnmount(() => {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemSizeText,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+import { useEffect, useRef } from "react";
+
+// key 只收字符串：同名同大小是两份不同的文件，把改动时间也拼进去才分得开
+function keyOf(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+export default function Demo(): ReactNode {
+  // 一个文件一条地址，取过就留着，卸载时统一交还
+  const urls = useRef(new Map<File, string>());
+
+  useEffect(() => {
+    const cache = urls.current;
+    return () => {
+      cache.forEach(url => URL.revokeObjectURL(url));
+      cache.clear();
+    };
+  }, []);
+
+  function urlOf(file: File): string {
+    const cached = urls.current.get(file);
+    if (cached) {
+      return cached;
+    }
+    const url = URL.createObjectURL(file);
+    urls.current.set(file, url);
+    return url;
+  }
+
+  // 自己接管下载：这里换了个存盘名，换成签名地址或先取回 blob 也是同一个位置
+  function saveCopy(file: File): void {
+    const link = document.createElement("a");
+    link.href = urlOf(file);
+    link.download = `副本-${file.name}`;
+    link.click();
+  }
+
+  return (
+    <div style={{ width: "100%", maxWidth: "520px" }}>
+      <XhFileUploadRoot maxFiles={5}>
+        {({ acceptedFiles }) => (
+          <>
+            <XhFileUploadLabel>资料</XhFileUploadLabel>
+            <XhFileUploadDropzone>
+              <span>放几份文件进来，每条后面就带上下载口</span>
+            </XhFileUploadDropzone>
+            <div>
+              <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
+            </div>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList>
+              {acceptedFiles.map(file => (
+                <XhFileUploadItem key={keyOf(file)} file={file}>
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemSizeText />
+                  <XhButton as="a" variant="ghost" size="sm" href={urlOf(file)} download={file.name}>下载</XhButton>
+                  <XhButton variant="ghost" size="sm" onClick={() => saveCopy(file)}>存为副本</XhButton>
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+          </>
+        )}
+      </XhFileUploadRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <xh-file-upload id="file-upload-download" max-files="5">
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 520px">
@@ -1316,6 +1919,68 @@ const remoteFiles = ref<FileUploadRemoteFile[]>([
   </XhFileUploadRoot>
   <p>剩余名额与新选文件共享；删除服务器附件只改 remote-files，落库由宿主决定。</p>
 </template>
+```
+
+```tsx
+import type { FileUploadRemoteFile } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadItemSizeText,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  // 编辑场景：这两条是服务端返回的既有附件，不是本地 File
+  const [remoteFiles, setRemoteFiles] = useState<FileUploadRemoteFile[]>([
+    { id: "a1", name: "合同扫描件.pdf", size: 382_000, type: "application/pdf", url: "https://cdn.example.com/a1.pdf" },
+    { id: "a2", name: "报价单.xlsx", size: 51_200, url: "https://cdn.example.com/a2.xlsx" },
+  ]);
+
+  return (
+    <>
+      <XhFileUploadRoot
+        remoteFiles={remoteFiles}
+        onRemoteFilesChange={details => setRemoteFiles(details.files)}
+        maxFiles={4}
+        style={{ maxInlineSize: "420px" }}
+      >
+        {({ allFiles }) => (
+          <>
+            <XhFileUploadLabel>{`附件（最多 4 个，已有 ${remoteFiles.length} 个在服务器上）`}</XhFileUploadLabel>
+            <XhFileUploadDropzone>拖进来或点击选择</XhFileUploadDropzone>
+            <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
+            <XhFileUploadHiddenInput />
+            <XhFileUploadList>
+              {allFiles.map((file, i) => (
+                <XhFileUploadItem
+                  key={"id" in file ? file.id : `local-${i}`}
+                  file={file}
+                >
+                  <XhFileUploadItemName />
+                  <XhFileUploadItemSizeText />
+                  {"url" in file && file.url
+                    ? <a href={file.url} target="_blank" rel="noreferrer">查看</a>
+                    : null}
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              ))}
+            </XhFileUploadList>
+          </>
+        )}
+      </XhFileUploadRoot>
+      <p>剩余名额与新选文件共享；删除服务器附件只改 remote-files，落库由宿主决定。</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1487,6 +2152,92 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 </template>
 ```
 
+```tsx
+import type { FileUploadRequest, FileUploadResult, FileUploadStatus } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhFileUploadDropzone,
+  XhFileUploadHiddenInput,
+  XhFileUploadItem,
+  XhFileUploadItemDeleteTrigger,
+  XhFileUploadItemName,
+  XhFileUploadLabel,
+  XhFileUploadList,
+  XhFileUploadRoot,
+  XhFileUploadTrigger,
+  XhProgress,
+} from "@xihan-ui/react";
+
+const statusText: Record<FileUploadStatus, string> = {
+  idle: "未开始",
+  queued: "排队中",
+  uploading: "上传中",
+  done: "已传完",
+  error: "失败",
+  canceled: "已取消",
+};
+
+// 演示用的假传输：两秒走完；真实实现把 signal 接给请求库，取消与删除都经它中止
+function upload(request: FileUploadRequest): Promise<FileUploadResult> {
+  return new Promise((resolve, reject) => {
+    let progress = 0;
+    const timer = setInterval(() => {
+      progress += 10;
+      request.onProgress(progress);
+      if (progress >= 100) {
+        clearInterval(timer);
+        resolve({});
+      }
+    }, 200);
+    request.signal.addEventListener("abort", () => {
+      clearInterval(timer);
+      reject(request.signal.reason);
+    });
+  });
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFileUploadRoot
+      maxFiles={Infinity}
+      maxConcurrentUploads={2}
+      upload={upload}
+      style={{ maxInlineSize: "420px" }}
+    >
+      {({ acceptedFiles, uploadOf, startUpload, cancelUpload }) => (
+        <>
+          <XhFileUploadLabel>附件</XhFileUploadLabel>
+          <XhFileUploadDropzone>一次多选几份，同时只传两份</XhFileUploadDropzone>
+          <XhFileUploadTrigger>选择文件</XhFileUploadTrigger>
+          <XhFileUploadHiddenInput />
+          <XhFileUploadList>
+            {acceptedFiles.map((file) => {
+              const status = uploadOf(file)?.status ?? "idle";
+              return (
+                <XhFileUploadItem key={file.name} file={file}>
+                  <XhFileUploadItemName />
+                  {status === "uploading"
+                    ? <XhProgress value={uploadOf(file)?.progress} style={{ flex: 1 }} />
+                    : <span style={{ flex: 1 }}>{statusText[status]}</span>}
+                  {status === "uploading" || status === "queued"
+                    ? <XhButton size="sm" variant="outline" onClick={() => cancelUpload(file)}>取消</XhButton>
+                    : null}
+                  {status === "canceled"
+                    ? <XhButton size="sm" variant="outline" onClick={() => startUpload(file)}>重新上传</XhButton>
+                    : null}
+                  <XhFileUploadItemDeleteTrigger />
+                </XhFileUploadItem>
+              );
+            })}
+          </XhFileUploadList>
+        </>
+      )}
+    </XhFileUploadRoot>
+  );
+}
+```
+
 ```html
 <xh-file-upload id="file-upload-queue" max-files="99" max-concurrent-uploads="2">
   <div data-xh-part="root" style="max-inline-size: 420px">
@@ -1624,17 +2375,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 
 ### 特性
 
-- 超出 `maxFiles` / `maxFileSize` / `minFileSize` 的文件立即被拒绝，`onFileReject` 逐个报告原因。
-- `autoUpload` 决定选择后立即上传还是等待提交。
-- `remoteFiles` 回显服务器上已有的附件，与本次新选的文件并列在同一个列表中。
-- `validate` 在类型与大小校验之后逐个判定，返回拒绝码即拒收，与内建原因一起进 `onFileReject`。
-- 焦点在组件里时可以直接粘贴文件（`allowPaste`，默认开启），与选择、投放走同一道校验。
-- 上传生命周期（完成、失败、取消）各有回调；`maxConcurrentUploads` 限定同时在传的份数，其余排队。
-- `readOnly` 时列表改不动（选择、拖放、粘贴、删除与清空都不收），已经开始的传输照常；`required` 时标题画星号，列表为空时文件输入带原生 `required`。
-- `cancelUpload` 中止传输但保留文件，`startUpload` 让取消或失败的文件重新开传；删除文件同样中止它的传输。
 - `upload` 返回 `{ id }` 时，传完的文件转成服务器已有附件：从 `files` 移出、追加进 `remoteFiles`，表单值直接是附件记录。`remoteFiles` 受控时宿主写回含这个 id 的列表之后才移出。
-- 点标题只把焦点交给投放区（没写投放区时交给选择钮），不弹出选择框；`label` 的 `for` 仍指向隐藏输入，原生关联与必填提示照旧。禁用时投放区退出 Tab 序列，只读时留在 Tab 序列里，两者都报 `aria-disabled`、不收拖放与粘贴。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是投放区（说明文字取 `translations.dropzone`）、表单影子与文件列表，`clearable` 时末尾带清空钮。投放区是唯一可聚焦的打开入口，不另铺选择钮；列表里 `allFiles` 每个文件一行（缩略图、文件名、大小、进度与删除钮），按 `fileKey` 认行，删掉中间一行时替身留在原处淡出。远程附件的 `url` 经安全判定（只放行 http、https、mailto、tel 与相对地址）后，文件名铺成链接 `item-link`，打开方式取 `linkTarget`（缺省当前页，`_blank` 时带 `rel="noopener noreferrer"`）；地址不安全时文件名是纯文字。只读时链接照常可聚焦、可打开，禁用时退出 Tab 序列。Web Components 里标题与投放区的内容可以写在宿主的直接子节点 `slot="label"`、`slot="dropzone"` 上接管。
 
 ### 组合
 
@@ -1657,8 +2398,8 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-file-upload>` |
-| Vue 组件 | `XhFileUploadClearTrigger` `XhFileUploadDropzone` `XhFileUploadHiddenInput` `XhFileUploadItem` `XhFileUploadItemDeleteTrigger` `XhFileUploadItemLink` `XhFileUploadItemName` `XhFileUploadItemPreview` `XhFileUploadItemProgress` `XhFileUploadItemSizeText` `XhFileUploadLabel` `XhFileUploadList` `XhFileUploadRoot` `XhFileUploadTrigger` |
-| 组合式函数 | `useFileUpload` |
+| Vue / React 组件 | `XhFileUploadClearTrigger` `XhFileUploadDropzone` `XhFileUploadHiddenInput` `XhFileUploadItem` `XhFileUploadItemDeleteTrigger` `XhFileUploadItemLink` `XhFileUploadItemName` `XhFileUploadItemPreview` `XhFileUploadItemProgress` `XhFileUploadItemSizeText` `XhFileUploadLabel` `XhFileUploadList` `XhFileUploadRoot` `XhFileUploadTrigger` |
+| Vue 组合式函数 | `useFileUpload` |
 | 状态机 | `fileUploadMachine` |
 | 皮肤 | `@xihan-ui/styles/file-upload.css` |
 
@@ -1672,6 +2413,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `maxFiles` | `number` |  | 最多保留的文件数，默认 1。提供 Infinity 即不限。 |
 | `maxFileSize` | `number` |  | 单个文件的字节上限，默认不限。 |
 | `minFileSize` | `number` |  | 单个文件的字节下限，默认 0（拦截 0 字节的空文件可设为 1）。 |
+| `size` | `Size` |  | 尺寸档：选择文件钮与列表行的字号随档换，清空钮与逐条删除钮不随档，缺省 md。 |
 | `disabled` | `boolean` |  |  |
 | `invalid` | `boolean` |  | 校验失败标注；只作用于样式与 data-invalid，不阻断接收文件。 |
 | `readOnly` | `boolean` |  | 只读：列表改不动——选择、拖放、粘贴、删除与清空都不收，已经开始的传输照常进行。 投放区与三种按钮仍可聚焦，报 aria-disabled="true"。 |
@@ -1679,7 +2421,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `name` | `string` |  | 表单字段名；提供后隐藏输入才参与提交。 |
 | `files` | `File[]` |  | 已选文件。提供即受控：cell 直读 prop，写入只发 onFilesChange 不落内部值。 |
 | `defaultFiles` | `File[]` |  |  |
-| `allowDrop` | `boolean` |  | 是否接受拖拽投放，默认 true。关闭后投放区不再拦截默认行为，也不再输出 data-dragging。 |
+| `droppable` | `boolean` |  | 是否接受拖拽投放，默认 true。关闭后投放区不再拦截默认行为，也不再输出 data-dragging。 |
 | `allowPaste` | `boolean` |  | 是否接受粘贴，默认 true：焦点在组件里（投放区、选择钮、删除钮）时 Ctrl / Cmd+V 收下剪贴板里的文件， 与选择、投放走同一道校验。剪贴板里没有文件时不拦截，文字照常粘贴到别处。 |
 | `validate` | `(file: File, context: FileUploadValidateContext) => string \| string[] \| null \| undefined` |  | 作者自己的准入判定，在类型与大小校验通过之后、数量上限之前逐个调用：返回拒绝码（一个或一组）即拒收， 拒收的文件连同返回的码一起进 onFileReject，不占数量名额；返回 null / undefined / 空数组即放行。 只接受同步判定；要读图片尺寸之类的异步检查放进 upload，失败时抛错走 onUploadError。 |
 | `maxConcurrentUploads` | `number` |  | 同时在传的文件数上限，默认不限。到了上限的文件报 queued 排队，前面的传完、失败或被取消后按列表顺序补上。 |
@@ -1714,12 +2456,12 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `files-change` | `FileUploadFilesChangeDetails` | 列表变化；detail 为 `{ files: File[] }` |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 | `remote-files-change` | `FileUploadRemoteFilesChangeDetails` | 远程附件列表变化；detail 为 `{ files: FileUploadRemoteFile[] }` |
 | `upload-complete` | `FileUploadCompleteDetails` | 单个文件传输完成；detail 为 `{ file, url?, id? }`，带 id 时这个文件随后转入 remoteFiles |
 | `upload-error` | `FileUploadErrorDetails` | 单个文件传输失败；detail 为 `{ file, error }` |
@@ -1756,8 +2498,8 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 
 | 部件 | 取值 |
 | --- | --- |
-| `item` | uploadOf(file)?.status |
-| `item-progress` | upload?.status |
+| `item` | 'idle' \| 'canceled' \| 'error' \| 'done' \| 'queued' \| 'uploading'（条件成立时才出现） |
+| `item-progress` | 'idle' \| 'canceled' \| 'error' \| 'done' \| 'queued' \| 'uploading'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -1834,20 +2576,23 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | --- | --- | --- |
 | `dropzone` | `aria-disabled` | 'false' \| 'true' |
 | `dropzone` | `aria-invalid` | 'true' \| 'false' |
-| `dropzone` | `aria-label` | undefined \| props.ariaLabel |
+| `dropzone` | `aria-label` | props.ariaLabel（条件成立时才出现） |
 | `dropzone` | `aria-labelledby` | `label` 部件的 id `dropzone` 部件的 id \| `dropzone` 部件的 id |
 | `dropzone` | `role` | 'button' |
-| `trigger` | `aria-disabled` | 'true' \| undefined |
+| `trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `hidden-input` | `aria-labelledby` | `label` 部件的 id `dropzone` 部件的 id \| `dropzone` 部件的 id |
 | `list` | `role` | 'list' |
 | `item` | `role` | 'listitem' |
-| `item-link` | `aria-disabled` | 'true' \| undefined |
+| `item-link` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `item-preview` | `aria-hidden` | 'true' |
 | `item-progress` | `aria-hidden` | 'true' |
-| `item-delete-trigger` | `aria-disabled` | 'true' \| undefined |
+| `item-delete-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `item-delete-trigger` | `aria-label` | label.deleteItem(file) |
-| `clear-trigger` | `aria-disabled` | 'true' \| undefined |
+| `clear-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `clear-trigger` | `aria-label` | label.clearTrigger |
+
+- 点标题只把焦点交给投放区（没写投放区时交给选择钮），不弹出选择框；`label` 的 `for` 仍指向隐藏输入，原生关联与必填提示照旧。
+- 附件链接只读时照常可聚焦、可打开，禁用时退出 Tab 序列。
 
 ## 样式参考
 
@@ -1869,6 +2614,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-required` | ''（条件成立时才出现） |
+| `root` | `data-size` | props.size |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `label` | `data-required` | ''（条件成立时才出现） |
 | `dropzone` | `data-disabled` | ''（条件成立时才出现） |
@@ -1881,24 +2627,26 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |
 | `trigger` | `data-xh-action-profile` | 'text' |
-| `trigger` | `data-xh-action-size` | 'md' |
+| `trigger` | `data-xh-action-size` | props.size |
 | `trigger` | `data-xh-action-variant` | 'outline' |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 | `list` | `data-disabled` | ''（条件成立时才出现） |
 | `list` | `data-empty` | ''（条件成立时才出现） |
 | `list` | `data-instant` | ''（条件成立时才出现） |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-file-name` | file.name |
-| `item` | `data-file-size` | undefined \| String(file.size) \| String(file.size) |
+| `item` | `data-file-size` | 数值（条件成立时才出现） |
 | `item` | `data-remote` | ''（条件成立时才出现） |
-| `item` | `data-state` | uploadOf(file)?.status |
+| `item` | `data-state` | 'idle' \| 'canceled' \| 'error' \| 'done' \| 'queued' \| 'uploading'（条件成立时才出现） |
 | `item-name` | `data-disabled` | ''（条件成立时才出现） |
 | `item-link` | `data-disabled` | ''（条件成立时才出现） |
 | `item-size-text` | `data-disabled` | ''（条件成立时才出现） |
-| `item-size-text` | `data-file-size` | undefined \| String(file.size) \| String(file.size) |
+| `item-size-text` | `data-file-size` | 数值（条件成立时才出现） |
 | `item-preview` | `data-disabled` | ''（条件成立时才出现） |
 | `item-preview` | `data-file-type` | (isRemote(file) ? file.type ?? '' : file.type) \|\| 'un… |
+| `item-preview` | `data-xh-glyph` | '' |
 | `item-progress` | `data-disabled` | ''（条件成立时才出现） |
-| `item-progress` | `data-state` | upload?.status |
+| `item-progress` | `data-state` | 'idle' \| 'canceled' \| 'error' \| 'done' \| 'queued' \| 'uploading'（条件成立时才出现） |
 | `item-delete-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `item-delete-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `item-delete-trigger` | `data-readonly` | ''（条件成立时才出现） |
@@ -1907,6 +2655,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `item-delete-trigger` | `data-xh-action-profile` | 'icon' |
 | `item-delete-trigger` | `data-xh-action-size` | 'xs' |
 | `item-delete-trigger` | `data-xh-action-variant` | 'ghost' |
+| `item-delete-trigger` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-empty` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -1916,6 +2665,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `clear-trigger` | `data-xh-action-profile` | 'text' |
 | `clear-trigger` | `data-xh-action-size` | 'sm' |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1924,18 +2674,18 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-file-upload-clear-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | file-upload 的 clear-trigger 部件 background-color 覆盖槽。 |
 | `--xh-file-upload-clear-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | file-upload 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-file-upload-clear-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-muted` | file-upload 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-file-upload-clear-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | file-upload 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-file-upload-clear-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | file-upload 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-file-upload-clear-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | file-upload 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-file-upload-clear-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-_action-profile-font-size` | file-upload 的 clear-trigger 部件 font-size 覆盖槽。 |
 | `--xh-file-upload-clear-gap` | `clear-trigger` | `gap` | `default` | `--xh-_action-profile-gap` | file-upload 的 clear-trigger 部件 gap 覆盖槽。 |
 | `--xh-file-upload-clear-h` | `clear-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | file-upload 的 clear-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-file-upload-clear-px` | `clear-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | file-upload 的 clear-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-file-upload-clear-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-control` | file-upload 的 clear-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-file-upload-delete-bg-active` | `item-delete-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | file-upload 的 item-delete-trigger 部件 background-color 覆盖槽。 |
 | `--xh-file-upload-delete-bg-hover` | `item-delete-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | file-upload 的 item-delete-trigger 部件 background-color 覆盖槽。 |
-| `--xh-file-upload-delete-fg` | `item-delete-trigger` | `color` | `default` | `--xh-fg-muted` | file-upload 的 item-delete-trigger 部件 color 覆盖槽。 |
+| `--xh-file-upload-delete-bg-pressed` | `item-delete-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | file-upload 的 item-delete-trigger 部件 background-color 覆盖槽。 |
+| `--xh-file-upload-delete-fg` | `item-delete-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | file-upload 的 item-delete-trigger 部件 color 覆盖槽。 |
 | `--xh-file-upload-delete-fg-hover` | `item-delete-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-danger-hover` | file-upload 的 item-delete-trigger 部件 color 覆盖槽。 |
 | `--xh-file-upload-delete-radius` | `item-delete-trigger` | `border-radius` | `default` | `--xh-shape-control` | file-upload 的 item-delete-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-file-upload-delete-size` | `item-delete-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | file-upload 的 item-delete-trigger 部件 block-size、inline-size 覆盖槽。 |
@@ -1945,7 +2695,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `--xh-file-upload-dropzone-bg-hover` | `dropzone` | `background` | `disabled`<br>`dragging`<br>`hover`<br>`invalid`<br>`not([data-disabled], [data-readonly], [data-invalid], [data-dragging])`<br>`readonly` | `--xh-bg-subtle-hover` | file-upload 的 dropzone 部件 background 覆盖槽。 |
 | `--xh-file-upload-dropzone-border` | `dropzone` | `border` | `default` | `--xh-border-control` | file-upload 的 dropzone 部件 border 覆盖槽。 |
 | `--xh-file-upload-dropzone-border-dragging` | `dropzone` | `border-color` | `dragging` | `--xh-bg-brand` | file-upload 的 dropzone 部件 border-color 覆盖槽。 |
-| `--xh-file-upload-dropzone-border-focus` | `dropzone` | `border-color` | `disabled`<br>`dragging`<br>`focus-visible`<br>`invalid`<br>`not([data-disabled], [data-invalid], [data-dragging])` | `--xh-_tone` | file-upload 的 dropzone 部件 border-color 覆盖槽。 |
+| `--xh-file-upload-dropzone-border-focus` | `dropzone` | `border-color` | `disabled`<br>`dragging`<br>`focus-visible`<br>`invalid`<br>`not([data-disabled], [data-invalid], [data-dragging])` | `--xh-border-control-focus` | file-upload 的 dropzone 部件 border-color 覆盖槽。 |
 | `--xh-file-upload-dropzone-border-hover` | `dropzone` | `border-color` | `disabled`<br>`dragging`<br>`hover`<br>`invalid`<br>`not([data-disabled], [data-readonly], [data-invalid], [data-dragging])`<br>`readonly` | `--xh-border-strong` | file-upload 的 dropzone 部件 border-color 覆盖槽。 |
 | `--xh-file-upload-dropzone-border-invalid` | `dropzone` | `border-color` | `invalid` | `--xh-border-invalid` | file-upload 的 dropzone 部件 border-color 覆盖槽。 |
 | `--xh-file-upload-dropzone-fg` | `dropzone` | `color` | `default` | `--xh-fg-default` | file-upload 的 dropzone 部件 color 覆盖槽。 |
@@ -1956,7 +2706,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `--xh-file-upload-dropzone-py` | `dropzone` | `padding-block` | `default` | `--xh-space-5` | file-upload 的 dropzone 部件 padding-block 覆盖槽。 |
 | `--xh-file-upload-dropzone-radius` | `dropzone` | `border-radius` | `default` | `--xh-shape-control` | file-upload 的 dropzone 部件 border-radius 覆盖槽。 |
 | `--xh-file-upload-gap` | `label`<br>`root` | `gap`<br>`margin-block-end` | `default` | `--xh-space-3` | file-upload 的 label、root 部件 gap、margin-block-end 覆盖槽。 |
-| `--xh-file-upload-icon-size` | `root` | `--xh-icon-size` | `default` | `--xh-glyph-size-text` | file-upload 的 root 部件 --xh-icon-size 覆盖槽。 |
+| `--xh-file-upload-icon-size` | `root` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | file-upload 的 root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-file-upload-item-bg` | `item` | `background` | `default` | `--xh-bg-subtle` | file-upload 的 item 部件 background 覆盖槽。 |
 | `--xh-file-upload-item-bg-error` | `item` | `background` | `has(> [data-part='item-progress'][data-state='error'])`<br>`state=closed`<br>`state=error` | `--xh-bg-surface` | file-upload 的 item 部件 background 覆盖槽。 |
 | `--xh-file-upload-item-border` | `item` | `border` | `default` | `transparent` | file-upload 的 item 部件 border 覆盖槽。 |
@@ -1964,7 +2714,7 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `--xh-file-upload-item-fg` | `item` | `color` | `default` | `--xh-fg-default` | file-upload 的 item 部件 color 覆盖槽。 |
 | `--xh-file-upload-item-fg-done` | `item` | `background-color` | `has(> [data-part='item-progress'][data-state='done'])`<br>`state=closed`<br>`state=done` | `--xh-fg-success` | file-upload 的 item 部件 background-color 覆盖槽。 |
 | `--xh-file-upload-item-fg-error` | `item`<br>`item-name` | `background-color`<br>`color` | `has(> [data-part='item-progress'][data-state='error'])`<br>`state=closed`<br>`state=error` | `--xh-fg-danger` | file-upload 的 item、item-name 部件 background-color、color 覆盖槽。 |
-| `--xh-file-upload-item-font-size` | `item` | `font-size` | `default` | `--xh-text-body-size` | file-upload 的 item 部件 font-size 覆盖槽。 |
+| `--xh-file-upload-item-font-size` | `item` | `font-size` | `default` | `--xh-_file-upload-font-size` | file-upload 的 item 部件 font-size 覆盖槽。 |
 | `--xh-file-upload-item-gap` | `list` | `gap` | `default` | `--xh-space-3` | file-upload 的 list 部件 gap 覆盖槽。 |
 | `--xh-file-upload-item-inner-gap` | `item` | `gap` | `default` | `--xh-space-3` | file-upload 的 item 部件 gap 覆盖槽。 |
 | `--xh-file-upload-item-link-fg` | `item-link` | `color` | `default` | `--xh-fg-brand` | file-upload 的 item-link 部件 color 覆盖槽。 |
@@ -1994,11 +2744,11 @@ function upload(request: FileUploadRequest): Promise<FileUploadResult> {
 | `--xh-file-upload-preview-size` | `item-preview` | `block-size`<br>`inline-size` | `default` | `--xh-glyph-size-sm` | file-upload 的 item-preview 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-file-upload-size-fg` | `item-size-text` | `color` | `default` | `--xh-fg-subtle` | file-upload 的 item-size-text 部件 color 覆盖槽。 |
 | `--xh-file-upload-size-font-size` | `item-size-text` | `font-size` | `default` | `--xh-text-caption-size` | file-upload 的 item-size-text 部件 font-size 覆盖槽。 |
-| `--xh-file-upload-trigger-bg` | `trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | file-upload 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-file-upload-trigger-bg-active` | `trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | file-upload 的 trigger 部件 background-color 覆盖槽。 |
+| `--xh-file-upload-trigger-bg` | `trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | file-upload 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-file-upload-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | file-upload 的 trigger 部件 background-color 覆盖槽。 |
-| `--xh-file-upload-trigger-border` | `trigger` | `border` | `default` | `--xh-_action-variant-border-rest` | file-upload 的 trigger 部件 border 覆盖槽。 |
-| `--xh-file-upload-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | file-upload 的 trigger 部件 color 覆盖槽。 |
+| `--xh-file-upload-trigger-bg-pressed` | `trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | file-upload 的 trigger 部件 background-color 覆盖槽。 |
+| `--xh-file-upload-trigger-border` | `trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | file-upload 的 trigger 部件 border、border-color 覆盖槽。 |
+| `--xh-file-upload-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | file-upload 的 trigger 部件 color 覆盖槽。 |
 | `--xh-file-upload-trigger-font-size` | `trigger` | `font-size` | `default` | `--xh-_action-profile-font-size` | file-upload 的 trigger 部件 font-size 覆盖槽。 |
 | `--xh-file-upload-trigger-font-weight` | `trigger` | `font-weight` | `default` | `--xh-text-label-weight` | file-upload 的 trigger 部件 font-weight 覆盖槽。 |
 | `--xh-file-upload-trigger-gap` | `trigger` | `gap` | `default` | `--xh-_action-profile-gap` | file-upload 的 trigger 部件 gap 覆盖槽。 |

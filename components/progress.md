@@ -30,6 +30,21 @@ import { XhProgress } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhProgress value={30} />
+      <XhProgress value={72} />
+      <XhProgress value={3} max={4} />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; display: grid; gap: 12px">
   <xh-progress value="30">
@@ -93,6 +108,30 @@ const value = ref(64);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhProgress } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState(64);
+
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "8px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <span>上传中</span>
+        <span>{`${value}%`}</span>
+      </div>
+      <XhProgress value={value} />
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhButton size="sm" variant="outline" onClick={() => setValue(v => Math.max(0, v - 10))}>-10</XhButton>
+        <XhButton size="sm" variant="outline" onClick={() => setValue(v => Math.min(100, v + 10))}>+10</XhButton>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; display: grid; gap: 8px">
   <div style="display: flex; justify-content: space-between">
@@ -137,46 +176,9 @@ const value = ref(64);
 </script>
 ```
 
-### 自定义量程
+### 语气与尺寸
 
-max 不是 100 时按 value/max 折算，用于「已完成 3/8 步」这类场景
-
-```vue
-<script setup lang="ts">
-import { XhProgress } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="width: 100%; display: grid; gap: 12px">
-    <XhProgress :value="3" :max="8" />
-    <XhProgress :value="8" :max="8" />
-  </div>
-</template>
-```
-
-```html
-<div style="width: 100%; display: grid; gap: 12px">
-  <xh-progress value="3" max="8">
-    <div data-xh-part="root">
-      <div data-xh-part="track">
-        <div data-xh-part="range"></div>
-      </div>
-    </div>
-  </xh-progress>
-
-  <xh-progress value="8" max="8">
-    <div data-xh-part="root">
-      <div data-xh-part="track">
-        <div data-xh-part="range"></div>
-      </div>
-    </div>
-  </xh-progress>
-</div>
-```
-
-### 颜色
-
-tone 决定进度段用哪族颜色，不写时沿用品牌色
+tone 决定进度段用哪族颜色，不写时沿用品牌色；size 只改变轨道厚度，不写即默认中档
 
 ```vue
 <script setup lang="ts">
@@ -186,212 +188,176 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as co
 </script>
 
 <template>
-  <div style="width: 100%; display: grid; gap: 12px">
-    <div v-for="t in tones" :key="t" style="display: flex; gap: 12px; align-items: center">
-      <span style="min-width: 64px; font-size: 13px; opacity: 0.7">{{ t }}</span>
-      <XhProgress :value="65" :tone="t" style="flex: 1" />
+  <div style="width: 100%; display: grid; gap: var(--xh-space-6)">
+    <div style="display: grid; gap: var(--xh-space-3)">
+      <div v-for="t in tones" :key="t" style="display: flex; gap: var(--xh-space-3); align-items: center">
+        <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">{{ t }}</span>
+        <XhProgress :value="65" :tone="t" style="flex: 1" />
+      </div>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-4)">
+      <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+        <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">sm</span>
+        <XhProgress :value="65" size="sm" style="flex: 1" />
+      </div>
+      <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+        <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">缺省</span>
+        <XhProgress :value="65" style="flex: 1" />
+      </div>
+      <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+        <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">lg</span>
+        <XhProgress :value="65" size="lg" style="flex: 1" />
+      </div>
     </div>
   </div>
 </template>
 ```
 
-```html
-<div style="width: 100%; display: grid; gap: 12px">
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">brand</span>
-    <xh-progress value="65" tone="brand" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
+```tsx
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+const labelStyle = { minWidth: "64px", fontSize: "var(--xh-text-caption-size)", color: "var(--xh-fg-muted)" };
+const rowStyle = { display: "flex", gap: "var(--xh-space-3)", alignItems: "center" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "grid", gap: "var(--xh-space-3)" }}>
+        {tones.map(t => (
+          <div key={t} style={rowStyle}>
+            <span style={labelStyle}>{t}</span>
+            <XhProgress value={65} tone={t} style={{ flex: 1 }} />
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+        <div style={rowStyle}>
+          <span style={labelStyle}>sm</span>
+          <XhProgress value={65} size="sm" style={{ flex: 1 }} />
+        </div>
+        <div style={rowStyle}>
+          <span style={labelStyle}>缺省</span>
+          <XhProgress value={65} style={{ flex: 1 }} />
+        </div>
+        <div style={rowStyle}>
+          <span style={labelStyle}>lg</span>
+          <XhProgress value={65} size="lg" style={{ flex: 1 }} />
         </div>
       </div>
-    </xh-progress>
-  </div>
-
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">neutral</span>
-    <xh-progress value="65" tone="neutral" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
-        </div>
-      </div>
-    </xh-progress>
-  </div>
-
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">success</span>
-    <xh-progress value="65" tone="success" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
-        </div>
-      </div>
-    </xh-progress>
-  </div>
-
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">warning</span>
-    <xh-progress value="65" tone="warning" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
-        </div>
-      </div>
-    </xh-progress>
-  </div>
-
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">danger</span>
-    <xh-progress value="65" tone="danger" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
-        </div>
-      </div>
-    </xh-progress>
-  </div>
-
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">info</span>
-    <xh-progress value="65" tone="info" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
-        </div>
-      </div>
-    </xh-progress>
-  </div>
-</div>
-```
-
-### 尺寸
-
-size 只改变轨道厚度，不写即默认中档
-
-```vue
-<script setup lang="ts">
-import { XhProgress } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="width: 100%; display: grid; gap: 16px">
-    <div style="display: flex; gap: 12px; align-items: center">
-      <span style="min-width: 64px; font-size: 13px; opacity: 0.7">sm</span>
-      <XhProgress :value="65" size="sm" style="flex: 1" />
     </div>
-    <div style="display: flex; gap: 12px; align-items: center">
-      <span style="min-width: 64px; font-size: 13px; opacity: 0.7">缺省</span>
-      <XhProgress :value="65" style="flex: 1" />
-    </div>
-    <div style="display: flex; gap: 12px; align-items: center">
-      <span style="min-width: 64px; font-size: 13px; opacity: 0.7">lg</span>
-      <XhProgress :value="65" size="lg" style="flex: 1" />
-    </div>
-  </div>
-</template>
+  );
+}
 ```
 
 ```html
-<div style="width: 100%; display: grid; gap: 16px">
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">sm</span>
-    <xh-progress value="65" size="sm" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
+<div style="width: 100%; display: grid; gap: var(--xh-space-6)">
+  <div style="display: grid; gap: var(--xh-space-3)">
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">brand</span>
+      <xh-progress value="65" tone="brand" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
         </div>
-      </div>
-    </xh-progress>
-  </div>
+      </xh-progress>
+    </div>
 
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">缺省</span>
-    <xh-progress value="65" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">neutral</span>
+      <xh-progress value="65" tone="neutral" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
         </div>
-      </div>
-    </xh-progress>
-  </div>
+      </xh-progress>
+    </div>
 
-  <div style="display: flex; gap: 12px; align-items: center">
-    <span style="min-width: 64px; font-size: 13px; opacity: 0.7">lg</span>
-    <xh-progress value="65" size="lg" style="flex: 1">
-      <div data-xh-part="root">
-        <div data-xh-part="track">
-          <div data-xh-part="range"></div>
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">success</span>
+      <xh-progress value="65" tone="success" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
         </div>
-      </div>
-    </xh-progress>
+      </xh-progress>
+    </div>
+
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">warning</span>
+      <xh-progress value="65" tone="warning" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
+        </div>
+      </xh-progress>
+    </div>
+
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">danger</span>
+      <xh-progress value="65" tone="danger" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
+        </div>
+      </xh-progress>
+    </div>
+
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">info</span>
+      <xh-progress value="65" tone="info" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
+        </div>
+      </xh-progress>
+    </div>
   </div>
-</div>
-```
 
-### 自定义外观
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">sm</span>
+      <xh-progress value="65" size="sm" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
+        </div>
+      </xh-progress>
+    </div>
 
-轨道色、进度段色与轨道厚度各是一个组件令牌，纯色与渐变都可以使用
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">缺省</span>
+      <xh-progress value="65" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
+        </div>
+      </xh-progress>
+    </div>
 
-```vue
-<script setup lang="ts">
-import { XhProgress } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="width: 100%; display: grid; gap: 16px">
-    <!-- 进度段与轨道各换一个颜色，语气档之外的配色写在这里 -->
-    <XhProgress
-      :value="45"
-      style="--xh-progress-range: #f0a020; --xh-progress-track: rgba(240, 160, 32, 0.2)"
-    />
-
-    <!-- 进度段接的是 background，写渐变一样成立 -->
-    <XhProgress
-      :value="80"
-      style="--xh-progress-range: linear-gradient(90deg, #22d3ee, #2563eb)"
-    />
-
-    <!-- 厚度是单独一个令牌，三个尺寸档之外的数值直接写死 -->
-    <XhProgress :value="60" style="--xh-progress-thickness: 14px" />
+    <div style="display: flex; gap: var(--xh-space-3); align-items: center">
+      <span style="min-width: 64px; font-size: var(--xh-text-caption-size); color: var(--xh-fg-muted)">lg</span>
+      <xh-progress value="65" size="lg" style="flex: 1">
+        <div data-xh-part="root">
+          <div data-xh-part="track">
+            <div data-xh-part="range"></div>
+          </div>
+        </div>
+      </xh-progress>
+    </div>
   </div>
-</template>
-```
-
-```html
-<div style="width: 100%; display: grid; gap: 16px">
-  <!-- 进度段与轨道各换一个颜色，语气档之外的配色写在这里 -->
-  <xh-progress value="45">
-    <div
-      data-xh-part="root"
-      style="--xh-progress-range: #f0a020; --xh-progress-track: rgba(240, 160, 32, 0.2)"
-    >
-      <div data-xh-part="track">
-        <div data-xh-part="range"></div>
-      </div>
-    </div>
-  </xh-progress>
-
-  <!-- 进度段接的是 background，写渐变一样成立 -->
-  <xh-progress value="80">
-    <div
-      data-xh-part="root"
-      style="--xh-progress-range: linear-gradient(90deg, #22d3ee, #2563eb)"
-    >
-      <div data-xh-part="track">
-        <div data-xh-part="range"></div>
-      </div>
-    </div>
-  </xh-progress>
-
-  <!-- 厚度是单独一个令牌，三个尺寸档之外的数值直接写死 -->
-  <xh-progress value="60">
-    <div data-xh-part="root" style="--xh-progress-thickness: 14px">
-      <div data-xh-part="track">
-        <div data-xh-part="range"></div>
-      </div>
-    </div>
-  </xh-progress>
 </div>
 ```
 
@@ -411,6 +377,21 @@ import { XhProgress } from "@xihan-ui/vue";
     <XhProgress variant="circle" :value="100" size="lg" tone="success" />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "24px", flexWrap: "wrap" }}>
+      <XhProgress variant="circle" value={30} size="sm" />
+      <XhProgress variant="circle" value={72} />
+      <XhProgress variant="circle" value={100} size="lg" tone="success" />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -461,6 +442,22 @@ import { XhProgress } from "@xihan-ui/vue";
     <XhProgress variant="dashboard" :value="64" gap-position="left" :gap-degree="40" />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "24px", flexWrap: "wrap" }}>
+      <XhProgress variant="dashboard" value={64} />
+      <XhProgress variant="dashboard" value={64} gapDegree={140} />
+      <XhProgress variant="dashboard" value={64} gapPosition="top" tone="warning" />
+      <XhProgress variant="dashboard" value={64} gapPosition="left" gapDegree={40} />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -531,6 +528,31 @@ import { XhIcon, XhProgress } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { CheckIcon } from "@xihan-ui/icons";
+import { XhIcon, XhProgress } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "24px", flexWrap: "wrap" }}>
+      <XhProgress variant="circle" value={72}>
+        <strong style={{ fontSize: "20px" }}>72%</strong>
+      </XhProgress>
+
+      {/* 进度不是百分比时补一句 value-text：读屏念到的要和眼睛看到的一致 */}
+      <XhProgress variant="circle" value={3} max={8} valueText="第 3 步，共 8 步">
+        <span>3 / 8</span>
+      </XhProgress>
+
+      <XhProgress variant="circle" value={100} tone="success">
+        <span style={{ fontSize: "24px" }}><XhIcon icon={CheckIcon} /></span>
+      </XhProgress>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
   <xh-progress variant="circle" value="72">
@@ -572,9 +594,9 @@ import { XhIcon, XhProgress } from "@xihan-ui/vue";
 </div>
 ```
 
-### 环的外观
+### 自定义外观
 
-直径、颜色与端点经令牌，线宽经 strokeWidth：它改变的是几何，半径随之向内收缩
+轨道色、进度段色、轨道厚度与环的直径、端点各是一个组件令牌，纯色与渐变都可以使用；环的线宽经 strokeWidth：它改变的是几何，半径随之向内收缩
 
 ```vue
 <script setup lang="ts">
@@ -582,64 +604,167 @@ import { XhProgress } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
-    <!-- 线宽是 prop：半径要跟着它变，算在几何里而不是皮肤里 -->
-    <XhProgress variant="circle" :value="64" :stroke-width="2" />
-    <XhProgress variant="circle" :value="64" :stroke-width="14" />
+  <div style="width: 100%; display: grid; gap: var(--xh-space-6)">
+    <div style="display: grid; gap: var(--xh-space-4)">
+      <!-- 进度段与轨道各换一个颜色，语气档之外的配色写在这里 -->
+      <XhProgress
+        :value="45"
+        style="--xh-progress-range: #f0a020; --xh-progress-track: rgba(240, 160, 32, 0.2)"
+      />
 
-    <!-- 直径、底槽色与端点形状走令牌 -->
-    <XhProgress
-      variant="circle"
-      :value="64"
-      style="
-        --xh-progress-size: 140px;
-        --xh-progress-track: #e9d5ff;
-        --xh-progress-range: #7c3aed;
-        --xh-progress-linecap: butt;
-      "
-    />
+      <!-- 进度段接的是 background，写渐变一样成立 -->
+      <XhProgress
+        :value="80"
+        style="--xh-progress-range: linear-gradient(90deg, #22d3ee, #2563eb)"
+      />
+
+      <!-- 厚度是单独一个令牌，三个尺寸档之外的数值直接写死 -->
+      <XhProgress :value="60" style="--xh-progress-thickness: 14px" />
+    </div>
+
+    <div style="display: flex; align-items: center; gap: var(--xh-space-6); flex-wrap: wrap">
+      <!-- 线宽是 prop：半径要跟着它变，算在几何里而不是皮肤里 -->
+      <XhProgress variant="circle" :value="64" :stroke-width="2" />
+      <XhProgress variant="circle" :value="64" :stroke-width="14" />
+
+      <!-- 直径、底槽色与端点形状走令牌 -->
+      <XhProgress
+        variant="circle"
+        :value="64"
+        style="
+          --xh-progress-size: 140px;
+          --xh-progress-track: #e9d5ff;
+          --xh-progress-range: #7c3aed;
+          --xh-progress-linecap: butt;
+        "
+      />
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+// 进度段与轨道各换一个颜色，语气档之外的配色写在这里
+const amber = {
+  "--xh-progress-range": "#f0a020",
+  "--xh-progress-track": "rgba(240, 160, 32, 0.2)",
+} as CSSProperties;
+
+// 进度段接的是 background，写渐变一样成立
+const gradient = {
+  "--xh-progress-range": "linear-gradient(90deg, #22d3ee, #2563eb)",
+} as CSSProperties;
+
+// 厚度是单独一个令牌，三个尺寸档之外的数值直接写死
+const thick = { "--xh-progress-thickness": "14px" } as CSSProperties;
+
+// 直径、底槽色与端点形状走令牌
+const violet = {
+  "--xh-progress-size": "140px",
+  "--xh-progress-track": "#e9d5ff",
+  "--xh-progress-range": "#7c3aed",
+  "--xh-progress-linecap": "butt",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+        <XhProgress value={45} style={amber} />
+        <XhProgress value={80} style={gradient} />
+        <XhProgress value={60} style={thick} />
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-6)", flexWrap: "wrap" }}>
+        {/* 线宽是 prop：半径要跟着它变，算在几何里而不是皮肤里 */}
+        <XhProgress variant="circle" value={64} strokeWidth={2} />
+        <XhProgress variant="circle" value={64} strokeWidth={14} />
+
+        <XhProgress variant="circle" value={64} style={violet} />
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
-  <!-- 线宽是属性：半径要跟着它变，算在几何里而不是皮肤里 -->
-  <xh-progress variant="circle" value="64" stroke-width="2">
-    <div data-xh-part="root">
-      <svg data-xh-part="canvas">
-        <circle data-xh-part="track"></circle>
-        <circle data-xh-part="range"></circle>
-      </svg>
-    </div>
-  </xh-progress>
+<div style="width: 100%; display: grid; gap: var(--xh-space-6)">
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <!-- 进度段与轨道各换一个颜色，语气档之外的配色写在这里 -->
+    <xh-progress value="45">
+      <div
+        data-xh-part="root"
+        style="--xh-progress-range: #f0a020; --xh-progress-track: rgba(240, 160, 32, 0.2)"
+      >
+        <div data-xh-part="track">
+          <div data-xh-part="range"></div>
+        </div>
+      </div>
+    </xh-progress>
 
-  <xh-progress variant="circle" value="64" stroke-width="14">
-    <div data-xh-part="root">
-      <svg data-xh-part="canvas">
-        <circle data-xh-part="track"></circle>
-        <circle data-xh-part="range"></circle>
-      </svg>
-    </div>
-  </xh-progress>
+    <!-- 进度段接的是 background，写渐变一样成立 -->
+    <xh-progress value="80">
+      <div
+        data-xh-part="root"
+        style="--xh-progress-range: linear-gradient(90deg, #22d3ee, #2563eb)"
+      >
+        <div data-xh-part="track">
+          <div data-xh-part="range"></div>
+        </div>
+      </div>
+    </xh-progress>
 
-  <!-- 直径、底槽色与端点形状走令牌 -->
-  <xh-progress variant="circle" value="64">
-    <div
-      data-xh-part="root"
-      style="
-        --xh-progress-size: 140px;
-        --xh-progress-track: #e9d5ff;
-        --xh-progress-range: #7c3aed;
-        --xh-progress-linecap: butt;
-      "
-    >
-      <svg data-xh-part="canvas">
-        <circle data-xh-part="track"></circle>
-        <circle data-xh-part="range"></circle>
-      </svg>
-    </div>
-  </xh-progress>
+    <!-- 厚度是单独一个令牌，三个尺寸档之外的数值直接写死 -->
+    <xh-progress value="60">
+      <div data-xh-part="root" style="--xh-progress-thickness: 14px">
+        <div data-xh-part="track">
+          <div data-xh-part="range"></div>
+        </div>
+      </div>
+    </xh-progress>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: var(--xh-space-6); flex-wrap: wrap">
+    <!-- 线宽是属性：半径要跟着它变，算在几何里而不是皮肤里 -->
+    <xh-progress variant="circle" value="64" stroke-width="2">
+      <div data-xh-part="root">
+        <svg data-xh-part="canvas">
+          <circle data-xh-part="track"></circle>
+          <circle data-xh-part="range"></circle>
+        </svg>
+      </div>
+    </xh-progress>
+
+    <xh-progress variant="circle" value="64" stroke-width="14">
+      <div data-xh-part="root">
+        <svg data-xh-part="canvas">
+          <circle data-xh-part="track"></circle>
+          <circle data-xh-part="range"></circle>
+        </svg>
+      </div>
+    </xh-progress>
+
+    <!-- 直径、底槽色与端点形状走令牌 -->
+    <xh-progress variant="circle" value="64">
+      <div
+        data-xh-part="root"
+        style="
+          --xh-progress-size: 140px;
+          --xh-progress-track: #e9d5ff;
+          --xh-progress-range: #7c3aed;
+          --xh-progress-linecap: butt;
+        "
+      >
+        <svg data-xh-part="canvas">
+          <circle data-xh-part="track"></circle>
+          <circle data-xh-part="range"></circle>
+        </svg>
+      </div>
+    </xh-progress>
+  </div>
 </div>
 ```
 
@@ -691,6 +816,53 @@ const translations = { segmentValueText: ({ value, label }: { value: string; lab
     </XhProgress>
   </div>
 </template>
+```
+
+```tsx
+import type { ProgressThreshold } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+// 分段按上界升序：当前值落在哪一段，填充就取那一段的语气，读屏在数值后补上分段名
+const zones: ProgressThreshold[] = [
+  { value: 60, tone: "success", label: "正常" },
+  { value: 85, tone: "warning", label: "警戒" },
+  { value: 100, tone: "danger", label: "过载" },
+];
+// 读屏文字的模板按语言改写：缺省是英文的「72%, 警戒」
+const translations = { segmentValueText: ({ value, label }: { value: string; label: string }) => `${value}，${label}` };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-8)", flexWrap: "wrap" }}>
+      <XhProgress
+        variant="dashboard"
+        semantics="meter"
+        value={72}
+        thresholds={zones}
+        scale
+        size="lg"
+        translations={translations}
+        aria-label="CPU 占用"
+      >
+        <strong style={{ fontSize: "var(--xh-text-heading-3-size)" }}>72%</strong>
+      </XhProgress>
+      <XhProgress
+        variant="dashboard"
+        semantics="meter"
+        value={72}
+        thresholds={zones}
+        scale
+        indicator="needle"
+        size="lg"
+        translations={translations}
+        aria-label="CPU 占用"
+      >
+        <span>72%</span>
+      </XhProgress>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -765,6 +937,37 @@ const ranges: ProgressThreshold[] = [
 </template>
 ```
 
+```tsx
+import type { ProgressThreshold } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+// 本季销售额（万元）：0–240 差、240–320 良、320–400 优，目标 340
+const ranges: ProgressThreshold[] = [
+  { value: 240, tone: "danger", label: "差" },
+  { value: 320, tone: "warning", label: "良" },
+  { value: 400, tone: "success", label: "优" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-2)", inlineSize: "100%", maxInlineSize: "28rem" }}>
+      <span style={{ color: "var(--xh-fg-muted)", fontSize: "var(--xh-text-caption-size)" }}>本季销售额（万元）</span>
+      <XhProgress
+        semantics="meter"
+        value={286}
+        max={400}
+        thresholds={ranges}
+        target={340}
+        scale
+        aria-label="本季销售额"
+        translations={{ segmentValueText: ({ value, label }) => `${value}，${label}` }}
+      />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: var(--xh-space-2); inline-size: 100%; max-inline-size: 28rem">
   <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">本季销售额（万元）</span>
@@ -817,6 +1020,32 @@ const step = ref(3);
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhProgress } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [step, setStep] = useState(3);
+
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "8px" }}>
+      <XhProgress
+        value={step}
+        max={5}
+        steps={5}
+        valueText={`第 ${step} 步，共 5 步`}
+        aria-label="注册进度"
+      />
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhButton size="sm" variant="outline" onClick={() => setStep(v => Math.max(0, v - 1))}>上一步</XhButton>
+        <XhButton size="sm" variant="outline" onClick={() => setStep(v => Math.min(5, v + 1))}>下一步</XhButton>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -878,6 +1107,20 @@ import { XhProgress } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: "12px" }}>
+      <XhProgress value={45} striped aria-label="导出进度" />
+      <XhProgress value={100} striped tone="success" aria-label="已完成的导出" />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; display: grid; gap: 12px">
   <xh-progress value="45" striped aria-label="导出进度">
@@ -911,6 +1154,17 @@ import { XhProgress } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhProgress } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhProgress value={30} buffer={65} valueText="已播放 30%" aria-label="播放进度" style={{ width: "100%" }} />
+  );
+}
+```
+
 ```html
 <xh-progress value="30" buffer="65" value-text="已播放 30%" aria-label="播放进度" style="width: 100%">
   <div data-xh-part="root">
@@ -938,20 +1192,13 @@ import { XhProgress } from "@xihan-ui/vue";
 
 ### 特性
 
-- `variant` 三档：线形、环形、仪表盘；仪表盘的缺口角度与位置可调。
-- `indeterminate` 表达进行中但剩余量未知。
-- `valueText` 决定读屏读出的内容：“3 个文件中的第 2 个”比“66%”更有用。
 - 环心可以放置文字，文字 12px、次级色。
 - 线形轨道厚 sm / md / lg = 4 / 8 / 12px、两端全圆，底槽（线形与环形同）取中性淡底；已完成的那段取语气实色，成功 / 警告 / 危险写 `tone`。
-- 线形另有三样外观，写在环形上会报 `progress.option-ignored` 并按没给处理：
-  - `steps` 把轨道切成等宽的格，格间留一道间隙；填充按整格亮起，不足一格的部分不画，读屏报的仍是实际值。取不小于 2 的整数，取值不合法同样报错。
-  - `striped` 在填充上铺一层斜纹：进行中沿行向流动，完成后静止；减弱动效下始终静止，强制色下退掉斜纹、只留高亮色填充。
-  - `buffer` 在填充之后画第二段浅色填充，表示已经就绪、还没用到的那一截（视频已缓冲到的位置）。它只属于进度：`semantics="meter"` 下报错不画，进度未知时也不画；低于 `value` 的部分被填充盖住。缓冲段由 Vue 与 React 直接渲染，Web Components 侧由元素生成进 track、排在 range 之前。
-- `semantics="meter"` 报告的是量而不是进度：根是 `role="meter"`，不接受 `indeterminate`。量另有四样刻画，在进度语义下写了会报 `chart.meter-only` 并按没给处理：
-  - `thresholds` 分段：按上界升序排列，每段带语气与名字，画成轨道上同族淡色的色带；当前值所在的那一段决定填充色。第一段从 0 起、含 0，其余每段含上界、不含下界，超出最后一段上界的值不属于任何一段、填充取 `tone`。上界不升序、不是有限数或越出 `(0, max]` 时报 `chart.invalid-range`，整组不画。
-  - `target` 目标值：线形是一道横穿轨道、上下各探出一点的竖线，环形是一道横穿弧的短线。不在 `[0, max]` 内时报错不画。
-  - `scale` 量程刻度：`true` 取缺省（约 5 个刻度），也可以写 `{ ticks, format }` 指定刻度数量与数字格式；刻度从 0 到满值取好读的步长，刻度值按 `locale` 写。线形的刻度排在轨道下方，两端的刻度值贴着轨道两端对齐；环形的刻度画在弧的内侧。
-  - `indicator="needle"` 只对仪表盘有效：用一根指针指出当前值，弧上的填充收起、只留色带，环心内容让到缺口那一侧；数值变化时指针转动。写在其他形态上会报一条警告并按 `fill` 处理。
+- `steps`、`striped`、`buffer` 只属于线形，写在环形上会报 `progress.option-ignored` 并按没给处理。强制色下 `striped` 退掉斜纹、只留高亮色填充。`buffer` 在 `semantics="meter"` 下同样报错不画；缓冲段由 Vue 与 React 直接渲染，Web Components 侧由元素生成进 track、排在 range 之前。
+- `thresholds`、`target`、`scale`、`indicator` 四样只属于量（`semantics="meter"`），在进度语义下写了会报 `chart.meter-only` 并按没给处理：
+  - `thresholds` 的色带取各段语气的同族淡色。第一段从 0 起、含 0，其余每段含上界、不含下界，超出最后一段上界的值不属于任何一段、填充取 `tone`。上界不合法时报 `chart.invalid-range`。
+  - `scale` 为 `true` 时约 5 个刻度；刻度从 0 到满值取好读的步长，刻度值按 `locale` 写。线形的刻度排在轨道下方，两端的刻度值贴着轨道两端对齐；环形的刻度画在弧的内侧。
+  - `indicator="needle"` 用一根指针指出当前值，弧上的填充收起、只留色带，环心内容让到缺口那一侧；数值变化时指针转动。写在仪表盘以外的形态上会报一条警告并按 `fill` 处理。
 - 线形加上分段时画成子弹图：轨道加厚一档，填充收窄成中间一条压在色带上，色带在填充两侧照样读得出。
 - 色带、目标刻度、刻度与指针按数据生成：Vue 与 React 直接渲染，Web Components 侧由元素生成进作者写的外壳（线形在 track 与 root 里，环形在 canvas 与 root 里）；分段与刻度的配置只走 JS property。
 
@@ -983,7 +1230,7 @@ import { XhProgress } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-progress>` |
-| Vue 组件 | `XhProgress` |
+| Vue / React 组件 | `XhProgress` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/progress.css` |
 
@@ -1074,16 +1321,16 @@ import { XhProgress } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-valuemax` | String(max) |
+| `root` | `aria-valuemax` | 数值 |
 | `root` | `aria-valuemin` | '0' |
-| `root` | `aria-valuenow` | undefined \| String(value) |
+| `root` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `root` | `aria-valuetext` | props.valueText |
 | `root` | `role` | 'meter' \| 'progressbar' |
 | `canvas` | `aria-hidden` | 'true' |
 | `scale` | `aria-hidden` | 'true' |
 
 - 进度是 `role="progressbar"`，量是 `role="meter"`；`aria-valuenow`、`aria-valuemin`、`aria-valuemax` 由组件写出，名字由作者写在根上（`aria-label` 或 `aria-labelledby`）。
-- 当前值落在带名字的分段里时，`aria-valuetext` 写成「百分数, 分段名」（模板是 `translations.segmentValueText`，缺省英文逗号，按语言改写）；作者给了 `valueText` 时只念作者那句。
+- 当前值落在带名字的分段里时，`aria-valuetext` 写成「百分数, 分段名」（模板是 `translations.segmentValueText`，缺省取当前语言包）；作者给了 `valueText` 时只念作者那句。
 - 色带、目标刻度、刻度与指针都是装饰：`role="meter"` 的子节点对读屏是表象，刻度值另在 `scale` 上 `aria-hidden`。
 - 强制色下填充取系统高亮色；线形色带退成每段末端的一道分界线，环形色带退掉，分段名仍由读屏文字给出。
 
@@ -1102,28 +1349,28 @@ import { XhProgress } from "@xihan-ui/vue";
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-banded` | ''（条件成立时才出现） |
-| `root` | `data-indicator` | 'needle' \| undefined |
-| `root` | `data-size` | props.size |
+| `root` | `data-indicator` | 'needle'（条件成立时才出现） |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-state` | 'indeterminate' \| 'complete' \| 'loading' |
-| `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
-| `canvas` | `data-variant` | props.variant |
+| `root` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `root` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
+| `canvas` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
 | `track` | `data-stepped` | ''（条件成立时才出现） |
 | `range` | `data-empty` | ''（条件成立时才出现） |
-| `range` | `data-indicator` | 'needle' \| undefined |
+| `range` | `data-indicator` | 'needle'（条件成立时才出现） |
 | `range` | `data-striped` | ''（条件成立时才出现） |
-| `range` | `data-tone` | active?.tone |
-| `buffer` | `data-tone` | props.tone |
-| `buffer` | `data-variant` | props.variant |
-| `label` | `data-indicator` | 'needle' \| undefined |
+| `range` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `buffer` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `buffer` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
+| `label` | `data-indicator` | 'needle'（条件成立时才出现） |
 | `label` | `data-state` | 'complete' \| 'loading' |
-| `label` | `data-variant` | props.variant |
-| `threshold` | `data-tone` | band.tone |
-| `threshold` | `data-variant` | props.variant |
-| `target` | `data-variant` | props.variant |
-| `scale` | `data-variant` | props.variant |
-| `scale-tick` | `data-variant` | props.variant |
-| `scale-label` | `data-variant` | props.variant |
+| `label` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
+| `threshold` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info' |
+| `threshold` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
+| `target` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
+| `scale` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
+| `scale-tick` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
+| `scale-label` | `data-variant` | 'line' \| 'circle' \| 'dashboard'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1139,7 +1386,7 @@ import { XhProgress } from "@xihan-ui/vue";
 | `--xh-progress-label-font-size` | `label` | `font-size` | `default` | `--xh-text-caption-size` | progress 的 label 部件 font-size 覆盖槽。 |
 | `--xh-progress-linecap` | `range` | `stroke-linecap` | `variant=circle`<br>`variant=dashboard` | `round` | progress 的 range 部件 stroke-linecap 覆盖槽。 |
 | `--xh-progress-needle-color` | `needle` | `fill` | `default` | `--xh-fg-default` | progress 的 needle 部件 fill 覆盖槽。 |
-| `--xh-progress-range` | `range` | `background`<br>`stroke` | `default`<br>`variant=circle`<br>`variant=dashboard` | `--xh-_tone` | progress 的 range 部件 background、stroke 覆盖槽。 |
+| `--xh-progress-range` | `range` | `background`<br>`stroke` | `default`<br>`variant=circle`<br>`variant=dashboard` | `--xh-_tone-soft` | progress 的 range 部件 background、stroke 覆盖槽。 |
 | `--xh-progress-range-radius` | `buffer`<br>`range` | `border-radius` | `default` | `--xh-shape-pill` | progress 的 buffer、range 部件 border-radius 覆盖槽。 |
 | `--xh-progress-size` | `root` | `block-size`<br>`inline-size` | `size=lg`<br>`size=sm`<br>`variant=circle`<br>`variant=dashboard` | `10rem`<br>`5rem`<br>`7.5rem` | progress 的 root 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-progress-step-gap` | `track` | `-webkit-mask-image`<br>`mask-image` | `stepped` | `--xh-space-0_5` | progress 的 track 部件 -webkit-mask-image、mask-image 覆盖槽。 |

@@ -14,22 +14,16 @@
 
 ## 用法
 
-root 持有状态，control 是视觉盒；不传 value 与 revealed 即为非受控，明暗由组件自行管理，按钮中的图标随明暗切换
+只写根组件就按标准结构铺出标题与盒：输入框、大写锁定提示与明暗切换钮；不传 value 与 revealed 即为非受控，明暗由组件自行管理
 
 ```vue
 <script setup lang="ts">
-import {
-  XhPasswordInputCapsLockIndicator,
-  XhPasswordInputControl,
-  XhPasswordInputInput,
-  XhPasswordInputLabel,
-  XhPasswordInputRoot,
-  XhPasswordInputVisibilityTrigger,
-} from "@xihan-ui/vue";
+import { XhPasswordInputRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
   <XhPasswordInputRoot
+    label="密码"
     placeholder="请输入密码"
     :translations="{
       visibilityTriggerShow: '显示密码',
@@ -37,37 +31,36 @@ import {
       capsLockOn: '大写锁定已打开',
       strengthMeter: '密码强度',
     }"
-  >
-    <XhPasswordInputLabel>密码</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <!-- 节点留空，大写锁定开着时组件把文字写进来，读屏念的就是这一段 -->
-      <XhPasswordInputCapsLockIndicator />
-      <!-- 留空即使用皮肤内置的显示/隐藏图标，名字也由组件按状态切换 -->
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
+  />
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPasswordInputRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPasswordInputRoot
+      label="密码"
+      placeholder="请输入密码"
+      translations={{
+        visibilityTriggerShow: "显示密码",
+        visibilityTriggerHide: "隐藏密码",
+        capsLockOn: "大写锁定已打开",
+        strengthMeter: "密码强度",
+      }}
+    />
+  );
+}
+```
+
 ```html
-<xh-password-input id="password-input-basic" placeholder="请输入密码">
-  <div data-xh-part="root">
-    <label data-xh-part="label">密码</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <!-- 节点留空，大写锁定开着时元素把文字写进来，读屏念的就是这一段 -->
-      <span data-xh-part="caps-lock-indicator"></span>
-      <!-- 留空即使用皮肤内置的显示/隐藏图标，名字也由组件按状态切换 -->
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
+<xh-password-input id="password-input-basic" label="密码" placeholder="请输入密码"></xh-password-input>
 
 <script type="module">
-  // 大写锁定提示文案由组件写入对应状态区
+  // 文案对象只走属性
   const field = document.getElementById("password-input-basic");
-
   field.translations = {
     visibilityTriggerShow: "显示密码",
     visibilityTriggerHide: "隐藏密码",
@@ -82,6 +75,10 @@ import {
 加粗的是必需部件。
 
 `data-scope="password-input"`：**`root`** · `label` · `control` · **`input`** · **`visibility-trigger`** · `caps-lock-indicator` · `strength-meter`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `label` 才铺标题；盒里依次是输入框、大写锁定提示（文字由组件写入）与明暗切换钮；给了 `strength` 再铺强度条。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
 
 ## 示例
 
@@ -116,6 +113,43 @@ const revealed = ref(false);
   <XhButton variant="outline" size="sm" @click="revealed = false">收起明文</XhButton>
   <span data-demo-output>当前：{{ revealed ? password : "•".repeat(password.length) }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPasswordInputControl,
+  XhPasswordInputInput,
+  XhPasswordInputLabel,
+  XhPasswordInputRoot,
+  XhPasswordInputVisibilityTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [password, setPassword] = useState("hunter2");
+  const [revealed, setRevealed] = useState(false);
+
+  return (
+    <>
+      <XhPasswordInputRoot
+        value={password}
+        onValueChange={details => setPassword(details.value)}
+        revealed={revealed}
+        onRevealedChange={details => setRevealed(details.revealed)}
+      >
+        <XhPasswordInputLabel>密码</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+      <XhButton variant="outline" size="sm" onClick={() => setRevealed(false)}>收起明文</XhButton>
+      <span data-demo-output>{`当前：${revealed ? password : "•".repeat(password.length)}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -186,6 +220,35 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPasswordInputCapsLockIndicator,
+  XhPasswordInputControl,
+  XhPasswordInputInput,
+  XhPasswordInputLabel,
+  XhPasswordInputRoot,
+  XhPasswordInputVisibilityTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPasswordInputRoot
+      placeholder="打开大写锁定再敲一个字"
+      translations={{ capsLockOn: "大写锁定已打开" }}
+    >
+      <XhPasswordInputLabel>密码</XhPasswordInputLabel>
+      <XhPasswordInputControl>
+        <XhPasswordInputInput />
+        {/* 节点留空：区里的文字由组件写，写的就是 translations.capsLockOn */}
+        <XhPasswordInputCapsLockIndicator />
+        <XhPasswordInputVisibilityTrigger />
+      </XhPasswordInputControl>
+    </XhPasswordInputRoot>
+  );
+}
+```
+
 ```html
 <xh-password-input id="password-input-caps" placeholder="打开大写锁定再敲一个字">
   <div data-xh-part="root">
@@ -205,83 +268,9 @@ import {
 </script>
 ```
 
-### 禁用与校验态
+### 形态、语气、尺寸与状态
 
-disabled 连明暗切换一起停止，read-only 只锁定值、明暗照常切换，invalid 只标注不拦截输入
-
-```vue
-<script setup lang="ts">
-import {
-  XhPasswordInputControl,
-  XhPasswordInputInput,
-  XhPasswordInputLabel,
-  XhPasswordInputRoot,
-  XhPasswordInputVisibilityTrigger,
-} from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhPasswordInputRoot default-value="hunter2" disabled>
-    <XhPasswordInputLabel>禁用</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
-
-  <XhPasswordInputRoot default-value="hunter2" read-only>
-    <XhPasswordInputLabel>只读</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
-
-  <XhPasswordInputRoot default-value="123" invalid>
-    <XhPasswordInputLabel>校验失败</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
-</template>
-```
-
-```html
-<xh-password-input default-value="hunter2" disabled>
-  <div data-xh-part="root">
-    <label data-xh-part="label">禁用</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input default-value="hunter2" read-only>
-  <div data-xh-part="root">
-    <label data-xh-part="label">只读</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input default-value="123" invalid>
-  <div data-xh-part="root">
-    <label data-xh-part="label">校验失败</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-```
-
-### 变体
-
-variant 决定底色与描边的绘制方式：描边、淡色填底、无框；密码框没有实心档
+variant 决定底色与描边的绘制方式（密码框没有实心档），tone 决定使用哪族颜色、与 variant 正交；size 只改变高度、内边距与字号，标签、切换按钮与大写锁定提示一起换档；disabled 连明暗切换一起停止，read-only 只锁定值、明暗照常切换，invalid 只标注不拦截输入
 
 ```vue
 <script setup lang="ts">
@@ -294,221 +283,341 @@ import {
 } from "@xihan-ui/vue";
 
 const variants = ["outline", "subtle", "ghost"] as const;
-</script>
-
-<template>
-  <XhPasswordInputRoot v-for="v in variants" :key="v" :variant="v" default-value="hunter2">
-    <XhPasswordInputLabel>{{ v }}</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
-</template>
-```
-
-```html
-<xh-password-input variant="outline" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">outline</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input variant="subtle" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">subtle</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input variant="ghost" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">ghost</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-```
-
-### 颜色
-
-tone 决定使用哪族颜色，与 variant 正交；这里固定 subtle 形态，语气的底色差别不必聚焦即可看到
-
-```vue
-<script setup lang="ts">
-import {
-  XhPasswordInputControl,
-  XhPasswordInputInput,
-  XhPasswordInputLabel,
-  XhPasswordInputRoot,
-  XhPasswordInputVisibilityTrigger,
-} from "@xihan-ui/vue";
-
 const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "sm" },
+  { size: undefined, label: "缺省" },
+  { size: "lg", label: "lg" },
+] as const;
 </script>
 
 <template>
-  <!-- 框里的字不归语气管，语气只落在底色、悬停描边与聚焦描边上；聚焦环恒用同一族色 -->
-  <XhPasswordInputRoot
-    v-for="t in tones"
-    :key="t"
-    variant="subtle"
-    :tone="t"
-    default-value="hunter2"
-  >
-    <XhPasswordInputLabel>{{ t }}</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-3)">
+      <XhPasswordInputRoot v-for="v in variants" :key="v" :variant="v" default-value="hunter2">
+        <XhPasswordInputLabel>{{ v }}</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+    </div>
+
+    <!-- 语气这一行固定 subtle，底色差别不必聚焦即可看到；框里的字不归语气管，语气只落在底色、悬停描边与聚焦描边上，聚焦环恒用同一族色 -->
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-3)">
+      <XhPasswordInputRoot
+        v-for="t in tones"
+        :key="t"
+        variant="subtle"
+        :tone="t"
+        default-value="hunter2"
+      >
+        <XhPasswordInputLabel>{{ t }}</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-3)">
+      <XhPasswordInputRoot v-for="s in sizes" :key="s.label" :size="s.size" default-value="hunter2">
+        <XhPasswordInputLabel>{{ s.label }}</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-3)">
+      <XhPasswordInputRoot default-value="hunter2" disabled>
+        <XhPasswordInputLabel>禁用</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+
+      <XhPasswordInputRoot default-value="hunter2" read-only>
+        <XhPasswordInputLabel>只读</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+
+      <XhPasswordInputRoot default-value="123" invalid>
+        <XhPasswordInputLabel>校验失败</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+    </div>
+  </div>
 </template>
 ```
 
-```html
-<!-- 框里的字不归语气管，语气只落在底色、悬停描边与聚焦描边上；聚焦环恒用同一族色 -->
-<xh-password-input variant="subtle" tone="brand" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">brand</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input variant="subtle" tone="neutral" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">neutral</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input variant="subtle" tone="success" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">success</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input variant="subtle" tone="warning" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">warning</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input variant="subtle" tone="danger" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">danger</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-
-<xh-password-input variant="subtle" tone="info" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">info</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
-```
-
-### 尺寸
-
-size 只改变高度、内边距与字号，标签、切换按钮与大写锁定提示一起换档；不写即默认档
-
-```vue
-<script setup lang="ts">
+```tsx
+import type { ReactNode } from "react";
 import {
   XhPasswordInputControl,
   XhPasswordInputInput,
   XhPasswordInputLabel,
   XhPasswordInputRoot,
   XhPasswordInputVisibilityTrigger,
-} from "@xihan-ui/vue";
-</script>
+} from "@xihan-ui/react";
 
-<template>
-  <XhPasswordInputRoot size="sm" default-value="hunter2">
-    <XhPasswordInputLabel>sm</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
+const variants = ["outline", "subtle", "ghost"] as const;
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
 
-  <XhPasswordInputRoot default-value="hunter2">
-    <XhPasswordInputLabel>缺省</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "sm" },
+  { size: undefined, label: "缺省" },
+  { size: "lg", label: "lg" },
+] as const;
 
-  <XhPasswordInputRoot size="lg" default-value="hunter2">
-    <XhPasswordInputLabel>lg</XhPasswordInputLabel>
-    <XhPasswordInputControl>
-      <XhPasswordInputInput />
-      <XhPasswordInputVisibilityTrigger />
-    </XhPasswordInputControl>
-  </XhPasswordInputRoot>
-</template>
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-3)" }}>
+        {variants.map(v => (
+          <XhPasswordInputRoot key={v} variant={v} defaultValue="hunter2">
+            <XhPasswordInputLabel>{v}</XhPasswordInputLabel>
+            <XhPasswordInputControl>
+              <XhPasswordInputInput />
+              <XhPasswordInputVisibilityTrigger />
+            </XhPasswordInputControl>
+          </XhPasswordInputRoot>
+        ))}
+      </div>
+
+      {/* 语气这一行固定 subtle，底色差别不必聚焦即可看到；框里的字不归语气管，语气只落在底色、悬停描边与聚焦描边上，聚焦环恒用同一族色 */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-3)" }}>
+        {tones.map(t => (
+          <XhPasswordInputRoot
+            key={t}
+            variant="subtle"
+            tone={t}
+            defaultValue="hunter2"
+          >
+            <XhPasswordInputLabel>{t}</XhPasswordInputLabel>
+            <XhPasswordInputControl>
+              <XhPasswordInputInput />
+              <XhPasswordInputVisibilityTrigger />
+            </XhPasswordInputControl>
+          </XhPasswordInputRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "var(--xh-space-3)" }}>
+        {sizes.map(s => (
+          <XhPasswordInputRoot key={s.label} size={s.size} defaultValue="hunter2">
+            <XhPasswordInputLabel>{s.label}</XhPasswordInputLabel>
+            <XhPasswordInputControl>
+              <XhPasswordInputInput />
+              <XhPasswordInputVisibilityTrigger />
+            </XhPasswordInputControl>
+          </XhPasswordInputRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-3)" }}>
+        <XhPasswordInputRoot defaultValue="hunter2" disabled>
+          <XhPasswordInputLabel>禁用</XhPasswordInputLabel>
+          <XhPasswordInputControl>
+            <XhPasswordInputInput />
+            <XhPasswordInputVisibilityTrigger />
+          </XhPasswordInputControl>
+        </XhPasswordInputRoot>
+
+        <XhPasswordInputRoot defaultValue="hunter2" readOnly>
+          <XhPasswordInputLabel>只读</XhPasswordInputLabel>
+          <XhPasswordInputControl>
+            <XhPasswordInputInput />
+            <XhPasswordInputVisibilityTrigger />
+          </XhPasswordInputControl>
+        </XhPasswordInputRoot>
+
+        <XhPasswordInputRoot defaultValue="123" invalid>
+          <XhPasswordInputLabel>校验失败</XhPasswordInputLabel>
+          <XhPasswordInputControl>
+            <XhPasswordInputInput />
+            <XhPasswordInputVisibilityTrigger />
+          </XhPasswordInputControl>
+        </XhPasswordInputRoot>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
-<xh-password-input size="sm" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">sm</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
+<div style="display: grid; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-3)">
+    <xh-password-input variant="outline" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">outline</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
 
-<xh-password-input default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">缺省</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
-  </div>
-</xh-password-input>
+    <xh-password-input variant="subtle" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">subtle</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
 
-<xh-password-input size="lg" default-value="hunter2">
-  <div data-xh-part="root">
-    <label data-xh-part="label">lg</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-      <button data-xh-part="visibility-trigger"></button>
-    </div>
+    <xh-password-input variant="ghost" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">ghost</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
   </div>
-</xh-password-input>
+
+  <!-- 语气这一行固定 subtle，底色差别不必聚焦即可看到；框里的字不归语气管，语气只落在底色、悬停描边与聚焦描边上，聚焦环恒用同一族色 -->
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-3)">
+    <xh-password-input variant="subtle" tone="brand" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">brand</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input variant="subtle" tone="neutral" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">neutral</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input variant="subtle" tone="success" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">success</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input variant="subtle" tone="warning" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">warning</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input variant="subtle" tone="danger" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">danger</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input variant="subtle" tone="info" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">info</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-3)">
+    <xh-password-input size="sm" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">sm</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <!-- 中间一档不写 size -->
+    <xh-password-input default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">缺省</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input size="lg" default-value="hunter2">
+      <div data-xh-part="root">
+        <label data-xh-part="label">lg</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-3)">
+    <xh-password-input default-value="hunter2" disabled>
+      <div data-xh-part="root">
+        <label data-xh-part="label">禁用</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input default-value="hunter2" read-only>
+      <div data-xh-part="root">
+        <label data-xh-part="label">只读</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+
+    <xh-password-input default-value="123" invalid>
+      <div data-xh-part="root">
+        <label data-xh-part="label">校验失败</label>
+        <div data-xh-part="control">
+          <input data-xh-part="input" />
+          <button data-xh-part="visibility-trigger"></button>
+        </div>
+      </div>
+    </xh-password-input>
+  </div>
+</div>
 ```
 
 ### 注册表单
@@ -540,6 +649,34 @@ import {
     <XhButton type="reset" variant="outline">重置</XhButton>
   </form>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPasswordInputControl,
+  XhPasswordInputInput,
+  XhPasswordInputLabel,
+  XhPasswordInputRoot,
+  XhPasswordInputVisibilityTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    // 点表单的重置：值回到 default-value，明文也一并收起来
+    <form style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
+      <XhPasswordInputRoot name="new-password" autoComplete="new-password" defaultValue="" required>
+        <XhPasswordInputLabel>设置新密码</XhPasswordInputLabel>
+        <XhPasswordInputControl>
+          <XhPasswordInputInput />
+          <XhPasswordInputVisibilityTrigger />
+        </XhPasswordInputControl>
+      </XhPasswordInputRoot>
+      <XhButton type="reset" variant="outline">重置</XhButton>
+    </form>
+  );
+}
 ```
 
 ```html
@@ -575,15 +712,11 @@ import {
 
 ### 特性
 
-- 明暗切换在 `revealed` / `defaultRevealed` 两态齐全，受控与非受控走同一条路径。
-- 切换之后焦点留在切换按钮上，框内的光标与选中范围原样恢复。
-- 大写锁定提示由按键事件驱动，焦点离开输入框即熄灭。
-- `autoComplete` 默认 `current-password`，注册表单应显式改为 `new-password`。
-- `strength` 传入 0–4 五档即显示强度条；评分算法由调用方负责，组件只绘制档位。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，盒里依次是输入框、大写锁定提示与明暗切换钮，给了 `strength` 再铺强度条。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
 - 形态、语气、尺寸三轴与[文本字段](./text-field)同源，并排放置不会相差一档。
-- 一体式 `control` 投影 Field Chrome 家族，字段底（缺省白底）+ 描边静息、无影，聚焦换 `--xh-border-control-focus` 描边、内侧补一道 inset 线，合起来就是盒内的焦点环；显隐动作走 Action Control 的 `field-inset` ghost 档：视觉盒按字段内钮尺寸表随档（sm 取 `--xh-control-action-size`、md 取 `--xh-control-h-sm`、lg 取 `--xh-control-h-md`），inset 圆角，按所在承载面取悬停 / 按下中性底，字形取次要前景；与输入之间不画分隔线。
-- 自动填充由家族用 canvas 实体底与默认前景重绘，避免浏览器注入的颜色把框切成异色段。
+- 一体式 `control` 静息是字段底（缺省白底）+ 描边、无影，聚焦换 `--xh-border-control-focus` 描边、内侧补一道 inset 线，合起来就是盒内的焦点环。明暗切换钮的视觉盒与其他字段的框内按钮同一张尺寸表随档（sm 取 `--xh-control-action-size`、md 取 `--xh-control-h-sm`、lg 取 `--xh-control-h-md`），inset 圆角，按所在承载面取悬停 / 按下中性底，字形取次要前景；与输入之间不画分隔线。
+- 浏览器自动填充时，盒内改用 canvas 实体底与默认前景重绘，避免浏览器注入的颜色把框切成异色段。
+- `readOnly` 只禁止改值，不禁止显隐：用户仍可聚焦、复制和核对已有密码；`disabled` 才同时禁用输入与显隐动作。
+- 大写锁定提示只提示，不拦截提交：它是键盘的物理状态，用户可能确实需要输入大写。
 
 ### 组合
 
@@ -593,17 +726,10 @@ import {
 ### 最佳实践
 
 - 自行编写角色节点时（Web Components 用法），三个角色必须使用对应标签：标题是原生 `<label>`、输入框是原生 `<input>`、切换按钮是原生 `<button>`。标题的 `for` 始终指向输入框的 id，写成 `<span>` 则无法点击；切换按钮写成 `<div>` 则没有 Enter / Space 激活；两种情况都不报错，只是静默失效。
-- 大写锁定提示节点也由作者写出（元素不生成结构），写成空壳即可，文字由组件填充。Vue 侧由组件代劳。
+- 手写结构时大写锁定提示节点也由作者写出，写成空壳即可；Vue 侧由组件代劳。
 - 明文只在用户主动切换时出现，不默认 `defaultRevealed`。
 - 切换按钮在切换后不消失、不换位置：它持有焦点，移动会让键盘用户丢失位置。
-- `readOnly` 只禁止改值，不禁止显隐：用户仍可聚焦、复制和核对已有密码；`disabled` 才同时禁用输入与显隐动作。
-- 大写锁定提示只提示，不拦截提交：它是键盘的物理状态，用户可能确实需要输入大写。
 - 注册表单把 `autoComplete` 写成 `new-password`，否则密码管理器会填入旧密码。
-
-### 当前边界
-
-- anatomy 尚无正式的 prefix / suffix 部件；`control` 中的作者节点目前只按统一 gap 排布，不承诺前后缀语义或专门状态。需要时应以独立三端部件提交，不用 CSS 推断任意子节点的职责。
-- `control` 在 meta 中仍是可选部件，但共享 Field Chrome 与组合的聚焦换色都以它为边界；无 `control` 的结构只是独立输入框和按钮，不再绘制独立外壳。是否将其提升为必需部件属于后续公共结构合同变更。
 
 ### 反模式
 
@@ -617,8 +743,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-password-input>` |
-| Vue 组件 | `XhPasswordInputCapsLockIndicator` `XhPasswordInputControl` `XhPasswordInputInput` `XhPasswordInputLabel` `XhPasswordInputRoot` `XhPasswordInputStrengthMeter` `XhPasswordInputVisibilityTrigger` |
-| 组合式函数 | `usePasswordInput` |
+| Vue / React 组件 | `XhPasswordInputCapsLockIndicator` `XhPasswordInputControl` `XhPasswordInputInput` `XhPasswordInputLabel` `XhPasswordInputRoot` `XhPasswordInputStrengthMeter` `XhPasswordInputVisibilityTrigger` |
+| Vue 组合式函数 | `usePasswordInput` |
 | 状态机 | `passwordInputMachine` |
 | 皮肤 | `@xihan-ui/styles/password-input.css` |
 
@@ -649,7 +775,7 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -736,10 +862,10 @@ import {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `input` | `aria-describedby` | `capsLock` 部件的 id \| undefined |
+| `input` | `aria-describedby` | `capsLock` 部件的 id（条件成立时才出现） |
 | `input` | `aria-invalid` | 'true' \| 'false' |
 | `input` | `aria-label` | props.ariaLabel |
-| `input` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `input` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `visibility-trigger` | `aria-controls` | `password-input-input` 部件的 id |
 | `visibility-trigger` | `aria-label` | label.visibilityTriggerHide \| label.visibilityTriggerShow |
 | `caps-lock-indicator` | `aria-atomic` | 'true' |
@@ -748,9 +874,10 @@ import {
 | `strength-meter` | `aria-label` | label.strengthMeter |
 | `strength-meter` | `aria-valuemax` | 4 |
 | `strength-meter` | `aria-valuemin` | 0 |
-| `strength-meter` | `aria-valuenow` | undefined \| Math.min(Math.max(Math.trunc(rawStrength), 0), STRENG… |
+| `strength-meter` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `strength-meter` | `role` | 'meter' |
 
+- 用指针切换明暗时同样：焦点落在切换按钮上，框内的光标与选中范围原样恢复。
 - 切换按钮的名称随状态变化：隐藏时为“显示密码”，显示时为“隐藏密码”，两句都来自 `translations`。名称已经说明当前状态，因此不再叠加 `aria-pressed`，避免读出“隐藏密码 已按下”这类混淆信息。
 - 切换按钮的 `aria-controls` 指向输入框，读屏可以跳到被切换的输入框。
 - 大写锁定提示是 `role="status"` 的活动区域，节点始终在场、始终渲染，开与关只替换区内文字。活动区域播报的是内容变化，区域本身被 `hidden` 或 `display: none` 撤下再出现时，读屏会视为插入新节点而多数不读，因此该区域不按需挂载，也不依赖显隐触发播报。
@@ -778,12 +905,12 @@ import {
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
 | `input` | `data-disabled` | ''（条件成立时才出现） |
@@ -801,7 +928,7 @@ import {
 | `visibility-trigger` | `data-xh-action-variant` | 'ghost' |
 | `caps-lock-indicator` | `data-state` | 'visible' \| 'hidden' |
 | `strength-meter` | `data-disabled` | ''（条件成立时才出现） |
-| `strength-meter` | `data-level` | undefined \| String(strength) |
+| `strength-meter` | `data-level` | 数值（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -845,13 +972,13 @@ import {
 | `--xh-password-input-strength-radius` | `strength-meter` | `border-radius` | `default` | `--xh-shape-pill` | password-input 的 strength-meter 部件 border-radius 覆盖槽。 |
 | `--xh-password-input-strength-thickness` | `strength-meter` | `block-size` | `default` | `--xh-track-thickness` | password-input 的 strength-meter 部件 block-size 覆盖槽。 |
 | `--xh-password-input-strength-track` | `strength-meter` | `background` | `default` | `--xh-bg-subtle-active` | password-input 的 strength-meter 部件 background 覆盖槽。 |
-| `--xh-password-input-trigger-bg` | `visibility-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | password-input 的 visibility-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-password-input-trigger-bg-active` | `visibility-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | password-input 的 visibility-trigger 部件 background-color 覆盖槽。 |
+| `--xh-password-input-trigger-bg` | `visibility-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | password-input 的 visibility-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-password-input-trigger-bg-hover` | `visibility-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | password-input 的 visibility-trigger 部件 background-color 覆盖槽。 |
-| `--xh-password-input-trigger-fg` | `visibility-trigger` | `color` | `default` | `--xh-fg-muted` | password-input 的 visibility-trigger 部件 color 覆盖槽。 |
+| `--xh-password-input-trigger-bg-pressed` | `visibility-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | password-input 的 visibility-trigger 部件 background-color 覆盖槽。 |
+| `--xh-password-input-trigger-fg` | `visibility-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | password-input 的 visibility-trigger 部件 color 覆盖槽。 |
 | `--xh-password-input-trigger-fg-hover` | `visibility-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | password-input 的 visibility-trigger 部件 color 覆盖槽。 |
 | `--xh-password-input-trigger-font-size` | `visibility-trigger` | `font-size` | `default` | `--xh-_password-input-trigger-font-size` | password-input 的 visibility-trigger 部件 font-size 覆盖槽。 |
-| `--xh-password-input-trigger-radius` | `visibility-trigger` | `border-radius` | `default` | `--xh-shape-inset` | password-input 的 visibility-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-password-input-trigger-radius` | `visibility-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-inset` | password-input 的 visibility-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-password-input-trigger-size` | `visibility-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | password-input 的 visibility-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

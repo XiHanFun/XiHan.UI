@@ -51,6 +51,43 @@ const commands = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhContextMenuRoot } from "@xihan-ui/react";
+
+const commands = [
+  { value: "open", label: "打开" },
+  { value: "rename", label: "重命名" },
+  { value: "duplicate", label: "创建副本" },
+  { value: "delete", label: "移到回收站", separatorBefore: true },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhContextMenuRoot
+      collection={commands}
+      trigger={(
+        <span
+          style={{
+            display: "grid",
+            placeItems: "center",
+            gap: "6px",
+            inlineSize: "min(480px, 100%)",
+            minBlockSize: "160px",
+            borderRadius: "var(--xh-shape-surface)",
+            background: "var(--xh-bg-subtle)",
+            cursor: "context-menu",
+          }}
+        >
+          <strong>设计规范.pdf</strong>
+          <span style={{ color: "var(--xh-fg-muted)" }}>右键打开菜单</span>
+        </span>
+      )}
+    />
+  );
+}
+```
+
 ```html
 <xh-context-menu>
   <div data-xh-part="root">
@@ -79,6 +116,12 @@ const commands = [
 加粗的是必需部件。
 
 `data-scope="context-menu"`：`root` · **`trigger`** · `positioner` · **`content`** · **`item`** · `item-icon` · `item-text` · `item-description` · `item-shortcut` · `item-suffix` · `item-indicator` · `separator` · `group` · `group-label` · `arrow`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+铺出触发区（内容归作者）与定位层里的条目、分组与分隔线；条目的 `item` 插槽只接管条目文字，带 `children` 的条目是一个嵌套的子菜单，入口与普通条目一样铺图标（`icon`）与文字。Web Components 里触发区的内容与条目文字可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出，子菜单生成嵌套的 `<xh-menu submenu>`。
+
+标准结构不铺的部件：`arrow`。
 
 ## 示例
 
@@ -109,6 +152,41 @@ const commands = [
     </template>
   </XhContextMenuRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhContextMenuRoot } from "@xihan-ui/react";
+
+const commands = [
+  { value: "name", label: "按名称", group: "sort", groupLabel: "排序方式" },
+  { value: "time", label: "按修改时间", group: "sort" },
+  { value: "list", label: "列表", group: "view", groupLabel: "视图", separatorBefore: true },
+  { value: "grid", label: "网格", group: "view" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhContextMenuRoot
+      collection={commands}
+      trigger={(
+        <span
+          style={{
+            display: "grid",
+            placeItems: "center",
+            inlineSize: "min(480px, 100%)",
+            minBlockSize: "144px",
+            borderRadius: "var(--xh-shape-surface)",
+            background: "var(--xh-bg-subtle)",
+            cursor: "context-menu",
+          }}
+        >
+          右键设置文件视图
+        </span>
+      )}
+    />
+  );
+}
 ```
 
 ```html
@@ -191,6 +269,55 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { CopyIcon, PencilIcon, TrashIcon } from "@xihan-ui/icons";
+import {
+  XhContextMenuContent,
+  XhContextMenuItem,
+  XhContextMenuItemIcon,
+  XhContextMenuItemShortcut,
+  XhContextMenuItemText,
+  XhContextMenuPositioner,
+  XhContextMenuRoot,
+  XhContextMenuSeparator,
+  XhContextMenuTrigger,
+  XhIcon,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhContextMenuRoot>
+      <XhContextMenuTrigger
+        style={{ display: "grid", placeItems: "center", inlineSize: "min(480px, 100%)", minBlockSize: "144px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)", cursor: "context-menu" }}
+      >
+        右键编辑 notes.md
+      </XhContextMenuTrigger>
+      <XhContextMenuPositioner>
+        <XhContextMenuContent>
+          <XhContextMenuItem value="copy">
+            <XhContextMenuItemIcon><XhIcon icon={CopyIcon} size="sm" /></XhContextMenuItemIcon>
+            <XhContextMenuItemText>复制</XhContextMenuItemText>
+            <XhContextMenuItemShortcut>⌘ C</XhContextMenuItemShortcut>
+          </XhContextMenuItem>
+          <XhContextMenuItem value="rename">
+            <XhContextMenuItemIcon><XhIcon icon={PencilIcon} size="sm" /></XhContextMenuItemIcon>
+            <XhContextMenuItemText>重命名</XhContextMenuItemText>
+            <XhContextMenuItemShortcut>F2</XhContextMenuItemShortcut>
+          </XhContextMenuItem>
+          <XhContextMenuSeparator />
+          <XhContextMenuItem value="delete">
+            <XhContextMenuItemIcon><XhIcon icon={TrashIcon} size="sm" /></XhContextMenuItemIcon>
+            <XhContextMenuItemText>移到回收站</XhContextMenuItemText>
+            <XhContextMenuItemShortcut>⌫</XhContextMenuItemShortcut>
+          </XhContextMenuItem>
+        </XhContextMenuContent>
+      </XhContextMenuPositioner>
+    </XhContextMenuRoot>
+  );
+}
+```
+
 ```html
 <xh-context-menu>
   <div data-xh-part="root">
@@ -268,6 +395,53 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhContextMenuContent,
+  XhContextMenuItem,
+  XhContextMenuPositioner,
+  XhContextMenuRoot,
+  XhContextMenuSeparator,
+  XhContextMenuSub,
+  XhContextMenuSubTrigger,
+  XhContextMenuTrigger,
+  XhMenuContent,
+  XhMenuItem,
+  XhMenuPositioner,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhContextMenuRoot>
+      <XhContextMenuTrigger
+        style={{ display: "grid", placeItems: "center", inlineSize: "min(480px, 100%)", minBlockSize: "144px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)", cursor: "context-menu" }}
+      >
+        右键管理项目
+      </XhContextMenuTrigger>
+      <XhContextMenuPositioner>
+        <XhContextMenuContent>
+          <XhContextMenuItem value="open">打开</XhContextMenuItem>
+          <XhContextMenuItem value="rename">重命名</XhContextMenuItem>
+          <XhContextMenuSeparator />
+          <XhContextMenuSub value="share">
+            <XhContextMenuSubTrigger>发送到</XhContextMenuSubTrigger>
+            <XhMenuPositioner>
+              <XhMenuContent>
+                <XhMenuItem value="email">邮件</XhMenuItem>
+                <XhMenuItem value="message">消息</XhMenuItem>
+              </XhMenuContent>
+            </XhMenuPositioner>
+          </XhContextMenuSub>
+          <XhContextMenuSeparator />
+          <XhContextMenuItem value="delete">移到回收站</XhContextMenuItem>
+        </XhContextMenuContent>
+      </XhContextMenuPositioner>
+    </XhContextMenuRoot>
+  );
+}
+```
+
 ```html
 <xh-context-menu>
   <div data-xh-part="root">
@@ -325,6 +499,29 @@ const collection: ContextMenuNode[] = [
 </template>
 ```
 
+```tsx
+import type { ContextMenuNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhContextMenuRoot } from "@xihan-ui/react";
+
+const collection: ContextMenuNode[] = [
+  { value: "grid", label: "显示网格", kind: "checkbox" },
+  { value: "small", label: "小图标", kind: "radio", group: "size", groupLabel: "图标大小" },
+  { value: "large", label: "大图标", kind: "radio", group: "size" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhContextMenuRoot
+      collection={collection}
+      defaultCheckboxValue={["grid"]}
+      defaultRadioValue={{ size: "small" }}
+      trigger={<span>右键调整视图</span>}
+    />
+  );
+}
+```
+
 ```html
 <xh-context-menu id="context-choice">
   <div data-xh-part="root">
@@ -369,17 +566,11 @@ const collection: ContextMenuNode[] = [
 
 ### 特性
 
-- 菜单默认贴近指针位置。
-- 不写结构时照标准结构铺：触发区（内容归作者），定位层里的条目、分组与分隔线；条目的 `item` 插槽只接管条目文字，带 `children` 的条目是一个嵌套的子菜单，入口与普通条目一样铺图标（`icon`）与文字。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 root）时生成的节点出自同一个结构函数；Web Components 里触发区的内容与条目文字可用宿主直接子节点 `slot="trigger"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出，子菜单生成嵌套的 `<xh-menu submenu>`。指向锚点的箭头要手写结构时自己摆。
-- 支持分组、分隔线、勾选与单选条目和子菜单。数据驱动时节点写 `children`（一组菜单条目）即为子菜单入口，默认树按 `children` 递归铺出下一层，深度不限；子层条目按数据铺，不经本层的插槽。子菜单那一层的勾选值与单选值写在带 `children` 的条目上（`checkboxValue` / `radioValue`），与子菜单自己的同名属性同义，写了即受控；按数据铺时子层的勾选改动不另外上报，勾选条目写 `closeOnSelect`，由根上的 `item-select` 得知。
-- 条目可逐条声明语气，删除一类命令自带该族字色与高亮底。
-- 说明与快捷键提示都可写进 `collection`；快捷键贴行尾，与说明同档同色。快捷键提示只是看的，读屏不念；要读屏念出快捷键，条目再写 `keyshortcuts`，落成条目的 `aria-keyshortcuts`。勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列，图标与普通条目左缘对齐；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
-- `typeahead` 控制首字符检索，`longPressDelay` 设置长按时间。
-- 条目可组合图标、文字、说明和快捷键提示。同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。
-- `CheckboxItem` 与 `RadioGroup / RadioItem` 可直接修改视图开关和互斥选项，默认切换后保持上下文菜单展开。
-- 选中任意层级的命令后发出根级 `item-select` 并关闭菜单链。
-- 触发区里的内容自带 Tab 位时（可聚焦的画布、列表），触发区不再另占一个：菜单键与 Shift+F10 在那个元素上照常展开，关闭后焦点回到打开前的持有者。判据只看 DOM：原生可聚焦或 `tabindex` ≥ 0 的元素，禁用的、`hidden` 或 `inert` 子树里的与菜单自己的浮层不算；内容里没有 Tab 位时触发区自己占一个。
-- `disabled` 让整张菜单失效：右键、长按、菜单键与 Shift+F10 都不再展开，浏览器自己的右键菜单照常出现；触发区退出 Tab 序列，展开途中转为禁用即收起。
+- 按数据铺的子菜单条目不经本层的插槽；选中任意层级的命令后发出根级 `item-select` 并关闭菜单链。
+- 勾选与单选条目的勾是条目的最后一个部件，排在正文、说明与快捷键之后，与子菜单箭头同列；手写部件时写在哪都排到行尾。同一层有勾选条目时，普通条目的快捷键与它们同列。
+- 同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。
+- `lazyMount` 与 `unmountOnExit` 下子菜单随父层的条目一起挂卸。Web Components 按数据铺的条目照同一规则增删；手写的条目写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- `CheckboxItem` 与 `RadioGroup / RadioItem` 可直接修改视图开关和互斥选项，切换后缺省保持菜单展开。
 
 ### 组合
 
@@ -387,7 +578,6 @@ const collection: ContextMenuNode[] = [
 
 ### 最佳实践
 
-- 上下文菜单只作为快捷入口，不替代页面上的主要操作。
 - 条目较多时按功能分组。
 - 仅为有意义的命令添加图标或快捷键提示。
 - 持久设置使用勾选或单选条目，对号由库画在行尾，不在普通条目里另画装饰性的勾。
@@ -404,8 +594,8 @@ const collection: ContextMenuNode[] = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-context-menu>` |
-| Vue 组件 | `XhContextMenuArrow` `XhContextMenuCheckboxItem` `XhContextMenuContent` `XhContextMenuGroup` `XhContextMenuGroupLabel` `XhContextMenuItem` `XhContextMenuItemDescription` `XhContextMenuItemIcon` `XhContextMenuItemIndicator` `XhContextMenuItemShortcut` `XhContextMenuItemSuffix` `XhContextMenuItemText` `XhContextMenuPositioner` `XhContextMenuRadioGroup` `XhContextMenuRadioItem` `XhContextMenuRoot` `XhContextMenuSeparator` `XhContextMenuSub` `XhContextMenuSubTrigger` `XhContextMenuTrigger` |
-| 组合式函数 | `useContextMenu` |
+| Vue / React 组件 | `XhContextMenuArrow` `XhContextMenuCheckboxItem` `XhContextMenuContent` `XhContextMenuGroup` `XhContextMenuGroupLabel` `XhContextMenuItem` `XhContextMenuItemDescription` `XhContextMenuItemIcon` `XhContextMenuItemIndicator` `XhContextMenuItemShortcut` `XhContextMenuItemSuffix` `XhContextMenuItemText` `XhContextMenuPositioner` `XhContextMenuRadioGroup` `XhContextMenuRadioItem` `XhContextMenuRoot` `XhContextMenuSeparator` `XhContextMenuSub` `XhContextMenuSubTrigger` `XhContextMenuTrigger` |
+| Vue 组合式函数 | `useContextMenu` |
 | 状态机 | `contextMenuMachine` |
 | 皮肤 | `@xihan-ui/styles/context-menu.css` |
 
@@ -425,6 +615,8 @@ const collection: ContextMenuNode[] = [
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `typeahead` | `boolean` |  | 连打检索，默认开启。关闭后可打印字符一律放行给页面。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的条目，默认 false。页面上上下文菜单很多（列表每行一个）时， 收起态每个实例背着的整份条目是挂载开销的大头。positioner 与 content 节点照旧常驻。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的条目，默认 false；下次展开重新挂载。 |
 | `translations` | `Partial<ContextMenuTranslations>` |  | 读屏文案，默认英文。 |
 | `longPressDelay` | `number` |  | 触摸端长按多久视为触发（ms），默认 700。 |
 | `disabled` | `boolean` |  | 整张菜单禁用：右键、长按、菜单键与 Shift+F10 都不再展开，也不拦截浏览器自己的右键菜单； 触发区退出 Tab 序列，条目全部为 aria-disabled，展开途中转为禁用即收起。与 Menu 的 disabled 同名同义。 |
@@ -460,7 +652,7 @@ const collection: ContextMenuNode[] = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -511,8 +703,8 @@ const collection: ContextMenuNode[] = [
 | `XhContextMenuSub` | `offset` | `number` |  |  |
 | `XhContextMenuSub` | `loop` | `boolean` |  |  |
 | `XhContextMenuSub` | `openOnHover` | `boolean` |  |  |
-| `XhContextMenuSub` | `hoverOpenDelay` | `number` |  |  |
-| `XhContextMenuSub` | `hoverCloseDelay` | `number` |  |  |
+| `XhContextMenuSub` | `openDelay` | `number` |  |  |
+| `XhContextMenuSub` | `closeDelay` | `number` |  |  |
 | `XhContextMenuSub` | `dir` | `Direction` |  | 文字方向；默认继承父层。子层被迁移到浮层落点，无法继承父层的方向。 |
 | `XhContextMenuSub` | `tone` | `Tone` |  | 语气；默认继承父层。子层是浮层落点下的同级节点，CSS 私有槽无法继承。 |
 | `XhContextMenuSub` | `size` | `Size` |  | 尺寸；默认继承父层，理由同 tone。 |
@@ -530,7 +722,7 @@ const collection: ContextMenuNode[] = [
 | `trigger` | 'open' \| 'closed' |
 | `positioner` | 'open' \| 'closed' |
 | `content` | 'open' \| 'closed' |
-| `item-indicator` | 'checked' \| 'unchecked' \| 'checked' \| 'unchecked' \| undefined |
+| `item-indicator` | 'checked' \| 'unchecked'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -578,6 +770,7 @@ const collection: ContextMenuNode[] = [
 | `getRadioGroupProps` | `(props: ContextMenuGroupProps) => T['element']` |  |
 | `getGroupLabelProps` | `(props: ContextMenuGroupProps) => T['element']` |  |
 | `getArrowProps` | `() => T['element']` |  |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的条目此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -604,10 +797,10 @@ const collection: ContextMenuNode[] = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `trigger` | `aria-controls` | undefined \| `content` 部件的 id |
-| `trigger` | `aria-haspopup` | undefined \| 'menu' |
-| `trigger` | `aria-keyshortcuts` | undefined \| 'Shift+F10' |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `trigger` | `aria-controls` | `content` 部件的 id（条件成立时才出现） |
+| `trigger` | `aria-haspopup` | 'menu'（条件成立时才出现） |
+| `trigger` | `aria-keyshortcuts` | 'Shift+F10'（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | translations.content |
 | `content` | `role` | 'menu' |
 | `item-icon` | `aria-hidden` | 'true' |
@@ -620,6 +813,8 @@ const collection: ContextMenuNode[] = [
 | `arrow` | `aria-hidden` | 'true' |
 | `radio-group` | `aria-labelledby` | `group-label` 部件的 id |
 | `radio-group` | `role` | 'group' |
+
+- 触发区里的内容自带 Tab 位时（可聚焦的画布、列表），触发区不再另占一个，菜单键与 Shift+F10 在那个元素上照常展开。判据只看 DOM：原生可聚焦或 `tabindex` ≥ 0 的元素，禁用的、`hidden` 或 `inert` 子树里的与菜单自己的浮层不算；内容里没有 Tab 位时触发区自己占一个。
 
 ## 样式参考
 
@@ -670,9 +865,9 @@ const collection: ContextMenuNode[] = [
 | `item-suffix` | `data-xh-collection-slot` | 'suffix' |
 | `item-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
-| `item-indicator` | `data-state` | 'checked' \| 'unchecked' \| 'checked' \| 'unchecked' \| undefined |
+| `item-indicator` | `data-state` | 'checked' \| 'unchecked'（条件成立时才出现） |
 | `item-indicator` | `data-xh-collection-slot` | 'indicator' |
-| `item-indicator` | `data-xh-menu-choice-indicator` | item.kind \| undefined |
+| `item-indicator` | `data-xh-menu-choice-indicator` | 'checkbox' \| 'radio'（条件成立时才出现） |
 | `separator` | `data-xh-collection-separator` | '' |
 | `arrow` | `data-placement` | 定位引擎算出的实际落位 |
 | `radio-group` | `data-value` | group.value |
@@ -697,17 +892,17 @@ const collection: ContextMenuNode[] = [
 | `--xh-context-menu-group-gap` | `group` | `gap` | `default` | `--xh-list-option-gap` | context-menu 的 group 部件 gap 覆盖槽。 |
 | `--xh-context-menu-group-label-fg` | `group-label` | `color` | `default` | `--xh-material-frosted-fg-muted` | context-menu 的 group-label 部件 color 覆盖槽。 |
 | `--xh-context-menu-group-label-font-size` | `group-label` | `font-size` | `default` | `--xh-text-caption-size` | context-menu 的 group-label 部件 font-size 覆盖槽。 |
-| `--xh-context-menu-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-regular` | context-menu 的 group-label 部件 font-weight 覆盖槽。 |
+| `--xh-context-menu-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-medium` | context-menu 的 group-label 部件 font-weight 覆盖槽。 |
 | `--xh-context-menu-group-label-mt` | `group-label` | `margin-block-start` | `default` | `--xh-space-2` | context-menu 的 group-label 部件 margin-block-start 覆盖槽。 |
 | `--xh-context-menu-group-label-px` | `group-label` | `padding-inline` | `default` | `--xh-_context-menu-item-px` | context-menu 的 group-label 部件 padding-inline 覆盖槽。 |
 | `--xh-context-menu-group-label-py` | `group-label` | `padding-block` | `default` | `--xh-space-1` | context-menu 的 group-label 部件 padding-block 覆盖槽。 |
 | `--xh-context-menu-highlight` | `content` | `background` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-highlight` | context-menu 的 content 部件 background 覆盖槽。 |
 | `--xh-context-menu-icon-size` | `positioner`<br>`root` | `--xh-icon-size` | `is([data-part='root'], [data-part='positioner'])`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | context-menu 的 positioner、root 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-context-menu-item-bg-active` | `item` | `background-color` | `in-path` | `--xh-bg-subtle` | context-menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-context-menu-item-bg-hover` | `item` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])` | `--xh-bg-subtle` | context-menu 的 item 部件 background-color 覆盖槽。 |
+| `--xh-context-menu-item-bg-open` | `item` | `background-color` | `in-path` | `--xh-bg-subtle` | context-menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-context-menu-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed` | `--xh-bg-subtle-hover` | context-menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-context-menu-item-description-fg` | `item-description` | `color` | `default` | `--xh-material-frosted-fg-muted` | context-menu 的 item-description 部件 color 覆盖槽。 |
-| `--xh-context-menu-item-description-font-size` | `item-description` | `font-size` | `default` | `--xh-control-caption-md` | context-menu 的 item-description 部件 font-size 覆盖槽。 |
+| `--xh-context-menu-item-description-font-size` | `item-description` | `font-size` | `default` | `--xh-_collection-caption-size` | context-menu 的 item-description 部件 font-size 覆盖槽。 |
 | `--xh-context-menu-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed` | `--xh-material-frosted-fg` | context-menu 的 item 部件 color 覆盖槽。 |
 | `--xh-context-menu-item-font-size` | `item` | `font-size` | `default` | `--xh-_context-menu-font-size` | context-menu 的 item 部件 font-size 覆盖槽。 |
 | `--xh-context-menu-item-gap` | `item` | `gap` | `default` | `--xh-_context-menu-item-gap` | context-menu 的 item 部件 gap 覆盖槽。 |
@@ -722,10 +917,10 @@ const collection: ContextMenuNode[] = [
 | `--xh-context-menu-max-h` | `content` | `max-block-size` | `default` | `--xh-_context-menu-max-h` | context-menu 的 content 部件 max-block-size 覆盖槽。 |
 | `--xh-context-menu-max-w` | `content` | `max-inline-size` | `default` | `--xh-overlay-max-w` | context-menu 的 content 部件 max-inline-size 覆盖槽。 |
 | `--xh-context-menu-min-w` | `content` | `min-inline-size` | `default` | `--xh-overlay-menu-min-w` | context-menu 的 content 部件 min-inline-size 覆盖槽。 |
-| `--xh-context-menu-separator-color` | `separator` | `background` | `default` | `--xh-material-frosted-separator` | context-menu 的 separator 部件 background 覆盖槽。 |
-| `--xh-context-menu-separator-my` | `separator` | `margin-block` | `default` | `--xh-space-0_5` | context-menu 的 separator 部件 margin-block 覆盖槽。 |
-| `--xh-context-menu-separator-radius` | `separator` | `border-radius` | `default` | `--xh-shape-pill` | context-menu 的 separator 部件 border-radius 覆盖槽。 |
-| `--xh-context-menu-separator-thickness` | `separator` | `block-size` | `default` | `--xh-stroke-thin` | context-menu 的 separator 部件 block-size 覆盖槽。 |
+| `--xh-context-menu-separator-bg` | `separator` | `background-color` | `xh-collection-separator` | `--xh-material-frosted-separator` | context-menu 的 separator 部件 background-color 覆盖槽。 |
+| `--xh-context-menu-separator-my` | `separator` | `margin-block` | `xh-collection-separator` | `--xh-space-0_5` | context-menu 的 separator 部件 margin-block 覆盖槽。 |
+| `--xh-context-menu-separator-radius` | `separator` | `border-radius` | `xh-collection-separator` | `--xh-shape-pill` | context-menu 的 separator 部件 border-radius 覆盖槽。 |
+| `--xh-context-menu-separator-thickness` | `separator` | `block-size` | `xh-collection-separator` | `--xh-stroke-thin` | context-menu 的 separator 部件 block-size 覆盖槽。 |
 | `--xh-context-menu-submenu-indicator-fg` | `item` | `background-color` | `default` | `currentColor` | context-menu 的 item 部件 background-color 覆盖槽。 |
 | `--xh-context-menu-submenu-indicator-size` | `item` | `block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | context-menu 的 item 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-context-menu-trigger-bg-pressing` | `trigger` | `background` | `pressing` | `--xh-bg-subtle` | context-menu 的 trigger 部件 background 覆盖槽。 |

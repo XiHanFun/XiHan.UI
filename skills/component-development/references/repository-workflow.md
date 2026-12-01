@@ -35,7 +35,7 @@ git log -5 --oneline
 | 设计令牌 | `ui/packages/design/tokens` |
 | 共享皮肤 | `ui/packages/design/styles/css/<component>.css` |
 | 三端一致性套件 | `ui/tooling/testing/src/suites` |
-| 组件文档文案 | Headless 的 `<component>.doc.md` |
+| 组件文档文案 | Headless 的 `<component>.doc.md`（小节名以 `gen-component-docs.mjs` 的 `PROSE_SECTIONS` 为准；有 `<component>.structure.ts` 的写「标准结构」，只写铺些什么，三端同源与不铺的部件由生成器写出） |
 | 示例 | `docs/.vitepress/demos/<component>` |
 | 总览示意图 | `docs/.vitepress/catalog/<component>.vue`（内联 SVG，写法见设计真源 §15.2） |
 | 文档清单 | `ui/scripts/component-docs.manifest.json` |
@@ -149,6 +149,6 @@ pnpm build
 - 发布包行为、样式或公开面变化必须添加 changeset。
 - breaking 删除/改名使用 major；兼容新增通常 minor；缺陷修复通常 patch。
 - 一个组件或一个共享配方一个提交。
-- 提交消息使用 `<type>(<scope>): <中文说明>`。
+- 提交消息只写一行 `<type>(<scope>): <中文说明>`，说明不超过 40 个字，写法见 `commit-msg` 技能。
 - 提交前运行 `git diff --check`，确认未暂存用户无关文件。
 - 不 push、不 publish，除非用户明确要求。

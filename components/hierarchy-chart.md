@@ -62,6 +62,52 @@ const budget = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHierarchyChartRoot } from "@xihan-ui/react";
+
+// 嵌套的树：子节点在 children 里，只有叶子写值，上层的值是子孙之和
+const budget = {
+  name: "全年预算",
+  children: [
+    { name: "研发", children: [
+      { name: "平台", value: 420 },
+      { name: "移动端", value: 260 },
+      { name: "数据", value: 180 },
+      { name: "测试", value: 90 },
+    ] },
+    { name: "市场", children: [
+      { name: "品牌", value: 210 },
+      { name: "渠道", value: 160 },
+      { name: "活动", value: 120 },
+    ] },
+    { name: "销售", children: [
+      { name: "华东", value: 240 },
+      { name: "华南", value: 180 },
+      { name: "华北", value: 150 },
+      { name: "西部", value: 60 },
+    ] },
+    { name: "运营", children: [
+      { name: "客服", value: 110 },
+      { name: "内容", value: 80 },
+    ] },
+    { name: "行政", children: [
+      { name: "办公", value: 70 },
+      { name: "人事", value: 50 },
+    ] },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhHierarchyChartRoot
+      data={budget}
+      caption="全年预算（万元）"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-hierarchy-chart id="hierarchy-chart-basic">
@@ -172,6 +218,52 @@ const budget = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHierarchyChartRoot } from "@xihan-ui/react";
+
+const budget = {
+  name: "全年预算",
+  children: [
+    { name: "研发", children: [
+      { name: "平台", value: 420 },
+      { name: "移动端", value: 260 },
+      { name: "数据", value: 180 },
+      { name: "测试", value: 90 },
+    ] },
+    { name: "市场", children: [
+      { name: "品牌", value: 210 },
+      { name: "渠道", value: 160 },
+      { name: "活动", value: 120 },
+    ] },
+    { name: "销售", children: [
+      { name: "华东", value: 240 },
+      { name: "华南", value: 180 },
+      { name: "华北", value: 150 },
+      { name: "西部", value: 60 },
+    ] },
+    { name: "运营", children: [
+      { name: "客服", value: 110 },
+      { name: "内容", value: 80 },
+    ] },
+    { name: "行政", children: [
+      { name: "办公", value: 70 },
+      { name: "人事", value: 50 },
+    ] },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhHierarchyChartRoot
+      data={budget}
+      layout="sunburst"
+      caption="全年预算（万元）"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-hierarchy-chart id="hierarchy-chart-sunburst" layout="sunburst">
@@ -271,6 +363,52 @@ const budget = {
     <template #caption>全年预算（万元）</template>
   </XhHierarchyChartRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhHierarchyChartRoot } from "@xihan-ui/react";
+
+const budget = {
+  name: "全年预算",
+  children: [
+    { name: "研发", children: [
+      { name: "平台", value: 420 },
+      { name: "移动端", value: 260 },
+      { name: "数据", value: 180 },
+      { name: "测试", value: 90 },
+    ] },
+    { name: "市场", children: [
+      { name: "品牌", value: 210 },
+      { name: "渠道", value: 160 },
+      { name: "活动", value: 120 },
+    ] },
+    { name: "销售", children: [
+      { name: "华东", value: 240 },
+      { name: "华南", value: 180 },
+      { name: "华北", value: 150 },
+      { name: "西部", value: 60 },
+    ] },
+    { name: "运营", children: [
+      { name: "客服", value: 110 },
+      { name: "内容", value: 80 },
+    ] },
+    { name: "行政", children: [
+      { name: "办公", value: 70 },
+      { name: "人事", value: 50 },
+    ] },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhHierarchyChartRoot
+      data={budget}
+      layout="icicle"
+      caption="全年预算（万元）"
+    />
+  );
+}
 ```
 
 ```html
@@ -374,6 +512,52 @@ const budget = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHierarchyChartRoot } from "@xihan-ui/react";
+
+const budget = {
+  name: "全年预算",
+  children: [
+    { name: "研发", children: [
+      { name: "平台", value: 420 },
+      { name: "移动端", value: 260 },
+      { name: "数据", value: 180 },
+      { name: "测试", value: 90 },
+    ] },
+    { name: "市场", children: [
+      { name: "品牌", value: 210 },
+      { name: "渠道", value: 160 },
+      { name: "活动", value: 120 },
+    ] },
+    { name: "销售", children: [
+      { name: "华东", value: 240 },
+      { name: "华南", value: 180 },
+      { name: "华北", value: 150 },
+      { name: "西部", value: 60 },
+    ] },
+    { name: "运营", children: [
+      { name: "客服", value: 110 },
+      { name: "内容", value: 80 },
+    ] },
+    { name: "行政", children: [
+      { name: "办公", value: 70 },
+      { name: "人事", value: 50 },
+    ] },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhHierarchyChartRoot
+      data={budget}
+      layout="pack"
+      caption="全年预算（万元）"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-hierarchy-chart id="hierarchy-chart-pack" layout="pack">
@@ -458,6 +642,37 @@ const rows = [
     <template #caption>各部门人数</template>
   </XhHierarchyChartRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhHierarchyChartRoot } from "@xihan-ui/react";
+
+// 每行一个节点，parent 指向上一层的 id；只有最底层写人数
+const rows = [
+  { id: "company", parent: null, name: "公司" },
+  { id: "rd", parent: "company", name: "研发中心" },
+  { id: "fe", parent: "rd", name: "前端", value: 28 },
+  { id: "be", parent: "rd", name: "后端", value: 42 },
+  { id: "qa", parent: "rd", name: "测试", value: 15 },
+  { id: "biz", parent: "company", name: "业务中心" },
+  { id: "sales", parent: "biz", name: "销售", value: 36 },
+  { id: "ops", parent: "biz", name: "运营", value: 22 },
+  { id: "func", parent: "company", name: "职能" },
+  { id: "hr", parent: "func", name: "人事", value: 9 },
+  { id: "fin", parent: "func", name: "财务", value: 7 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhHierarchyChartRoot
+      data={rows}
+      idField="id"
+      parentField="parent"
+      caption="各部门人数"
+    />
+  );
+}
 ```
 
 ```html
@@ -550,6 +765,57 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHierarchyChartRoot } from "@xihan-ui/react";
+
+const budget = {
+  name: "全年预算",
+  children: [
+    { name: "研发", children: [
+      { name: "平台", value: 420 },
+      { name: "移动端", value: 260 },
+      { name: "数据", value: 180 },
+      { name: "测试", value: 90 },
+    ] },
+    { name: "市场", children: [
+      { name: "品牌", value: 210 },
+      { name: "渠道", value: 160 },
+      { name: "活动", value: 120 },
+    ] },
+    { name: "销售", children: [
+      { name: "华东", value: 240 },
+      { name: "华南", value: 180 },
+      { name: "华北", value: 150 },
+      { name: "西部", value: 60 },
+    ] },
+    { name: "运营", children: [
+      { name: "客服", value: 110 },
+      { name: "内容", value: 80 },
+    ] },
+    { name: "行政", children: [
+      { name: "办公", value: 70 },
+      { name: "人事", value: 50 },
+    ] },
+  ],
+};
+
+// 颜色在同一层里按最大值归一：图例每层一条色阶，给层起个读者认得的名字
+const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : "项目") };
+
+export default function Demo(): ReactNode {
+  return (
+    <XhHierarchyChartRoot
+      data={budget}
+      colorBy="value"
+      palette="teal"
+      translations={translations}
+      caption="全年预算（万元）"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-hierarchy-chart id="hierarchy-chart-value" color-by="value" palette="teal">
@@ -615,27 +881,24 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 ### 何时不用
 
 - 只有一层、类目不超过 6 个：用[饼图](./pie-chart)，或者条形图更好比较。
-- 要比较几个相近的数：面积与角度都不如长度好比，改用[直角坐标图](./cartesian-chart)的条形图。
+- 要比较几个相近的数：面积与角度都不如长度好比，改用[直角坐标图](./cartesian-chart)的条形图；面积差 10% 肉眼几乎看不出来。
 - 值有正有负：占比没有意义，层级图报错；改用条形图。
-- 关心的是流向而不是包含关系：用桑基图。
+- 关心的是流向而不是包含关系：用[桑基图](./sankey-chart)。
 
 ### 特性
 
-- 数据有两种形状：嵌套的树（子节点在 `childrenField` 里，缺省 `children`），或扁平的行（写 `idField` 与 `parentField`，按父节点的身份组树）。扁平的行缺这两个字段、有多个根、父节点缺失或成环时报 `chart.hierarchy-shape`，根上写 `data-state="error"`。
-- 只取叶子的值（`valueField`，缺省 `value`），上层的值是子孙之和，上层行里写的值不计。值为负时报 `chart.negative-share`。兄弟按值从大到小排：矩形树图大的块铺在前面，旭日图自 12 点顺时针。
+- 颜色、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写层级图自己的部分。
+- 扁平的行缺 `idField` 或 `parentField`、有多个根、父节点缺失或成环时报 `chart.hierarchy-shape`，根上写 `data-state="error"`；值为负时报 `chart.negative-share`。上层行里写的值不计。
 - 节点的身份是 `idField` 的值；没有身份字段时是从最顶层往下的名字路径（`华东/上海`），同一个父节点下重名的兄弟后面加上次序。受控的 `rootKey`、`activeKey` 与数据引用的 `seriesId` 都是这个身份。
-- `layout` 决定空间怎么填：`treemap`（缺省）按 `tile` 铺矩形（`squarify` 缺省、`binary`、`slice-dice`），看得见子节点的分组顶部留一条标题；`sunburst` 从中间的空洞往外一层一环；`icicle` 一层一条带，`orientation="horizontal"` 时层自左而右；`pack` 用圆套圆，只看层级与相对大小。
-- `depth`（缺省 2）是同时看得见的层数。到了这个深度还有子节点的节点画成一整块，下钻才看得到里面。
-- 着色由 `colorBy` 决定：`branch`（缺省）按数据次序给第一层分支分配分类色 1–8，后代继承分支的颜色、按层向承载面混色变浅；第一层多于 8 个分支时报 `chart.too-many-series`，改用 `value` 或 `uniform`。`value` 按值取顺序色阶（`palette` 换色相），同一层里按最大值归一；`uniform` 全部用色槽 1，靠标签区分。
-- 按值着色时图例（部件 `legend`）给每个看得见的层一条色阶：名字、低端的值（0）、渐变条、高端的值（这一层的最大值）。颜色在同一层里各自归一，所以一层一条，同一种深浅在不同层代表的数不一样；只看得见一层时色阶的名字取 `translations.valueLabel`，多于一层时取 `translations.levelLabel(层号)`（缺省 `Level 1`、`Level 2`，层号从当前的根数起），务必按本地语言与数据的层级名改写。下钻、上钻后色阶跟着换。其余着色方式图例收起。
+- 兄弟按值从大到小排：矩形树图大的块铺在前面，旭日图自 12 点顺时针。`treemap` 按 `tile` 铺矩形（`squarify`、`binary`、`slice-dice`），看得见子节点的分组顶部留一条标题；`sunburst` 从中间的空洞往外一层一环；`icicle` 一层一条带；`pack` 用圆套圆，只看层级与相对大小。
+- 到了 `depth` 还有子节点的节点画成一整块，下钻才看得到里面。
+- 着色由 `colorBy` 决定：`branch`（缺省）给第一层分支分配分类色，后代继承分支的颜色、按层向承载面混色变浅，第一层多于 8 个分支时报 `chart.too-many-series`，改用 `value` 或 `uniform`；`value` 按值取顺序色阶，同一层里按最大值归一；`uniform` 全部用色槽 1，靠标签区分。
+- 按值着色时图例给每个看得见的层一条色阶：名字、低端的值（0）、渐变条、高端的值（这一层的最大值）。同一种深浅在不同层代表的数不一样，所以一层一条；只看得见一层时色阶的名字取 `translations.valueLabel`，多于一层时取 `translations.levelLabel(层号)`（层号从当前的根数起），下钻、上钻后跟着换。其余着色方式图例收起。
 - 标签先量再放：矩形树图的分组标题写在顶部的标题条里，放不下时截断；叶子与旭日、冰柱、圆堆积的节点名只在整段放得下时写，放不下的交给提示框与数据表。
-- 下钻：点有子节点的节点，或键盘聚焦后按 Enter，把它设为当前的根；点叶子报告按下（`onDatumPress`）。下钻路径（`path`）列出从最顶层到当前的根，点上层的项回到那一层；还在最顶层时路径收起。旭日图点中间的空洞上钻一层。`rootKey` / `defaultRootKey` / `onRootKeyChange` 让宿主受控或记住下钻的位置；`api.drillTo(key)` 与 `api.drillUp()` 供作者从外部下钻。
-- 悬停取指针下最深的节点：提示框的头部是从当前的根到这个节点的路径，下面是数值、占上一层与占总体；与它不在同一条祖孙链上的节点淡出到 `--xh-chart-dim-alpha`。
-- `format` 指定数值格式（数字格式或函数），标签、提示框、可及名与数据表共用。
-- `pending` 表示正在重新取数：保留上一帧、整体降低不透明度并在根上写 `aria-busy`。首次取数、手里还没有数据时，空态写 `translations.loadingText` 并转一个圈，取完仍没有数据才写 `emptyText`。
-- 首次出现时矩形淡入，旭日的扇区顺着扫开，圆堆积的圆从圆心长出，标签淡入，数据晚于挂载到达（异步取数，或 Web Components 连上之后才赋 `data`）时同样播这段入场。下钻与上钻从当前的画面插值到新画面：留下的节点从原位放大或缩回，新露出的节点出现、离开的淡出。`animated={false}`（Web Components 写 `animated="false"`）关闭过渡；系统开了减弱动效或容器写了 `data-motion="reduce"` 时几何直接到位，只保留淡入淡出。
-- 三个适配器的作者侧写法不同，最终 DOM 一致：Vue 与 React 不写默认内容时铺开缺省结构（标题、下钻路径、图例、视口与绘图区、空态、提示框），提示框内容可由作用域插槽 / 函数式 children 替换；Web Components 侧作者写外壳（root、caption、path、viewport 与其中空的 `<svg>` plot，可选 legend、empty 与 tooltip），路径项、色阶、节点与提示框的缺省内容由元素生成进去。
-- Web Components 侧的数据与数值格式只走 JS property；字段名、布局、铺法、层数、着色、色板、方向与 `root-key` 另有同名属性。宿主元素缺省是行内元素，放进 flex / grid 时要给它一个宽度。
+- 下钻：点有子节点的节点把它设为当前的根，点叶子报告按下（`onDatumPress`）。下钻路径（`path`）列出从最顶层到当前的根，点上层的项回到那一层，还在最顶层时路径收起；旭日图点中间的空洞上钻一层。`api.drillTo(key)` 与 `api.drillUp()` 供作者从外部下钻。
+- 悬停取指针下最深的节点：提示框的头部是从当前的根到这个节点的路径，下面是数值、占上一层与占总体；与它不在同一条祖孙链上的节点淡出。
+- 首次出现时矩形淡入，旭日的扇区顺着扫开，圆堆积的圆从圆心长出；下钻与上钻从当前画面插值到新画面：留下的节点从原位放大或缩回，新露出的出现、离开的淡出。
+- Web Components 侧另有同名属性的：字段名、布局、铺法、层数、着色、色板、方向与 `root-key`。
 
 ### 最佳实践
 
@@ -643,14 +906,12 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 - 第一层分支控制在 8 个以内；更多时把小的合并成「其他」，或者改用 `colorBy="value"`。
 - 缺省的两层通常就够：层数越多，每一块越小，标签越写不下；让读者下钻，而不是一次铺开。
 - 名字简短：标签只在整段放得下时显示，长名字多半只能靠提示框读到。
-- 需要读出准确数字时，在旁边放一张[表格](./table)，或把 `api.table` 交给表格组件（Vue 与 React 从根的作用域插槽 / 函数式 children 取 `table`，Web Components 读元素的 `table`）。
+- 数据有自己的层级名（大区、城市）时改写 `translations.levelLabel`，色阶的名字才读得懂。
 
 ### 反模式
 
-- 用面积比较相近的值：面积差 10% 肉眼几乎看不出来。
 - 把没有包含关系的类目硬凑成一棵树：层级图的每一层都在说「这些加起来是上一层」。
 - 给每一层换一套颜色：颜色表示分支，换层就换色会让读者以为是不同的分支。
-- 用提示框作为读取数值的唯一途径：提示框对读屏隐藏，数值要能从可及名、摘要或数据表读到。
 
 ## API 参考
 
@@ -659,14 +920,43 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-hierarchy-chart>` |
-| Vue 组件 | `XhHierarchyChartCaption` `XhHierarchyChartEmpty` `XhHierarchyChartLegend` `XhHierarchyChartPath` `XhHierarchyChartPlot` `XhHierarchyChartRoot` `XhHierarchyChartTooltip` `XhHierarchyChartViewport` |
-| 组合式函数 | `useHierarchyChart` |
+| Vue / React 组件 | `XhHierarchyChartCaption` `XhHierarchyChartEmpty` `XhHierarchyChartLegend` `XhHierarchyChartPath` `XhHierarchyChartPlot` `XhHierarchyChartRoot` `XhHierarchyChartTooltip` `XhHierarchyChartViewport` |
+| Vue 组合式函数 | `useHierarchyChart` |
 | 状态机 | `hierarchyChartMachine` |
 | 皮肤 | `@xihan-ui/styles/hierarchy-chart.css` |
 
+### Props
+
+| 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `data` | `ChartRow \| readonly ChartRow[]` |  | 数据：嵌套的树（子节点在 childrenField 里），或扁平的行（按 idField 与 parentField 组树）。 |
+| `childrenField` | `string` |  | 嵌套数据的子节点字段，缺省 children。 |
+| `idField` | `string` |  | 扁平数据：行的身份字段；嵌套数据写了它也用它当节点的身份。 |
+| `parentField` | `string` |  | 扁平数据：父节点的身份字段。 |
+| `nameField` | `string` |  | 名字字段，缺省 name。 |
+| `valueField` | `string` |  | 数值字段，缺省 value：只取叶子的值，上层的值是子孙之和。 |
+| `layout` | `HierarchyLayout` |  | 空间填充的方式，缺省 treemap。 |
+| `tile` | `HierarchyTile` |  | 矩形树图的铺法，缺省 squarify。 |
+| `depth` | `number` |  | 同时看得见的层数，缺省 2。 |
+| `colorBy` | `HierarchyColorBy` |  | 着色，缺省 branch。 |
+| `palette` | `ChartPalette` |  | colorBy="value" 时顺序色阶的色板。 |
+| `orientation` | `'vertical' \| 'horizontal'` |  | 冰柱图的方向：vertical 层自上而下（缺省），horizontal 层自左而右。 |
+| `rootKey` | `string \| null` |  | 当前的根（受控）：下钻到的那个节点的身份，null 是最顶层。 |
+| `defaultRootKey` | `string \| null` |  | 初始的根（非受控）。 |
+| `onRootKeyChange` | `(details: HierarchyRootKeyChangeDetails) => void` |  | 下钻或上钻换了根时通知。 |
+| `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式：标签、提示框、可及名与数据表共用。 |
+| `translations` | `Partial<HierarchyChartTranslations>` |  |  |
+| `activeKey` | `ChartKey \| null` |  | 激活的自变量键（受控）。多张图接到同一份状态上时，十字准线与提示框随之联动： 两个量纲不共用一根 y 轴，而是两张图在同一个键上一起指示。 |
+| `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
+| `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
+| `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
+| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
+| `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
+
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -693,30 +983,6 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 
 | React 组件 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- | --- |
-| `XhHierarchyChartRoot` | `data` | `ChartRow \| readonly ChartRow[]` |  | 数据：嵌套的树，或扁平的行（配合 idField 与 parentField）。 |
-| `XhHierarchyChartRoot` | `childrenField` | `string` |  | 嵌套数据的子节点字段，缺省 children。 |
-| `XhHierarchyChartRoot` | `idField` | `string` |  | 扁平数据：行的身份字段。 |
-| `XhHierarchyChartRoot` | `parentField` | `string` |  | 扁平数据：父节点的身份字段。 |
-| `XhHierarchyChartRoot` | `nameField` | `string` |  | 名字字段，缺省 name。 |
-| `XhHierarchyChartRoot` | `valueField` | `string` |  | 数值字段，缺省 value：只取叶子的值。 |
-| `XhHierarchyChartRoot` | `layout` | `HierarchyLayout` |  | 空间填充的方式，缺省 treemap。 |
-| `XhHierarchyChartRoot` | `tile` | `HierarchyTile` |  | 矩形树图的铺法，缺省 squarify。 |
-| `XhHierarchyChartRoot` | `depth` | `number` |  | 同时看得见的层数，缺省 2。 |
-| `XhHierarchyChartRoot` | `colorBy` | `HierarchyColorBy` |  | 着色，缺省 branch。 |
-| `XhHierarchyChartRoot` | `palette` | `ChartPalette` |  | 按值着色时顺序色阶的色板。 |
-| `XhHierarchyChartRoot` | `orientation` | `'vertical' \| 'horizontal'` |  | 冰柱图的方向，缺省 vertical。 |
-| `XhHierarchyChartRoot` | `rootKey` | `string \| null` |  | 当前的根（受控）：节点的身份，null 是最顶层。 |
-| `XhHierarchyChartRoot` | `defaultRootKey` | `string \| null` |  | 初始的根（非受控）。 |
-| `XhHierarchyChartRoot` | `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式。 |
-| `XhHierarchyChartRoot` | `activeKey` | `ChartKey \| null` |  | 激活的键（受控）：与别的图联动时是节点的身份。 |
-| `XhHierarchyChartRoot` | `pending` | `boolean` |  | 数据重取中：保留上一帧、整体降低不透明度。 |
-| `XhHierarchyChartRoot` | `animated` | `boolean` |  | 播放过渡动画，缺省 true；false 时直接画终态。 |
-| `XhHierarchyChartRoot` | `locale` | `string` |  |  |
-| `XhHierarchyChartRoot` | `translations` | `Partial<HierarchyChartTranslations>` |  |  |
-| `XhHierarchyChartRoot` | `onRootKeyChange` | `HierarchyChartProps['onRootKeyChange']` |  |  |
-| `XhHierarchyChartRoot` | `onActiveKeyChange` | `HierarchyChartProps['onActiveKeyChange']` |  |  |
-| `XhHierarchyChartRoot` | `onDatumActive` | `HierarchyChartProps['onDatumActive']` |  |  |
-| `XhHierarchyChartRoot` | `onDatumPress` | `HierarchyChartProps['onDatumPress']` |  |  |
 | `XhHierarchyChartRoot` | `caption` | `ReactNode` |  | 缺省结构里的标题内容。 |
 | `XhHierarchyChartRoot` | `renderTooltip` | `(props: HierarchyChartTooltipSlotProps) => ReactNode` |  | 缺省结构里的提示框内容。 |
 | `XhHierarchyChartRoot` | `empty` | `ReactNode` |  | 缺省结构里的空态内容。 |
@@ -729,9 +995,9 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'error' \| undefined |
+| `root` | 'error'（条件成立时才出现） |
 | `tooltip` | 'visible' \| 'hidden' |
-| `empty` | 'loading' \| undefined |
+| `empty` | 'loading'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -813,10 +1079,10 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
 | `path` | `aria-label` | translations.pathLabel |
-| `path-item` | `aria-current` | 'location' \| undefined |
-| `path-item` | `aria-disabled` | 'true' \| undefined |
+| `path-item` | `aria-current` | 'location'（条件成立时才出现） |
+| `path-item` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `legend` | `aria-hidden` | 'true' |
 | `plot` | `aria-describedby` | `summary` 部件的 id |
 | `plot` | `aria-roledescription` | translations.chartRoleDescription |
@@ -824,14 +1090,11 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 | `tooltip` | `aria-hidden` | 'true' |
 | `mark` | `aria-hidden` | 'true' |
 
-- 根是 `<figure>`，可访问名称来自 `caption`；不放标题时在根上写 `aria-label` 或 `aria-labelledby`。绘图区念同一个名字：有 caption 时引用它，没有时沿用根上的那一条。
-- 绘图区是 `role="tree"`，角色说明取 `translations.chartRoleDescription`（缺省 `tree chart`：说明里留着「树」，读屏才知道能按方向键展开、收起，不要改成笼统的「图表」），`aria-describedby` 指向组件生成的摘要；每个看得见的节点是 `role="treeitem"`，带 `aria-level`、`aria-setsize` 与 `aria-posinset`。有子节点的节点带 `aria-expanded`：子节点看得见时为 `true`，到了可见层数的底为 `false`，按 Enter 下钻才看得到。节点的名称取 `translations.datumLabel`（缺省「名字, 数值, 占比 of 上一层」），务必按本地语言改写。
-- 绘图区只占一个 Tab 位，焦点落在节点上：左右键在同一层的兄弟之间走（矩形树图与圆堆积按阅读序，旭日图顺时针，冰柱图按排列次序），下键进入第一个子节点，上键回到父节点，Home / End 到同一层的头尾。Enter 下钻、Backspace 上钻，焦点跟着落到新的一层。焦点环画在节点之外，只在键盘聚焦时出现。
+- 共用规则见[图表共用约定](../guide/charts#无障碍)；层级图的绘图区是 `role="tree"`，角色说明缺省 `tree chart`：说明里留着「树」，读屏才知道能按方向键展开、收起，不要改成笼统的「图表」。
+- 每个看得见的节点是 `role="treeitem"`，带 `aria-level`、`aria-setsize` 与 `aria-posinset`；有子节点的节点带 `aria-expanded`：子节点看得见时为 `true`，到了可见层数的底为 `false`，下钻才看得到。名称缺省形如「名字, 数值, 占比 of 上一层」。
 - 下钻路径是一组按钮（与面包屑的链接同一身份），当前的根写 `aria-current="location"`、不可按。
-- 标签与焦点环一律 `aria-hidden`；提示框同样 `aria-hidden`：它显示的内容与节点的名称是同一份。图例的色阶也 `aria-hidden`：每个节点的可及名与数据表里都写着它的值。
-- 组件在根内生成一段摘要与一张数据表，视觉隐藏、对读屏可见：摘要写当前的根、下面一层的项数、合计与最大的一项（模板是 `translations.summary`）；数据表列出整棵树，首列是路径（列名取 `translations.nameLabel`），其余两列是数值与占上一层的比例。
-- 颜色不是区分分支的唯一线索：路径、标签、提示框与可及名都写出名字。
-- 过渡只改画面：节点的名称、摘要与数据表在数据或根变化的那一刻就更新；收场中的节点 `aria-hidden`、不可聚焦。
+- 标签与色阶图例 `aria-hidden`：每个节点的可及名与数据表里都写着它的值。
+- 摘要写当前的根、下面一层的项数、合计与最大的一项；数据表列出整棵树，首列是路径（列名取 `translations.nameLabel`），其余两列是数值与占上一层的比例。
 
 ## 样式参考
 
@@ -848,8 +1111,8 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-loading` | ''（条件成立时才出现） |
-| `root` | `data-palette` | props.palette \| undefined |
-| `root` | `data-state` | 'error' \| undefined |
+| `root` | `data-palette` | props.palette（条件成立时才出现） |
+| `root` | `data-state` | 'error'（条件成立时才出现） |
 | `root` | `data-xh-chart-part` | 'root' |
 | `caption` | `data-xh-chart-part` | 'caption' |
 | `path-item` | `data-current` | ''（条件成立时才出现） |
@@ -859,11 +1122,11 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 | `path-item` | `data-xh-collection-size` | 'sm' |
 | `path-item` | `data-xh-collection-terminal` | ''（条件成立时才出现） |
 | `legend` | `data-xh-chart-part` | 'legend' |
-| `legend-scale` | `data-level` | scale.level |
-| `legend-scale-value` | `data-edge` | edge |
+| `legend-scale` | `data-level` | 数值 |
+| `legend-scale-value` | `data-edge` | 'min' \| 'max' |
 | `viewport` | `data-xh-chart-part` | 'viewport' |
 | `plot` | `data-xh-chart-part` | 'plot' |
-| `tooltip` | `data-placement` | 'top' \| 'bottom'-'right' \| 'left' \| undefined |
+| `tooltip` | `data-placement` | 'top' \| 'bottom'-'right' \| 'left'（条件成立时才出现） |
 | `tooltip` | `data-state` | 'visible' \| 'hidden' |
 | `tooltip` | `data-xh-chart-part` | 'tooltip' |
 | `tooltip-header` | `data-xh-chart-part` | 'tooltip-header' |
@@ -872,12 +1135,12 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 | `tooltip-value` | `data-xh-chart-part` | 'tooltip-value' |
 | `tooltip-name` | `data-xh-chart-part` | 'tooltip-name' |
 | `empty` | `data-loading` | ''（条件成立时才出现） |
-| `empty` | `data-state` | 'loading' \| undefined |
+| `empty` | `data-state` | 'loading'（条件成立时才出现） |
 | `empty` | `data-xh-chart-part` | 'empty' |
 | `empty` | `data-xh-loading-ring` | '' |
 | `mark` | `data-dimmed` | ''（条件成立时才出现） |
-| `mark` | `data-level` | String(Math.min(geometry.level, 4)) \| undefined |
-| `mark` | `data-xh-chart-part` | mark.part \| undefined |
+| `mark` | `data-level` | 数值（条件成立时才出现） |
+| `mark` | `data-xh-chart-part` | 'focus-ring'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -888,12 +1151,12 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 | --- | --- | --- | --- | --- | --- |
 | `--xh-hierarchy-chart-empty-gap` | `empty` | `gap` | `state=loading` | `--xh-space-2` | hierarchy-chart 的 empty 部件 gap 覆盖槽。 |
 | `--xh-hierarchy-chart-gap` | `root` | `gap` | `default` | `--xh-space-3` | hierarchy-chart 的 root 部件 gap 覆盖槽。 |
-| `--xh-hierarchy-chart-height` | `viewport` | `block-size` | `default` | `--xh-chart-height` | hierarchy-chart 的 viewport 部件 block-size 覆盖槽。 |
+| `--xh-hierarchy-chart-h` | `viewport` | `block-size` | `default` | `--xh-chart-height` | hierarchy-chart 的 viewport 部件 block-size 覆盖槽。 |
 | `--xh-hierarchy-chart-icon-size` | `root` | `--xh-icon-size` | `default` | `--xh-glyph-size-sm` | hierarchy-chart 的 root 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-hierarchy-chart-legend-gap` | `legend` | `gap` | `default` | `--xh-space-4` | hierarchy-chart 的 legend 部件 gap 覆盖槽。 |
 | `--xh-hierarchy-chart-legend-scale-bar-radius` | `legend-scale-bar` | `border-radius` | `default` | `--xh-shape-inset` | hierarchy-chart 的 legend-scale-bar 部件 border-radius 覆盖槽。 |
 | `--xh-hierarchy-chart-legend-scale-gap` | `legend-scale` | `gap` | `default` | `--xh-space-2` | hierarchy-chart 的 legend-scale 部件 gap 覆盖槽。 |
-| `--xh-hierarchy-chart-legend-scale-width` | `legend-scale-bar` | `inline-size` | `default` | `--xh-chart-legend-scale-width` | hierarchy-chart 的 legend-scale-bar 部件 inline-size 覆盖槽。 |
+| `--xh-hierarchy-chart-legend-scale-w` | `legend-scale-bar` | `inline-size` | `default` | `--xh-chart-legend-scale-width` | hierarchy-chart 的 legend-scale-bar 部件 inline-size 覆盖槽。 |
 | `--xh-hierarchy-chart-node-gap` | `root` | `--xh-_chart-metric-gap` | `default` | `--xh-chart-gap` | hierarchy-chart 的 root 部件 --xh-_chart-metric-gap 覆盖槽。 |
 | `--xh-hierarchy-chart-node-radius` | `root` | `--xh-_chart-metric-radius` | `default` | `--xh-shape-inset` | hierarchy-chart 的 root 部件 --xh-_chart-metric-radius 覆盖槽。 |
 | `--xh-hierarchy-chart-path-column-gap` | `path` | `column-gap` | `default` | `--xh-icon-size` | hierarchy-chart 的 path 部件 column-gap 覆盖槽。 |
@@ -931,4 +1194,4 @@ const translations = { levelLabel: (level: number) => (level === 1 ? "部门" : 
 皮肤用逻辑属性排布（`inline-start` 一族），`dir="rtl"` 下自动镜像；只认物理方向的量乘 `--xh-direction-sign` 换向，按就近的 `dir` 走；另有按 `dir` 分支的规则。
 
 - 绘图区不随文字方向镜像：矩形树图的铺法、旭日图的顺时针与冰柱图的方向都不变，右键始终是阅读序或顺时针的下一个。
-- 下钻路径、标题与提示框的内容随文字方向排列。
+- 下钻路径随文字方向排列。

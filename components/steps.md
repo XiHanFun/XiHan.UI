@@ -58,6 +58,55 @@ const steps = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhStepsContent,
+  XhStepsDescription,
+  XhStepsIndicator,
+  XhStepsItem,
+  XhStepsList,
+  XhStepsRoot,
+  XhStepsSeparator,
+  XhStepsTitle,
+  XhStepsTrigger,
+} from "@xihan-ui/react";
+
+const steps = [
+  { title: "填写地址", description: "收货人与联系方式" },
+  { title: "选择支付", description: "支付方式与优惠" },
+  { title: "确认订单", description: "核对金额" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhStepsRoot count={steps.length} defaultValue={1}>
+      {({ value }) => (
+        <>
+          <XhStepsList>
+            {steps.map((s, i) => (
+              <XhStepsItem key={s.title} value={i}>
+                <XhStepsTrigger>
+                  <XhStepsIndicator>{value > i ? "" : i + 1}</XhStepsIndicator>
+                  <XhStepsTitle>{s.title}</XhStepsTitle>
+                  <XhStepsDescription>{s.description}</XhStepsDescription>
+                </XhStepsTrigger>
+                <XhStepsSeparator />
+              </XhStepsItem>
+            ))}
+          </XhStepsList>
+
+          <XhStepsContent value={0}>填写收货人与联系方式。</XhStepsContent>
+          <XhStepsContent value={1}>选择支付方式并确认优惠信息。</XhStepsContent>
+          <XhStepsContent value={2}>核对订单金额后提交。</XhStepsContent>
+          <XhStepsContent value={steps.length}>订单已提交。</XhStepsContent>
+        </>
+      )}
+    </XhStepsRoot>
+  );
+}
+```
+
 ```html
 <xh-steps id="steps-basic" count="3" default-value="1">
   <div data-xh-part="root">
@@ -116,6 +165,12 @@ const steps = [
 
 `data-scope="steps"`：**`root`** · **`list`** · **`item`** · **`trigger`** · `indicator` · `title` · `description` · `separator` · `content`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+一个列表，每步一个条目（值是第几步，0 起），触发器里依次是序号圆点、标题与说明（有说明才铺），之后是连接线。圆点里写第几步，走过的步留空、由皮肤画对号，`variant="dot"` 时一律留空；`readOnly` 时触发器铺成 `<div>`。圆点里的图标与自定义序号要用时手写结构。
+
+标准结构不铺的部件：`content`。
+
 ## 示例
 
 ### 线性模式
@@ -162,6 +217,55 @@ const steps = [
     <XhStepsContent :value="steps.length">认证已完成。</XhStepsContent>
   </XhStepsRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhStepsContent,
+  XhStepsDescription,
+  XhStepsIndicator,
+  XhStepsItem,
+  XhStepsList,
+  XhStepsRoot,
+  XhStepsSeparator,
+  XhStepsTitle,
+  XhStepsTrigger,
+} from "@xihan-ui/react";
+
+const steps = [
+  { title: "实名认证", description: "身份信息已验证" },
+  { title: "绑定银行卡", description: "填写本人银行卡" },
+  { title: "签署协议", description: "完成后解锁" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhStepsRoot count={steps.length} defaultValue={1} linear>
+      {({ value }) => (
+        <>
+          <XhStepsList>
+            {steps.map((step, i) => (
+              <XhStepsItem key={step.title} value={i}>
+                <XhStepsTrigger>
+                  <XhStepsIndicator>{value > i ? "" : i + 1}</XhStepsIndicator>
+                  <XhStepsTitle>{step.title}</XhStepsTitle>
+                  <XhStepsDescription>{step.description}</XhStepsDescription>
+                </XhStepsTrigger>
+                <XhStepsSeparator />
+              </XhStepsItem>
+            ))}
+          </XhStepsList>
+
+          <XhStepsContent value={0}>核对身份信息。</XhStepsContent>
+          <XhStepsContent value={1}>填写本人银行卡。</XhStepsContent>
+          <XhStepsContent value={2}>阅读并签署服务协议。</XhStepsContent>
+          <XhStepsContent value={steps.length}>认证已完成。</XhStepsContent>
+        </>
+      )}
+    </XhStepsRoot>
+  );
+}
 ```
 
 ```html
@@ -262,6 +366,59 @@ const steps = [
     <XhStepsContent :value="steps.length">流水线已完成。</XhStepsContent>
   </XhStepsRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhStepsContent,
+  XhStepsDescription,
+  XhStepsIndicator,
+  XhStepsItem,
+  XhStepsList,
+  XhStepsRoot,
+  XhStepsSeparator,
+  XhStepsTitle,
+  XhStepsTrigger,
+} from "@xihan-ui/react";
+
+const steps = [
+  { title: "打包", description: "生成产物" },
+  { title: "测试", description: "跑单元测试" },
+  { title: "发布", description: "推到镜像仓库" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhStepsRoot
+      count={steps.length}
+      defaultValue={1}
+      orientation="vertical"
+    >
+      {({ value }) => (
+        <>
+          <XhStepsList>
+            {steps.map((s, i) => (
+              <XhStepsItem key={s.title} value={i}>
+                <XhStepsTrigger>
+                  <XhStepsIndicator>{value > i ? "" : i + 1}</XhStepsIndicator>
+                  <XhStepsTitle>{s.title}</XhStepsTitle>
+                  <XhStepsDescription>{s.description}</XhStepsDescription>
+                </XhStepsTrigger>
+                <XhStepsSeparator />
+              </XhStepsItem>
+            ))}
+          </XhStepsList>
+
+          <XhStepsContent value={0}>查看构建产物。</XhStepsContent>
+          <XhStepsContent value={1}>检查测试报告。</XhStepsContent>
+          <XhStepsContent value={2}>确认发布记录。</XhStepsContent>
+          <XhStepsContent value={steps.length}>流水线已完成。</XhStepsContent>
+        </>
+      )}
+    </XhStepsRoot>
+  );
+}
 ```
 
 ```html
@@ -366,6 +523,61 @@ const errorAt = 1;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhStepsContent,
+  XhStepsDescription,
+  XhStepsIndicator,
+  XhStepsItem,
+  XhStepsList,
+  XhStepsRoot,
+  XhStepsSeparator,
+  XhStepsTitle,
+  XhStepsTrigger,
+} from "@xihan-ui/react";
+
+const steps = [
+  { title: "提交材料", description: "已通过" },
+  { title: "资质审核", description: "材料不齐，被打回" },
+  { title: "签署合同", description: "等待中" },
+];
+
+const errorAt = 1;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhStepsRoot count={steps.length} defaultValue={1} tones={{ [errorAt]: "danger" }}>
+      {({ value }) => (
+        <>
+          <XhStepsList>
+            {steps.map((s, i) => (
+              <XhStepsItem key={s.title} value={i}>
+                <XhStepsTrigger>
+                  <XhStepsIndicator>
+                    {i === errorAt ? <XhIcon icon={XIcon} /> : value > i ? "" : i + 1}
+                  </XhStepsIndicator>
+                  <XhStepsTitle>{s.title}</XhStepsTitle>
+                  <XhStepsDescription>{s.description}</XhStepsDescription>
+                </XhStepsTrigger>
+                <XhStepsSeparator />
+              </XhStepsItem>
+            ))}
+          </XhStepsList>
+
+          <XhStepsContent value={0}>材料已提交。</XhStepsContent>
+          <XhStepsContent value={1}>请补充营业执照副本。</XhStepsContent>
+          <XhStepsContent value={2}>等待签署合同。</XhStepsContent>
+          <XhStepsContent value={steps.length}>流程已完成。</XhStepsContent>
+        </>
+      )}
+    </XhStepsRoot>
+  );
+}
+```
+
 ```html
 <xh-steps id="steps-error" count="3" default-value="1">
   <div data-xh-part="root">
@@ -462,6 +674,46 @@ const steps = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhStepsDescription,
+  XhStepsIndicator,
+  XhStepsItem,
+  XhStepsList,
+  XhStepsRoot,
+  XhStepsSeparator,
+  XhStepsTitle,
+  XhStepsTrigger,
+} from "@xihan-ui/react";
+
+const steps = [
+  { title: "已下单", description: "09-26 10:12" },
+  { title: "已发货", description: "09-26 16:40" },
+  { title: "运输中", description: "预计明日送达" },
+  { title: "已签收", description: "" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhStepsRoot count={steps.length} value={2} readOnly translations={{ list: "物流进度" }}>
+      <XhStepsList>
+        {steps.map((s, i) => (
+          <XhStepsItem key={s.title} value={i}>
+            <XhStepsTrigger>
+              <XhStepsIndicator>{i < 2 ? "" : i + 1}</XhStepsIndicator>
+              <XhStepsTitle>{s.title}</XhStepsTitle>
+              {s.description ? <XhStepsDescription>{s.description}</XhStepsDescription> : null}
+            </XhStepsTrigger>
+            <XhStepsSeparator />
+          </XhStepsItem>
+        ))}
+      </XhStepsList>
+    </XhStepsRoot>
+  );
+}
+```
+
 ```html
 <xh-steps id="steps-read-only" count="4" value="2" read-only>
   <div data-xh-part="root">
@@ -539,6 +791,39 @@ const steps = ["提交申请", "资料初审", "现场核验", "复审公示", "
     </XhStepsList>
   </XhStepsRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhStepsIndicator,
+  XhStepsItem,
+  XhStepsList,
+  XhStepsRoot,
+  XhStepsSeparator,
+  XhStepsTitle,
+  XhStepsTrigger,
+} from "@xihan-ui/react";
+
+const steps = ["提交申请", "资料初审", "现场核验", "复审公示", "发放证照"];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhStepsRoot variant="dot" count={steps.length} defaultValue={2}>
+      <XhStepsList>
+        {steps.map((title, i) => (
+          <XhStepsItem key={title} value={i}>
+            <XhStepsTrigger>
+              <XhStepsIndicator />
+              <XhStepsTitle>{title}</XhStepsTitle>
+            </XhStepsTrigger>
+            <XhStepsSeparator />
+          </XhStepsItem>
+        ))}
+      </XhStepsList>
+    </XhStepsRoot>
+  );
+}
 ```
 
 ```html
@@ -625,6 +910,47 @@ const steps = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhStepsDescription,
+  XhStepsIndicator,
+  XhStepsItem,
+  XhStepsList,
+  XhStepsRoot,
+  XhStepsSeparator,
+  XhStepsTitle,
+  XhStepsTrigger,
+} from "@xihan-ui/react";
+
+const steps = [
+  { title: "选择文件", description: "共 12 个" },
+  { title: "上传", description: "已传 7 个" },
+  { title: "校验", description: "等待中" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhStepsRoot count={steps.length} defaultValue={1} percent={60}>
+      {({ value }) => (
+        <XhStepsList>
+          {steps.map((s, i) => (
+            <XhStepsItem key={s.title} value={i}>
+              <XhStepsTrigger>
+                <XhStepsIndicator>{value > i ? "" : i + 1}</XhStepsIndicator>
+                <XhStepsTitle>{s.title}</XhStepsTitle>
+                <XhStepsDescription>{s.description}</XhStepsDescription>
+              </XhStepsTrigger>
+              <XhStepsSeparator />
+            </XhStepsItem>
+          ))}
+        </XhStepsList>
+      )}
+    </XhStepsRoot>
+  );
+}
+```
+
 ```html
 <xh-steps id="steps-progress" count="3" default-value="1" percent="60">
   <div data-xh-part="root">
@@ -669,6 +995,53 @@ const steps = [
 </script>
 ```
 
+### 数据写法
+
+只给 collection、不写结构时按标准结构铺：一步一个条目，标题与说明照数据铺，走过的步由皮肤画对号
+
+```vue
+<script setup lang="ts">
+import { XhStepsRoot } from "@xihan-ui/vue";
+
+const steps = [
+  { title: "填写地址", description: "收货人与联系方式" },
+  { title: "选择支付", description: "支付方式与优惠" },
+  { title: "确认订单", description: "核对金额" },
+];
+</script>
+
+<template>
+  <XhStepsRoot :collection="steps" :default-value="1" />
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhStepsRoot } from "@xihan-ui/react";
+
+const steps = [
+  { title: "填写地址", description: "收货人与联系方式" },
+  { title: "选择支付", description: "支付方式与优惠" },
+  { title: "确认订单", description: "核对金额" },
+];
+
+export default function Demo(): ReactNode {
+  return <XhStepsRoot collection={steps} defaultValue={1} />;
+}
+```
+
+```html
+<xh-steps id="steps-collection" default-value="1"></xh-steps>
+
+<script type="module">
+  document.getElementById("steps-collection").collection = [
+    { title: "填写地址", description: "收货人与联系方式" },
+    { title: "选择支付", description: "支付方式与优惠" },
+    { title: "确认订单", description: "核对金额" },
+  ];
+</script>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -683,15 +1056,12 @@ const steps = [
 
 ### 特性
 
-- 支持水平与垂直布局。
 - 已完成、当前、未完成三种状态清晰区分；被退回或需要留意的步骤用 `tones`（或 collection 的 `tone`）标记语气，与状态互不相关。
 - 序号圆点 28px（sm 24px、lg 32px，比同档控件矮一档），圆里的序号 16px（sm 14px）：没走到的中性淡底配次级字色，当前步品牌实心配反白字，走过的步品牌淡底配品牌对号，三态都无边无影；标了 `danger` 等语气又没走到的步是语气实心配反白字。
 - 标题取区块标题档（16px，sm 14px）：当前步取区块标题的字重、正文色，走过的步标题正文色，没走到的步标题次级色；说明 12px、弱化色。连接线 1px，没走到的那截取装饰边色，走过的那截点亮成品牌色。
-- `variant="dot"` 把序号圆点收成不盛内容的小圆点，只标位置，适合步数多或横向空间紧的流程：没走到的空心圈、走过的实心点、当前步实心点放大一档，三态靠形状区分。圆点直径走空间尺（md 8px、当前步 10px；sm 6 / 8px；lg 10 / 12px），不随密度换档，每个点都按当前步的直径占位，换步不挪版面；点状的 `indicator` 留空，不放序号与图标。
-- `percent`（0–100）报出当前这一步自己的完成比例：当前步的序号圆点外离一道缝画一圈进度环，从 12 点顺时针走（不随书写方向镜像），已完成那段取强调色、其余取连接线的底色；环落在触发器的内衬里，不挤版面；比例变化时弧平滑走到新值，首帧直接落位。读屏：可操作时比例作为当前步触发器的描述读出（tab 的子节点对读屏是纯展示的，圆点里放不了进度条）；只读展示下当前步的圆点是一个 `progressbar`。文案由 `translations.progressLabel` / `progressValueText` 改。进度环只画在序号圆点上，点状形态与非有限数会报 `steps.option-ignored` 并按没给处理。
-- `linear` 限制用户跳到尚未完成的步骤。
-- 方向键移动焦点，Enter 或空格切换步骤。
-- `readOnly` 是纯展示形态：只呈现进度，步骤不可点、不可聚焦、不发事件，标题与说明不置灰；语义换成有序列表（`list` / `listitem`，当前步 `aria-current="step"`），`trigger` 只负责排版。与 `disabled` 不同，`disabled` 是「本可操作、此刻不行」，会置灰。Vue / React 的 `trigger` 在只读下渲染为 `<div>`；Web Components 由作者把 `trigger` 写成 `<div>`。
+- `variant="dot"` 的圆点直径走空间尺（md 8px、当前步 10px；sm 6 / 8px；lg 10 / 12px），不随密度换档，每个点都按当前步的直径占位，换步不挪版面。
+- `percent` 的进度环离序号圆点一道缝，从 12 点顺时针走（不随书写方向镜像），已完成那段取强调色、其余取连接线的底色；环落在触发器的内衬里，不挤版面；比例变化时弧平滑走到新值，首帧直接落位。
+- `readOnly` 下 Vue / React 的 `trigger` 渲染为 `<div>`；Web Components 由作者把 `trigger` 写成 `<div>`。
 
 ### 组合
 
@@ -717,8 +1087,8 @@ const steps = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-steps>` |
-| Vue 组件 | `XhStepsContent` `XhStepsDescription` `XhStepsIndicator` `XhStepsItem` `XhStepsList` `XhStepsRoot` `XhStepsSeparator` `XhStepsTitle` `XhStepsTrigger` |
-| 组合式函数 | `useSteps` |
+| Vue / React 组件 | `XhStepsContent` `XhStepsDescription` `XhStepsIndicator` `XhStepsItem` `XhStepsList` `XhStepsRoot` `XhStepsSeparator` `XhStepsTitle` `XhStepsTrigger` |
+| Vue 组合式函数 | `useSteps` |
 | 状态机 | `stepsMachine` |
 | 皮肤 | `@xihan-ui/styles/steps.css` |
 
@@ -743,6 +1113,7 @@ const steps = [
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `variant` | `StepsVariant` |  | 标记形态，默认 number。dot 把序号圆点收成不盛内容的小圆点：走过的实心、当前步实心并放大一档、 没走到的空心；indicator 留空，不放序号与图标。 |
 | `percent` | `number` |  | 当前这一步自己的完成比例（0–100），越界夹回。当前步的序号圆点外画一圈进度环； 可操作时比例作为触发器的描述读出，只读展示下圆点是一个 progressbar。 只画在序号圆点上：点状形态画不下进度环，给了会报 steps.option-ignored 并按没给处理；非有限数同样报错并按没给处理。 |
+| `parts` | `StepsParts` |  | 可选部件的在场情况，由适配器统计后交进来：一块步骤面板都没挂（只当进度条用、标准结构）时 触发器不再写 aria-controls，免得指向不存在的节点。缺省（含服务端直出、首帧）按在场处理。 |
 | `onValueChange` | `(details: StepsValueChangeDetails) => void` |  | 步序变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
 
 ### StepNode
@@ -759,7 +1130,7 @@ const steps = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -790,13 +1161,13 @@ const steps = [
 
 | 部件 | 取值 |
 | --- | --- |
-| `item` | s.status |
-| `trigger` | s.status |
-| `indicator` | s.status |
-| `title` | getItemState(item).status |
-| `description` | getItemState(item).status |
-| `separator` | getItemState(item).status |
-| `content` | getItemState(item).status |
+| `item` | 'completed' \| 'current' \| 'incomplete' |
+| `trigger` | 'completed' \| 'current' \| 'incomplete' |
+| `indicator` | 'completed' \| 'current' \| 'incomplete' |
+| `title` | 'completed' \| 'current' \| 'incomplete' |
+| `description` | 'completed' \| 'current' \| 'incomplete' |
+| `separator` | 'completed' \| 'current' \| 'incomplete' |
+| `content` | 'completed' \| 'current' \| 'incomplete' |
 
 以下名称仅用于内部状态机。
 
@@ -818,6 +1189,7 @@ const steps = [
 | `complete` | `boolean` | 全部完成（value 到达 count）。此时没有任何一步是 current，作者据此渲染完成页。 |
 | `focusedStep` | `number \| null` | 焦点在组外时为 null。 |
 | `readOnly` | `boolean` | 只读展示：适配器据此把 trigger 渲染为普通容器而不是按钮。 |
+| `variant` | `StepsVariant` | 标记形态，不写时为 number；点状形态的圆点不盛内容，标准结构据此不往圆点里写序号。 |
 | `getItemState` | `(props: StepsItemProps) => StepsItemState` |  |
 | `setValue` | `(next: number) => void` | 直接跳到某一步；越界会被夹回 [0, count]。 不检查 linear：linear 只拦截界面上的跳转，不拦截作者的命令式调用。 |
 | `goToNextStep` | `() => void` |  |
@@ -856,28 +1228,30 @@ const steps = [
 | --- | --- | --- |
 | `list` | `aria-disabled` | 'true' \| 'false' |
 | `list` | `aria-label` | translations.list |
-| `list` | `aria-orientation` | props.orientation |
+| `list` | `aria-orientation` | 'horizontal' \| 'vertical' |
 | `list` | `role` | 'list' |
-| `item` | `aria-current` | 'step' \| undefined |
-| `item` | `role` | 'listitem' \| undefined |
-| `trigger` | `aria-controls` | `content` 部件的 id |
-| `trigger` | `aria-current` | 'step' \| undefined |
-| `trigger` | `aria-describedby` | `indicator` 部件的 id \| undefined |
+| `item` | `aria-current` | 'step'（条件成立时才出现） |
+| `item` | `role` | 'listitem'（条件成立时才出现） |
+| `trigger` | `aria-controls` | `content` 部件的 id（条件成立时才出现） |
+| `trigger` | `aria-current` | 'step'（条件成立时才出现） |
+| `trigger` | `aria-describedby` | `indicator` 部件的 id（条件成立时才出现） |
 | `trigger` | `aria-disabled` | 'true' \| 'false' |
-| `trigger` | `aria-posinset` | item.index + 1 \| undefined |
+| `trigger` | `aria-posinset` | 数值（条件成立时才出现） |
 | `trigger` | `aria-selected` | 'true' \| 'false' |
-| `trigger` | `aria-setsize` | normalizeStepCount(prop('count') ?? (collection.lengt… \| undefined |
+| `trigger` | `aria-setsize` | 数值（条件成立时才出现） |
 | `trigger` | `role` | 'tab' |
 | `indicator` | `aria-hidden` | 'true' |
 | `indicator` | `aria-label` | translations.progressLabel |
 | `indicator` | `aria-valuemax` | '100' |
 | `indicator` | `aria-valuemin` | '0' |
-| `indicator` | `aria-valuenow` | String(percent) |
+| `indicator` | `aria-valuenow` | 数值 |
 | `indicator` | `aria-valuetext` | progressValueText(Math.round(percent)) |
 | `indicator` | `role` | 'progressbar' |
 | `separator` | `aria-hidden` | 'true' |
-| `content` | `aria-labelledby` | undefined \| `trigger` 部件的 id |
-| `content` | `role` | undefined \| 'tabpanel' |
+| `content` | `aria-labelledby` | `trigger` 部件的 id（条件成立时才出现） |
+| `content` | `role` | 'tabpanel'（条件成立时才出现） |
+
+- 可操作时 `percent` 作为当前步触发器的描述读出，因为 tab 的子节点对读屏是纯展示的，圆点里放不了进度条；文案由 `translations.progressLabel` / `progressValueText` 改。
 
 ## 样式参考
 
@@ -896,19 +1270,19 @@ const steps = [
 | `root` | `data-complete` | ''（条件成立时才出现） |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-empty` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
-| `list` | `data-orientation` | props.orientation |
+| `root` | `data-variant` | 'number' \| 'dot' |
+| `list` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
-| `item` | `data-orientation` | props.orientation |
-| `item` | `data-state` | s.status |
-| `item` | `data-tone` | s.tone |
+| `item` | `data-orientation` | 'horizontal' \| 'vertical' |
+| `item` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `trigger` | `data-readonly` | '' |
-| `trigger` | `data-state` | s.status |
+| `trigger` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |
 | `trigger` | `data-xh-action-profile` | 'row' |
@@ -916,13 +1290,14 @@ const steps = [
 | `trigger` | `data-xh-action-variant` | 'ghost' |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-progress` | ''（条件成立时才出现） |
-| `indicator` | `data-state` | s.status |
-| `indicator` | `data-variant` | props.variant |
-| `title` | `data-state` | getItemState(item).status |
-| `description` | `data-state` | getItemState(item).status |
-| `separator` | `data-orientation` | props.orientation |
-| `separator` | `data-state` | getItemState(item).status |
-| `content` | `data-state` | getItemState(item).status |
+| `indicator` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
+| `indicator` | `data-variant` | 'number' \| 'dot' |
+| `indicator` | `data-xh-glyph` | '' |
+| `title` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
+| `description` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
+| `separator` | `data-orientation` | 'horizontal' \| 'vertical' |
+| `separator` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
+| `content` | `data-state` | 'completed' \| 'current' \| 'incomplete' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -932,7 +1307,7 @@ const steps = [
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-steps-content-fg` | `content` | `color` | `default` | `--xh-fg-default` | steps 的 content 部件 color 覆盖槽。 |
-| `--xh-steps-content-min-inline-size` | `content`<br>`root` | `flex` | `orientation=vertical` | `--xh-measure-prose` | steps 的 content、root 部件 flex 覆盖槽。 |
+| `--xh-steps-content-min-w` | `content`<br>`root` | `flex` | `orientation=vertical` | `--xh-measure-prose` | steps 的 content、root 部件 flex 覆盖槽。 |
 | `--xh-steps-content-py` | `content` | `padding-block` | `default` | `--xh-stack-gap-md` | steps 的 content 部件 padding-block 覆盖槽。 |
 | `--xh-steps-description-fg` | `description` | `color` | `default` | `--xh-fg-subtle` | steps 的 description 部件 color 覆盖槽。 |
 | `--xh-steps-description-font-size` | `description` | `font-size` | `default` | `--xh-text-caption-size` | steps 的 description 部件 font-size 覆盖槽。 |
@@ -944,7 +1319,7 @@ const steps = [
 | `--xh-steps-indicator-bg-completed-pressed` | `indicator`<br>`trigger` | `background` | `disabled`<br>`is(:active, [data-pressed])`<br>`not([data-disabled], [data-readonly])`<br>`not([data-variant='dot'])`<br>`pressed`<br>`readonly`<br>`state=completed`<br>`variant=dot` | `--xh-_steps-accent-subtle-active` | steps 的 indicator、trigger 部件 background 覆盖槽。 |
 | `--xh-steps-indicator-bg-current` | `indicator`<br>`trigger` | `background`<br>`border-color` | `not([data-state='incomplete'])`<br>`state=current`<br>`state=incomplete`<br>`variant=dot` | `--xh-_steps-accent` | steps 的 indicator、trigger 部件 background、border-color 覆盖槽。 |
 | `--xh-steps-indicator-bg-current-pressed` | `indicator`<br>`item`<br>`trigger` | `background`<br>`border-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`not([data-disabled], [data-readonly])`<br>`not([data-state='incomplete'])`<br>`not([data-variant='dot'])`<br>`pressed`<br>`readonly`<br>`state=current`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_tone-active` | steps 的 indicator、item、trigger 部件 background、border-color 覆盖槽。 |
-| `--xh-steps-indicator-bg-disabled` | `indicator`<br>`item`<br>`trigger` | `background`<br>`border-color` | `disabled`<br>`not([data-state='incomplete'])`<br>`state=incomplete`<br>`variant=dot` | `--xh-bg-muted`<br>`--xh-fg-disabled` | steps 的 indicator、item、trigger 部件 background、border-color 覆盖槽。 |
+| `--xh-steps-indicator-bg-disabled` | `indicator`<br>`item`<br>`trigger` | `background`<br>`border-color` | `disabled`<br>`not([data-state='incomplete'])`<br>`state=incomplete`<br>`variant=dot` | `--xh-bg-subtle`<br>`--xh-fg-disabled` | steps 的 indicator、item、trigger 部件 background、border-color 覆盖槽。 |
 | `--xh-steps-indicator-bg-hover` | `indicator`<br>`trigger` | `background` | `disabled`<br>`hover`<br>`not([data-disabled], [data-readonly])`<br>`readonly`<br>`state=incomplete` | `--xh-_steps-host-bg-hover` | steps 的 indicator、trigger 部件 background 覆盖槽。 |
 | `--xh-steps-indicator-bg-pressed` | `indicator`<br>`trigger` | `background` | `disabled`<br>`is(:active, [data-pressed])`<br>`not([data-disabled], [data-readonly])`<br>`pressed`<br>`readonly`<br>`state=incomplete` | `--xh-_steps-host-bg-pressed` | steps 的 indicator、trigger 部件 background 覆盖槽。 |
 | `--xh-steps-indicator-bg-toned` | `indicator`<br>`item`<br>`trigger` | `background` | `not([data-variant='dot'])`<br>`state=incomplete`<br>`tone`<br>`variant=dot` | `--xh-_steps-accent`<br>`--xh-_tone-subtle` | steps 的 indicator、item、trigger 部件 background 覆盖槽。 |
@@ -968,7 +1343,7 @@ const steps = [
 | `--xh-steps-indicator-shadow` | `indicator` | `box-shadow` | `state=current` | `none` | steps 的 indicator 部件 box-shadow 覆盖槽。 |
 | `--xh-steps-indicator-size` | `indicator`<br>`separator` | `block-size`<br>`inline-size`<br>`margin-inline-start` | `default`<br>`orientation=vertical` | `--xh-_steps-indicator-size` | steps 的 indicator、separator 部件 block-size、inline-size、margin-inline-start 覆盖槽。 |
 | `--xh-steps-item-gap` | `item` | `gap` | `default` | `--xh-space-2` | steps 的 item 部件 gap 覆盖槽。 |
-| `--xh-steps-item-min-inline-size` | `item` | `min-inline-size` | `not(:last-child)`<br>`orientation=horizontal` | `--xh-space-0` | steps 的 item 部件 min-inline-size 覆盖槽。 |
+| `--xh-steps-item-min-w` | `item` | `min-inline-size` | `not(:last-child)`<br>`orientation=horizontal` | `--xh-space-0` | steps 的 item 部件 min-inline-size 覆盖槽。 |
 | `--xh-steps-list-gap` | `list` | `gap` | `default` | `--xh-space-0` | steps 的 list 部件 gap 覆盖槽。 |
 | `--xh-steps-separator-bg` | `separator` | `background` | `default` | `--xh-border-default` | steps 的 separator 部件 background 覆盖槽。 |
 | `--xh-steps-separator-bg-completed` | `separator` | `background` | `default` | `--xh-_steps-accent` | steps 的 separator 部件 background 覆盖槽。 |
@@ -976,7 +1351,7 @@ const steps = [
 | `--xh-steps-separator-radius` | `separator` | `border-radius` | `default` | `--xh-shape-pill` | steps 的 separator 部件 border-radius 覆盖槽。 |
 | `--xh-steps-separator-thickness` | `separator` | `block-size`<br>`inline-size`<br>`margin-inline-start`<br>`min-inline-size` | `default`<br>`orientation=vertical` | `--xh-stroke-thin` | steps 的 separator 部件 block-size、inline-size、margin-inline-start、min-inline-size 覆盖槽。 |
 | `--xh-steps-title-fg` | `title` | `color` | `default` | `--xh-fg-muted` | steps 的 title 部件 color 覆盖槽。 |
-| `--xh-steps-title-fg-active` | `title` | `color` | `is([data-state='current'], [data-state='completed'])`<br>`state=completed`<br>`state=current` | `--xh-fg-default` | steps 的 title 部件 color 覆盖槽。 |
+| `--xh-steps-title-fg-current` | `title` | `color` | `is([data-state='current'], [data-state='completed'])`<br>`state=completed`<br>`state=current` | `--xh-fg-default` | steps 的 title 部件 color 覆盖槽。 |
 | `--xh-steps-title-fg-toned` | `item`<br>`title` | `color` | `tone` | `--xh-fg-default` | steps 的 item、title 部件 color 覆盖槽。 |
 | `--xh-steps-title-font-size` | `title` | `font-size` | `default` | `--xh-_steps-title-font-size` | steps 的 title 部件 font-size 覆盖槽。 |
 | `--xh-steps-title-font-weight` | `title` | `font-weight` | `default` | `--xh-text-label-weight` | steps 的 title 部件 font-weight 覆盖槽。 |

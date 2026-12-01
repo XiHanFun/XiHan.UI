@@ -44,6 +44,35 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhEditableCancelTrigger,
+  XhEditableControl,
+  XhEditableEditTrigger,
+  XhEditableInput,
+  XhEditableLabel,
+  XhEditablePreview,
+  XhEditableRoot,
+  XhEditableSubmitTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhEditableRoot defaultValue="曦寒" placeholder="未填写">
+      <XhEditableLabel>昵称</XhEditableLabel>
+      <XhEditableControl>
+        <XhEditablePreview />
+        <XhEditableInput />
+        <XhEditableEditTrigger aria-label="编辑" />
+        <XhEditableSubmitTrigger aria-label="确认" />
+        <XhEditableCancelTrigger aria-label="取消" />
+      </XhEditableControl>
+    </XhEditableRoot>
+  );
+}
+```
+
 ```html
 <xh-editable default-value="曦寒" placeholder="未填写">
   <div data-xh-part="root">
@@ -118,6 +147,56 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhEditableCancelTrigger,
+  XhEditableControl,
+  XhEditableEditTrigger,
+  XhEditableInput,
+  XhEditableLabel,
+  XhEditablePreview,
+  XhEditableRoot,
+  XhEditableSubmitTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhEditableRoot
+        defaultValue="失焦即提交"
+        placeholder="未填写"
+        submitMode="blur"
+      >
+        <XhEditableLabel>submitMode = blur</XhEditableLabel>
+        <XhEditableControl>
+          <XhEditablePreview />
+          <XhEditableInput />
+          <XhEditableEditTrigger aria-label="编辑" />
+          <XhEditableSubmitTrigger aria-label="确认" />
+          <XhEditableCancelTrigger aria-label="取消" />
+        </XhEditableControl>
+      </XhEditableRoot>
+
+      <XhEditableRoot
+        defaultValue="回车才提交"
+        placeholder="未填写"
+        submitMode="enter"
+      >
+        <XhEditableLabel>submitMode = enter</XhEditableLabel>
+        <XhEditableControl>
+          <XhEditablePreview />
+          <XhEditableInput />
+          <XhEditableEditTrigger aria-label="编辑" />
+          <XhEditableSubmitTrigger aria-label="确认" />
+          <XhEditableCancelTrigger aria-label="取消" />
+        </XhEditableControl>
+      </XhEditableRoot>
+    </>
+  );
+}
+```
+
 ```html
 <xh-editable default-value="失焦即提交" placeholder="未填写" submit-mode="blur">
   <div data-xh-part="root">
@@ -146,104 +225,9 @@ import {
 </xh-editable>
 ```
 
-### 状态
+### 形态与状态
 
-禁用、只读与空值
-
-```vue
-<script setup lang="ts">
-import {
-  XhEditableCancelTrigger,
-  XhEditableControl,
-  XhEditableEditTrigger,
-  XhEditableInput,
-  XhEditableLabel,
-  XhEditablePreview,
-  XhEditableRoot,
-  XhEditableSubmitTrigger,
-} from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhEditableRoot default-value="改不动" placeholder="未填写" disabled>
-    <XhEditableLabel>禁用</XhEditableLabel>
-    <XhEditableControl>
-      <XhEditablePreview />
-      <XhEditableInput />
-      <XhEditableEditTrigger aria-label="编辑" />
-      <XhEditableSubmitTrigger aria-label="确认" />
-      <XhEditableCancelTrigger aria-label="取消" />
-    </XhEditableControl>
-  </XhEditableRoot>
-
-  <XhEditableRoot default-value="只能看" placeholder="未填写" read-only>
-    <XhEditableLabel>只读</XhEditableLabel>
-    <XhEditableControl>
-      <XhEditablePreview />
-      <XhEditableInput />
-      <XhEditableEditTrigger aria-label="编辑" />
-      <XhEditableSubmitTrigger aria-label="确认" />
-      <XhEditableCancelTrigger aria-label="取消" />
-    </XhEditableControl>
-  </XhEditableRoot>
-
-  <XhEditableRoot placeholder="未填写">
-    <XhEditableLabel>空值占位</XhEditableLabel>
-    <XhEditableControl>
-      <XhEditablePreview />
-      <XhEditableInput />
-      <XhEditableEditTrigger aria-label="编辑" />
-      <XhEditableSubmitTrigger aria-label="确认" />
-      <XhEditableCancelTrigger aria-label="取消" />
-    </XhEditableControl>
-  </XhEditableRoot>
-</template>
-```
-
-```html
-<xh-editable default-value="改不动" placeholder="未填写" disabled>
-  <div data-xh-part="root">
-    <label data-xh-part="label">禁用</label>
-    <div data-xh-part="control">
-      <span data-xh-part="preview"></span>
-      <input data-xh-part="input" />
-      <button data-xh-part="edit-trigger" aria-label="编辑"></button>
-      <button data-xh-part="submit-trigger" aria-label="确认"></button>
-      <button data-xh-part="cancel-trigger" aria-label="取消"></button>
-    </div>
-  </div>
-</xh-editable>
-
-<xh-editable default-value="只能看" placeholder="未填写" read-only>
-  <div data-xh-part="root">
-    <label data-xh-part="label">只读</label>
-    <div data-xh-part="control">
-      <span data-xh-part="preview"></span>
-      <input data-xh-part="input" />
-      <button data-xh-part="edit-trigger" aria-label="编辑"></button>
-      <button data-xh-part="submit-trigger" aria-label="确认"></button>
-      <button data-xh-part="cancel-trigger" aria-label="取消"></button>
-    </div>
-  </div>
-</xh-editable>
-
-<xh-editable placeholder="未填写">
-  <div data-xh-part="root">
-    <label data-xh-part="label">空值占位</label>
-    <div data-xh-part="control">
-      <span data-xh-part="preview"></span>
-      <input data-xh-part="input" />
-      <button data-xh-part="edit-trigger" aria-label="编辑"></button>
-      <button data-xh-part="submit-trigger" aria-label="确认"></button>
-      <button data-xh-part="cancel-trigger" aria-label="取消"></button>
-    </div>
-  </div>
-</xh-editable>
-```
-
-### 变体
-
-设置编辑框外观
+variant 设置编辑框外观；禁用、只读与空值占位各是一种状态
 
 ```vue
 <script setup lang="ts">
@@ -257,75 +241,237 @@ import {
   XhEditableRoot,
   XhEditableSubmitTrigger,
 } from "@xihan-ui/vue";
+
+const variants = [
+  { variant: "outline", label: "描边" },
+  { variant: "subtle", label: "浅色" },
+  { variant: "ghost", label: "幽灵" },
+] as const;
 </script>
 
 <template>
-  <div style="display: flex; flex-direction: column; gap: 12px">
-    <XhEditableRoot
-      v-for="row in [
-        { variant: 'outline', label: '描边' },
-        { variant: 'subtle', label: '浅色' },
-        { variant: 'ghost', label: '幽灵' },
-      ]"
-      :key="row.label"
-      :variant="row.variant"
-      default-value="曦寒"
-      placeholder="未填写"
-    >
-      <XhEditableLabel>{{ row.label }}</XhEditableLabel>
-      <XhEditableControl>
-        <XhEditablePreview />
-        <XhEditableInput />
-        <XhEditableEditTrigger aria-label="编辑" />
-        <XhEditableSubmitTrigger aria-label="确认" />
-        <XhEditableCancelTrigger aria-label="取消" />
-      </XhEditableControl>
-    </XhEditableRoot>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <div style="display: flex; flex-direction: column; gap: var(--xh-space-3)">
+      <XhEditableRoot
+        v-for="row in variants"
+        :key="row.label"
+        :variant="row.variant"
+        default-value="曦寒"
+        placeholder="未填写"
+      >
+        <XhEditableLabel>{{ row.label }}</XhEditableLabel>
+        <XhEditableControl>
+          <XhEditablePreview />
+          <XhEditableInput />
+          <XhEditableEditTrigger aria-label="编辑" />
+          <XhEditableSubmitTrigger aria-label="确认" />
+          <XhEditableCancelTrigger aria-label="取消" />
+        </XhEditableControl>
+      </XhEditableRoot>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: var(--xh-space-3)">
+      <XhEditableRoot default-value="改不动" placeholder="未填写" disabled>
+        <XhEditableLabel>禁用</XhEditableLabel>
+        <XhEditableControl>
+          <XhEditablePreview />
+          <XhEditableInput />
+          <XhEditableEditTrigger aria-label="编辑" />
+          <XhEditableSubmitTrigger aria-label="确认" />
+          <XhEditableCancelTrigger aria-label="取消" />
+        </XhEditableControl>
+      </XhEditableRoot>
+
+      <XhEditableRoot default-value="只能看" placeholder="未填写" read-only>
+        <XhEditableLabel>只读</XhEditableLabel>
+        <XhEditableControl>
+          <XhEditablePreview />
+          <XhEditableInput />
+          <XhEditableEditTrigger aria-label="编辑" />
+          <XhEditableSubmitTrigger aria-label="确认" />
+          <XhEditableCancelTrigger aria-label="取消" />
+        </XhEditableControl>
+      </XhEditableRoot>
+
+      <XhEditableRoot placeholder="未填写">
+        <XhEditableLabel>空值占位</XhEditableLabel>
+        <XhEditableControl>
+          <XhEditablePreview />
+          <XhEditableInput />
+          <XhEditableEditTrigger aria-label="编辑" />
+          <XhEditableSubmitTrigger aria-label="确认" />
+          <XhEditableCancelTrigger aria-label="取消" />
+        </XhEditableControl>
+      </XhEditableRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhEditableCancelTrigger,
+  XhEditableControl,
+  XhEditableEditTrigger,
+  XhEditableInput,
+  XhEditableLabel,
+  XhEditablePreview,
+  XhEditableRoot,
+  XhEditableSubmitTrigger,
+} from "@xihan-ui/react";
+
+const variants = [
+  { variant: "outline", label: "描边" },
+  { variant: "subtle", label: "浅色" },
+  { variant: "ghost", label: "幽灵" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-3)" }}>
+        {variants.map(row => (
+          <XhEditableRoot
+            key={row.label}
+            variant={row.variant}
+            defaultValue="曦寒"
+            placeholder="未填写"
+          >
+            <XhEditableLabel>{row.label}</XhEditableLabel>
+            <XhEditableControl>
+              <XhEditablePreview />
+              <XhEditableInput />
+              <XhEditableEditTrigger aria-label="编辑" />
+              <XhEditableSubmitTrigger aria-label="确认" />
+              <XhEditableCancelTrigger aria-label="取消" />
+            </XhEditableControl>
+          </XhEditableRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-3)" }}>
+        <XhEditableRoot defaultValue="改不动" placeholder="未填写" disabled>
+          <XhEditableLabel>禁用</XhEditableLabel>
+          <XhEditableControl>
+            <XhEditablePreview />
+            <XhEditableInput />
+            <XhEditableEditTrigger aria-label="编辑" />
+            <XhEditableSubmitTrigger aria-label="确认" />
+            <XhEditableCancelTrigger aria-label="取消" />
+          </XhEditableControl>
+        </XhEditableRoot>
+
+        <XhEditableRoot defaultValue="只能看" placeholder="未填写" readOnly>
+          <XhEditableLabel>只读</XhEditableLabel>
+          <XhEditableControl>
+            <XhEditablePreview />
+            <XhEditableInput />
+            <XhEditableEditTrigger aria-label="编辑" />
+            <XhEditableSubmitTrigger aria-label="确认" />
+            <XhEditableCancelTrigger aria-label="取消" />
+          </XhEditableControl>
+        </XhEditableRoot>
+
+        <XhEditableRoot placeholder="未填写">
+          <XhEditableLabel>空值占位</XhEditableLabel>
+          <XhEditableControl>
+            <XhEditablePreview />
+            <XhEditableInput />
+            <XhEditableEditTrigger aria-label="编辑" />
+            <XhEditableSubmitTrigger aria-label="确认" />
+            <XhEditableCancelTrigger aria-label="取消" />
+          </XhEditableControl>
+        </XhEditableRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-direction: column; gap: 12px">
-  <xh-editable variant="outline" default-value="曦寒" placeholder="未填写">
-    <div data-xh-part="root">
-      <label data-xh-part="label">描边</label>
-      <div data-xh-part="control">
-        <span data-xh-part="preview"></span>
-        <input data-xh-part="input" />
-        <button data-xh-part="edit-trigger" aria-label="编辑"></button>
-        <button data-xh-part="submit-trigger" aria-label="确认"></button>
-        <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-3)">
+    <xh-editable variant="outline" default-value="曦寒" placeholder="未填写">
+      <div data-xh-part="root">
+        <label data-xh-part="label">描边</label>
+        <div data-xh-part="control">
+          <span data-xh-part="preview"></span>
+          <input data-xh-part="input" />
+          <button data-xh-part="edit-trigger" aria-label="编辑"></button>
+          <button data-xh-part="submit-trigger" aria-label="确认"></button>
+          <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+        </div>
       </div>
-    </div>
-  </xh-editable>
+    </xh-editable>
 
-  <xh-editable variant="subtle" default-value="曦寒" placeholder="未填写">
-    <div data-xh-part="root">
-      <label data-xh-part="label">浅色</label>
-      <div data-xh-part="control">
-        <span data-xh-part="preview"></span>
-        <input data-xh-part="input" />
-        <button data-xh-part="edit-trigger" aria-label="编辑"></button>
-        <button data-xh-part="submit-trigger" aria-label="确认"></button>
-        <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+    <xh-editable variant="subtle" default-value="曦寒" placeholder="未填写">
+      <div data-xh-part="root">
+        <label data-xh-part="label">浅色</label>
+        <div data-xh-part="control">
+          <span data-xh-part="preview"></span>
+          <input data-xh-part="input" />
+          <button data-xh-part="edit-trigger" aria-label="编辑"></button>
+          <button data-xh-part="submit-trigger" aria-label="确认"></button>
+          <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+        </div>
       </div>
-    </div>
-  </xh-editable>
+    </xh-editable>
 
-  <xh-editable variant="ghost" default-value="曦寒" placeholder="未填写">
-    <div data-xh-part="root">
-      <label data-xh-part="label">幽灵</label>
-      <div data-xh-part="control">
-        <span data-xh-part="preview"></span>
-        <input data-xh-part="input" />
-        <button data-xh-part="edit-trigger" aria-label="编辑"></button>
-        <button data-xh-part="submit-trigger" aria-label="确认"></button>
-        <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+    <xh-editable variant="ghost" default-value="曦寒" placeholder="未填写">
+      <div data-xh-part="root">
+        <label data-xh-part="label">幽灵</label>
+        <div data-xh-part="control">
+          <span data-xh-part="preview"></span>
+          <input data-xh-part="input" />
+          <button data-xh-part="edit-trigger" aria-label="编辑"></button>
+          <button data-xh-part="submit-trigger" aria-label="确认"></button>
+          <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+        </div>
       </div>
-    </div>
-  </xh-editable>
+    </xh-editable>
+  </div>
 
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-3)">
+    <xh-editable default-value="改不动" placeholder="未填写" disabled>
+      <div data-xh-part="root">
+        <label data-xh-part="label">禁用</label>
+        <div data-xh-part="control">
+          <span data-xh-part="preview"></span>
+          <input data-xh-part="input" />
+          <button data-xh-part="edit-trigger" aria-label="编辑"></button>
+          <button data-xh-part="submit-trigger" aria-label="确认"></button>
+          <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+        </div>
+      </div>
+    </xh-editable>
+
+    <xh-editable default-value="只能看" placeholder="未填写" read-only>
+      <div data-xh-part="root">
+        <label data-xh-part="label">只读</label>
+        <div data-xh-part="control">
+          <span data-xh-part="preview"></span>
+          <input data-xh-part="input" />
+          <button data-xh-part="edit-trigger" aria-label="编辑"></button>
+          <button data-xh-part="submit-trigger" aria-label="确认"></button>
+          <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+        </div>
+      </div>
+    </xh-editable>
+
+    <xh-editable placeholder="未填写">
+      <div data-xh-part="root">
+        <label data-xh-part="label">空值占位</label>
+        <div data-xh-part="control">
+          <span data-xh-part="preview"></span>
+          <input data-xh-part="input" />
+          <button data-xh-part="edit-trigger" aria-label="编辑"></button>
+          <button data-xh-part="submit-trigger" aria-label="确认"></button>
+          <button data-xh-part="cancel-trigger" aria-label="取消"></button>
+        </div>
+      </div>
+    </xh-editable>
+  </div>
 </div>
 ```
 
@@ -346,7 +492,8 @@ import {
 - `submitMode` 设置回车、失焦或显式按钮提交。
 - `activationMode` 设置单击、双击或按钮激活。
 - 支持提交、取消、受控值和受控编辑状态。
-- `autoResize` 让输入框随内容调整宽度。
+- `autoSize` 让输入框随内容调整宽度。
+- `required` 在根上带 `data-required`、输入框带 `aria-required`，放进[表单字段](./field)时从字段继承。不写原生 `required`：预览态的输入框收着，浏览器的必填提示落不到收起的节点上，只会把表单提交静默拦下；空值的拦截交给[表单](./form)的校验规则。
 - 标题在上；预览文字或输入框与右侧动作组共用一个字段盒，不把动作按钮挂在编辑框外。预览态只显示编辑按钮，编辑态只显示确认与取消按钮；两态的盒都取 root 的形态（缺省 `outline`），与别的字段同一副外壳，一眼看得出这是个能改的字段。要读起来像一段文字（悬停才浮出描边），显式写 `variant="ghost"`。
 - 三颗动作的视觉盒按字段内钮尺寸表随档（sm 取 `--xh-control-action-size`、md 取 `--xh-control-h-sm`、lg 取 `--xh-control-h-md`），字形取次要前景；确认与取消之间隔 `--xh-space-1`，紧凑 sm 档两钮中心距仍不低于 24px；与内容段之间不画分隔线。
 - 三个动作使用图标呈现：编辑、确认、取消；图标按钮必须提供可访问名称。
@@ -375,8 +522,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-editable>` |
-| Vue 组件 | `XhEditableCancelTrigger` `XhEditableControl` `XhEditableEditTrigger` `XhEditableInput` `XhEditableLabel` `XhEditablePreview` `XhEditableRoot` `XhEditableSubmitTrigger` |
-| 组合式函数 | `useEditable` |
+| Vue / React 组件 | `XhEditableCancelTrigger` `XhEditableControl` `XhEditableEditTrigger` `XhEditableInput` `XhEditableLabel` `XhEditablePreview` `XhEditableRoot` `XhEditableSubmitTrigger` |
+| Vue 组合式函数 | `useEditable` |
 | 状态机 | `editableMachine` |
 | 皮肤 | `@xihan-ui/styles/editable.css` |
 
@@ -393,13 +540,14 @@ import {
 | `placeholder` | `string` |  | 值为空时预览区显示它，输入框也将其用作占位。 |
 | `disabled` | `boolean` |  | 禁用：无法进入编辑态，输入框带原生 disabled。 |
 | `readOnly` | `boolean` |  | 只读：无法进入编辑态，但已在编辑态时仍能退出（撤销 / 提交都可用）。 |
+| `required` | `boolean` |  | 必填：根带 data-required，输入框带 aria-required。不写原生 required：预览态的输入框收着， 浏览器的必填提示落不到收起的节点上，只会把表单提交静默拦下；空值的拦截交给表单层的校验。 |
 | `invalid` | `boolean` |  | 校验失败标注。 |
 | `maxLength` | `number` |  | 字符数上限；同时落为原生 maxlength 与状态机侧截断。 |
 | `name` | `string` |  | 表单字段名；提供后输入框才参与提交。 |
 | `submitMode` | `EditableSubmitMode` |  | 编辑态的收尾方式，默认 both。 |
 | `activationMode` | `EditableActivationMode` |  | 预览区的激活方式，默认 click。 |
 | `selectOnFocus` | `boolean` |  | 进入编辑态时全选已有内容，默认开启。关闭则光标停在原处。 |
-| `autoResize` | `boolean` |  | 输入框宽度跟随内容：连接层把字符数写为原生 size 属性。 |
+| `autoSize` | `boolean` |  | 输入框宽度跟随内容：连接层把字符数写为原生 size 属性。 |
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost，决定底色与描边的绘制方式。默认 outline。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定 control 的聚焦描边与焦点环颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定 control、预览区、输入框与三个动作按钮的几何档位。 |
@@ -410,7 +558,7 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -471,6 +619,7 @@ import {
 | `displayValue` | `string` | 预览区当前应显示的文字：值为空时回退为 placeholder。 |
 | `disabled` | `boolean` |  |
 | `readOnly` | `boolean` |  |
+| `required` | `boolean` |  |
 | `invalid` | `boolean` |  |
 | `interactive` | `boolean` | 可以进入编辑态（既未禁用也不只读）。 |
 | `setValue` | `(next: string) => void` | 直接写值，只受 disabled / readOnly 与 maxLength 约束，与编辑态无关。 |
@@ -506,12 +655,13 @@ import {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `root` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `root` | `role` | 'group' |
 | `preview` | `aria-disabled` | 'true' \| 'false' |
 | `input` | `aria-invalid` | 'true' \| 'false' |
 | `input` | `aria-label` | props.ariaLabel |
-| `input` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `input` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
+| `input` | `aria-required` | 'true' \| 'false' |
 | `edit-trigger` | `aria-controls` | `input` 部件的 id |
 
 ## 样式参考
@@ -532,26 +682,27 @@ import {
 | `root` | `data-empty` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
+| `root` | `data-required` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'edit' \| 'preview' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `label` | `data-state` | 'edit' \| 'preview' |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
 | `control` | `data-state` | 'edit' \| 'preview' |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
-| `preview` | `data-activation-mode` | props.activationMode |
+| `preview` | `data-activation-mode` | 'none' \| 'click' \| 'dblclick' \| 'focus' |
 | `preview` | `data-disabled` | ''（条件成立时才出现） |
 | `preview` | `data-invalid` | ''（条件成立时才出现） |
 | `preview` | `data-placeholder` | ''（条件成立时才出现） |
 | `preview` | `data-readonly` | ''（条件成立时才出现） |
 | `preview` | `data-state` | 'edit' \| 'preview' |
-| `input` | `data-auto-resize` | ''（条件成立时才出现） |
+| `input` | `data-auto-size` | ''（条件成立时才出现） |
 | `input` | `data-disabled` | ''（条件成立时才出现） |
 | `input` | `data-invalid` | ''（条件成立时才出现） |
 | `input` | `data-readonly` | ''（条件成立时才出现） |
@@ -624,14 +775,14 @@ import {
 | `--xh-editable-preview-font-size` | `preview` | `font-size` | `default` | `--xh-_editable-font-size` | editable 的 preview 部件 font-size 覆盖槽。 |
 | `--xh-editable-preview-min-h` | `preview` | `min-block-size` | `default` | `--xh-_editable-h` | editable 的 preview 部件 min-block-size 覆盖槽。 |
 | `--xh-editable-preview-px` | `preview` | `padding-inline` | `default` | `--xh-_editable-px` | editable 的 preview 部件 padding-inline 覆盖槽。 |
-| `--xh-editable-trigger-bg` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-editable-trigger-bg-active` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-editable-trigger-bg` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-editable-trigger-bg-disabled` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-editable-trigger-bg-hover` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 background-color 覆盖槽。 |
-| `--xh-editable-trigger-fg` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `color` | `default` | `--xh-fg-muted` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 color 覆盖槽。 |
+| `--xh-editable-trigger-bg-pressed` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-editable-trigger-fg` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 color 覆盖槽。 |
 | `--xh-editable-trigger-fg-hover` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 color 覆盖槽。 |
 | `--xh-editable-trigger-font-size` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 font-size 覆盖槽。 |
-| `--xh-editable-trigger-radius` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `border-radius` | `default` | `--xh-shape-inset` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-editable-trigger-radius` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-inset` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-editable-trigger-size` | `cancel-trigger`<br>`edit-trigger`<br>`submit-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | editable 的 cancel-trigger、edit-trigger、submit-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

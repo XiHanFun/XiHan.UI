@@ -30,6 +30,21 @@ const views = ["照片", "视频", "更多"];
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhButtonGroup } from "@xihan-ui/react";
+
+const views = ["照片", "视频", "更多"];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhButtonGroup>
+      {views.map(view => <XhButton key={view}>{view}</XhButton>)}
+    </XhButtonGroup>
+  );
+}
+```
+
 ```html
 <xh-button-group>
   <div data-xh-part="root">
@@ -54,9 +69,9 @@ const views = ["照片", "视频", "更多"];
 
 ## 示例
 
-### 变体
+### 形态、尺寸与状态
 
-设置整组外观
+variant 与 tone 设置整组外观，size 设置整组尺寸，disabled 禁用整组按钮
 
 ```vue
 <script setup lang="ts">
@@ -70,118 +85,167 @@ const variants = [
   { label: "幽灵", variant: "ghost", tone: undefined },
   { label: "危险", variant: "solid", tone: "danger" },
 ] as const;
+const sizes = ["sm", "md", "lg"] as const;
 const views = ["日", "周", "月"];
 </script>
 
 <template>
-  <div style="display: grid; gap: 12px; justify-items: start">
-    <div v-for="item in variants" :key="item.label" style="display: grid; gap: 6px">
-      <span>{{ item.label }}</span>
-      <XhButtonGroup :variant="item.variant" :tone="item.tone">
-        <XhButton v-for="label in views" :key="label">{{ label }}</XhButton>
+  <div style="display: grid; gap: var(--xh-space-6); justify-items: start">
+    <div style="display: grid; gap: var(--xh-space-3); justify-items: start">
+      <div v-for="item in variants" :key="item.label" style="display: grid; gap: var(--xh-space-2)">
+        <span>{{ item.label }}</span>
+        <XhButtonGroup :variant="item.variant" :tone="item.tone">
+          <XhButton v-for="label in views" :key="label">{{ label }}</XhButton>
+        </XhButtonGroup>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+      <XhButtonGroup v-for="s in sizes" :key="s" :size="s">
+        <XhButton v-for="view in views" :key="view">{{ view }}</XhButton>
       </XhButtonGroup>
     </div>
-  </div>
-</template>
-```
 
-```html
-<div style="display: grid; gap: 12px; justify-items: start">
-  <div style="display: grid; gap: 6px"><span>主要</span><xh-button-group variant="solid" tone="brand"><div data-xh-part="root">
-    <xh-button><button data-xh-part="root">日</button></xh-button>
-    <xh-button><button data-xh-part="root">周</button></xh-button>
-    <xh-button><button data-xh-part="root">月</button></xh-button>
-  </div></xh-button-group></div>
-  <div style="display: grid; gap: 6px"><span>次要</span><xh-button-group variant="subtle" tone="brand"><div data-xh-part="root">
-    <xh-button><button data-xh-part="root">日</button></xh-button>
-    <xh-button><button data-xh-part="root">周</button></xh-button>
-    <xh-button><button data-xh-part="root">月</button></xh-button>
-  </div></xh-button-group></div>
-  <div style="display: grid; gap: 6px"><span>第三</span><xh-button-group variant="subtle" tone="neutral"><div data-xh-part="root">
-    <xh-button><button data-xh-part="root">日</button></xh-button>
-    <xh-button><button data-xh-part="root">周</button></xh-button>
-    <xh-button><button data-xh-part="root">月</button></xh-button>
-  </div></xh-button-group></div>
-  <div style="display: grid; gap: 6px"><span>线框</span><xh-button-group variant="outline"><div data-xh-part="root">
-    <xh-button><button data-xh-part="root">日</button></xh-button>
-    <xh-button><button data-xh-part="root">周</button></xh-button>
-    <xh-button><button data-xh-part="root">月</button></xh-button>
-  </div></xh-button-group></div>
-  <div style="display: grid; gap: 6px"><span>幽灵</span><xh-button-group variant="ghost"><div data-xh-part="root">
-    <xh-button><button data-xh-part="root">日</button></xh-button>
-    <xh-button><button data-xh-part="root">周</button></xh-button>
-    <xh-button><button data-xh-part="root">月</button></xh-button>
-  </div></xh-button-group></div>
-  <div style="display: grid; gap: 6px"><span>危险</span><xh-button-group variant="solid" tone="danger"><div data-xh-part="root">
-    <xh-button><button data-xh-part="root">日</button></xh-button>
-    <xh-button><button data-xh-part="root">周</button></xh-button>
-    <xh-button><button data-xh-part="root">月</button></xh-button>
-  </div></xh-button-group></div>
-</div>
-```
-
-### 尺寸
-
-设置整组尺寸
-
-```vue
-<script setup lang="ts">
-import { XhButton, XhButtonGroup } from "@xihan-ui/vue";
-
-const sizes = ["sm", "md", "lg"];
-const views = ["日", "周", "月"];
-</script>
-
-<template>
-  <div style="display: flex; align-items: center; gap: 16px">
-    <XhButtonGroup v-for="s in sizes" :key="s" :size="s">
-      <XhButton v-for="view in views" :key="view">{{ view }}</XhButton>
+    <XhButtonGroup disabled>
+      <XhButton>照片</XhButton>
+      <XhButton>视频</XhButton>
+      <XhButton>更多</XhButton>
     </XhButtonGroup>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhButtonGroup } from "@xihan-ui/react";
+
+const variants = [
+  { label: "主要", variant: "solid", tone: "brand" },
+  { label: "次要", variant: "subtle", tone: "brand" },
+  { label: "第三", variant: "subtle", tone: "neutral" },
+  { label: "线框", variant: "outline", tone: undefined },
+  { label: "幽灵", variant: "ghost", tone: undefined },
+  { label: "危险", variant: "solid", tone: "danger" },
+] as const;
+const sizes = ["sm", "md", "lg"] as const;
+const views = ["日", "周", "月"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)", justifyItems: "start" }}>
+      <div style={{ display: "grid", gap: "var(--xh-space-3)", justifyItems: "start" }}>
+        {variants.map(item => (
+          <div key={item.label} style={{ display: "grid", gap: "var(--xh-space-2)" }}>
+            <span>{item.label}</span>
+            <XhButtonGroup variant={item.variant} tone={item.tone}>
+              {views.map(label => <XhButton key={label}>{label}</XhButton>)}
+            </XhButtonGroup>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-4)" }}>
+        {sizes.map(s => (
+          <XhButtonGroup key={s} size={s}>
+            {views.map(view => <XhButton key={view}>{view}</XhButton>)}
+          </XhButtonGroup>
+        ))}
+      </div>
+
+      <XhButtonGroup disabled>
+        <XhButton>照片</XhButton>
+        <XhButton>视频</XhButton>
+        <XhButton>更多</XhButton>
+      </XhButtonGroup>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; align-items: center; gap: 16px">
-  <xh-button-group size="sm">
-    <div data-xh-part="root">
-      <xh-button>
-        <button data-xh-part="root">日</button>
-      </xh-button>
-      <xh-button>
-        <button data-xh-part="root">周</button>
-      </xh-button>
-      <xh-button>
-        <button data-xh-part="root">月</button>
-      </xh-button>
-    </div>
-  </xh-button-group>
+<div style="display: grid; gap: var(--xh-space-6); justify-items: start">
+  <div style="display: grid; gap: var(--xh-space-3); justify-items: start">
+    <div style="display: grid; gap: var(--xh-space-2)"><span>主要</span><xh-button-group variant="solid" tone="brand"><div data-xh-part="root">
+      <xh-button><button data-xh-part="root">日</button></xh-button>
+      <xh-button><button data-xh-part="root">周</button></xh-button>
+      <xh-button><button data-xh-part="root">月</button></xh-button>
+    </div></xh-button-group></div>
+    <div style="display: grid; gap: var(--xh-space-2)"><span>次要</span><xh-button-group variant="subtle" tone="brand"><div data-xh-part="root">
+      <xh-button><button data-xh-part="root">日</button></xh-button>
+      <xh-button><button data-xh-part="root">周</button></xh-button>
+      <xh-button><button data-xh-part="root">月</button></xh-button>
+    </div></xh-button-group></div>
+    <div style="display: grid; gap: var(--xh-space-2)"><span>第三</span><xh-button-group variant="subtle" tone="neutral"><div data-xh-part="root">
+      <xh-button><button data-xh-part="root">日</button></xh-button>
+      <xh-button><button data-xh-part="root">周</button></xh-button>
+      <xh-button><button data-xh-part="root">月</button></xh-button>
+    </div></xh-button-group></div>
+    <div style="display: grid; gap: var(--xh-space-2)"><span>线框</span><xh-button-group variant="outline"><div data-xh-part="root">
+      <xh-button><button data-xh-part="root">日</button></xh-button>
+      <xh-button><button data-xh-part="root">周</button></xh-button>
+      <xh-button><button data-xh-part="root">月</button></xh-button>
+    </div></xh-button-group></div>
+    <div style="display: grid; gap: var(--xh-space-2)"><span>幽灵</span><xh-button-group variant="ghost"><div data-xh-part="root">
+      <xh-button><button data-xh-part="root">日</button></xh-button>
+      <xh-button><button data-xh-part="root">周</button></xh-button>
+      <xh-button><button data-xh-part="root">月</button></xh-button>
+    </div></xh-button-group></div>
+    <div style="display: grid; gap: var(--xh-space-2)"><span>危险</span><xh-button-group variant="solid" tone="danger"><div data-xh-part="root">
+      <xh-button><button data-xh-part="root">日</button></xh-button>
+      <xh-button><button data-xh-part="root">周</button></xh-button>
+      <xh-button><button data-xh-part="root">月</button></xh-button>
+    </div></xh-button-group></div>
+  </div>
 
-  <xh-button-group size="md">
-    <div data-xh-part="root">
-      <xh-button>
-        <button data-xh-part="root">日</button>
-      </xh-button>
-      <xh-button>
-        <button data-xh-part="root">周</button>
-      </xh-button>
-      <xh-button>
-        <button data-xh-part="root">月</button>
-      </xh-button>
-    </div>
-  </xh-button-group>
+  <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+    <xh-button-group size="sm">
+      <div data-xh-part="root">
+        <xh-button>
+          <button data-xh-part="root">日</button>
+        </xh-button>
+        <xh-button>
+          <button data-xh-part="root">周</button>
+        </xh-button>
+        <xh-button>
+          <button data-xh-part="root">月</button>
+        </xh-button>
+      </div>
+    </xh-button-group>
 
-  <xh-button-group size="lg">
+    <xh-button-group size="md">
+      <div data-xh-part="root">
+        <xh-button>
+          <button data-xh-part="root">日</button>
+        </xh-button>
+        <xh-button>
+          <button data-xh-part="root">周</button>
+        </xh-button>
+        <xh-button>
+          <button data-xh-part="root">月</button>
+        </xh-button>
+      </div>
+    </xh-button-group>
+
+    <xh-button-group size="lg">
+      <div data-xh-part="root">
+        <xh-button>
+          <button data-xh-part="root">日</button>
+        </xh-button>
+        <xh-button>
+          <button data-xh-part="root">周</button>
+        </xh-button>
+        <xh-button>
+          <button data-xh-part="root">月</button>
+        </xh-button>
+      </div>
+    </xh-button-group>
+  </div>
+
+  <xh-button-group disabled>
     <div data-xh-part="root">
-      <xh-button>
-        <button data-xh-part="root">日</button>
-      </xh-button>
-      <xh-button>
-        <button data-xh-part="root">周</button>
-      </xh-button>
-      <xh-button>
-        <button data-xh-part="root">月</button>
-      </xh-button>
+      <xh-button><button data-xh-part="root">照片</button></xh-button>
+      <xh-button><button data-xh-part="root">视频</button></xh-button>
+      <xh-button><button data-xh-part="root">更多</button></xh-button>
     </div>
   </xh-button-group>
 </div>
@@ -209,6 +273,27 @@ const actions = ["复制", "剪切", "粘贴"];
     </XhButtonGroup>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhButtonGroup } from "@xihan-ui/react";
+
+const actions = ["复制", "剪切", "粘贴"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "flex-start", gap: "24px" }}>
+      <XhButtonGroup>
+        {actions.map(action => <XhButton key={action}>{action}</XhButton>)}
+      </XhButtonGroup>
+
+      <XhButtonGroup orientation="vertical">
+        {actions.map(action => <XhButton key={action}>{action}</XhButton>)}
+      </XhButtonGroup>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -276,6 +361,36 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { EllipsisIcon, ImageIcon, VideoIcon } from "@xihan-ui/icons";
+import {
+  XhButton,
+  XhButtonGroup,
+  XhButtonLabel,
+  XhButtonPrefix,
+  XhIcon,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhButtonGroup>
+      <XhButton>
+        <XhButtonPrefix><XhIcon icon={ImageIcon} /></XhButtonPrefix>
+        <XhButtonLabel>照片</XhButtonLabel>
+      </XhButton>
+      <XhButton>
+        <XhButtonPrefix><XhIcon icon={VideoIcon} /></XhButtonPrefix>
+        <XhButtonLabel>视频</XhButtonLabel>
+      </XhButton>
+      <XhButton iconOnly aria-label="更多选项">
+        <XhIcon icon={EllipsisIcon} />
+      </XhButton>
+    </XhButtonGroup>
+  );
+}
+```
+
 ```html
 <xh-button-group>
   <div data-xh-part="root">
@@ -336,6 +451,22 @@ import { XhButton, XhButtonGroup } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhButtonGroup } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(100%, 420px)" }}>
+      <XhButtonGroup fullWidth>
+        <XhButton>上一页</XhButton>
+        <XhButton>下一页</XhButton>
+      </XhButtonGroup>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: min(100%, 420px)">
   <xh-button-group full-width>
@@ -345,34 +476,6 @@ import { XhButton, XhButtonGroup } from "@xihan-ui/vue";
     </div>
   </xh-button-group>
 </div>
-```
-
-### 禁用
-
-禁用整组按钮
-
-```vue
-<script setup lang="ts">
-import { XhButton, XhButtonGroup } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhButtonGroup disabled>
-    <XhButton>照片</XhButton>
-    <XhButton>视频</XhButton>
-    <XhButton>更多</XhButton>
-  </XhButtonGroup>
-</template>
-```
-
-```html
-<xh-button-group disabled>
-  <div data-xh-part="root">
-    <xh-button><button data-xh-part="root">照片</button></xh-button>
-    <xh-button><button data-xh-part="root">视频</button></xh-button>
-    <xh-button><button data-xh-part="root">更多</button></xh-button>
-  </div>
-</xh-button-group>
 ```
 
 ### 无分隔线
@@ -385,7 +488,7 @@ import { XhButton, XhButtonGroup } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhButtonGroup :separators="false">
+  <XhButtonGroup :split="false">
     <XhButton>照片</XhButton>
     <XhButton>视频</XhButton>
     <XhButton>更多</XhButton>
@@ -393,8 +496,23 @@ import { XhButton, XhButtonGroup } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhButtonGroup } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhButtonGroup split={false}>
+      <XhButton>照片</XhButton>
+      <XhButton>视频</XhButton>
+      <XhButton>更多</XhButton>
+    </XhButtonGroup>
+  );
+}
+```
+
 ```html
-<xh-button-group separators="false">
+<xh-button-group split="false">
   <div data-xh-part="root">
     <xh-button><button data-xh-part="root">照片</button></xh-button>
     <xh-button><button data-xh-part="root">视频</button></xh-button>
@@ -433,6 +551,36 @@ const more = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { ChevronDownIcon } from "@xihan-ui/icons";
+import { XhButton, XhButtonGroup, XhIcon, XhMenuRoot } from "@xihan-ui/react";
+
+const more = [
+  { value: "save-as", label: "另存为" },
+  { value: "save-template", label: "存为模板" },
+  { value: "save-copy", label: "保存副本" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhButtonGroup variant="solid">
+      <XhButton>保存</XhButton>
+      <XhMenuRoot
+        collection={more}
+        placement="bottom-end"
+        triggerAsChild
+        trigger={(
+          <XhButton iconOnly aria-label="更多保存方式">
+            <XhIcon icon={ChevronDownIcon} />
+          </XhButton>
+        )}
+      />
+    </XhButtonGroup>
+  );
+}
+```
+
 ```html
 <xh-button-group variant="solid">
   <div data-xh-part="root">
@@ -464,7 +612,7 @@ const more = [
 ### 何时使用
 
 - 并列展示作用相近的操作。
-- 统一一组按钮的尺寸、变体和颜色。
+- 统一一组按钮的尺寸、形态和语气。
 
 ### 何时不用
 
@@ -475,9 +623,9 @@ const more = [
 
 - 支持水平和垂直排列。
 - 自动合并相邻边界，只保留首尾圆角。
-- 支持统一设置尺寸、变体、颜色、禁用状态和宽度：组的变体、颜色与尺寸下发到组内每一段，段自己写了的优先。
-- 组的缺省变体是中性淡底 `subtle`，不是单独一枚按钮的品牌实心。
-- 默认在相邻按钮之间显示分隔线，可通过 `separators=false` 关闭。
+- 支持统一设置尺寸、形态、语气、禁用状态和宽度：组的形态、语气与尺寸下发到组内每一段，段自己写了的优先。
+- 组的缺省形态是中性淡底 `subtle`，不是单独一枚按钮的品牌实心。
+- 默认在相邻按钮之间显示分隔线，可通过 `split=false` 关闭。
 - 按下按钮时不缩放，避免组内边界断开。
 
 ### 组合
@@ -490,7 +638,7 @@ const more = [
 - 每组只放置同一任务下的操作。
 - 操作较多时，保留常用项，其余收纳到菜单中。
 - 窄容器中使用垂直方向，不要让按钮组换行。
-- 尺寸和变体优先设置在按钮组上。
+- 尺寸和形态优先设置在按钮组上。
 
 ### 反模式
 
@@ -504,7 +652,7 @@ const more = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-button-group>` |
-| Vue 组件 | `XhButtonGroup` |
+| Vue / React 组件 | `XhButtonGroup` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/button-group.css` |
 
@@ -515,10 +663,10 @@ const more = [
 | `disabled` | `boolean` |  | 整组禁用：适配器把它落到组内每一段的原生 disabled 上，段自身声明禁用的仍然禁用。 |
 | `fullWidth` | `boolean` |  | 撑满行宽：整组占满可用宽度，每段等分剩余空间。 |
 | `orientation` | `'horizontal' \| 'vertical'` |  | 排布：horizontal / vertical，决定相邻两段在哪个轴上合并边缘。 |
-| `separators` | `boolean` |  | 是否自动在相邻按钮之间插入分隔线，默认 true。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，写入根上并下发给组内每一段；段自己写了的优先。 |
+| `split` | `boolean` |  | 是否自动在相邻按钮之间插入分隔线，默认 true。 |
 | `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info，写入根上并下发给组内每一段；段自己写了的优先。 |
-| `variant` | `ActionVariant` |  | 变体：solid / subtle / outline / ghost，默认 subtle（组缺省中性淡底）。 写入根上，并由适配器下发给组内每一段；段自己写了 variant 的优先。 |
+| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 subtle（组缺省中性淡底）。 写入根上，并由适配器下发给组内每一段；段自己写了 variant 的优先。 |
 
 ### connect API
 
@@ -528,8 +676,8 @@ const more = [
 | --- | --- | --- |
 | `orientation` | `'horizontal' \| 'vertical'` |  |
 | `disabled` | `boolean` | 整组是否禁用。适配器据此把禁用传给组内每一段：只写 data-* 是假禁用。 |
-| `separators` | `boolean` | 适配器是否自动生成相邻按钮间的分隔线。 |
-| `variant` | `ActionVariant` | 组的变体（缺省 subtle）。适配器把它下发给未自写 variant 的每一段，段因此自带形态矩阵属性。 |
+| `split` | `boolean` | 适配器是否自动生成相邻按钮间的分隔线。 |
+| `variant` | `ActionVariant` | 组的形态（缺省 subtle）。适配器把它下发给未自写 variant 的每一段，段因此自带形态矩阵属性。 |
 | `tone` | `Tone \| undefined` | 组的颜色；未写时为 undefined，段沿用自己的。适配器下发给未自写 tone 的每一段。 |
 | `size` | `Size \| undefined` | 组的尺寸；未写时为 undefined，段沿用自己的。适配器下发给未自写 size 的每一段。 |
 | `getRootProps` | `() => T['element']` |  |
@@ -566,10 +714,10 @@ const more = [
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-full-width` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
-| `root` | `data-size` | props.size |
-| `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `root` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -578,9 +726,9 @@ const more = [
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-button-group-outline-color` | `root` | `border` | `variant=outline` | `--xh-_tone-border-control` | button-group 的 root 部件 border 覆盖槽。 |
+| `--xh-button-group-outline-border` | `root` | `border` | `variant=outline` | `--xh-_tone-border-control` | button-group 的 root 部件 border 覆盖槽。 |
 | `--xh-button-group-radius` | `root` | `border-end-end-radius`<br>`border-end-start-radius`<br>`border-radius`<br>`border-start-end-radius`<br>`border-start-start-radius` | `first-child`<br>`last-child`<br>`orientation=horizontal`<br>`orientation=vertical`<br>`variant=outline` | `--xh-shape-control` | button-group 的 root 部件 border-end-end-radius、border-end-start-radius、border-radius、border-start-end-radius、border-start-start-radius 覆盖槽。 |
-| `--xh-button-group-separator-color` | `root` | `background` | `xh-button-group-separator` | `--xh-fg-default` | button-group 的 root 部件 background 覆盖槽。 |
+| `--xh-button-group-separator-bg` | `root` | `background` | `xh-button-group-separator` | `--xh-fg-default` | button-group 的 root 部件 background 覆盖槽。 |
 | `--xh-button-group-separator-color-disabled` | `root` | `background` | `disabled`<br>`xh-button-group-separator` | `--xh-border-subtle` | button-group 的 root 部件 background 覆盖槽。 |
 | `--xh-button-group-separator-opacity` | `root` | `opacity` | `xh-button-group-separator` | `--xh-control-separator-opacity` | button-group 的 root 部件 opacity 覆盖槽。 |
 | `--xh-button-group-separator-opacity-disabled` | `root` | `opacity` | `disabled`<br>`xh-button-group-separator` | `--xh-control-separator-disabled-opacity` | button-group 的 root 部件 opacity 覆盖槽。 |

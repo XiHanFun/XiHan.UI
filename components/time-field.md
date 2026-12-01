@@ -52,6 +52,49 @@ const value = ref("09:30");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimeFieldClearTrigger,
+  XhTimeFieldControl,
+  XhTimeFieldHiddenInput,
+  XhTimeFieldLabel,
+  XhTimeFieldRoot,
+  XhTimeFieldSegment,
+  XhTimeFieldSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("09:30");
+
+  return (
+    <>
+      <XhTimeFieldRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        name="start-time"
+      >
+        <XhTimeFieldLabel>开始时间</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+          </XhTimeFieldSegmentGroup>
+          <XhTimeFieldClearTrigger />
+        </XhTimeFieldControl>
+        <XhTimeFieldHiddenInput />
+      </XhTimeFieldRoot>
+
+      <span aria-live="polite" data-demo-output>
+        {`当前值：${value || "（未填齐）"}`}
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-time-field id="time-field-basic" name="start-time" value="09:30">
   <div data-xh-part="root">
@@ -129,6 +172,46 @@ const value = ref("13:45");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimeFieldControl,
+  XhTimeFieldLabel,
+  XhTimeFieldRoot,
+  XhTimeFieldSegment,
+  XhTimeFieldSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("13:45");
+
+  return (
+    <>
+      <XhTimeFieldRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        hourCycle={12}
+      >
+        <XhTimeFieldLabel>会议时间</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+            <span>&nbsp;</span>
+            {/* 在这一段上按 a / p 直接指定上下午，翻面只改值不改数字 */}
+            <XhTimeFieldSegment segment="dayPeriod" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+
+      <span data-demo-output>{`当前值：${value || "（未填齐）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-time-field id="time-field-hour-cycle" hour-cycle="12" default-value="13:45">
   <div data-xh-part="root">
@@ -194,6 +277,45 @@ const value = ref("");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimeFieldControl,
+  XhTimeFieldLabel,
+  XhTimeFieldRoot,
+  XhTimeFieldSegment,
+  XhTimeFieldSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("");
+
+  return (
+    <>
+      <XhTimeFieldRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        granularity="second"
+      >
+        <XhTimeFieldLabel>定时</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="second" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+
+      <span data-demo-output>{`当前值：${value || "（未填齐）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-time-field id="time-field-granularity" granularity="second">
   <div data-xh-part="root">
@@ -222,81 +344,9 @@ const value = ref("");
 </script>
 ```
 
-### 禁用与越界
+### 形态、语气、尺寸与状态
 
-禁用整组退出 Tab 序列；越界只做标注，08:00 原样保留不被改写
-
-```vue
-<script setup lang="ts">
-import {
-  XhTimeFieldControl,
-  XhTimeFieldLabel,
-  XhTimeFieldRoot,
-  XhTimeFieldSegment,
-  XhTimeFieldSegmentGroup,
-} from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: grid; gap: 16px">
-    <XhTimeFieldRoot default-value="13:45" disabled>
-      <XhTimeFieldLabel>禁用</XhTimeFieldLabel>
-      <XhTimeFieldControl>
-        <XhTimeFieldSegmentGroup>
-          <XhTimeFieldSegment segment="hour" />
-          <span>:</span>
-          <XhTimeFieldSegment segment="minute" />
-        </XhTimeFieldSegmentGroup>
-      </XhTimeFieldControl>
-    </XhTimeFieldRoot>
-
-    <XhTimeFieldRoot default-value="08:00" min="09:00" max="18:00">
-      <XhTimeFieldLabel>越界（09:00 – 18:00）</XhTimeFieldLabel>
-      <XhTimeFieldControl>
-        <XhTimeFieldSegmentGroup>
-          <XhTimeFieldSegment segment="hour" />
-          <span>:</span>
-          <XhTimeFieldSegment segment="minute" />
-        </XhTimeFieldSegmentGroup>
-      </XhTimeFieldControl>
-    </XhTimeFieldRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: grid; gap: 16px; justify-items: start">
-  <xh-time-field default-value="13:45" disabled>
-    <div data-xh-part="root">
-      <label data-xh-part="label">禁用</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field default-value="08:00" min="09:00" max="18:00">
-    <div data-xh-part="root">
-      <label data-xh-part="label">越界（09:00 – 18:00）</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-</div>
-```
-
-### 变体
-
-variant 只改变分段框的底色与描边用法，分段结构与键盘行为都不变
+variant 只改变分段框的底色与描边用法，tone 与 variant 正交，size 让行高、内边距与字号连同标题一起换档，分段结构与键盘行为都不变；禁用整组退出 Tab 序列，越界只做标注，08:00 原样保留不被改写
 
 ```vue
 <script setup lang="ts">
@@ -309,195 +359,8 @@ import {
 } from "@xihan-ui/vue";
 
 const variants = ["outline", "subtle", "ghost"] as const;
-</script>
-
-<template>
-  <div style="display: grid; gap: 16px; justify-items: start">
-    <XhTimeFieldRoot v-for="v in variants" :key="v" :variant="v" default-value="09:30">
-      <XhTimeFieldLabel>{{ v }}</XhTimeFieldLabel>
-      <XhTimeFieldControl>
-        <XhTimeFieldSegmentGroup>
-          <XhTimeFieldSegment segment="hour" />
-          <span>:</span>
-          <XhTimeFieldSegment segment="minute" />
-        </XhTimeFieldSegmentGroup>
-      </XhTimeFieldControl>
-    </XhTimeFieldRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: grid; gap: 16px; justify-items: start">
-  <xh-time-field variant="outline" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">outline</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field variant="subtle" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">subtle</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field variant="ghost" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">ghost</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-</div>
-```
-
-### 颜色
-
-tone 决定使用哪族颜色，与 variant 正交；这里固定 subtle 形态，只查看语气这一轴
-
-```vue
-<script setup lang="ts">
-import {
-  XhTimeFieldControl,
-  XhTimeFieldLabel,
-  XhTimeFieldRoot,
-  XhTimeFieldSegment,
-  XhTimeFieldSegmentGroup,
-} from "@xihan-ui/vue";
 
 const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px">
-    <XhTimeFieldRoot v-for="t in tones" :key="t" variant="subtle" :tone="t" default-value="09:30">
-      <XhTimeFieldLabel>{{ t }}</XhTimeFieldLabel>
-      <XhTimeFieldControl>
-        <XhTimeFieldSegmentGroup>
-          <XhTimeFieldSegment segment="hour" />
-          <span>:</span>
-          <XhTimeFieldSegment segment="minute" />
-        </XhTimeFieldSegmentGroup>
-      </XhTimeFieldControl>
-    </XhTimeFieldRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 16px">
-  <xh-time-field variant="subtle" tone="brand" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">brand</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field variant="subtle" tone="neutral" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">neutral</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field variant="subtle" tone="success" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">success</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field variant="subtle" tone="warning" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">warning</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field variant="subtle" tone="danger" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">danger</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-
-  <xh-time-field variant="subtle" tone="info" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">info</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-      </div>
-    </div>
-  </xh-time-field>
-</div>
-```
-
-### 尺寸
-
-不传 size 即默认档；行高、内边距与字号一起换档，标题也随之变化
-
-```vue
-<script setup lang="ts">
-import {
-  XhTimeFieldControl,
-  XhTimeFieldLabel,
-  XhTimeFieldRoot,
-  XhTimeFieldSegment,
-  XhTimeFieldSegmentGroup,
-} from "@xihan-ui/vue";
 
 const sizes = [
   { size: "sm", label: "sm" },
@@ -507,61 +370,361 @@ const sizes = [
 </script>
 
 <template>
-  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
-    <XhTimeFieldRoot v-for="s in sizes" :key="s.label" :size="s.size" default-value="09:30">
-      <XhTimeFieldLabel>{{ s.label }}</XhTimeFieldLabel>
-      <XhTimeFieldControl>
-        <XhTimeFieldSegmentGroup>
-          <XhTimeFieldSegment segment="hour" />
-          <span>:</span>
-          <XhTimeFieldSegment segment="minute" />
-        </XhTimeFieldSegmentGroup>
-      </XhTimeFieldControl>
-    </XhTimeFieldRoot>
+  <div style="display: grid; gap: var(--xh-space-8)">
+    <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+      <XhTimeFieldRoot v-for="v in variants" :key="v" :variant="v" default-value="09:30">
+        <XhTimeFieldLabel>{{ v }}</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+      <XhTimeFieldRoot v-for="t in tones" :key="t" variant="subtle" :tone="t" default-value="09:30">
+        <XhTimeFieldLabel>{{ t }}</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-4)">
+      <XhTimeFieldRoot v-for="s in sizes" :key="s.label" :size="s.size" default-value="09:30">
+        <XhTimeFieldLabel>{{ s.label }}</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+      <XhTimeFieldRoot default-value="13:45" disabled>
+        <XhTimeFieldLabel>禁用</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+
+      <XhTimeFieldRoot default-value="08:00" min="09:00" max="18:00">
+        <XhTimeFieldLabel>越界（09:00 – 18:00）</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { Size } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import {
+  XhTimeFieldControl,
+  XhTimeFieldLabel,
+  XhTimeFieldRoot,
+  XhTimeFieldSegment,
+  XhTimeFieldSegmentGroup,
+} from "@xihan-ui/react";
+
+const variants = ["outline", "subtle", "ghost"] as const;
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+const sizes: { size: Size | undefined; label: string }[] = [
+  { size: "sm", label: "sm" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "lg" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-8)" }}>
+      <div style={{ display: "grid", gap: "var(--xh-space-4)", justifyItems: "start" }}>
+        {variants.map(v => (
+          <XhTimeFieldRoot key={v} variant={v} defaultValue="09:30">
+            <XhTimeFieldLabel>{v}</XhTimeFieldLabel>
+            <XhTimeFieldControl>
+              <XhTimeFieldSegmentGroup>
+                <XhTimeFieldSegment segment="hour" />
+                <span>:</span>
+                <XhTimeFieldSegment segment="minute" />
+              </XhTimeFieldSegmentGroup>
+            </XhTimeFieldControl>
+          </XhTimeFieldRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)" }}>
+        {tones.map(t => (
+          <XhTimeFieldRoot key={t} variant="subtle" tone={t} defaultValue="09:30">
+            <XhTimeFieldLabel>{t}</XhTimeFieldLabel>
+            <XhTimeFieldControl>
+              <XhTimeFieldSegmentGroup>
+                <XhTimeFieldSegment segment="hour" />
+                <span>:</span>
+                <XhTimeFieldSegment segment="minute" />
+              </XhTimeFieldSegmentGroup>
+            </XhTimeFieldControl>
+          </XhTimeFieldRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "var(--xh-space-4)" }}>
+        {sizes.map(s => (
+          <XhTimeFieldRoot key={s.label} size={s.size} defaultValue="09:30">
+            <XhTimeFieldLabel>{s.label}</XhTimeFieldLabel>
+            <XhTimeFieldControl>
+              <XhTimeFieldSegmentGroup>
+                <XhTimeFieldSegment segment="hour" />
+                <span>:</span>
+                <XhTimeFieldSegment segment="minute" />
+              </XhTimeFieldSegmentGroup>
+            </XhTimeFieldControl>
+          </XhTimeFieldRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gap: "var(--xh-space-4)", justifyItems: "start" }}>
+        <XhTimeFieldRoot defaultValue="13:45" disabled>
+          <XhTimeFieldLabel>禁用</XhTimeFieldLabel>
+          <XhTimeFieldControl>
+            <XhTimeFieldSegmentGroup>
+              <XhTimeFieldSegment segment="hour" />
+              <span>:</span>
+              <XhTimeFieldSegment segment="minute" />
+            </XhTimeFieldSegmentGroup>
+          </XhTimeFieldControl>
+        </XhTimeFieldRoot>
+
+        <XhTimeFieldRoot defaultValue="08:00" min="09:00" max="18:00">
+          <XhTimeFieldLabel>越界（09:00 – 18:00）</XhTimeFieldLabel>
+          <XhTimeFieldControl>
+            <XhTimeFieldSegmentGroup>
+              <XhTimeFieldSegment segment="hour" />
+              <span>:</span>
+              <XhTimeFieldSegment segment="minute" />
+            </XhTimeFieldSegmentGroup>
+          </XhTimeFieldControl>
+        </XhTimeFieldRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
-  <xh-time-field size="sm" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">sm</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
+<div style="display: grid; gap: var(--xh-space-8)">
+  <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+    <xh-time-field variant="outline" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">outline</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-time-field>
+    </xh-time-field>
 
-  <xh-time-field default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">默认</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
+    <xh-time-field variant="subtle" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">subtle</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-time-field>
+    </xh-time-field>
 
-  <xh-time-field size="lg" default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label">lg</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
+    <xh-time-field variant="ghost" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">ghost</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-time-field>
+    </xh-time-field>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+    <xh-time-field variant="subtle" tone="brand" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">brand</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field variant="subtle" tone="neutral" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">neutral</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field variant="subtle" tone="success" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">success</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field variant="subtle" tone="warning" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">warning</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field variant="subtle" tone="danger" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">danger</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field variant="subtle" tone="info" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">info</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-4)">
+    <xh-time-field size="sm" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">sm</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">默认</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field size="lg" default-value="09:30">
+      <div data-xh-part="root">
+        <label data-xh-part="label">lg</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+  </div>
+
+  <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+    <xh-time-field default-value="13:45" disabled>
+      <div data-xh-part="root">
+        <label data-xh-part="label">禁用</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+
+    <xh-time-field default-value="08:00" min="09:00" max="18:00">
+      <div data-xh-part="root">
+        <label data-xh-part="label">越界（09:00 – 18:00）</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" segment="hour"></span>
+            <span>:</span>
+            <span data-xh-part="segment" segment="minute"></span>
+          </div>
+        </div>
+      </div>
+    </xh-time-field>
+  </div>
 </div>
 ```
 
@@ -623,6 +786,67 @@ function now() {
     </span>
   </XhTimeFieldRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTimeFieldClearTrigger,
+  XhTimeFieldControl,
+  XhTimeFieldLabel,
+  XhTimeFieldRoot,
+  XhTimeFieldSegment,
+  XhTimeFieldSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 此刻的时分，两位补零
+function now(): string {
+  const d = new Date();
+  const h = `${d.getHours()}`.padStart(2, "0");
+  const m = `${d.getMinutes()}`.padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("");
+
+  return (
+    <XhTimeFieldRoot
+      value={value}
+      onValueChange={details => setValue(details.value)}
+      min="09:00"
+      max="18:00"
+    >
+      {({ empty, outOfRange, setValue: write }) => (
+        <>
+          <XhTimeFieldLabel>上门时间</XhTimeFieldLabel>
+          <XhTimeFieldControl>
+            <XhTimeFieldSegmentGroup>
+              <XhTimeFieldSegment segment="hour" />
+              <span>:</span>
+              <XhTimeFieldSegment segment="minute" />
+            </XhTimeFieldSegmentGroup>
+            {/* 一段都没填时这颗按钮收起 */}
+            <XhTimeFieldClearTrigger />
+          </XhTimeFieldControl>
+
+          <div style={{ display: "flex", gap: "8px" }}>
+            <XhButton size="sm" variant="outline" onClick={() => write(now())}>此刻</XhButton>
+            <XhButton size="sm" variant="outline" onClick={() => write("09:00")}>
+              开门时间
+            </XhButton>
+          </div>
+
+          <span data-demo-output>
+            {empty ? "未填齐" : outOfRange ? "不在营业时段（09:00 – 18:00）" : "可上门"}
+          </span>
+        </>
+      )}
+    </XhTimeFieldRoot>
+  );
+}
 ```
 
 ```html
@@ -736,6 +960,56 @@ function snap(next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimeFieldControl,
+  XhTimeFieldLabel,
+  XhTimeFieldRoot,
+  XhTimeFieldSegment,
+  XhTimeFieldSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const allowed = ["08:00", "12:00", "18:00"];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState(allowed[0]!);
+
+  // 比原值大就取清单里的下一格，比原值小就取上一格，走到头回绕
+  function snap(next: string): string {
+    if (next === "" || allowed.includes(next)) {
+      return next;
+    }
+    const forward = next > value;
+    const hit = forward
+      ? allowed.find(t => t > next)
+      : [...allowed].reverse().find(t => t < next);
+    return hit ?? (forward ? allowed[0]! : allowed[allowed.length - 1]!);
+  }
+
+  return (
+    <>
+      {/* 受控写法：值不交给组件自己存，写入意图先过一遍 snap */}
+      <XhTimeFieldRoot value={value} onValueChange={details => setValue(snap(details.value))}>
+        <XhTimeFieldLabel>发车时刻</XhTimeFieldLabel>
+        <XhTimeFieldControl>
+          <XhTimeFieldSegmentGroup>
+            <XhTimeFieldSegment segment="hour" />
+            <span>:</span>
+            <XhTimeFieldSegment segment="minute" />
+          </XhTimeFieldSegmentGroup>
+        </XhTimeFieldControl>
+      </XhTimeFieldRoot>
+
+      <span data-demo-output>
+        {`只收 ${allowed.join(" / ")}，当前值：${value || "（空）"}`}
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 受控写法：值不交给组件自己存，写入意图先过一遍 snap -->
 <xh-time-field id="time-field-whitelist" value="08:00">
@@ -798,6 +1072,7 @@ function snap(next: string) {
 - `min` / `max` 越界时只标注不改写。
 - 标准组合包含标签、输入框、时间段和隐藏表单输入；聚焦只强调正在编辑的时间段。
 - 框内自带清空按钮（`clear-trigger`）：有值时才显示，点击后焦点回到第一段。
+- `clearable` 缺省开启；写 false 即关掉清空能力：有值也不露清空按钮，`api.clear()` 也被拦下；段位上按退格逐段清值照旧。必选的字段用它去掉清空钮。
 - 聚焦环、边框和当前段位使用同一段短过渡，焦点进入与离开不会瞬时跳变。
 
 ### 组合
@@ -821,8 +1096,8 @@ function snap(next: string) {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-time-field>` |
-| Vue 组件 | `XhTimeFieldClearTrigger` `XhTimeFieldControl` `XhTimeFieldHiddenInput` `XhTimeFieldLabel` `XhTimeFieldRoot` `XhTimeFieldSegment` `XhTimeFieldSegmentGroup` |
-| 组合式函数 | `useTimeField` |
+| Vue / React 组件 | `XhTimeFieldClearTrigger` `XhTimeFieldControl` `XhTimeFieldHiddenInput` `XhTimeFieldLabel` `XhTimeFieldRoot` `XhTimeFieldSegment` `XhTimeFieldSegmentGroup` |
+| Vue 组合式函数 | `useTimeField` |
 | 状态机 | `timeFieldMachine` |
 | 皮肤 | `@xihan-ui/styles/time-field.css` |
 
@@ -841,6 +1116,7 @@ function snap(next: string) {
 | `granularity` | `TimeGranularity` |  | 值精确到哪一段，默认 minute。 |
 | `disabled` | `boolean` |  | 禁用：段整体退出 Tab 序列、键盘一概不响应，隐藏输入不参与提交。 |
 | `readOnly` | `boolean` |  | 只读：仍可聚焦、可用左右键在段间移动，但不可修改值。 |
+| `clearable` | `boolean` |  | 清空能力，默认开启：有值且改得动时露出清空按钮。 写 false 即关掉：清空按钮恒带 hidden 收起，api.clear() 也被拦下；段位上按退格逐段清值照旧。 |
 | `invalid` | `boolean` |  | 校验失败标注。 |
 | `required` | `boolean` |  | 必填标注（写入每段的 aria-required）。 |
 | `name` | `string` |  | 表单字段名；提供后隐藏输入才带 name，值随表单一并提交。 |
@@ -854,12 +1130,12 @@ function snap(next: string) {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `TimeFieldValueChangeDetails` | 值变化；detail 为 `{ value: string }` |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 
 ### 插槽
 
@@ -901,13 +1177,14 @@ function snap(next: string) {
 | `readOnly` | `boolean` |  |
 | `invalid` | `boolean` |  |
 | `canClear` | `boolean` | 有值且可编辑（既不 disabled 也不 readOnly）；清空按钮据此显隐。 |
+| `clearable` | `boolean` | 清空能力是否开启（clearable 没写成 false）。 |
 | `hourCycle` | `TimeHourCycle` | 实际生效的小时制（prop 未提供时由 locale 推断的值）。 |
 | `granularity` | `TimeGranularity` |  |
 | `segments` | `TimeSegmentType[]` | 当前参与显示的段，文档序。未列入的段由 connect 写上 hidden 收起。 |
 | `focusedSegment` | `TimeSegmentType \| null` | 焦点所在段；焦点在组外时为 null。 |
 | `getSegmentText` | `(props: TimeFieldSegmentProps) => string` | 某一段应显示的文字（空段是占位串）。各适配器都用它填充文本，保证同构。 |
 | `setValue` | `(next: string) => void` |  |
-| `clear` | `() => void` |  |
+| `clear` | `() => void` | 发起清空；关掉 clearable 时不生效，无条件清空用 setValue('')。 |
 | `getRootProps` | `() => T['element']` |  |
 | `getLabelProps` | `() => T['label']` |  |
 | `getControlProps` | `() => T['element']` |  |
@@ -944,16 +1221,16 @@ function snap(next: string) {
 | `control` | `aria-disabled` | 'true' \| 'false' |
 | `control` | `aria-invalid` | 'true' \| 'false' |
 | `control` | `aria-label` | props.ariaLabel |
-| `control` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `control` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `control` | `role` | 'group' |
 | `segment` | `aria-disabled` | 'true' \| 'false' |
 | `segment` | `aria-invalid` | 'true' \| 'false' |
 | `segment` | `aria-label` | translations[segment] |
 | `segment` | `aria-readonly` | 'true' \| 'false' |
 | `segment` | `aria-required` | 'true' \| 'false' |
-| `segment` | `aria-valuemax` | range.max |
-| `segment` | `aria-valuemin` | range.min |
-| `segment` | `aria-valuenow` | segmentNumber(draft, segment, hourCycle) |
+| `segment` | `aria-valuemax` | 数值 |
+| `segment` | `aria-valuemin` | 数值 |
+| `segment` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `segment` | `aria-valuetext` | timeSegmentText(draft, segment, { hourCycle, locale, … |
 | `segment` | `role` | 'spinbutton' |
 | `clear-trigger` | `aria-label` | translations.clearTrigger |
@@ -979,13 +1256,13 @@ function snap(next: string) {
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-empty` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
@@ -1004,6 +1281,8 @@ function snap(next: string) {
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1012,13 +1291,13 @@ function snap(next: string) {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-time-field-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | time-field 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-time-field-action-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | time-field 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-time-field-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | time-field 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-time-field-action-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | time-field 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-time-field-action-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-field-clear` | time-field 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-time-field-action-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | time-field 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-time-field-action-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear` | time-field 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-time-field-action-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | time-field 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-time-field-action-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | time-field 的 clear-trigger 部件 font-size 覆盖槽。 |
-| `--xh-time-field-action-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-circle` | time-field 的 clear-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-time-field-action-radius` | `clear-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle` | time-field 的 clear-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-time-field-action-size` | `clear-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | time-field 的 clear-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-time-field-control-bg` | `control` | `background-color` | `xh-field-chrome` | `--xh-_field-variant-bg-rest` | time-field 的 control 部件 background-color 覆盖槽。 |
 | `--xh-time-field-control-bg-disabled` | `control` | `background-color` | `disabled`<br>`xh-field-chrome` | `--xh-_field-variant-bg-disabled` | time-field 的 control 部件 background-color 覆盖槽。 |

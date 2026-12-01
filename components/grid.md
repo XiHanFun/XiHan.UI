@@ -24,7 +24,7 @@ const tones = ["brand", "info", "success"] as const;
 </script>
 
 <template>
-  <XhGridRoot :cols="3" gap="md" aria-label="三列等宽占位区块" style="inline-size: min(600px, 100%)">
+  <XhGridRoot :columns="3" gap="md" aria-label="三列等宽占位区块" style="inline-size: min(600px, 100%)">
     <XhGridItem v-for="tone in tones" :key="tone">
       <span data-demo-block :data-tone="tone" style="--xh-demo-block-block-size: 96px" />
     </XhGridItem>
@@ -32,8 +32,28 @@ const tones = ["brand", "info", "success"] as const;
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhGridItem, XhGridRoot } from "@xihan-ui/react";
+
+const tones = ["brand", "info", "success"] as const;
+const blockStyle = { "--xh-demo-block-block-size": "96px" } as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhGridRoot columns={3} gap="md" aria-label="三列等宽占位区块" style={{ inlineSize: "min(600px, 100%)" }}>
+      {tones.map(tone => (
+        <XhGridItem key={tone}>
+          <span data-demo-block data-tone={tone} style={blockStyle} />
+        </XhGridItem>
+      ))}
+    </XhGridRoot>
+  );
+}
+```
+
 ```html
-<xh-grid id="grid-basic" cols="3" gap="md" aria-label="三列等宽占位区块" style="display: contents">
+<xh-grid id="grid-basic" columns="3" gap="md" aria-label="三列等宽占位区块" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(600px, 100%)">
     <div data-xh-part="item"><span data-demo-block data-tone="brand" style="--xh-demo-block-block-size: 96px"></span></div>
     <div data-xh-part="item"><span data-demo-block data-tone="info" style="--xh-demo-block-block-size: 96px"></span></div>
@@ -80,6 +100,28 @@ const features = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhGridItem, XhGridRoot } from "@xihan-ui/react";
+
+const features = [
+  { id: 1, tone: "brand" },
+  { id: 2, tone: "info" },
+  { id: 3, tone: "success" },
+  { id: 4, tone: "warning" },
+  { id: 5, tone: "danger" },
+  { id: 6, tone: "neutral" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhGridRoot minColWidth="sm" gap="sm" style={{ inlineSize: "min(640px, 100%)" }}>
+      {features.map(feature => <XhGridItem key={feature.id} data-demo-block data-tone={feature.tone} />)}
+    </XhGridRoot>
+  );
+}
+```
+
 ```html
 <xh-grid id="grid-adaptive" min-col-width="sm" gap="sm" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(640px, 100%)">
@@ -103,7 +145,7 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhGridRoot :cols="4" gap="sm" style="inline-size: min(640px, 100%)">
+  <XhGridRoot :columns="4" gap="sm" style="inline-size: min(640px, 100%)">
     <XhGridItem :span="3" data-demo-block data-tone="brand" />
     <XhGridItem data-demo-block data-tone="info" />
     <XhGridItem :span="2" data-demo-block data-tone="success" />
@@ -113,8 +155,25 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhGridItem, XhGridRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhGridRoot columns={4} gap="sm" style={{ inlineSize: "min(640px, 100%)" }}>
+      <XhGridItem span={3} data-demo-block data-tone="brand" />
+      <XhGridItem data-demo-block data-tone="info" />
+      <XhGridItem span={2} data-demo-block data-tone="success" />
+      <XhGridItem span={2} data-demo-block data-tone="warning" />
+      <XhGridItem offset={1} span={2} data-demo-block data-tone="danger" />
+    </XhGridRoot>
+  );
+}
+```
+
 ```html
-<xh-grid id="grid-span" cols="4" gap="sm" style="display: contents">
+<xh-grid id="grid-span" columns="4" gap="sm" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(640px, 100%)">
     <div data-xh-part="item" span="3" data-demo-block data-tone="brand"></div>
     <div data-xh-part="item" data-demo-block data-tone="info"></div>
@@ -144,7 +203,7 @@ const groups = [
   <div style="display: grid; gap: 16px; inline-size: min(480px, 100%)">
     <div v-for="group in groups" :key="group.gap">
       <div style="margin-block-end: 6px; color: var(--xh-fg-muted); font-size: 13px">{{ group.label }}</div>
-      <XhGridRoot :cols="3" :gap="group.gap">
+      <XhGridRoot :columns="3" :gap="group.gap">
         <XhGridItem
           v-for="item in 3"
           :key="item"
@@ -158,15 +217,41 @@ const groups = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhGridItem, XhGridRoot } from "@xihan-ui/react";
+
+const groups = [
+  { gap: "sm", label: "紧凑" },
+  { gap: "md", label: "标准" },
+  { gap: "lg", label: "宽松" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "16px", inlineSize: "min(480px, 100%)" }}>
+      {groups.map(group => (
+        <div key={group.gap}>
+          <div style={{ marginBlockEnd: "6px", color: "var(--xh-fg-muted)", fontSize: "13px" }}>{group.label}</div>
+          <XhGridRoot columns={3} gap={group.gap}>
+            {[1, 2, 3].map(item => <XhGridItem key={item} data-demo-block data-tone="brand" style={{ blockSize: "32px" }} />)}
+          </XhGridRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <style>
   #grid-gap { display: grid; gap: 16px; inline-size: min(480px, 100%); }
   #grid-gap [data-label] { margin-block-end: 6px; color: var(--xh-fg-muted); font-size: 13px; }
 </style>
 <div id="grid-gap">
-  <div><div data-label>紧凑</div><xh-grid cols="3" gap="sm" style="display: contents"><div data-xh-part="root"><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div></div></xh-grid></div>
-  <div><div data-label>标准</div><xh-grid cols="3" gap="md" style="display: contents"><div data-xh-part="root"><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div></div></xh-grid></div>
-  <div><div data-label>宽松</div><xh-grid cols="3" gap="lg" style="display: contents"><div data-xh-part="root"><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div></div></xh-grid></div>
+  <div><div data-label>紧凑</div><xh-grid columns="3" gap="sm" style="display: contents"><div data-xh-part="root"><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div></div></xh-grid></div>
+  <div><div data-label>标准</div><xh-grid columns="3" gap="md" style="display: contents"><div data-xh-part="root"><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div></div></xh-grid></div>
+  <div><div data-label>宽松</div><xh-grid columns="3" gap="lg" style="display: contents"><div data-xh-part="root"><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div><div data-xh-part="item" data-demo-block data-tone="brand" style="block-size: 32px"></div></div></xh-grid></div>
 </div>
 ```
 
@@ -187,7 +272,7 @@ const sections = [
 </script>
 
 <template>
-  <XhGridRoot :cols="{ base: 1, sm: 2, lg: 4 }" gap="sm" style="inline-size: min(720px, 100%)">
+  <XhGridRoot :columns="{ base: 1, sm: 2, lg: 4 }" gap="sm" style="inline-size: min(720px, 100%)">
     <XhGridItem
       v-for="section in sections"
       :key="section.id"
@@ -198,8 +283,28 @@ const sections = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhGridItem, XhGridRoot } from "@xihan-ui/react";
+
+const sections = [
+  { id: 1, tone: "brand" },
+  { id: 2, tone: "info" },
+  { id: 3, tone: "success" },
+  { id: 4, tone: "warning" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhGridRoot columns={{ base: 1, sm: 2, lg: 4 }} gap="sm" style={{ inlineSize: "min(720px, 100%)" }}>
+      {sections.map(section => <XhGridItem key={section.id} data-demo-block data-tone={section.tone} />)}
+    </XhGridRoot>
+  );
+}
+```
+
 ```html
-<xh-grid id="grid-responsive" cols='{"base":1,"sm":2,"lg":4}' gap="sm" style="display: contents">
+<xh-grid id="grid-responsive" columns='{"base":1,"sm":2,"lg":4}' gap="sm" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(720px, 100%)">
     <div data-xh-part="item" data-demo-block data-tone="brand"></div>
     <div data-xh-part="item" data-demo-block data-tone="info"></div>
@@ -219,7 +324,7 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhGridRoot :cols="3" gap="sm" style="inline-size: min(640px, 100%)">
+  <XhGridRoot :columns="3" gap="sm" style="inline-size: min(640px, 100%)">
     <XhGridItem :row-span="2" data-demo-block data-tone="brand" style="--xh-demo-block-block-size: auto" />
     <XhGridItem data-demo-block data-tone="info" />
     <XhGridItem data-demo-block data-tone="success" />
@@ -229,8 +334,28 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhGridItem, XhGridRoot } from "@xihan-ui/react";
+
+// 示例块的高度槽改成 auto，才会被拉满它占的两条行轨道
+const tall = { "--xh-demo-block-block-size": "auto" } as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhGridRoot columns={3} gap="sm" style={{ inlineSize: "min(640px, 100%)" }}>
+      <XhGridItem rowSpan={2} data-demo-block data-tone="brand" style={tall} />
+      <XhGridItem data-demo-block data-tone="info" />
+      <XhGridItem data-demo-block data-tone="success" />
+      <XhGridItem data-demo-block data-tone="warning" />
+      <XhGridItem data-demo-block data-tone="danger" />
+    </XhGridRoot>
+  );
+}
+```
+
 ```html
-<xh-grid id="grid-row-span" cols="3" gap="sm" style="display: contents">
+<xh-grid id="grid-row-span" columns="3" gap="sm" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(640px, 100%)">
     <div data-xh-part="item" row-span="2" data-demo-block data-tone="brand" style="--xh-demo-block-block-size: auto"></div>
     <div data-xh-part="item" data-demo-block data-tone="info"></div>
@@ -243,7 +368,7 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 
 ### 格线
 
-ruled 画外框与格与格之间的横竖线，跨行跨列的格子里不出线；画格线时间距档位不生效
+split 画外框与格与格之间的横竖线，跨行跨列的格子里不出线；画格线时间距档位不生效
 
 ```vue
 <script setup lang="ts">
@@ -251,7 +376,7 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhGridRoot :cols="4" ruled style="inline-size: min(640px, 100%)">
+  <XhGridRoot :columns="4" split style="inline-size: min(640px, 100%)">
     <XhGridItem>申请人</XhGridItem>
     <XhGridItem>王小明</XhGridItem>
     <XhGridItem>部门</XhGridItem>
@@ -265,8 +390,29 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhGridItem, XhGridRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhGridRoot columns={4} split style={{ inlineSize: "min(640px, 100%)" }}>
+      <XhGridItem>申请人</XhGridItem>
+      <XhGridItem>王小明</XhGridItem>
+      <XhGridItem>部门</XhGridItem>
+      <XhGridItem>研发部</XhGridItem>
+      <XhGridItem>事由</XhGridItem>
+      <XhGridItem span={3}>参加前端技术大会，往返两天</XhGridItem>
+      <XhGridItem rowSpan={2}>附件</XhGridItem>
+      <XhGridItem span={3}>会议邀请函.pdf</XhGridItem>
+      <XhGridItem span={3}>行程单.pdf</XhGridItem>
+    </XhGridRoot>
+  );
+}
+```
+
 ```html
-<xh-grid id="grid-ruled" cols="4" ruled style="display: contents">
+<xh-grid id="grid-split" columns="4" split style="display: contents">
   <div data-xh-part="root" style="inline-size: min(640px, 100%)">
     <div data-xh-part="item">申请人</div>
     <div data-xh-part="item">王小明</div>
@@ -300,7 +446,7 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 - 支持统一或独立的行列间距。
 - 支持跨列、错列和格内对齐。
 - 每一格可用 `rowSpan` 跨 1 至 12 行，与跨列一样接受断点对象逐档书写；Web Components 写在 item 节点的 `row-span` 属性上。
-- `ruled` 画外框与格与格之间的横竖线，跨行跨列的格子里不出线，用来排带合并单元格的表格式布局。画格线时行列间距为 0、`gap` 档位不生效，格子铺满所在格、`align` 与 `justifyItems` 不生效；格子要铺满整行，空着的位置里没有格线。
+- `split` 画外框与格与格之间的横竖线，跨行跨列的格子里不出线，用来排带合并单元格的表格式布局。画格线时行列间距为 0、`gap` 档位不生效，格子铺满所在格、`align` 与 `justifyItems` 不生效；格子要铺满整行，空着的位置里没有格线。
 
 ### 组合
 
@@ -323,7 +469,7 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-grid>` |
-| Vue 组件 | `XhGridItem` `XhGridRoot` |
+| Vue / React 组件 | `XhGridItem` `XhGridRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/grid.css` |
 
@@ -332,14 +478,14 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `align` | `GridAlign` |  | 每一项在所在格中的块向对齐：start / center / end / stretch / baseline，未提供时铺满格高。 |
-| `cols` | `GridCols` |  | 列数：1 至 12 的整数，未提供时按一列排列；范围外的值也按一列排列。 各列等宽，且每列的下限是 0，长内容不会把所在列撑宽。 也接受断点对象 `{ base, sm, md, lg, xl }`，逐档写各自的列数，未写的档沿用更窄的一档。 |
 | `columnGap` | `GridGap` |  | 只改列间距，档位同 gap；未提供时跟随 gap。 |
+| `columns` | `GridColumns` |  | 列数：1 至 12 的整数，未提供时按一列排列；范围外的值也按一列排列。 各列等宽，且每列的下限是 0，长内容不会把所在列撑宽。 也接受断点对象 `{ base, sm, md, lg, xl }`，逐档写各自的列数，未写的档沿用更窄的一档。 |
 | `gap` | `GridGap` |  | 行列间距档位：xs / sm / md / lg / xl，未提供时不留间距。档位对应的数值由皮肤决定。 |
 | `justifyItems` | `GridJustifyItems` |  | 每一项在所在格中的行内对齐：start / center / end / stretch，未提供时铺满格宽。 |
-| `minColWidth` | `GridMinColWidth` |  | 每列的最小宽度：xs / sm / md / lg 四档，各对应一个列宽下限令牌。提供后列数改由容器宽度 除以该下限得出（放得下几列即几列），`cols` 的轨道表不再生效。不接受裸像素值。 |
+| `minColWidth` | `GridMinColWidth` |  | 每列的最小宽度：xs / sm / md / lg 四档，各对应一个列宽下限令牌。提供后列数改由容器宽度 除以该下限得出（放得下几列即几列），`columns` 的轨道表不再生效。不接受裸像素值。 |
 | `rowGap` | `GridGap` |  | 只改行间距，档位同 gap；未提供时跟随 gap。 |
 | `rows` | `GridRowCount` |  | 行数：1 至 12 的整数，未提供时行数由内容撑出；范围外的值按未提供处理。 提供后把这几行排为显式轨道，超出的项落入隐式行。 |
-| `ruled` | `boolean` |  | 画格线：外框加格与格之间的横竖线，写为 root 上的 data-split。每道线只画一次，跨行跨列的格子里不出线。 画格线时行列间距一律为 0，`gap` / `rowGap` / `columnGap` 不生效；格子要铺满，空着的位置没有线。 |
+| `split` | `boolean` |  | 画格线：外框加格与格之间的横竖线，写为 root 上的 data-split。每道线只画一次，跨行跨列的格子里不出线。 画格线时行列间距一律为 0，`gap` / `rowGap` / `columnGap` 不生效；格子要铺满，空着的位置没有线。 |
 
 ### React 适配器 props
 
@@ -380,17 +526,17 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-align` | props.align |
-| `root` | `data-cols` | cols.base |
-| `root` | `data-cols-lg` | cols.lg |
-| `root` | `data-cols-md` | cols.md |
-| `root` | `data-cols-sm` | cols.sm |
-| `root` | `data-cols-xl` | cols.xl |
-| `root` | `data-column-gap` | props.columnGap |
-| `root` | `data-gap` | props.gap |
-| `root` | `data-justify-items` | props.justifyItems |
-| `root` | `data-min-col` | props.minColWidth |
-| `root` | `data-row-gap` | props.rowGap |
+| `root` | `data-align` | 'start' \| 'end' \| 'center' \| 'stretch' \| 'baseline'（条件成立时才出现） |
+| `root` | `data-column-gap` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
+| `root` | `data-columns` | columns.base |
+| `root` | `data-columns-lg` | columns.lg |
+| `root` | `data-columns-md` | columns.md |
+| `root` | `data-columns-sm` | columns.sm |
+| `root` | `data-columns-xl` | columns.xl |
+| `root` | `data-gap` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
+| `root` | `data-justify-items` | 'start' \| 'end' \| 'center' \| 'stretch'（条件成立时才出现） |
+| `root` | `data-min-col` | 'sm' \| 'md' \| 'lg' \| 'xs'（条件成立时才出现） |
+| `root` | `data-row-gap` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
 | `root` | `data-rows` | tier(props.rows, MAX_COLUMN_COUNT) |
 | `root` | `data-split` | ''（条件成立时才出现） |
 | `item` | `data-offset` | offset.base |
@@ -417,12 +563,12 @@ import { XhGridItem, XhGridRoot } from "@xihan-ui/vue";
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-grid-column-gap` | `root` | `column-gap` | `column-gap=lg`<br>`column-gap=md`<br>`column-gap=sm`<br>`column-gap=xl`<br>`column-gap=xs` | `--xh-layout-gap-lg`<br>`--xh-layout-gap-md`<br>`--xh-layout-gap-sm`<br>`--xh-layout-gap-xl`<br>`--xh-layout-gap-xs` | grid 的 root 部件 column-gap 覆盖槽。 |
-| `--xh-grid-columns` | `root` | `grid-template-columns` | `default`<br>`min-col` | `--xh-_grid-col-min`<br>`--xh-_grid-cols` | grid 的 root 部件 grid-template-columns 覆盖槽。 |
+| `--xh-grid-columns` | `root` | `grid-template-columns` | `default`<br>`min-col` | `--xh-_grid-col-min`<br>`--xh-_grid-columns` | grid 的 root 部件 grid-template-columns 覆盖槽。 |
 | `--xh-grid-divider` | `item`<br>`root` | `border`<br>`border-block-end`<br>`border-inline-end` | `split` | `--xh-border-default` | grid 的 item、root 部件 border、border-block-end、border-inline-end 覆盖槽。 |
 | `--xh-grid-gap` | `root` | `gap` | `default`<br>`gap=lg`<br>`gap=md`<br>`gap=sm`<br>`gap=xl`<br>`gap=xs` | `--xh-layout-gap-lg`<br>`--xh-layout-gap-md`<br>`--xh-layout-gap-sm`<br>`--xh-layout-gap-xl`<br>`--xh-layout-gap-xs`<br>`--xh-space-0` | grid 的 root 部件 gap 覆盖槽。 |
 | `--xh-grid-row-gap` | `root` | `row-gap` | `row-gap=lg`<br>`row-gap=md`<br>`row-gap=sm`<br>`row-gap=xl`<br>`row-gap=xs` | `--xh-layout-gap-lg`<br>`--xh-layout-gap-md`<br>`--xh-layout-gap-sm`<br>`--xh-layout-gap-xl`<br>`--xh-layout-gap-xs` | grid 的 root 部件 row-gap 覆盖槽。 |
 | `--xh-grid-rows` | `root` | `grid-template-rows` | `rows` | `--xh-_grid-rows` | grid 的 root 部件 grid-template-rows 覆盖槽。 |
-| `--xh-grid-ruled-padding` | `item`<br>`root` | `padding` | `split` | `--xh-space-1_5` | grid 的 item、root 部件 padding 覆盖槽。 |
+| `--xh-grid-split-p` | `item`<br>`root` | `padding` | `split` | `--xh-space-1_5` | grid 的 item、root 部件 padding 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
 ### 动效

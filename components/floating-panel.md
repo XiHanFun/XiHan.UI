@@ -54,6 +54,45 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFloatingPanelBody,
+  XhFloatingPanelCloseTrigger,
+  XhFloatingPanelContent,
+  XhFloatingPanelDragTrigger,
+  XhFloatingPanelHeader,
+  XhFloatingPanelPositioner,
+  XhFloatingPanelResizeTrigger,
+  XhFloatingPanelRoot,
+  XhFloatingPanelTitle,
+  XhFloatingPanelTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    // 不传 open 即非受控；位置与尺寸同理，default-* 只给初值
+    <XhFloatingPanelRoot defaultPosition={{ x: 160, y: 140 }}>
+      <XhFloatingPanelTrigger>打开面板</XhFloatingPanelTrigger>
+      <XhFloatingPanelPositioner>
+        <XhFloatingPanelContent>
+          <XhFloatingPanelHeader>
+            <XhFloatingPanelTitle>调试面板</XhFloatingPanelTitle>
+            {/* 把手自己不显示内容，它铺满标题栏剩下的横向空间 */}
+            <XhFloatingPanelDragTrigger />
+            <XhFloatingPanelCloseTrigger />
+          </XhFloatingPanelHeader>
+          <XhFloatingPanelBody>
+            <p style={{ margin: 0 }}>面板不挡住页面，底下的内容照常能点。</p>
+          </XhFloatingPanelBody>
+          <XhFloatingPanelResizeTrigger edge="se" />
+        </XhFloatingPanelContent>
+      </XhFloatingPanelPositioner>
+    </XhFloatingPanelRoot>
+  );
+}
+```
+
 ```html
 <!-- 不传 open 即非受控；位置与尺寸同理，default-* 只给初值 -->
 <xh-floating-panel default-position="160,140" style="display: contents">
@@ -129,6 +168,49 @@ import {
     </XhFloatingPanelPositioner>
   </XhFloatingPanelRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFloatingPanelBody,
+  XhFloatingPanelCloseTrigger,
+  XhFloatingPanelContent,
+  XhFloatingPanelDragTrigger,
+  XhFloatingPanelHeader,
+  XhFloatingPanelPositioner,
+  XhFloatingPanelResizeTrigger,
+  XhFloatingPanelRoot,
+  XhFloatingPanelTitle,
+  XhFloatingPanelTrigger,
+  XhFloatingPanelWindowStateTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFloatingPanelRoot defaultPosition={{ x: 200, y: 180 }}>
+      <XhFloatingPanelTrigger>打开面板</XhFloatingPanelTrigger>
+      <XhFloatingPanelPositioner>
+        <XhFloatingPanelContent>
+          <XhFloatingPanelHeader>
+            <XhFloatingPanelTitle>播放器</XhFloatingPanelTitle>
+            <XhFloatingPanelDragTrigger />
+            {/* 当前形态的那个钮会被压住（aria-pressed=true） */}
+            <XhFloatingPanelWindowStateTrigger windowState="minimized" />
+            <XhFloatingPanelWindowStateTrigger windowState="maximized" />
+            <XhFloatingPanelCloseTrigger />
+          </XhFloatingPanelHeader>
+          <XhFloatingPanelBody>
+            <p style={{ margin: 0 }}>
+              收拢时这段正文带上 hidden，Tab 与读屏都进不来。
+            </p>
+          </XhFloatingPanelBody>
+          <XhFloatingPanelResizeTrigger edge="se" />
+        </XhFloatingPanelContent>
+      </XhFloatingPanelPositioner>
+    </XhFloatingPanelRoot>
+  );
+}
 ```
 
 ```html
@@ -222,6 +304,66 @@ const edges: FloatingPanelResizeEdge[] = [
 </template>
 ```
 
+```tsx
+import type { FloatingPanelResizeEdge } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFloatingPanelBody,
+  XhFloatingPanelCloseTrigger,
+  XhFloatingPanelContent,
+  XhFloatingPanelDragTrigger,
+  XhFloatingPanelHeader,
+  XhFloatingPanelPositioner,
+  XhFloatingPanelResizeTrigger,
+  XhFloatingPanelRoot,
+  XhFloatingPanelTitle,
+  XhFloatingPanelTrigger,
+} from "@xihan-ui/react";
+
+// 边先角后：角上的把手要盖在两条边的交叠处
+const edges: FloatingPanelResizeEdge[] = [
+  "n",
+  "e",
+  "s",
+  "w",
+  "ne",
+  "se",
+  "sw",
+  "nw",
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFloatingPanelRoot
+      defaultPosition={{ x: 240, y: 220 }}
+      defaultDimensions={{ width: 320, height: 200 }}
+      minSize={{ width: 240, height: 160 }}
+      maxSize={{ width: 520, height: 420 }}
+    >
+      <XhFloatingPanelTrigger>打开面板</XhFloatingPanelTrigger>
+      <XhFloatingPanelPositioner>
+        <XhFloatingPanelContent>
+          <XhFloatingPanelHeader>
+            <XhFloatingPanelTitle>图层属性</XhFloatingPanelTitle>
+            <XhFloatingPanelDragTrigger />
+            <XhFloatingPanelCloseTrigger />
+          </XhFloatingPanelHeader>
+          <XhFloatingPanelBody>
+            <p style={{ margin: 0 }}>
+              往任一边拖到底就停在 240×160；把手聚焦后方向键推 10px、Shift 推
+              50px。
+            </p>
+          </XhFloatingPanelBody>
+          {edges.map(edge => (
+            <XhFloatingPanelResizeTrigger key={edge} edge={edge} />
+          ))}
+        </XhFloatingPanelContent>
+      </XhFloatingPanelPositioner>
+    </XhFloatingPanelRoot>
+  );
+}
+```
+
 ```html
 <xh-floating-panel
   default-position="240,220"
@@ -309,6 +451,59 @@ const position = ref<FloatingPanelPosition>({ x: 280, y: 260 });
 </template>
 ```
 
+```tsx
+import type { FloatingPanelPosition } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFloatingPanelBody,
+  XhFloatingPanelCloseTrigger,
+  XhFloatingPanelContent,
+  XhFloatingPanelDragTrigger,
+  XhFloatingPanelHeader,
+  XhFloatingPanelPositioner,
+  XhFloatingPanelResizeTrigger,
+  XhFloatingPanelRoot,
+  XhFloatingPanelTitle,
+  XhFloatingPanelTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<FloatingPanelPosition>({ x: 280, y: 260 });
+
+  return (
+    <>
+      <XhFloatingPanelRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        position={position}
+        onPositionChange={details => setPosition(details.position)}
+      >
+        <XhFloatingPanelTrigger>打开面板</XhFloatingPanelTrigger>
+        <XhFloatingPanelPositioner>
+          <XhFloatingPanelContent>
+            <XhFloatingPanelHeader>
+              <XhFloatingPanelTitle>受控面板</XhFloatingPanelTitle>
+              <XhFloatingPanelDragTrigger />
+              <XhFloatingPanelCloseTrigger />
+            </XhFloatingPanelHeader>
+            <XhFloatingPanelBody>
+              <p style={{ margin: 0 }}>
+                拖动时落点读数跟着走：值是外面这份 ref 说了算。
+              </p>
+            </XhFloatingPanelBody>
+            <XhFloatingPanelResizeTrigger edge="se" />
+          </XhFloatingPanelContent>
+        </XhFloatingPanelPositioner>
+      </XhFloatingPanelRoot>
+
+      <p data-demo-output>{`面板落点：${Math.round(position.x)} , ${Math.round(position.y)}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-floating-panel id="floating-panel-controlled" style="display: contents">
   <div data-xh-part="root">
@@ -392,6 +587,47 @@ import {
     </XhFloatingPanelPositioner>
   </XhFloatingPanelRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFloatingPanelBody,
+  XhFloatingPanelCloseTrigger,
+  XhFloatingPanelContent,
+  XhFloatingPanelDragTrigger,
+  XhFloatingPanelHeader,
+  XhFloatingPanelPositioner,
+  XhFloatingPanelResizeTrigger,
+  XhFloatingPanelRoot,
+  XhFloatingPanelTitle,
+  XhFloatingPanelTrigger,
+  XhFloatingPanelWindowStateTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFloatingPanelRoot disabled defaultPosition={{ x: 320, y: 300 }}>
+      <XhFloatingPanelTrigger>打开面板</XhFloatingPanelTrigger>
+      <XhFloatingPanelPositioner>
+        <XhFloatingPanelContent>
+          <XhFloatingPanelHeader>
+            <XhFloatingPanelTitle>只读面板</XhFloatingPanelTitle>
+            <XhFloatingPanelDragTrigger />
+            <XhFloatingPanelWindowStateTrigger windowState="minimized" />
+            <XhFloatingPanelCloseTrigger />
+          </XhFloatingPanelHeader>
+          <XhFloatingPanelBody>
+            <p style={{ margin: 0 }}>
+              {"把手报的是 aria-disabled 而不是原生 disabled：它仍在 Tab 序列里，读屏才念得到\"这里本来能搬\"。"}
+            </p>
+          </XhFloatingPanelBody>
+          <XhFloatingPanelResizeTrigger edge="se" />
+        </XhFloatingPanelContent>
+      </XhFloatingPanelPositioner>
+    </XhFloatingPanelRoot>
+  );
+}
 ```
 
 ```html
@@ -497,6 +733,77 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 </template>
 ```
 
+```tsx
+import type { FloatingPanelSchema } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhFloatingPanelBody,
+  XhFloatingPanelCloseTrigger,
+  XhFloatingPanelContent,
+  XhFloatingPanelDragTrigger,
+  XhFloatingPanelHeader,
+  XhFloatingPanelPositioner,
+  XhFloatingPanelResizeTrigger,
+  XhFloatingPanelRoot,
+  XhFloatingPanelTitle,
+  XhFloatingPanelTrigger,
+  XhFloatingPanelWindowStateTrigger,
+} from "@xihan-ui/react";
+
+// 八个把手与三个形态钮的名字带参数：读屏得念得出按的是哪一个
+const EDGE_LABEL = {
+  n: "上边",
+  e: "右边",
+  s: "下边",
+  w: "左边",
+  ne: "右上角",
+  se: "右下角",
+  sw: "左下角",
+  nw: "左上角",
+};
+
+const WINDOW_STATE_LABEL = {
+  default: "还原面板",
+  minimized: "收起面板",
+  maximized: "最大化面板",
+};
+
+const translations: FloatingPanelSchema["props"]["translations"] = {
+  dragTrigger: "移动面板",
+  resizeTrigger: edge => `拖动${EDGE_LABEL[edge]}改变大小`,
+  resizeValueText: size => `宽 ${size.width}、高 ${size.height} 像素`,
+  windowStateTrigger: windowState => WINDOW_STATE_LABEL[windowState],
+  close: "关闭面板",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFloatingPanelRoot
+      translations={translations}
+      defaultPosition={{ x: 360, y: 340 }}
+    >
+      <XhFloatingPanelTrigger>打开面板</XhFloatingPanelTrigger>
+      <XhFloatingPanelPositioner>
+        <XhFloatingPanelContent>
+          <XhFloatingPanelHeader>
+            <XhFloatingPanelTitle>中文面板</XhFloatingPanelTitle>
+            <XhFloatingPanelDragTrigger />
+            <XhFloatingPanelWindowStateTrigger windowState="minimized" />
+            <XhFloatingPanelCloseTrigger />
+          </XhFloatingPanelHeader>
+          <XhFloatingPanelBody>
+            <p style={{ margin: 0 }}>
+              这几处名字只出现在读屏里，界面上一个字都看不见。
+            </p>
+          </XhFloatingPanelBody>
+          <XhFloatingPanelResizeTrigger edge="se" />
+        </XhFloatingPanelContent>
+      </XhFloatingPanelPositioner>
+    </XhFloatingPanelRoot>
+  );
+}
+```
+
 ```html
 <xh-floating-panel
   id="floating-panel-translations"
@@ -573,16 +880,16 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 
 - 三种形态：常规、收拢（只留标题栏）、铺满（占满视口），由 `windowState` 一个值表达，可受控。
 - 进出铺满时位置与尺寸补过去、圆角同步收放；拖动与改尺寸照旧跟手。
-- 位置与尺寸各自成对（`position` / `defaultPosition`、`dimensions` / `defaultDimensions`），受控与非受控齐全。
 - 八个调整尺寸的把手在节点上声明各自守护的边，西边与北边的把手会同时改变位置。
-- 默认皮肤使用 M2 磨砂面：描边、顶边高光、投影与光学采样同出一份配方；高对比、减少透明、强制色与打印时原位收敛为实体面；浮层内标题 14 / 600。
-- 开合触发器走 Action Control text 档：默认 `outline` 描边、md 高度，按下缩放并换底。标题栏的形态按钮与关闭按钮走 icon 档 sm、`ghost` 面：磨砂白面上悬停 100 → 按下 200，焦点面透明吃库环；当前形态的那颗按钮是按下的开关（`aria-pressed`），取品牌淡底 `--xh-bg-brand-subtle` + `--xh-fg-on-brand-subtle`，悬停 20% → 按下 28%。Space / Enter 与触屏按住期间由连接层投影 `data-pressed`。
+- 默认皮肤使用浮层面：实体底、描边与投影；主题给它开了透景时，高对比、减少透明、强制色与打印下原位收回实体面；浮层内标题 14px、medium。
+- 开合触发器是普通文字按钮：默认 `outline` 描边、md 高度，按下换底。标题栏的形态按钮与关闭按钮是 sm 档的 `ghost` 图标钮，悬停与按下逐级换底，聚焦时底色透明、只出库的聚焦环；当前形态的那颗按钮是按下的开关（`aria-pressed`），取品牌淡底 `--xh-bg-brand-subtle` + `--xh-fg-on-brand-subtle`，悬停 20% → 按下 28%。触屏按住期间也投影 `data-pressed`。
 - 正文是浮在页面之上的滚动面：原生细条，`overscroll-behavior: contain` 让滚到头不带走页面。
-- 键盘全程可达：拖拽把手上方向键平移、Shift 快速移动、Enter / Space 送回初始位置；调整把手上方向键推动边缘；Esc 关闭。
-- 指针拖动面板时报一对起止事件：按下拖拽把手进入拖动报 `onDragStart`（事件名 `drag-start`，带按下处的 `clientX` / `clientY`），这一场移动收尾报 `onDragEnd`（`drag-end`，带 `clientX` / `clientY` 与 `canceled`）。手松开时坐标是松手处、`canceled` 为 false；系统收回指针、拖动途中面板被收起时 `canceled` 为 true，坐标是最后跟到的那一点。两者一一对应，途中的位置照旧由 `onPositionChange` 连续报出；改尺与键盘平移不报。宿主可以据此在拖动期间画停靠提示、松手时判断落在哪里。
+- 收起时 `onOpenChange` 带上关闭原因 `reason`：Esc 报 `esc`，关闭钮与再点一次触发器报 `close-trigger`，`setOpen(false)` 报 `programmatic`；展开时不带。面板不随层外交互收起，不报 `interact-outside`。
+- 指针拖动面板时报一对起止事件：按下拖拽把手进入拖动报 `onDragStart`（事件名 `drag-start`，带按下处的 `clientX` / `clientY`），这一场移动收尾报 `onDragEnd`（`drag-end`，带 `clientX` / `clientY` 与 `canceled`）。手松开时坐标是松手处、`canceled` 为 false；系统收回指针、拖动途中面板被收起时 `canceled` 为 true，坐标是最后跟到的那一点。途中的位置照旧由 `onPositionChange` 连续报出。宿主可以据此在拖动期间画停靠提示、松手时判断落在哪里。
 - 几个面板同时开着时按叠放序排：后展开的在上面，在哪个面板上按下或焦点进到哪个面板里，哪个就提到最上，收起的退出叠放序。叠放序整页一份（core 的 [`getWindowStack`](../guide/behavior#窗口叠放序)），三种适配器、页面上几份 core 的面板都排在同一个序里；最上面的面板仍在模态层之下，对话框、抽屉与面板里弹出的浮层照旧盖在它上面。
-- `minSize` / `maxSize` 在每一处入口都生效：拖动、键盘推动、`setDimensions` 使用同一个夹取函数。
-- 内建默认矩形在挂载时按视口夹取一次：先收尺寸再调位置，窄屏上面板与右侧的调整把手不会落在屏幕外。提供 `defaultPosition` / `defaultDimensions` 时按提供的值。
+- `minSize` / `maxSize` 在拖动、键盘推动与 `setDimensions` 每一处都生效。
+- 内建默认矩形在挂载时按视口夹取一次：先收尺寸再调位置，窄屏上面板与右侧的调整把手不会落在屏幕外。提供 `defaultPosition` / `defaultDimensions` 时按提供的值。此后拖动与键盘移动不做视口夹取：`onPositionChange` 发出的坐标就是指针计算的原值。
+- Web Components 侧“是否可移动”的属性名是 `panel-draggable`（property 名 `panelDraggable`）而不是 `draggable`：`draggable` 是 HTML 全局属性，占用它会把宿主元素变成原生拖放源，`dragstart` 触发后浏览器派发 `pointercancel`，指针拖动立即中止。Vue 与 React 不受影响，仍是 `draggable`。
 
 ### 组合
 
@@ -592,12 +899,10 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 ### 最佳实践
 
 - 位置与尺寸值得保存：拖动途中每帧都发回调，写入存储前先节流。
-- 面板被移到视口外后，再点触发按钮不会把它移回：重新展开只是在同一坐标上再次展开。能收回的只有两条路径：焦点落在拖拽把手上按 Enter / Space（送回初始位置），或受控接管 `position` 并在打开时写回视口内的坐标。要求“永远拖不出屏幕”时使用后者。
+- 面板被移到视口外后，再点触发按钮不会把它移回，重新展开只是在同一坐标上再次展开。要求“永远拖不出屏幕”时，受控接管 `position` 并在打开时写回视口内的坐标。
 - 面板关闭或被移走后，焦点会回到 `<body>`：本组件不接管焦点归还，作者应在关闭后把焦点送回触发按钮。
 - 同屏多块面板时给它们不同的初始位置，否则会叠在一起，只有最上面一块可以点击。
-- 位置不做视口夹取：组件不测量视口，`onPositionChange` 发出的坐标就是指针计算的原值。
-- 面板的位置是视口坐标（`position: fixed` + `left` / `top`）。Vue 侧定位层会被移到统一的浮层落点，祖先的写法不影响；Web Components 侧不移动（角色节点写在哪就在哪），把 `<xh-floating-panel>` 放进带 `transform` / `filter` / `backdrop-filter` / `contain: paint` 的容器时，该祖先会成为包含块，面板会落到错误的位置；展开时元素会发出 `overlay.stacking-trap` 诊断。
-- Web Components 侧“是否可移动”的属性名是 `panel-draggable` 而不是 `draggable`：`draggable` 是 HTML 全局属性，占用它会把宿主元素变成原生拖放源，`dragstart` 触发后浏览器派发 `pointercancel`，指针拖动立即中止。property 名同样是 `panelDraggable`；Vue 侧不受影响，仍是 `draggable`。
+- 面板的位置是视口坐标（`position: fixed` + `left` / `top`）。Vue 与 React 的定位层会被移到统一的浮层落点，祖先的写法不影响；Web Components 侧不移动（角色节点写在哪就在哪），把 `<xh-floating-panel>` 放进带 `transform` / `filter` / `backdrop-filter` / `contain: paint` 的容器时，该祖先会成为包含块，面板会落到错误的位置；展开时元素会发出 `overlay.stacking-trap` 诊断。
 
 ### 反模式
 
@@ -612,8 +917,8 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-floating-panel>` |
-| Vue 组件 | `XhFloatingPanelBody` `XhFloatingPanelCloseTrigger` `XhFloatingPanelContent` `XhFloatingPanelDragTrigger` `XhFloatingPanelHeader` `XhFloatingPanelPositioner` `XhFloatingPanelResizeTrigger` `XhFloatingPanelRoot` `XhFloatingPanelTitle` `XhFloatingPanelTrigger` `XhFloatingPanelWindowStateTrigger` |
-| 组合式函数 | `useFloatingPanel` |
+| Vue / React 组件 | `XhFloatingPanelBody` `XhFloatingPanelCloseTrigger` `XhFloatingPanelContent` `XhFloatingPanelDragTrigger` `XhFloatingPanelHeader` `XhFloatingPanelPositioner` `XhFloatingPanelResizeTrigger` `XhFloatingPanelRoot` `XhFloatingPanelTitle` `XhFloatingPanelTrigger` `XhFloatingPanelWindowStateTrigger` |
+| Vue 组合式函数 | `useFloatingPanel` |
 | 状态机 | `floatingPanelMachine` |
 | 皮肤 | `@xihan-ui/styles/floating-panel.css` |
 
@@ -645,11 +950,11 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `open-change` | `FloatingPanelOpenChangeDetails` | 展开态变化；detail 为 `{ open: boolean }` |
+| `open-change` | `FloatingPanelOpenChangeDetails` | 展开态变化；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 | `position-change` | `FloatingPanelPositionChangeDetails` | 落点变化（拖动途中连续发出）；detail 为 `{ position: { x, y } }` |
 | `dimensions-change` | `FloatingPanelDimensionsChangeDetails` | 尺寸变化（改尺途中连续发出）；detail 为 `{ dimensions: { width, height } }` |
 | `window-state-change` | `FloatingPanelWindowStateChangeDetails` | 形态变化；detail 为 `{ windowState: 'default' \| 'minimized' \| 'maximized' }` |
@@ -751,7 +1056,7 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
-| `content` | `aria-labelledby` | `title` 部件的 id \| undefined |
+| `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
 | `content` | `aria-modal` | 'false' |
 | `content` | `role` | 'dialog' |
 | `drag-trigger` | `aria-disabled` | 'false' \| 'true' |
@@ -760,9 +1065,9 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 | `resize-trigger` | `aria-disabled` | 'false' \| 'true' |
 | `resize-trigger` | `aria-label` | label.resizeTrigger(item.edge) |
 | `resize-trigger` | `aria-orientation` | 'vertical' \| 'horizontal' |
-| `resize-trigger` | `aria-valuemax` | String(Math.round(valueMax)) \| undefined |
-| `resize-trigger` | `aria-valuemin` | String(Math.round(horizontal ? minSize.width : minSiz… |
-| `resize-trigger` | `aria-valuenow` | String(Math.round(horizontal ? dimensions.width : dim… |
+| `resize-trigger` | `aria-valuemax` | 数值（条件成立时才出现） |
+| `resize-trigger` | `aria-valuemin` | 数值 |
+| `resize-trigger` | `aria-valuenow` | 数值 |
 | `resize-trigger` | `aria-valuetext` | label.resizeValueText(dimensions) |
 | `resize-trigger` | `role` | 'separator' |
 | `window-state-trigger` | `aria-disabled` | 'true' \| 'false' |
@@ -774,7 +1079,6 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 - 标题部件的 id 始终被 `aria-labelledby` 指向，因此面板必须写标题，否则读屏只能读出“对话框”。
 - 拖拽把手、八个调整把手、三个形态按钮、关闭按钮都只有图标，可访问名称一律来自 `translations`。
 - 八个调整把手是 `role="separator"`：`aria-valuenow` 报告它推动的轴的像素值（左右两侧与四角报宽度、上下两条报高度），`aria-valuetext` 把宽高一并读出。未提供 `maxSize` 时 `aria-valuemax` 缺席，播报以 `aria-valuetext` 为准。
-- 拖拽把手是原生按钮，激活键（Enter / Space）有实际含义：把面板送回初始位置。
 - 把手不可推动时使用 `aria-disabled` 而不是原生 `disabled`：后者会把它移出 Tab 序列，键盘用户无法得知此处可移动。调整把手同理始终带 `tabindex="0"`。
 - 收拢时正文带 `hidden`，其中的可聚焦元素一并退出 Tab 序列；只压缩高度时读屏与 Tab 仍可进入。
 
@@ -796,7 +1100,7 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 | `root` | `data-dragging` | ''（条件成立时才出现） |
 | `root` | `data-resizing` | ''（条件成立时才出现） |
 | `root` | `data-state` | 'open' \| 'closed' |
-| `root` | `data-window-state` | context.get('windowState') |
+| `root` | `data-window-state` | 'default' \| 'maximized' \| 'minimized' |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
 | `trigger` | `data-xh-action-control` | '' |
@@ -808,36 +1112,38 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 | `positioner` | `data-instant` | ''（条件成立时才出现） |
 | `positioner` | `data-positioned` | '' |
 | `positioner` | `data-state` | 'open' \| 'closed' |
-| `positioner` | `data-window-state` | context.get('windowState') |
+| `positioner` | `data-window-state` | 'default' \| 'maximized' \| 'minimized' |
 | `content` | `data-disabled` | ''（条件成立时才出现） |
 | `content` | `data-dragging` | ''（条件成立时才出现） |
 | `content` | `data-resizing` | ''（条件成立时才出现） |
 | `content` | `data-state` | 'open' \| 'closed' |
-| `content` | `data-window-state` | context.get('windowState') |
+| `content` | `data-window-state` | 'default' \| 'maximized' \| 'minimized' |
 | `content` | `data-xh-material` | 'frosted' |
 | `header` | `data-dragging` | ''（条件成立时才出现） |
-| `header` | `data-window-state` | context.get('windowState') |
+| `header` | `data-window-state` | 'default' \| 'maximized' \| 'minimized' |
 | `drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `drag-trigger` | `data-dragging` | ''（条件成立时才出现） |
 | `resize-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `resize-trigger` | `data-edge` | item.edge |
+| `resize-trigger` | `data-edge` | 'n' \| 's' \| 'e' \| 'w' \| 'ne' \| 'nw' \| 'se' \| 'sw' |
 | `resize-trigger` | `data-resizing` | ''（条件成立时才出现） |
 | `window-state-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `window-state-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `window-state-trigger` | `data-state` | 'on' \| 'off' |
-| `window-state-trigger` | `data-target-window-state` | item.windowState |
+| `window-state-trigger` | `data-target-window-state` | 'default' \| 'maximized' \| 'minimized' |
 | `window-state-trigger` | `data-xh-action-control` | '' |
 | `window-state-trigger` | `data-xh-action-display` | 'always' |
 | `window-state-trigger` | `data-xh-action-profile` | 'icon' |
 | `window-state-trigger` | `data-xh-action-size` | 'sm' |
 | `window-state-trigger` | `data-xh-action-variant` | 'ghost' |
+| `window-state-trigger` | `data-xh-glyph` | '' |
 | `close-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `close-trigger` | `data-xh-action-control` | '' |
 | `close-trigger` | `data-xh-action-display` | 'always' |
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
-| `body` | `data-window-state` | context.get('windowState') |
+| `close-trigger` | `data-xh-glyph` | '' |
+| `body` | `data-window-state` | 'default' \| 'maximized' \| 'minimized' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -846,14 +1152,13 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-floating-panel-action-bg-active` | `close-trigger`<br>`window-state-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | floating-panel 的 close-trigger、window-state-trigger 部件 background-color 覆盖槽。 |
 | `--xh-floating-panel-action-bg-hover` | `close-trigger`<br>`window-state-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | floating-panel 的 close-trigger、window-state-trigger 部件 background-color 覆盖槽。 |
 | `--xh-floating-panel-action-bg-on` | `window-state-trigger` | `--xh-ink-surface`<br>`background-color` | `focus-visible`<br>`state=on`<br>`xh-ink-surface` | `--xh-bg-brand-subtle` | floating-panel 的 window-state-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-floating-panel-action-bg-on-active` | `window-state-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on` | `--xh-bg-brand-subtle-active` | floating-panel 的 window-state-trigger 部件 background-color 覆盖槽。 |
 | `--xh-floating-panel-action-bg-on-hover` | `window-state-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=on` | `--xh-bg-brand-subtle-hover` | floating-panel 的 window-state-trigger 部件 background-color 覆盖槽。 |
-| `--xh-floating-panel-action-fg` | `close-trigger`<br>`window-state-trigger` | `color` | `default` | `--xh-material-frosted-fg-muted` | floating-panel 的 close-trigger、window-state-trigger 部件 color 覆盖槽。 |
-| `--xh-floating-panel-action-fg-active` | `close-trigger`<br>`window-state-trigger` | `color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-pressed` | floating-panel 的 close-trigger、window-state-trigger 部件 color 覆盖槽。 |
-| `--xh-floating-panel-action-fg-hover` | `close-trigger`<br>`window-state-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover` | floating-panel 的 close-trigger、window-state-trigger 部件 color 覆盖槽。 |
+| `--xh-floating-panel-action-bg-on-pressed` | `window-state-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on` | `--xh-bg-brand-subtle-active` | floating-panel 的 window-state-trigger 部件 background-color 覆盖槽。 |
+| `--xh-floating-panel-action-bg-pressed` | `close-trigger`<br>`window-state-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | floating-panel 的 close-trigger、window-state-trigger 部件 background-color 覆盖槽。 |
+| `--xh-floating-panel-action-fg` | `close-trigger`<br>`window-state-trigger` | `color` | `default`<br>`focus-visible` | `--xh-material-frosted-fg-muted` | floating-panel 的 close-trigger、window-state-trigger 部件 color 覆盖槽。 |
+| `--xh-floating-panel-action-fg-hover` | `close-trigger`<br>`window-state-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed` | floating-panel 的 close-trigger、window-state-trigger 部件 color 覆盖槽。 |
 | `--xh-floating-panel-action-fg-on` | `window-state-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on` | `--xh-fg-on-brand-subtle` | floating-panel 的 window-state-trigger 部件 color 覆盖槽。 |
 | `--xh-floating-panel-action-radius` | `window-state-trigger` | `border-radius` | `default` | `--xh-shape-control` | floating-panel 的 window-state-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-floating-panel-action-size` | `window-state-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | floating-panel 的 window-state-trigger 部件 block-size、inline-size 覆盖槽。 |
@@ -869,9 +1174,9 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 | `--xh-floating-panel-header-bg` | `header` | `background` | `default` | `--xh-material-frosted-bg` | floating-panel 的 header 部件 background 覆盖槽。 |
 | `--xh-floating-panel-header-border` | `header` | `border-block-end` | `default` | `--xh-material-frosted-separator` | floating-panel 的 header 部件 border-block-end 覆盖槽。 |
 | `--xh-floating-panel-header-gap` | `header` | `gap` | `default` | `--xh-control-gap-sm` | floating-panel 的 header 部件 gap 覆盖槽。 |
-| `--xh-floating-panel-header-px` | `header` | `padding-inline` | `default` | `--xh-space-3` | floating-panel 的 header 部件 padding-inline 覆盖槽。 |
+| `--xh-floating-panel-header-px` | `header` | `padding-inline` | `default` | `--xh-surface-px-sm` | floating-panel 的 header 部件 padding-inline 覆盖槽。 |
 | `--xh-floating-panel-header-py` | `header` | `padding-block` | `default` | `--xh-space-2` | floating-panel 的 header 部件 padding-block 覆盖槽。 |
-| `--xh-floating-panel-icon-size` | `close-trigger`<br>`content`<br>`root`<br>`trigger`<br>`window-state-trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md` | floating-panel 的 close-trigger、content、root、trigger、window-state-trigger 部件 --xh-icon-size 覆盖槽。 |
+| `--xh-floating-panel-icon-size` | `close-trigger`<br>`content`<br>`root`<br>`trigger`<br>`window-state-trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-xs` | floating-panel 的 close-trigger、content、root、trigger、window-state-trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-floating-panel-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | floating-panel 的 positioner 部件 z-index 覆盖槽。 |
 | `--xh-floating-panel-radius` | `content` | `border-radius` | `default` | `--xh-shape-overlay` | floating-panel 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-floating-panel-shadow` | `content` | `box-shadow` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-shadow` | floating-panel 的 content 部件 box-shadow 覆盖槽。 |
@@ -901,5 +1206,5 @@ const translations: FloatingPanelSchema["props"]["translations"] = {
 皮肤用逻辑属性排布（`inline-start` 一族），`dir="rtl"` 下自动镜像。
 
 - 面板的坐标、八个把手的方位、方向键推动的方向都是屏幕方位，不随 `dir` 翻转。`w` 把手在 RTL 下仍位于物理左侧，按右方向键面板仍向屏幕右侧移动；指针位移本身就是屏幕坐标，跟随 `dir` 翻转会让手的方向与面板的动向不一致。
-- 因此皮肤中调整把手的规则刻意使用物理的 `inset` / `width` / `height`，连接层写的也是 `left` / `top`。不要改成 `inset-inline-*`：把手会跑到对侧，向右拖动却从左侧收缩。
+- 覆盖皮肤时保持调整把手的物理 `inset` / `width` / `height`：改成 `inset-inline-*` 会让把手跑到对侧，向右拖动却从左侧收缩。
 - 面板内的正文照常跟随文档方向：标题栏的排布、正文的书写方向都由外部的 `dir` 决定，本组件不干预。

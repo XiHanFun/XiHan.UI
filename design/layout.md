@@ -28,10 +28,12 @@
 
 ## 控件高度与密度
 
-| 密度 | sm | md | lg |
-| --- | ---: | ---: | ---: |
-| comfortable（缺省） | 28px | 32px | 36px |
-| compact | 24px | 28px | 32px |
+<XhTokenTable
+  :names="['--xh-control-h-sm', '--xh-control-h-md', '--xh-control-h-lg']"
+  resolve
+  value-label="comfortable（缺省）"
+  :modes="['compact']"
+/>
 
 - md 是缺省尺寸；同一 `size` 不随断点自动改变高度。
 - 图标按钮的视觉盒遵循同一高度；粗指针命中区至少 44×44px，用伪元素扩展，不改布局盒。日历网格的格子首尾相接，外扩会压到相邻格：粗指针下行距与列宽下限加到 44，格子本身就是 44×44 的触摸盒，日期钮仍是 24 的圆。
@@ -75,7 +77,7 @@
   }"
 />
 
-断点只用 `min-width` 自窄到宽依次接管，写了哪档就在哪档切换；只在窄档生效的规则写它的补集 `not all and (min-width: …)`，不写 `max-width`（它在断点值上与 `min-width` 同时成立），也不写区间写法 `(width < …)`（Safari 16.4 起才认）。媒体查询不改选择器权重。多数"窄处坏掉"的问题不靠断点解决：flex-wrap、`min-inline-size: 0`、`overflow-wrap`、把死地板改成能让步的 `min(…, 100%)`，这些规则在窄视口与窄容器（1280 宽屏里的 260px 侧栏）两种情形下同时成立。
+断点只用 `min-width` 自窄到宽依次接管，写了哪档就在哪档切换；只在窄档生效的规则写它的补集 `not all and (min-width: …)`，不写 `max-width`（它在断点值上与 `min-width` 同时成立），也不写区间写法 `(width < …)`（Safari 16.4 起才认）。媒体查询不改选择器权重。脚本里要按断点换结构时读同一份令牌：见[当前断点](/guide/behavior#当前断点)。多数"窄处坏掉"的问题不靠断点解决：flex-wrap、`min-inline-size: 0`、`overflow-wrap`、把死地板改成能让步的 `min(…, 100%)`，这些规则在窄视口与窄容器（1280 宽屏里的 260px 侧栏）两种情形下同时成立。
 
 ## 布局组件
 
@@ -87,7 +89,7 @@
 | [Masonry](/components/masonry) | 瀑布流 |
 | [Splitter](/components/splitter) / [Resizable](/components/resizable) | 可拖动分栏与可拖动尺寸 |
 | [Separator](/components/separator) | 分隔线，缺省取 `--xh-border-default` 并自带留白（横线上下各 20px、竖线左右各 12px） |
-| [ScrollArea](/components/scroll-area) | 组件内滚动面，自绘条或原生细条按 [组件内滚动](/guide/theme#组件内滚动) 归档 |
+| [ScrollArea](/components/scroll-area) | 组件内滚动面，自绘条或原生细条按 [组件内滚动](/guide/styling#组件内滚动) 归档 |
 
 ## 表单排布
 

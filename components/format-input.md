@@ -31,6 +31,24 @@ const format = ref<FormatSpec | null>({ kind: "number", decimals: 2, grouping: t
 </template>
 ```
 
+```tsx
+import type { FormatSpec } from "@xihan-ui/expression";
+import type { ReactNode } from "react";
+import { XhFormatInputRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [format, setFormat] = useState<FormatSpec | null>({ kind: "number", decimals: 2, grouping: true });
+
+  return (
+    <>
+      <XhFormatInputRoot value={format} onValueChange={details => setFormat(details.value)} aria-label="金额格式" />
+      <p data-demo-output>{`值：${format === null ? "（不设格式）" : JSON.stringify(format)}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 只写 root：种类、参数行与样例由元素照标准结构铺在里面 -->
 <xh-format-input id="format-input-basic">
@@ -57,6 +75,10 @@ const format = ref<FormatSpec | null>({ kind: "number", decimals: 2, grouping: t
 
 `data-scope="format-input"`：**`root`** · `label` · **`kind`** · `field-group` · `item` · `item-label` · `pattern-description` · `preview` · `error-text`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+标准结构不铺的部件：`label`。
+
 ## 示例
 
 ### 限定种类
@@ -75,6 +97,21 @@ import { XhFormatInputRoot } from "@xihan-ui/vue";
     aria-label="占比格式"
   />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhFormatInputRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFormatInputRoot
+      kinds={["number", "percent"]}
+      defaultValue={{ kind: "percent", decimals: 1 }}
+      aria-label="占比格式"
+    />
+  );
+}
 ```
 
 ```html
@@ -127,6 +164,33 @@ const sample = new Date(2026, 8, 18, 14, 30);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhFieldControl, XhFieldDescription, XhFieldLabel, XhFieldRoot, XhFormatInputRoot } from "@xihan-ui/react";
+
+const patterns = ["yyyy-MM-dd", "yyyy年MM月dd日", "yyyy-MM-dd HH:mm"];
+// 样例固定一个时刻，换模式时只看格式的差别
+const sample = new Date(2026, 8, 18, 14, 30);
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFieldRoot>
+      <XhFieldLabel>下单时间的显示格式</XhFieldLabel>
+      <XhFieldControl>
+        <XhFormatInputRoot
+          kinds={["date"]}
+          clearable={false}
+          datePatterns={patterns}
+          sample={sample}
+          defaultValue={{ kind: "date", pattern: "yyyy-MM-dd" }}
+        />
+      </XhFieldControl>
+      <XhFieldDescription>列表与详情页都按这里的格式显示</XhFieldDescription>
+    </XhFieldRoot>
+  );
+}
+```
+
 ```html
 <div id="format-input-field-mount"></div>
 
@@ -169,6 +233,20 @@ import { XhFormatInputRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhFormatInputRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhFormatInputRoot readOnly defaultValue={{ kind: "number", decimals: 2, grouping: true }} aria-label="只读的金额格式" />
+      <XhFormatInputRoot disabled defaultValue={{ kind: "percent", decimals: 1 }} aria-label="禁用的占比格式" />
+    </>
+  );
+}
+```
+
 ```html
 <div id="format-input-states-mount"></div>
 
@@ -209,10 +287,8 @@ import { XhFormatInputRoot } from "@xihan-ui/vue";
 - 种类不超过三项（含「不设格式」）时用分段切换，多了用下拉。
 - 换种类时参数留在草稿里：数字与百分比互换时小数位、千分位与舍入照旧，人民币大写沿用舍入，换回来还是上次填的。
 - 小数位有三种写法：固定位数、位数范围、不舍入；互换时尽量把数字带过去。
-- 输入中途的不完整状态（位数清空、范围下限大于上限、日期模式清空）不派发，根标 `aria-invalid`，行内说明进描述链；改回合法后再派发。派发的值都能通过 `checkFormatSpec`。
-- 样例是 `role="status"`：停止输入一会儿后才换文字，连续输入时读屏不反复播报；样例值套不上格式时显示说明。
-- 不设格式用 `null`；`value` 为 `undefined` 表示非受控。
-- 几个对象一起编辑而取值各不相同时（属性面板多选）传 `mixed`：种类一项都不选、下拉显示「多个值」，参数行与样例不铺；选一个种类（含「不设格式」）即按它新起一份格式说明派发，宿主写回后撤掉 `mixed`。
+- 输入中途的不完整状态（位数清空、范围下限大于上限、日期模式清空）由行内说明指出，改回合法后再派发。派发的值都能通过 `checkFormatSpec`。
+- 样例值套不上格式时显示说明。
 
 ### 最佳实践
 
@@ -226,8 +302,8 @@ import { XhFormatInputRoot } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-format-input>` |
-| Vue 组件 | `XhFormatInputErrorText` `XhFormatInputFieldGroup` `XhFormatInputItem` `XhFormatInputItemLabel` `XhFormatInputKind` `XhFormatInputLabel` `XhFormatInputPatternDescription` `XhFormatInputPreview` `XhFormatInputRoot` |
-| 组合式函数 | `useFormatInput` |
+| Vue / React 组件 | `XhFormatInputErrorText` `XhFormatInputFieldGroup` `XhFormatInputItem` `XhFormatInputItemLabel` `XhFormatInputKind` `XhFormatInputLabel` `XhFormatInputPatternDescription` `XhFormatInputPreview` `XhFormatInputRoot` |
+| Vue 组合式函数 | `useFormatInput` |
 | 状态机 | `formatInputMachine` |
 | 皮肤 | `@xihan-ui/styles/format-input.css` |
 
@@ -256,7 +332,7 @@ import { XhFormatInputRoot } from "@xihan-ui/vue";
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -347,13 +423,16 @@ import { XhFormatInputRoot } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-describedby` | undefined \| `error-text` 部件的 id |
-| `root` | `aria-invalid` | 'true' \| undefined |
+| `root` | `aria-describedby` | `error-text` 部件的 id（条件成立时才出现） |
+| `root` | `aria-invalid` | 'true'（条件成立时才出现） |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `root` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `root` | `role` | 'group' |
 | `preview` | `aria-live` | 'polite' |
 | `preview` | `role` | 'status' |
+
+- 输入中途不完整时根标 `aria-invalid`，行内说明进描述链。
+- 样例是 `role="status"`，停止输入一会儿后才换文字，连续输入时读屏不反复播报。
 
 ## 样式参考
 
@@ -369,12 +448,12 @@ import { XhFormatInputRoot } from "@xihan-ui/vue";
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
-| `root` | `data-kind` | undefined \| draft.kind |
+| `root` | `data-kind` | 'number' \| 'percent' \| 'date' \| 'rmb-upper' \| 'numeral'（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
-| `root` | `data-variant` | props.variant |
-| `item` | `data-value` | option |
-| `item-label` | `data-value` | option |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost'（条件成立时才出现） |
+| `item` | `data-value` | 'pattern' \| 'decimals' \| 'grouping' \| 'rounding' \| 'decimals-mode' \| 'min-decimals' \| 'max-decimals' \| 'numeral-style' |
+| `item-label` | `data-value` | 'pattern' \| 'kind' \| 'decimals' \| 'grouping' \| 'rounding' \| 'decimals-mode' \| 'min-decimals' \| 'max-decimals' \| 'numeral-style' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

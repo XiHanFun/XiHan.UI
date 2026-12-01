@@ -23,7 +23,7 @@ import { XhSkeletonItem, XhSkeletonRoot } from "@xihan-ui/vue";
 
 <template>
   <XhSkeletonRoot style="inline-size: 260px">
-    <XhSkeletonItem shape="rect" style="--xh-skeleton-rect-block-size: 120px" />
+    <XhSkeletonItem shape="rect" style="--xh-skeleton-rect-min-h: 120px" />
     <XhSkeletonItem style="inline-size: 60%" />
     <XhSkeletonItem style="inline-size: 80%" />
     <XhSkeletonItem style="inline-size: 40%" />
@@ -31,10 +31,26 @@ import { XhSkeletonItem, XhSkeletonRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhSkeletonItem, XhSkeletonRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSkeletonRoot style={{ inlineSize: "260px" }}>
+      <XhSkeletonItem shape="rect" style={{ "--xh-skeleton-rect-min-h": "120px" } as CSSProperties} />
+      <XhSkeletonItem style={{ inlineSize: "60%" }} />
+      <XhSkeletonItem style={{ inlineSize: "80%" }} />
+      <XhSkeletonItem style={{ inlineSize: "40%" }} />
+    </XhSkeletonRoot>
+  );
+}
+```
+
 ```html
 <xh-skeleton>
   <div data-xh-part="root" style="inline-size: 260px">
-    <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-block-size: 120px"></div>
+    <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-min-h: 120px"></div>
     <div data-xh-part="item" style="inline-size: 60%"></div>
     <div data-xh-part="item" style="inline-size: 80%"></div>
     <div data-xh-part="item" style="inline-size: 40%"></div>
@@ -73,6 +89,30 @@ import { XhSkeletonItem, XhSkeletonRoot } from "@xihan-ui/vue";
     <XhSkeletonItem />
   </XhSkeletonRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSkeletonItem, XhSkeletonRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {/* 头像位与两行文字并排：容器默认 text，头像那一根单独声明 circle */}
+      <XhSkeletonRoot
+        style={{ inlineSize: "260px", flexDirection: "row", alignItems: "center" }}
+      >
+        <XhSkeletonItem shape="circle" />
+        <XhSkeletonItem />
+      </XhSkeletonRoot>
+
+      {/* 整组都是块：容器给了 rect，里面不必逐根再写 */}
+      <XhSkeletonRoot shape="rect" style={{ inlineSize: "200px" }}>
+        <XhSkeletonItem />
+      </XhSkeletonRoot>
+    </>
+  );
+}
 ```
 
 ```html
@@ -121,6 +161,31 @@ const loading = ref(true);
     <p v-if="!loading" style="margin: 0">这两行是接口回来之后的真内容。</p>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhSkeletonItem, XhSkeletonRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [loading, setLoading] = useState(true);
+
+  return (
+    <div style={{ inlineSize: "100%", display: "grid", gap: "12px", justifyItems: "start" }}>
+      <XhButton variant="outline" size="sm" onClick={() => setLoading(!loading)}>
+        {loading ? "数据回来了" : "重新加载"}
+      </XhButton>
+
+      <XhSkeletonRoot loading={loading} style={{ inlineSize: "260px" }}>
+        <XhSkeletonItem />
+        <XhSkeletonItem />
+      </XhSkeletonRoot>
+
+      {!loading && <p style={{ margin: 0 }}>这两行是接口回来之后的真内容。</p>}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -173,7 +238,7 @@ const animations: SkeletonAnimation[] = ["shimmer", "pulse", "none"];
     <div v-for="animation in animations" :key="animation" style="display: grid; gap: 8px">
       <span>{{ animation }}</span>
       <XhSkeletonRoot :animation="animation" style="inline-size: 140px">
-        <XhSkeletonItem shape="rect" style="--xh-skeleton-rect-block-size: 64px" />
+        <XhSkeletonItem shape="rect" style="--xh-skeleton-rect-min-h: 64px" />
         <XhSkeletonItem style="inline-size: 70%" />
       </XhSkeletonRoot>
     </div>
@@ -181,26 +246,50 @@ const animations: SkeletonAnimation[] = ["shimmer", "pulse", "none"];
 </template>
 ```
 
+```tsx
+import type { SkeletonAnimation } from "@xihan-ui/headless";
+import type { CSSProperties, ReactNode } from "react";
+import { XhSkeletonItem, XhSkeletonRoot } from "@xihan-ui/react";
+
+const animations: SkeletonAnimation[] = ["shimmer", "pulse", "none"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
+      {animations.map(animation => (
+        <div key={animation} style={{ display: "grid", gap: "8px" }}>
+          <span>{animation}</span>
+          <XhSkeletonRoot animation={animation} style={{ inlineSize: "140px" }}>
+            <XhSkeletonItem shape="rect" style={{ "--xh-skeleton-rect-min-h": "64px" } as CSSProperties} />
+            <XhSkeletonItem style={{ inlineSize: "70%" }} />
+          </XhSkeletonRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
   <xh-skeleton animation="shimmer">
     <div data-xh-part="root" style="inline-size: 140px">
       <span>shimmer</span>
-      <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-block-size: 64px"></div>
+      <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-min-h: 64px"></div>
       <div data-xh-part="item" style="inline-size: 70%"></div>
     </div>
   </xh-skeleton>
   <xh-skeleton animation="pulse">
     <div data-xh-part="root" style="inline-size: 140px">
       <span>pulse</span>
-      <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-block-size: 64px"></div>
+      <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-min-h: 64px"></div>
       <div data-xh-part="item" style="inline-size: 70%"></div>
     </div>
   </xh-skeleton>
   <xh-skeleton animation="none">
     <div data-xh-part="root" style="inline-size: 140px">
       <span>none</span>
-      <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-block-size: 64px"></div>
+      <div data-xh-part="item" shape="rect" style="--xh-skeleton-rect-min-h: 64px"></div>
       <div data-xh-part="item" style="inline-size: 70%"></div>
     </div>
   </xh-skeleton>
@@ -247,7 +336,8 @@ const animations: SkeletonAnimation[] = ["shimmer", "pulse", "none"];
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-skeleton>` |
-| Vue 组件 | `XhSkeletonItem` `XhSkeletonRoot` |
+| Vue / React 组件 | `XhSkeletonItem` `XhSkeletonRoot` |
+| Vue 组合式函数 | `useSkeleton` |
 | 状态机 | `skeletonMachine` |
 | 皮肤 | `@xihan-ui/styles/skeleton.css` |
 
@@ -305,8 +395,8 @@ const animations: SkeletonAnimation[] = ["shimmer", "pulse", "none"];
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
-| `item` | `aria-hidden` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
+| `item` | `aria-hidden` | 'true'（条件成立时才出现） |
 
 ## 样式参考
 
@@ -325,7 +415,7 @@ const animations: SkeletonAnimation[] = ["shimmer", "pulse", "none"];
 | `root` | `data-animation` | props.animation |
 | `root` | `data-instant` | ''（条件成立时才出现） |
 | `root` | `data-state` | 'loading' \| 'loaded' |
-| `item` | `data-shape` | item.shape |
+| `item` | `data-shape` | 'text' \| 'rect' \| 'circle'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -341,10 +431,10 @@ const animations: SkeletonAnimation[] = ["shimmer", "pulse", "none"];
 | `--xh-skeleton-gap` | `root` | `gap` | `default` | `--xh-space-4` | skeleton 的 root 部件 gap 覆盖槽。 |
 | `--xh-skeleton-pulse-duration` | `item`<br>`root` | `animation` | `animation=pulse` | `--xh-motion-loop-shimmer` | skeleton 的 item、root 部件 animation 覆盖槽。 |
 | `--xh-skeleton-radius` | `item` | `border-radius` | `default` | `--xh-shape-control` | skeleton 的 item 部件 border-radius 覆盖槽。 |
-| `--xh-skeleton-rect-block-size` | `item` | `min-block-size` | `shape=rect` | `--xh-control-h-lg` | skeleton 的 item 部件 min-block-size 覆盖槽。 |
+| `--xh-skeleton-rect-min-h` | `item` | `min-block-size` | `shape=rect` | `--xh-control-h-lg` | skeleton 的 item 部件 min-block-size 覆盖槽。 |
 | `--xh-skeleton-rect-radius` | `item` | `border-radius` | `shape=rect` | `--xh-shape-surface` | skeleton 的 item 部件 border-radius 覆盖槽。 |
 | `--xh-skeleton-sheen` | `item` | `background-image` | `default` | `--xh-bg-subtle` | skeleton 的 item 部件 background-image 覆盖槽。 |
-| `--xh-skeleton-text-block-size` | `item` | `block-size` | `shape=text` | `--xh-text-body-line-h` | skeleton 的 item 部件 block-size 覆盖槽。 |
+| `--xh-skeleton-text-h` | `item` | `block-size` | `shape=text` | `--xh-text-body-line-h` | skeleton 的 item 部件 block-size 覆盖槽。 |
 | `--xh-skeleton-text-radius` | `item` | `border-radius` | `shape=text` | `--xh-shape-inset` | skeleton 的 item 部件 border-radius 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

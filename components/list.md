@@ -45,6 +45,38 @@ const people = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhListItem,
+  XhListItemContent,
+  XhListItemDescription,
+  XhListItemTitle,
+  XhListRoot,
+} from "@xihan-ui/react";
+
+const people = [
+  { name: "张三", desc: "技术部 · 前端" },
+  { name: "李四", desc: "技术部 · 后端" },
+  { name: "王五", desc: "设计部 · 交互" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListRoot style={{ maxInlineSize: "360px" }}>
+      {people.map(p => (
+        <XhListItem key={p.name}>
+          <XhListItemContent>
+            <XhListItemTitle>{p.name}</XhListItemTitle>
+            <XhListItemDescription>{p.desc}</XhListItemDescription>
+          </XhListItemContent>
+        </XhListItem>
+      ))}
+    </XhListRoot>
+  );
+}
+```
+
 ```html
 <!-- 宿主设 display: contents，列表落在 root 上 -->
 <xh-list style="display: contents">
@@ -101,6 +133,27 @@ const logs = ["提交了一次构建", "合并了一个分支", "关闭了一个
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhListItem, XhListItemContent, XhListItemTitle, XhListRoot } from "@xihan-ui/react";
+
+const logs = ["提交了一次构建", "合并了一个分支", "关闭了一个议题"];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListRoot split style={{ maxInlineSize: "360px" }}>
+      {logs.map(log => (
+        <XhListItem key={log}>
+          <XhListItemContent>
+            <XhListItemTitle>{log}</XhListItemTitle>
+          </XhListItemContent>
+        </XhListItem>
+      ))}
+    </XhListRoot>
+  );
+}
+```
+
 ```html
 <!-- 宿主设 display: contents，列表落在 root 上 -->
 <xh-list split style="display: contents">
@@ -124,49 +177,262 @@ const logs = ["提交了一次构建", "合并了一个分支", "关闭了一个
 </xh-list>
 ```
 
-### 外框与悬停
+### 形态与尺寸
 
-variant="outline" 为整份列表绘制一圈描边，hoverable 使条目在指针悬停时更换底色
+variant 决定整份列表的外框：ghost 不画壳（缺省），outline 绘制一圈描边，subtle 用淡底；hoverable 使条目在指针悬停时更换底色；size 改变条目的内边距、图文间距与两行文字的字号，不传 size 即默认档
 
 ```vue
 <script setup lang="ts">
-import { XhListItem, XhListItemContent, XhListItemTitle, XhListRoot } from "@xihan-ui/vue";
+import {
+  XhListItem,
+  XhListItemContent,
+  XhListItemDescription,
+  XhListItemTitle,
+  XhListRoot,
+} from "@xihan-ui/vue";
 
+const variants = ["ghost", "outline", "subtle"] as const;
 const files = ["设计稿.fig", "接口文档.md", "会议纪要.docx"];
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "大" },
+] as const;
 </script>
 
 <template>
-  <XhListRoot variant="outline" hoverable split style="max-inline-size: 360px">
-    <XhListItem v-for="file in files" :key="file">
-      <XhListItemContent>
-        <XhListItemTitle>{{ file }}</XhListItemTitle>
-      </XhListItemContent>
-    </XhListItem>
-  </XhListRoot>
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+      <XhListRoot
+        v-for="variant in variants"
+        :key="variant"
+        :variant="variant"
+        hoverable
+        split
+        style="inline-size: 200px"
+      >
+        <XhListItem v-for="file in files" :key="file">
+          <XhListItemContent>
+            <XhListItemTitle>{{ file }}</XhListItemTitle>
+          </XhListItemContent>
+        </XhListItem>
+      </XhListRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+      <XhListRoot
+        v-for="s in sizes"
+        :key="s.label"
+        :size="s.size"
+        variant="outline"
+        split
+        style="inline-size: 200px"
+      >
+        <XhListItem>
+          <XhListItemContent>
+            <XhListItemTitle>{{ s.label }}</XhListItemTitle>
+            <XhListItemDescription>说明文字</XhListItemDescription>
+          </XhListItemContent>
+        </XhListItem>
+        <XhListItem>
+          <XhListItemContent>
+            <XhListItemTitle>第二条</XhListItemTitle>
+            <XhListItemDescription>说明文字</XhListItemDescription>
+          </XhListItemContent>
+        </XhListItem>
+      </XhListRoot>
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhListItem,
+  XhListItemContent,
+  XhListItemDescription,
+  XhListItemTitle,
+  XhListRoot,
+} from "@xihan-ui/react";
+
+const variants = ["ghost", "outline", "subtle"] as const;
+const files = ["设计稿.fig", "接口文档.md", "会议纪要.docx"];
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "大" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--xh-space-4)" }}>
+        {variants.map(variant => (
+          <XhListRoot key={variant} variant={variant} hoverable split style={{ inlineSize: "200px" }}>
+            {files.map(file => (
+              <XhListItem key={file}>
+                <XhListItemContent>
+                  <XhListItemTitle>{file}</XhListItemTitle>
+                </XhListItemContent>
+              </XhListItem>
+            ))}
+          </XhListRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--xh-space-4)" }}>
+        {sizes.map(s => (
+          <XhListRoot
+            key={s.label}
+            size={s.size}
+            variant="outline"
+            split
+            style={{ inlineSize: "200px" }}
+          >
+            <XhListItem>
+              <XhListItemContent>
+                <XhListItemTitle>{s.label}</XhListItemTitle>
+                <XhListItemDescription>说明文字</XhListItemDescription>
+              </XhListItemContent>
+            </XhListItem>
+            <XhListItem>
+              <XhListItemContent>
+                <XhListItemTitle>第二条</XhListItemTitle>
+                <XhListItemDescription>说明文字</XhListItemDescription>
+              </XhListItemContent>
+            </XhListItem>
+          </XhListRoot>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<!-- 宿主设 display: contents，列表落在 root 上 -->
-<xh-list variant="outline" hoverable split style="display: contents">
-  <ul data-xh-part="root" style="max-inline-size: 360px">
-    <li data-xh-part="item">
-      <div data-xh-part="item-content">
-        <div data-xh-part="item-title">设计稿.fig</div>
-      </div>
-    </li>
-    <li data-xh-part="item">
-      <div data-xh-part="item-content">
-        <div data-xh-part="item-title">接口文档.md</div>
-      </div>
-    </li>
-    <li data-xh-part="item">
-      <div data-xh-part="item-content">
-        <div data-xh-part="item-title">会议纪要.docx</div>
-      </div>
-    </li>
-  </ul>
-</xh-list>
+<!-- 宿主都设 display: contents，各个 root 直接当排布容器的子项 -->
+<div style="display: grid; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+    <xh-list variant="ghost" hoverable split style="display: contents">
+      <ul data-xh-part="root" style="inline-size: 200px">
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">设计稿.fig</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">接口文档.md</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">会议纪要.docx</div>
+          </div>
+        </li>
+      </ul>
+    </xh-list>
+
+    <xh-list variant="outline" hoverable split style="display: contents">
+      <ul data-xh-part="root" style="inline-size: 200px">
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">设计稿.fig</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">接口文档.md</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">会议纪要.docx</div>
+          </div>
+        </li>
+      </ul>
+    </xh-list>
+
+    <xh-list variant="subtle" hoverable split style="display: contents">
+      <ul data-xh-part="root" style="inline-size: 200px">
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">设计稿.fig</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">接口文档.md</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">会议纪要.docx</div>
+          </div>
+        </li>
+      </ul>
+    </xh-list>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4)">
+    <xh-list size="sm" variant="outline" split style="display: contents">
+      <ul data-xh-part="root" style="inline-size: 200px">
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">小</div>
+            <div data-xh-part="item-description">说明文字</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">第二条</div>
+            <div data-xh-part="item-description">说明文字</div>
+          </div>
+        </li>
+      </ul>
+    </xh-list>
+
+    <!-- 中间一档不写 size -->
+    <xh-list variant="outline" split style="display: contents">
+      <ul data-xh-part="root" style="inline-size: 200px">
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">默认</div>
+            <div data-xh-part="item-description">说明文字</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">第二条</div>
+            <div data-xh-part="item-description">说明文字</div>
+          </div>
+        </li>
+      </ul>
+    </xh-list>
+
+    <xh-list size="lg" variant="outline" split style="display: contents">
+      <ul data-xh-part="root" style="inline-size: 200px">
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">大</div>
+            <div data-xh-part="item-description">说明文字</div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <div data-xh-part="item-content">
+            <div data-xh-part="item-title">第二条</div>
+            <div data-xh-part="item-description">说明文字</div>
+          </div>
+        </li>
+      </ul>
+    </xh-list>
+  </div>
+</div>
 ```
 
 ### 媒体位与操作位
@@ -215,6 +481,51 @@ const members = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAvatarFallback,
+  XhAvatarRoot,
+  XhButton,
+  XhListItem,
+  XhListItemAction,
+  XhListItemContent,
+  XhListItemDescription,
+  XhListItemMedia,
+  XhListItemTitle,
+  XhListRoot,
+} from "@xihan-ui/react";
+
+const members = [
+  { initial: "张", name: "张三", desc: "zhangsan@example.com" },
+  { initial: "李", name: "李四", desc: "lisi@example.com" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhListRoot variant="outline" hoverable split style={{ maxInlineSize: "420px" }}>
+      {members.map(m => (
+        <XhListItem key={m.name}>
+          {/* 媒体位画什么由使用者决定，这里放一个首字头像 */}
+          <XhListItemMedia>
+            <XhAvatarRoot>
+              <XhAvatarFallback>{m.initial}</XhAvatarFallback>
+            </XhAvatarRoot>
+          </XhListItemMedia>
+          <XhListItemContent>
+            <XhListItemTitle>{m.name}</XhListItemTitle>
+            <XhListItemDescription>{m.desc}</XhListItemDescription>
+          </XhListItemContent>
+          <XhListItemAction>
+            <XhButton variant="outline" size="sm">移除</XhButton>
+          </XhListItemAction>
+        </XhListItem>
+      ))}
+    </XhListRoot>
+  );
+}
+```
+
 ```html
 <!-- 宿主设 display: contents，列表落在 root 上 -->
 <xh-list variant="outline" hoverable split style="display: contents">
@@ -258,112 +569,6 @@ const members = [
     </li>
   </ul>
 </xh-list>
-```
-
-### 尺寸
-
-size 改变条目的内边距、图文间距与两行文字的字号，不传 size 即默认档
-
-```vue
-<script setup lang="ts">
-import {
-  XhListItem,
-  XhListItemContent,
-  XhListItemDescription,
-  XhListItemTitle,
-  XhListRoot,
-} from "@xihan-ui/vue";
-
-// 中间一档不写 size，用 undefined 表达
-const sizes = [
-  { size: "sm", label: "小" },
-  { size: undefined, label: "默认" },
-  { size: "lg", label: "大" },
-] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
-    <XhListRoot
-      v-for="s in sizes"
-      :key="s.label"
-      :size="s.size"
-      variant="outline"
-      split
-      style="inline-size: 200px"
-    >
-      <XhListItem>
-        <XhListItemContent>
-          <XhListItemTitle>{{ s.label }}</XhListItemTitle>
-          <XhListItemDescription>说明文字</XhListItemDescription>
-        </XhListItemContent>
-      </XhListItem>
-      <XhListItem>
-        <XhListItemContent>
-          <XhListItemTitle>第二条</XhListItemTitle>
-          <XhListItemDescription>说明文字</XhListItemDescription>
-        </XhListItemContent>
-      </XhListItem>
-    </XhListRoot>
-  </div>
-</template>
-```
-
-```html
-<!-- 三份宿主都设 display: contents，三个 root 直接当排布容器的子项 -->
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
-  <xh-list size="sm" variant="outline" split style="display: contents">
-    <ul data-xh-part="root" style="inline-size: 200px">
-      <li data-xh-part="item">
-        <div data-xh-part="item-content">
-          <div data-xh-part="item-title">小</div>
-          <div data-xh-part="item-description">说明文字</div>
-        </div>
-      </li>
-      <li data-xh-part="item">
-        <div data-xh-part="item-content">
-          <div data-xh-part="item-title">第二条</div>
-          <div data-xh-part="item-description">说明文字</div>
-        </div>
-      </li>
-    </ul>
-  </xh-list>
-
-  <!-- 中间一档不写 size -->
-  <xh-list variant="outline" split style="display: contents">
-    <ul data-xh-part="root" style="inline-size: 200px">
-      <li data-xh-part="item">
-        <div data-xh-part="item-content">
-          <div data-xh-part="item-title">默认</div>
-          <div data-xh-part="item-description">说明文字</div>
-        </div>
-      </li>
-      <li data-xh-part="item">
-        <div data-xh-part="item-content">
-          <div data-xh-part="item-title">第二条</div>
-          <div data-xh-part="item-description">说明文字</div>
-        </div>
-      </li>
-    </ul>
-  </xh-list>
-
-  <xh-list size="lg" variant="outline" split style="display: contents">
-    <ul data-xh-part="root" style="inline-size: 200px">
-      <li data-xh-part="item">
-        <div data-xh-part="item-content">
-          <div data-xh-part="item-title">大</div>
-          <div data-xh-part="item-description">说明文字</div>
-        </div>
-      </li>
-      <li data-xh-part="item">
-        <div data-xh-part="item-content">
-          <div data-xh-part="item-title">第二条</div>
-          <div data-xh-part="item-description">说明文字</div>
-        </div>
-      </li>
-    </ul>
-  </xh-list>
-</div>
 ```
 
 ### 分页
@@ -424,6 +629,68 @@ const visible = computed(() => tickets.slice((page.value - 1) * PAGE_SIZE, page.
     </XhPaginationRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhListItem,
+  XhListItemContent,
+  XhListItemDescription,
+  XhListItemTitle,
+  XhListRoot,
+  XhPaginationEllipsisTrigger,
+  XhPaginationItem,
+  XhPaginationNextTrigger,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 23 张工单，每页 5 张
+const STATUS = ["待处理", "处理中", "已解决"];
+const tickets = Array.from({ length: 23 }, (_, i) => ({
+  id: 1001 + i,
+  title: `工单 #${1001 + i}`,
+  desc: `${STATUS[i % 3]} · 华东区`,
+}));
+const PAGE_SIZE = 5;
+
+export default function Demo(): ReactNode {
+  const [page, setPage] = useState(1);
+  const visible = tickets.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-3)", maxInlineSize: "360px" }}>
+      <XhListRoot split>
+        {visible.map(t => (
+          <XhListItem key={t.id}>
+            <XhListItemContent>
+              <XhListItemTitle>{t.title}</XhListItemTitle>
+              <XhListItemDescription>{t.desc}</XhListItemDescription>
+            </XhListItemContent>
+          </XhListItem>
+        ))}
+      </XhListRoot>
+      <XhPaginationRoot
+        page={page}
+        onPageChange={details => setPage(details.page)}
+        count={tickets.length}
+        pageSize={PAGE_SIZE}
+      >
+        {({ pages }) => (
+          <>
+            <XhPaginationPrevTrigger />
+            {pages.map((p, i) => (p === "ellipsis"
+              ? <XhPaginationEllipsisTrigger key={`${p}-${i}`} />
+              : <XhPaginationItem key={`${p}-${i}`} value={p}>{p}</XhPaginationItem>))}
+            <XhPaginationNextTrigger />
+          </>
+        )}
+      </XhPaginationRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -551,6 +818,75 @@ async function loadMore() {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { LoaderIcon } from "@xihan-ui/icons";
+import {
+  XhButton,
+  XhButtonIndicator,
+  XhButtonLabel,
+  XhIcon,
+  XhListItem,
+  XhListItemContent,
+  XhListItemDescription,
+  XhListItemTitle,
+  XhListRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 模拟分批取数：每次 4 条，共 11 条
+const TOTAL = 11;
+const BATCH = 4;
+interface Row {
+  id: number;
+  name: string;
+  desc: string;
+}
+function rowsFrom(from: number): Row[] {
+  return Array.from({ length: Math.min(BATCH, TOTAL - from) }, (_, i) => ({
+    id: from + i,
+    name: `通知 ${from + i + 1}`,
+    desc: `系统消息 · ${from + i + 1} 小时前`,
+  }));
+}
+function fetchBatch(from: number): Promise<Row[]> {
+  return new Promise(resolve => setTimeout(resolve, 800, rowsFrom(from)));
+}
+
+export default function Demo(): ReactNode {
+  // 第一批随页面一起到
+  const [rows, setRows] = useState<Row[]>(() => rowsFrom(0));
+  const [loading, setLoading] = useState(false);
+  const done = rows.length >= TOTAL;
+
+  async function loadMore(from: number): Promise<void> {
+    setLoading(true);
+    const next = await fetchBatch(from);
+    setRows(prev => [...prev, ...next]);
+    setLoading(false);
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-3)", justifyItems: "center", maxInlineSize: "360px" }}>
+      <XhListRoot split style={{ inlineSize: "100%" }}>
+        {rows.map(row => (
+          <XhListItem key={row.id}>
+            <XhListItemContent>
+              <XhListItemTitle>{row.name}</XhListItemTitle>
+              <XhListItemDescription>{row.desc}</XhListItemDescription>
+            </XhListItemContent>
+          </XhListItem>
+        ))}
+      </XhListRoot>
+      <XhButton variant="subtle" loading={loading} disabled={done} onClick={() => loadMore(rows.length)}>
+        <XhButtonIndicator><XhIcon icon={LoaderIcon} /></XhButtonIndicator>
+        <XhButtonLabel>{done ? "没有更多了" : "加载更多"}</XhButtonLabel>
+      </XhButton>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: var(--xh-space-3); justify-items: center; max-inline-size: 360px">
   <!-- 宿主设 display: contents，列表落在 root 上 -->
@@ -657,7 +993,7 @@ async function loadMore() {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-list>` |
-| Vue 组件 | `XhListItem` `XhListItemAction` `XhListItemContent` `XhListItemDescription` `XhListItemMedia` `XhListItemTitle` `XhListRoot` |
+| Vue / React 组件 | `XhListItem` `XhListItemAction` `XhListItemContent` `XhListItemDescription` `XhListItemMedia` `XhListItemTitle` `XhListRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/list.css` |
 
@@ -720,7 +1056,7 @@ async function loadMore() {
 | `--xh-list-content-gap` | `item-content` | `gap` | `default` | `--xh-space-0_5` | list 的 item-content 部件 gap 覆盖槽。 |
 | `--xh-list-description-fg` | `item-description` | `color` | `default` | `--xh-fg-muted` | list 的 item-description 部件 color 覆盖槽。 |
 | `--xh-list-description-font-size` | `item-description` | `font-size` | `default` | `--xh-_list-description-size` | list 的 item-description 部件 font-size 覆盖槽。 |
-| `--xh-list-divider` | `item`<br>`root` | `border-block-start` | `split` | `--xh-border-default` | list 的 item、root 部件 border-block-start 覆盖槽。 |
+| `--xh-list-divider` | `item`<br>`root` | `border-block-start` | `split` | `--xh-border-subtle` | list 的 item、root 部件 border-block-start 覆盖槽。 |
 | `--xh-list-fg` | `root` | `color` | `default` | `--xh-fg-default` | list 的 root 部件 color 覆盖槽。 |
 | `--xh-list-item-bg-hover` | `item`<br>`root` | `background` | `@media (hover: hover)`<br>`hover`<br>`hoverable` | `--xh-_list-item-bg-hover` | list 的 item、root 部件 background 覆盖槽。 |
 | `--xh-list-item-content-py` | `item-content` | `padding-block` | `default` | `--xh-space-1` | list 的 item-content 部件 padding-block 覆盖槽。 |

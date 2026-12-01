@@ -1,0 +1,1 @@
+async function e(){document.getElementById(`statistic-format-revenue`).formatOptions={style:`currency`,currency:`CNY`},document.getElementById(`statistic-format-rate`).formatOptions={style:`percent`,minimumFractionDigits:1},document.getElementById(`statistic-format-visits`).formatOptions={notation:`compact`}}export{e as default};

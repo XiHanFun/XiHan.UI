@@ -49,17 +49,17 @@ getRuntimeInfo();
 ```
 
 - `mode` 取 `import.meta.env.DEV`；`ssr` 表示当前是否运行在无 DOM 的环境（服务端渲染 / 纯 Node）。
-- `host` 是适配器自行登记的运行时宿主：Vue 适配器在第一个组件创建状态机时登记 `{ name: 'vue', version }`，Web Components 适配器在 `defineXhElements()` 中登记。元数据据此报告组件运行的适配器与版本：这是 Framework 侧 EntryAssembly 概念在浏览器语境下的对应物。
+- `host` 是适配器自行登记的运行时宿主：Vue 与 React 适配器在第一个组件创建状态机时分别登记 `{ name: 'vue', version }` 与 `{ name: 'react', version }`，Web Components 适配器在 `defineXhElements()` 或 `defineXhElement()` 中登记 `{ name: 'web-components', version }`。元数据据此报告组件运行的适配器与版本：这是 Framework 侧 EntryAssembly 概念在浏览器语境下的对应物。
 
 ## 输出
 
 与 Framework 的 `GetSummary()` / `GetDetails()` 同款：
 
 ```ts
-import { getMetadataDetails, getMetadataSummary, printMetadataSummary } from "@xihan-ui/core/metadata";
+import { getMetadataDetails, getMetadataSummary, printMetadataDetails, printMetadataSummary } from "@xihan-ui/core/metadata";
 
 const summary = getMetadataSummary();
-// XiHan.UI 曦寒视图 v<当前版本>
+// XiHan.UI 曦寒视图组件 v<当前版本>
 // 快速、轻量、高效、用心的框架无关跨端组件库。
 //
 // 宿主:vue v<当前版本>
@@ -77,10 +77,10 @@ printMetadataDetails();
 
 ```ts
 // vite.config.ts
-import { xihanUiBanner } from "@xihan-ui/core/vite";
+import { xihanUIBanner } from "@xihan-ui/core/vite";
 import { defineConfig } from "vite";
 
-export default defineConfig({ plugins: [xihanUiBanner()] });
+export default defineConfig({ plugins: [xihanUIBanner()] });
 ```
 
 ```text
@@ -90,14 +90,14 @@ export default defineConfig({ plugins: [xihanUiBanner()] });
  /   |_/ // __  / ___ |/ /|  /
 /_/|_/___/_/ /_/_/  |_/_/ |_/
 
-XiHan.UI 曦寒视图 v<当前版本>
+XiHan.UI 曦寒视图组件 v<当前版本>
 快速、轻量、高效、用心的框架无关跨端组件库。
 碧落降恩承淑颜，共挚崎缘挽曦寒。
 迁般故事终成忆，谨此葳蕤换思短。
               —— 致她
 ```
 
-同一入口另导出两个与 Vite 无关的函数，任何 Node 脚本都可调用：`getXiHanUiBanner()` 只返回文本，`printXiHanUiBanner()` 输出到 stdout。这一份不从 `index` 再导出，浏览器产物中不包含它。
+同一入口另导出两个与 Vite 无关的函数，任何 Node 脚本都可调用：`getXiHanUIBanner()` 只返回文本，`printXiHanUIBanner()` 输出到 stdout。这一份不从 `index` 再导出，浏览器产物中不包含它。
 
 是否上色的判据与 `picocolors` 逐条对齐：Vite 自身的输出即用它上色，遵循同一判据横幅才与周围输出一致；`NO_COLOR` 与 `--no-color` 一票否决。横幅排在 Vite 打印本地地址之后（打印该段时会清屏），使用 `server.config.logger`，因此受 `--silent` 与 `logLevel` 控制。
 
@@ -111,7 +111,7 @@ import { setMetadataAutoPrint } from "@xihan-ui/core/metadata";
 setMetadataAutoPrint(true);
 ```
 
-开启后 Vue 适配器在第一个组件创建状态机时、Web Components 适配器在 `defineXhElements()` 时各输出一次，整个页面只输出一次，生产构建静默。输出的只有摘要，标志与寄语属于终端横幅。
+开启后 Vue 与 React 适配器在第一个组件创建状态机时、Web Components 适配器在 `defineXhElements()` 时各输出一次，整个页面只输出一次，生产构建静默。输出的只有摘要，标志与寄语属于终端横幅。
 
 
 ## 相关

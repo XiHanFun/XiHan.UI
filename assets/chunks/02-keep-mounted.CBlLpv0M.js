@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`presence-keep-toggle`),t=e.querySelector(`[data-xh-part="root"]`),n=document.querySelectorAll(`[data-presence-keep]`),r=!0;e.addEventListener(`click`,()=>{r=!r;for(let e of n)e.present=r;t.textContent=r?`收起两块`:`显示两块`})}export{e as default};

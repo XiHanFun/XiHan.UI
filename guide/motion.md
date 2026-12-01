@@ -24,7 +24,7 @@ resolveEasing(t => t * t)(0.5); // 0.25
 
 十条命名缓动：与令牌原语同值的 `standard` `easeIn` `easeOut` `outStrong` `outFluid` `easeInOut` `outBack` `sineInOut` `emphasized`（表现性进场，语义令牌 `--xh-motion-ease-emphasis`，`@xihan-ui/animations` 的预设使用），以及 CSS 关键字 `linear`。
 
-三档时长（毫秒）：`durations.fast` 150、`durations.normal` 200、`durations.slow` 320：换色取 fast、几何取 normal，slow 只给整幅位移。`animate()` 默认取 `durations.normal`，`@xihan-ui/animations` 的配方默认取 `motionDurations.slide`（320ms）。语义层在此之上定义统一点击触感：按下走 `--xh-motion-duration-press`（150ms）与 `--xh-motion-ease-press`，释放走 `--xh-motion-duration-release`（200ms）与 `--xh-motion-ease-release`，见[设计令牌与主题](/guide/theme#点击触感)。
+三档时长（毫秒）：`durations.fast` 150、`durations.normal` 200、`durations.slow` 320：换色取 fast、几何取 normal，slow 只给整幅位移。`animate()` 默认取 `durations.normal`，`@xihan-ui/animations` 的配方默认取 `motionDurations.slide`（320ms）。语义层在此之上定义统一点击触感：按下走 `--xh-motion-duration-press`（150ms）与 `--xh-motion-ease-press`，释放走 `--xh-motion-duration-release`（200ms）与 `--xh-motion-ease-release`，见[动效 · 按压触感](/design/motion#按压触感)。
 
 字符串先查命名缓动，查不到再按 CSS 缓动函数的语法解释：`linear`、`ease` / `ease-in` / `ease-out` / `ease-in-out`、`step-start` / `step-end`、`cubic-bezier()`、`steps()`、`linear()`，取值与浏览器一致，所以 `readMotion` 读到样式里改写成任何合法缓动都能换成函数。CSS 关键字 `ease-out` 与命名缓动 `easeOut` 是两条曲线。认不出的写法抛 `TypeError`，消息里列出可用写法：写法可能来自 DOM 特性或后端配置，拼错的名字若悄悄按匀速播放，比报错更难察觉。`cubicBezier` 用牛顿迭代反解参数，导数过小时退回二分。
 
@@ -189,6 +189,138 @@ onBeforeUnmount(() => handle?.cancel());
     {{ (solver.overshoot * 100).toFixed(1) }}%
   </p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { animate, createSpring, springToLinearEasing } from "@xihan-ui/motion";
+import {
+  XhButton,
+  XhSliderControl,
+  XhSliderLabel,
+  XhSliderRange,
+  XhSliderRoot,
+  XhSliderThumb,
+  XhSliderTrack,
+} from "@xihan-ui/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+export default function Demo(): ReactNode {
+  // 滑块的值恒为数组，单滑块只有一项
+  const [duration, setDuration] = useState<[number]>([0.5]);
+  const [bounce, setBounce] = useState<[number]>([0.3]);
+
+  const solver = useMemo(() => createSpring({ duration: duration[0], bounce: bounce[0] }), [duration, bounce]);
+
+  // 曲线画在 0..1 的归一化坐标里，y 轴翻过来让 1 在上方
+  const path = useMemo(() => {
+    const seconds = solver.durationMs / 1000;
+    const points: string[] = [];
+    for (let i = 0; i <= 80; i++) {
+      const t = i / 80;
+      const value = solver(t * seconds);
+      points.push(`${(t * 280).toFixed(1)},${(110 - value * 80).toFixed(1)}`);
+    }
+    return `M ${points.join(" L ")}`;
+  }, [solver]);
+
+  const box = useRef<HTMLDivElement>(null);
+  const handle = useRef<{ cancel: () => void } | null>(null);
+
+  useEffect(() => () => handle.current?.cancel(), []);
+
+  function play(): void {
+    const el = box.current;
+    if (!el) {
+      return;
+    }
+    handle.current?.cancel();
+    // 走到轨道另一头：轨道宽减去方块宽与两侧内距
+    const distance = el.parentElement!.clientWidth - el.offsetWidth - 2 * el.offsetLeft;
+    handle.current = animate(
+      el,
+      [{ translate: "0 0" }, { translate: `${distance}px 0` }],
+      { duration: solver.durationMs, easing: springToLinearEasing(solver, 48), fill: "forwards" },
+    );
+  }
+
+  return (
+    <>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-4)", width: "100%" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-5)" }}>
+          <XhSliderRoot
+            value={duration}
+            onValueChange={details => setDuration(details.value as [number])}
+            min={0.15}
+            max={1.2}
+            step={0.05}
+            style={{ inlineSize: "var(--xh-control-w)" }}
+          >
+            <XhSliderLabel>{`时长 ${duration[0].toFixed(2)}s`}</XhSliderLabel>
+            <XhSliderControl>
+              <XhSliderTrack>
+                <XhSliderRange />
+              </XhSliderTrack>
+              <XhSliderThumb />
+            </XhSliderControl>
+          </XhSliderRoot>
+          <XhSliderRoot
+            value={bounce}
+            onValueChange={details => setBounce(details.value as [number])}
+            min={-0.8}
+            max={0.8}
+            step={0.05}
+            style={{ inlineSize: "var(--xh-control-w)" }}
+          >
+            <XhSliderLabel>{`弹性 ${bounce[0].toFixed(2)}`}</XhSliderLabel>
+            <XhSliderControl>
+              <XhSliderTrack>
+                <XhSliderRange />
+              </XhSliderTrack>
+              <XhSliderThumb />
+            </XhSliderControl>
+          </XhSliderRoot>
+        </div>
+
+        <svg viewBox="0 0 280 120" style={{ width: "100%", height: "120px" }}>
+          <line x1="0" y1="30" x2="280" y2="30" stroke="var(--xh-border-subtle)" strokeDasharray="4 4" />
+          <line x1="0" y1="110" x2="280" y2="110" stroke="var(--xh-border-subtle)" />
+          <path d={path} fill="none" stroke="var(--xh-fg-brand)" strokeWidth="2" />
+        </svg>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
+          <XhButton variant="outline" onClick={play}>播一次</XhButton>
+          <div
+            style={{
+              position: "relative",
+              flex: 1,
+              height: "calc(var(--xh-space-8) + 2 * var(--xh-space-1))",
+              border: "var(--xh-stroke-thin) dashed var(--xh-border-default)",
+              borderRadius: "var(--xh-shape-surface)",
+            }}
+          >
+            <div
+              ref={box}
+              style={{
+                position: "absolute",
+                top: "var(--xh-space-1)",
+                left: "var(--xh-space-1)",
+                width: "var(--xh-space-8)",
+                height: "var(--xh-space-8)",
+                borderRadius: "var(--xh-shape-control)",
+                background: "var(--xh-bg-brand)",
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <p data-demo-output>
+        {`阻尼比 ${solver.dampingRatio.toFixed(3)} · 沉降 ${Math.round(solver.durationMs)}ms · 过冲 ${(solver.overshoot * 100).toFixed(1)}%`}
+      </p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -410,23 +542,7 @@ JS 侧统一经 `resolveMotionPreference` 读取，并传入动效作用的元�
 
 ### 八轴控制器统一入口
 
-应用根只设置一次视觉环境，解析后的 motion 会同时投影到 DOM，并经显式 sink 驱动 JS 动画与平滑滚动：
-
-```ts
-import { setMotionOverride } from "@xihan-ui/motion";
-import {
-  createMotionOverrideSink,
-  createVisualEnvironmentController,
-} from "@xihan-ui/tokens/runtime";
-
-const visual = createVisualEnvironmentController({
-  root: document.documentElement,
-  motionSink: createMotionOverrideSink(setMotionOverride),
-  initial: { motion: "system" },
-});
-
-visual.setPreference({ motion: "reduce" });
-```
+应用根只设置一次视觉环境，解析后的 motion 会同时投影到 DOM，并经显式 sink（`motionSink: createMotionOverrideSink(setMotionOverride)`）驱动 JS 动画与平滑滚动，控制器的完整写法见[设计令牌与主题 · 八轴视觉环境运行时](/guide/theme#八轴视觉环境运行时)。
 
 `motionSink` 只允许绑定 `documentElement` 根作用域。局部 VisualEnvironment 仍会写 `data-motion="reduce"`，让该子树的 CSS 令牌降级；它不会改全局 JS override，也不会影响兄弟树。需要直接控制全局 JS 且不使用视觉环境时，仍可显式调用 `setMotionOverride`。
 

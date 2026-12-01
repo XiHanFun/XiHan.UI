@@ -55,6 +55,51 @@ const scrollEl = ref<HTMLElement | null>(null);
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhBackTopRoot, XhBackTopTrigger } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const sections = ["概览", "安装", "主题", "发布"];
+
+const rootStyle = {
+  "position": "absolute",
+  "--xh-back-top-inset-block": "12px",
+  "--xh-back-top-inset-inline": "12px",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ position: "relative", inlineSize: "min(560px, 100%)" }}>
+      <div
+        ref={scrollEl}
+        data-xh-scroll=""
+        style={{
+          blockSize: "240px",
+          overflow: "auto",
+          paddingInline: "16px",
+          borderRadius: "var(--xh-shape-surface)",
+          background: "var(--xh-bg-subtle)",
+        }}
+      >
+        {sections.map(section => (
+          <section key={section} style={{ minBlockSize: "104px", paddingBlock: "16px" }}>
+            <strong>{section}</strong>
+            <p style={{ color: "var(--xh-fg-muted)" }}>{`${section}相关内容`}</p>
+          </section>
+        ))}
+      </div>
+
+      <XhBackTopRoot target={() => scrollEl.current} visibilityHeight={120} style={rootStyle}>
+        <XhBackTopTrigger />
+      </XhBackTopRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="position: relative; inline-size: min(560px, 100%)">
   <div
@@ -143,6 +188,49 @@ const scrollEl = ref<HTMLElement | null>(null);
     </XhBackTopRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhBackTopRoot, XhBackTopTrigger } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const rootStyle = {
+  "position": "absolute",
+  "--xh-back-top-inset-block": "12px",
+  "--xh-back-top-inset-inline": "12px",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ position: "relative", inlineSize: "min(560px, 100%)" }}>
+      <div
+        ref={scrollEl}
+        data-xh-scroll=""
+        style={{
+          blockSize: "220px",
+          overflow: "auto",
+          paddingInline: "16px",
+          borderRadius: "var(--xh-shape-surface)",
+          background: "var(--xh-bg-subtle)",
+        }}
+      >
+        {["快速开始", "基础配置", "主题定制", "部署"].map(section => (
+          <section key={section} style={{ minBlockSize: "88px", paddingBlock: "14px" }}>
+            <strong>{section}</strong>
+            <p style={{ color: "var(--xh-fg-muted)" }}>{`${section}相关内容`}</p>
+          </section>
+        ))}
+      </div>
+
+      <XhBackTopRoot target={() => scrollEl.current} visibilityHeight={48} style={rootStyle}>
+        <XhBackTopTrigger />
+      </XhBackTopRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -241,6 +329,53 @@ const autoEl = ref<HTMLElement | null>(null);
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhBackTopRoot, XhBackTopTrigger } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const sections = ["概览", "配置", "接口", "发布"];
+const panelStyle: CSSProperties = {
+  blockSize: "200px",
+  overflow: "auto",
+  paddingInline: "14px",
+  borderRadius: "var(--xh-shape-surface)",
+  background: "var(--xh-bg-subtle)",
+};
+const rootStyle = {
+  "position": "absolute",
+  "--xh-back-top-inset-block": "10px",
+  "--xh-back-top-inset-inline": "10px",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  const smoothEl = useRef<HTMLDivElement>(null);
+  const autoEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px", inlineSize: "min(640px, 100%)" }}>
+      <div style={{ position: "relative" }}>
+        <div ref={smoothEl} data-xh-scroll="" style={panelStyle}>
+          {sections.map(section => <p key={section} style={{ minBlockSize: "64px" }}>{`平滑 · ${section}`}</p>)}
+        </div>
+        <XhBackTopRoot target={() => smoothEl.current} behavior="smooth" visibilityHeight={40} size="sm" style={rootStyle}>
+          <XhBackTopTrigger />
+        </XhBackTopRoot>
+      </div>
+
+      <div style={{ position: "relative" }}>
+        <div ref={autoEl} data-xh-scroll="" style={panelStyle}>
+          {sections.map(section => <p key={section} style={{ minBlockSize: "64px" }}>{`立即 · ${section}`}</p>)}
+        </div>
+        <XhBackTopRoot target={() => autoEl.current} behavior="auto" visibilityHeight={40} size="sm" style={rootStyle}>
+          <XhBackTopTrigger />
+        </XhBackTopRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; inline-size: min(640px, 100%)">
   <div style="position: relative">
@@ -272,7 +407,7 @@ const autoEl = ref<HTMLElement | null>(null);
 </script>
 ```
 
-### 变体
+### 形态
 
 选择与所在表面匹配的样式
 
@@ -305,6 +440,41 @@ const variants = [
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhBackTopRoot, XhBackTopTrigger } from "@xihan-ui/react";
+
+const variants = [
+  { label: "线框（默认）", value: "outline" },
+  { label: "实心", value: "solid" },
+  { label: "幽灵", value: "ghost" },
+] as const;
+
+const rootStyle = {
+  "position": "absolute",
+  "--xh-back-top-inset-block": "12px",
+  "--xh-back-top-inset-inline": "12px",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))", gap: "12px", inlineSize: "min(640px, 100%)" }}>
+      {variants.map(({ label, value }) => (
+        <div
+          key={label}
+          style={{ position: "relative", blockSize: "120px", padding: "14px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}
+        >
+          <span style={{ color: "var(--xh-fg-muted)" }}>{label}</span>
+          <XhBackTopRoot variant={value} visibilityHeight={0} style={rootStyle}>
+            <XhBackTopTrigger />
+          </XhBackTopRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -354,6 +524,33 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { MessageCircleIcon } from "@xihan-ui/icons";
+import {
+  XhBackTopRoot,
+  XhBackTopTrigger,
+  XhFloatButtonList,
+  XhFloatButtonRoot,
+  XhFloatButtonTrigger,
+  XhIcon,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFloatButtonRoot style={{ position: "static" }} defaultOpen>
+      <XhFloatButtonTrigger />
+      <XhFloatButtonList>
+        <XhBackTopRoot style={{ position: "static" }}>
+          <XhBackTopTrigger />
+        </XhBackTopRoot>
+        <button type="button" aria-label="消息"><XhIcon icon={MessageCircleIcon} /></button>
+      </XhFloatButtonList>
+    </XhFloatButtonRoot>
+  );
+}
+```
+
 ```html
 <xh-float-button default-open>
   <div data-xh-part="root" style="position: static">
@@ -385,7 +582,7 @@ import {
 
 - `visibilityHeight` 设置显示阈值。
 - `behavior` 支持平滑或立即返回。
-- 触发器走 Action Control floating 档：`size` 取 sm / md / lg（32 / 40 / 48px），默认 md 40px 圆形、图标 16px，按下缩放并换底；默认（outline）使用磨砂浮动表面，也可通过 `variant` 切换为 solid / subtle / ghost。
+- 触发器是圆形图标钮：`size` 取 sm / md / lg（28 / 40 / 44px），默认 md 40px 圆形、图标 16px，按下换底；默认（outline）使用浮层面（实体底加描边与投影），也可通过 `variant` 切换为 solid / subtle / ghost。
 - 减少动效、减少透明度与强制色模式会自动降级。
 
 ### 组合
@@ -409,8 +606,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-back-top>` |
-| Vue 组件 | `XhBackTopRoot` `XhBackTopTrigger` |
-| 组合式函数 | `useBackTop` |
+| Vue / React 组件 | `XhBackTopRoot` `XhBackTopTrigger` |
+| Vue 组合式函数 | `useBackTop` |
 | 状态机 | `backTopMachine` |
 | 皮肤 | `@xihan-ui/styles/back-top.css` |
 
@@ -421,14 +618,14 @@ import {
 | `visibilityHeight` | `number` |  | 滚动超过该像素数后按钮才显示，默认 200。 |
 | `behavior` | `BackTopBehavior` |  | 滚回顶部的方式，默认 smooth。 |
 | `translations` | `Partial<BackTopTranslations>` |  |  |
-| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 outline（缺省中性，描边 + 磨砂面；solid 才品牌实心）。 |
+| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 outline（缺省中性，描边 + 浮层面；solid 才品牌实心）。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定按钮使用哪族颜色。 |
-| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；触发器走 Action Control floating 档（32 / 40 / 48px）。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；触发器是圆形浮层钮（32 / 40 / 48px）。 |
 | `onVisibilityChange` | `(details: BackTopVisibilityChangeDetails) => void` |  | 显隐变化时回调。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -516,17 +713,18 @@ import {
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'visible' \| 'hidden' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'visible' \| 'hidden' |
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |
 | `trigger` | `data-xh-action-profile` | 'floating' |
 | `trigger` | `data-xh-action-size` | props.size |
-| `trigger` | `data-xh-action-variant` | props.variant |
+| `trigger` | `data-xh-action-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
+| `trigger` | `data-xh-glyph` | '' |
 | `trigger` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `trigger` | `data-xh-liquid` | '' |
-| `trigger` | `data-xh-material` | 'frosted' \| undefined |
+| `trigger` | `data-xh-material` | 'frosted'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -536,8 +734,8 @@ import {
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-back-top-bg` | `root`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`disabled`<br>`focus-visible`<br>`variant=outline`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled`<br>`--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-rest`<br>`--xh-_material-bg`<br>`--xh-_material-bg-focus` | back-top 的 root、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-back-top-bg-active` | `root`<br>`trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`variant=outline` | `--xh-_action-variant-bg-pressed`<br>`--xh-_material-bg-pressed` | back-top 的 root、trigger 部件 background-color 覆盖槽。 |
 | `--xh-back-top-bg-hover` | `root`<br>`trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`variant=outline` | `--xh-_action-variant-bg-hover`<br>`--xh-_material-bg-hover` | back-top 的 root、trigger 部件 background-color 覆盖槽。 |
+| `--xh-back-top-bg-pressed` | `root`<br>`trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`variant=outline` | `--xh-_action-variant-bg-pressed`<br>`--xh-_material-bg-pressed` | back-top 的 root、trigger 部件 background-color 覆盖槽。 |
 | `--xh-back-top-border` | `root`<br>`trigger` | `border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`variant=outline` | `--xh-_action-variant-border-disabled`<br>`--xh-_action-variant-border-focus-visible`<br>`--xh-_action-variant-border-rest`<br>`--xh-_material-border` | back-top 的 root、trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-back-top-border-hover` | `root`<br>`trigger` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`variant=outline` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed`<br>`--xh-_material-border` | back-top 的 root、trigger 部件 border-color 覆盖槽。 |
 | `--xh-back-top-fg` | `root`<br>`trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`variant=outline` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest`<br>`--xh-_material-fg` | back-top 的 root、trigger 部件 color 覆盖槽。 |

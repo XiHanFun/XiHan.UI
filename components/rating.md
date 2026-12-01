@@ -31,6 +31,28 @@ import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xih
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRatingRoot defaultValue={3}>
+      {({ items }) => (
+        <>
+          <XhRatingLabel>整体满意度</XhRatingLabel>
+          <XhRatingControl>
+            {items.map(i => (
+              <XhRatingItem key={i} value={i}></XhRatingItem>
+            ))}
+          </XhRatingControl>
+        </>
+      )}
+    </XhRatingRoot>
+  );
+}
+```
+
 ```html
 <xh-rating default-value="3">
   <div data-xh-part="root">
@@ -51,6 +73,12 @@ import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xih
 加粗的是必需部件。
 
 `data-scope="rating"`：**`root`** · `label` · **`control`** · `value-text` · **`item`** · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `label` 才铺标题；星星带里每档一颗星；给了 `name` 再带表单影子。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
+标准结构不铺的部件：`value-text`。
 
 ## 示例
 
@@ -80,6 +108,44 @@ function onHoverChange(details: { value: number | null }) {
   </XhRatingRoot>
   <p data-demo-output>评分：{{ score }} · 悬停预览：{{ preview ?? "（无）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [score, setScore] = useState(2.5);
+  const [preview, setPreview] = useState<number | null>(null);
+
+  function onHoverChange(details: { value: number | null }): void {
+    setPreview(details.value);
+  }
+
+  return (
+    <>
+      <XhRatingRoot
+        value={score}
+        onValueChange={details => setScore(details.value)}
+        allowHalf
+        onHoverChange={onHoverChange}
+      >
+        {({ items }) => (
+          <>
+            <XhRatingLabel>服务评分</XhRatingLabel>
+            <XhRatingControl>
+              {items.map(i => (
+                <XhRatingItem key={i} value={i}></XhRatingItem>
+              ))}
+            </XhRatingControl>
+          </>
+        )}
+      </XhRatingRoot>
+      <p data-demo-output>{`评分：${score} · 悬停预览：${preview ?? "（无）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -136,6 +202,38 @@ const level = ref(7);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [level, setLevel] = useState(7);
+
+  return (
+    <>
+      <XhRatingRoot
+        value={level}
+        onValueChange={details => setLevel(details.value)}
+        count={10}
+      >
+        {({ items }) => (
+          <>
+            <XhRatingLabel>推荐指数（10 档）</XhRatingLabel>
+            <XhRatingControl>
+              {items.map(i => (
+                <XhRatingItem key={i} value={i}></XhRatingItem>
+              ))}
+            </XhRatingControl>
+          </>
+        )}
+      </XhRatingRoot>
+      <p data-demo-output>{`当前：${level} / 10`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-rating id="rating-count" value="7" count="10">
   <div data-xh-part="root">
@@ -167,67 +265,9 @@ const level = ref(7);
 </script>
 ```
 
-### 只读与禁用
+### 语气、尺寸与状态
 
-read-only 仍进入 Tab 序列、读屏可朗读但不可修改；disabled 整条退出 Tab 序列
-
-```vue
-<script setup lang="ts">
-import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: flex; gap: 32px; flex-wrap: wrap">
-    <XhRatingRoot v-slot="{ items }" :default-value="4" read-only>
-      <XhRatingLabel>只读（4 星）</XhRatingLabel>
-      <XhRatingControl>
-        <XhRatingItem v-for="i in items" :key="i" :value="i" />
-      </XhRatingControl>
-    </XhRatingRoot>
-
-    <XhRatingRoot v-slot="{ items }" :default-value="2" disabled>
-      <XhRatingLabel>禁用（2 星）</XhRatingLabel>
-      <XhRatingControl>
-        <XhRatingItem v-for="i in items" :key="i" :value="i" />
-      </XhRatingControl>
-    </XhRatingRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; gap: 32px; flex-wrap: wrap">
-  <xh-rating default-value="4" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">只读（4 星）</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
-      </div>
-    </div>
-  </xh-rating>
-
-  <xh-rating default-value="2" disabled>
-    <div data-xh-part="root">
-      <span data-xh-part="label">禁用（2 星）</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
-      </div>
-    </div>
-  </xh-rating>
-</div>
-```
-
-### 颜色
-
-tone 决定点亮的星使用哪族颜色，不写时沿用警示色
+tone 决定点亮的星使用哪族颜色，不写时沿用警示色；size 改变星的大小与间距，不写即默认中档；read-only 仍进入 Tab 序列、读屏可朗读但不可修改，disabled 整条退出 Tab 序列
 
 ```vue
 <script setup lang="ts">
@@ -237,174 +277,307 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as co
 </script>
 
 <template>
-  <div style="display: flex; gap: 32px; flex-wrap: wrap">
-    <XhRatingRoot v-for="t in tones" :key="t" v-slot="{ items }" :tone="t" :default-value="4" read-only>
-      <XhRatingLabel>{{ t }}</XhRatingLabel>
-      <XhRatingControl>
-        <XhRatingItem v-for="i in items" :key="i" :value="i" />
-      </XhRatingControl>
-    </XhRatingRoot>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap">
+      <XhRatingRoot v-for="t in tones" :key="t" v-slot="{ items }" :tone="t" :default-value="4" read-only>
+        <XhRatingLabel>{{ t }}</XhRatingLabel>
+        <XhRatingControl>
+          <XhRatingItem v-for="i in items" :key="i" :value="i" />
+        </XhRatingControl>
+      </XhRatingRoot>
+    </div>
+
+    <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap; align-items: flex-start">
+      <XhRatingRoot v-slot="{ items }" :default-value="3" size="sm">
+        <XhRatingLabel>sm</XhRatingLabel>
+        <XhRatingControl>
+          <XhRatingItem v-for="i in items" :key="i" :value="i" />
+        </XhRatingControl>
+      </XhRatingRoot>
+
+      <XhRatingRoot v-slot="{ items }" :default-value="3">
+        <XhRatingLabel>缺省</XhRatingLabel>
+        <XhRatingControl>
+          <XhRatingItem v-for="i in items" :key="i" :value="i" />
+        </XhRatingControl>
+      </XhRatingRoot>
+
+      <XhRatingRoot v-slot="{ items }" :default-value="3" size="lg">
+        <XhRatingLabel>lg</XhRatingLabel>
+        <XhRatingControl>
+          <XhRatingItem v-for="i in items" :key="i" :value="i" />
+        </XhRatingControl>
+      </XhRatingRoot>
+    </div>
+
+    <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap">
+      <XhRatingRoot v-slot="{ items }" :default-value="4" read-only>
+        <XhRatingLabel>只读（4 星）</XhRatingLabel>
+        <XhRatingControl>
+          <XhRatingItem v-for="i in items" :key="i" :value="i" />
+        </XhRatingControl>
+      </XhRatingRoot>
+
+      <XhRatingRoot v-slot="{ items }" :default-value="2" disabled>
+        <XhRatingLabel>禁用（2 星）</XhRatingLabel>
+        <XhRatingControl>
+          <XhRatingItem v-for="i in items" :key="i" :value="i" />
+        </XhRatingControl>
+      </XhRatingRoot>
+    </div>
   </div>
 </template>
 ```
 
-```html
-<div style="display: flex; gap: 32px; flex-wrap: wrap">
-  <xh-rating tone="brand" default-value="4" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">brand</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
-      </div>
-    </div>
-  </xh-rating>
+```tsx
+import type { ReactNode } from "react";
+import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/react";
 
-  <xh-rating tone="neutral" default-value="4" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">neutral</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
-      </div>
-    </div>
-  </xh-rating>
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
 
-  <xh-rating tone="success" default-value="4" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">success</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", gap: "var(--xh-space-8)", flexWrap: "wrap" }}>
+        {tones.map(t => (
+          <XhRatingRoot key={t} tone={t} defaultValue={4} readOnly>
+            {({ items }) => (
+              <>
+                <XhRatingLabel>{t}</XhRatingLabel>
+                <XhRatingControl>
+                  {items.map(i => (
+                    <XhRatingItem key={i} value={i}></XhRatingItem>
+                  ))}
+                </XhRatingControl>
+              </>
+            )}
+          </XhRatingRoot>
+        ))}
       </div>
-    </div>
-  </xh-rating>
 
-  <xh-rating tone="warning" default-value="4" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">warning</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
-      </div>
-    </div>
-  </xh-rating>
+      <div style={{ display: "flex", gap: "var(--xh-space-8)", flexWrap: "wrap", alignItems: "flex-start" }}>
+        <XhRatingRoot defaultValue={3} size="sm">
+          {({ items }) => (
+            <>
+              <XhRatingLabel>sm</XhRatingLabel>
+              <XhRatingControl>
+                {items.map(i => (
+                  <XhRatingItem key={i} value={i}></XhRatingItem>
+                ))}
+              </XhRatingControl>
+            </>
+          )}
+        </XhRatingRoot>
 
-  <xh-rating tone="danger" default-value="4" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">danger</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
-      </div>
-    </div>
-  </xh-rating>
+        <XhRatingRoot defaultValue={3}>
+          {({ items }) => (
+            <>
+              <XhRatingLabel>缺省</XhRatingLabel>
+              <XhRatingControl>
+                {items.map(i => (
+                  <XhRatingItem key={i} value={i}></XhRatingItem>
+                ))}
+              </XhRatingControl>
+            </>
+          )}
+        </XhRatingRoot>
 
-  <xh-rating tone="info" default-value="4" read-only>
-    <div data-xh-part="root">
-      <span data-xh-part="label">info</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
+        <XhRatingRoot defaultValue={3} size="lg">
+          {({ items }) => (
+            <>
+              <XhRatingLabel>lg</XhRatingLabel>
+              <XhRatingControl>
+                {items.map(i => (
+                  <XhRatingItem key={i} value={i}></XhRatingItem>
+                ))}
+              </XhRatingControl>
+            </>
+          )}
+        </XhRatingRoot>
+      </div>
+
+      <div style={{ display: "flex", gap: "var(--xh-space-8)", flexWrap: "wrap" }}>
+        <XhRatingRoot defaultValue={4} readOnly>
+          {({ items }) => (
+            <>
+              <XhRatingLabel>只读（4 星）</XhRatingLabel>
+              <XhRatingControl>
+                {items.map(i => (
+                  <XhRatingItem key={i} value={i}></XhRatingItem>
+                ))}
+              </XhRatingControl>
+            </>
+          )}
+        </XhRatingRoot>
+
+        <XhRatingRoot defaultValue={2} disabled>
+          {({ items }) => (
+            <>
+              <XhRatingLabel>禁用（2 星）</XhRatingLabel>
+              <XhRatingControl>
+                {items.map(i => (
+                  <XhRatingItem key={i} value={i}></XhRatingItem>
+                ))}
+              </XhRatingControl>
+            </>
+          )}
+        </XhRatingRoot>
       </div>
     </div>
-  </xh-rating>
-</div>
+  );
+}
 ```
 
-### 尺寸
+```html
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap">
+    <xh-rating tone="brand" default-value="4" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">brand</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
 
-size 改变星的大小与间距，不写即默认中档
+    <xh-rating tone="neutral" default-value="4" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">neutral</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
 
-```vue
-<script setup lang="ts">
-import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/vue";
-</script>
+    <xh-rating tone="success" default-value="4" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">success</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
 
-<template>
-  <div style="display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start">
-    <XhRatingRoot v-slot="{ items }" :default-value="3" size="sm">
-      <XhRatingLabel>sm</XhRatingLabel>
-      <XhRatingControl>
-        <XhRatingItem v-for="i in items" :key="i" :value="i" />
-      </XhRatingControl>
-    </XhRatingRoot>
+    <xh-rating tone="warning" default-value="4" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">warning</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
 
-    <XhRatingRoot v-slot="{ items }" :default-value="3">
-      <XhRatingLabel>缺省</XhRatingLabel>
-      <XhRatingControl>
-        <XhRatingItem v-for="i in items" :key="i" :value="i" />
-      </XhRatingControl>
-    </XhRatingRoot>
+    <xh-rating tone="danger" default-value="4" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">danger</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
 
-    <XhRatingRoot v-slot="{ items }" :default-value="3" size="lg">
-      <XhRatingLabel>lg</XhRatingLabel>
-      <XhRatingControl>
-        <XhRatingItem v-for="i in items" :key="i" :value="i" />
-      </XhRatingControl>
-    </XhRatingRoot>
+    <xh-rating tone="info" default-value="4" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">info</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
   </div>
-</template>
-```
 
-```html
-<div style="display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start">
-  <xh-rating default-value="3" size="sm">
-    <div data-xh-part="root">
-      <span data-xh-part="label">sm</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
+  <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap; align-items: flex-start">
+    <xh-rating default-value="3" size="sm">
+      <div data-xh-part="root">
+        <span data-xh-part="label">sm</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
       </div>
-    </div>
-  </xh-rating>
+    </xh-rating>
 
-  <xh-rating default-value="3">
-    <div data-xh-part="root">
-      <span data-xh-part="label">缺省</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
+    <xh-rating default-value="3">
+      <div data-xh-part="root">
+        <span data-xh-part="label">缺省</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
       </div>
-    </div>
-  </xh-rating>
+    </xh-rating>
 
-  <xh-rating default-value="3" size="lg">
-    <div data-xh-part="root">
-      <span data-xh-part="label">lg</span>
-      <div data-xh-part="control">
-        <span data-xh-part="item" value="1"></span>
-        <span data-xh-part="item" value="2"></span>
-        <span data-xh-part="item" value="3"></span>
-        <span data-xh-part="item" value="4"></span>
-        <span data-xh-part="item" value="5"></span>
+    <xh-rating default-value="3" size="lg">
+      <div data-xh-part="root">
+        <span data-xh-part="label">lg</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
       </div>
-    </div>
-  </xh-rating>
+    </xh-rating>
+  </div>
+
+  <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap">
+    <xh-rating default-value="4" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">只读（4 星）</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
+
+    <xh-rating default-value="2" disabled>
+      <div data-xh-part="root">
+        <span data-xh-part="label">禁用（2 星）</span>
+        <div data-xh-part="control">
+          <span data-xh-part="item" value="1"></span>
+          <span data-xh-part="item" value="2"></span>
+          <span data-xh-part="item" value="3"></span>
+          <span data-xh-part="item" value="4"></span>
+          <span data-xh-part="item" value="5"></span>
+        </div>
+      </div>
+    </xh-rating>
+  </div>
 </div>
 ```
 
@@ -435,6 +608,44 @@ import { XhIcon, XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } fr
     </XhRatingRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { HeartIcon } from "@xihan-ui/icons";
+import { XhIcon, XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", gap: "32px", flexWrap: "wrap" }}>
+      <XhRatingRoot defaultValue={3}>
+        {({ items }) => (
+          <>
+            <XhRatingLabel>换个字形</XhRatingLabel>
+            <XhRatingControl>
+              {items.map(i => (
+                <XhRatingItem key={i} value={i}><XhIcon icon={HeartIcon} /></XhRatingItem>
+              ))}
+            </XhRatingControl>
+          </>
+        )}
+      </XhRatingRoot>
+
+      <XhRatingRoot defaultValue={2} allowHalf>
+        {({ items }) => (
+          <>
+            <XhRatingLabel>内置星形与半档</XhRatingLabel>
+            <XhRatingControl>
+              {items.map(i => (
+                <XhRatingItem key={i} value={i} />
+              ))}
+            </XhRatingControl>
+          </>
+        )}
+      </XhRatingRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -505,6 +716,49 @@ import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xih
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/react";
+
+const highlightedOnly = { "--xh-rating-item-fg-highlighted": "#4fb233" } as CSSProperties;
+const bothColors = {
+  "--xh-rating-item-fg-highlighted": "#e11d48",
+  "--xh-rating-item-fg": "#fecdd3",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", gap: "32px", flexWrap: "wrap" }}>
+      <XhRatingRoot defaultValue={4} readOnly style={highlightedOnly}>
+        {({ items }) => (
+          <>
+            <XhRatingLabel>只换点亮色</XhRatingLabel>
+            <XhRatingControl>
+              {items.map(i => (
+                <XhRatingItem key={i} value={i}></XhRatingItem>
+              ))}
+            </XhRatingControl>
+          </>
+        )}
+      </XhRatingRoot>
+
+      <XhRatingRoot defaultValue={2.5} allowHalf style={bothColors}>
+        {({ items }) => (
+          <>
+            <XhRatingLabel>点亮与未点亮各给一色</XhRatingLabel>
+            <XhRatingControl>
+              {items.map(i => (
+                <XhRatingItem key={i} value={i}></XhRatingItem>
+              ))}
+            </XhRatingControl>
+          </>
+        )}
+      </XhRatingRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; gap: 32px; flex-wrap: wrap">
   <xh-rating default-value="4" read-only>
@@ -540,7 +794,7 @@ import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xih
 
 ### 再点一次清空
 
-allowClear 默认开启：点击当前档位清回未评分，键盘在最低档再向下一步同样清零；设为 false 关闭
+clearable 默认开启：点击当前档位清回未评分，键盘在最低档再向下一步同样清零；设为 false 关闭
 
 ```vue
 <script setup lang="ts">
@@ -559,7 +813,7 @@ const sticky = ref(3);
         <XhRatingItem v-for="i in items" :key="i" :value="i" />
       </XhRatingControl>
     </XhRatingRoot>
-    <XhRatingRoot v-slot="{ items }" v-model:value="sticky" :allow-clear="false">
+    <XhRatingRoot v-slot="{ items }" v-model:value="sticky" :clearable="false">
       <XhRatingLabel>关掉清空（再点不清）</XhRatingLabel>
       <XhRatingControl>
         <XhRatingItem v-for="i in items" :key="i" :value="i" />
@@ -569,6 +823,54 @@ const sticky = ref(3);
 
   <p data-demo-output>可清空：{{ score === 0 ? "还没评" : score }} · 关掉清空：{{ sticky }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhRatingControl, XhRatingItem, XhRatingLabel, XhRatingRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [score, setScore] = useState(3);
+  const [sticky, setSticky] = useState(3);
+
+  return (
+    <>
+      <div style={{ display: "grid", gap: "12px" }}>
+        <XhRatingRoot value={score} onValueChange={details => setScore(details.value)}>
+          {({ items }) => (
+            <>
+              <XhRatingLabel>整体满意度（可清空）</XhRatingLabel>
+              <XhRatingControl>
+                {items.map(i => (
+                  <XhRatingItem key={i} value={i}></XhRatingItem>
+                ))}
+              </XhRatingControl>
+            </>
+          )}
+        </XhRatingRoot>
+        <XhRatingRoot
+          value={sticky}
+          onValueChange={details => setSticky(details.value)}
+          clearable={false}
+        >
+          {({ items }) => (
+            <>
+              <XhRatingLabel>关掉清空（再点不清）</XhRatingLabel>
+              <XhRatingControl>
+                {items.map(i => (
+                  <XhRatingItem key={i} value={i}></XhRatingItem>
+                ))}
+              </XhRatingControl>
+            </>
+          )}
+        </XhRatingRoot>
+      </div>
+
+      <p data-demo-output>{`可清空：${score === 0 ? "还没评" : score} · 关掉清空：${sticky}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -585,7 +887,7 @@ const sticky = ref(3);
       </div>
     </div>
   </xh-rating>
-  <xh-rating id="rating-sticky" value="3" allow-clear="false">
+  <xh-rating id="rating-sticky" value="3" clearable="false">
     <div data-xh-part="root">
       <span data-xh-part="label">关掉清空（再点不清）</span>
       <div data-xh-part="control">
@@ -634,10 +936,7 @@ const sticky = ref(3);
 
 ### 特性
 
-- `allowHalf` 支持半档，`allowClear` 允许再次点击清空。
-- 悬停预览与实际值分开，`onHoverChange` 单独回调。
 - 条目留空时使用库内置的星形图标；也可传入自定义图标与颜色。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，星星带里每档一颗星，给了 `name` 再带表单影子。星星带旁的分值文本不在其中，要用时手写结构。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
 
 ### 组合
 
@@ -646,7 +945,7 @@ const sticky = ref(3);
 ### 最佳实践
 
 - 档数固定为五档，更多档用户无法分辨差别。
-- 只读展示时同时写出数值（4.2 / 5），图案本身读不出精确值。
+- 只读展示时同时写出数值（4.2 / 5），可放进手写的分值文本（`value-text`）：图案本身读不出精确值。
 
 ### 反模式
 
@@ -660,8 +959,8 @@ const sticky = ref(3);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-rating>` |
-| Vue 组件 | `XhRatingControl` `XhRatingHiddenInput` `XhRatingItem` `XhRatingLabel` `XhRatingRoot` `XhRatingValueText` |
-| 组合式函数 | `useRating` |
+| Vue / React 组件 | `XhRatingControl` `XhRatingHiddenInput` `XhRatingItem` `XhRatingLabel` `XhRatingRoot` `XhRatingValueText` |
+| Vue 组合式函数 | `useRating` |
 | 状态机 | `ratingMachine` |
 | 皮肤 | `@xihan-ui/styles/rating.css` |
 
@@ -675,7 +974,7 @@ const sticky = ref(3);
 | `defaultValue` | `number` |  | 非受控初值，默认 0（尚未评分）。 |
 | `count` | `number` |  | 星星颗数，默认 5。 |
 | `allowHalf` | `boolean` |  | 允许半颗星：档位从 1 变为 0.5。 |
-| `allowClear` | `boolean` |  | 再次点击当前档位即清零，键盘在最低档再向下一步同样清零；默认开启。 |
+| `clearable` | `boolean` |  | 再次点击当前档位即清零，键盘在最低档再向下一步同样清零；默认开启。 |
 | `disabled` | `boolean` |  | 完全不可交互：退出 Tab 序列，指针与键盘都不响应。 |
 | `readOnly` | `boolean` |  | 只读：仍可聚焦、仍能被读屏朗读，但不可修改，也不提供悬停预览。 |
 | `required` | `boolean` |  |  |
@@ -690,7 +989,7 @@ const sticky = ref(3);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -769,7 +1068,7 @@ const sticky = ref(3);
 | --- | --- | --- |
 | `Tab` / `Shift+Tab` | focus outside the control | 整条评分带只占一个 Tab 位：焦点进入锚点星，无锚点时进入容器并由它转移到首颗 |
 | `ArrowRight` / `ArrowUp` | focus in control, not disabled/readOnly | 加一档（allowHalf 时半颗），到顶停在 count；dir=rtl 时改由 ArrowLeft 承担 |
-| `ArrowLeft` / `ArrowDown` | focus in control, not disabled/readOnly | 减一档，到底停在最小档，不会退回"还没评"；dir=rtl 时改由 ArrowRight 承担 |
+| `ArrowLeft` / `ArrowDown` | focus in control, not disabled/readOnly | 减一档；在最小档再按一下，clearable（缺省开）时清零回到还没评，关掉 clearable 时停在最小档；dir=rtl 时改由 ArrowRight 承担 |
 | `Home` | focus in control, not disabled/readOnly | 取最小档（allowHalf 时是半颗，否则一颗） |
 | `End` | focus in control, not disabled/readOnly | 取满分（count） |
 
@@ -782,7 +1081,7 @@ const sticky = ref(3);
 | `control` | `aria-disabled` | 'true' \| 'false' |
 | `control` | `aria-invalid` | 'true' \| 'false' |
 | `control` | `aria-label` | props.ariaLabel |
-| `control` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `control` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `control` | `aria-orientation` | 'horizontal' |
 | `control` | `aria-readonly` | 'true' \| 'false' |
 | `control` | `aria-required` | 'true' \| 'false' |
@@ -790,9 +1089,9 @@ const sticky = ref(3);
 | `value-text` | `aria-hidden` | 'true' |
 | `item` | `aria-checked` | 'true' \| 'false' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
-| `item` | `aria-label` | undefined \| itemLabel(item.value, count) |
-| `item` | `aria-posinset` | item.value |
-| `item` | `aria-setsize` | ratingMax(prop('count')) |
+| `item` | `aria-label` | itemLabel(item.value, count)（条件成立时才出现） |
+| `item` | `aria-posinset` | 数值 |
+| `item` | `aria-setsize` | 数值 |
 | `item` | `role` | 'radio' |
 | `hidden-input` | `aria-hidden` | 'true' |
 

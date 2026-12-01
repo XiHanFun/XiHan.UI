@@ -91,6 +91,86 @@ const slides = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+
+const slides = [
+  {
+    eyebrow: "设计系统",
+    title: "一套视觉语言",
+    description: "令牌、皮肤与组件共享同一组设计决策。",
+    background: "var(--xh-bg-brand-subtle)",
+  },
+  {
+    eyebrow: "无障碍",
+    title: "键盘与读屏一致",
+    description: "交互状态由无头内核统一维护。",
+    background: "color-mix(in oklab, var(--xh-fg-success) 12%, var(--xh-bg-surface))",
+  },
+  {
+    eyebrow: "跨框架",
+    title: "Vue、React 与 Web Components",
+    description: "同一份行为契约，对齐三种渲染方式。",
+    background: "color-mix(in oklab, var(--xh-fg-warning) 12%, var(--xh-bg-surface))",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCarouselRoot slideCount={slides.length} style={{ inlineSize: "100%" }}>
+      {({ totalPages }) => (
+        <>
+          <XhCarouselPrevTrigger />
+          {/* 视口只负责裁切，高度由页面给：不给高度就没有可裁的窗口 */}
+          <XhCarouselViewport style={{ blockSize: "176px" }}>
+            <XhCarouselList>
+              {slides.map((slide, i) => (
+                <XhCarouselItem key={slide.title} index={i}>
+                  <article
+                    style={{
+                      display: "grid",
+                      alignContent: "end",
+                      gap: "6px",
+                      blockSize: "100%",
+                      padding: "24px",
+                      background: slide.background,
+                      color: "var(--xh-fg-default)",
+                    }}
+                  >
+                    <span style={{ color: "var(--xh-fg-muted)", fontSize: "var(--xh-text-caption-size)" }}>
+                      {slide.eyebrow}
+                    </span>
+                    <strong style={{ color: "var(--xh-fg-default)", fontSize: "var(--xh-text-heading-3-size)" }}>{slide.title}</strong>
+                    <span style={{ color: "var(--xh-fg-muted)" }}>{slide.description}</span>
+                  </article>
+                </XhCarouselItem>
+              ))}
+            </XhCarouselList>
+          </XhCarouselViewport>
+          <XhCarouselNextTrigger />
+          <XhCarouselIndicatorGroup>
+            {/* 指示点一页一个，作者照着 totalPages 渲染 */}
+            {Array.from({ length: totalPages }, (_, p) => (
+              <XhCarouselIndicator key={p} index={p} />
+            ))}
+          </XhCarouselIndicatorGroup>
+        </>
+      )}
+    </XhCarouselRoot>
+  );
+}
+```
+
 ```html
 <xh-carousel slide-count="3">
   <div data-xh-part="root" style="inline-size: 100%">
@@ -192,6 +272,60 @@ const page = ref(1);
     <span data-demo-output>当前第 {{ page + 1 }} 张</span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const slides = ["登录", "选套餐", "付款"];
+
+export default function Demo(): ReactNode {
+  const [page, setPage] = useState(1);
+
+  return (
+    <div style={{ inlineSize: "100%", display: "grid", gap: "12px" }}>
+      <XhCarouselRoot
+        page={page}
+        onPageChange={details => setPage(details.page)}
+        slideCount={slides.length}
+      >
+        <XhCarouselPrevTrigger />
+        <XhCarouselViewport style={{ blockSize: "120px" }}>
+          <XhCarouselList>
+            {slides.map((text, i) => (
+              <XhCarouselItem key={text} index={i}>
+                <div style={{ display: "grid", placeItems: "center", blockSize: "100%" }}>
+                  {text}
+                </div>
+              </XhCarouselItem>
+            ))}
+          </XhCarouselList>
+        </XhCarouselViewport>
+        <XhCarouselNextTrigger />
+      </XhCarouselRoot>
+
+      {/* 页码握在宿主手里，外部按钮直接改它 */}
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {slides.map((text, i) => (
+          <XhButton key={text} variant="outline" size="sm" onClick={() => setPage(i)}>
+            {`跳到「${text}」`}
+          </XhButton>
+        ))}
+      </div>
+      <span data-demo-output>{`当前第 ${page + 1} 张`}</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -297,6 +431,57 @@ const slides = ["一", "二", "三", "四", "五", "六"];
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+
+const slides = ["一", "二", "三", "四", "五", "六"];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCarouselRoot
+      slideCount={slides.length}
+      slidesPerPage={2}
+      spacing="12px"
+      style={{ inlineSize: "100%" }}
+    >
+      {({ totalPages }) => (
+        <>
+          {/* 不回绕：首页的上一张与末页的下一张转成原生 disabled */}
+          <XhCarouselPrevTrigger />
+          <XhCarouselViewport style={{ blockSize: "120px" }}>
+            <XhCarouselList>
+              {slides.map((text, i) => (
+                <XhCarouselItem key={text} index={i}>
+                  <div style={{ display: "grid", placeItems: "center", blockSize: "100%" }}>
+                    {`第 ${text} 张`}
+                  </div>
+                </XhCarouselItem>
+              ))}
+            </XhCarouselList>
+          </XhCarouselViewport>
+          <XhCarouselNextTrigger />
+          <XhCarouselIndicatorGroup>
+            {Array.from({ length: totalPages }, (_, p) => (
+              <XhCarouselIndicator key={p} index={p} />
+            ))}
+          </XhCarouselIndicatorGroup>
+        </>
+      )}
+    </XhCarouselRoot>
+  );
+}
+```
+
 ```html
 <xh-carousel slide-count="6" slides-per-page="2" spacing="12px">
   <div data-xh-part="root" style="inline-size: 100%">
@@ -395,6 +580,58 @@ const slides = ["公告一", "公告二", "公告三"];
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselAutoplayTrigger,
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+
+const slides = ["公告一", "公告二", "公告三"];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCarouselRoot
+      slideCount={slides.length}
+      autoplay={2500}
+      loop
+      style={{ inlineSize: "100%" }}
+    >
+      {({ totalPages }) => (
+        <>
+          <XhCarouselPrevTrigger />
+          <XhCarouselViewport style={{ blockSize: "176px" }}>
+            <XhCarouselList>
+              {slides.map((text, i) => (
+                <XhCarouselItem key={text} index={i}>
+                  <div style={{ display: "grid", placeItems: "center", blockSize: "100%" }}>
+                    {text}
+                  </div>
+                </XhCarouselItem>
+              ))}
+            </XhCarouselList>
+          </XhCarouselViewport>
+          <XhCarouselNextTrigger />
+          <XhCarouselAutoplayTrigger />
+          <XhCarouselIndicatorGroup>
+            {Array.from({ length: totalPages }, (_, p) => (
+              <XhCarouselIndicator key={p} index={p} />
+            ))}
+          </XhCarouselIndicatorGroup>
+        </>
+      )}
+    </XhCarouselRoot>
+  );
+}
+```
+
 ```html
 <xh-carousel id="carousel-autoplay" slide-count="3" autoplay="2500" loop>
   <div data-xh-part="root" style="inline-size: 100%">
@@ -479,6 +716,62 @@ const slides = [
     </XhCarouselIndicatorGroup>
   </XhCarouselRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+
+const slides = [
+  { time: "09:00", title: "晨会", description: "同步今天的目标与阻塞项。" },
+  { time: "11:00", title: "客户沟通", description: "确认需求范围与交付节奏。" },
+  { time: "15:00", title: "联调", description: "核对三端行为与视觉结果。" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCarouselRoot
+      orientation="vertical"
+      slideCount={slides.length}
+      style={{ inlineSize: "min(360px, 100%)" }}
+    >
+      {({ totalPages }) => (
+        <>
+          <XhCarouselPrevTrigger />
+          {/* 纵轨的裁切窗口靠高度定，宽度交给根节点 */}
+          <XhCarouselViewport style={{ blockSize: "200px", inlineSize: "100%" }}>
+            <XhCarouselList>
+              {slides.map((slide, i) => (
+                <XhCarouselItem key={slide.time} index={i}>
+                  <article style={{ display: "grid", alignContent: "center", gap: "6px", blockSize: "100%", padding: "32px", background: "var(--xh-bg-subtle)", color: "var(--xh-fg-default)" }}>
+                    <span style={{ color: "var(--xh-fg-brand)", fontSize: "var(--xh-text-caption-size)" }}>{slide.time}</span>
+                    <strong style={{ color: "var(--xh-fg-default)", fontSize: "var(--xh-text-heading-3-size)" }}>{slide.title}</strong>
+                    <span style={{ color: "var(--xh-fg-muted)" }}>{slide.description}</span>
+                  </article>
+                </XhCarouselItem>
+              ))}
+            </XhCarouselList>
+          </XhCarouselViewport>
+          <XhCarouselNextTrigger />
+          <XhCarouselIndicatorGroup>
+            {Array.from({ length: totalPages }, (_, p) => (
+              <XhCarouselIndicator key={p} index={p} />
+            ))}
+          </XhCarouselIndicatorGroup>
+        </>
+      )}
+    </XhCarouselRoot>
+  );
+}
 ```
 
 ```html
@@ -569,6 +862,63 @@ const page = ref(0);
   </XhCarouselRoot>
   <span data-demo-output>第 {{ page + 1 }} / {{ slides.length }} 页</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const slides = ["拖我", "再拖", "还能拖", "最后一张"];
+
+export default function Demo(): ReactNode {
+  const [page, setPage] = useState(0);
+
+  return (
+    <>
+      <XhCarouselRoot
+        slideCount={slides.length}
+        allowPointerDrag
+        loop
+        onPageChange={details => setPage(details.page)}
+        style={{ inlineSize: "100%" }}
+      >
+        {({ totalPages }) => (
+          <>
+            <XhCarouselPrevTrigger />
+            <XhCarouselViewport style={{ blockSize: "130px" }}>
+              <XhCarouselList>
+                {slides.map((text, i) => (
+                  <XhCarouselItem key={text} index={i}>
+                    <div style={{ display: "grid", placeItems: "center", blockSize: "100%" }}>
+                      {text}
+                    </div>
+                  </XhCarouselItem>
+                ))}
+              </XhCarouselList>
+            </XhCarouselViewport>
+            <XhCarouselNextTrigger />
+            <XhCarouselIndicatorGroup>
+              {Array.from({ length: totalPages }, (_, p) => (
+                <XhCarouselIndicator key={p} index={p} />
+              ))}
+            </XhCarouselIndicatorGroup>
+          </>
+        )}
+      </XhCarouselRoot>
+      <span data-demo-output>{`第 ${page + 1} / ${slides.length} 页`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -676,6 +1026,58 @@ const current = ref(0);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const slides = ["城市夜景", "海岸线", "雪山", "沙漠"];
+
+export default function Demo(): ReactNode {
+  const [current, setCurrent] = useState(0);
+
+  return (
+    <>
+      <XhCarouselRoot
+        slideCount={slides.length}
+        onPageChange={details => setCurrent(details.page)}
+        style={{ inlineSize: "100%" }}
+      >
+        {({ totalPages, setPage }) => (
+          <>
+            <XhCarouselViewport style={{ blockSize: "130px" }}>
+              <XhCarouselList>
+                {slides.map((text, i) => (
+                  <XhCarouselItem key={text} index={i}>
+                    <div style={{ display: "grid", placeItems: "center", blockSize: "100%" }}>
+                      {text}
+                    </div>
+                  </XhCarouselItem>
+                ))}
+              </XhCarouselList>
+            </XhCarouselViewport>
+            <XhCarouselIndicatorGroup>
+              {/* mouseenter 是落到指示点按钮上的原生事件，组件自带的点击不受影响 */}
+              {Array.from({ length: totalPages }, (_, p) => (
+                <XhCarouselIndicator key={p} index={p} onMouseEnter={() => setPage(p)} />
+              ))}
+            </XhCarouselIndicatorGroup>
+          </>
+        )}
+      </XhCarouselRoot>
+      <span data-demo-output>{`鼠标扫过圆点即可换页 · 当前第 ${current + 1} / ${slides.length} 页`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-carousel id="carousel-hover" slide-count="4">
   <div data-xh-part="root" style="inline-size: 100%">
@@ -778,6 +1180,65 @@ const page = ref(0);
   <!-- 六张里一屏露三张、一次挪一张，落点共四个：第 N 页从第 N 张露起 -->
   <span data-demo-output>第 {{ page + 1 }} / 4 页 · 眼下露的是第 {{ page + 1 }} 到 {{ page + 3 }} 张</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const slides = ["A", "B", "C", "D", "E", "F"];
+
+export default function Demo(): ReactNode {
+  const [page, setPage] = useState(0);
+
+  return (
+    <>
+      <XhCarouselRoot
+        slideCount={slides.length}
+        slidesPerPage={3}
+        slidesPerMove={1}
+        spacing="10px"
+        onPageChange={details => setPage(details.page)}
+        style={{ inlineSize: "100%" }}
+      >
+        {({ totalPages }) => (
+          <>
+            <XhCarouselPrevTrigger />
+            <XhCarouselViewport style={{ blockSize: "110px" }}>
+              <XhCarouselList>
+                {slides.map((text, i) => (
+                  <XhCarouselItem key={text} index={i}>
+                    <div style={{ display: "grid", placeItems: "center", blockSize: "100%" }}>
+                      {text}
+                    </div>
+                  </XhCarouselItem>
+                ))}
+              </XhCarouselList>
+            </XhCarouselViewport>
+            <XhCarouselNextTrigger />
+            <XhCarouselIndicatorGroup>
+              {Array.from({ length: totalPages }, (_, p) => (
+                <XhCarouselIndicator key={p} index={p} />
+              ))}
+            </XhCarouselIndicatorGroup>
+          </>
+        )}
+      </XhCarouselRoot>
+      {/* 六张里一屏露三张、一次挪一张，落点共四个：第 N 页从第 N 张露起 */}
+      <span data-demo-output>{`第 ${page + 1} / 4 页 · 眼下露的是第 ${page + 1} 到 ${page + 3} 张`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -911,6 +1372,63 @@ const slides = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCarouselIndicator,
+  XhCarouselIndicatorGroup,
+  XhCarouselItem,
+  XhCarouselList,
+  XhCarouselNextTrigger,
+  XhCarouselPrevTrigger,
+  XhCarouselRoot,
+  XhCarouselViewport,
+} from "@xihan-ui/react";
+
+const slides = [
+  { title: "城市夜景", background: "var(--xh-bg-brand-subtle)" },
+  { title: "海岸线", background: "color-mix(in oklab, var(--xh-fg-success) 12%, var(--xh-bg-surface))" },
+  { title: "雪山", background: "color-mix(in oklab, var(--xh-fg-warning) 12%, var(--xh-bg-surface))" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCarouselRoot slideCount={slides.length} effect="fade" loop style={{ inlineSize: "100%" }}>
+      {({ totalPages }) => (
+        <>
+          <XhCarouselPrevTrigger />
+          <XhCarouselViewport style={{ blockSize: "176px" }}>
+            <XhCarouselList>
+              {slides.map((slide, i) => (
+                <XhCarouselItem key={slide.title} index={i}>
+                  <div
+                    style={{
+                      display: "grid",
+                      placeItems: "center",
+                      blockSize: "100%",
+                      background: slide.background,
+                      color: "var(--xh-fg-default)",
+                    }}
+                  >
+                    {slide.title}
+                  </div>
+                </XhCarouselItem>
+              ))}
+            </XhCarouselList>
+          </XhCarouselViewport>
+          <XhCarouselNextTrigger />
+          <XhCarouselIndicatorGroup>
+            {Array.from({ length: totalPages }, (_, p) => (
+              <XhCarouselIndicator key={p} index={p} />
+            ))}
+          </XhCarouselIndicatorGroup>
+        </>
+      )}
+    </XhCarouselRoot>
+  );
+}
+```
+
 ```html
 <xh-carousel slide-count="3" effect="fade" loop>
   <div data-xh-part="root" style="inline-size: 100%">
@@ -957,15 +1475,13 @@ const slides = [
 
 ### 特性
 
-- 张数由 `slideCount` 声明，不从 DOM 计数；开发期挂载后若渲染出来的条目比它多（常见是漏传），诊断通道报 `carousel.slide-count-mismatch` 并在控制台告警。按需渲染时 DOM 里的条目少于张数是正常的，不报。
+- 开发期渲染出来的条目比 `slideCount` 多（常见是漏传）时，除诊断通道外还在控制台告警；按需渲染时 DOM 里的条目少于张数是正常的，不报。
 - `slidesPerPage` 与 `slidesPerMove` 分开：可以一屏三张、一次移动一张。
-- 支持纵向轨道、指针拖拽、循环与自动播放。
 - 拖拽松手后轨道带着松手速度落到目标页：轻甩一下也能翻页，往回甩则收回；不循环时首末页往外拖越拉越沉，松手弹回。
 - 分页点为 6px 圆点、点距 8px，当前页拉长为 20px 品牌胶囊；自动播放时胶囊按停留间隔显示进度。悬停、聚焦等临时暂停时进度回到起点，恢复后与计时器一起从头计满一整个间隔。
 - 分页点沿轨道的长度取 `--xh-carousel-indicator-size`（当前页 `--xh-carousel-indicator-size-current`），垂直于轨道的粗细取 `--xh-carousel-indicator-thickness`，缺省与长度同值、仍是圆点。粗细单独调小就成细横条；横条不是正方盒，圆角同时把 `--xh-carousel-indicator-radius` 换成 `var(--xh-shape-pill)`。点调细时细指针的命中区垂直于轨道多外扩一些，不低于 24px；粗指针下 44px 的命中区与伪元素画点的方式不变，点与进度条同样按粗细画。
+- 翻页与播放钮是圆形浮层面的图标钮，按下换底；sm 档不低于 24px 的最小目标、只把字形收小，紧凑档也不低于 24px，细指针下不外扩命中区。三颗钮浮在内容之上：翻页钮在两侧居中、播放钮贴右下角，视口不低于 3 × 钮径 + 24px（两倍控件内距）时互不相叠，即 sm / md 96px、lg 108px。
 - `loop` 下从末页往后翻（或首页往前翻）轨道继续朝同一方向走一张，接到首页（或末页），不倒着刷过全部页。
-- `effect="fade"` 换成淡入淡出：各张叠放在同一格，新一张淡入、旧一张同时淡出，时长与平移同一档，减弱动效下直接换；一页只放一张。
-- 指示点可以配置为悬停即切页。
 - 应用设为 `data-material="liquid"` 时，翻页与播放钮换成液态面，分页点托在一条液态胶囊上：按下层换色调，压在任何媒体上都看得清；按住控制钮时液面随手指形变。
 
 ### 组合
@@ -974,10 +1490,7 @@ const slides = [
 
 ### 最佳实践
 
-- 开启自动播放时渲染 `autoplay-trigger`：它是唯一能停止自动翻页且不会被其他交互重新启动的入口。
-- 自动播放在指针悬停或焦点进入时自动暂停，离开后重新计满一个间隔再翻页。
-- 减弱动效时自动播放不会自行启动，播放开关是用户唯一的启动入口。
-- 分页点应能看出总屏数与当前位置；自动播放时还应反馈本页剩余时间。翻页与播放按钮走 Action Control floating 档，随 `size` 取 sm / md / lg（24 / 24 / 28px、字形 12 / 16 / 20px，默认 md 24px；sm 不低于 24px 的最小目标，只把字形收小；紧凑档也不低于 24px，钮在细指针下不外扩命中区）圆形浮层面，按下换底。三颗钮浮在内容之上：翻页钮在两侧居中、播放钮贴右下角，视口不低于 3 × 钮径 + 24px（两倍控件内距）时互不相叠，即 sm / md 96px、lg 108px。
+- 开启自动播放时渲染 `autoplay-trigger`：它是唯一能停止自动翻页且不会被其他交互重新启动的入口，减弱动效下也是唯一的启动入口。
 
 ### 反模式
 
@@ -991,8 +1504,8 @@ const slides = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-carousel>` |
-| Vue 组件 | `XhCarouselAutoplayTrigger` `XhCarouselIndicator` `XhCarouselIndicatorGroup` `XhCarouselItem` `XhCarouselList` `XhCarouselNextTrigger` `XhCarouselPrevTrigger` `XhCarouselRoot` `XhCarouselViewport` |
-| 组合式函数 | `useCarousel` |
+| Vue / React 组件 | `XhCarouselAutoplayTrigger` `XhCarouselIndicator` `XhCarouselIndicatorGroup` `XhCarouselItem` `XhCarouselList` `XhCarouselNextTrigger` `XhCarouselPrevTrigger` `XhCarouselRoot` `XhCarouselViewport` |
+| Vue 组合式函数 | `useCarousel` |
 | 状态机 | `carouselMachine` |
 | 皮肤 | `@xihan-ui/styles/carousel.css` |
 
@@ -1012,13 +1525,13 @@ const slides = [
 | `allowPointerDrag` | `boolean` |  | 允许指针拖拽切页，默认 false。鼠标、触摸、触控笔一并门控。 开启后沿轨道轴的原生滚动让位给拖拽，关闭则完全没有拖拽、触摸使用原生滚动。 |
 | `spacing` | `string` |  | 张与张之间的间距，任意 CSS 长度（如 '12px'）。落为条目自身的内边距，不影响位移计算。 |
 | `effect` | `CarouselEffect` |  | 换页方式，默认 slide（轨道平移）。fade 时条目叠放、新一页淡入旧一页淡出，与平移同一段时长与曲线， 减弱动效下直接换；loop 回绕也只是一次淡变。拖拽仍按方向与速度决定翻不翻页，画面不跟手位移。 fade 一页只放一张：slidesPerPage 大于 1 时报错。 |
-| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；翻页与播放三颗钮走 Action Control floating 档，视觉盒 24 / 24 / 28px、字形 12 / 16 / 20px。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；翻页与播放三颗钮是圆形浮层钮，视觉盒 24 / 24 / 28px、字形 12 / 16 / 20px。 |
 | `translations` | `Partial<CarouselTranslations>` |  |  |
 | `onPageChange` | `(details: CarouselPageChangeDetails) => void` |  | 页码变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1158,34 +1671,36 @@ const slides = [
 | --- | --- | --- |
 | `root` | `data-autoplay` | ''（条件成立时才出现） |
 | `root` | `data-dragging` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-paused` | ''（条件成立时才出现） |
 | `viewport` | `data-dragging` | ''（条件成立时才出现） |
-| `viewport` | `data-orientation` | props.orientation |
+| `viewport` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `list` | `data-animating` | ''（条件成立时才出现） |
 | `list` | `data-dragging` | ''（条件成立时才出现） |
-| `list` | `data-effect` | props.effect |
-| `list` | `data-orientation` | props.orientation |
+| `list` | `data-effect` | 'fade' \| 'slide' |
+| `list` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `list` | `data-snapped` | ''（条件成立时才出现） |
-| `item` | `data-index` | String(index) |
+| `item` | `data-index` | 数值 |
 | `item` | `data-inview` | ''（条件成立时才出现） |
-| `item` | `data-orientation` | props.orientation |
+| `item` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `prev-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `prev-trigger` | `data-orientation` | props.orientation |
+| `prev-trigger` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-xh-action-control` | '' |
 | `prev-trigger` | `data-xh-action-display` | 'always' |
 | `prev-trigger` | `data-xh-action-profile` | 'floating' |
-| `prev-trigger` | `data-xh-action-size` | props.size |
+| `prev-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-xh-liquid` | '' |
 | `prev-trigger` | `data-xh-material` | 'frosted' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `next-trigger` | `data-orientation` | props.orientation |
+| `next-trigger` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
 | `next-trigger` | `data-xh-action-display` | 'always' |
 | `next-trigger` | `data-xh-action-profile` | 'floating' |
-| `next-trigger` | `data-xh-action-size` | props.size |
+| `next-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-xh-liquid` | '' |
 | `next-trigger` | `data-xh-material` | 'frosted' |
 | `autoplay-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -1194,13 +1709,14 @@ const slides = [
 | `autoplay-trigger` | `data-xh-action-control` | '' |
 | `autoplay-trigger` | `data-xh-action-display` | 'always' |
 | `autoplay-trigger` | `data-xh-action-profile` | 'floating' |
-| `autoplay-trigger` | `data-xh-action-size` | props.size |
+| `autoplay-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `autoplay-trigger` | `data-xh-glyph` | '' |
 | `autoplay-trigger` | `data-xh-liquid` | '' |
 | `autoplay-trigger` | `data-xh-material` | 'frosted' |
-| `indicator-group` | `data-orientation` | props.orientation |
+| `indicator-group` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `indicator-group` | `data-xh-liquid` | '' |
 | `indicator` | `data-current` | ''（条件成立时才出现） |
-| `indicator` | `data-index` | String(index) |
+| `indicator` | `data-index` | 数值 |
 | `indicator` | `data-pressed` | ''（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
@@ -1215,10 +1731,10 @@ const slides = [
 | `--xh-carousel-ease` | `item`<br>`list` | `transition`<br>`transition-timing-function` | `default`<br>`effect=fade` | `--xh-motion-ease-slide` | carousel 的 item、list 部件 transition、transition-timing-function 覆盖槽。 |
 | `--xh-carousel-icon-size` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `--xh-icon-size` | `default` | `--xh-_carousel-trigger-glyph` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-carousel-indicator-bg` | `indicator` | `background` | `@media (pointer: coarse)`<br>`default` | `--xh-bg-subtle-hover-opaque` | carousel 的 indicator 部件 background 覆盖槽。 |
-| `--xh-carousel-indicator-bg-active` | `indicator` | `background` | `@media (pointer: coarse)`<br>`current`<br>`is(:active, [data-pressed])`<br>`not([data-current])`<br>`pressed` | `--xh-fg-default` | carousel 的 indicator 部件 background 覆盖槽。 |
+| `--xh-carousel-indicator-bg-current` | `indicator` | `background` | `@media (pointer: coarse)`<br>`current`<br>`is(:active, [data-pressed])`<br>`not([data-current])`<br>`pressed` | `--xh-fg-default` | carousel 的 indicator 部件 background 覆盖槽。 |
 | `--xh-carousel-indicator-bg-hover` | `indicator` | `background` | `current`<br>`hover`<br>`not([data-current])` | `--xh-fg-muted` | carousel 的 indicator 部件 background 覆盖槽。 |
 | `--xh-carousel-indicator-bg-selected` | `indicator`<br>`root` | `background` | `@media (pointer: coarse)`<br>`autoplay`<br>`current`<br>`not([data-autoplay], [data-paused])`<br>`paused` | `--xh-bg-brand` | carousel 的 indicator、root 部件 background 覆盖槽。 |
-| `--xh-carousel-indicator-bg-selected-active` | `indicator` | `background` | `@media (pointer: coarse)`<br>`current`<br>`is(:active, [data-pressed])`<br>`pressed` | `--xh-bg-brand-active` | carousel 的 indicator 部件 background 覆盖槽。 |
+| `--xh-carousel-indicator-bg-selected-pressed` | `indicator` | `background` | `@media (pointer: coarse)`<br>`current`<br>`is(:active, [data-pressed])`<br>`pressed` | `--xh-bg-brand-active` | carousel 的 indicator 部件 background 覆盖槽。 |
 | `--xh-carousel-indicator-bg-track` | `indicator`<br>`root` | `background` | `@media (pointer: coarse)`<br>`autoplay`<br>`current`<br>`paused` | `--xh-bg-brand-subtle` | carousel 的 indicator、root 部件 background 覆盖槽。 |
 | `--xh-carousel-indicator-fg-selected` | `indicator`<br>`root` | `color` | `autoplay`<br>`current`<br>`not([data-autoplay], [data-paused])`<br>`paused` | `--xh-fg-on-brand` | carousel 的 indicator、root 部件 color 覆盖槽。 |
 | `--xh-carousel-indicator-gap` | `indicator-group` | `gap` | `default` | `--xh-space-2` | carousel 的 indicator-group 部件 gap 覆盖槽。 |
@@ -1232,8 +1748,8 @@ const slides = [
 | `--xh-carousel-indicator-target-size` | `indicator`<br>`root` | `min-block-size`<br>`min-inline-size` | `@media (pointer: coarse)`<br>`autoplay`<br>`current`<br>`hover`<br>`is(:active, [data-pressed])`<br>`not([data-autoplay], [data-paused])`<br>`not([data-current])`<br>`paused`<br>`pressed` | `44px` | carousel 的 indicator、root 部件 min-block-size、min-inline-size 覆盖槽。 |
 | `--xh-carousel-indicator-thickness` | `indicator`<br>`indicator-group`<br>`root` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-inline` | `@media (pointer: coarse)`<br>`autoplay`<br>`current`<br>`default`<br>`orientation=vertical`<br>`paused` | `--xh-carousel-indicator-size` | carousel 的 indicator、indicator-group、root 部件 block-size、inline-size、inset-block、inset-inline 覆盖槽。 |
 | `--xh-carousel-trigger-bg` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`disabled`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_material-bg`<br>`--xh-_material-bg-focus` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-carousel-trigger-bg-active` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_material-bg-pressed`<br>`--xh-bg-subtle-hover-opaque` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 background-color 覆盖槽。 |
 | `--xh-carousel-trigger-bg-hover` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_material-bg-hover`<br>`--xh-bg-subtle-opaque` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 background-color 覆盖槽。 |
+| `--xh-carousel-trigger-bg-pressed` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_material-bg-pressed`<br>`--xh-bg-subtle-hover-opaque` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 background-color 覆盖槽。 |
 | `--xh-carousel-trigger-border` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_material-border` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-carousel-trigger-fg` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_material-fg` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 color 覆盖槽。 |
 | `--xh-carousel-trigger-radius` | `autoplay-trigger`<br>`next-trigger`<br>`prev-trigger` | `border-radius` | `default` | `--xh-_action-profile-radius` | carousel 的 autoplay-trigger、next-trigger、prev-trigger 部件 border-radius 覆盖槽。 |

@@ -36,6 +36,27 @@ const stamp = new Date(2026, 7, 11, 9, 30, 5).getTime();
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTimestamp } from "@xihan-ui/react";
+
+// 三种写法都收：只写年月日的串按本地零点解读，不会掉到前一天去
+const iso = "2026-08-11T09:30:05";
+const dateOnly = "2026-08-11";
+const stamp = new Date(2026, 7, 11, 9, 30, 5).getTime();
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <XhTimestamp value={iso} />
+      <XhTimestamp value={dateOnly} />
+      <XhTimestamp value={stamp} />
+      <XhTimestamp value={new Date(2026, 7, 11, 9, 30, 5)} />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 8px">
   <!-- 三种写法都收：只写年月日的串按本地零点解读，不会掉到前一天去 -->
@@ -91,10 +112,42 @@ const types = ["date", "datetime", "relative"] as const;
   <div style="display: grid; grid-template-columns: auto auto; gap: 8px 24px; justify-content: start">
     <template v-for="type in types" :key="type">
       <code>{{ type }}</code>
-      <XhTimestamp :value="value" :type="type" :now="now" />
+      <XhTimestamp :value="value" :display="type" :now="now" />
     </template>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhTimestamp } from "@xihan-ui/react";
+import { Fragment } from "react";
+
+const value = "2026-08-11T09:30:05";
+// 参照时刻写死，示例的产出才不随打开页面的时间变
+const now = "2026-08-11T12:00:00";
+
+const types = ["date", "datetime", "relative"] as const;
+
+const grid: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "auto auto",
+  gap: "8px 24px",
+  justifyContent: "start",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={grid}>
+      {types.map(type => (
+        <Fragment key={type}>
+          <code>{type}</code>
+          <XhTimestamp value={value} display={type} now={now} />
+        </Fragment>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -108,17 +161,17 @@ const types = ["date", "datetime", "relative"] as const;
   "
 >
   <code>date</code>
-  <xh-timestamp value="2026-08-11T09:30:05" type="date" now="2026-08-11T12:00:00">
+  <xh-timestamp value="2026-08-11T09:30:05" display="date" now="2026-08-11T12:00:00">
     <time data-xh-part="root"></time>
   </xh-timestamp>
 
   <code>datetime</code>
-  <xh-timestamp value="2026-08-11T09:30:05" type="datetime" now="2026-08-11T12:00:00">
+  <xh-timestamp value="2026-08-11T09:30:05" display="datetime" now="2026-08-11T12:00:00">
     <time data-xh-part="root"></time>
   </xh-timestamp>
 
   <code>relative</code>
-  <xh-timestamp value="2026-08-11T09:30:05" type="relative" now="2026-08-11T12:00:00">
+  <xh-timestamp value="2026-08-11T09:30:05" display="relative" now="2026-08-11T12:00:00">
     <time data-xh-part="root"></time>
   </xh-timestamp>
 </div>
@@ -151,6 +204,34 @@ const patterns = [
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhTimestamp } from "@xihan-ui/react";
+
+const value = "2026-08-05T09:03:07";
+
+// 两位记号补零，一位记号不补；记号之外的字符原样留着
+const patterns = [
+  "YYYY-MM-DD HH:mm:ss",
+  "YYYY 年 M 月 D 日",
+  "M/D H:mm",
+  "YY.MM.DD",
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      {patterns.map(pattern => (
+        <div key={pattern}>
+          <code style={{ marginInlineEnd: "12px" }}>{pattern}</code>
+          <XhTimestamp value={value} format={pattern} />
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -212,11 +293,51 @@ const moments = [
 <template>
   <div style="display: grid; grid-template-columns: auto auto; gap: 8px 24px; justify-content: start">
     <template v-for="moment in moments" :key="moment">
-      <XhTimestamp :value="moment" type="relative" :now="now" locale="en-US" />
-      <XhTimestamp :value="moment" type="relative" :now="now" locale="zh-CN" />
+      <XhTimestamp :value="moment" display="relative" :now="now" locale="en-US" />
+      <XhTimestamp :value="moment" display="relative" :now="now" locale="zh-CN" />
     </template>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhTimestamp } from "@xihan-ui/react";
+import { Fragment } from "react";
+
+// 参照时刻给定后产出完全确定，不给则取当前时刻
+const now = "2026-08-11T12:00:00";
+
+const moments = [
+  "2026-08-11T11:59:40",
+  "2026-08-11T11:30:00",
+  "2026-08-11T09:00:00",
+  "2026-08-09T12:00:00",
+  // 将来的时刻
+  "2026-08-11T12:30:00",
+  // 超过三十天，没有档位可用，改报绝对日期
+  "2026-01-01T00:00:00",
+];
+
+const grid: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "auto auto",
+  gap: "8px 24px",
+  justifyContent: "start",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={grid}>
+      {moments.map(moment => (
+        <Fragment key={moment}>
+          <XhTimestamp value={moment} display="relative" now={now} locale="en-US" />
+          <XhTimestamp value={moment} display="relative" now={now} locale="zh-CN" />
+        </Fragment>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -231,7 +352,7 @@ const moments = [
 >
   <xh-timestamp
     value="2026-08-11T11:59:40"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="en-US"
   >
@@ -239,7 +360,7 @@ const moments = [
   </xh-timestamp>
   <xh-timestamp
     value="2026-08-11T11:59:40"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="zh-CN"
   >
@@ -248,7 +369,7 @@ const moments = [
 
   <xh-timestamp
     value="2026-08-11T11:30:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="en-US"
   >
@@ -256,7 +377,7 @@ const moments = [
   </xh-timestamp>
   <xh-timestamp
     value="2026-08-11T11:30:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="zh-CN"
   >
@@ -265,7 +386,7 @@ const moments = [
 
   <xh-timestamp
     value="2026-08-11T09:00:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="en-US"
   >
@@ -273,7 +394,7 @@ const moments = [
   </xh-timestamp>
   <xh-timestamp
     value="2026-08-11T09:00:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="zh-CN"
   >
@@ -282,7 +403,7 @@ const moments = [
 
   <xh-timestamp
     value="2026-08-09T12:00:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="en-US"
   >
@@ -290,7 +411,7 @@ const moments = [
   </xh-timestamp>
   <xh-timestamp
     value="2026-08-09T12:00:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="zh-CN"
   >
@@ -300,7 +421,7 @@ const moments = [
   <!-- 将来的时刻 -->
   <xh-timestamp
     value="2026-08-11T12:30:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="en-US"
   >
@@ -308,7 +429,7 @@ const moments = [
   </xh-timestamp>
   <xh-timestamp
     value="2026-08-11T12:30:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="zh-CN"
   >
@@ -318,7 +439,7 @@ const moments = [
   <!-- 超过三十天，没有档位可用，改报绝对日期 -->
   <xh-timestamp
     value="2026-01-01T00:00:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="en-US"
   >
@@ -326,7 +447,7 @@ const moments = [
   </xh-timestamp>
   <xh-timestamp
     value="2026-01-01T00:00:00"
-    type="relative"
+    display="relative"
     now="2026-08-11T12:00:00"
     locale="zh-CN"
   >
@@ -351,11 +472,39 @@ const meetingAt = openedAt + 2 * 60 * 1000 + 5 * 1000;
 <template>
   <div style="display: grid; grid-template-columns: auto auto; gap: 8px 24px; justify-content: start">
     <span>打开本页</span>
-    <XhTimestamp :value="openedAt" type="relative" />
+    <XhTimestamp :value="openedAt" display="relative" />
     <span>下一场会议</span>
-    <XhTimestamp :value="meetingAt" type="relative" />
+    <XhTimestamp :value="meetingAt" display="relative" />
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhTimestamp } from "@xihan-ui/react";
+import { useState } from "react";
+
+const grid: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "auto auto",
+  gap: "8px 24px",
+  justifyContent: "start",
+};
+
+export default function Demo(): ReactNode {
+  // 打开页面的那一刻，与两分钟之后的一个日程
+  const [openedAt] = useState(() => Date.now());
+  const meetingAt = openedAt + 2 * 60 * 1000 + 5 * 1000;
+
+  return (
+    <div style={grid}>
+      <span>打开本页</span>
+      <XhTimestamp value={openedAt} display="relative" />
+      <span>下一场会议</span>
+      <XhTimestamp value={meetingAt} display="relative" />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -368,11 +517,11 @@ const meetingAt = openedAt + 2 * 60 * 1000 + 5 * 1000;
   "
 >
   <span>打开本页</span>
-  <xh-timestamp id="timestamp-live-opened" type="relative">
+  <xh-timestamp id="timestamp-live-opened" display="relative">
     <time data-xh-part="root"></time>
   </xh-timestamp>
   <span>下一场会议</span>
-  <xh-timestamp id="timestamp-live-meeting" type="relative">
+  <xh-timestamp id="timestamp-live-meeting" display="relative">
     <time data-xh-part="root"></time>
   </xh-timestamp>
 </div>
@@ -411,6 +560,41 @@ const zones = [
     </template>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhTimestamp } from "@xihan-ui/react";
+import { Fragment } from "react";
+
+// 同一个时刻：带 Z 的串是确切时刻，与时区无关
+const launch = "2026-08-11T01:30:00Z";
+
+const zones = [
+  { label: "上海", timeZone: "Asia/Shanghai" },
+  { label: "伦敦", timeZone: "Europe/London" },
+  { label: "纽约", timeZone: "America/New_York" },
+];
+
+const grid: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "auto auto",
+  gap: "8px 24px",
+  justifyContent: "start",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={grid}>
+      {zones.map(zone => (
+        <Fragment key={zone.timeZone}>
+          <span>{zone.label}</span>
+          <XhTimestamp value={launch} timeZone={zone.timeZone} locale="zh-CN" />
+        </Fragment>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -452,7 +636,7 @@ const zones = [
 
 ### 特性
 
-- `type` 切换绝对与相对；相对说法一分钟以内是「现在」，其余按分、时、天取整，过去与将来都认，离现在三十天及以上退回绝对日期。
+- `display` 切换绝对与相对；相对说法一分钟以内是「现在」，其余按分、时、天取整，过去与将来都认，离现在三十天及以上退回绝对日期。
 - 用词与缺省日期写法由 `Intl.RelativeTimeFormat` / `Intl.DateTimeFormat` 按 `locale` 给出，任何语言都可用；未提供时跟随宿主浏览器语言，读取失败时使用 `en-US`。`translations.justNow` 可换掉「现在」那一档的说法。
 - `format` 自定义格式串，只改变显示文本，`datetime` 属性不变。
 - `timeZone` 给了 IANA 时区名就按那个时区的墙钟显示，`datetime` 带上偏移量；不带偏移量的 `value` 串也按这个时区解读。认不出的时区落 `invalid`。
@@ -479,7 +663,7 @@ const zones = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-timestamp>` |
-| Vue 组件 | `XhTimestamp` |
+| Vue / React 组件 | `XhTimestamp` |
 | 状态机 | `timestampMachine` |
 | 皮肤 | `@xihan-ui/styles/timestamp.css` |
 
@@ -487,13 +671,13 @@ const zones = [
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
+| `display` | `TimestampDisplay` |  | 呈现方式：date 只到日、datetime 到秒、relative 表述为「几分钟前」「几分钟后」，默认 datetime。 |
 | `format` | `string` |  | 自定义格式串，记号为 YYYY / YY / MM / M / DD / D / HH / H / mm / m / ss / s。 提供后覆盖该语言的缺省写法；relative 型下只在回退为绝对日期时使用。 |
 | `locale` | `string` |  | BCP 47 语言标记，决定相对说法的用词与缺省的日期写法，任何语言都由 Intl 给出。 未提供时按宿主语言，宿主也没有时按 en-US。它只切换面向用户的文本，datetime 与语言无关。 |
 | `now` | `TimestampValue` |  | 计算相对说法时的参照时刻，默认取当前时刻并自动刷新。提供后整个组件的产出完全由入参决定，不再刷新。 |
 | `refreshInterval` | `number` |  | 相对型的刷新间隔（毫秒）。缺省按距今远近自适应：文字只在跨过分钟、小时、天的边界时才变， 就只在那一刻刷新；给正数按固定间隔刷新，给 0 不刷新。页面隐藏或元素离开视口时暂停，回来时立即刷新一次。 这是停留时长，不是动效，不受减弱动效影响。 |
 | `timeZone` | `string` |  | IANA 时区名（如 `Asia/Shanghai`）。给了就按这个时区的墙钟显示，datetime 带上该时区的偏移量； 不带偏移量的 `value` 串也按这个时区解读。未提供时按运行时本地、datetime 不带偏移量。认不出的时区落 invalid。 |
 | `translations` | `Partial<TimestampTranslations>` |  |  |
-| `type` | `TimestampType` |  | 呈现方式：date 只到日、datetime 到秒、relative 表述为「几分钟前」「几分钟后」，默认 datetime。 |
 | `value` | `TimestampValue` |  | 要显示的时刻。只写年月日的串按零点解读；不带偏移量的串按 `timeZone` 的墙钟解读，没给时区时按本地。 |
 
 ### 状态
@@ -546,7 +730,7 @@ const zones = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-format` | props.type |
+| `root` | `data-display` | 'date' \| 'datetime' \| 'relative' |
 | `root` | `data-relative` | ''（条件成立时才出现） |
 | `root` | `data-state` | 'empty' |
 

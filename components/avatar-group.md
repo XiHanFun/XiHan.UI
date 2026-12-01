@@ -37,6 +37,30 @@ const members = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarGroupRoot, XhAvatarRoot } from "@xihan-ui/react";
+
+const members = [
+  { label: "曦", tone: "brand" },
+  { label: "寒", tone: "success" },
+  { label: "懿", tone: "warning" },
+  { label: "承", tone: "info" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhAvatarGroupRoot>
+      {members.map(member => (
+        <XhAvatarRoot key={member.label} tone={member.tone}>
+          <XhAvatarFallback>{member.label}</XhAvatarFallback>
+        </XhAvatarRoot>
+      ))}
+    </XhAvatarGroupRoot>
+  );
+}
+```
+
 ```html
 <xh-avatar-group>
   <div data-xh-part="root">
@@ -81,14 +105,14 @@ const members = [
 import { XhAvatarFallback, XhAvatarGroupOverflowItem, XhAvatarGroupRoot, XhAvatarRoot } from "@xihan-ui/vue";
 
 const members = ["曦", "寒", "懿", "承", "临", "旭"];
-const max = 4;
+const maxVisible = 4;
 
-const shown = members.slice(0, max);
+const shown = members.slice(0, maxVisible);
 const rest = members.length - shown.length;
 </script>
 
 <template>
-  <XhAvatarGroupRoot :max="max">
+  <XhAvatarGroupRoot :max-visible="maxVisible">
     <XhAvatarRoot v-for="m in shown" :key="m">
       <XhAvatarFallback>{{ m }}</XhAvatarFallback>
     </XhAvatarRoot>
@@ -99,8 +123,34 @@ const rest = members.length - shown.length;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarGroupOverflowItem, XhAvatarGroupRoot, XhAvatarRoot } from "@xihan-ui/react";
+
+const members = ["曦", "寒", "懿", "承", "临", "旭"];
+const maxVisible = 4;
+
+const shown = members.slice(0, maxVisible);
+const rest = members.length - shown.length;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhAvatarGroupRoot maxVisible={maxVisible}>
+      {shown.map(m => (
+        <XhAvatarRoot key={m}>
+          <XhAvatarFallback>{m}</XhAvatarFallback>
+        </XhAvatarRoot>
+      ))}
+
+      {/* 计数那一枚没有图，写什么都行 */}
+      {rest > 0 && <XhAvatarGroupOverflowItem>{`+${rest}`}</XhAvatarGroupOverflowItem>}
+    </XhAvatarGroupRoot>
+  );
+}
+```
+
 ```html
-<xh-avatar-group max="4">
+<xh-avatar-group max-visible="4">
   <div data-xh-part="root">
     <xh-avatar>
       <span data-xh-part="root">
@@ -143,7 +193,7 @@ const shown = ["曦", "寒", "懿"];
 
 <template>
   <div style="display: grid; gap: 16px; justify-items: start">
-    <XhAvatarGroupRoot v-for="s in sizes" :key="s" :size="s" :max="3">
+    <XhAvatarGroupRoot v-for="s in sizes" :key="s" :size="s" :max-visible="3">
       <XhAvatarRoot v-for="m in shown" :key="m">
         <XhAvatarFallback>{{ m }}</XhAvatarFallback>
       </XhAvatarRoot>
@@ -153,9 +203,34 @@ const shown = ["曦", "寒", "懿"];
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarGroupOverflowItem, XhAvatarGroupRoot, XhAvatarRoot } from "@xihan-ui/react";
+
+const sizes = ["sm", "md", "lg"] as const;
+const shown = ["曦", "寒", "懿"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "16px", justifyItems: "start" }}>
+      {sizes.map(s => (
+        <XhAvatarGroupRoot key={s} size={s} maxVisible={3}>
+          {shown.map(m => (
+            <XhAvatarRoot key={m}>
+              <XhAvatarFallback>{m}</XhAvatarFallback>
+            </XhAvatarRoot>
+          ))}
+          <XhAvatarGroupOverflowItem>+3</XhAvatarGroupOverflowItem>
+        </XhAvatarGroupRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 16px; justify-items: start">
-  <xh-avatar-group size="sm" max="3">
+  <xh-avatar-group size="sm" max-visible="3">
     <div data-xh-part="root">
       <xh-avatar>
         <span data-xh-part="root">
@@ -176,7 +251,7 @@ const shown = ["曦", "寒", "懿"];
     </div>
   </xh-avatar-group>
 
-  <xh-avatar-group size="md" max="3">
+  <xh-avatar-group size="md" max-visible="3">
     <div data-xh-part="root">
       <xh-avatar>
         <span data-xh-part="root">
@@ -197,7 +272,7 @@ const shown = ["曦", "寒", "懿"];
     </div>
   </xh-avatar-group>
 
-  <xh-avatar-group size="lg" max="3">
+  <xh-avatar-group size="lg" max-visible="3">
     <div data-xh-part="root">
       <xh-avatar>
         <span data-xh-part="root">
@@ -240,7 +315,7 @@ const tokens = {
 </script>
 
 <template>
-  <XhAvatarGroupRoot :max="4" :style="tokens">
+  <XhAvatarGroupRoot :max-visible="4" :style="tokens">
     <XhAvatarRoot v-for="m in shown" :key="m">
       <XhAvatarFallback>{{ m }}</XhAvatarFallback>
     </XhAvatarRoot>
@@ -249,8 +324,36 @@ const tokens = {
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarGroupOverflowItem, XhAvatarGroupRoot, XhAvatarRoot } from "@xihan-ui/react";
+
+const shown = ["曦", "寒", "懿", "承"];
+
+// 方头像、叠得更深、计数那一枚也跟着换形状
+const tokens = {
+  "--xh-avatar-group-size": "34px",
+  "--xh-avatar-group-overlap": "14px",
+  "--xh-avatar-group-radius": "var(--xh-radius-md)",
+  "--xh-avatar-radius": "var(--xh-radius-md)",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhAvatarGroupRoot maxVisible={4} style={tokens}>
+      {shown.map(m => (
+        <XhAvatarRoot key={m}>
+          <XhAvatarFallback>{m}</XhAvatarFallback>
+        </XhAvatarRoot>
+      ))}
+      <XhAvatarGroupOverflowItem>+2</XhAvatarGroupOverflowItem>
+    </XhAvatarGroupRoot>
+  );
+}
+```
+
 ```html
-<xh-avatar-group max="4">
+<xh-avatar-group max-visible="4">
   <!-- 方头像、叠得更深、计数那一枚也跟着换形状 -->
   <div
     data-xh-part="root"
@@ -320,14 +423,14 @@ const members = [
   { initial: "言", name: "言蹊", role: "产品" },
   { initial: "知", name: "知远", role: "数据" },
 ];
-const max = 4;
+const maxVisible = 4;
 
-const shown = members.slice(0, max);
-const rest = members.slice(max);
+const shown = members.slice(0, maxVisible);
+const rest = members.slice(maxVisible);
 </script>
 
 <template>
-  <XhAvatarGroupRoot :max="max">
+  <XhAvatarGroupRoot :max-visible="maxVisible">
     <XhAvatarRoot v-for="m in shown" :key="m.name">
       <XhAvatarFallback>{{ m.initial }}</XhAvatarFallback>
     </XhAvatarRoot>
@@ -367,8 +470,91 @@ const rest = members.slice(max);
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhAvatarFallback,
+  XhAvatarGroupRoot,
+  XhAvatarRoot,
+  XhButton,
+  XhListItem,
+  XhListItemContent,
+  XhListItemDescription,
+  XhListItemMedia,
+  XhListItemTitle,
+  XhListRoot,
+  XhPopoverContent,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+
+const members = [
+  { initial: "曦", name: "曦寒", role: "负责人" },
+  { initial: "寒", name: "寒松", role: "前端" },
+  { initial: "懿", name: "懿安", role: "设计" },
+  { initial: "承", name: "承泽", role: "后端" },
+  { initial: "临", name: "临川", role: "测试" },
+  { initial: "旭", name: "旭东", role: "运维" },
+  { initial: "言", name: "言蹊", role: "产品" },
+  { initial: "知", name: "知远", role: "数据" },
+];
+const maxVisible = 4;
+
+const shown = members.slice(0, maxVisible);
+const rest = members.slice(maxVisible);
+
+// 计数那一枚换成按钮：直径、圆形与字号跟着组走。自定义属性不在 CSSProperties 的键里，整份样式按它断言
+const countStyle = {
+  "--xh-button-h": "var(--xh-avatar-size)",
+  "--xh-button-radius": "var(--xh-shape-circle)",
+  "--xh-button-font-size": "var(--xh-avatar-font-size)",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhAvatarGroupRoot maxVisible={maxVisible}>
+      {shown.map(m => (
+        <XhAvatarRoot key={m.name}>
+          <XhAvatarFallback>{m.initial}</XhAvatarFallback>
+        </XhAvatarRoot>
+      ))}
+
+      <XhPopoverRoot placement="bottom-start">
+        <XhPopoverTrigger asChild>
+          <XhButton variant="subtle" iconOnly aria-label={`还有 ${rest.length} 位成员`} style={countStyle}>
+            {`+${rest.length}`}
+          </XhButton>
+        </XhPopoverTrigger>
+        <XhPopoverPositioner>
+          <XhPopoverContent>
+            <XhPopoverTitle>{`还有 ${rest.length} 位成员`}</XhPopoverTitle>
+            <XhListRoot size="sm">
+              {rest.map(m => (
+                <XhListItem key={m.name}>
+                  <XhListItemMedia>
+                    <XhAvatarRoot size="sm">
+                      <XhAvatarFallback>{m.initial}</XhAvatarFallback>
+                    </XhAvatarRoot>
+                  </XhListItemMedia>
+                  <XhListItemContent>
+                    <XhListItemTitle>{m.name}</XhListItemTitle>
+                    <XhListItemDescription>{m.role}</XhListItemDescription>
+                  </XhListItemContent>
+                </XhListItem>
+              ))}
+            </XhListRoot>
+          </XhPopoverContent>
+        </XhPopoverPositioner>
+      </XhPopoverRoot>
+    </XhAvatarGroupRoot>
+  );
+}
+```
+
 ```html
-<xh-avatar-group max="4">
+<xh-avatar-group max-visible="4">
   <div data-xh-part="root">
     <xh-avatar>
       <span data-xh-part="root">
@@ -481,7 +667,7 @@ const rest = members.slice(max);
 
 ### 特性
 
-- `max` 决定显示数量，其余进入 `overflow-item` 计数。
+- `maxVisible` 决定显示数量，其余进入 `overflow-item` 计数。
 - 尺寸写在组上，组内头像一并跟随。
 
 ### 组合
@@ -505,7 +691,7 @@ const rest = members.slice(max);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-avatar-group>` |
-| Vue 组件 | `XhAvatarGroupOverflowItem` `XhAvatarGroupRoot` |
+| Vue / React 组件 | `XhAvatarGroupOverflowItem` `XhAvatarGroupRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/avatar-group.css` |
 
@@ -513,7 +699,7 @@ const rest = members.slice(max);
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `max` | `number` |  | 展示上限：本组展示的头像数量，其余收进 overflow-item。 头像由作者渲染，因此裁切数量与 +N 中的 N 都由作者决定； 组件把这个上限如实写入根上的 data-max。 |
+| `maxVisible` | `number` |  | 展示上限：本组展示的头像数量，其余收进 overflow-item。 头像由作者渲染，因此裁切数量与 +N 中的 N 都由作者决定； 组件把这个上限如实写入根上的 data-max。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，写入根上并沿继承流下发给组内每一个头像。 |
 
 ### connect API

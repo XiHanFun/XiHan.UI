@@ -14,13 +14,13 @@ XiHan.UI 是一套框架无关的组件库：状态机与无障碍逻辑位于�
 | --- | --- | --- |
 | 适配器 | `@xihan-ui/vue`、`@xihan-ui/react`、`@xihan-ui/web-components` | 将同一份属性和行为接到各自宿主 |
 | 无头内核 | `@xihan-ui/headless` | 解剖、状态机与 `connect` |
-| 原语 | `@xihan-ui/core`、`position`、`motion`、`pointer` | 运行时、定位、动效与指针会话 |
+| 原语 | `@xihan-ui/core`、`position`、`motion`、`pointer`、`viz`、`expression` | 运行时、定位、动效、指针会话、图表引擎与受限表达式 |
 | 表现 | `@xihan-ui/tokens`、`@xihan-ui/styles` | 共享令牌与纯 CSS 皮肤 |
 
 由此带来四条可验证的性质：
 
 - 同一份行为，三种宿主。Vue、React 与自定义元素共享状态机和 `connect`；文档站提供对应框架示例，覆盖情况由示例门禁核对。
-- 样式与逻辑解耦。皮肤只识别 `data-scope` / `data-part` / `data-*` 状态属性，不识别框架，也不识别类名。整体更换皮肤不需要修改 JS。
+- 样式与逻辑解耦。皮肤按 `data-scope` / `data-part` 与 `data-*` 状态属性书写，不依赖框架，也不依赖框架生成的类名；发布产物以挂载类 `.xh-scope-<组件>` 领头，特异性不变（见[皮肤与样式分层](./guide/styling)）。整体更换皮肤不需要修改 JS。
 - 无障碍是判据。每个组件都有一份机读的键盘规格表，它同时是测试的分母：用例少覆盖一条即判套件失败。
 - 依赖面收敛。库包的运行时代码不引入第三方依赖，适配器只依赖各自的宿主框架。日期运算、定位、代码着色、Web Components 响应式基类均为自研。
 
@@ -42,5 +42,5 @@ XiHan.UI 是一套框架无关的组件库：状态机与无障碍逻辑位于�
 - 同生态的另外两个仓库：[XiHan.Framework 开发框架](https://framework.docs.xihanfun.com/)、[XiHan.BasicApp 基础应用](https://basicapp.docs.xihanfun.com/)
 
 ::: tip 与 XiHan.BasicApp 的关系
-XiHan.BasicApp 的前端构建于 XiHan.UI 之上：自 BasicApp v4.0.0 起整体使用本库重建，是组件库在真实业务中的第一个大体量消费方。BasicApp 的前端约定见[基础应用前端手册](https://basicapp.docs.xihanfun.com/frontend/introduction)。
+XiHan.BasicApp 的前端构建于 XiHan.UI 之上：自 BasicApp v4.0.0 起整体使用本库重建，是组件库在真实业务中的第一个大体量消费方，要看组件库在真实业务里怎么用，可以读它的前端源码。BasicApp 的前端约定见[基础应用前端手册](https://basicapp.docs.xihanfun.com/frontend/introduction)。
 :::

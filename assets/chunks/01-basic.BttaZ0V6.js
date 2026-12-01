@@ -1,0 +1,1 @@
+import{n as e}from"./normalize-props.HJAfD-nX.js";import{a as t}from"./password-input.D3hBVZLK.js";var n=e();function r(){return(0,n.jsx)(t,{label:`密码`,placeholder:`请输入密码`,translations:{visibilityTriggerShow:`显示密码`,visibilityTriggerHide:`隐藏密码`,capsLockOn:`大写锁定已打开`,strengthMeter:`密码强度`}})}export{r as default};

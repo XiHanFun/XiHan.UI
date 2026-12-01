@@ -20,18 +20,7 @@ import { ArrowDownIcon } from "@xihan-ui/icons";
 
 作者未向部件写入内容时，皮肤会绘制一个默认字形：多选框的勾、下拉框的箭头、清空按钮的叉、表头的排序方向、树的展开把手、数字框的加减号。这些图形不是字符，而是图标包中对应的 SVG：令牌 `--xh-glyph-mark-*` 的取值是 `url("data:image/svg+xml,…")`，皮肤把它用作 `mask-image`、以 `currentColor` 着色，因此随语气、悬停、禁用自动变色，与使用 `<XhIcon>` 绘制的结果一致。
 
-| 令牌 | 取自 | 用途 |
-| --- | --- | --- |
-| `--xh-glyph-mark-check` | `check` | 各列表族的条目勾、多选框、树、穿梭框、表格勾选把手、步骤条已完成 |
-| `--xh-glyph-mark-minus` | `minus` | 半选横杠；number-field 的减号 |
-| `--xh-glyph-mark-plus` | `plus` | number-field 的加号、悬浮按钮 |
-| `--xh-glyph-mark-close` | `x` | 清空钮、关闭钮、标签与文件条目的删除钮 |
-| `--xh-glyph-mark-chevron-down` · `-up` · `-left` · `-right` | `chevron-*` | 展开箭头、树与侧栏的分支把手、轮播与穿梭框的翻页、回到顶部 |
-| `--xh-glyph-mark-sort` · `-sort-asc` · `-sort-desc` | `arrow-up-down` / `arrow-up` / `arrow-down` | table 的排序方向 |
-| `--xh-glyph-mark-filter` | `filter` | table 数据驱动模式下列头里的筛选钮 |
-| `--xh-glyph-mark-info` · `-warning` | `info` / `triangle-alert` | 命令式 dialog 的类型徽记，以及 notification 的状态字形 |
-| `--xh-glyph-mark-zoom-in` · `-zoom-out` · `-rotate-left` · `-rotate-right` · `-flip-horizontal` · `-flip-vertical` | 同名图标 | image-viewer 的工具条 |
-| `--xh-glyph-mark-required` | `'*'` | field · fieldset 的必填星号（这是文字，不是图标） |
+令牌清单与各自的用途见设计册的[兜底字形](../design/icons#兜底字形)。
 
 ### 替换方式
 

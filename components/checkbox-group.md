@@ -37,6 +37,28 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckboxGroupRoot } from "@xihan-ui/react";
+
+const items = [
+  { value: "email", label: "邮件" },
+  { value: "sms", label: "短信" },
+  { value: "push", label: "推送通知" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCheckboxGroupRoot
+      collection={items}
+      defaultValue={["email"]}
+      label="通知方式"
+      name="notification"
+    />
+  );
+}
+```
+
 ```html
 <xh-checkbox-group default-value="email" name="notification">
   <div data-xh-part="root">
@@ -65,6 +87,12 @@ const items = [
 加粗的是必需部件。
 
 `data-scope="checkbox-group"`：**`root`** · `label` · `item` · `indicator` · `item-text` · `item-description` · `hidden-input` · `select-all-trigger`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+`label` 给标题文字，每个条目带表单影子、方框、文字与说明。Web Components 里标题与条目文字可以写在宿主的直接子节点上接管：`slot="label"`、`slot="item:<值>"`。
+
+标准结构不铺的部件：`select-all-trigger`。
 
 ## 示例
 
@@ -105,6 +133,40 @@ const itemValues = items.map(t => t.value);
     </XhCheckboxGroupItem>
   </XhCheckboxGroupRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCheckboxGroupIndicator,
+  XhCheckboxGroupItem,
+  XhCheckboxGroupItemText,
+  XhCheckboxGroupLabel,
+  XhCheckboxGroupRoot,
+  XhCheckboxGroupSelectAllTrigger,
+} from "@xihan-ui/react";
+
+const items = [
+  { value: "email", label: "邮件" },
+  { value: "sms", label: "短信" },
+  { value: "push", label: "推送通知" },
+];
+const itemValues = items.map(t => t.value);
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCheckboxGroupRoot defaultValue={["email"]} itemValues={itemValues}>
+      <XhCheckboxGroupLabel>通知方式</XhCheckboxGroupLabel>
+      <XhCheckboxGroupSelectAllTrigger>全选</XhCheckboxGroupSelectAllTrigger>
+      {items.map(item => (
+        <XhCheckboxGroupItem key={item.value} value={item.value}>
+          <XhCheckboxGroupIndicator />
+          <XhCheckboxGroupItemText>{item.label}</XhCheckboxGroupItemText>
+        </XhCheckboxGroupItem>
+      ))}
+    </XhCheckboxGroupRoot>
+  );
+}
 ```
 
 ```html
@@ -158,6 +220,32 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckboxGroupRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "email", label: "邮件" },
+  { value: "sms", label: "短信" },
+  { value: "push", label: "推送" },
+];
+
+export default function Demo(): ReactNode {
+  const [channels, setChannels] = useState<string[]>(["email"]);
+
+  return (
+    <XhCheckboxGroupRoot
+      value={channels}
+      onValueChange={details => setChannels(details.value)}
+      collection={items}
+      label="通知渠道"
+      orientation="horizontal"
+    />
+  );
+}
+```
+
 ```html
 <xh-checkbox-group default-value="email" orientation="horizontal">
   <div data-xh-part="root">
@@ -181,13 +269,19 @@ const items = [
 </xh-checkbox-group>
 ```
 
-### 禁用与只读
+### 尺寸与状态
 
-禁用项不可操作，只读项仍可聚焦
+size 决定方框与条目文字的几何档位，组标题不随档；禁用项不可操作，只读项仍可聚焦
 
 ```vue
 <script setup lang="ts">
 import { XhCheckboxGroupRoot } from "@xihan-ui/vue";
+
+const sizes = ["sm", "md", "lg"] as const;
+const channels = [
+  { value: "email", label: "邮件" },
+  { value: "sms", label: "短信" },
+];
 
 const items = [
   { value: "cheese", label: "芝士" },
@@ -202,143 +296,175 @@ const partly = [
 </script>
 
 <template>
-  <XhCheckboxGroupRoot :default-value="['cheese']" :collection="items" label="整组禁用" disabled />
+  <div style="display: grid; gap: var(--xh-space-6)">
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-8); align-items: flex-start">
+      <XhCheckboxGroupRoot
+        v-for="s in sizes"
+        :key="s"
+        :collection="channels"
+        :default-value="['email']"
+        :label="s"
+        :size="s"
+      />
+    </div>
 
-  <XhCheckboxGroupRoot :default-value="['cheese']" :collection="items" label="整组只读" read-only />
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-8); align-items: flex-start">
+      <XhCheckboxGroupRoot :default-value="['cheese']" :collection="items" label="整组禁用" disabled />
 
-  <XhCheckboxGroupRoot :default-value="['cheese']" :collection="partly" label="单项禁用" />
+      <XhCheckboxGroupRoot :default-value="['cheese']" :collection="items" label="整组只读" read-only />
+
+      <XhCheckboxGroupRoot :default-value="['cheese']" :collection="partly" label="单项禁用" />
+    </div>
+  </div>
 </template>
 ```
 
-```html
-<xh-checkbox-group default-value="cheese" disabled>
-  <div data-xh-part="root">
-    <span data-xh-part="label">整组禁用</span>
-    <div data-xh-part="item" value="cheese">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">芝士</span>
-    </div>
-    <div data-xh-part="item" value="bacon">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">培根</span>
-    </div>
-  </div>
-</xh-checkbox-group>
-
-<xh-checkbox-group default-value="cheese" read-only>
-  <div data-xh-part="root">
-    <span data-xh-part="label">整组只读</span>
-    <div data-xh-part="item" value="cheese">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">芝士</span>
-    </div>
-    <div data-xh-part="item" value="bacon">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">培根</span>
-    </div>
-  </div>
-</xh-checkbox-group>
-
-<xh-checkbox-group default-value="cheese">
-  <div data-xh-part="root">
-    <span data-xh-part="label">单项禁用</span>
-    <div data-xh-part="item" value="cheese">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">芝士</span>
-    </div>
-    <!-- 单项禁用写在条目节点上 -->
-    <div data-xh-part="item" value="truffle" aria-disabled="true">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">松露</span>
-    </div>
-  </div>
-</xh-checkbox-group>
-```
-
-### 尺寸
-
-size 决定方框与条目文字的几何档位，组标题不随档
-
-```vue
-<script setup lang="ts">
-import { XhCheckboxGroupRoot } from "@xihan-ui/vue";
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckboxGroupRoot } from "@xihan-ui/react";
 
 const sizes = ["sm", "md", "lg"] as const;
-const items = [
+const channels = [
   { value: "email", label: "邮件" },
   { value: "sms", label: "短信" },
 ];
-</script>
 
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-    <XhCheckboxGroupRoot
-      v-for="s in sizes"
-      :key="s"
-      :collection="items"
-      :default-value="['email']"
-      :label="s"
-      :size="s"
-    />
-  </div>
-</template>
+const items = [
+  { value: "cheese", label: "芝士" },
+  { value: "bacon", label: "培根" },
+];
+
+// 单项禁用写在数据里，条目部件上不必再声明一遍
+const partly = [
+  { value: "cheese", label: "芝士" },
+  { value: "truffle", label: "松露", disabled: true },
+];
+
+const row = { display: "flex", flexWrap: "wrap", gap: "var(--xh-space-8)", alignItems: "flex-start" } as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)" }}>
+      <div style={row}>
+        {sizes.map(s => (
+          <XhCheckboxGroupRoot key={s} collection={channels} defaultValue={["email"]} label={s} size={s} />
+        ))}
+      </div>
+
+      <div style={row}>
+        <XhCheckboxGroupRoot defaultValue={["cheese"]} collection={items} label="整组禁用" disabled />
+
+        <XhCheckboxGroupRoot defaultValue={["cheese"]} collection={items} label="整组只读" readOnly />
+
+        <XhCheckboxGroupRoot defaultValue={["cheese"]} collection={partly} label="单项禁用" />
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
-<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-  <xh-checkbox-group size="sm" default-value="email">
-    <div data-xh-part="root">
-      <span data-xh-part="label">sm</span>
-      <div data-xh-part="item" value="email">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">邮件</span>
+<div style="display: grid; gap: var(--xh-space-6)">
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-8); align-items: flex-start">
+    <xh-checkbox-group size="sm" default-value="email">
+      <div data-xh-part="root">
+        <span data-xh-part="label">sm</span>
+        <div data-xh-part="item" value="email">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">邮件</span>
+        </div>
+        <div data-xh-part="item" value="sms">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">短信</span>
+        </div>
       </div>
-      <div data-xh-part="item" value="sms">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">短信</span>
-      </div>
-    </div>
-  </xh-checkbox-group>
+    </xh-checkbox-group>
 
-  <xh-checkbox-group default-value="email">
-    <div data-xh-part="root">
-      <span data-xh-part="label">md</span>
-      <div data-xh-part="item" value="email">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">邮件</span>
+    <xh-checkbox-group default-value="email">
+      <div data-xh-part="root">
+        <span data-xh-part="label">md</span>
+        <div data-xh-part="item" value="email">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">邮件</span>
+        </div>
+        <div data-xh-part="item" value="sms">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">短信</span>
+        </div>
       </div>
-      <div data-xh-part="item" value="sms">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">短信</span>
-      </div>
-    </div>
-  </xh-checkbox-group>
+    </xh-checkbox-group>
 
-  <xh-checkbox-group size="lg" default-value="email">
-    <div data-xh-part="root">
-      <span data-xh-part="label">lg</span>
-      <div data-xh-part="item" value="email">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">邮件</span>
+    <xh-checkbox-group size="lg" default-value="email">
+      <div data-xh-part="root">
+        <span data-xh-part="label">lg</span>
+        <div data-xh-part="item" value="email">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">邮件</span>
+        </div>
+        <div data-xh-part="item" value="sms">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">短信</span>
+        </div>
       </div>
-      <div data-xh-part="item" value="sms">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">短信</span>
+    </xh-checkbox-group>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-8); align-items: flex-start">
+    <xh-checkbox-group default-value="cheese" disabled>
+      <div data-xh-part="root">
+        <span data-xh-part="label">整组禁用</span>
+        <div data-xh-part="item" value="cheese">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">芝士</span>
+        </div>
+        <div data-xh-part="item" value="bacon">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">培根</span>
+        </div>
       </div>
-    </div>
-  </xh-checkbox-group>
+    </xh-checkbox-group>
+
+    <xh-checkbox-group default-value="cheese" read-only>
+      <div data-xh-part="root">
+        <span data-xh-part="label">整组只读</span>
+        <div data-xh-part="item" value="cheese">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">芝士</span>
+        </div>
+        <div data-xh-part="item" value="bacon">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">培根</span>
+        </div>
+      </div>
+    </xh-checkbox-group>
+
+    <xh-checkbox-group default-value="cheese">
+      <div data-xh-part="root">
+        <span data-xh-part="label">单项禁用</span>
+        <div data-xh-part="item" value="cheese">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">芝士</span>
+        </div>
+        <!-- 单项禁用写在条目节点上 -->
+        <div data-xh-part="item" value="truffle" aria-disabled="true">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">松露</span>
+        </div>
+      </div>
+    </xh-checkbox-group>
+  </div>
 </div>
 ```
 
@@ -366,6 +492,29 @@ const items = [
     style="max-inline-size: 24rem"
   />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckboxGroupRoot } from "@xihan-ui/react";
+
+const items = [
+  { value: "email", label: "邮件", description: "每天早上汇总一封" },
+  { value: "sms", label: "短信", description: "只发需要立即处理的事项" },
+  { value: "push", label: "推送通知", description: "在手机与桌面端即时提醒" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCheckboxGroupRoot
+      variant="card"
+      collection={items}
+      defaultValue={["email"]}
+      label="通知方式"
+      style={{ maxInlineSize: "24rem" }}
+    />
+  );
+}
 ```
 
 ```html
@@ -396,7 +545,7 @@ const items = [
 
 ### 限定选择数
 
-min / max 约束选中数：选满时没选的项置灰，降到下限时已选的项摘不掉
+minSelected / maxSelected 约束选中数：选满时没选的项置灰，降到下限时已选的项摘不掉
 
 ```vue
 <script setup lang="ts">
@@ -417,7 +566,7 @@ const items = [
 </script>
 
 <template>
-  <XhCheckboxGroupRoot v-slot="{ value, atMax }" :default-value="['design']" :min="1" :max="2">
+  <XhCheckboxGroupRoot v-slot="{ value, atMax }" :default-value="['design']" :min-selected="1" :max-selected="2">
     <XhCheckboxGroupLabel>擅长方向（选 1 到 2 项）</XhCheckboxGroupLabel>
     <XhCheckboxGroupItem v-for="item in items" :key="item.value" :value="item.value">
       <XhCheckboxGroupIndicator />
@@ -428,8 +577,45 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCheckboxGroupIndicator,
+  XhCheckboxGroupItem,
+  XhCheckboxGroupItemText,
+  XhCheckboxGroupLabel,
+  XhCheckboxGroupRoot,
+} from "@xihan-ui/react";
+
+const items = [
+  { value: "design", label: "设计" },
+  { value: "frontend", label: "前端" },
+  { value: "backend", label: "后端" },
+  { value: "data", label: "数据" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCheckboxGroupRoot defaultValue={["design"]} minSelected={1} maxSelected={2}>
+      {({ value, atMax }) => (
+        <>
+          <XhCheckboxGroupLabel>擅长方向（选 1 到 2 项）</XhCheckboxGroupLabel>
+          {items.map(item => (
+            <XhCheckboxGroupItem key={item.value} value={item.value}>
+              <XhCheckboxGroupIndicator />
+              <XhCheckboxGroupItemText>{item.label}</XhCheckboxGroupItemText>
+            </XhCheckboxGroupItem>
+          ))}
+          <span data-demo-output>{`已选 ${value.length} 项${atMax ? "，已达上限" : ""}`}</span>
+        </>
+      )}
+    </XhCheckboxGroupRoot>
+  );
+}
+```
+
 ```html
-<xh-checkbox-group id="checkbox-group-limit" default-value="design" min="1" max="2">
+<xh-checkbox-group id="checkbox-group-limit" default-value="design" min-selected="1" max-selected="2">
   <div data-xh-part="root">
     <span data-xh-part="label">擅长方向（选 1 到 2 项）</span>
     <div data-xh-part="item" value="design">
@@ -479,16 +665,12 @@ const items = [
 
 ### 特性
 
-- `collection` 提供选项文本与禁用状态。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，每个条目带表单影子、方框、文字与说明；全选格要用时手写结构。Web Components 里标题与条目文字可以写在宿主的直接子节点上接管：`slot="label"`、`slot="item:<值>"`。
 - 全选触发器自动计算全选与半选状态。
-- `min` / `max` 约束选中数：选满 `max` 时没选的条目报 `aria-disabled` 并置灰、点不动，降到 `min` 时已选的条目摘不掉；全选只补到 `max` 为止，已满时再按是全不选（仍保住 `min`）。被下限锁住的已选项照常随表单提交。约束只落在用户的点选与全选上，程序化的 `setValue` 与初值原样落地；`min` 大于 `max` 或不是非负整数时立即报错。插槽载荷与元素上的 `atMax` / `atMin` 报此刻是否顶到了上下限。
-- `orientation` 设置横向或纵向排列。
-- 方框是字段家族的控制盒：不填底、描边与无影，勾中后以语气色填充；整行接 Action Control row 档，悬停 / 按下换面不缩放，方框随行换到承载面阶梯的下一档。
-- `variant` 是结构形态：缺省 `list` 是一列「方框 + 文案」的行；`card` 把每个条目画成一张可点的描边卡（surface 圆角，白底承载阶梯悬停 100 → 按下 200），方框在卡的行首，整张卡是命中区。勾中的卡换品牌淡底（写了 `tone` 换语气淡底），与表格选中行、穿梭框选中项同一种标记，描边不换；只读时卡片不给悬停与按下面。竖排时卡片撑满一列，横排时各卡等分一行、放不下就折行。全选触发器在两种形态里都是一行。
-- `item-description` 是文案下方的说明行（13 / `--xh-fg-muted`），与文案一起构成条目的可及名；`collection` 里的 `description` 会自动铺出这一行。
-- 根是 `role=group`，`label` 部件真渲染了时才经 `aria-labelledby` 给组命名；不写标题时给根节点写 `aria-label`。Vue / React 的 `label` 属性不论手写选项还是数据驱动都会铺出标题。
-- 值可以是任意类型：`value`、`defaultValue`、`itemValues` 与 `collection` 里交进来数字、对象都行，`onValueChange`、`v-model`、插槽与 `renderItem` 拿到的是原值；Vue 与 React 按 `value` 或 `collection` 推断值的类型，几处对不上、`valueKey` 写错字段编译即报错。数字转成字符串当键，对象值给 `valueKey`（字段名或取值函数），同一个选项每次都是新对象（接口刚取回来）也认得出来，不给按对象身份认；键也是条目的 `data-value`与随表单提交的值。Vue 的 `h()` 推断不了泛型，那里按宽松的类型检查；Web Components 经 property 交值，写 `querySelector<XhCheckboxGroupElement<number>>("xh-checkbox-group")` 收窄。
+- `minSelected` / `maxSelected` 约束选中数：顶到上下限的条目置灰、点不动；全选已满时再按是全不选（仍保住 `min`），被下限锁住的已选项照常随表单提交；两者不是非负整数时立即报错。插槽载荷与元素上的 `atMax` / `atMin` 报此刻是否顶到了上下限。
+- 方框不填底、只有描边、不带投影，勾中后以语气色填充；整行悬停 / 按下只换面、不缩放，方框随行换到承载面阶梯的下一档。
+- 缺省的 `list` 形态是一列「方框 + 文案」的行；`card` 把每个条目画成一张可点的描边卡（surface 圆角，白底承载阶梯悬停 100 → 按下 200），方框在卡的行首，整张卡是命中区。勾中的卡换品牌淡底（写了 `tone` 换语气淡底），与表格选中行、穿梭框选中项同一种标记，描边不换；只读时卡片不给悬停与按下面。竖排时卡片撑满一列，横排时各卡等分一行、放不下就折行。全选触发器在两种形态里都是一行。
+- `item-description` 是文案下方的说明行（13 / `--xh-fg-muted`）；`collection` 里的 `description` 会自动铺出这一行。
+- 值可以是数字、对象等任意类型，规则同[选择器](./select#特性)：选中值是数组，`itemValues` 同样交原值，对象值经 `valueKey` 取出的键随表单提交。
 
 ### 组合
 
@@ -500,12 +682,11 @@ const items = [
 
 - 使用简短、互不重叠的选项标签。
 - 保持选项顺序稳定。
-- 设了 `min` / `max` 就在标题或说明里写明范围（「选 1 到 2 项」），置灰的条目不会自己解释为什么点不动。
+- 设了 `minSelected` / `maxSelected` 就在标题或说明里写明范围（「选 1 到 2 项」），置灰的条目不会自己解释为什么点不动。
 - 卡片里只放一两句说明，不放按钮、链接等第二个可点目标：整张卡是一次勾选，内嵌的动作会与勾选抢同一次点击。
 
 ### 反模式
 
-- 用复选框组表达互斥选项。
 - 将全选项放在列表末尾。
 
 ## API 参考
@@ -515,8 +696,8 @@ const items = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-checkbox-group>` |
-| Vue 组件 | `XhCheckboxGroupIndicator` `XhCheckboxGroupItem` `XhCheckboxGroupItemDescription` `XhCheckboxGroupItemText` `XhCheckboxGroupLabel` `XhCheckboxGroupRoot` `XhCheckboxGroupSelectAllTrigger` |
-| 组合式函数 | `useCheckboxGroup` |
+| Vue / React 组件 | `XhCheckboxGroupIndicator` `XhCheckboxGroupItem` `XhCheckboxGroupItemDescription` `XhCheckboxGroupItemText` `XhCheckboxGroupLabel` `XhCheckboxGroupRoot` `XhCheckboxGroupSelectAllTrigger` |
+| Vue 组合式函数 | `useCheckboxGroup` |
 | 状态机 | `checkboxGroupMachine` |
 | 皮肤 | `@xihan-ui/styles/checkbox-group.css` |
 
@@ -529,8 +710,8 @@ const items = [
 | `value` | `V[]` |  | 选中值集合。提供即受控：cell 直读 prop，写入只发 onValueChange 不落内部值。 |
 | `defaultValue` | `V[]` |  |  |
 | `itemValues` | `V[]` |  | 组内全部条目的值，按书写顺序声明；未提供时 checkedState 退化为 unchecked / indeterminate 两态。 |
-| `min` | `number` |  | 至少选几项，非负整数；选中数降到它时已选的条目改不动（aria-disabled）。 只约束用户的点选与全选，不校验程序化写入与初值。 |
-| `max` | `number` |  | 至多选几项，非负整数；选中数到了它时未选的条目改不动（aria-disabled），全选只补到它为止。 只约束用户的点选与全选，不校验程序化写入与初值。min 大于 max 立即报错。 |
+| `minSelected` | `number` |  | 至少选几项，非负整数；选中数降到它时已选的条目改不动（aria-disabled）。 只约束用户的点选与全选，不校验程序化写入与初值。 |
+| `maxSelected` | `number` |  | 至多选几项，非负整数；选中数到了它时未选的条目改不动（aria-disabled），全选只补到它为止。 只约束用户的点选与全选，不校验程序化写入与初值。minSelected 大于 maxSelected 立即报错。 |
 | `disabled` | `boolean` |  | 整组禁用：每一项随之禁用，且隐藏输入不参与提交。 |
 | `readOnly` | `boolean` |  | 只读：仍可聚焦与朗读，但用户不可修改。 |
 | `invalid` | `boolean` |  | 校验失败标注，写入每个条目的 aria-invalid。 |
@@ -557,7 +738,7 @@ const items = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -596,7 +777,7 @@ const items = [
 | `item-text` | 'checked' \| 'unchecked' |
 | `item-description` | 'checked' \| 'unchecked' |
 | `hidden-input` | 'checked' \| 'unchecked' |
-| `select-all-trigger` | resolveCheckedState(value, prop('itemValues') ?? []) |
+| `select-all-trigger` | 'checked' \| 'unchecked' \| 'indeterminate' |
 
 以下名称仅用于内部状态机。
 
@@ -619,8 +800,8 @@ const items = [
 | `readOnly` | `boolean` |  |
 | `invalid` | `boolean` |  |
 | `required` | `boolean` |  |
-| `atMax` | `boolean` | 选中数到了 max：未选的条目改不动。未设 max 时恒为 false。 |
-| `atMin` | `boolean` | 选中数降到 min：已选的条目改不动。未设 min（或为 0）时恒为 false。 |
+| `atMax` | `boolean` | 选中数到了 maxSelected：未选的条目改不动。未设 maxSelected 时恒为 false。 |
+| `atMin` | `boolean` | 选中数降到 minSelected：已选的条目改不动。未设 minSelected（或为 0）时恒为 false。 |
 | `isChecked` | `(value: V) => boolean` |  |
 | `setValue` | `(next: V[]) => void` | 整体替换选中集合。程序化入口，不受 readOnly 拦截。 |
 | `toggleValue` | `(value: V) => void` | 切换某个值；整组禁用或只读时无效。 |
@@ -653,7 +834,7 @@ const items = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `root` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `root` | `role` | 'group' |
 | `item` | `aria-checked` | 'true' \| 'false' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
@@ -667,6 +848,9 @@ const items = [
 | `select-all-trigger` | `aria-labelledby` | `label` 部件的 id `select-all-trigger` 部件的 id \| `select-all-trigger` 部件的 id |
 | `select-all-trigger` | `aria-readonly` | 'true' \| 'false' |
 | `select-all-trigger` | `role` | 'checkbox' |
+
+- 根是 `role=group`，`label` 部件真渲染了时才经 `aria-labelledby` 给组命名；不写标题时给根节点写 `aria-label`。Vue / React 的 `label` 属性不论手写选项还是数据驱动都会铺出标题。
+- 说明行与文案一起构成条目的可及名。
 
 ## 样式参考
 
@@ -684,12 +868,12 @@ const items = [
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-required` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'card' \| 'list' |
 | `label` | `data-required` | ''（条件成立时才出现） |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
@@ -714,13 +898,13 @@ const items = [
 | `select-all-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `select-all-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `select-all-trigger` | `data-readonly` | ''（条件成立时才出现） |
-| `select-all-trigger` | `data-state` | resolveCheckedState(value, prop('itemValues') ?? []) |
+| `select-all-trigger` | `data-state` | 'checked' \| 'unchecked' \| 'indeterminate' |
 | `select-all-trigger` | `data-xh-action-control` | '' |
 | `select-all-trigger` | `data-xh-action-display` | 'always' |
 | `select-all-trigger` | `data-xh-action-profile` | 'row' |
 | `select-all-trigger` | `data-xh-action-size` | 'xs' |
 | `select-all-trigger` | `data-xh-action-variant` | 'ghost' |
-| `select-all-trigger` | `data-xh-check-mark` | resolveCheckedState(value, prop('itemValues') ?? []) |
+| `select-all-trigger` | `data-xh-check-mark` | 'checked' \| 'unchecked' \| 'indeterminate' |
 | `select-all-trigger` | `data-xh-check-mark-profile` | 'row' |
 
 <!-- xh-component-tokens:start -->

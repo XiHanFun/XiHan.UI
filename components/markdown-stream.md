@@ -45,6 +45,33 @@ const blocks = shallowRef<readonly MarkdownBlock[]>(
 </template>
 ```
 
+```tsx
+import type { MarkdownBlock } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { createStreamRenderer } from "@xihan-ui/markdown";
+import { XhMarkdownStreamContent, XhMarkdownStreamRoot } from "@xihan-ui/react";
+
+const article = `## 结论
+
+先给**结论**：这段正文是一次性渲好的。
+
+- 块列表由渲染器产出
+- 每块带一个稳定的 key
+`;
+
+// 渲染器是有状态的，谁持有谁负责：一个实例只喂同一条消息的全文
+const renderer = createStreamRenderer();
+const blocks = renderer.render(article, { ended: true }) as readonly MarkdownBlock[];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMarkdownStreamRoot blocks={blocks} style={{ inlineSize: "100%" }}>
+      <XhMarkdownStreamContent />
+    </XhMarkdownStreamRoot>
+  );
+}
+```
+
 ```html
 <xh-markdown-stream id="markdown-stream-basic" style="inline-size: 100%">
   <div data-xh-part="root">
@@ -135,6 +162,60 @@ onBeforeUnmount(() => {
     <XhMarkdownStreamLiveRegion />
   </XhMarkdownStreamRoot>
 </template>
+```
+
+```tsx
+import type { MarkdownBlock } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { createStreamRenderer } from "@xihan-ui/markdown";
+import { XhMarkdownStreamContent, XhMarkdownStreamLiveRegion, XhMarkdownStreamRoot } from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+const article = `## 增量渲染
+
+每来一批字符只重渲**最后一块**。
+
+前面的块已经冻结，key 不再变化。
+`;
+
+export default function Demo(): ReactNode {
+  const [blocks, setBlocks] = useState<readonly MarkdownBlock[]>([]);
+  const [streaming, setStreaming] = useState(true);
+
+  // 挂载后才开始追加：组件函数体在服务端渲染时也执行，那里没有 window
+  useEffect(() => {
+    const renderer = createStreamRenderer();
+    let at = 0;
+    let timer = 0;
+    function tick(): void {
+      at = Math.min(at + 3, article.length);
+      const ended = at >= article.length;
+      setBlocks(renderer.render(article.slice(0, at), { ended }) as readonly MarkdownBlock[]);
+      setStreaming(!ended);
+      if (!ended)
+        timer = window.setTimeout(tick, 70);
+    }
+    tick();
+
+    return () => {
+      window.clearTimeout(timer);
+      renderer.dispose();
+    };
+  }, []);
+
+  return (
+    // announce 开着，写完那一刻在播报区念一句；还在写的时候不念
+    <XhMarkdownStreamRoot
+      blocks={blocks}
+      streaming={streaming}
+      announce="polite"
+      style={{ inlineSize: "100%" }}
+    >
+      <XhMarkdownStreamContent />
+      <XhMarkdownStreamLiveRegion />
+    </XhMarkdownStreamRoot>
+  );
+}
 ```
 
 ```html
@@ -233,6 +314,59 @@ const blocks = shallowRef<readonly MarkdownBlock[]>(
 </template>
 ```
 
+```tsx
+import type { MarkdownBlock } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { createStreamRenderer } from "@xihan-ui/markdown";
+import {
+  XhCodeViewCode,
+  XhCodeViewPre,
+  XhCodeViewRoot,
+  XhMarkdownStreamContent,
+  XhMarkdownStreamRoot,
+} from "@xihan-ui/react";
+
+const article = `先看这段实现：
+
+\`\`\`typescript
+export function clamp(n: number, min: number, max: number) {
+  return Math.min(Math.max(n, min), max)
+}
+\`\`\`
+
+两端都夹住，越界的输入不会漏过去。
+`;
+
+const renderer = createStreamRenderer();
+const blocks = renderer.render(article, { ended: true }) as readonly MarkdownBlock[];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMarkdownStreamRoot blocks={blocks} style={{ inlineSize: "100%" }}>
+      <XhMarkdownStreamContent>
+        {/* 只接管代码块，其余块留给组件按 html 铺 */}
+        {({ block }) => (
+          block.kind === "code"
+            ? (
+                <XhCodeViewRoot
+                  code={block.source ?? ""}
+                  lang={block.lang}
+                  complete={block.complete}
+                  lineNumbers
+                >
+                  <XhCodeViewPre>
+                    <XhCodeViewCode />
+                  </XhCodeViewPre>
+                </XhCodeViewRoot>
+              )
+            : <div dangerouslySetInnerHTML={{ __html: block.html }} />
+        )}
+      </XhMarkdownStreamContent>
+    </XhMarkdownStreamRoot>
+  );
+}
+```
+
 ```html
 <xh-markdown-stream id="markdown-stream-code" style="inline-size: 100%">
   <div data-xh-part="root">
@@ -304,6 +438,38 @@ const cases: { label: string; blocks: readonly MarkdownBlock[]; caret: boolean }
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { MarkdownBlock } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhMarkdownStreamContent, XhMarkdownStreamRoot } from "@xihan-ui/react";
+
+// 生长中的那一块 key 恒为 live，光标贴在正文最后一个字后面
+const growing: readonly MarkdownBlock[] = [
+  { key: "live", kind: "markdown", html: "<p>正在写的这一句。</p>", complete: false },
+];
+
+const cases: { label: string; blocks: readonly MarkdownBlock[]; caret: boolean }[] = [
+  { label: "等第一个字：块列表还是空的", blocks: [], caret: true },
+  { label: "正在出字：光标贴在最后一个字后面", blocks: growing, caret: true },
+  { label: "caret 设成 false：一竖都不画", blocks: growing, caret: false },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      {cases.map(item => (
+        <div key={item.label}>
+          <p>{item.label}</p>
+          <XhMarkdownStreamRoot blocks={item.blocks} caret={item.caret} streaming>
+            <XhMarkdownStreamContent />
+          </XhMarkdownStreamRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -383,6 +549,40 @@ const blocks = shallowRef<readonly MarkdownBlock[]>(
 </template>
 ```
 
+```tsx
+import type { MarkdownBlock } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { createStreamRenderer } from "@xihan-ui/markdown";
+import { XhMarkdownStreamContent, XhMarkdownStreamRoot } from "@xihan-ui/react";
+
+const article = `## 结论
+
+先给**结论**：这段正文是一次性渲好的。
+`;
+
+const renderer = createStreamRenderer();
+const blocks = renderer.render(article, { ended: true }) as readonly MarkdownBlock[];
+
+const sizes = ["sm", "md", "lg"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {sizes.map(size => (
+        <XhMarkdownStreamRoot
+          key={size}
+          blocks={blocks}
+          size={size}
+          style={{ inlineSize: "100%" }}
+        >
+          <XhMarkdownStreamContent />
+        </XhMarkdownStreamRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 12px">
   <xh-markdown-stream class="markdown-stream-size" size="sm" style="inline-size: 100%">
@@ -454,6 +654,36 @@ const blocks = shallowRef<readonly MarkdownBlock[]>(
     <XhMarkdownStreamContent />
   </XhMarkdownStreamRoot>
 </template>
+```
+
+```tsx
+import type { MarkdownBlock } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { createStreamRenderer } from "@xihan-ui/markdown";
+import { XhMarkdownStreamContent, XhMarkdownStreamRoot } from "@xihan-ui/react";
+
+const article = `发布前的检查[^1]：
+
+- [x] 构建通过
+- [x] 门禁通过
+- [ ] 更新日志
+
+详见 https://ui.docs.xihanfun.com 的发版说明。
+
+[^1]: 按仓库的发版流程逐项确认。
+`;
+
+// 同一页上有几段正文带脚注时各传一个 idPrefix，锚点才不会串到别的消息上
+const renderer = createStreamRenderer({ idPrefix: "release-" });
+const blocks = renderer.render(article, { ended: true }) as readonly MarkdownBlock[];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMarkdownStreamRoot blocks={blocks} style={{ inlineSize: "100%" }}>
+      <XhMarkdownStreamContent />
+    </XhMarkdownStreamRoot>
+  );
+}
 ```
 
 ```html
@@ -569,6 +799,71 @@ const ordinal = (sourceId: string): number => sources.findIndex(source => source
 </template>
 ```
 
+```tsx
+import type { CitationSource, MarkdownBlock } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { createStreamRenderer } from "@xihan-ui/markdown";
+import {
+  XhCitationList,
+  XhCitationPreview,
+  XhCitationRoot,
+  XhCitationText,
+  XhCitationTrigger,
+  XhMarkdownStreamContent,
+  XhMarkdownStreamRoot,
+} from "@xihan-ui/react";
+
+const sources: CitationSource[] = [
+  {
+    type: "source-url",
+    sourceId: "report",
+    title: "2026 design systems report",
+    url: "https://example.com/report",
+    anchors: [{ sourceId: "report", quote: "Shared primitives reduce product inconsistency." }],
+  },
+  {
+    type: "source-document",
+    sourceId: "spec",
+    title: "Accessibility specification",
+    mediaType: "application/pdf",
+    anchors: [{ sourceId: "spec", quote: "Relationships must remain available to assistive technology." }],
+  },
+];
+
+const article = `共享原语可以减少产品之间的不一致[@report]，可访问关系要对辅助技术保持可见[@spec]。
+
+面积按 $A = \\pi r^2$ 计算。
+`;
+
+const renderer = createStreamRenderer();
+const blocks = renderer.render(article, { ended: true }) as readonly MarkdownBlock[];
+
+// 角标显示来源在列表里的序号
+const ordinal = (sourceId: string): number => sources.findIndex(source => source.sourceId === sourceId) + 1;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCitationRoot sources={sources}>
+      <XhCitationText>
+        <XhMarkdownStreamRoot blocks={blocks}>
+          <XhMarkdownStreamContent
+            renderCitation={({ sourceIds, block, index }) => (
+              <XhCitationTrigger sourceId={sourceIds[0]!} citationId={`${block.key}-${index}`}>
+                {ordinal(sourceIds[0]!)}
+              </XhCitationTrigger>
+            )}
+            // 公式交给宿主选的引擎；这里只把 TeX 原文放进 code 里示意挂点
+            renderMath={({ source }) => <code>{source}</code>}
+          />
+        </XhMarkdownStreamRoot>
+      </XhCitationText>
+      {sources.map(source => <XhCitationPreview key={source.sourceId} sourceId={source.sourceId} />)}
+      <XhCitationList />
+    </XhCitationRoot>
+  );
+}
+```
+
 ```html
 <xh-citation id="markdown-stream-inline-citation">
   <div data-xh-part="root">
@@ -586,7 +881,7 @@ const ordinal = (sourceId: string): number => sources.findIndex(source => source
           <strong data-xh-part="preview-title">2026 design systems report</strong>
           <span data-xh-part="preview-meta">example.com</span>
         </span>
-        <button data-xh-part="dismiss-trigger"></button>
+        <button data-xh-part="close-trigger"></button>
       </header>
       <blockquote data-xh-part="quote">Shared primitives reduce product inconsistency.</blockquote>
       <a data-xh-part="preview-link">Open source</a>
@@ -598,7 +893,7 @@ const ordinal = (sourceId: string): number => sources.findIndex(source => source
           <strong data-xh-part="preview-title">Accessibility specification</strong>
           <span data-xh-part="preview-meta">application/pdf</span>
         </span>
-        <button data-xh-part="dismiss-trigger"></button>
+        <button data-xh-part="close-trigger"></button>
       </header>
       <blockquote data-xh-part="quote">Relationships must remain available to assistive technology.</blockquote>
       <button data-xh-part="preview-link">Open document</button>
@@ -733,8 +1028,8 @@ const ordinal = (sourceId: string): number => sources.findIndex(source => source
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-markdown-stream>` |
-| Vue 组件 | `XhMarkdownStreamContent` `XhMarkdownStreamLiveRegion` `XhMarkdownStreamRoot` |
-| 组合式函数 | `useMarkdownStream` |
+| Vue / React 组件 | `XhMarkdownStreamContent` `XhMarkdownStreamLiveRegion` `XhMarkdownStreamRoot` |
+| Vue 组合式函数 | `useMarkdownStream` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/markdown-stream.css` |
 
@@ -765,11 +1060,11 @@ const ordinal = (sourceId: string): number => sources.findIndex(source => source
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `inline-mount` | `CustomEvent` | 新铺出一个行内挂点的占位节点；detail 为 `{ key, element, block, index, inline }` |
+| `inline-mount` | `MarkdownInlineMount` | 新铺出一个行内挂点的占位节点；detail 为 `{ key, element, block, index, inline }` |
 
 ### 插槽
 
@@ -852,12 +1147,13 @@ const ordinal = (sourceId: string): number => sources.findIndex(source => source
 | --- | --- | --- |
 | `root` | `data-caret` | ''（条件成立时才出现） |
 | `root` | `data-empty` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-state` | 'streaming' \| 'complete' |
 | `block` | `data-complete` | ''（条件成立时才出现） |
-| `block` | `data-kind` | block.kind |
+| `block` | `data-kind` | 'code' \| 'markdown' \| 'math' \| 'html' |
 | `block` | `data-lang` | block.lang |
 | `block` | `data-live` | ''（条件成立时才出现） |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

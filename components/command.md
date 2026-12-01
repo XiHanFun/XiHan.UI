@@ -59,6 +59,51 @@ function run(details: CommandItemSelectDetails) {
 </template>
 ```
 
+```tsx
+import type { CommandItemSelectDetails, CommandNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhCommandRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+// keywords 让一条命令同时认英文名与旧称：打 export 也能搜到「导出报表」
+const commands: CommandNode[] = [
+  { value: "users", label: "用户管理", group: "nav", keywords: ["users"] },
+  { value: "roles", label: "角色管理", group: "nav", keywords: ["roles"] },
+  { value: "profile", label: "个人资料", group: "nav" },
+  { value: "export", label: "导出报表", group: "action", keywords: ["export"] },
+  { value: "invite", label: "邀请成员", group: "action" },
+  { value: "archive", label: "归档项目", group: "action", disabled: true },
+];
+
+const groups = [
+  { value: "nav", label: "页面" },
+  { value: "action", label: "动作" },
+];
+
+export default function Demo(): ReactNode {
+  const [last, setLast] = useState("还没执行过命令");
+
+  function run(details: CommandItemSelectDetails): void {
+    setLast(`执行了：${details.label}`);
+  }
+
+  return (
+    <>
+      <XhCommandRoot
+        collection={commands}
+        groups={groups}
+        placeholder="搜命令…"
+        empty="没有匹配的命令"
+        onItemSelect={run}
+        trigger="打开命令面板"
+        footer="方向键选择 · Enter 执行 · Esc 关闭"
+      />
+      <span data-demo-output>{last}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-command
   id="command-basic"
@@ -133,6 +178,10 @@ function run(details: CommandItemSelectDetails) {
 
 `data-scope="command"`：`trigger` · `backdrop` · `positioner` · **`content`** · **`input`** · **`list`** · `group` · `group-label` · `item` · `item-prefix` · `item-text` · `item-description` · `item-shortcut` · `item-suffix` · `empty` · `loading` · `footer`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件。
+
+触发按钮（给了内容才铺）、遮罩，定位层里的面板依次是检索框、按整份清单铺的结果列表（分组与没归组的命令）、空态与在途占位、页脚（给了内容才铺）。过滤只给结果之外的条目与筛空的分组写 `hidden`，不增删节点。Web Components 的部件直接长在 `<xh-command>` 里，触发按钮、空态、页脚的内容与条目文字、行首、行尾可用宿主直接子节点 `slot="trigger"`、`slot="empty"`、`slot="footer"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出。
+
 ## 示例
 
 ### 快捷键唤起与手写部件
@@ -178,7 +227,7 @@ const groups = [
 <template>
   <!-- 唤起的入口：监听装在整篇文档上，面板收着也按得出来 -->
   <div style="display: flex; align-items: center; gap: 8px">
-    <XhKbd :keys="['Mod', 'K']" register @hot-key="open = true" />
+    <XhKbd :keys="['Mod', 'K']" register @hotkey="open = true" />
     <span>按一下唤起命令面板</span>
   </div>
 
@@ -213,6 +262,90 @@ const groups = [
     </template>
   </XhCommandRoot>
 </template>
+```
+
+```tsx
+import type { CommandNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhCommandContent,
+  XhCommandEmpty,
+  XhCommandFooter,
+  XhCommandGroup,
+  XhCommandGroupLabel,
+  XhCommandInput,
+  XhCommandItem,
+  XhCommandItemText,
+  XhCommandList,
+  XhCommandRoot,
+  XhHighlight,
+  XhKbd,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 行尾那一串是这条命令自己的快捷键，与全局绑定同一套写法
+const commands: (CommandNode & { hotkey?: string[] })[] = [
+  { value: "new", label: "新建文档", group: "file", hotkey: ["Mod", "N"] },
+  { value: "save", label: "保存", group: "file", hotkey: ["Mod", "S"] },
+  { value: "search", label: "全局搜索", group: "file", keywords: ["search"] },
+  { value: "theme", label: "切换主题", group: "view" },
+  { value: "zen", label: "专注模式", group: "view" },
+];
+
+const groups = [
+  { value: "file", label: "文件" },
+  { value: "view", label: "视图" },
+];
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      {/* 唤起的入口：监听装在整篇文档上，面板收着也按得出来 */}
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <XhKbd keys={["Mod", "K"]} register onHotkey={() => setOpen(true)} />
+        <span>按一下唤起命令面板</span>
+      </div>
+
+      {/* 写了默认插槽即整套手写：铺开的那一份让位，行为一模一样 */}
+      <XhCommandRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        collection={commands}
+        groups={groups}
+        placeholder="搜命令…"
+      >
+        {({ inputValue }) => (
+          <XhCommandContent>
+            <XhCommandInput />
+            <XhCommandList>
+              {groups.map(group => (
+                <XhCommandGroup key={group.value} value={group.value}>
+                  <XhCommandGroupLabel>{group.label}</XhCommandGroupLabel>
+                  {/* 铺的是整份清单，不是筛出来的那几条：此刻露不露面由组件打的 hidden 说了算 */}
+                  {commands
+                    .filter(command => command.group === group.value)
+                    .map(command => (
+                      <XhCommandItem key={command.value} value={command.value}>
+                        <XhCommandItemText>
+                          {/* 检索串就是高亮的关键词，用户看得见这条为什么被选出来 */}
+                          <XhHighlight text={command.label} keyword={inputValue} />
+                        </XhCommandItemText>
+                        {command.hotkey && <XhKbd keys={command.hotkey} />}
+                      </XhCommandItem>
+                    ))}
+                </XhCommandGroup>
+              ))}
+            </XhCommandList>
+            <XhCommandEmpty>没有匹配的命令</XhCommandEmpty>
+            <XhCommandFooter>方向键选择 · Enter 执行 · Esc 关闭</XhCommandFooter>
+          </XhCommandContent>
+        )}
+      </XhCommandRoot>
+    </>
+  );
+}
 ```
 
 ```html
@@ -291,7 +424,7 @@ const groups = [
   // 组合命中即打开：面板收着的时候监听照样在整篇文档上
   document
     .getElementById("command-hotkey-trigger")
-    .addEventListener("hot-key", () => host.setOpen(true));
+    .addEventListener("hotkey", () => host.setOpen(true));
 
   // 检索串就是高亮的关键词，用户看得见这条为什么被选出来
   const marks = host.querySelectorAll("xh-highlight");
@@ -331,6 +464,37 @@ const commands: CommandNode[] = [
     </XhCommandRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CommandNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhCommandRoot } from "@xihan-ui/react";
+
+const commands: CommandNode[] = [
+  { value: "users", label: "用户管理" },
+  { value: "roles", label: "角色管理" },
+  { value: "export", label: "导出报表" },
+];
+
+const variants = ["opaque", "blur", "transparent"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+      {variants.map(variant => (
+        <XhCommandRoot
+          key={variant}
+          variant={variant}
+          collection={commands}
+          placeholder="搜命令…"
+          empty="没有匹配的命令"
+          trigger={`${variant} 遮罩`}
+        />
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -415,7 +579,7 @@ const commands: CommandNode[] = [
 
 ### 远程检索
 
-filter 关闭：传入的 collection 就是当前应显示的条目，筛选归服务端；取数期间 loading 显示在途占位、列表压暗一档，空态让位
+filter 关闭：传入的 collection 就是当前应显示的条目，筛选归服务端；取数期间 loading 显示在途占位，空态让位
 
 ```vue
 <script setup lang="ts">
@@ -502,6 +666,91 @@ function onSelect(details: { label: string }) {
   </XhCommandRoot>
   <span data-demo-output>{{ picked }}</span>
 </template>
+```
+
+```tsx
+import type { CommandNode } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhCommandContent,
+  XhCommandEmpty,
+  XhCommandFooter,
+  XhCommandInput,
+  XhCommandItem,
+  XhCommandItemText,
+  XhCommandList,
+  XhCommandLoading,
+  XhCommandRoot,
+  XhCommandTrigger,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+// 站在服务端那一头的整份名册，示例里用一次延迟冒充网络
+const roster = [
+  { value: "zhangsan", label: "张三 · 平台组" },
+  { value: "lisi", label: "李四 · 平台组" },
+  { value: "wangwu", label: "王五 · 交易组" },
+  { value: "zhaoliu", label: "赵六 · 交易组" },
+  { value: "sunqi", label: "孙七 · 风控组" },
+];
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [results, setResults] = useState<CommandNode[]>(roster.slice(0, 3));
+  const [picked, setPicked] = useState("还没选过人");
+
+  // 回来的顺序不保证与发出的顺序一致，只认最后一次请求的结果
+  const latest = useRef(0);
+
+  useEffect(() => {
+    setLoading(true);
+    const seq = ++latest.current;
+    const timer = window.setTimeout(() => {
+      if (seq !== latest.current) {
+        return;
+      }
+      const text = query.trim();
+      setResults(text ? roster.filter(one => one.label.includes(text)) : roster.slice(0, 3));
+      setLoading(false);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  return (
+    <>
+      <XhCommandRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        inputValue={query}
+        onInputValueChange={details => setQuery(details.inputValue)}
+        collection={results}
+        filter={false}
+        loading={loading}
+        placeholder="搜同事…"
+        onItemSelect={details => setPicked(`选了：${details.label}`)}
+      >
+        <XhCommandTrigger>找一个人</XhCommandTrigger>
+        <XhCommandContent>
+          <XhCommandInput />
+          {/* 交进来的就是该显示的那几条，这里照单铺开 */}
+          <XhCommandList>
+            {results.map(one => (
+              <XhCommandItem key={one.value} value={one.value}>
+                <XhCommandItemText>{one.label}</XhCommandItemText>
+              </XhCommandItem>
+            ))}
+          </XhCommandList>
+          <XhCommandEmpty>名册里没有这个人</XhCommandEmpty>
+          <XhCommandLoading>正在从服务端取…</XhCommandLoading>
+          <XhCommandFooter>不输字时给的是最近协作过的三位</XhCommandFooter>
+        </XhCommandContent>
+      </XhCommandRoot>
+      <span data-demo-output>{picked}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -591,24 +840,19 @@ function onSelect(details: { label: string }) {
 
 ### 特性
 
-- 不写结构时照标准结构铺：触发按钮（给了内容才铺）、遮罩，定位层里的面板依次是检索框、按整份清单铺的结果列表（分组与没归组的命令）、空态与在途占位、页脚（给了内容才铺）。过滤只给结果之外的条目与筛空的分组写 `hidden`，不增删节点。Vue / React 不写默认插槽与 Web Components 不写部件时生成的节点出自同一个结构函数；Web Components 的部件直接长在 `<xh-command>` 里，触发按钮、空态、页脚的内容与条目文字、行首、行尾可用宿主直接子节点 `slot="trigger"`、`slot="empty"`、`slot="footer"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 给出。
-- 内置过滤：传入清单后按检索串逐词筛选、按 `group` 归组，空组自动移除。`keywords` 让一条命令同时匹配英文名、拼音与旧称。
-- 过滤可以关闭（`filter` 置否），改由调用方筛选；远端检索使用这一档。
+- 内置过滤：传入清单后按检索串逐词筛选、按 `group` 归组，空组自动移除；`keywords` 给别名。远端检索把 `filter` 关掉，由调用方筛选。
 - 结果随输入即时换：检索过滤筛掉又露出来的命令直接呈现，不逐键重播入场；只有新插进列表的命令（宿主追加、远端取回的一批）才逐条上浮、按到达顺序错开。打开时已有的结果同样直接呈现。
 - 命令可逐条声明语气，删除一类命令自带该族字色与高亮底。
 - 命令可写副文本，第 2 行放一句解释，不进检索串。
 - 命令可写快捷键提示，贴行尾、与说明同档同色；纯装饰，不进检索串。
 - 行首与行尾两格各有逐条钩子：只想加个图标或计数，不必把整条重搭。
 - 同一层里只要有一条写了行首格，这一层的行首格都至少一个图标宽，没写的条目也空出这一格，正文左缘对齐；整层都没有就不留。
-- 面板默认是模态浮层：捕获焦点、锁定滚动、背景失活，Escape 与点击遮罩收起，收起后焦点归还触发按钮。`modal=false` 时不渲染遮罩、不拦截页面指针，也不启用这些模态约束；展开期间切换会立即同步。
+- 面板默认是模态浮层：锁定滚动，点击遮罩收起。`modal=false` 时不渲染遮罩、不拦截页面指针，也不启用模态约束；展开期间切换会立即同步。
 - 检索框是面板内嵌的搜索框，与级联选择、穿梭框的搜索框同一种写法：控件高与字号随尺寸档，只画一道面内分隔的下划线，聚焦不画环（插入符就是焦点指示），占位文字与其它字段同一支前景。
-- 焦点全程在检索框，活动候选经 `aria-activedescendant` 报告给读屏；活动候选同步 `aria-selected=true`，其余候选显式为 `false`，输入后活动候选自动回到首条。
-- 这里的 `aria-selected` 遵循 [WAI-ARIA 组合框规范](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)中“选中随焦点移动”的模式，只描述当前活动建议；命令执行后不保留持久选中状态，视觉上也不绘制对号或选中底。
-- 两种非条目相位各有部件：空（`empty`）与在途（`loading`）。取数期间显示在途占位，空态让位，两者不同时出现。
-- 零可见命令时列表不保留额外空白行；搜索输入和作者提供的状态、底栏仍然在场。未提供 Empty / Loading 文案时不显示空白占位，也不自动生成提示文字。
+- 零可见命令时列表不保留额外空白行，检索框与作者给的状态、底栏仍在；没给空态、在途文案时不自动生成提示文字。
 - `collection` 与过滤结果保持数据语义；已挂载节点上的 `hidden` 会排除对应条目或分组的交互与 ARIA 高亮。未挂载或虚拟候选不按隐藏推断；展开期间替换列表节点后，可见性观察会切换到新节点。
 - `closeOnSelect` 决定选中后是否收起；连续执行多条命令时关闭它。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
+- 占位态照[集合的占位规则](../design/patterns#占位态)。
 
 ### 组合
 
@@ -636,8 +880,8 @@ function onSelect(details: { label: string }) {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-command>` |
-| Vue 组件 | `XhCommandContent` `XhCommandEmpty` `XhCommandFooter` `XhCommandGroup` `XhCommandGroupLabel` `XhCommandInput` `XhCommandItem` `XhCommandItemDescription` `XhCommandItemPrefix` `XhCommandItemShortcut` `XhCommandItemSuffix` `XhCommandItemText` `XhCommandList` `XhCommandLoading` `XhCommandRoot` `XhCommandTrigger` |
-| 组合式函数 | `useCommand` |
+| Vue / React 组件 | `XhCommandContent` `XhCommandEmpty` `XhCommandFooter` `XhCommandGroup` `XhCommandGroupLabel` `XhCommandInput` `XhCommandItem` `XhCommandItemDescription` `XhCommandItemPrefix` `XhCommandItemShortcut` `XhCommandItemSuffix` `XhCommandItemText` `XhCommandList` `XhCommandLoading` `XhCommandRoot` `XhCommandTrigger` |
+| Vue 组合式函数 | `useCommand` |
 | 状态机 | `commandMachine` |
 | 皮肤 | `@xihan-ui/styles/command.css` |
 
@@ -695,7 +939,7 @@ function onSelect(details: { label: string }) {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -820,18 +1064,19 @@ function onSelect(details: { label: string }) {
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `backdrop` | `aria-hidden` | 'true' |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | translations.title |
 | `content` | `aria-modal` | 'true' \| 'false' |
 | `content` | `role` | 'dialog' |
-| `input` | `aria-activedescendant` | `item` 部件的 id \| undefined |
+| `input` | `aria-activedescendant` | `item` 部件的 id（条件成立时才出现） |
 | `input` | `aria-autocomplete` | 'list' |
 | `input` | `aria-controls` | `list` 部件的 id |
 | `input` | `aria-expanded` | 'true' |
 | `input` | `aria-haspopup` | 'listbox' |
 | `input` | `aria-label` | translations.input |
 | `input` | `role` | 'combobox' |
-| `list` | `aria-busy` | 'true' \| undefined |
+| `list` | `aria-busy` | 'true'（条件成立时才出现） |
 | `list` | `aria-label` | translations.list |
 | `list` | `role` | 'listbox' |
 | `group` | `aria-labelledby` | `group-label` 部件的 id |
@@ -843,6 +1088,10 @@ function onSelect(details: { label: string }) {
 | `item-shortcut` | `aria-hidden` | 'true' |
 | `empty` | `role` | 'status' |
 | `loading` | `role` | 'status' |
+
+- 模态时捕获焦点、背景失活，收起后焦点归还触发按钮。
+- 焦点全程在检索框，活动候选经 `aria-activedescendant` 报告给读屏；活动候选同步 `aria-selected=true`，其余候选显式为 `false`，输入后活动候选自动回到首条。
+- 这里的 `aria-selected` 遵循 [WAI-ARIA 组合框规范](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)中“选中随焦点移动”的模式，只描述当前活动建议；命令执行后不保留持久选中状态，视觉上也不绘制对号或选中底。
 
 ## 样式参考
 
@@ -873,7 +1122,7 @@ function onSelect(details: { label: string }) {
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-highlighted` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
-| `item` | `data-tone` | metaOf.get(item.value)?.tone |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `item` | `data-xh-collection-context` | 'overlay' |
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
@@ -893,9 +1142,11 @@ function onSelect(details: { label: string }) {
 | `item-suffix` | `data-highlighted` | ''（条件成立时才出现） |
 | `item-suffix` | `data-xh-collection-slot` | 'suffix' |
 | `empty` | `data-state` | 'open' \| 'closed' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `loading` | `data-loading` | ''（条件成立时才出现） |
 | `loading` | `data-state` | 'open' \| 'closed' |
 | `loading` | `data-xh-loading-ring` | '' |
+| `loading` | `data-xh-placeholder` | 'loading' |
 | `footer` | `data-state` | 'open' \| 'closed' |
 
 <!-- xh-component-tokens:start -->
@@ -910,28 +1161,28 @@ function onSelect(details: { label: string }) {
 | `--xh-command-backdrop-layer` | `backdrop` | `z-index` | `default` | `--xh-_layer` | command 的 backdrop 部件 z-index 覆盖槽。 |
 | `--xh-command-bg` | `content` | `background` | `default` | `--xh-material-elevated-bg` | command 的 content 部件 background 覆盖槽。 |
 | `--xh-command-border` | `content` | `border` | `default` | `--xh-material-elevated-border` | command 的 content 部件 border 覆盖槽。 |
-| `--xh-command-empty-fg` | `empty` | `color` | `default` | `--xh-fg-muted` | command 的 empty 部件 color 覆盖槽。 |
-| `--xh-command-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_command-font-size` | command 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-command-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_command-px` | command 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-command-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | command 的 empty 部件 padding-block 覆盖槽。 |
+| `--xh-command-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | command 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-command-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_command-font-size` | command 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-command-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_command-px` | command 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-command-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | command 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-command-fg` | `content` | `color` | `default` | `--xh-material-elevated-fg` | command 的 content 部件 color 覆盖槽。 |
-| `--xh-command-footer-border` | `footer` | `border-block-start` | `default` | `--xh-material-elevated-border` | command 的 footer 部件 border-block-start 覆盖槽。 |
+| `--xh-command-footer-border` | `footer` | `border-block-start` | `default` | `--xh-material-elevated-separator` | command 的 footer 部件 border-block-start 覆盖槽。 |
 | `--xh-command-footer-fg` | `footer` | `color` | `default` | `--xh-fg-muted` | command 的 footer 部件 color 覆盖槽。 |
-| `--xh-command-footer-font-size` | `footer` | `font-size` | `default` | `--xh-text-caption-size` | command 的 footer 部件 font-size 覆盖槽。 |
+| `--xh-command-footer-font-size` | `footer` | `font-size` | `default` | `--xh-text-secondary-size` | command 的 footer 部件 font-size 覆盖槽。 |
 | `--xh-command-footer-gap` | `footer` | `gap` | `default` | `--xh-space-2` | command 的 footer 部件 gap 覆盖槽。 |
 | `--xh-command-footer-px` | `footer` | `padding-inline` | `default` | `--xh-_command-px` | command 的 footer 部件 padding-inline 覆盖槽。 |
 | `--xh-command-footer-py` | `footer` | `padding-block` | `default` | `--xh-space-2` | command 的 footer 部件 padding-block 覆盖槽。 |
 | `--xh-command-group-gap` | `group` | `gap` | `default` | `--xh-list-option-gap` | command 的 group 部件 gap 覆盖槽。 |
-| `--xh-command-group-label-fg` | `group-label` | `color` | `default` | `--xh-fg-subtle` | command 的 group-label 部件 color 覆盖槽。 |
+| `--xh-command-group-label-fg` | `group-label` | `color` | `default` | `--xh-fg-muted` | command 的 group-label 部件 color 覆盖槽。 |
 | `--xh-command-group-label-font-size` | `group-label` | `font-size` | `default` | `--xh-text-caption-size` | command 的 group-label 部件 font-size 覆盖槽。 |
-| `--xh-command-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-regular` | command 的 group-label 部件 font-weight 覆盖槽。 |
+| `--xh-command-group-label-font-weight` | `group-label` | `font-weight` | `default` | `--xh-font-weight-medium` | command 的 group-label 部件 font-weight 覆盖槽。 |
 | `--xh-command-group-label-px` | `group-label` | `padding-inline` | `default` | `--xh-_command-px` | command 的 group-label 部件 padding-inline 覆盖槽。 |
 | `--xh-command-group-label-py` | `group-label` | `padding-block` | `default` | `--xh-space-1` | command 的 group-label 部件 padding-block 覆盖槽。 |
-| `--xh-command-group-spacing` | `group` | `margin-block-start` | `default` | `--xh-space-2` | command 的 group 部件 margin-block-start 覆盖槽。 |
+| `--xh-command-group-spacing` | `group` | `margin-block-start` | `default` | `--xh-space-1_5` | command 的 group 部件 margin-block-start 覆盖槽。 |
 | `--xh-command-icon-size` | `content`<br>`positioner` | `--xh-icon-size` | `is([data-part='positioner'], [data-part='content'])`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | command 的 content、positioner 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-command-input-autofill-bg` | `input` | `box-shadow` | `-webkit-autofill`<br>`autofill` | `--xh-bg-surface` | command 的 input 部件 box-shadow 覆盖槽。 |
 | `--xh-command-input-autofill-fg` | `input` | `-webkit-text-fill-color` | `-webkit-autofill`<br>`autofill` | `--xh-fg-default` | command 的 input 部件 -webkit-text-fill-color 覆盖槽。 |
-| `--xh-command-input-border` | `input` | `border-block-end` | `default` | `--xh-material-elevated-border` | command 的 input 部件 border-block-end 覆盖槽。 |
+| `--xh-command-input-border` | `input` | `border-block-end` | `default` | `--xh-material-elevated-separator` | command 的 input 部件 border-block-end 覆盖槽。 |
 | `--xh-command-input-fg` | `input` | `color` | `default` | `--xh-fg-default` | command 的 input 部件 color 覆盖槽。 |
 | `--xh-command-input-font-size` | `input` | `font-size` | `default` | `--xh-_command-font-size` | command 的 input 部件 font-size 覆盖槽。 |
 | `--xh-command-input-h` | `input` | `block-size` | `default` | `--xh-_command-input-h` | command 的 input 部件 block-size 覆盖槽。 |
@@ -951,16 +1202,16 @@ function onSelect(details: { label: string }) {
 | `--xh-command-list-gap` | `list` | `gap` | `default` | `--xh-list-option-gap` | command 的 list 部件 gap 覆盖槽。 |
 | `--xh-command-list-px` | `list` | `padding-inline` | `default` | `--xh-space-1` | command 的 list 部件 padding-inline 覆盖槽。 |
 | `--xh-command-list-py` | `list` | `padding-block` | `default` | `--xh-space-1` | command 的 list 部件 padding-block 覆盖槽。 |
-| `--xh-command-loading-fg` | `loading` | `color` | `default` | `--xh-fg-muted` | command 的 loading 部件 color 覆盖槽。 |
-| `--xh-command-loading-font-size` | `loading` | `font-size` | `default` | `--xh-_command-font-size` | command 的 loading 部件 font-size 覆盖槽。 |
-| `--xh-command-loading-px` | `loading` | `padding-inline` | `default` | `--xh-_command-px` | command 的 loading 部件 padding-inline 覆盖槽。 |
-| `--xh-command-loading-py` | `loading` | `padding-block` | `default` | `--xh-space-3` | command 的 loading 部件 padding-block 覆盖槽。 |
+| `--xh-command-loading-fg` | `loading` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | command 的 loading 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-command-loading-font-size` | `loading` | `--xh-placeholder-font-size` | `default` | `--xh-_command-font-size` | command 的 loading 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-command-loading-px` | `loading` | `--xh-placeholder-px` | `default` | `--xh-_command-px` | command 的 loading 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-command-loading-py` | `loading` | `--xh-placeholder-py` | `default` | `--xh-space-3` | command 的 loading 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-command-max-h` | `content` | `max-block-size` | `default` | `--xh-overlay-max-h` | command 的 content 部件 max-block-size 覆盖槽。 |
 | `--xh-command-max-w` | `content` | `max-inline-size` | `default` | `--xh-_command-max-w` | command 的 content 部件 max-inline-size 覆盖槽。 |
 | `--xh-command-placeholder-fg` | `input` | `color` | `placeholder`<br>`xh-field-input` | `--xh-fg-subtle` | command 的 input 部件 color 覆盖槽。 |
 | `--xh-command-positioner-pb` | `positioner` | `padding-block-end` | `default` | `--xh-space-4` | command 的 positioner 部件 padding-block-end 覆盖槽。 |
 | `--xh-command-positioner-px` | `positioner` | `padding-inline` | `default` | `--xh-space-4` | command 的 positioner 部件 padding-inline 覆盖槽。 |
-| `--xh-command-radius` | `content` | `border-radius` | `default` | `--xh-shape-overlay` | command 的 content 部件 border-radius 覆盖槽。 |
+| `--xh-command-radius` | `content` | `border-radius` | `default` | `--xh-shape-sheet` | command 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-command-shadow` | `content` | `box-shadow` | `default` | `--xh-material-elevated-shadow` | command 的 content 部件 box-shadow 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

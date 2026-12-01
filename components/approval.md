@@ -80,6 +80,79 @@ const decided = ref("");
 </template>
 ```
 
+```tsx
+import type { ApprovalScope } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhApprovalApproveTrigger,
+  XhApprovalDenyTrigger,
+  XhApprovalDescription,
+  XhApprovalFooter,
+  XhApprovalGroup,
+  XhApprovalItem,
+  XhApprovalItemIndicator,
+  XhApprovalItemText,
+  XhApprovalLiveRegion,
+  XhApprovalPendingIndicator,
+  XhApprovalResult,
+  XhApprovalRoot,
+  XhApprovalTitle,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const scopes: ApprovalScope[] = [
+  { value: "read", label: "读取 src/ 下的文件", required: true },
+  { value: "write", label: "写回改动" },
+];
+
+export default function Demo(): ReactNode {
+  const [decided, setDecided] = useState("");
+
+  return (
+    <>
+      {/* 必选项没勾满就批不了；拒绝这条路不受它影响 */}
+      <XhApprovalRoot
+        scopes={scopes}
+        tone="warning"
+        onDecision={details => setDecided(
+          `${details.decision}（来源 ${details.source}，范围 ${details.scopes.join("、") || "无"}）`,
+        )}
+      >
+        {({ status }) => (
+          <>
+            {/* 待决时右上角的呼吸点，判过即收 */}
+            <XhApprovalPendingIndicator />
+            <XhApprovalTitle>要动你的工作区</XhApprovalTitle>
+            <XhApprovalDescription>它想读一遍 src/ 并写回改动。</XhApprovalDescription>
+            <XhApprovalGroup>
+              {scopes.map(scope => (
+                <XhApprovalItem
+                  key={scope.value}
+                  scopeValue={scope.value}
+                  scopeLabel={scope.label}
+                  scopeRequired={scope.required}
+                >
+                  {/* 勾由皮肤画：指示符留空即可，不必手打记号 */}
+                  <XhApprovalItemIndicator scopeValue={scope.value} />
+                  <XhApprovalItemText scopeValue={scope.value}>{scope.label}</XhApprovalItemText>
+                </XhApprovalItem>
+              ))}
+            </XhApprovalGroup>
+            <XhApprovalResult>{status === "approved" ? "已批准" : "已拒绝"}</XhApprovalResult>
+            <XhApprovalFooter>
+              <XhApprovalApproveTrigger>批准</XhApprovalApproveTrigger>
+              <XhApprovalDenyTrigger>拒绝</XhApprovalDenyTrigger>
+            </XhApprovalFooter>
+            <XhApprovalLiveRegion />
+          </>
+        )}
+      </XhApprovalRoot>
+      <p data-demo-output>{`判定：${decided || "（未判定）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 必选项没勾满就批不了；拒绝这条路不受它影响 -->
 <xh-approval id="approval-basic" tone="warning">
@@ -180,7 +253,7 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 <template>
   <XhApprovalRoot
     v-slot="{ status }"
-    :timeout-ms="10000"
+    :timeout="10000"
     tone="danger"
     @decision="decided = `${$event.decision}（来源 ${$event.source}）`"
   >
@@ -198,8 +271,70 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 </template>
 ```
 
+```tsx
+import type { ApprovalStatus } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhApprovalApproveTrigger,
+  XhApprovalDenyTrigger,
+  XhApprovalDescription,
+  XhApprovalFooter,
+  XhApprovalResult,
+  XhApprovalRoot,
+  XhApprovalTimer,
+  XhApprovalTitle,
+} from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+function resultText(status: ApprovalStatus): string {
+  if (status === "approved") {
+    return "已批准";
+  }
+  return status === "expired" ? "超时未答，按拒绝处理" : "已拒绝";
+}
+
+export default function Demo(): ReactNode {
+  const [left, setLeft] = useState(10);
+  const [decided, setDecided] = useState("");
+
+  // 倒计时挂载后才起：效应只在浏览器里跑，服务端渲染那一遍没有 window。数到 0 就不再续下一拍
+  useEffect(() => {
+    if (left <= 0) {
+      return;
+    }
+    const timer = window.setTimeout(setLeft, 1000, left - 1);
+    return () => window.clearTimeout(timer);
+  }, [left]);
+
+  return (
+    <>
+      <XhApprovalRoot
+        timeout={10000}
+        tone="danger"
+        onDecision={details => setDecided(`${details.decision}（来源 ${details.source}）`)}
+      >
+        {({ status }) => (
+          <>
+            <XhApprovalTitle>要执行一条删除命令</XhApprovalTitle>
+            <XhApprovalDescription>没人答的话，到点按拒绝处理。</XhApprovalDescription>
+            {/* 剩余时间对读屏隐藏：逐秒跳字进活区会不停打断 */}
+            <XhApprovalTimer>{`还剩 ${left} 秒`}</XhApprovalTimer>
+            <XhApprovalResult>{resultText(status)}</XhApprovalResult>
+            <XhApprovalFooter>
+              <XhApprovalApproveTrigger>批准</XhApprovalApproveTrigger>
+              <XhApprovalDenyTrigger>拒绝</XhApprovalDenyTrigger>
+            </XhApprovalFooter>
+          </>
+        )}
+      </XhApprovalRoot>
+      <p data-demo-output>{`判定：${decided || "（未判定）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-approval id="approval-timeout" timeout-ms="10000" tone="danger">
+<xh-approval id="approval-timeout" timeout="10000" tone="danger">
   <div data-xh-part="root">
     <h3 data-xh-part="title">要执行一条删除命令</h3>
     <p data-xh-part="description">没人答的话，到点按拒绝处理。</p>
@@ -276,6 +411,44 @@ const translations = { notePlaceholder: "补充一句（可不填）", note: "�
   </XhApprovalRoot>
   <p data-demo-output>判定：{{ decided || "（未判定）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhApprovalApproveTrigger,
+  XhApprovalDenyTrigger,
+  XhApprovalDescription,
+  XhApprovalFooter,
+  XhApprovalNote,
+  XhApprovalRoot,
+  XhApprovalTitle,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const translations = { notePlaceholder: "补充一句（可不填）", note: "备注" };
+
+export default function Demo(): ReactNode {
+  const [decided, setDecided] = useState("");
+
+  return (
+    <>
+      <XhApprovalRoot
+        translations={translations}
+        onDecision={details => setDecided(`${details.decision}（备注 ${details.note ?? "无"}）`)}
+      >
+        <XhApprovalTitle>要把这批改动推上去</XhApprovalTitle>
+        <XhApprovalDescription>推之前可以留一句话，随判定一起交给宿主。</XhApprovalDescription>
+        <XhApprovalNote />
+        <XhApprovalFooter>
+          <XhApprovalApproveTrigger>批准</XhApprovalApproveTrigger>
+          <XhApprovalDenyTrigger>拒绝</XhApprovalDenyTrigger>
+        </XhApprovalFooter>
+      </XhApprovalRoot>
+      <p data-demo-output>{`判定：${decided || "（未判定）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -357,6 +530,54 @@ const rows = [
     </XhApprovalRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ApprovalScope } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhApprovalApproveTrigger,
+  XhApprovalDenyTrigger,
+  XhApprovalFooter,
+  XhApprovalGroup,
+  XhApprovalItem,
+  XhApprovalItemIndicator,
+  XhApprovalItemText,
+  XhApprovalRoot,
+  XhApprovalTitle,
+} from "@xihan-ui/react";
+
+const scopes: ApprovalScope[] = [{ value: "write", label: "写回改动" }];
+
+const rows = [
+  { variant: "outline", size: "md", label: "描边（缺省）" },
+  { variant: "subtle", size: "md", label: "弱底分区" },
+  { variant: "ghost", size: "md", label: "无壳内联" },
+  { variant: "outline", size: "sm", label: "小档" },
+  { variant: "outline", size: "lg", label: "大档" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {rows.map(row => (
+        <XhApprovalRoot key={row.label} scopes={scopes} variant={row.variant} size={row.size}>
+          <XhApprovalTitle>{row.label}</XhApprovalTitle>
+          <XhApprovalGroup>
+            <XhApprovalItem scopeValue="write" scopeLabel="写回改动">
+              <XhApprovalItemIndicator scopeValue="write" />
+              <XhApprovalItemText scopeValue="write">写回改动</XhApprovalItemText>
+            </XhApprovalItem>
+          </XhApprovalGroup>
+          <XhApprovalFooter>
+            <XhApprovalApproveTrigger>批准</XhApprovalApproveTrigger>
+            <XhApprovalDenyTrigger>拒绝</XhApprovalDenyTrigger>
+          </XhApprovalFooter>
+        </XhApprovalRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -489,6 +710,45 @@ const translations = { reason: "拒绝理由（必填）", notePlaceholder: "说
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhApprovalApproveTrigger,
+  XhApprovalDenyTrigger,
+  XhApprovalDescription,
+  XhApprovalFooter,
+  XhApprovalNote,
+  XhApprovalRoot,
+  XhApprovalTitle,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const translations = { reason: "拒绝理由（必填）", notePlaceholder: "说明为什么不让它做" };
+
+export default function Demo(): ReactNode {
+  const [decided, setDecided] = useState("");
+
+  return (
+    <>
+      <XhApprovalRoot
+        requireReason
+        translations={translations}
+        onDecision={details => setDecided(`${details.decision}（理由 ${details.note ?? "无"}）`)}
+      >
+        <XhApprovalTitle>要删除远端分支 release/2.1</XhApprovalTitle>
+        <XhApprovalDescription>拒绝时写一句理由，Agent 会据此换个做法。</XhApprovalDescription>
+        <XhApprovalNote />
+        <XhApprovalFooter>
+          <XhApprovalApproveTrigger>批准</XhApprovalApproveTrigger>
+          <XhApprovalDenyTrigger>拒绝</XhApprovalDenyTrigger>
+        </XhApprovalFooter>
+      </XhApprovalRoot>
+      <p data-demo-output>{`判定：${decided || "（未判定）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-approval id="approval-reason" require-reason>
   <div data-xh-part="root">
@@ -619,6 +879,109 @@ function denyAll(): void {
   </div>
   <span data-demo-output>{{ pending.length }} 项待决</span>
 </template>
+```
+
+```tsx
+import type { ApprovalScope, ApprovalStatus } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { canApproveScopes } from "@xihan-ui/headless";
+import {
+  XhApprovalApproveTrigger,
+  XhApprovalDenyTrigger,
+  XhApprovalDescription,
+  XhApprovalFooter,
+  XhApprovalGroup,
+  XhApprovalItem,
+  XhApprovalItemIndicator,
+  XhApprovalItemText,
+  XhApprovalResult,
+  XhApprovalRoot,
+  XhApprovalTitle,
+  XhButton,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+interface Request {
+  id: string;
+  title: string;
+  detail: string;
+  scopes: ApprovalScope[];
+  granted: string[];
+  status: ApprovalStatus;
+}
+
+const initial: Request[] = [
+  { id: "r1", title: "读取 package.json", detail: "只读，不改任何文件。", scopes: [], granted: [], status: "pending" },
+  {
+    id: "r2",
+    title: "运行 pnpm install",
+    detail: "会改写 node_modules 与锁文件。",
+    scopes: [{ value: "network", label: "访问网络下载依赖", required: true }],
+    granted: [],
+    status: "pending",
+  },
+  { id: "r3", title: "写入 src/config.ts", detail: "把超时从 5 秒改成 30 秒。", scopes: [], granted: [], status: "pending" },
+];
+
+export default function Demo(): ReactNode {
+  const [requests, setRequests] = useState(initial);
+  const update = (id: string, patch: Partial<Request>): void =>
+    setRequests(list => list.map(request => (request.id === id ? { ...request, ...patch } : request)));
+
+  const pending = requests.filter(request => request.status === "pending");
+  // 必选项没勾满的批不了：批量批准跳过它们，留给用户逐条处理
+  const approvable = pending.filter(request => canApproveScopes(request.scopes, request.granted));
+
+  function settleAll(ids: string[], status: ApprovalStatus): void {
+    setRequests(list => list.map(request => (ids.includes(request.id) ? { ...request, status } : request)));
+  }
+
+  return (
+    <>
+      <div style={{ display: "grid", gap: "12px", inlineSize: "100%" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+          <XhButton size="sm" disabled={approvable.length === 0} onClick={() => settleAll(approvable.map(request => request.id), "approved")}>
+            {`全部批准（${approvable.length}）`}
+          </XhButton>
+          <XhButton size="sm" variant="outline" disabled={pending.length === 0} onClick={() => settleAll(pending.map(request => request.id), "denied")}>
+            全部拒绝
+          </XhButton>
+        </div>
+        {requests.map(request => (
+          // 判定受控：闸门报出意图，宿主写回才落定
+          <XhApprovalRoot
+            key={request.id}
+            requestId={request.id}
+            status={request.status}
+            scopes={request.scopes}
+            grantedScopes={request.granted}
+            onGrantedScopesChange={details => update(request.id, { granted: details.value })}
+            onDecision={details => update(request.id, { status: details.decision })}
+          >
+            <XhApprovalTitle>{request.title}</XhApprovalTitle>
+            <XhApprovalDescription>{request.detail}</XhApprovalDescription>
+            {request.scopes.length > 0 && (
+              <XhApprovalGroup>
+                {request.scopes.map(scope => (
+                  <XhApprovalItem key={scope.value} scopeValue={scope.value} scopeLabel={scope.label} scopeRequired={scope.required}>
+                    <XhApprovalItemIndicator scopeValue={scope.value} />
+                    <XhApprovalItemText scopeValue={scope.value}>{scope.label}</XhApprovalItemText>
+                  </XhApprovalItem>
+                ))}
+              </XhApprovalGroup>
+            )}
+            <XhApprovalResult>{request.status === "approved" ? "已批准" : "已拒绝"}</XhApprovalResult>
+            <XhApprovalFooter>
+              <XhApprovalApproveTrigger>批准</XhApprovalApproveTrigger>
+              <XhApprovalDenyTrigger>拒绝</XhApprovalDenyTrigger>
+            </XhApprovalFooter>
+          </XhApprovalRoot>
+        ))}
+      </div>
+      <span data-demo-output>{`${pending.length} 项待决`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -774,8 +1137,8 @@ function denyAll(): void {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-approval>` |
-| Vue 组件 | `XhApprovalApproveTrigger` `XhApprovalDenyTrigger` `XhApprovalDescription` `XhApprovalFooter` `XhApprovalGroup` `XhApprovalItem` `XhApprovalItemIndicator` `XhApprovalItemText` `XhApprovalLiveRegion` `XhApprovalNote` `XhApprovalPendingIndicator` `XhApprovalResult` `XhApprovalRoot` `XhApprovalTimer` `XhApprovalTitle` |
-| 组合式函数 | `useApproval` |
+| Vue / React 组件 | `XhApprovalApproveTrigger` `XhApprovalDenyTrigger` `XhApprovalDescription` `XhApprovalFooter` `XhApprovalGroup` `XhApprovalItem` `XhApprovalItemIndicator` `XhApprovalItemText` `XhApprovalLiveRegion` `XhApprovalNote` `XhApprovalPendingIndicator` `XhApprovalResult` `XhApprovalRoot` `XhApprovalTimer` `XhApprovalTitle` |
+| Vue 组合式函数 | `useApproval` |
 | 状态机 | `approvalMachine` |
 | 皮肤 | `@xihan-ui/styles/approval.css` |
 
@@ -786,7 +1149,7 @@ function denyAll(): void {
 | `requestId` | `string` |  | 本轮请求的身份。变化即重新进入待决，并按新时长重新计时。 |
 | `status` | `ApprovalStatus` |  | 提供即受控。 |
 | `defaultStatus` | `ApprovalStatus` |  |  |
-| `timeoutMs` | `number` |  | 超时无人应答时按拒绝收口。默认不提供默认值：替宿主决定安全策略比不决定更危险。 非有限值或非正数同样不启动计时器，既不按 0ms 立即到期，也不视为无限期放行。 |
+| `timeout` | `number` |  | 超时无人应答时按拒绝收口。默认不提供默认值：替宿主决定安全策略比不决定更危险。 非有限值或非正数同样不启动计时器，既不按 0ms 立即到期，也不视为无限期放行。 |
 | `scopes` | `readonly ApprovalScope[]` |  |  |
 | `grantedScopes` | `readonly string[]` |  |  |
 | `defaultGrantedScopes` | `readonly string[]` |  |  |
@@ -819,7 +1182,7 @@ function denyAll(): void {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -932,8 +1295,8 @@ function denyAll(): void {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `root` | `aria-labelledby` | `title` 部件的 id \| undefined |
+| `root` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `root` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
 | `root` | `role` | 'group' |
 | `pending-indicator` | `aria-hidden` | 'true' |
 | `live-region` | `aria-atomic` | 'true' |
@@ -945,15 +1308,15 @@ function denyAll(): void {
 | `item` | `aria-required` | 'true' \| 'false' |
 | `item` | `role` | 'checkbox' |
 | `item-indicator` | `aria-hidden` | 'true' |
-| `note` | `aria-invalid` | 'true' \| undefined |
+| `note` | `aria-invalid` | 'true'（条件成立时才出现） |
 | `note` | `aria-label` | translations.reason \| translations.note |
-| `note` | `aria-required` | 'true' \| undefined |
+| `note` | `aria-required` | 'true'（条件成立时才出现） |
 | `timer` | `aria-hidden` | 'true' |
 | `result` | `aria-hidden` | 'true' |
-| `approve-trigger` | `aria-busy` | 'true' \| undefined |
+| `approve-trigger` | `aria-busy` | 'true'（条件成立时才出现） |
 | `approve-trigger` | `aria-disabled` | 'true' \| 'false' |
 | `approve-trigger` | `aria-label` | translations.approve |
-| `deny-trigger` | `aria-busy` | 'true' \| undefined |
+| `deny-trigger` | `aria-busy` | 'true'（条件成立时才出现） |
 | `deny-trigger` | `aria-disabled` | 'true' \| 'false' |
 | `deny-trigger` | `aria-label` | translations.deny |
 
@@ -983,6 +1346,7 @@ function denyAll(): void {
 | `root` | `data-tone` | props.tone |
 | `root` | `data-variant` | props.variant |
 | `pending-indicator` | `data-state` | 'pending' \| 'approved' \| 'denied' \| 'expired' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
 | `item` | `data-state` | 'checked' \| 'unchecked' |
@@ -990,15 +1354,16 @@ function denyAll(): void {
 | `item` | `data-xh-action-control` | '' |
 | `item` | `data-xh-action-display` | 'always' |
 | `item` | `data-xh-action-profile` | 'row' |
-| `item` | `data-xh-action-size` | props.size |
+| `item` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `item` | `data-xh-action-variant` | 'ghost' |
 | `item-indicator` | `data-state` | 'checked' \| 'unchecked' |
+| `item-indicator` | `data-xh-glyph` | '' |
 | `item-text` | `data-value` | item.value |
 | `note` | `data-invalid` | ''（条件成立时才出现） |
 | `note` | `data-state` | 'pending' \| 'approved' \| 'denied' \| 'expired' |
 | `timer` | `data-state` | 'pending' \| 'approved' \| 'denied' \| 'expired' |
 | `result` | `data-state` | 'pending' \| 'approved' \| 'denied' \| 'expired' |
-| `result` | `data-tone` | 'success' \| 'danger' \| undefined |
+| `result` | `data-tone` | 'success' \| 'danger'（条件成立时才出现） |
 | `footer` | `data-loading` | ''（条件成立时才出现） |
 | `footer` | `data-xh-loading-ring` | '' |
 | `approve-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -1009,7 +1374,7 @@ function denyAll(): void {
 | `approve-trigger` | `data-xh-action-control` | '' |
 | `approve-trigger` | `data-xh-action-display` | 'always' |
 | `approve-trigger` | `data-xh-action-profile` | 'text' |
-| `approve-trigger` | `data-xh-action-size` | props.size |
+| `approve-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `approve-trigger` | `data-xh-action-variant` | 'solid' |
 | `approve-trigger` | `data-xh-ink-surface` | '' |
 | `deny-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -1019,7 +1384,7 @@ function denyAll(): void {
 | `deny-trigger` | `data-xh-action-control` | '' |
 | `deny-trigger` | `data-xh-action-display` | 'always' |
 | `deny-trigger` | `data-xh-action-profile` | 'text' |
-| `deny-trigger` | `data-xh-action-size` | props.size |
+| `deny-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `deny-trigger` | `data-xh-action-variant` | 'outline' |
 
 <!-- xh-component-tokens:start -->
@@ -1034,20 +1399,20 @@ function denyAll(): void {
 | `--xh-approval-action-h` | `approve-trigger`<br>`deny-trigger` | `block-size`<br>`min-block-size` | `default`<br>`xh-action-profile=row` | `--xh-_approval-action-h` | approval 的 approve-trigger、deny-trigger 部件 block-size、min-block-size 覆盖槽。 |
 | `--xh-approval-action-px` | `approve-trigger`<br>`deny-trigger` | `padding-inline` | `default` | `--xh-_approval-action-px` | approval 的 approve-trigger、deny-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-approval-action-radius` | `approve-trigger`<br>`deny-trigger` | `border-radius` | `default` | `--xh-shape-control` | approval 的 approve-trigger、deny-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-approval-approve-bg` | `approve-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`loading`<br>`xh-ink-surface` | `--xh-_action-variant-bg-loading`<br>`--xh-_action-variant-bg-rest` | approval 的 approve-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-approval-approve-bg` | `approve-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`loading`<br>`xh-ink-surface` | `--xh-_action-variant-bg-loading`<br>`--xh-_action-variant-bg-rest` | approval 的 approve-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-approval-approve-bg-hover` | `approve-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | approval 的 approve-trigger 部件 background-color 覆盖槽。 |
 | `--xh-approval-approve-bg-off` | `approve-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | approval 的 approve-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-approval-approve-fg` | `approve-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-loading`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | approval 的 approve-trigger 部件 color 覆盖槽。 |
+| `--xh-approval-approve-fg` | `approve-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-loading`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | approval 的 approve-trigger 部件 color 覆盖槽。 |
 | `--xh-approval-approve-shadow` | `approve-trigger` | `box-shadow` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_highlight-tone` | approval 的 approve-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-approval-bg` | `root` | `background` | `default`<br>`variant=subtle` | `--xh-bg-subtle`<br>`--xh-bg-surface` | approval 的 root 部件 background 覆盖槽。 |
-| `--xh-approval-border` | `root` | `border`<br>`border-color` | `default`<br>`tone` | `--xh-_tone`<br>`--xh-border-default` | approval 的 root 部件 border、border-color 覆盖槽。 |
+| `--xh-approval-border` | `root` | `border`<br>`border-color` | `default`<br>`tone` | `--xh-_tone-border-control`<br>`--xh-border-default` | approval 的 root 部件 border、border-color 覆盖槽。 |
 | `--xh-approval-border-settled` | `root` | `border-color` | `not([data-state='pending'])`<br>`state=pending` | `--xh-border-default` | approval 的 root 部件 border-color 覆盖槽。 |
-| `--xh-approval-deny-bg` | `deny-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | approval 的 deny-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-approval-deny-bg` | `deny-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | approval 的 deny-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-approval-deny-bg-hover` | `deny-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | approval 的 deny-trigger 部件 background-color 覆盖槽。 |
 | `--xh-approval-deny-bg-off` | `deny-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | approval 的 deny-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-approval-deny-border` | `deny-trigger` | `border` | `default` | `--xh-_action-variant-border-rest` | approval 的 deny-trigger 部件 border 覆盖槽。 |
+| `--xh-approval-deny-border` | `deny-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | approval 的 deny-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-approval-deny-border-off` | `deny-trigger` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | approval 的 deny-trigger 部件 border-color 覆盖槽。 |
-| `--xh-approval-deny-fg` | `deny-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | approval 的 deny-trigger 部件 color 覆盖槽。 |
+| `--xh-approval-deny-fg` | `deny-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | approval 的 deny-trigger 部件 color 覆盖槽。 |
 | `--xh-approval-description-fg` | `description` | `color` | `default` | `--xh-fg-muted` | approval 的 description 部件 color 覆盖槽。 |
 | `--xh-approval-description-font-size` | `description` | `font-size` | `default` | `--xh-text-secondary-size` | approval 的 description 部件 font-size 覆盖槽。 |
 | `--xh-approval-footer-gap` | `footer` | `gap` | `default` | `--xh-space-2` | approval 的 footer 部件 gap 覆盖槽。 |
@@ -1085,7 +1450,7 @@ function denyAll(): void {
 | `--xh-approval-note-py` | `note` | `padding-block` | `default` | `--xh-space-1_5` | approval 的 note 部件 padding-block 覆盖槽。 |
 | `--xh-approval-note-radius` | `note` | `border-radius` | `default` | `--xh-shape-control` | approval 的 note 部件 border-radius 覆盖槽。 |
 | `--xh-approval-p` | `pending-indicator`<br>`root` | `inset-block-start`<br>`inset-inline-end`<br>`padding` | `default` | `--xh-_approval-p` | approval 的 pending-indicator、root 部件 inset-block-start、inset-inline-end、padding 覆盖槽。 |
-| `--xh-approval-pending-indicator-color` | `pending-indicator` | `background` | `default` | `--xh-_tone-soft` | approval 的 pending-indicator 部件 background 覆盖槽。 |
+| `--xh-approval-pending-indicator-bg` | `pending-indicator` | `background` | `default` | `--xh-_tone-soft` | approval 的 pending-indicator 部件 background 覆盖槽。 |
 | `--xh-approval-pending-indicator-radius` | `pending-indicator` | `border-radius` | `default` | `--xh-shape-circle` | approval 的 pending-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-approval-pending-indicator-size` | `pending-indicator` | `block-size`<br>`inline-size` | `default` | `--xh-space-2` | approval 的 pending-indicator 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-approval-radius` | `root` | `border-radius` | `default` | `--xh-shape-surface` | approval 的 root 部件 border-radius 覆盖槽。 |

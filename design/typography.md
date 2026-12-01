@@ -11,7 +11,7 @@
   :notes="{ '--xh-font-family-mono': '代码、密钥、哈希、快捷键：Kbd、Clipboard、CodeView、JsonViewer、Typography 的 code' }"
 />
 
-正文字族由宿主决定。文档站用的是 Inter 与系统无衬线字，那是文档站的选择，不是库的默认。中后台产品建议用系统字栈（`-apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif` 一类），数字密集的表格与统计面板打开 `font-variant-numeric: tabular-nums`——NumberField、Statistic、Timer、Timestamp、Clipboard、分段日期与时间框已自带。
+正文字族由宿主决定。文档站用的是 Inter 与系统无衬线字，那是文档站的选择，不是库的默认；库备的缺省无衬线栈 `--xh-font-family-sans` 只经可选入口落到页面根上，见[缺省字族](/guide/theme#缺省字族)。中后台产品建议用系统字栈（`-apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif` 一类），数字密集的表格与统计面板打开 `font-variant-numeric: tabular-nums`——NumberField、Statistic、Timer、Timestamp、Clipboard、分段日期与时间框已自带。
 
 ## 字号阶梯
 
@@ -57,18 +57,18 @@
 
 | 角色 | 字号 / 字重 / 颜色 | 与相邻元素的间距 |
 | --- | --- | --- |
-| 字段标签（单字段与 Slider、Rating、Signature、Color* 等复合单字段） | `--xh-text-label-size` 14 / `--xh-text-label-weight` 400 / `--xh-fg-muted` | 竖排与控件 `--xh-space-2`；Form 横排时标签列占一行的 5 / 24、与控件 `--xh-space-4` |
-| 集合标题（RadioGroup、CheckboxGroup、Listbox、Tree、TagGroup、Descriptions） | 14 / `--xh-text-label-weight` 400 / `--xh-fg-muted` | 与集合 `--xh-space-2` |
+| 字段标签（单字段与 Slider、Rating、Signature、Color* 等复合单字段） | `--xh-text-label-size` <XhTokenValue name="--xh-text-label-size" px /> / `--xh-text-label-weight` <XhTokenValue name="--xh-text-label-weight" /> / `--xh-fg-muted` | 竖排与控件 `--xh-space-2`；Form 横排时标签列占一行的 5 / 24、与控件 `--xh-space-4` |
+| 集合标题（RadioGroup、CheckboxGroup、Listbox、Tree、TagGroup、Descriptions） | <XhTokenValue name="--xh-text-label-size" px /> / `--xh-text-label-weight` <XhTokenValue name="--xh-text-label-weight" /> / `--xh-fg-muted` | 与集合 `--xh-space-2` |
 | 整行控件的标签（Checkbox、Switch） | 随档 `--xh-control-font-sm / md / lg` / regular / `--xh-fg-default`，禁用 `--xh-fg-subtle` | 与方框 `--xh-space-2` |
-| 字段说明 / helper（Field、Fieldset） | `--xh-text-caption-size` 12 / `--xh-fg-subtle` / `--xh-leading-normal`；禁用不另变色 | 紧贴控件，辅助行最小高 `--xh-space-5` |
-| 其余说明（Card、Alert、Dialog 等面内的 description） | `--xh-text-secondary-size` 13 / `--xh-fg-muted` / `--xh-leading-normal`；Steps 的步骤说明取次级标注 12 / `--xh-fg-subtle` | — |
-| 错误文案 | 12 / `--xh-fg-danger` | 与说明共用控件下方那一行辅助行 |
-| 浮层内与小面标题（Popover、HoverCard、Popconfirm、FloatingPanel、Approval、EmptyState、Citation） | 14 / `--xh-font-weight-medium` | — |
-| 区块与面板标题（Card、Descriptions、Alert、Notification、Steps；Dialog、Drawer、Tour） | heading-3（`--xh-text-heading-3-*`）：16 / 500 | — |
-| 页面标题（PageHeader） | heading-2（`--xh-text-heading-2-*`）：20 / 500 | — |
-| 大号数值（Statistic、Timer、NumberAnimation） | sm / md / lg 依次取 heading-2 / heading-1 / display（`--xh-text-display-size`）：20 / 24 / 28 | — |
-| 次级标注（计数、快捷键、时间戳、序号） | `--xh-text-caption-size` 12 | — |
-| 代码 | `--xh-font-family-mono` / `--xh-text-code-leading` 1.5rem | — |
+| 字段说明 / helper（Field、Fieldset） | `--xh-text-caption-size` <XhTokenValue name="--xh-text-caption-size" px /> / `--xh-fg-subtle` / `--xh-leading-normal`；禁用不另变色 | 紧贴控件，辅助行最小高 `--xh-space-5` |
+| 其余说明（Card、Alert、Dialog 等面内的 description） | `--xh-text-secondary-size` <XhTokenValue name="--xh-text-secondary-size" px /> / `--xh-fg-muted` / `--xh-leading-normal`；Steps 的步骤说明取次级标注 <XhTokenValue name="--xh-text-caption-size" px /> / `--xh-fg-subtle` | — |
+| 错误文案 | <XhTokenValue name="--xh-text-caption-size" px /> / `--xh-fg-danger` | 与说明共用控件下方那一行辅助行 |
+| 浮层内与小面标题（Popover、HoverCard、Popconfirm、FloatingPanel、Approval、EmptyState、Citation） | <XhTokenValue name="--xh-text-body-size" px /> / `--xh-font-weight-medium` | — |
+| 区块与面板标题（Card、Descriptions、Alert、Notification、Steps；Dialog、Drawer、Tour） | heading-3（`--xh-text-heading-3-*`）：<XhTokenValue name="--xh-text-heading-3-size" px /> / <XhTokenValue name="--xh-text-heading-3-weight" /> | — |
+| 页面标题（PageHeader） | heading-2（`--xh-text-heading-2-*`）：<XhTokenValue name="--xh-text-heading-2-size" px /> / <XhTokenValue name="--xh-text-heading-2-weight" /> | — |
+| 大号数值（Statistic、Timer、NumberAnimation） | sm / md / lg 依次取 heading-2 / heading-1 / display（`--xh-text-display-size`）：<XhTokenValue name="--xh-text-heading-2-size" px /> / <XhTokenValue name="--xh-text-heading-1-size" px /> / <XhTokenValue name="--xh-text-display-size" px /> | — |
+| 次级标注（计数、快捷键、时间戳、序号） | `--xh-text-caption-size` <XhTokenValue name="--xh-text-caption-size" px /> | — |
+| 代码 | `--xh-font-family-mono` / `--xh-text-code-leading` <XhTokenValue name="--xh-text-code-leading" /> | — |
 
 必填星号与错误文案是公共层规则：星号 `--xh-glyph-mark-required` 排在标签文字之前，取 `--xh-text-caption-size` + `--xh-fg-danger`、与文字隔 `--xh-space-1`，自带标签的字段不各画一套；字段标签与字段说明禁用不另变色，其余标签禁用取 `--xh-fg-subtle`；单行标签 `--xh-leading-none`。
 
@@ -82,4 +82,4 @@
 ## 相关
 
 - [布局](/design/layout) · [图标](/design/icons)
-- 指南：[设计令牌与主题 · 排版角色](/guide/theme#排版角色) · [国际化](/guide/i18n)
+- 指南：[设计令牌与主题 · 缺省字族](/guide/theme#缺省字族) · [国际化](/guide/i18n)

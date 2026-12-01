@@ -103,6 +103,7 @@ Vue、React、Web Components 只负责：
 - CSS 只依赖 `data-scope`、`data-part`、状态属性和语义令牌。
 - 不以框架类名、组件实现细节或 DOM 顺序作为唯一选择依据。
 - 组件状态由 Headless 发出，CSS 不通过内容猜测业务状态。
+- 浏览器按标签给的缺省外观（原生外观、内衬、描边、底色、字体与字色、项目符号、表单控件里自带的清除钮与显示密码钮）统一由 `css/reset.css` 收掉，皮肤与配方不各收各的，也不写原生伪元素的重置；媒体元素（img / svg / video / canvas）按块排也在这一层。库节点的样子不取决于它渲染成什么标签；用原生控件承载行为时（图片裁切的滑杆是原生 `range`）样子由皮肤自己画，不留给浏览器。
 
 ## 4. 组件家族
 
@@ -132,11 +133,11 @@ Vue、React、Web Components 只负责：
 
 | 部件 | 家族 | 备注 |
 | --- | --- | --- |
-| Tabs segment 的轨道 | Surface（淡底面） | 形状 surface；见 §6.3 |
+| Tabs segmented 的轨道 | Surface（淡底面） | 形状 surface；见 §6.3 |
 | RadioGroup segmented 形态的轨道 | 字段外壳同款的静息面 | 轨道就是 root：`--xh-bg-field` + 1px `--xh-border-control` + control 形状 + `--xh-space-0_5` 内衬（加描边段离外沿 3px）；见 §6.3 |
-| Tabs segment 的滑块 indicator | raised 部件 | 白色抬起面 + border-default；见 §7.3 |
+| Tabs segmented 的滑块 indicator | raised 部件 | 白色抬起面 + border-default；见 §7.3 |
 | RadioGroup segmented 形态的滑块 thumb | 选中面 | 平面的实心主色 `--xh-bg-segment-selected`（与 `--xh-bg-brand` 同值，字反白），无边无影；见 §7.3。滑块另立 `thumb` 部件，不占行首单选圆圈的 `indicator` |
-| RadioGroup segmented 形态的段 | 行级（只换面） | 不投影 Action Control 配方（与 Tabs segment 同）：面与字写在段上，轨道底与字段外壳同为白底，按白底承载阶梯 100 → 200，段与滑块取 inset 形状（§6.3 嵌套圆角）；选中段由滑块标出、字取 `--xh-fg-segment-selected` + medium、不叠按下面；段间 1px `--xh-border-default` 分隔线（长为段高一半减 2px），与选中段、悬停段相邻的收起；分隔线画在后一段的起始缘上，折行后下一行首段的起始缘同样会画出一道——样式层拿不到段落在第几行，这一道不收，轨道应尽量一行排下（段数与文字长度受控，排不下改竖排或 Select）；不画行首圆圈，组标题视觉隐藏只作可及名 |
+| RadioGroup segmented 形态的段 | 行级（只换面） | 不投影 Action Control 配方（与 Tabs segmented 同）：面与字写在段上，轨道底与字段外壳同为白底，按白底承载阶梯 100 → 200，段与滑块取 inset 形状（§6.3 嵌套圆角）；选中段由滑块标出、字取 `--xh-fg-segment-selected` + medium、不叠按下面；段间 1px `--xh-border-default` 分隔线（长为段高一半减 2px），与选中段、悬停段相邻的收起；分隔线画在后一段的起始缘上，折行后下一行首段的起始缘同样会画出一道——样式层拿不到段落在第几行，这一道不收，轨道应尽量一行排下（段数与文字长度受控，排不下改竖排或 Select）；不画行首圆圈，组标题视觉隐藏只作可及名 |
 | Toggle、ToggleGroup item、Toolbar `aria-pressed` 项 | Action Control（无滑块开关） | 按下 / 选中 = 实心品牌 + 反白，与格状当前同一组令牌；见 §7.3 |
 | Toolbar 「更多」钮（overflow-trigger） | Action Control `icon` profile、ghost、与条目同档 | 不写内容时画横排三点；菜单开着时与悬停同档的中性面；见 §6.6 |
 | Tabs 「更多」钮（overflow-trigger） | Action Control `icon` profile、ghost、与两端翻页钮同档 | root 的孩子、排在 list 之后（不进 tablist），自占一个 Tab 位、不是方向键走位的一站；盒取标签同高的正方形（竖排横贯列宽），不写内容时画横排三点；菜单开着时与悬停同档的中性面；见 §6.6 |
@@ -153,7 +154,7 @@ Vue、React、Web Components 只负责：
 | Tag、ToolCall status、Approval result、QuestionFlow result | 状态 chip（方签） | 形状 control，块尺寸取 `--xh-chip-h-*`（结果与状态取 sm 档）、竖向内衬 0、语气淡底；见 §6.3 |
 | 图表根 | 无壳 | 不画外边、不填底，透出宿主面；需要框时由作者放进 Card |
 | 图例项 | Action Control `text` profile、ghost、xs 档 | 按压换面；显隐标记见 §7.3「图例显隐」 |
-| 面板内关闭钮（Dialog、Drawer、Tour、Notification 卡片预设、Popover、Citation 预览） | Action Control `icon` profile、ghost、sm 档（Citation 为 xs），control 形状 | 绝对定位在右上角，内缩 `--xh-surface-action-inset`；Dialog、Drawer 的叉取 `--xh-glyph-size-xs`（12px），钮距右 `--xh-space-4`（Drawer 贴屏幕边，先让出行向安全区再量）、竖向落在头部带（`--xh-overlay-header-h`）的中线上；Notification 卡片的叉同取 12px，钮距右 `--xh-surface-action-inset`、竖向落在标题首行的中线上（上内衬 + (标题行高 − 钮边长) / 2，舒适档距上 18px、紧凑 16px）；Popover 气泡内衬比面板小一档，内缩取 `--xh-space-2`，否则叉会伸出气泡的盒子被裁掉；FloatingPanel 的叉排在 header 流里；Alert 的叉行内垂直居中 |
+| 面板内关闭钮（Dialog、Drawer、Tour、Notification 卡片预设、Popover、FloatingPanel、Alert、Citation 预览） | Action Control `icon` profile、ghost、sm 档（Citation 为 xs），control 形状 | 叉一律取 `--xh-glyph-size-xs`（12px），比钮的随档字形低一档，七处同一把尺；静息字取所在面的次要字色（frosted 面上取材质的 muted），悬停与按下回到正文色；聚焦 = 透明底 + 悬停字色、按下 = 换底 + 悬停字色，都由悬停那一档推出来，不另开聚焦或按下的覆盖槽。绝对定位在右上角，内缩 `--xh-surface-action-inset`；Dialog、Drawer 的钮距右 `--xh-space-4`（Drawer 贴屏幕边，先让出行向安全区再量）、竖向落在头部带（`--xh-overlay-header-h`）的中线上；Notification 卡片的叉同取 12px，钮距右 `--xh-surface-action-inset`、竖向落在标题首行的中线上（上内衬 + (标题行高 − 钮边长) / 2，舒适档距上 18px、紧凑 16px）；Popover 气泡内衬比面板小一档，内缩取 `--xh-space-2`，否则叉会伸出气泡的盒子被裁掉；FloatingPanel 的叉排在 header 流里；Alert 的叉行内垂直居中 |
 | Notification 轻提示预设的关闭钮 | Action Control `icon` profile、ghost、xs 档 | 轻提示一句话一行，叉排在行尾、取 xs，叉 12px（`--xh-glyph-size-xs`）；可悬停设备上悬停或聚焦才显，触屏常显 |
 | ImageViewer 关闭钮 | Action Control `floating` profile、与组件同档、视觉盒取控件高（md 32px）、circle | 悬浮在媒体上的单图标动作，与翻页钮同一身份、同一把尺 |
 | ImageViewer 工具条 | 页面主题的实体面 + 1px `--xh-border-default`、surface 形状 | 压在看片层的白墨域里：面色在域外取，连接层投影 `data-xh-ink-surface`，条里七颗钮（icon 档 xs 字形 16px、视觉盒 `control-box-md`）按它的底色自成墨色域，悬停 / 按下走白底阶梯；翻页钮、关闭钮与计数留在深纱上（白面压在亮图上分不出来） |
@@ -196,7 +197,7 @@ Vue、React、Web Components 只负责：
 缺省形态的两类刻意例外：
 
 - 缺省 `ghost`：Accordion、Descriptions、List、PageHeader、Toolbar、Tree。它们是排版骨架，通常嵌在 Card、Panel 或页面分区里，自带一圈描边会与宿主面叠成两道边；需要独立成面时由作者显式写 `outline` / `subtle`。Headless 仍须显式给出 `ghost` 缺省，不允许「不传」成为第四种形态。
-- 结构形态轴：Tabs 的 `line | card | segment`（缺省 `line`）、RadioGroup / CheckboxGroup 的 `list | card`（缺省 `list`：一列「标记 + 文案」的行；`card`：一组可点的选择卡片，见 §4.1），RadioGroup 另有 `segmented`（一条字段外壳同款的轨道里首尾相接的段，选中段由滑动的 `thumb` 标出；缺省横排，`block` 撑满行宽；原 Segmented 组件并入于此，见 §4.1、§7.3）、Steps 的 `number | dot`（缺省 `number`：盛内容的序号圆点；`dot`：不盛内容的小圆点，步数多或横向空间紧时用）。它们换的是条目的结构，不是有框 / 无框，不走 ControlVariant。
+- 结构形态轴：Tabs 的 `line | card | segmented`（缺省 `line`）、RadioGroup / CheckboxGroup 的 `list | card`（缺省 `list`：一列「标记 + 文案」的行；`card`：一组可点的选择卡片，见 §4.1），RadioGroup 另有 `segmented`（一条字段外壳同款的轨道里首尾相接的段，选中段由滑动的 `thumb` 标出；缺省横排，`block` 撑满行宽；原 Segmented 组件并入于此，见 §4.1、§7.3）、Steps 的 `number | dot`（缺省 `number`：盛内容的序号圆点；`dot`：不盛内容的小圆点，步数多或横向空间紧时用）。它们换的是条目的结构，不是有框 / 无框，不走 ControlVariant。
 - 不设 `variant` 轴：Alert（语义由 `tone` 承担，面固定为语气淡底面：语气淡边 `--xh-_tone-border`（语气 40% 混承载面）+ 语气 12% 淡底，标题与正文取正文色，彩色只落在边、底与图标上）、CodeView / DiffView / Log（代码类面固定为描边面，行号槽与高亮依赖这层底）、Collapsible（只有触发条与内容，没有自己的壳）、Citation（随文引用，形态固定）。新增此类组件同样登记在这里，不用私有轴补形态。
 - 预设轴 `preset`：只给 Notification（`card | toast`，缺省 `card`）。它打包一组缺省值：落位、上限、间距、停留、页面转入后台时是否暂停与是否叠摞仍可逐项覆盖，卡片排版与关闭钮档位随预设走（卡片是标题加正文的两列网格、叉 sm 钉在右上角；轻提示是一行、叉 xs 排在行尾）。它不是视觉轴，不表达语气或状态，缺省值由 Headless 定。新增此类组件同样登记在这里。
 - 放置 `banner`：只给 Alert（布尔，缺省 false）。它说的是提示贴在哪儿（贴着页面或容器顶边铺满整行的通栏，还是内容里的一块面），不是面的形态，也不打包缺省值：面、语气、实时区语义与关闭都不变，只把贴边的几条边与圆角交还给页面（§6.3、§8.3）。不走 `variant`：Alert 不设 variant 轴，通栏也不是描边 / 淡底 / 无壳之外的第四种面；不做成 `preset`：它不改任何行为缺省值。新增此类组件同样登记在这里。
@@ -214,7 +215,7 @@ canvas → solid（描边面）/ subtle（淡底面）→ raised → floating / 
 - 页面背景使用 canvas；页面级的底（布局内容区）取 `--xh-bg-page`（亮色 neutral 100 的冷灰），白卡放在灰底上，层级差交给描边与底色差，subtle 阶梯不动。
 - 静态内容面缺省使用 solid：`--xh-border-default` 描边 + `--xh-bg-surface` + 无影（§8.3）。
 - 淡底面使用 subtle：`--xh-bg-subtle` + 透明边位 + 无影；淡底与描边互斥、淡底与阴影互斥。
-- raised 只给 Card 与「可抬起 / 可拖起」的部件（Tabs segment 滑块、Switch thumb、Button soft），逐部件登记；raised 面必须带 `--xh-border-default` 描边，影只是加成——`--xh-elevation-raised` 缺省取阴影三档的 sm（见下）；亮色 raised 背景不分档。
+- raised 只给 Card 与「可抬起 / 可拖起」的部件（Tabs segmented 滑块、Switch thumb、Button soft），逐部件登记；raised 面必须带 `--xh-border-default` 描边，影只是加成——`--xh-elevation-raised` 缺省取阴影三档的 sm（见下）；亮色 raised 背景不分档。
 - 锚定瞬态浮层按内容判定：短列表 / 菜单 / tooltip 用 frosted（名字沿用，取值是实体弹出层，§8.1）；含网格或多列的锚定面板用 floating（§8.4）。
 - Dialog、Drawer、Command、Notification、Tour 等模态与强反馈面统一 sheet（`--xh-material-elevated-*`）。
 - 阴影只有三档，按面的类型取，组件不自选：raised 取 sm（`--xh-shadow-sm`，Card 与可抬起部件），floating 与 frosted 取 md（`--xh-shadow-md`，锚定浮层），sheet 取 lg（`--xh-shadow-lg`，模态与强反馈面）。暗色另有一套同样三档的深色投影。
@@ -310,11 +311,11 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 | 角色 | 圆角 | 给谁 |
 | --- | ---: | --- |
-| inset | 4px（xs） | 嵌在 control、surface、overlay 内的小块：checkbox 系方框、集合行（浮层里的选项与菜单项、页内 Listbox / Tree 的行）、嵌在轨道里的段与滑块（Tabs segment 的 trigger 与滑块、RadioGroup segmented 形态的段与滑块）、字段里的已选标签、字段内 field-inset 钮、table 行选择框、select-all 方框、色块 item、骨架屏文本条；数据标记：柱的远端（基线端直角）、矩形树图 / 冰柱格、桑基节点、图例的柱色标（均夹到短边一半） |
+| inset | 4px（xs） | 嵌在 control、surface、overlay 内的小块：checkbox 系方框、集合行（浮层里的选项与菜单项、页内 Listbox / Tree 的行）、嵌在轨道里的段与滑块（Tabs segmented 的 trigger 与滑块、RadioGroup segmented 形态的段与滑块）、字段里的已选标签、字段内 field-inset 钮、table 行选择框、select-all 方框、色块 item、骨架屏文本条；数据标记：柱的远端（基线端直角）、矩形树图 / 冰柱格、桑基节点、图例的柱色标（均夹到短边一半） |
 | control | 8px（md） | 一切在 chrome 内或随文的按钮与字段：Button、Input、Select Trigger、Toggle、分页按钮、close trigger、kbd、tooltip、rating item、tabs / steps trigger；随文方签 Tag 与状态方签 ToolCall status、Approval result、QuestionFlow result；Alert 提示条；RadioGroup segmented 形态的轨道；日期与时间面板的快捷项（24 高的淡底小钮） |
-| surface | 8px（md） | Card、Panel、列表容器、Tabs segment 的轨道、选择卡片（RadioGroup / CheckboxGroup card 档条目） |
-| overlay | 8px（md） | Popover、Menu、Select / Combobox 等候选面板、Tooltip 以外的锚定浮层与无锚弹层（Tooltip 通常只有一行字、高度接近控件，取 control）。令牌层引用 surface：使用者只改承载面圆角时浮层跟着走，面与浮层不各圆各的 |
-| sheet | 10px（lg） | 模态与强反馈面：Dialog、Notification 卡片预设、Drawer 朝向页面的两个角（贴边的两个角不取圆角；Notification 轻提示预设是一行短消息，取 control）。比浮层再圆一档，读得出「这是一张独立的面」 |
+| surface | 8px（md） | Card、Panel、列表容器、Tabs segmented 的轨道、选择卡片（RadioGroup / CheckboxGroup card 档条目） |
+| overlay | 8px（md） | Popover、Menu、Select / Combobox 等候选面板、Tour 气泡（材质是 sheet，但贴着锚点，圆角留在浮层档）、Tooltip 以外的锚定浮层与无锚弹层（Tooltip 通常只有一行字、高度接近控件，取 control）。令牌层引用 surface：使用者只改承载面圆角时浮层跟着走，面与浮层不各圆各的 |
+| sheet | 10px（lg） | 模态与强反馈面：Dialog、Command（带遮罩、宽度与 Dialog 同一组令牌）、Notification 卡片预设、Drawer 朝向页面的两个角（贴边的两个角不取圆角；Notification 轻提示预设是一行短消息，取 control）。比浮层再圆一档，读得出「这是一张独立的面」 |
 | circle | 50% | 宽高相等的圆形对象：avatar、加了底框的 icon、radio / question-flow 单选指示器及内点、switch / slider / color thumb、steps / timeline indicator、spinner 与全部加载环、色块选中徽标、skeleton circle、Citation 来源列表的序号；以及悬浮于内容之上的单图标动作（FloatButton、BackTop、Carousel 翻页、Log / MessageFeed 回底、ImageViewer 翻页与关闭，走 Action Control `floating` profile）；字段里的清空钮（§8.3）；图表的数据点与端点、关系图节点；日历日视图的 24px 日期格、日期面板的翻页钮与「今天」圆点（月 / 季 / 年格不是一维对象，仍取 control） |
 | pill | 9999px | 仅两类身份：(a) 状态 chip：Badge（Tag、ToolCall status、Approval result、QuestionFlow result 是方签，取 control）；(b) 一维对象：switch 轨道、slider / progress / strength / upload 的 track 与 range、顶部加载条进度段露出的前端（行首贴边方头）、tick、hairline separator、tabs / anchor / navigation-menu 滑动指示条、resize / drag 手柄、scrollbar thumb、sortable 落点线、位置指示点的当前拉长态、图例的折线色标、图表缩放手柄、不贴边的 liquid 一维栏（§8.5）、随文的引用编号（Citation trigger）、日视图日期区间轨道的两端帽（周期格的帽随端点胶囊取圆角，见 §6.8 日历行） |
 
@@ -347,14 +348,16 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | 字段说明 / helper（Field、Fieldset） | `--xh-text-caption-size` 12 / `--xh-fg-subtle` / `--xh-leading-normal`；禁用不另变色 | 紧贴控件，辅助行最小高 `--xh-space-5` |
 | 其余说明（Card、Alert、Dialog 等面内的 description） | `--xh-text-secondary-size` 13 / `--xh-fg-muted` / `--xh-leading-normal`；Steps 的步骤说明压在标题下，取次级标注 12 / `--xh-fg-subtle` | — |
 | 错误文案 | 12 / `--xh-fg-danger` | 与说明共用控件下方那一行辅助行 |
-| 浮层内与小面标题（Popover、HoverCard、Popconfirm、FloatingPanel、Approval、EmptyState、Citation） | 14 / `--xh-font-weight-medium` | — |
-| 区块与面板标题（Card、Descriptions、Alert、Notification、Steps；Dialog、Drawer、Tour） | heading-3：16 / 500 | — |
+| 浮层内与小面标题（Popover、HoverCard、Popconfirm、FloatingPanel、Approval、EmptyState、Citation） | 14 / `--xh-font-weight-medium` / `--xh-leading-tight`，字取所在面的前景（frosted 浮层上 `--xh-material-frosted-fg`，其余 `--xh-fg-default`）；EmptyState 的 lg 档升到区块标题，行高随之取 `--xh-text-heading-3-leading`。气泡族三家的标题与说明登在 check-family-parity | — |
+| 区块与面板标题（Card、Descriptions、Alert、Notification、Steps；Dialog、Drawer、Tour；Fieldset 组标题） | heading-3：16 / 500，行高 `--xh-text-heading-3-leading`（1.5，行框 24px）；面板角上的关闭钮与通知的类型字形按这一行的中线对齐。Steps 是一排标题，同一档字重读不出走到了哪一步：只有当前步取 500，其余步取 `--xh-text-label-weight` 400，走过的步另靠正文色与没走到的拉开（sm 档字号收回正文 14） | — |
 | 页面标题（PageHeader） | heading-2：20 / 500 | — |
 | 气泡正文（Popover、Popconfirm、HoverCard 的 description） | `--xh-text-body-size` 14 / `--xh-fg-muted` / `--xh-leading-normal` | 与标题 `--xh-space-1` |
 | 通知卡片正文（Notification 卡片预设的 item-description；轻提示预设的说明仍按其余说明档） | `--xh-text-body-size` 14 / `--xh-fg-default`，行高随卡片取 `--xh-text-body-leading` | 与标题 `--xh-space-2` |
 | 页头副标题（PageHeader description） | `--xh-text-body-size` 14 / `--xh-fg-subtle` | 与标题同一行，中间 1 × 16px 竖线、两侧 `--xh-space-3` |
 | 大号数值（Statistic、Timer、NumberAnimation） | sm / md / lg 依次取 heading-2 / heading-1 / display（20 / 24 / 28） | — |
-| 次级标注（计数、快捷键、时间戳、序号） | `--xh-text-caption-size` 12 | — |
+| 次级标注（计数、快捷键、时间戳、序号） | `--xh-text-caption-size` 12 / `--xh-fg-muted`；不取 `--xh-fg-subtle`，那一档留给占位字与禁用标签。计数做成实心徽标时不另画：取 Badge 的对应档（MessageFeed 回到底部钮上的未读数取 sm 档） | — |
+| 列表型候选面板的底栏（Select、TreeSelect、Cascader、Command 的 footer） | `--xh-text-secondary-size` 13 / 所在面的次要字色（frosted 浮层上取 `--xh-material-frosted-fg-muted`，floating 与 sheet 上取 `--xh-fg-muted`）；不随尺寸档变 | — |
+| 集合分组标题（Menu 族、Select、Combobox、Cascader、Listbox、Transfer、Command、SideNav） | `--xh-text-caption-size` 12 / `--xh-font-weight-medium` / 所在面的次要字色（frosted 浮层上取 `--xh-material-frosted-fg-muted`，实体面、floating 与 sheet 上取 `--xh-fg-muted`）；不取 `--xh-fg-subtle`，那一档留给占位字与禁用标签 | 内缩与条目文字对齐；菜单族上方让出 `--xh-space-2`；组与组之间见 §7.5 |
 | 图表轴标签、数据标签、轴标题 | `--xh-text-caption-size` 12 / `--xh-fg-muted`；轴刻度用等宽数字（`tabular-nums`）；不使用系列色 | 刻度标签与刻度线 `--xh-space-1` |
 
 - 必填星号与错误文案是公共层规则：星号 `--xh-glyph-mark-required` 排在标签文字之前（`::before`，带空替代文本、不进控件可及名，必填由 `aria-required` 表达），取 `--xh-text-caption-size` + `--xh-fg-danger`、与文字隔 `--xh-space-1`，自带标签的字段不得各画一套。
@@ -371,6 +374,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 - 控件内图标随 size 档：sm 16 / md 18 / lg 20（`--xh-glyph-size-sm/md/lg`；14px 字的 md 控件配 18px 图标，与 naive / vean 的 17.5–18 对齐，24 格 2px 线的图标在 20px 下比同行文字重一圈）；Action Control、Field Chrome、Collection Item 三份配方按档下发，皮肤缺省值只能是 `var(--xh-<comp>-icon-size, var(--xh-glyph-size-md))` 并随 `data-size` 换档。
 - `--xh-glyph-size-text`（随文 1em）只允许在纯行内文字组件（Tag、Kbd、Breadcrumb、Typography、Highlight）里使用。
 - Feedback 指示符（Alert、Notification）统一 `--xh-glyph-size-md`；Notification 卡片预设左列那枚类型字形是例外，与面板标题的一行同高（heading-3 的行框 24px），不随控件内图标档。
+- 兜底字形（作者没往部件里放内容时皮肤在 `:empty::before` 上画的那一枚：叉、箭头、对号……）由 `family/glyph.css` 统一画，皮肤只给 `--xh-_glyph-mark` 并在要画的那一态写 `content: ''`；连接层在这些部件上投影 `data-xh-glyph`，盒按 `--xh-icon-size` 量，与作者塞进来的图标同一把尺。
 - 配方内不写 24px / 12px / 14px 等字面尺寸：xs 视觉盒（含 field-inset sm）走 `--xh-control-action-size`；field-inset 字形 xs / sm / md 走 `--xh-control-indicator-sm`、lg 走 `--xh-control-indicator-md`，随密度换档（字段里的钮是辅助动作，字形比控件内图标小一圈）。
 - 组件自绘的状态字形（排序方向、勾、半选杠、展开方向、抓手等）是指示符，不是控件内图标：按指示符档 `--xh-control-indicator-*` 取尺、与它所在的方盒 / 把手同一支令牌（勾选格里的勾与半选杠按方盒边长 × 0.75，与 Checkbox 同比例；方向字形与盒同边长），随密度一起换档（comfortable 16 / compact 14）。`--xh-<comp>-icon-size` / `--xh-icon-size` 只管作者放进单元格、把手与插槽里的图标，状态字形不得读它——按图标档取的 18px 会比 16px 的方盒与同行文字都大一圈。
 
@@ -436,7 +440,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | `--xh-control-action-size` | 24px | 20px | xs 动作钮、sm 字段里的 field-inset 钮 |
 | `--xh-control-hit-coarse` | 44px | | 粗指针命中区下限：视觉盒不够时伪元素外扩补足到它 |
 | `--xh-control-target-min` | 24px | | 细指针下可点目标的最小边长（SC 2.5.8）：视觉盒比它小的目标由伪元素把命中区补到它；压在画面上、不能再大的小圆钮（Carousel 翻页与播放钮 sm / md）直接取它当视觉盒 |
-| `--xh-chip-h-sm` / `md` / `lg` | 20 / 24 / 28px | 18 / 20 / 24px | 状态 chip（Tag、ToolCall status、Approval result、QuestionFlow result）的块尺寸：比同档控件矮一截 |
+| `--xh-chip-h-sm` / `md` / `lg` | 20 / 24 / 28px | 18 / 20 / 24px | 状态 chip（Tag、ToolCall status、Approval result、QuestionFlow result）的块尺寸：比同档控件矮一截；日历 lg 档的日期格与标题栏钮取 `chip-h-lg` |
 | `--xh-marker-size-sm` / `md` / `lg` | 24 / 28 / 32px | 20 / 24 / 28px | 盛序号或对号的状态圆（Steps 序号圆点）的直径：比同档控件矮一档 |
 | `--xh-surface-header-h` | 46px | 40px | 卡片头部条的最小块尺寸：一行区块标题加上下留白 |
 | `--xh-nav-row-h-sm` / `md` / `lg` | 32 / 40 / 44px | 28 / 36 / 40px | 导航行（SideNav 分支与链接）：比同档控件高一截，整列扫读更松 |
@@ -480,6 +484,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | floating | 浮在内容之上的单图标圆钮：Log / MessageFeed 回底与 FloatButton、BackTop 的 sm / lg 档取本行；FloatButton、BackTop 的 md 档，Carousel 翻页与播放钮，ImageViewer 翻页与关闭钮另有尺寸，见表下 | `control-action-size` | `control-box-sm` | `control-box-md` | `control-box-lg` |
 
 - text 档宽按内容，下限等于高；icon、field-inset、floating 是正方盒。
+- field-inset 的面比视觉盒内收一个环宽（`--xh-ring-width`）：表里的尺寸是视觉盒，也是命中盒，上下各离字段盒沿一个环宽；面若铺满就顶在字段的聚焦环上。内收之后环之内再空出一个环宽，方面的圆角仍是 inset、与字段盒同心，圆面仍是圆。由 Action Control 配方给（四周内衬 + 面只铺到内容盒 + 外圆角加一圈），组件皮肤不各写；自己定了四周内收的（NumberField 叠放的增减钮）把 `--xh-action-face-inset` 置 `0px`。
 - 字形：text / icon 为 16 / 16 / 18 / 20px；field-inset 为 `control-indicator-sm`、`control-indicator-sm`、`control-indicator-sm`、`control-indicator-md`（12 / 12 / 12 / 16px）；floating 为 16 / 16 / 18 / 20px。
 - floating 缺省 md（box-md 36px，compact 32px）：浮在内容之上的圆钮在矮视口与小卡片里不叠住内容与彼此。独立浮在页面一角的 BackTop 与 FloatButton 的 md 档取 `control-float-md`（40px，compact 36px），sm / lg 仍取 box 档，字形 sm / md 16px、lg 20px，贴视口边 24px；FloatButton 的触发器与展开组里的动作项同一张尺寸表、同一块面（subtle 档取不透明淡底）。主控制钮（Carousel 与 ImageViewer 的翻页、BackTop、FloatButton）随组件 `size` 同档；从属的钮（Log / MessageFeed 的回到底部）比组件低一档、最低 sm。Carousel 的翻页与播放钮随组件 `size` 取 24 / 24 / 28px（`control-target-min` / 同 / `control-h-sm`）、字形 12 / 16 / 20px：钮不压画面，sm 不低于 24px 的最小目标、只把字形收小；sm / md 不随密度收，紧凑档 lg 随 `control-h-sm` 收到 24px——floating 档在细指针下不外扩命中区，视觉盒就是命中区，紧凑档也不能低于 24px。ImageViewer 的翻页与关闭钮同档，视觉盒取控件高 `control-h-*`（md 32px）、字形 sm / md 16px、lg 20px，距边分别为 20px 与 32px：看片台上的媒体控制不压画面。
 - Dialog、Drawer、Popover、Tour、Notification 的关闭钮取 `control-h-sm`。
@@ -531,7 +536,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | Dialog | 铺满可用宽，上限随 size 24 / 32 / 48rem | 上限为视口可用高，正文内滚；分三段时内衬由三段各给（头横 20、正文纵 24 横 20、尾纵 16 横 20），头下尾上各一条贴边的 1px `--xh-border-subtle` 分隔线，面是实体 sheet，不叠渐变与顶光 |
 | Command | 铺满可用宽，上限随 size 24 / 32 / 48rem | 上限 `overlay-max-h` |
 | Drawer | 厚度随 size 16 / 20 / 28rem，不超过视口；可拖拽时夹在 `minPanelSize`（缺省 160px）与 `maxPanelSize` 之间 | 贴边铺满；分三段时面板一层只让出安全区，三段横向内衬 `--xh-surface-px-sm`（16px），正文纵向 `--xh-surface-py-sm`（12px），尾段纵向 16px，头下尾上各一条贴边的 1px `--xh-border-subtle` 分隔线 |
-| FloatingPanel | 缺省 360 × 240px，下限 `minSize` 缺省 160 × 120px，上限 `maxSize` 缺省不封顶 | 同左 |
+| FloatingPanel | 缺省 360 × 240px，下限 `minSize` 缺省 160 × 120px，上限 `maxSize` 缺省不封顶；头部与正文横向内衬同取 `--xh-surface-px-sm`（16px，紧凑 12px），标题与正文的起始线对齐 | 同左 |
 | Notification | 卡宽 `overlay-notification-w`（300px），toast 档 `overlay-toast-w`；不超过视口宽 − 32px | 描述上限 `viewport-h-md`，超出内滚 |
 | ImageViewer | 图片上限 90% 视口宽 | 图片上限 85% 视口高 |
 
@@ -539,14 +544,14 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 | 组件 | 尺寸 |
 | --- | --- |
-| Table | 限高 `viewport-h-lg`；单元格最小宽 3rem；列 `width` 是伸缩基准，`minWidth` / `maxWidth` 落成内联上下限，三者同值即定宽；空态与加载态最小高 0 |
+| Table | 表头底取头部带令牌 `--xh-bg-header`（淡底的 55% 兑进承载面的实色，比表体的悬停淡底浅一档，吸顶时不透底；Transfer 面板标头、Descriptions 描边档的标签格同取它）；限高 `viewport-h-lg`；单元格最小宽 3rem；列 `width` 是伸缩基准，`minWidth` / `maxWidth` 落成内联上下限，三者同值即定宽；空态与加载态最小高 0 |
 | Tree | 限高 `viewport-h-lg` |
 | Listbox | 限高 `viewport-h-md` |
 | Transfer | 列表定高 `viewport-h-md` |
-| FileUpload | 列表限高 `viewport-h-md`；拖放区最小高 `--xh-dropzone-min-h`（10rem）；文件行是无描边的淡底行，行内与行间距 12px，失败行底回承载面、只把文件名标红；预览是 `glyph-size-sm` 的品牌色无底图标位（空着画文件字形）；删除叉取 `control-indicator-sm`；文件名最小宽 12rem；进度条宽 2 × `control-h-md` |
+| FileUpload | 随 `size` 换档：选择文件钮取 Action Control 同档（`control-h-sm` / `md` / `lg`），文件名字号取 `control-font-sm` / `md` / `lg`；清空钮（独立动作钮，基准 `control-h-sm`）与逐条删除钮不随档。列表限高 `viewport-h-md`；拖放区最小高 `--xh-dropzone-min-h`（10rem）；文件行是无描边的淡底行，行内与行间距 12px，失败行底回承载面、只把文件名标红；预览是 `glyph-size-sm` 的品牌色无底图标位（空着画文件字形）；删除叉取 `control-indicator-sm`；文件名最小宽 12rem；进度条宽 2 × `control-h-md` |
 | JsonViewer、DiffView | 限高 `viewport-max-h` |
 | Log | 视口 16 行 |
-| CalendarPicker、CalendarRangePicker | 标题栏内衬 8 / 16、内容 `control-action-size` 高，下沿 1px 分隔线；网格内衬 12 / 16；日期格 `control-action-size` 见方的圆，格上下内距 6 撑出 36 的行距；列宽下限与星期行高 `control-h-md`；粗指针下行距与列宽下限都加到 44，命中区铺满整格、到 44×44 且互不重叠（视口窄到七列放不下 44 时，列宽下限取视口宽扣掉两侧 `space-4` 页边、网格内衬与周数列后的七分之一，日历不撑出视口；按视口不按容器，宽视口里塞进窄于七个 44 的容器仍会溢出），钮仍是 `control-action-size` 的圆，嵌进 DatePicker / DateRangePicker 的网格同一套、并排的时间列随之加高；周期格铺满格宽、`control-action-size` 高，周期视图的网格与日视图同宽；禁用横条与区间轨道以格子中线为轴、比细指针行距上下各收 2（粗指针下不跟着变粗），日视图区间两端的帽从格中线减轨道半高起算、与端点圆同心；周期格区间两端的帽与端点胶囊同心：横、竖半径取胶囊圆角各加上轨道比胶囊多出的那截（左右是周期格内衬、上下是格内衬减轨道收边，缺省 8 + 4 = 12），轨道外沿到胶囊外沿处处等距，不取半圆；年网格限高 `viewport-h-sm` |
+| CalendarPicker、CalendarRangePicker | 随 `size` 换档：日期格是可点目标，圆不小于细指针下限 24——sm、md 取 `control-action-size`，lg 取 `chip-h-lg`；列宽下限与星期行高取 `control-h-sm` / `md` / `lg`，日期与星期的字号取 `control-font-sm` / `md` / `lg`，标题栏的翻页钮与年月钮 sm、md 为 Action Control xs 档、lg 升到 sm 档（栏高随之加高到 `chip-h-lg`）；嵌在 DatePicker / DateRangePicker 面板里的网格不随字段档，取 md。以下按 md 写：标题栏内衬 8 / 16、内容 `control-action-size` 高，下沿 1px 分隔线；网格内衬 12 / 16；日期格 `control-action-size` 见方的圆，格上下内距 6 撑出 36 的行距；列宽下限与星期行高 `control-h-md`；粗指针下行距与列宽下限都加到 44，命中区铺满整格、到 44×44 且互不重叠（视口窄到七列放不下 44 时，列宽下限取视口宽扣掉两侧 `space-4` 页边、网格内衬与周数列后的七分之一，日历不撑出视口；按视口不按容器，宽视口里塞进窄于七个 44 的容器仍会溢出），钮仍是 `control-action-size` 的圆，嵌进 DatePicker / DateRangePicker 的网格同一套、并排的时间列随之加高；周期格铺满格宽、`control-action-size` 高，周期视图的网格与日视图同宽；禁用横条与区间轨道以格子中线为轴、比细指针行距上下各收 2（粗指针下不跟着变粗），日视图区间两端的帽从格中线减轨道半高起算、与端点圆同心；周期格区间两端的帽与端点胶囊同心：横、竖半径取胶囊圆角各加上轨道比胶囊多出的那截（左右是周期格内衬、上下是格内衬减轨道收边，缺省 8 + 4 = 12），轨道外沿到胶囊外沿处处等距，不取半圆；年网格限高 `viewport-h-sm` |
 | Image | 宽 100%，高随比例；兜底最小高 `control-h-lg` |
 | Typography | 行宽上限 68ch |
 | EmptyState | 说明行宽上限 32rem |
@@ -581,7 +586,7 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 | Layout | 页头高 `--xh-app-header-h`（3.75rem）；侧栏 13.75rem，收起 4rem；侧栏限高 100vh；头与侧栏同是白底，缺省各画一条 `--xh-border-subtle` 内部分隔 |
 | SideNav | 宽 13.75rem，收起 4rem；行高 `nav.row-h` 随 size |
 | Tabs line | trigger 高取导航行高 `nav.row-h` 随 size（32 / 40 / 44，紧凑 28 / 36 / 40）；标签之间不留缝，横内衬 12 / 16 / 20，相邻两段文字隔两倍内衬 |
-| Tabs card / segment、NavigationMenu | trigger 高 `control-h` 随 size |
+| Tabs card / segmented、NavigationMenu | trigger 高 `control-h` 随 size |
 | Breadcrumb、Anchor | 链接上限 12rem，超出截断 |
 | Splitter、Resizable | Splitter 拖拽条 4px；Resizable 边柄 8px、角柄 16px |
 
@@ -603,16 +608,16 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 1. 页面主体保持中性，品牌色只用于主要动作、选中 / 当前、焦点和关键进度。
 2. 缺省语气：只有 Button 缺省为品牌实心（`solid`）；其余按钮形触发器（Toggle、ToggleGroup item、Clipboard、DownloadTrigger、FloatButton、BackTop、Pagination 非当前、Toolbar item、Tabs trigger、RadioGroup segmented 形态的段、Accordion / Collapsible / Menu / Menubar / NavigationMenu trigger、Carousel / Calendar / ImageViewer 控制、所有 field-inset 动作）缺省中性，只有写了 `data-tone` 才切到语气淡底。浮层里的确认 / 主线动作钮（Popconfirm confirm、Tour next）是该浮层的主要动作，与 Button 主动作同待遇，由连接层显式投影 `solid`；这不属缺省语气，同一浮层里的次要出口（Popconfirm cancel）仍是中性 `outline`。Action Control 上写 `data-tone="neutral"` 与不写等价：中性就是缺省面，不另铺 neutral 淡底、不换深色描边，同一个次要动作只有一副长相；Tag、Alert、Badge 等语气面的 neutral 仍取 neutral 淡底。
-3. 交互阶梯按承载面而不是按家族：坐在 canvas / surface 白底上的控件 hover `--xh-bg-subtle`（100）→ pressed `--xh-bg-subtle-hover`（200）；坐在 subtle 淡底（轨道、淡底容器）上的控件 hover `--xh-bg-subtle-hover`（200）→ pressed `--xh-bg-subtle-active`（300）；300 只留给 pressed。Collection Item 的 `nav` 语境固定按白底承载阶梯生成（rest 透明面 + `--xh-fg-muted` + regular，hover 100 + `--xh-fg-default`，pressed 200 只换面）。承载面通过 `--xh-action-host-bg-hover / -pressed` 向内下发（Action Control 配方的 ghost / outline 悬停与按下面读这两支，缺省画布承载）；`--xh-action-bg-hover / -pressed` 是控件自身的桥接槽，控件皮肤在自己身上赋值，不能作容器下发口。一个部件既投影 Action Control 又承载内嵌标记时，自己的面必须用 `--xh-action-bg-*` 钉住，`--xh-action-host-bg-*` 只对后代生效（否则 ghost / outline 会把自己身上的 host 槽读成自己的面）。
+3. 交互阶梯按承载面而不是按家族：坐在 canvas / surface 白底上的控件 hover `--xh-bg-subtle`（100）→ pressed `--xh-bg-subtle-hover`（200）；坐在 subtle 淡底（轨道、淡底容器）上的控件 hover `--xh-bg-subtle-hover`（200）→ pressed `--xh-bg-subtle-active`（300）；300 只留给 pressed。Collection Item 的 `nav` 语境固定按白底承载阶梯生成（rest 透明面 + `--xh-fg-muted` + regular，hover 100 + `--xh-fg-default`，pressed 200 只换面）。承载面通过 `--xh-action-host-bg-hover / -pressed` 向内下发（Action Control 配方的 ghost / outline 悬停与按下面读这两支，缺省画布承载）；`--xh-action-bg-hover / -pressed` 是控件自身的桥接槽，控件皮肤在自己身上赋值，不能作容器下发口。一个部件既投影 Action Control 又承载内嵌标记时，自己的面必须用 `--xh-action-bg-*` 钉住，`--xh-action-host-bg-*` 只对后代生效（否则 ghost / outline 会把自己身上的 host 槽读成自己的面）。状态桥接槽按配方 JSON 的 `fallbacks` 回落：皮肤没给这一态时先读链上的上游态，链上都没写才落这一态自己的缺省（Action Control 的高光与光标 hover → rest、pressed → hover、focus-visible → rest，高光另有 disabled → rest；面、字与边 focus-visible → rest：键盘聚焦只加环、不换面，形态矩阵里每种形态的聚焦面都与静息面同值，生成器只许在两态缺省同值的颜色通道上连边；Collection Item 选中叠加态的对号色、字重回落到选中态，高亮面回落到 selected+hover，current 叠加态的对号色、字重与字色回落到 current+hover，光标的高亮与按下回落到 hover），皮肤只在与上游态不同的那一态赋值；除此之外，面、字、边与投影的缺省随形态、语境与状态变，皮肤又常只给静息态，不进链，照旧逐态写（投影的聚焦缺省是环里的间隔线，不回落）。其余的链只登记逐支核过的通道：全库凡写了上游态的规则，这一态要么另写、要么同值。Collection Item 的桥接槽只给条目自己：嵌在别的集合条目里的条目（表格行、网格列表行里作者放的列表、标签页……）不继承外层条目的槽，配方为登记的宿主（表格行、网格列表行）另生成一份复位（family/collection-nest.css，只由宿主皮肤引入），在里层条目上把家族读的公开槽全部复位成未定义，里层落回自己的缺省；复位只有 0-1-0 的特指度，皮肤写在条目自己身上的槽照常生效。新的「行里装作者内容」的宿主要登记进生成器的宿主表并引入这一份。Action Control 的状态槽只写在投影了配方的部件自己身上，Action Control 之间不嵌套，没有祖先往下传，与配方缺省同值的复位赋值（投影 `none`、高光 `transparent`、形态本就透明时的 `border-rest: transparent`）不写。
 4. 品牌淡底上的阶梯：rest `--xh-bg-brand-subtle`（12%）→ hover `--xh-bg-brand-subtle-hover`（20%）→ pressed `--xh-bg-brand-subtle-active`（28%）；前景一律 `--xh-fg-on-brand-subtle`。
 5. 焦点边框一律 `--xh-border-control-focus`，不随 tone；焦点环不随 tone：一道 2px 品牌色实线 `--xh-ring-focus`（`--xh-ring-width`，outline，偏移 `--xh-ring-offset` = 负一个环宽），画在元素自己的盒内，外沿与边框外沿重合。环不出盒：元素多大、放进什么裁切容器里（滚动区、`overflow: hidden` 的卡片、首尾相接的行与格），环都完整、不压到相邻元素，应用侧不必给它留位。环外侧贴着承载面，`--xh-ring-focus` 对承载面成立 3:1（WCAG 1.4.11）。面是实心或任意颜色的那几档（实心按钮与实心标签、勾中的方框、选中的开关轨道、日历选中格、轮播点、色块与取色拇指、热力图格、滚动条拇指）在环内侧衬一道 `--xh-ring-gap-width`（1px）的底色间隔线 `--xh-ring-gap`（承载面底色），环两侧都是底色，压在什么颜色的面上都读得出来：皮肤在实心档写 `--xh-_ring-gap: var(--xh-ring-gap)`，公共层画成 inset 投影（自己写了投影的部件把它接在投影最前）；彩色面里的子元素由墨色域把环换成墨色，不衬。字段的环是换色后的描边加内侧补足一个环宽的 inset 线，不另画 outline。描边与环同色的小控件（Slider 等的拇指）把环收进描边以内（`calc(var(--xh-ring-offset) - var(--xh-stroke-thick))`）。关环的部件在 check-focus-ring-surface 的 ringless 里登记由谁画焦点。强制色档 box-shadow 被去掉，只剩环，换 Highlight；字段补一道同宽的 Highlight 环。图表的数据标记（柱、点、扇区）另由 focus-ring 部件沿标记外侧描一圈，是这条规则唯一登记的例外。
 6. 状态色表达任务结果，不表达空间层级。
 7. danger 动作与 error 状态分开定义，不共用业务语义。
 8. hover、active、selected 从当前语义面派生，不切换到无关颜色；open / in-path 与所在家族的 hover 同档。
-9. disabled 不能只降低 opacity，必须同时调整前景或背景并关闭交互；字段 disabled = `--xh-border-default` + `--xh-bg-subtle` + `--xh-fg-disabled`，readOnly 只换 `--xh-bg-subtle` 不动描边。
+9. disabled 不能只降低 opacity，必须同时调整前景或背景并关闭交互；透明度只取状态令牌：拖起的那一项 `--xh-state-dragging-opacity`，停下来的不定态（Progress 减弱动效档）`--xh-state-disabled-opacity`，组件不写透明度散值；登记的例外是 Splitter 禁用时的整块压暗：压的是宿主塞进面板的正文，按禁用档压完黑字白底只剩 3.94:1，地板留在 0.6，经 `--xh-splitter-disabled-opacity` 可调；字段 disabled = `--xh-border-default` + `--xh-bg-subtle` + `--xh-fg-disabled`，readOnly 只换 `--xh-bg-subtle` 不动描边。
 10. 错误、选择、加载和警告不能只靠颜色，必须有图标、形状、文案或结构通道。
 11. 暗色不是简单反相；overlay 必须能从 canvas 和 surface 中辨认。
-12. 所有背景 / 前景组合必须通过对比度门禁；令牌提交附亮 / 暗 × 淡底 / 前景 / 指示条对比度表。
+12. 所有背景 / 前景组合必须通过对比度门禁；令牌提交附亮 / 暗 × 淡底 / 前景 / 指示条对比度表。语气色画成非文字图形（色条、指示条、进度填充、转圈的弧、面的语气描边）时同样要对承载面 3:1：取按主题兜过底的 `--xh-_tone-soft` / `--xh-_tone-border-control`，不取裸主色 `--xh-_tone`（浅色档的 warning 主色只有 2.70:1）；兑了底色的 `--xh-_tone-border`（40%）只给 Alert 这类语气淡底面的装饰外边。Tag 的描边档与 Icon 的描边框同是「语气淡底 + 语气描边的小盒」，同取控件描边档。
 13. 语气不跨组件继承：有 `tone` 的组件没写就用自己的缺省语气，不接外层容器的。`tone.css` 在这些组件的根（Menu、Tooltip 是内容部件）与浮层壳上把 `--xh-_tone*` 清回未声明，名单由 `check-tone-boundary` 与连接层核对；Portal 视觉桥不带 `data-tone`。组给子组件的语气由连接层显式写到子组件的 `data-tone` 上（ButtonGroup 的段、TagGroup / TagsInput / 选择器的值标签、Menu 的子菜单、Tabs 的「更多」下拉），不靠继承；组自己的条目是部件，照旧从根继承，没有 `tone` 的组件夹在中间不挡。
 
 ### 7.3 选中与当前态
@@ -621,22 +626,23 @@ selected / current 的标记方式不由组件自定，按 §7.3 的「语义 �
 
 | 语义 | 对象 | 唯一标记 | 叠加态 | forced-colors |
 | --- | --- | --- | --- | --- |
-| 对号集合的选中 | Select、Combobox、TreeSelect、Cascader、时间列、Mention、Tree、Listbox、TagGroup | 透明底 + 行尾对号（`--xh-glyph-mark-check`，`--xh-fg-brand`）；正文颜色保持 rest，字重升到 `--xh-font-weight-medium`。TagGroup 保持标签自身的面，选中只多一枚文字后的对号。树族单选、多选、级联同一种标记：分支行也放对号，半选画横杠（`--xh-glyph-mark-minus`），不用勾选方框（Tree、Listbox、TagGroup 2026-09-24 起与 TreeSelect 统一） | highlighted = 家族 hover 档；selected + highlighted = hover 档 + 对号 | Highlight / HighlightText |
+| 对号集合的选中 | Select、Combobox、TreeSelect、Cascader、时间列、Mention、Tree、Listbox、TagGroup | 透明底 + 行尾对号（`--xh-glyph-mark-check`，`--xh-fg-brand`）；正文颜色保持 rest，字重升到 `--xh-font-weight-medium`。TagGroup 保持标签自身的面，选中只多一枚文字后的对号。树族（Tree、TreeSelect）单选与 Tree 的 extended 用行尾对号；多选（TreeSelect `multiple`、Tree `selectionMode="multiple"`，含级联）换成行首勾选框：点行是勾上这一项而不是换掉已选的那一项，行尾对号读不出这一层。方框落家族网格的 `check` 列（展开箭头之后、文字之前），勾与半选杠由勾选标记配方画（§9.13），静息 `--xh-border-strong` 透明底、勾上与半选填品牌实心面（条目语气不改它）；分支行同样摆这一枚，半选画横杠（`--xh-glyph-mark-minus`）。Listbox 的 `multiple` 与 Cascader 多选同样换成行首勾选框（落 `check-lead` 列，排在行首图标、头像之前；Listbox 的 `extended` 仍是对号，Cascader 的搜索候选仍在行尾标勾）。Select、Combobox 多选与 TagGroup 照旧是对号：前两者的已选值在触发器里排成标签，多选一目了然。Tree 另有 `checkable`：勾选与选中两份状态，选中（当前项）改由品牌淡底行面表达（行走 page 语境） | highlighted = 家族 hover 档；selected + highlighted = hover 档 + 对号 | Highlight / HighlightText |
 | 快捷项的选中 | DatePicker、DateRangePicker、TimePicker、TimeRangePicker 的快捷项 | 静息就是淡底小钮（`--xh-bg-subtle`，control 形状），选中只多一枚行尾对号（`--xh-glyph-mark-check`，`--xh-fg-brand`），面、字色与字重都不变：快捷项是一组一键写值的小钮，不是一行候选，字重一升小钮就变宽、并排的几颗跟着挪位；行尾始终留着对号轨 | highlighted / hover = 200、pressed = 300（淡底承载阶梯），叠在选中上同档；底升档时次级前景换 `--xh-fg-default` | Highlight / HighlightText |
 | 页内持久集合的选中 | Table row、Transfer、GridList、SideNav 当前项、选择卡片（RadioGroup / CheckboxGroup card 档条目） | `--xh-bg-brand-subtle` 行面 + `--xh-fg-on-brand-subtle`；Table row / Transfer / GridList 另有行首勾选框（勾由勾选标记配方画），方框是非颜色通道，行面是扫读通道，两者都留；选择卡片行首照常是圆圈 / 方框，描边不换、写了 `data-tone` 时面换语气淡底。配方 `markers.page.glyph` 为 trailing：page 语境若再接对号部件，对号同样落在行尾。SideNav 当前项是行面与字色，另把字重提到 `--xh-font-weight-semibold`、行取 surface 圆角，不画起始侧指示条（配方 `markers.page.current: none`） | selected + hover = 20%、selected + pressed = 28% | Highlight / HighlightText |
 | 导航当前页 | Tabs line、Anchor、NavigationMenu、Breadcrumb | `nav` 语境：透明面 + 2px 指示条 + 字色 `--xh-fg-brand` + `--xh-font-weight-medium`；指示条由组件自己的滑动 indicator 部件承担（Tabs / Anchor / NavigationMenu，机器量几何、皮肤画在 list 上）；list 里没放该部件时，当前项在自己的 `::after` 上自画一条同规格的静态线（厚度 / 颜色 / 圆角读各自 `--xh-<c>-indicator-*` 同一组槽，不做动画，rtl 随逻辑属性镜像，放了部件即收起）：Tabs 横向贴底、纵向贴行向末端（与部件同侧）；Anchor 竖排贴行向起始缘、横排贴底边（链接为省略号收着 overflow，线画在链接盒内、主轴两端各退 `--xh-space-1` 避开圆角，部件则骑在 list 的轨道上）；NavigationMenu 的 `indicator` 部件表达的是「哪张面板开着」而非当前页，指向当前页面的链接始终自画静态线、不随部件收起（横排 list 里的直达链接贴底边，竖排的直达链接与面板里的链接贴行向起始缘，两端同样退 `--xh-space-1`）；Breadcrumb 当前页为不可点位置，投影 `data-xh-collection-terminal`：`--xh-fg-default` + medium、cursor default、无 hover / pressed | current + hover = 100、current + pressed = 200（terminal 不叠加） | ButtonText |
 | 格状当前 | Steps indicator、Calendar 选中格 | 实心 `--xh-bg-brand` + `--xh-fg-on-brand`，不加粗 | pressed = `--xh-bg-brand-active` | Highlight / HighlightText |
-| 开关型（有滑块） | Tabs segment | 轨道 `--xh-bg-subtle`（surface 形状）内的白色抬起滑块（`indicator` 部件）：`--xh-bg-surface-raised` + `--xh-border-default` 描边 + `--xh-elevation-raised`，字 `--xh-fg-default` | — | ButtonText 边 |
+| 开关型（有滑块） | Tabs segmented | 轨道 `--xh-bg-subtle`（surface 形状）内的白色抬起滑块（`indicator` 部件）：`--xh-bg-surface-raised` + `--xh-border-default` 描边 + `--xh-elevation-raised`，字 `--xh-fg-default` | — | ButtonText 边 |
 | 分段选中 | RadioGroup segmented 形态 | 字段外壳同款轨道（`--xh-bg-field` + `--xh-border-control`，control 形状）内的实心主色滑块（`thumb` 部件；作者不放滑块时选中段只靠反白字 + medium 标出）：`--xh-bg-segment-selected`（与 `--xh-bg-brand` 同值，实心按钮同一块面），无边无影；字 `--xh-fg-segment-selected`（与 `--xh-fg-on-brand` 同值）+ medium | 选中 + hover = `--xh-bg-segment-selected-hover`（与 `--xh-bg-brand-hover` 同值）；禁用选中 = `-disabled`（主色往承载面兑一半）+ `--xh-fg-segment-selected-disabled`（仍是反白）；不叠按下面；键盘焦点落在选中段上时环内侧衬底色间隔线。写了语气：滑块取语气的实心面、字取面上前景，悬停走语气层的明暗一档，禁用选中把面兑淡一半、字照旧 | ButtonText 边 |
 | 分页当前页 | Pagination item | 品牌描边（`--xh-bg-brand`）+ `--xh-bg-brand-subtle` + `--xh-fg-on-brand-subtle`，不加粗（字重一变页码就变宽） | hover 20% → pressed 28%，边不变 | Highlight / HighlightText |
 | 开关型（无滑块） | Toggle、ToggleGroup item、Toolbar `aria-pressed` 项 | 实心 `--xh-bg-brand` + `--xh-fg-on-brand`（与格状当前同一组令牌；形态只决定未按下 / 未选中的壳，ToggleGroup 的 `subtle` 变体才退回品牌淡底；Toolbar 没有语气轴，恒取品牌） | hover `--xh-bg-brand-hover` → pressed `--xh-bg-brand-active`；键盘焦点环内侧衬底色间隔线 | Highlight / HighlightText |
 | 展开路径 / 打开中（不是选中） | Menu / Menubar / NavigationMenu trigger open、Cascader in-path、SideNav in-path、Date / Time trigger open | 与所在家族 hover 同档的中性面，不用品牌色、不加粗；非颜色通道由 chevron 转向与子面板承担。Menubar / NavigationMenu trigger 投影 `data-in-path`，`nav` 语境 open-path = `--xh-bg-subtle` | — | — |
 | 图例显隐（开是常态） | 图表图例项（`aria-pressed`） | 显示：实心色标 + `--xh-fg-default` 文字；隐藏：空心色标（只留描边）+ `--xh-fg-subtle` 文字 + 删除线；不用品牌淡底，否则整排图例都成了品牌底 | hover 100 → pressed 200（白底承载面阶梯） | 色标 CanvasText；隐藏态保留空心与删除线 |
 
+- 选中又禁用只有一个式子：选中面往承载面兑一半，仍看得出选的是哪一个、又一眼看出动不了；字留选中面的配对前景。品牌实心取 `--xh-bg-brand-disabled`（分段的 `--xh-bg-segment-selected-disabled` 引它），品牌淡底取 `--xh-bg-brand-subtle-disabled`，语气面取语气层的 `--xh-_tone-disabled`；面由形态或作者改写时按同一个式子兑（`color-mix(in oklab, 选中面 50%, var(--xh-bg-surface))`），不另取中性淡底。
 - `--xh-bg-brand-subtle` 退出 today、open 语义：Calendar today 改为数字下方一颗 4px `--xh-fg-brand` 圆点、数字保持正文色（强制色下退出强制换色取 `CanvasText`，打印改由描边画满）。Steps 序号圆点三态都无边无影：没走到的 `--xh-bg-subtle` + `--xh-fg-muted`，当前步实心品牌（格状当前）+ 反白字，走过的步是登记的例外，取 `--xh-bg-brand-subtle` + 品牌对号（走过的步与当前步同属一段已点亮的进度，阶梯 12 → 20 → 28）；标了语气又没走到的步取语气实心 + 反白字（出错的那一步是危险色实心）。标题取 heading-3 字号（sm 收回正文字号），当前步取 heading-3 字重、正文色，走过的步正文色，没走到的步次级色；说明 12px `--xh-fg-subtle`；连接线 1px，没走到的那截 `--xh-border-default`、走过的那截品牌色。点状形态没有放对号的地方，三态改由形状区分：没走到的空心圈、走过的实心标记色（`--xh-fg-brand`）、当前步实心品牌（格状当前）并放大一档。
 - 集合行不允许零按压反馈；pressed 只换面（§9.2）。
 - 集合行都按 inset 内缩：锚定浮层里的列表（Menu 族、Select、Combobox、TreeSelect、Mention、Cascader 列、日期与时间面板的时间列）、Command 结果列表与 Listbox、Tree 的面板留 `--xh-space-1` 内衬，行取 inset 4px，悬停淡底与选中面随行内缩；Transfer 列表同样侧边内衬 `--xh-space-1`、行取 inset，上下不留内衬。
-- 选中对号一律落在行尾（`indicator` 列），不放行首：行首一格归前导图标、展开箭头、拖拽把手与勾选框；TagGroup 选中标签的对号同样在标签尾部（2026-09-24 起）。
+- 选中对号一律落在行尾（`indicator` 列），不放行首：行首一格归前导图标、展开箭头、拖拽把手与勾选框；TagGroup 选中标签的对号同样在标签尾部。树族多选的标记不是对号而是勾选框，落 `check` 列，见上表。
 
 ### 7.4 集合行的语气
 
@@ -658,11 +664,13 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 
 ### 7.5 集合行的槽位
 
-一行按 `prefix | text | shortcut | suffix | indicator` 五列排布，说明占 text 列的第 2 行。每一格的归属固定：
+一行按 `prefix | text | shortcut | suffix | indicator` 五列排布，说明占 text 列的第 2 行；带勾选框的行再多开一列——`check-lead` 开在 prefix 之前，`check` 开在 prefix 之后，一行只开其中一列，没有勾选框的行两列都不存在。条目里没声明落位的作者节点（直属的裸图标、尾部提示）靠网格自动落位，按 DOM 顺序填空着的格子：正文前的落 prefix，正文后的依次落 shortcut 与 suffix；所以空列不能常驻，否则尾部提示会被排进去、跑到正文前面。每一格的归属固定：
 
 | 槽 | 归属 | 内容来源 |
 | --- | --- | --- |
 | `prefix` | 菜单族是行首图标（`item-icon`，数据里的 `icon` 与 `item-prefix` 插槽都落这里）；候选列表是作者内容（`item-prefix`）；树族归展开箭头与拖拽把手；穿梭框归勾选框 | 数据里的字形，或适配器的逐条钩子 |
+| `check-lead` | 列表类多选的行首勾选框（Listbox `multiple`、Cascader 多选）：prefix 是行首内容（图标、头像），勾选框排在它之前、一行的最前面 | 库 |
+| `check` | 树族多选的行首勾选框（`item-indicator` 在多选时投影 `data-xh-collection-slot="check"` 与勾选标记的两位）：prefix 是结构性前导（展开箭头），勾选框排在它之后、文字之前；Tree 的行是 flex，按 `order` 排到同一位置 | 库 |
 | `text` | `item-text`，也是连打检索的取字来源 | `label` |
 | `description` | 第 2 行，跨 text 列 | 数据 |
 | `shortcut` | 行尾，菜单族与 Command 才有 | 数据 |
@@ -678,10 +686,10 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 
 | 槽 | 落位 | 字号 | 颜色 |
 | --- | --- | --- | --- |
-| `description` | text 槽第 2 行 | `--xh-control-caption-md` | `--xh-collection-description-fg` |
-| `shortcut` | 行尾 `shortcut` 列，跨两行居中，排在 `suffix` 之前 | `--xh-control-caption-md` | `--xh-collection-description-fg` |
+| `description` | text 槽第 2 行 | `--xh-control-caption-*` 随档（sm / md / lg = 12 / 13 / 14） | `--xh-collection-description-fg` |
+| `shortcut` | 行尾 `shortcut` 列，跨两行居中，排在 `suffix` 之前 | `--xh-control-caption-*` 随档（sm / md / lg = 12 / 13 / 14） | `--xh-collection-description-fg` |
 
-- 两者都走控件内次级文字档（`--xh-control-caption-*`，比同档主文字低一级），不是 §6.4 表里给非控件语境的 `--xh-text-caption-size`。
+- 两者都走控件内次级文字档（`--xh-control-caption-*`，比同档主文字低一级），不是 §6.4 表里给非控件语境的 `--xh-text-caption-size`；由 Collection Item 配方按条目的尺寸档给（`--xh-_collection-caption-size`），皮肤不钉成某一档。
 - 两者都不跟随语气（§7.4）：一行里出现两种彩字，语气就失去指向。
 - 快捷键提示不换行：它是一串按键记号，折行会读成两个组合。
 - 快捷键是纯装饰，可及名由条目自己的文字承担；只为真正注册了的快捷键显示提示，写一个不存在的组合比不写更糟。
@@ -691,7 +699,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 
 | 语境 | 组件 | 行高来源 |
 | --- | --- | --- |
-| 浮层集合 | 锚定浮层里的 Menu 族、Select / Combobox / Cascader / Mention 选项、Command | 一行文字的行定高 `--xh-list-option-h-*`（32 / 36 / 40，紧凑 28 / 32 / 36），比同档字段高一级；皮肤经家族桥接槽 `--xh-collection-row-h` 显式接入（overlay 语境本身不带定高，页内列表、树与时间格同属这一语境），内距仍取 `--xh-list-option-py-*`，说明行再撑高一行 |
+| 浮层集合 | 锚定浮层里的 Menu 族、Select / Combobox / TreeSelect / Cascader / Mention 选项、Command | 一行文字的行定高 `--xh-list-option-h-*`（32 / 36 / 40，紧凑 28 / 32 / 36），比同档字段高一级；皮肤经家族桥接槽 `--xh-collection-row-h` 显式接入（overlay 语境本身不带定高，页内列表、树与时间格同属这一语境），内距仍取 `--xh-list-option-py-*`，说明行再撑高一行 |
 | 页内候选 | Listbox、Tree | `--xh-list-option-py-*` 内距加一行文字撑开，说明行再撑高一行 |
 | 面板快捷项 | DatePicker、DateRangePicker、TimePicker、TimeRangePicker 的快捷项 | 24 高的淡底小钮（`--xh-control-action-size`），字取说明档，不随尺寸档变高；日期面板在窄档横排成一条，其余竖排成一列；相邻两颗只隔 `--xh-space-1`，一列选项不比旁边的日历网格松 |
 | 时间列 | TimePicker、TimeRangePicker 与 DatePicker / DateRangePicker 的时间格 | 24 高的条（`--xh-control-action-size`），随列的侧边内衬 `--xh-space-1` 内缩、取 inset，列内间距 `--xh-space-2` 撑出 32 的行距，不随尺寸档变高；列底留白让末尾几格也能滚到列顶 |
@@ -699,17 +707,18 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 | 随文目录 | Anchor | 块向内距 `--xh-space-1`，贴近正文阅读节奏，不按控件高 |
 
 - 新增集合组件从上表的语境里取一种，不另立行高；同一语境内 sm / md / lg 只随控件档变。
+- 组与组之间：浮层里的候选面板（Select、Combobox、Cascader）在后继分组顶上画一道所在面的面内分隔线（frosted 取 `--xh-material-frosted-separator`，floating 取 `--xh-material-solid-separator`），线下留 `--xh-space-1_5`；页内列表与命令面板（Listbox、Transfer、Command）不画线，后继分组只隔 `--xh-space-1_5`。菜单族不自动画线，要分段由作者放 `separator` 部件。三家的 `--xh-<c>-group-spacing` 都管这一段留白（画线的管线下那一截）。
+- 菜单族的 `separator` 由 Collection Item 配方画（连接层投影 `data-xh-collection-separator`）：与条目的面齐平——内容面的内衬已把面内缩 `--xh-space-1`，线不再另缩——上下各留 `--xh-space-0_5`，1px 细线取 pill，颜色取所在面的面内分隔，强制色下换 `CanvasText`。皮肤只把 `--xh-<c>-separator-*` 使用者槽桥到 `--xh-collection-separator-*`，不各写几何与颜色。
 - 行高不随选中、当前或语气改变：这些状态只换面与字色。
 
 ### 7.6 数据色
 
-图表颜色按职责分六类，每类只有一种结构：
+图表颜色按职责分五类，每类只有一种结构：
 
 | 职责 | 编码 | 结构 | 令牌 |
 | --- | --- | --- | --- |
 | 分类 | 身份（哪个系列） | 8 个固定顺序的色槽，按系列声明顺序分配 | `--xh-chart-categorical-1…8`、`-other`、`--xh-chart-deemphasis` |
-| 有序 | 次序（漏斗阶段、档位） | 浅色调，单色相，明度单调；最浅一档对表面 ≥ 1.5:1 | `--xh-chart-ordinal-*` |
-| 顺序 | 大小 | 单色相由浅到深；暗色下翻转锚点，小值贴近表面 | `--xh-chart-sequential-start / -mid / -end` |
+| 顺序 | 大小；漏斗阶段的次序 | 单色相由浅到深；暗色下翻转锚点，小值贴近表面。漏斗阶段第一段取终点、逐段变浅，退到色阶的 30% 为止，`palette` 换色相 | `--xh-chart-sequential-start / -mid / -end` |
 | 发散 | 高于 / 低于基线 | 冷暖两个色相 + 中性灰中点，两臂等档 | `--xh-chart-diverging-negative / -center / -positive` |
 | 语气 | 好坏 | 复用语气轴，必须配图标或文字 | `--xh-tone-*` |
 | 涨跌 | K 线、瀑布、盈亏 | 两色浅色调；缺省绿涨红跌，主题覆盖一行即可换为红涨绿跌 | `--xh-chart-rise / -fall` |
@@ -720,7 +729,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 - 同一张图不混用分类色与语气色。
 - 文字不用系列色：数值、标签、图例文字用文字令牌，身份由旁边的色标承担；写在色块内部的标签用 `--xh-chart-on-categorical-N`（构建期按色块亮度在白字与墨字之间择一）。
 - 顺序与发散色阶在运行时不由 JS 计算颜色：headless 写入色阶位置 t，皮肤用 `color-mix()` 在令牌锚点之间插值，主题与暗色自动跟随。顺序色阶的锚点同色相，用 `in oklch`；发散色阶的中点是中性色、没有色相，用 `in oklab`，oklch 插值会绕着色相环走出一段杂色。
-- 不提供任意颜色的 prop；需要时覆盖系列部件上的组件槽 `--xh-chart-series-color`。
+- 不提供任意颜色的 prop；需要时覆盖系列部件上的组件槽 `--xh-<组件>-series-color`（如 `--xh-cartesian-chart-series-color`）。
 
 分类色板由基础色板计算得出（`tokens/build/emit-chart-palette.mjs`），是浅色调：每个色槽取基础色板的一档往纯白里在 oklab 里按 90% / 75% / 60% / 45% 混合。亮暗两套分别通过以下检查，由门禁从 `tokens.css` 复验：
 
@@ -733,14 +742,14 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 | 任意两色 | 正常视觉 ΔE ≥ 8：隐藏、筛选都不重新分配颜色，原本不相邻的两色随时会挨在一起；浅色调挤在亮端，门槛与莫兰迪柔彩同档 |
 | 色相分散 | 任意 45° 扇区（8 个色槽的平均间隔）里至多 2 个色槽，同一色系不挤在一起 |
 | 离开告警色 | 与 danger 语气每一档的正常视觉 ΔE ≥ 10：图里的红色会被读成告警 |
-| 对比度 | 色槽对表面 ≥ 1.6:1：浅色调到不了 3:1，系列身份由图例、色块内文字与数据表补偿；涨跌同 1.6:1，有序色阶最弱一档 ≥ 1.5:1；顺序终点、发散两端与「其他」仍 ≥ 3:1 |
+| 对比度 | 色槽对表面 ≥ 1.6:1：浅色调到不了 3:1，系列身份由图例、色块内文字与数据表补偿；涨跌同 1.6:1；顺序终点、发散两端与「其他」仍 ≥ 3:1 |
 | 固定顺序 | 顺序本身是可分性的保证，不随主题改变；色槽 1 是品牌色相 |
 
 - 基础色板同一档跨色相同一明度，分类色必须跨档、跨混合比例取值，相邻色槽之间才有明度差。
 - 满足全部检查的排法里取相邻色槽在两种色觉障碍模拟下最小 ΔE 最大的一种，并列时取任意两色 ΔE 更大的一种；搜索是确定的，同一份基础色板永远得到同一套结果。
 - red 与发红的 orange 由「离开告警色」挡在外面；yellow 整族不进分类色板，浅色调的明度带里它在亮色发土黄、在暗色只剩橄榄色。
 - 颜色按浏览器在 sRGB 显示器上的画法换算：基础色板的中档允许略出 sRGB 色域，出界的通道逐个截断，不按降彩度收回。
-- 有序色阶是浅色调（亮色品牌 500 起、暗色 300 起，相邻两档之间补半档），单色相、1 对承载面最强且逐档减弱；顺序色阶是浅色调（亮色品牌 50 / 300 / 500）、小值贴近承载面，压在两段上的文字取 `--xh-chart-on-sequential-low / -high`；发散色阶两臂同档、中点是贴近承载面的中性色；涨跌两色在色觉障碍模拟下靠明度拉开。这几组同样由门禁复验。有序与顺序色阶取品牌色阶，随 `data-brand` 换色。
+- 顺序色阶是浅色调（亮色品牌 50 / 300 / 500）、小值贴近承载面，压在两段上的文字取 `--xh-chart-on-sequential-low / -high`；发散色阶两臂同档、中点是贴近承载面的中性色；涨跌两色在色觉障碍模拟下靠明度拉开。这几组同样由门禁复验。顺序色阶取品牌色阶，随 `data-brand` 换色。
 
 配色方案：上面的分类色板是缺省的多彩分类（`categorical`），四套方案都是浅色调。任意祖先写 `data-xh-chart-palette` 即把分类色槽与色块内文字整套换成另一套方案，写在根上全站生效，嵌套区域写 `categorical` 改回缺省；方案只在令牌层切换（`--xh-chart-palette-<方案>-N` 随主题翻转，取值块把 `--xh-chart-categorical-N` 改指过去），皮肤与组件不分方案。
 
@@ -817,7 +826,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 | 材质 | 用途 | 强制表达 |
 | --- | --- | --- |
 | solid | 静态内容面缺省（Surface 家族根面、outline 档容器、Collection 容器面） | `--xh-material-solid-border`（= border-default）描边 + `--xh-material-solid-bg`（= surface）+ `box-shadow: none`；内部分隔用 `--xh-material-solid-separator`（= border-subtle） |
-| subtle | 淡底面（Tabs segment 轨道、Kbd、`subtle` 档容器、Card subtle） | `--xh-bg-subtle` + `--xh-stroke-thin solid transparent` 占位边 + 无影 |
+| subtle | 淡底面（Tabs segmented 轨道、Kbd、`subtle` 档容器、Card subtle） | `--xh-bg-subtle` + `--xh-stroke-thin solid transparent` 占位边 + 无影 |
 | soft | 次级操作（Button soft、Tag 等已登记消费者） | 柔和淡底，不加无意义阴影；不用于字段与内容面 |
 | raised | Card 与可抬起 / 可拖起部件，逐部件登记 | solid 描边 + solid 底 + `--xh-elevation-raised`；描边必须在，影只是加成；只有可交互时允许 hover 抬升 |
 | floating | 含网格或多列的锚定面板（NavigationMenu content、Date / Time / DateRange / TimeRange picker content、Cascader content） | solid 底 + `--xh-border-default` + `--xh-elevation-floating`，不透景；面内分隔取 `--xh-material-solid-separator` |
@@ -858,7 +867,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 - 字段里的清空钮有值且指针在字段盒上、或焦点在盒内时才出现：可悬停设备上走 Action Control 的 `hover-focus` 显示策略（字段盒投影 `data-xh-action-owner`），触屏没有悬停、有值即常显；钮取圆形 `--xh-shape-circle`，静息字形取次级前景兑 50%，指到钮上换满色并走上一条的阶梯（vean 同）。下拉一类（Select、Combobox、Cascader、TreeSelect、日期与时间选择器）的展开箭头只在清空钮显出来时让位，同一位置换图标，指针离开字段盒箭头回来；焦点正在展开钮上时它不让位（收起有焦点的钮会把焦点丢到 body）。
 - 字段里的已选标签（标签行家族的多选控件与 TagsInput）取 inset 圆角（§6.3 嵌套圆角）。白底盒里标签保持自己的淡底；只有盒铺着淡底时（subtle 档没聚焦，或主题把 `--xh-bg-field` 改回淡底）才把淡底标签换成白底 `--xh-bg-surface` + `--xh-border-default`、叉悬停 / 按下走白底阶梯 100 → 200，聚焦后回到标签自己的淡底；写了语气的、禁用盒里的不换。有标签时盒的起始内衬与标签间距都是 `--xh-space-1`，lg 档字段里标签字号钉 `--xh-text-caption-size`。标签面写在 tag.css 的字段宿主档，`--xh-tag-*` 覆盖槽照旧优先。
 - 刻意例外（须登记）：面板内嵌搜索（Command、Cascader、TreeSelect、Transfer、SideNav 的搜索框）不画字段外壳，只画一道 `border-block-end` 下划线，五处同一种写法：通栏一行，块尺寸取所在尺寸档的 `--xh-control-h-*`、字号取 `--xh-control-font-*`；下划线是面内分隔，取所在面材质的分隔令牌（实体面与 floating 取 `--xh-material-solid-separator`，sheet 取 `--xh-material-elevated-separator`），不取字段边 `--xh-border-control`；连接层投影 `data-xh-field-input`，重置与占位前景走字段家族，自动填充铺的底取所在面板的面；聚焦不画环、下划线也不换色，插入符就是焦点指示（框没有外壳，全局那圈环只会压在通栏一行上），五份皮肤各在搜索框的 `:focus-visible` 上关环并登进焦点环门禁的 ringless；PromptInput 允许 `--xh-shape-surface`，但静息描边仍为 `--xh-border-control`、不用 soft；SignaturePad 画布是画布型字段，按 `aspect-ratio` 撑高、吃不下字段家族配方钉死的控件行高，允许不投影 `data-xh-field-chrome` 而自绘外壳，但值必须与字段规则一致（静息 `--xh-bg-field` 底 + `--xh-border-control` + `--xh-shape-control` + 无影，悬停描边升 `--xh-border-strong`，落笔与字段聚焦同一副面：`--xh-bg-surface` + `--xh-border-control-focus`，校验失败铺 `--xh-bg-field-invalid`（失效色兑 4%），disabled / readOnly 按 §7.2 第 9 条；强制色档落笔与失效的描边换 Highlight）。
-- Form 内外字段同形；InputGroup 组壳画 outline 描边并铺字段淡底，子字段压平为透明；悬停、只读与禁用面只认组里带字段外壳的那一段，单独禁用一颗按钮不影响整组；前后缀块铺 `--xh-bg-subtle`、取正文色（组里的字段禁用时随禁用面取 `--xh-fg-disabled`）、两侧内距对称，与相邻段之间一道满高的 `--xh-border-default`（只画朝里那一侧，两块前后缀相邻时只由后一块画）。
+- Form 内外字段同形；InputGroup 组壳画 outline 描边并铺字段淡底，子字段压平为透明；悬停、只读与禁用面只认组里带字段外壳的那一段，单独禁用一颗按钮不影响整组；组里的实心按钮（未禁用）压在组壳描边之上、面铺到组的外沿，静息与悬停一致——半透明的中性描边压在有颜色的面上会多出一圈暗边；前后缀块铺 `--xh-bg-subtle`、取正文色（组里的字段禁用时随禁用面取 `--xh-fg-disabled`）、两侧内距对称，与相邻段之间一道满高的 `--xh-border-default`（只画朝里那一侧，两块前后缀相邻时只由后一块画）。
 - 贴边通栏（Alert `banner`）只留朝内容那一侧的语气淡边（block-end）：贴边的三条边是页面或容器自己的边，不画。底色与页内提示相同。
 
 ### 8.4 浮层材质判据
@@ -871,7 +880,7 @@ Collection Item 家族的 `tone` 表达条目**动作自身的性质**（删除�
 - 模态与强反馈面 → sheet 三件套；任何浮层不得只靠 box-shadow 分层，content / item 部件必须有非透明 border 或 material-*-border。
 - 瞬态浮层与模态不使用 liquid。
 
-完整细则见《交互触感与柔和模糊材质规范》。
+完整细则见《交互触感与浮层材质规范》。
 
 ### 8.5 Liquid
 
@@ -989,7 +998,8 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 - ToolCall 进入待审批时审批面按实测高度展开，批过（或拒绝）之后由替身缩回去、同帧淡出，下面的结果区随之挪过去；阶段状态 chip 换档时底色与字色淡变。Approval 判过之后待决圆点停下呼吸、原地淡出，播完才藏起，与结果那一格的露面交接。
 - Alert 关掉之后再显示时按实测高度展开（`expandIn`：块尺寸、内缩、边框与透明度从 0 补到原样，父级的行距随之让出），与退场的「先淡出、再收占位」对称；挂载时就显示着的直接呈现。Skeleton 加载完之后再开始加载时淡入，挂载时就在加载的直接呈现。
 - Truncate 铺开与收回由 `tweenBlockSize` 补块尺寸：状态改之前量下此刻的高度，宿主提交之后从它补到新排法的高度；收回时补间里仍按铺开的排法摆着，盒子收到夹紧的高度那一刻才换回行数夹紧与省略号，多出来的行随盒子收进去，不先被一刀裁掉。
-- 指示器与内容同档：内容有动画时随内容用 `expand` / `collapse` 与同一条 `disclosure` 曲线；内容瞬时时用 `--xh-motion-duration-nudge`。
+- 指示器与内容同档：内容有动画时随内容用 `expand` / `collapse` 与同一条 `disclosure` 曲线；内容瞬时（CodeView 折叠的行、NavigationMenu 面板里的子级）时用 `--xh-motion-duration-nudge`，曲线仍是 `disclosure`，两个方向同一档。
+- 触发器上的标记随浮层开合转向不属于披露：Select、Combobox、Cascader、TreeSelect 的下拉箭头，NavigationMenu 入口的面板标记，FloatButton 的「+」转成「×」。浮层是另一张面，进出场自有一档（§9.5）；标记只在原地交代开合，按原地形变取 `nudge` / `enter-strong`，打开与收起同一档，减弱动效下即刻到位。
 - 初始即展开的内容直接呈现，不播展开动画（§9.6 首帧规则）。
 - 中途反向从此刻接着走：展开到一半点收起（或反过来），新一段按自己的曲线从当前开合程度继续，不先跳到全开再收、也不先塌成 0 再展。关键帧不能打断，由 Headless 在翻转那一刻（绘制之前）把新一段拨到对应的时间点。
 - 关键帧集中在 `family/motion.css`，皮肤只引用。
@@ -1006,9 +1016,9 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 
 遮罩与全屏面 `xh-fade-in / out`。皮肤内不得重定义共享关键帧。
 
-带退场的部件，`hidden` 与内联 `display: none` 都跟退场闸门走，退场播完才落：connect 给的 `hidden` 跟着开合走，由适配器按闸门覆盖。宿主的 `[hidden]{display:none!important}`（Tailwind preflight、VitePress 默认主题都有这条）压得过皮肤声明的 `display`，`hidden` 跟着开合走退场就一帧都播不出来。退场窗口内靠 `inert` 或 Layer 状态挡住交互。
+带退场的部件，`hidden` 与内联 `display: none` 都跟退场闸门走，退场播完才落：connect 给的 `hidden` 跟着开合走，由适配器按闸门覆盖。宿主的 `[hidden]{display:none!important}`（Tailwind preflight、VitePress 默认主题都有这条）压得过皮肤声明的 `display`，`hidden` 跟着开合走退场就一帧都播不出来。退场窗口内靠 `inert` 或 Layer 状态挡住交互。部件的收起态由公共层 `hidden.css` 统一给：`[data-scope][data-part][hidden]` 不显示，排在全部皮肤之后、特异度 (0,5,0)，皮肤里给部件写的 `display` 不得高过这一档（`check-hidden-override` 守着），也不再逐个补 `[hidden]{display:none}`；带着 `hidden` 仍要显示的部件（字段与字段集的错误文案）由连接层投影 `data-xh-hidden-visible` 退出。
 
-弹层只有一套进出场，锚定关系只决定有没有位移：面板贴着一个锚点就从锚点一侧短移，不贴锚点就原地淡入放大。SideNav 折叠态的弹出分支贴着分支行，Pagination 摊开的页码面板贴着省略位，两者都按锚定取位移；Pagination 的页大小选择是 Select，归 Select。浮层不再引 `xh-overlay-slide-*` 与 `xh-pop-in`；`xh-pop-in` 只留给页内浮现的小件与标签行的列表加入（§9.6）。
+弹层只有一套进出场，锚定关系只决定有没有位移：面板贴着一个锚点就从锚点一侧短移，不贴锚点就原地淡入放大。原点同样只有一套：锚定弹层一律从贴着锚点的那条边放大——主轴按落定的那一侧取（落在下方原点在上缘，依此类推），交叉轴按 placement 的对齐取（start / end 对齐时从那一端涨开，上下两侧的 start / end 随书写方向，居中对齐留在中线）；落位到原点的映射只写在定位层公共层 `css/overlay-origin.css` 里，皮肤不各写。Tour 只认锚定步（居中步原地放大）、Command 没有锚点，原点留在各自皮肤里。SideNav 折叠态的弹出分支贴着分支行，Pagination 摊开的页码面板贴着省略位，两者都按锚定取位移；Pagination 的页大小选择是 Select，归 Select。浮层不再引 `xh-overlay-slide-*` 与 `xh-pop-in`；`xh-pop-in` 只留给页内浮现的小件与标签行的列表加入（§9.6）。
 
 - Notification 从视口边缘推入属出现，不属整幅滑入：卡片小、距离短，时长取 `enter` / `exit`；`slide` 时长只给以视口尺度移动的面（抽屉、覆盖式侧栏、走马灯翻页）。
   - 逐条排开的卡片预设从所贴的那条边整张推进来、边推边淡入（`xh-slide-in` + `xh-slide-fade-in`，位移取卡片自身的整宽或整高 `--xh-motion-travel`）：贴行尾 / 行首的从行尾 / 行首进，居中的顶、底两个位从顶边、底边进，中线那一行只上浮 `--xh-motion-distance-lg`。退场只淡出（`xh-fade-out`）、不往回推，空位由列表换位以 `move` 收拢。逐条排开的轻提示走 `xh-sheet-in / out`。
@@ -1101,7 +1111,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 - 越界跟手按 `(1 − 1 / (x × 0.55 / d + 1)) × d` 衰减（motion 的 `rubberBand`）：拇指 24px、卡片（Carousel 首末页）60px、面板（ImageViewer 平移范围）80px。
 - 惯性滑行撞边：投影落点越过边界时照原速滑到边界，碰到的那一刻以那一刻的速度（越过边界那段投影 ÷ τ）交给越界回弹 `stiff`；越出的那段与越界跟手同一条橡皮筋，越界量到不了橡皮筋尺寸，轻碰一下再停。不把落点截到边界再交给同一支滑行弹簧：临界阻尼弹簧带着松手速度奔向截短的目标会冲过头，越界量约为截掉那段的 1 / e，快甩时露出视口底色。
 - 中途改向：以当前值与当前速度为初始条件重新求解，位置与速度都不跳变。
-- 实现：`@xihan-ui/motion` 的有状态弹簧经 `frameLoop` 驱动；减弱动效下直接落到终态。CSS 侧的弹簧曲线只有令牌 `--xh-motion-ease-spring`（`linear()`，`@supports` 守卫，兜底 `cubic-bezier`），只用于 liquid 档的点击切换；手势一律走 JS。
+- 实现：`@xihan-ui/motion` 的有状态弹簧经 `frameLoop` 驱动；减弱动效下直接落到终态。CSS 侧的弹簧曲线令牌 `--xh-motion-ease-spring`（`linear()`，`@supports` 守卫，兜底 `cubic-bezier`）待落地（见 §19），落地后只用于 liquid 档的点击切换；手势一律走 JS。
 - Slider 拇指、FloatingPanel、Splitter、Resizable 不用弹簧：值必须精确跟手，或松手即停在原位。
 
 ### 9.12 呼吸与光
@@ -1124,7 +1134,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 
 ### 9.13 勾选标记与单选圆点
 
-勾选格里的勾与半选杠只有一份实现：`family/check-mark.css`，Checkbox、CheckboxGroup、Transfer、Table、QuestionFlow 多选共用。标记常驻，不按状态生成或撤掉。
+勾选格里的勾与半选杠只有一份实现：`family/check-mark.css`，Checkbox、CheckboxGroup、Transfer、Table、GridList、QuestionFlow 多选与 Tree / TreeSelect / Listbox / Cascader 多选共用。标记常驻，不按状态生成或撤掉。
 
 | 变化 | 做法 | 时长 / 缓动 |
 | --- | --- | --- |
@@ -1179,7 +1189,8 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 | 错误 | 取数或载入失败 | 一枚 `--xh-glyph-mark-warning` 字形（`--xh-fg-danger`，非颜色通道）排在一句说明之前；有重试能力时另给重试入口。媒体在画面正中画同一枚字形，不露浏览器的破图 |
 
 - 文字：字号与所在尺寸档的条目同档（`--xh-control-font-*`），颜色取次要文字：实体面、floating 与 sheet 上 `--xh-fg-muted`，frosted 浮层上取材质的 `--xh-material-frosted-fg-muted`（常规档二者同值，强制色下后者退成 `CanvasText`）。不取 `--xh-fg-subtle`：那一档留给占位字与禁用标签。
-- 排版：块向内距 `--xh-space-3`，行内内距与条目文字对齐（取条目的行内内衬槽），内容居中；不设最小高，占位不撑出空白。浮层与字段盒等宽时占位铺满这一宽度。
+- 排版：块向内距 `--xh-space-3`，行内内距与条目文字对齐（取条目的行内内衬槽），内容居中，单行取 `--xh-leading-none`；不设最小高，占位不撑出空白。浮层与字段盒等宽时占位铺满这一宽度。登记的例外：Cascader 每列定高，占位撑到一列的高（`--xh-viewport-h-sm`）、居中落在面板里，免得面板在开合之间跳高。
+- 实现：占位态家族配方（`family/placeholder.css`，连接层在占位部件上投影 `data-xh-placeholder="empty | loading | error"`）给排版、颜色缺省、加载环那一格、错误字形、露面淡入与 `[hidden]`；组件皮肤只把使用者槽桥到 `--xh-placeholder-py / -px / -fg / -font-size / -gap`，叠放、网格落位与例外的最小高留在皮肤里。Select、Combobox、TreeSelect、Cascader、Mention、ExpressionInput、Listbox、Transfer、Tree、GridList、Table、Command、SideNav 已接。
 - 加载环：直径取所在尺寸档的图标档 `--xh-icon-size`，与文案的间距取控件间距；减弱动效与打印下换成静止的点线环，淡入淡出照常（配方给）。
 - Spinner 独立成件，环档自己画（它另有渐隐弧与三点两档、语气与延迟露面），但与加载环配方逐项同值：环粗、270° 的弧与缺口、弧色（品牌色）、圆角与转圈节拍；三档直径同控件内图标档（sm 16 / md 18 / lg 20）。配文取品牌色、正文字号、中等字重；`orientation="vertical"` 时转圈在上、配文在下，间距 6px。强制色下弧取 Highlight、缺口取 Canvas。
 - 进行中的动作钮（Button、Clipboard、DownloadTrigger、Popconfirm 确认钮）是同一种环（弧随钮的字色，不取品牌色），只有一种做法：钮宽不变，环居中压在钮上（承载者投影 `data-xh-loading-ring="overlay"`）；进入在途要等一个 `micro` 才起淡，钮里原有的内容同一刻淡出留位，不到一个 `micro` 就结束的短请求什么都不闪；退出在途不等，环与内容按 `micro` 交叉淡回，不硬切。
@@ -1197,8 +1208,19 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 ### 12.2 Props
 
 - 受控值统一 `value/onValueChange`。
-- 开合统一 `open/onOpenChange`。
-- 布尔 prop 使用肯定命名。
+- 开合统一 `open/onOpenChange`。悬停开合的延时统一 `openDelay / closeDelay`（毫秒），刚收起时指向另一处直接接替的窗口叫 `skipDelay`。
+- 布尔 prop 使用肯定命名：单词能说清的能力开关用 `-able`（`clearable`、`closable`、`reorderable`），需要宾语的用 `allowX`（`allowHalf`、`allowCustomValue`、`allowEmpty`），不用 `allowsX`、`disallowX`；关掉一项能力一律 `disabled`，不用正向的 `enabled`。
+- 时长与读数一律毫秒、不带单位后缀（`timeout`、`duration`、`interval`、`…Delay`）；与受控 `value` 同一读数的起止叫 `startValue / targetValue`（Timer）。
+- 可及名：交互控件与没有可见标题部件的容器用 `ariaLabel`；不可交互的图形件（Icon、BarCode、MatrixCode、ColorSwatch、Badge）用 `label`，它直接落成 `role="img"` / `status` 的名字，不写就按装饰处理或回退到值本身。
+- 覆盖槽的状态后缀一词一义，落在名字末尾（`--xh-<c>-<部件>-<属性>-<状态>`）：按下 `-pressed`、展开路径 `-open`、当前项 `-current`、选中 `-selected`、开关类开着 `-on`、悬停 `-hover`、禁用 `-disabled`；专门状态用自己的词（`-dragging`、`-resizing`、`-passed`、`-filtered`、`-picking`）。不用 `-active`：它曾同时指按下、展开路径与当前项，`check-component-tokens` 拦。属性后缀同样一套：内衬 `-p / -px / -py`，尺寸 `-w / -h / -size / -min-* / -max-*`，字重 `-font-weight`，行距 `-leading`，线粗 `-thickness`，只读 `-readonly`；线类部件（分隔线、指示条、引导线）的颜色按落到的属性写 `-bg` / `-border` / `-fg`，`-color` 只留给系列、连线、填充这类数据色与图形色；组与组之间的间隔叫 `-group-spacing`，组内间距叫 `-group-gap`。
+- 画分隔线的布尔一律 `split`（Layout、List、PageHeader、Grid、Table、ButtonGroup、ToggleGroup），投影 `data-split`。
+- 上下限：数值的上下限用裸 `min / max`（NumberField、Slider、Progress、DateField）；条数的上下限用 `<min|max><对象>`：选中数 `minSelected / maxSelected`、行数 `minItems / maxItems`、标签数 `maxTags`、文件数 `maxFiles`、同时显示几条 `maxVisible`（Notification、AvatarGroup），折叠成计数的 `maxTagCount`。
+- 选中集合：单一选中集合的组件用 `value / onValueChange`；同时有选中、勾选、展开几套集合的数据视图（Table、Tree、Transfer）用 `selection / defaultSelection / onSelectionChange` 指选中那一套，Tree 的勾选集合叫 `checked / defaultChecked / onCheckedChange`。
+- 多选开关：只有单 / 多两档的字段与选择器用布尔 `multiple`（Select、Combobox、Cascader、TreeSelect、DatePicker、TimePicker、ColorPicker、CalendarPicker、Accordion、ToggleGroup）；能关掉选择、或另有 extended 档的集合用 `selectionMode`（Listbox、Tree、Table、GridList、TagGroup）。
+- 取数在途统一 `loading`（图表、集合、动作钮同一个名字）；`pending` 只留给确认门（Dialog、Drawer、Popconfirm 的异步确认进行中）。
+- 方位统一 `placement`（浮层落在锚点哪一侧、抽屉贴哪条边），投影 `data-placement`；轴向统一 `orientation: horizontal | vertical`，不用布尔 `horizontal`。
+- 拖动重排：开关叫 `<对象>Reorderable`（Tabs `reorderable`、Table `rowReorderable`、Tree `nodeReorderable`、FieldArray `reorderable`），这一次落点许不许的校验函数叫 `allow<对象>Drop`（`allowRowDrop`、`allowNodeDrop`）；接不接外部拖进来的东西是布尔 `droppable`（FileUpload）。拖动位置不改次序的（GraphChart 的 `draggableNodes`）不叫重排。
+- 移除：收起一个之后还会再出现的面用 close（`closable`、`close-trigger`：Alert、Tag、Dialog、Popover、Citation 等，Tag 的显隐走 `open / onOpenChange`）；把条目从集合里拿掉用 delete（`deletable`、`item-delete-trigger`、`onItemDelete`：TagGroup 与带标签行的选择器、FieldArray、FileUpload），去留由宿主决定。Tabs 的 `closable / onTabClose` 按标签页的通行说法登记为例外。
 - 默认值在 Headless 定义，三个适配器不得各自设置。
 - 非法组合立即报错，不静默修正。
 - `asChild` 或 render prop 只在确实需要替换语义宿主时提供。
@@ -1244,6 +1266,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 - 非冒泡事件由适配器使用原生监听器。
 - 状态不能只靠颜色。
 - 视觉隐藏和 DOM 隐藏必须按语义选择，不能互相替代。
+- 视觉隐藏只有一份配方（`visually-hidden.css`，与 core 的 `VISUALLY_HIDDEN_STYLE` 逐条同值）。始终隐藏的部件（活动区域、读屏回执、表单提交用的隐藏输入）由连接层投影 `data-xh-visually-hidden`，皮肤引入配方、不再各写一份；只在某种布局下才隐藏的部件（RadioGroup segmented 形态的组标题、SideNav 收成图标栏时的链接文字）由皮肤按条件套同一份配方。
 - 图表的根为 `<figure>`，可及名来自 caption 部件或根上的 `aria-label` / `aria-labelledby`。绘图区 `role="graphics-document"` + `aria-roledescription`，系列 `role="graphics-object"`，数据标记 `role="graphics-symbol"` + `aria-label`；层级图改用 `tree` / `treeitem`；坐标轴、网格、注释 `aria-hidden`。
 - 图表绘图区只占一个 Tab 位，roving 真实焦点。没有逐点元素的系列（折线、面积）由绘图区为激活数据生成一个以数据 key 为 id 的焦点代理元素；焦点环是独立部件，不依赖 SVG 元素的 outline。
 - 图表必须自动生成摘要与视觉隐藏的数据表，服务端即输出；提示框只是增强，`aria-hidden`，任何数值都不能只靠提示框读到。
@@ -1288,6 +1311,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 
 - 作用域：`data-motion="reduce" | "default"` 可以写在任意元素上，最近的祖先生效；CSS 与 JS 读同一个作用域，应用级覆盖同时写到文档根。
 - 无限循环必须同时有 `@media (prefers-reduced-motion: reduce)` 与 `:where([data-motion='reduce'])` 两道停止。
+- `data-motion="default"` 只恢复令牌：皮肤里循环的停止与静态替代按系统偏好与祖先上的 `reduce` 判定，`default` 子树里不恢复。选择器表达不了「最近的一层生效」，令牌靠继承才做得到；要换静态替代的循环写不成一支令牌，所以两道停止留在皮肤里。
 - 几何类时长减弱为 1ms 而不是 0，保证 `animationend` 仍会触发。
 - 保留颜色、边界、图标或文案反馈。
 - 不通过 0.01ms 动画规避生命周期逻辑。
@@ -1336,7 +1360,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 - 示例里的控件一律用组件库自己的（按钮、文本框、选择器、开关……），不写原生控件，也不给原生控件手写外观；只有组件契约本身要作者自带的节点例外：放进 Field control 的原生输入框，Web Components 带 `data-xh-part` 的 Light DOM 节点。
 - 回读状态的文字（当前值、已选几项、事件记录）标 `data-demo-output`，由文档舞台钉在底边的输出栏里，不与组件同排：文字长短一变，组件跟着挪、舞台跟着变宽变高，观感就乱了。一份示例只放一处，几条事实合成一行。
 - 图表的第一个示例只写根、视口与绘图区；作为双 y 轴替代的多图联动示例放在显眼处。
-- 文档另设《选图指南》：按数据任务选组件，并给出系列数量阶梯。
+- 文档另设《选图指南》（待落地，见 §19）：按数据任务选组件，并给出系列数量阶梯。
 
 ### 15.2 总览示意图
 
@@ -1430,7 +1454,7 @@ liquid 是导航层材质：浮在内容之上、内容会从它下面滚过、�
 | 选中面 `--xh-bg-brand-subtle` | 28%，兑承载面 |
 | 遮罩 `--xh-bg-overlay` | 36%，兑透明 |
 | 语气实底与语气字、状态色、语法色 | 原色 60%，兑 canvas |
-| 有序色阶 1…4 | 色相本身，再接文字条曲线 84% / 62% / 46% |
+| 顺序色阶 start / mid / end | 淡底 `-hover-opaque`、文字条 62%、色相本身 |
 
 | 构件 | 取色 |
 | --- | --- |
@@ -1577,7 +1601,7 @@ Props、事件、插槽、anatomy、键盘表、状态属性、CSS 变量和 CEM
 - [ ] 形状按 §6.3 身份表取值，正方盒未用 pill。
 - [ ] 滚动面按 §6.6 归档，无手写 scrollbar-* 与死 track-bg。
 - [ ] 标签 / 说明 / 标题 / 图标按 §6.4、§6.5 角色取值。
-- [ ] 离散动作控件缩放换底；行级与 disclosure trigger 只换面，无零反馈。
+- [ ] 离散动作控件按下换面（缩放取 `--xh-motion-scale-press`，缺省 1）；行级与 disclosure trigger 只换面，无零反馈。
 - [ ] 动效已按 §9 选定角色；几何动画不用 `micro` / `enter` / `exit` 时长；有进场即有退场；初始内容不播进场；JS 无固定毫秒。
 - [ ] 未使用 glass；frosted 使用范围正确。
 - [ ] 正常、交互、禁用、加载、错误和退出状态齐全。
@@ -1641,4 +1665,5 @@ Props、事件、插槽、anatomy、键盘表、状态属性、CSS 变量和 CEM
 | --- | --- |
 | §8.5 liquid | FloatButton 展开组里的动作项（现为磨砂面）；Toolbar 悬浮档（Toolbar 还没有悬浮形态，等它落地再接） |
 | §9.11 弹簧 | `--xh-motion-ease-spring` |
-| 第一组细节的像素基线 | 上面各条改了外观的截图在容器里重跑 `pnpm visual:baseline --update`（本机 Docker 引擎不可用，还没跑） |
+| §15 图表文档 | 《选图指南》：按数据任务选组件，并给出系列数量阶梯 |
+| 第一组细节的像素基线 | 上面各条改了外观的截图在容器里重跑 `pnpm visual:baseline --update` |

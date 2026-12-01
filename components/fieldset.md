@@ -34,6 +34,23 @@ import { XhCheckbox, XhFieldsetDescription, XhFieldsetLegend, XhFieldsetRoot } f
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckbox, XhFieldsetDescription, XhFieldsetLegend, XhFieldsetRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFieldsetRoot style={{ inlineSize: "320px" }}>
+      <XhFieldsetLegend>通知方式</XhFieldsetLegend>
+      <XhCheckbox defaultChecked>站内消息</XhCheckbox>
+      <XhCheckbox>邮件</XhCheckbox>
+      <XhCheckbox>短信</XhCheckbox>
+      <XhFieldsetDescription>至少保留一种，重要变更会照此通知你</XhFieldsetDescription>
+    </XhFieldsetRoot>
+  );
+}
+```
+
 ```html
 <xh-fieldset>
   <fieldset data-xh-part="root" style="inline-size: 320px">
@@ -72,6 +89,10 @@ import { XhCheckbox, XhFieldsetDescription, XhFieldsetLegend, XhFieldsetRoot } f
 加粗的是必需部件。
 
 `data-scope="fieldset"`：**`root`** · **`legend`** · `description` · `field-group` · `actions` · `error-text`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+组标题恒铺在最前，文字取 `legend`；说明、字段区、错误文案、按钮行给了内容才铺，依次排在后面。Vue 是 `legend`、`description`、`fieldGroup`、`errorText`、`actions` 具名插槽，React 是同名属性，Web Components 是宿主直接子节点上的 `slot="legend"`、`slot="description"`、`slot="field-group"`、`slot="error-text"`、`slot="actions"`。
 
 ## 示例
 
@@ -118,6 +139,48 @@ const locked = ref(true);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCheckbox,
+  XhFieldControl,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFieldsetDescription,
+  XhFieldsetLegend,
+  XhFieldsetRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [locked, setLocked] = useState(true);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", inlineSize: "320px" }}>
+      <XhCheckbox checked={locked} onCheckedChange={details => setLocked(details.checked === true)}>
+        锁定这段设置
+      </XhCheckbox>
+      <XhFieldsetRoot disabled={locked}>
+        <XhFieldsetLegend>发票抬头</XhFieldsetLegend>
+        <XhFieldRoot>
+          <XhFieldLabel>公司名称</XhFieldLabel>
+          <XhFieldControl>
+            <input type="text" />
+          </XhFieldControl>
+        </XhFieldRoot>
+        <XhFieldRoot>
+          <XhFieldLabel>纳税人识别号</XhFieldLabel>
+          <XhFieldControl>
+            <input type="text" />
+          </XhFieldControl>
+        </XhFieldRoot>
+        <XhFieldsetDescription>锁定期间这两个输入框既不能聚焦，也不参与提交</XhFieldsetDescription>
+      </XhFieldsetRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 12px; inline-size: 320px">
   <xh-checkbox id="fieldset-lock" default-checked>
@@ -159,7 +222,7 @@ const locked = ref(true);
 
 ### 无效态
 
-invalid 切换后，错误文案接入描述链并显示；它带 role=alert，切换时读屏立即播报
+invalid 切换后，错误文案接入描述链并显示；它带 role=status，读屏在空闲时播报
 
 ```vue
 <script setup lang="ts">
@@ -199,6 +262,47 @@ const invalid = computed(() => email.value === "" && phone.value === "");
     <XhFieldsetErrorText>请至少填写一种联系方式</XhFieldsetErrorText>
   </XhFieldsetRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldLabel,
+  XhFieldRoot,
+  XhFieldsetDescription,
+  XhFieldsetErrorText,
+  XhFieldsetLegend,
+  XhFieldsetRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  // 整组的校验结论由宿主判定，字段集只负责把它铺成属性
+  const invalid = email === "" && phone === "";
+
+  return (
+    <XhFieldsetRoot invalid={invalid} style={{ inlineSize: "320px" }}>
+      <XhFieldsetLegend>联系方式</XhFieldsetLegend>
+      <XhFieldRoot>
+        <XhFieldLabel>邮箱</XhFieldLabel>
+        <XhFieldControl>
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)} />
+        </XhFieldControl>
+      </XhFieldRoot>
+      <XhFieldRoot>
+        <XhFieldLabel>手机号</XhFieldLabel>
+        <XhFieldControl>
+          <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} />
+        </XhFieldControl>
+      </XhFieldRoot>
+      <XhFieldsetDescription>两者填一个即可</XhFieldsetDescription>
+      <XhFieldsetErrorText>请至少填写一种联系方式</XhFieldsetErrorText>
+    </XhFieldsetRoot>
+  );
+}
 ```
 
 ```html
@@ -258,6 +362,27 @@ const slots = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhFieldsetDescription, XhFieldsetLegend, XhFieldsetRoot, XhRadioGroupRoot } from "@xihan-ui/react";
+
+const slots = [
+  { value: "am", label: "上午（9:00–12:00）" },
+  { value: "pm", label: "下午（13:00–18:00）" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFieldsetRoot required style={{ inlineSize: "320px" }}>
+      <XhFieldsetLegend>配送时段</XhFieldsetLegend>
+      {/* 组标题只命名外层这一段，内层的单选组要自己的名字 */}
+      <XhRadioGroupRoot collection={slots} name="fieldset-slot" aria-label="配送时段" />
+      <XhFieldsetDescription>必选一项，下单后不可更改</XhFieldsetDescription>
+    </XhFieldsetRoot>
+  );
+}
+```
+
 ```html
 <xh-fieldset required>
   <fieldset data-xh-part="root" style="inline-size: 320px">
@@ -314,6 +439,40 @@ const frequencies = [
     <XhFieldsetDescription>关掉总开关，下面两项跟着停用，唯独总开关自己还能点</XhFieldsetDescription>
   </XhFieldsetRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCheckbox,
+  XhFieldsetDescription,
+  XhFieldsetLegend,
+  XhFieldsetRoot,
+  XhSelectRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const frequencies = [
+  { value: "daily", label: "每天" },
+  { value: "weekly", label: "每周" },
+];
+
+export default function Demo(): ReactNode {
+  const [enabled, setEnabled] = useState(false);
+
+  return (
+    <XhFieldsetRoot disabled={!enabled} style={{ inlineSize: "320px" }}>
+      <XhFieldsetLegend>
+        <XhCheckbox checked={enabled} onCheckedChange={details => setEnabled(details.checked === true)}>
+          启用自动备份
+        </XhCheckbox>
+      </XhFieldsetLegend>
+      <XhSelectRoot collection={frequencies} defaultValue={["daily"]} label="备份频率" />
+      <XhCheckbox>失败时发通知</XhCheckbox>
+      <XhFieldsetDescription>关掉总开关，下面两项跟着停用，唯独总开关自己还能点</XhFieldsetDescription>
+    </XhFieldsetRoot>
+  );
+}
 ```
 
 ```html
@@ -391,35 +550,27 @@ const frequencies = [
 
 ### 特性
 
-- `disabled` 落为原生 `fieldset[disabled]`，同时作为作用域配置压进子树：组内组件库的控件各自拿到 `disabled`，不可聚焦、不可编辑、不参与提交，禁用面也一起到位，不需要逐个控件接线。组内的[字段](./field)同样拿到 `disabled`，标题与说明随控件一起变淡。
-- 说明文字与错误文案自动派生 `id` 并接入根节点的 `aria-describedby`，作者不需要写 `id`。描述链只引用实际渲染了的部件：没写说明、或说明读不出一句话（没有文字，或只有对读屏隐藏的内容，判断同 `hasNamingContent`）时不留 id，引用不会落空；说明后补上内容时跟着接上。
-- 错误文案带 `role="status"` + `aria-live="polite"`，节点常驻、通过 `hidden` 显隐，`invalid` 翻转时读屏排队播报，不打断当前朗读。整表提交失败时的打断式播报只由 Form 的错误摘要发出。
-- `invalid` 落为根与组标题上的 `data-invalid`，组标题据此转为警示色，同时把错误文案接入描述链并显示。
-- `required` 落为根与组标题上的 `data-required`，组标题的星号由 label 公共层按组标题自己的这一位画。
-- `field-group` 把并排的几个字段圈成一段（宽度足够时自动分栏），`actions` 承载组末尾的按钮行。
-- 不写结构时按标准结构铺（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：组标题恒铺在最前，文字取 `legend`；说明、字段区、错误文案、按钮行给了内容才铺，依次排在后面。Vue 是 `legend`、`description`、`fieldGroup`、`errorText`、`actions` 具名插槽，React 是同名属性，Web Components 是宿主直接子节点上的 `slot="legend"`、`slot="description"`、`slot="field-group"`、`slot="error-text"`、`slot="actions"`。
-- 作用域禁用只落在组件库的控件上；作者自己写的 `div` 型交互节点不在原生 `fieldset[disabled]` 的管辖内，需要各自接 `disabled`。
+- `disabled` 落为原生 `fieldset[disabled]`，同时作为作用域配置压进子树：组内组件库的控件各自拿到 `disabled`，不可聚焦、不可编辑、不参与提交，禁用面也一起到位，不需要逐个控件接线。组内的[字段](./field)同样拿到 `disabled`，标题与说明随控件一起变淡。作者自己写的 `div` 型交互节点不在原生 `fieldset[disabled]` 的管辖内，需要各自接 `disabled`。
 - [滚动条](./scrollbar)不受连坐：组内的滚动区照常可以滚动、拖动，选择器列表里内嵌的滚动条也不随选择器禁用；要停用滚动条，在它自己身上写 `disabled`。
+- 不用本组件、直接写原生 `<fieldset disabled>` 也一样：组件库的控件认得出自己落在禁用的原生 fieldset 里，与写在本组件上的 `disabled` 走同一条路，整套按禁用处理；首个 `<legend>` 里的不算，撤掉 fieldset 的 `disabled` 即恢复。Vue 与 React 在挂载后从组件的节点往上判，首次绘制前就已是禁用面。
+- 原生 fieldset 里的原生按钮与输入框交给浏览器停用，组件不在它们身上另写 `disabled`：撤掉 fieldset 的 `disabled` 当场就能聚焦、随表单提交，不必等组件重渲；`aria-disabled` 与禁用面随组件重渲跟上。Portal 出去的浮层内容不在 fieldset 里，组件照写 `disabled`。
+- `invalid` 时组标题转为警示色；`required` 时组标题画星号。
+- `field-group` 把并排的几个字段圈成一段（宽度足够时自动分栏），`actions` 承载组末尾的按钮行。
 
 ### 组合
 
 - 内部按顺序放若干[表单字段](./field)，每个字段自行管理标签与错误文案。
 - 一组单选放[单选组](./radio-group)、一组多选放[复选框组](./checkbox-group)。这两个组仍要写自己的 `label` 部件：字段集的标题命名的是外层这一段，内层的组需要自己的名称，legend 不会向下传递。
-- 外层放[表单](./form)统一收集值与校验，字段集只承担分组与整段禁用。
 
 ### 最佳实践
 
 - 组标题写成可读通的名词短语或问句（“通知方式”而不是“选项”），读屏进组时读的就是它。
-- 整段停用优先写在字段集上，不逐个控件写 `disabled`，避免遗漏。
 - 错误文案说明整组哪里不满足（“至少填写一种联系方式”），单个字段的错误留给该字段。
 
 ### 反模式
 
-- 用 `<div>` 替代字段集：禁用不再联动，读屏也无法识别为一组。
-- 把 `<legend>` 移到中间或包一层容器：它不是首个子节点时就不再是组名。
 - 只用一条分割线和一行加粗文字表示分组：视觉上像一组，无障碍树中仍是分散的。
 - 一个字段集内放入多个互不相关的主题，标题只能写成“其他”。
-- 开启 `invalid` 却不渲染错误文案：屏幕上只有组标题变色，读屏用户无法得知这一组有问题。
 
 ## API 参考
 
@@ -428,8 +579,8 @@ const frequencies = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-fieldset>` |
-| Vue 组件 | `XhFieldsetActions` `XhFieldsetDescription` `XhFieldsetErrorText` `XhFieldsetFieldGroup` `XhFieldsetLegend` `XhFieldsetRoot` |
-| 组合式函数 | `useFieldset` |
+| Vue / React 组件 | `XhFieldsetActions` `XhFieldsetDescription` `XhFieldsetErrorText` `XhFieldsetFieldGroup` `XhFieldsetLegend` `XhFieldsetRoot` |
+| Vue 组合式函数 | `useFieldset` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/fieldset.css` |
 
@@ -439,7 +590,7 @@ const frequencies = [
 | --- | --- | --- | --- |
 | `disabled` | `boolean` |  | 整组禁用。root 是原生 `&lt;fieldset&gt;`，该条落为原生 disabled 属性， 浏览器会把组内每个表单控件一并禁用（首个 `&lt;legend&gt;` 中的控件按 HTML 规范除外）。 |
 | `invalid` | `boolean` |  | 校验失败态：root 上写 data-invalid，错误文案接入描述链并显示。 |
-| `parts` | `FieldsetRenderedParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 不在场的部件不进 root 的描述链：指向不存在的 id 会被判为无效引用。 description 渲染了但读不出一句话（判断同 `hasNamingContent`）也按不在场处理。 |
+| `parts` | `FieldsetRenderedParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 不在场的部件不进 root 的描述链：指向不存在的 id 会被判为无效引用。 description 渲染了但读不出一句话（没有可见的文字，也没有带名字的节点）也按不在场处理。 |
 | `required` | `boolean` |  | 必填标记：落为 data-required，供皮肤给组标题加星号，校验仍由宿主负责。 不产出 aria-required：该属性在 group 角色上不受支持，写入也不进入无障碍树。 |
 | `translations` | `Partial<FieldsetTranslations>` |  | 文案覆盖。本组件当前没有外露文案，保留该位，接全局配置的通道由适配器铺设。 |
 
@@ -506,6 +657,8 @@ const frequencies = [
 
 - 组名来自原生 `<legend>`，它必须是 `<fieldset>` 的首个子节点，否则浏览器不将其视为组名。
 - 组标题不另发 `aria-labelledby`：多一份名称来源会与原生名称叠加，读屏会读两遍。
+- 说明文字与错误文案自动派生 `id` 并接入根节点的 `aria-describedby`，作者不需要写 `id`。描述链只引用实际渲染了的部件：没写说明、或说明读不出一句话（没有文字，或只有对读屏隐藏的内容）时不留 id，引用不会落空；说明后补上内容时跟着接上。
+- 错误文案节点常驻、通过 `hidden` 显隐，`invalid` 翻转时读屏排队播报，不打断当前朗读。整表提交失败时的打断式播报只由 Form 的错误摘要发出。
 - 根节点不产出 `aria-invalid` / `aria-required`：这两个属性在 `group` 角色上不受支持，写了也不进入无障碍树；无效与必填的读屏出口是错误文案与描述链。
 - 只要 `invalid` 可能为真，就必须渲染错误文案部件。它是该状态唯一的读屏出口：组标题变色只是视觉提示，无障碍树不会变化。
 - 必填要写进组标题的可见文字或说明文案（“通知方式（必填）”“以下三项至少填一项”）。皮肤的星号是 CSS 生成内容，用户自定义样式表关闭 `content` 或读屏不朗读生成内容时它不存在，只能作为视觉冗余。
@@ -532,6 +685,7 @@ const frequencies = [
 | `description` | `data-disabled` | ''（条件成立时才出现） |
 | `field-group` | `data-disabled` | ''（条件成立时才出现） |
 | `actions` | `data-disabled` | ''（条件成立时才出现） |
+| `error-text` | `data-xh-hidden-visible` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

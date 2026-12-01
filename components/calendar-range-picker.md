@@ -73,6 +73,76 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarRangePickerCell,
+  XhCalendarRangePickerCellTrigger,
+  XhCalendarRangePickerGrid,
+  XhCalendarRangePickerGridBody,
+  XhCalendarRangePickerGridHead,
+  XhCalendarRangePickerHeader,
+  XhCalendarRangePickerHeading,
+  XhCalendarRangePickerNextTrigger,
+  XhCalendarRangePickerPrevTrigger,
+  XhCalendarRangePickerRoot,
+  XhCalendarRangePickerWeekDay,
+  XhCalendarRangePickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  // 值只在两端都落定时更新；挑到一半的起点记在组件里
+  const text = value.length === 2 ? `${value[0]} → ${value[1]}` : "（未选）";
+
+  return (
+    <>
+      <XhCalendarRangePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        locale="zh-CN"
+        fixedWeeks
+        style={{ maxInlineSize: "280px" }}
+      >
+        {({ weeks, weekDays }) => (
+          <>
+            <XhCalendarRangePickerHeader>
+              <XhCalendarRangePickerPrevTrigger aria-label="上个月" />
+              <XhCalendarRangePickerHeading />
+              <XhCalendarRangePickerNextTrigger aria-label="下个月" />
+            </XhCalendarRangePickerHeader>
+            <XhCalendarRangePickerGrid>
+              <XhCalendarRangePickerGridHead>
+                <XhCalendarRangePickerWeekRow>
+                  {weekDays.map(d => (
+                    <XhCalendarRangePickerWeekDay key={d.value} value={d.value} />
+                  ))}
+                </XhCalendarRangePickerWeekRow>
+              </XhCalendarRangePickerGridHead>
+              <XhCalendarRangePickerGridBody>
+                {weeks.map(week => (
+                  <XhCalendarRangePickerWeekRow key={week[0]?.start}>
+                    {week.map(day => (
+                      <XhCalendarRangePickerCell key={day.start} value={day.start}>
+                        <XhCalendarRangePickerCellTrigger>{day.day}</XhCalendarRangePickerCellTrigger>
+                      </XhCalendarRangePickerCell>
+                    ))}
+                  </XhCalendarRangePickerWeekRow>
+                ))}
+              </XhCalendarRangePickerGridBody>
+            </XhCalendarRangePickerGrid>
+          </>
+        )}
+      </XhCalendarRangePickerRoot>
+
+      <span style={{ fontSize: "13px" }}>{`区间：${text}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-range-picker-basic-mount"></div>
 <span style="font-size: 13px">区间：<span id="calendar-range-picker-basic-value">（未选）</span></span>
@@ -233,6 +303,85 @@ const value = ref<string[]>(["2026-09-28", "2026-10-06"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarRangePickerCell,
+  XhCalendarRangePickerCellTrigger,
+  XhCalendarRangePickerGrid,
+  XhCalendarRangePickerGridBody,
+  XhCalendarRangePickerGridHead,
+  XhCalendarRangePickerHeader,
+  XhCalendarRangePickerHeading,
+  XhCalendarRangePickerNextTrigger,
+  XhCalendarRangePickerPrevTrigger,
+  XhCalendarRangePickerRoot,
+  XhCalendarRangePickerWeekDay,
+  XhCalendarRangePickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["2026-09-28", "2026-10-06"]);
+
+  return (
+    <>
+      <XhCalendarRangePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        defaultFocusedValue="2026-09-28"
+        locale="zh-CN"
+        visibleCount={2}
+        fixedWeeks
+      >
+        {({ panels, weekDays }) => (
+          <>
+            <XhCalendarRangePickerHeader>
+              <XhCalendarRangePickerPrevTrigger aria-label="上个月" />
+              {/* 两张面板各有自己的标题，翻页按钮只有一对 */}
+              {panels.map(panel => (
+                <XhCalendarRangePickerHeading key={panel.index} index={panel.index} />
+              ))}
+              <XhCalendarRangePickerNextTrigger aria-label="下个月" />
+            </XhCalendarRangePickerHeader>
+            <div style={{ display: "flex", gap: "16px" }}>
+              {panels.map(panel => (
+                <XhCalendarRangePickerGrid key={panel.index} index={panel.index}>
+                  <XhCalendarRangePickerGridHead>
+                    <XhCalendarRangePickerWeekRow>
+                      {weekDays.map(d => (
+                        <XhCalendarRangePickerWeekDay key={d.value} value={d.value} />
+                      ))}
+                    </XhCalendarRangePickerWeekRow>
+                  </XhCalendarRangePickerGridHead>
+                  <XhCalendarRangePickerGridBody>
+                    {panel.weeks.map(week => (
+                      <XhCalendarRangePickerWeekRow key={week[0]?.start}>
+                        {/* 同一天会同时出现在两张面板里，格子得自报属于哪一张 */}
+                        {week.map(day => (
+                          <XhCalendarRangePickerCell key={day.start} value={day.start} index={panel.index}>
+                            <XhCalendarRangePickerCellTrigger>{day.day}</XhCalendarRangePickerCellTrigger>
+                          </XhCalendarRangePickerCell>
+                        ))}
+                      </XhCalendarRangePickerWeekRow>
+                    ))}
+                  </XhCalendarRangePickerGridBody>
+                </XhCalendarRangePickerGrid>
+              ))}
+            </div>
+          </>
+        )}
+      </XhCalendarRangePickerRoot>
+
+      <span style={{ fontSize: "13px" }}>
+        区间：
+        {value.length === 2 ? `${value[0]} → ${value[1]}` : "（未选）"}
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-range-picker-two-panels-mount"></div>
 <span style="font-size: 13px">区间：<span id="calendar-range-picker-two-panels-value">2026-09-28 → 2026-10-06</span></span>
@@ -332,7 +481,7 @@ const value = ref<string[]>(["2026-09-28", "2026-10-06"]);
 
 ### 不可用的日期
 
-allows-non-contiguous-ranges 允许区间跨过周末，只是这些日期不铺设轨道；isDateUnavailable 可得到起点，据此限制区间长度
+allow-non-contiguous-ranges 允许区间跨过周末，只是这些日期不铺设轨道；isDateUnavailable 可得到起点，据此限制区间长度
 
 ```vue
 <script setup lang="ts">
@@ -376,7 +525,7 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
     v-model:value="value"
     locale="zh-CN"
     :is-date-unavailable="isUnavailable"
-    allows-non-contiguous-ranges
+    allow-non-contiguous-ranges
     fixed-weeks
     style="max-inline-size: 280px"
   >
@@ -405,13 +554,97 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarRangePickerCell,
+  XhCalendarRangePickerCellTrigger,
+  XhCalendarRangePickerGrid,
+  XhCalendarRangePickerGridBody,
+  XhCalendarRangePickerGridHead,
+  XhCalendarRangePickerHeader,
+  XhCalendarRangePickerHeading,
+  XhCalendarRangePickerNextTrigger,
+  XhCalendarRangePickerPrevTrigger,
+  XhCalendarRangePickerRoot,
+  XhCalendarRangePickerWeekDay,
+  XhCalendarRangePickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 周末判为不可用；第二个参数是挑到一半的起点，落了起点之后只许挑 7 天内
+function isUnavailable(iso: string, anchor: string | null): boolean {
+  const [y, m, d] = iso.split("-").map(Number);
+  const weekday = new Date(y!, m! - 1, d).getDay();
+  if (weekday === 0 || weekday === 6)
+    return true;
+  if (!anchor)
+    return false;
+  const days = Math.abs((new Date(iso).getTime() - new Date(anchor).getTime()) / 86400000);
+  return days > 7;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  // 值只在两端都落定时更新；挑到一半的起点记在组件里
+  const text = value.length === 2 ? `${value[0]} → ${value[1]}` : "（未选）";
+
+  return (
+    <>
+      <XhCalendarRangePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        locale="zh-CN"
+        isDateUnavailable={isUnavailable}
+        allowNonContiguousRanges
+        fixedWeeks
+        style={{ maxInlineSize: "280px" }}
+      >
+        {({ weeks, weekDays }) => (
+          <>
+            <XhCalendarRangePickerHeader>
+              <XhCalendarRangePickerPrevTrigger aria-label="上个月" />
+              <XhCalendarRangePickerHeading />
+              <XhCalendarRangePickerNextTrigger aria-label="下个月" />
+            </XhCalendarRangePickerHeader>
+            <XhCalendarRangePickerGrid>
+              <XhCalendarRangePickerGridHead>
+                <XhCalendarRangePickerWeekRow>
+                  {weekDays.map(d => (
+                    <XhCalendarRangePickerWeekDay key={d.value} value={d.value} />
+                  ))}
+                </XhCalendarRangePickerWeekRow>
+              </XhCalendarRangePickerGridHead>
+              <XhCalendarRangePickerGridBody>
+                {weeks.map(week => (
+                  <XhCalendarRangePickerWeekRow key={week[0]?.start}>
+                    {week.map(day => (
+                      <XhCalendarRangePickerCell key={day.start} value={day.start}>
+                        <XhCalendarRangePickerCellTrigger>{day.day}</XhCalendarRangePickerCellTrigger>
+                      </XhCalendarRangePickerCell>
+                    ))}
+                  </XhCalendarRangePickerWeekRow>
+                ))}
+              </XhCalendarRangePickerGridBody>
+            </XhCalendarRangePickerGrid>
+          </>
+        )}
+      </XhCalendarRangePickerRoot>
+
+      <span style={{ fontSize: "13px" }}>{`区间：${text}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-range-picker-unavailable-mount"></div>
 <span style="font-size: 13px">区间：<span id="calendar-range-picker-unavailable-value">（未选）</span></span>
 
 <!-- 结构先收在模板里：必需的格子要在元素接线前就位，所以网格填好了才入页 -->
 <template id="calendar-range-picker-unavailable-template">
-  <xh-calendar-range-picker locale="zh-CN" allows-non-contiguous-ranges fixed-weeks>
+  <xh-calendar-range-picker locale="zh-CN" allow-non-contiguous-ranges fixed-weeks>
     <div data-xh-part="root" style="max-inline-size: 280px">
       <div data-xh-part="header">
         <button data-xh-part="prev-trigger" aria-label="上个月"></button>
@@ -560,6 +793,65 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarRangePickerCell,
+  XhCalendarRangePickerCellTrigger,
+  XhCalendarRangePickerGrid,
+  XhCalendarRangePickerHeader,
+  XhCalendarRangePickerHeading,
+  XhCalendarRangePickerNextTrigger,
+  XhCalendarRangePickerPrevTrigger,
+  XhCalendarRangePickerRoot,
+  XhCalendarRangePickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  // 值只在两端都落定时更新；挑到一半的起点记在组件里
+  const text = value.length === 2 ? `${value[0]} → ${value[1]}` : "（未选）";
+
+  return (
+    <>
+      <XhCalendarRangePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        locale="zh-CN"
+        granularity="week"
+        style={{ maxInlineSize: "280px" }}
+      >
+        {({ rows }) => (
+          <>
+            <XhCalendarRangePickerHeader>
+              <XhCalendarRangePickerPrevTrigger aria-label="上个月" />
+              <XhCalendarRangePickerHeading />
+              <XhCalendarRangePickerNextTrigger aria-label="下个月" />
+            </XhCalendarRangePickerHeader>
+            {/* 周期格按行收进 week-row：grid 底下得是行，格子落在行里 */}
+            <XhCalendarRangePickerGrid>
+              {rows.map(row => (
+                <XhCalendarRangePickerWeekRow key={row[0]!.key}>
+                  {row.map(period => (
+                    <XhCalendarRangePickerCell key={period.key} value={period.start}>
+                      <XhCalendarRangePickerCellTrigger>{period.label}</XhCalendarRangePickerCellTrigger>
+                    </XhCalendarRangePickerCell>
+                  ))}
+                </XhCalendarRangePickerWeekRow>
+              ))}
+            </XhCalendarRangePickerGrid>
+          </>
+        )}
+      </XhCalendarRangePickerRoot>
+
+      <span style={{ fontSize: "13px" }}>{`周区间：${text}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-range-picker-granularity-mount"></div>
 <span style="font-size: 13px">周区间：<span id="calendar-range-picker-granularity-value">（未选）</span></span>
@@ -693,6 +985,77 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarRangePickerCell,
+  XhCalendarRangePickerCellTrigger,
+  XhCalendarRangePickerGrid,
+  XhCalendarRangePickerGridBody,
+  XhCalendarRangePickerGridHead,
+  XhCalendarRangePickerHeader,
+  XhCalendarRangePickerHeading,
+  XhCalendarRangePickerNextTrigger,
+  XhCalendarRangePickerPrevTrigger,
+  XhCalendarRangePickerRoot,
+  XhCalendarRangePickerWeekDay,
+  XhCalendarRangePickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["2026-10-05", "2026-10-09"]);
+
+  // 值只在两端都落定时更新；挑到一半的起点记在组件里
+  const text = value.length === 2 ? `${value[0]} → ${value[1]}` : "（未选）";
+
+  return (
+    <>
+      <XhCalendarRangePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        activeIndex={1}
+        locale="zh-CN"
+        fixedWeeks
+        style={{ maxInlineSize: "280px" }}
+      >
+        {({ weeks, weekDays }) => (
+          <>
+            <XhCalendarRangePickerHeader>
+              <XhCalendarRangePickerPrevTrigger aria-label="上个月" />
+              <XhCalendarRangePickerHeading />
+              <XhCalendarRangePickerNextTrigger aria-label="下个月" />
+            </XhCalendarRangePickerHeader>
+            <XhCalendarRangePickerGrid>
+              <XhCalendarRangePickerGridHead>
+                <XhCalendarRangePickerWeekRow>
+                  {weekDays.map(d => (
+                    <XhCalendarRangePickerWeekDay key={d.value} value={d.value} />
+                  ))}
+                </XhCalendarRangePickerWeekRow>
+              </XhCalendarRangePickerGridHead>
+              <XhCalendarRangePickerGridBody>
+                {weeks.map(week => (
+                  <XhCalendarRangePickerWeekRow key={week[0]?.start}>
+                    {week.map(day => (
+                      <XhCalendarRangePickerCell key={day.start} value={day.start}>
+                        <XhCalendarRangePickerCellTrigger>{day.day}</XhCalendarRangePickerCellTrigger>
+                      </XhCalendarRangePickerCell>
+                    ))}
+                  </XhCalendarRangePickerWeekRow>
+                ))}
+              </XhCalendarRangePickerGridBody>
+            </XhCalendarRangePickerGrid>
+          </>
+        )}
+      </XhCalendarRangePickerRoot>
+
+      <span style={{ fontSize: "13px" }}>{`区间：${text}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-range-picker-edit-end-mount"></div>
 <span style="font-size: 13px">区间：<span id="calendar-range-picker-edit-end-value">2026-10-05 → 2026-10-09</span></span>
@@ -798,18 +1161,18 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 
 ### 特性
 
-- 先选起点再选终点：起点只记录在组件内，两端都落定后才写值；Escape 撤销起点后原区间保持不变。
+- 先选起点再选终点：起点只记录在组件内，两端都落定后才写值。
 - 支持按住拖选：按下即落起点，拖到另一格松开即完成；按住已选区间的一端拖动可以直接改写该端；触屏按住片刻才开始拖动，轻点仍是普通点选。
 - 焦点离开网格时，未完成的区间在起点到聚焦日之间就地收口，不留悬空的起点。
-- `activeIndex={1}` 时只改终点：已有起点当锚，点在起点当天或之后即落终点、起点不动；点在起点之前的日子从那一天重新开始挑。与 antd 的「从终点输入框继续改」一致；React Aria 的区间日历每次点选都重新开始，没有这一档。
-- 落起点后可选范围默认被夹在两侧最近的不可用日之间，`allowsNonContiguousRanges` 允许跨过它们；`isDateUnavailable` 的第二个参数是当前起点，可据此限制区间长度。
-- 已选区间的任一端越界或不可用即标记为不合法，也可以用 `invalid` 显式声明。
-- `granularity` 决定周期格的生成方式；周、月、季度和年区间共用同一套 Period 边界判断。
+- 已选区间的任一端越界或不可用即标记为不合法。
+- `granularity` 决定周期格的生成方式；周区间按整周格连续预览，周、月、季度和年区间共用同一套 Period 边界判断。
 - 周、月、季度与年这几层同样按行渲染：插槽里的 `rows`（多面板读 `panels[i].rows`）已按列数切好——周一行一格，月与年一行三格，季度一行四格；一行写一个 `week-row`，格子放进行里。网格是 `role=grid`，行承担 `role=row`，格子不直接铺进网格。
-- `visibleCount` 并排展示连续的月份，翻页时整个视窗一起移动；起止常跨月时建议为 2。多个面板始终联动、一起翻页，不提供解绑（Element Plus 的 `unlink-panels` 那一档）：两张月历各翻各的之后，方向键跨出一张月历时焦点该落到哪一张、另一张跟不跟着走都没有一致的答案，读屏用户也失去「这几张是连续的月」这条线索。起止相隔很远时点标题里的年 / 月直接跳，或在输入行键入；React Aria 的 `visibleDuration` 同样只有联动一种。
+- 多个面板（`visibleCount`）始终联动、一起翻页，不提供各翻各的：两张月历各翻各的之后，方向键跨出一张月历时焦点该落到哪一张、另一张跟不跟着走都没有一致的答案，读屏用户也失去「这几张是连续的月」这条线索。起止相隔很远时点标题里的年 / 月直接跳。
+- 区间中段保持连续淡色带，起止使用实心端点；挑到一半的预览铺中性淡底，落定时淡变成品牌淡底——品牌淡底专属选中，还没确认的一段不借用它。悬停预览不显示独立的普通悬停样式。
+- 今天在数字下方标一颗品牌色圆点、数字保持正文色，落在区间里时圆点压在淡色带的下沿，仍与起止端点的实心面分得开。
 - `calendarPeriodValue` 将两端转换为 `{ granularity, start, end, keys }`，可直接用于查询参数。
-- 周首日、月份名与星期名跟随 `locale`，与日历选择器使用同一套解析链；`firstDayOfWeek`（0 = 星期日 … 6 = 星期六）单独改周首日，月份名与星期名仍按 `locale`。星期表头缺省只写一个字（`weekdayFormat` 为 `narrow`），需要缩写时设为 `short`，读屏名称始终是星期全称。
-- `week` 粒度按 ISO 周（星期一到星期日）成段，周序号也按 ISO 周计，与 `locale` 和 `firstDayOfWeek` 都无关。以星期日开头的 locale（如 `en-US`）下，日视图的一行比 ISO 周早一天开始，行首的周序号取这一行中间那天所在的 ISO 周；要让日视图的每一行正好是一个 ISO 周，把 `firstDayOfWeek` 设为 1。
+- 周首日、月份名与星期名跟随 `locale`，与[日历选择器](./calendar-picker)使用同一套解析链。
+- `week` 粒度的 ISO 周规则见[日期选择器](./date-picker#特性)；日视图行首的周序号取这一行中间那天所在的 ISO 周。
 
 ### 组合
 
@@ -818,17 +1181,12 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 
 ### 最佳实践
 
-- 区间中段保持连续淡色带，起止使用实心端点；挑到一半的预览铺中性淡底，落定时淡变成品牌淡底——品牌淡底专属选中，还没确认的一段不借用它。悬停预览不显示独立的普通悬停样式。
-- 今天在数字下方标一颗品牌色圆点、数字保持正文色，落在区间里时圆点压在淡色带的下沿，仍与起止端点的实心面分得开。
-- 周区间按整周格连续预览，月份、季度和年份区间共用同一套 Period 边界判断。
-- 落起点后把焦点移动一格，让键盘用户看出正在选择一段而不是一天。
 - 起止常跨月时设置 `visibleCount="2"`，避免用户来回翻页。
 
 ### 反模式
 
 - 把周、月、季度或年的格子直接铺进网格：网格底下没有行，读屏报不出格子落在第几行第几列。
 - 用两个日历选择器分别选起止：中间的日期不铺轨道，也没有拖选与预览。
-- 不可选的日期无法聚焦，键盘用户无从知道该位置的内容。
 
 ## API 参考
 
@@ -837,14 +1195,45 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-calendar-range-picker>` |
-| Vue 组件 | `XhCalendarRangePickerCell` `XhCalendarRangePickerCellTrigger` `XhCalendarRangePickerGrid` `XhCalendarRangePickerGridBody` `XhCalendarRangePickerGridHead` `XhCalendarRangePickerHeader` `XhCalendarRangePickerHeading` `XhCalendarRangePickerHeadingMonthTrigger` `XhCalendarRangePickerHeadingYearTrigger` `XhCalendarRangePickerNextTrigger` `XhCalendarRangePickerNextYearTrigger` `XhCalendarRangePickerPrevTrigger` `XhCalendarRangePickerPrevYearTrigger` `XhCalendarRangePickerRoot` `XhCalendarRangePickerWeekDay` `XhCalendarRangePickerWeekNumber` `XhCalendarRangePickerWeekRow` |
-| 组合式函数 | `useCalendarRangePicker` |
+| Vue / React 组件 | `XhCalendarRangePickerCell` `XhCalendarRangePickerCellTrigger` `XhCalendarRangePickerGrid` `XhCalendarRangePickerGridBody` `XhCalendarRangePickerGridHead` `XhCalendarRangePickerHeader` `XhCalendarRangePickerHeading` `XhCalendarRangePickerHeadingMonthTrigger` `XhCalendarRangePickerHeadingYearTrigger` `XhCalendarRangePickerNextTrigger` `XhCalendarRangePickerNextYearTrigger` `XhCalendarRangePickerPrevTrigger` `XhCalendarRangePickerPrevYearTrigger` `XhCalendarRangePickerRoot` `XhCalendarRangePickerWeekDay` `XhCalendarRangePickerWeekNumber` `XhCalendarRangePickerWeekRow` |
+| Vue 组合式函数 | `useCalendarRangePicker` |
 | 状态机 | `calendarRangePickerMachine` |
 | 皮肤 | `@xihan-ui/styles/calendar-range-picker.css` |
 
+### Props
+
+| 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `size` | `Size` |  | 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md。 |
+| `isDateUnavailable` | `(value: string, anchor: string \| null) => boolean` |  | 作者提供的不可用判定，接收 ISO 串。返回真的日期与界外日期同等处理。 第二个参数是区间选到一半时的起点（周期首日的 ISO 串），其余时候为 null： 据此可以实现落下起点之后只允许选择 7 天内这类判定。 |
+| `allowNonContiguousRanges` | `boolean` |  | 区间允许跨过不可用的日期，默认关闭。 关闭时落下起点之后，可选范围被夹在起点两侧最近的不可用日之间： 一段区间内不会夹有不可选的日期；开启时不夹，只是这些日期不铺轨道。 |
+| `activeIndex` | `0 \| 1` |  | 下一次点选落在区间的哪一端，缺省 0：点一下落起点、再点一下落终点。 为 1 且已有起点时只改终点：起点当锚，点在起点那一天或之后即落终点、起点原样留着； 点在起点之前的日子从那一天重新开始挑（它成为新的起点，再点一下落终点）。 日期范围选择器从终点那组段位展开时就是这一档。 |
+| `translations` | `Partial<CalendarRangePickerTranslations>` |  |  |
+| `onValueChange` | `(details: CalendarRangePickerValueChangeDetails) => void` |  | value 变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
+| `value` | `string \| string[]` |  | 选中值，ISO 串。给定即受控：cell 直读 prop，写只发 onValueChange 不落内部值。 单选写成裸串是简写，内部一律归一成数组。 |
+| `defaultValue` | `string \| string[]` |  |  |
+| `focusedValue` | `string` |  | 当前聚焦的那天，ISO 串；它同时决定展示哪个月。给定即受控。 缺省时退回首个选中值，再退回今天。 |
+| `defaultFocusedValue` | `string` |  |  |
+| `min` | `string` |  | 可选范围下界（含当天），ISO 串。界外的日子转 aria-disabled，但仍可聚焦。 |
+| `max` | `string` |  | 可选范围上界（含当天），ISO 串。 |
+| `invalid` | `boolean` |  | 校验失败：根节点带 data-invalid。 |
+| `locale` | `string` |  | 决定周首日与月份/星期几的文案，不给按宿主语言，宿主也没有时按 en-US。 |
+| `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与热力图同一套写法），非整数向下取整后按 7 取模。 不给按 locale：en-US 从星期日排起，zh-CN 从星期一排起。表头、每行的行首与 Home / End 都跟着它走； 周粒度挑的仍是 ISO 周（星期一到星期日），要让一行正好是一周，写 1。 |
+| `timeZone` | `string` |  | 判定「今天」与格式化文案用的时区，默认取宿主本地时区。 |
+| `disabled` | `boolean` |  | 整张日历禁用：翻月按钮转原生 disabled，格子全转 aria-disabled，键盘与点击都不改值。 |
+| `readOnly` | `boolean` |  | 只读：翻月与移动焦点照常，只是选不动值。 |
+| `weekdayFormat` | `CalendarWeekdayFormat` |  | 表头缩写粒度，默认 narrow：中文是「一 二 三」、英文是「M T W」，七列在日期格的宽度里不挤； short（「周一」「Mon」）几乎占满格宽，七列挨在一起读不开。全称始终给读屏用。 |
+| `fixedWeeks` | `boolean` |  | 恒渲染六行，默认按当月实际周数。开着能让翻月时网格高度不跳。 |
+| `granularity` | `CalendarGranularity` |  | 选择粒度。格子值一律是周期首日的 ISO 串。 |
+| `activeView` | `CalendarView` |  | 面板此刻铺的是哪一档格子。给定即受控（date-picker 就是这么持有它的）。 它与 granularity 是两件事：granularity 是作者要挑的粒度，这个是人钻到了哪一层。 点标题里的年会把它抬到 year，再点一格就往 granularity 那一档钻回去；到了目标粒度， 点一格才是选中。缺省即等于 granularity。 |
+| `defaultActiveView` | `CalendarView` |  | 非受控初值，缺省同 granularity。 |
+| `visibleCount` | `number` |  | 并排展示几个连续月，默认 1。翻页时整窗一起走一个月，不是各翻各的。 小于 1 的写法回落到 1。 |
+| `onFocusedValueChange` | `(details: CalendarFocusChangeDetails) => void` |  | 聚焦日变化（方向键、翻页、点了邻月的日子都会发）；受控时是唯一出口。 |
+| `onActiveViewChange` | `(details: CalendarViewChangeDetails) => void` |  | 面板钻到了哪一层（点标题钻上、点格子钻下都会发）；受控时是唯一出口。 |
+
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -872,31 +1261,6 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | `XhCalendarRangePickerHeading` | `index` | `number` |  | 属于第几个面板，默认 0。单面板时不必写。 |
 | `XhCalendarRangePickerHeadingMonthTrigger` | `index` | `number` |  | 属于第几个面板，默认 0。单面板时不必写。 |
 | `XhCalendarRangePickerHeadingYearTrigger` | `index` | `number` |  | 属于第几个面板，默认 0。单面板时不必写。 |
-| `XhCalendarRangePickerRoot` | `value` | `string \| string[]` |  |  |
-| `XhCalendarRangePickerRoot` | `defaultValue` | `string \| string[]` |  |  |
-| `XhCalendarRangePickerRoot` | `focusedValue` | `string` |  |  |
-| `XhCalendarRangePickerRoot` | `defaultFocusedValue` | `string` |  |  |
-| `XhCalendarRangePickerRoot` | `min` | `string` |  |  |
-| `XhCalendarRangePickerRoot` | `max` | `string` |  |  |
-| `XhCalendarRangePickerRoot` | `isDateUnavailable` | `(value: string, anchor: string \| null) => boolean` |  |  |
-| `XhCalendarRangePickerRoot` | `allowsNonContiguousRanges` | `boolean` |  | 区间允许跨过不可用的日期；默认关闭，落下起点后只能选到两侧最近的不可用日为止。 |
-| `XhCalendarRangePickerRoot` | `activeIndex` | `0 \| 1` |  | 下一次点选落在哪一端；为 1 且已有起点时只改终点。 |
-| `XhCalendarRangePickerRoot` | `invalid` | `boolean` |  | 校验失败：根带 data-invalid，区间内的格子报告 aria-invalid。 |
-| `XhCalendarRangePickerRoot` | `locale` | `string` |  |  |
-| `XhCalendarRangePickerRoot` | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六；不给按 locale。 |
-| `XhCalendarRangePickerRoot` | `timeZone` | `string` |  |  |
-| `XhCalendarRangePickerRoot` | `disabled` | `boolean` |  |  |
-| `XhCalendarRangePickerRoot` | `readOnly` | `boolean` |  |  |
-| `XhCalendarRangePickerRoot` | `weekdayFormat` | `CalendarWeekdayFormat` |  |  |
-| `XhCalendarRangePickerRoot` | `fixedWeeks` | `boolean` |  |  |
-| `XhCalendarRangePickerRoot` | `granularity` | `CalendarGranularity` |  | 选择粒度。 |
-| `XhCalendarRangePickerRoot` | `activeView` | `CalendarView` |  | 面板当前所处的层级；给定即受控，默认跟随 granularity。 |
-| `XhCalendarRangePickerRoot` | `defaultActiveView` | `CalendarView` |  | 非受控初值，默认同 granularity。 |
-| `XhCalendarRangePickerRoot` | `visibleCount` | `number` |  | 并排展示几页，默认 1。 |
-| `XhCalendarRangePickerRoot` | `translations` | `Partial<CalendarRangePickerTranslations>` |  |  |
-| `XhCalendarRangePickerRoot` | `onValueChange` | `CalendarRangePickerProps['onValueChange']` |  |  |
-| `XhCalendarRangePickerRoot` | `onFocusedValueChange` | `CalendarRangePickerProps['onFocusedValueChange']` |  |  |
-| `XhCalendarRangePickerRoot` | `onActiveViewChange` | `CalendarRangePickerProps['onActiveViewChange']` |  |  |
 | `XhCalendarRangePickerRoot` | `children` | `SlotChildren<CalendarRangePickerRootSlotProps>` |  |  |
 | `XhCalendarRangePickerWeekDay` | `value` | `number \| string` | 是 | 列序 0-6，兼收字符串。 |
 | `XhCalendarRangePickerWeekNumber` | `value` | `string` | 是 | 该行行首那一天的 ISO 串。 |
@@ -969,10 +1333,10 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | `week-number` | `role` | 'rowheader' |
 | `cell` | `aria-selected` | 'true' \| 'false' |
 | `cell` | `role` | 'gridcell' |
-| `cell-trigger` | `aria-description` | translations.finishRangeSelectionPrompt \| translations.startRangeSelectionPrompt \| undefined |
+| `cell-trigger` | `aria-description` | translations.finishRangeSelectionPrompt \| translations.startRangeSelectionPrompt（条件成立时才出现） |
 | `cell-trigger` | `aria-disabled` | 'true' \| 'false' |
-| `cell-trigger` | `aria-invalid` | 'true' \| undefined |
-| `cell-trigger` | `aria-label` | frame.dateLabel(state.date, period) |
+| `cell-trigger` | `aria-invalid` | 'true'（条件成立时才出现） |
+| `cell-trigger` | `aria-label` | cellLabelFormatter.format(date) \| fallback?.label |
 | `cell-trigger` | `role` | 'button' |
 
 ## 样式参考
@@ -992,60 +1356,65 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
+| `root` | `data-size` | props.size |
 | `prev-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-year-trigger` | `data-xh-action-control` | '' |
 | `prev-year-trigger` | `data-xh-action-display` | 'always' |
 | `prev-year-trigger` | `data-xh-action-profile` | 'icon' |
-| `prev-year-trigger` | `data-xh-action-size` | 'xs' |
+| `prev-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `prev-year-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-year-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-xh-action-control` | '' |
 | `prev-trigger` | `data-xh-action-display` | 'always' |
 | `prev-trigger` | `data-xh-action-profile` | 'icon' |
-| `prev-trigger` | `data-xh-action-size` | 'xs' |
+| `prev-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
 | `next-trigger` | `data-xh-action-display` | 'always' |
 | `next-trigger` | `data-xh-action-profile` | 'icon' |
-| `next-trigger` | `data-xh-action-size` | 'xs' |
+| `next-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `next-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-year-trigger` | `data-xh-action-control` | '' |
 | `next-year-trigger` | `data-xh-action-display` | 'always' |
 | `next-year-trigger` | `data-xh-action-profile` | 'icon' |
-| `next-year-trigger` | `data-xh-action-size` | 'xs' |
+| `next-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `next-year-trigger` | `data-xh-action-variant` | 'ghost' |
-| `heading` | `data-index` | frame.panelOf(panel).index |
-| `heading` | `data-view` | view |
+| `next-year-trigger` | `data-xh-glyph` | '' |
+| `heading` | `data-index` | 数值 |
+| `heading` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `heading-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `heading-year-trigger` | `data-index` | frame.panelOf(panel).index |
+| `heading-year-trigger` | `data-index` | 数值 |
 | `heading-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
-| `heading-year-trigger` | `data-view` | view |
+| `heading-year-trigger` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `heading-year-trigger` | `data-xh-action-control` | '' |
 | `heading-year-trigger` | `data-xh-action-display` | 'always' |
 | `heading-year-trigger` | `data-xh-action-profile` | 'text' |
-| `heading-year-trigger` | `data-xh-action-size` | 'xs' |
+| `heading-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `heading-year-trigger` | `data-xh-action-variant` | 'ghost' |
 | `heading-month-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `heading-month-trigger` | `data-index` | frame.panelOf(panel).index |
+| `heading-month-trigger` | `data-index` | 数值 |
 | `heading-month-trigger` | `data-pressed` | ''（条件成立时才出现） |
-| `heading-month-trigger` | `data-view` | view |
+| `heading-month-trigger` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `heading-month-trigger` | `data-xh-action-control` | '' |
 | `heading-month-trigger` | `data-xh-action-display` | 'always' |
 | `heading-month-trigger` | `data-xh-action-profile` | 'text' |
-| `heading-month-trigger` | `data-xh-action-size` | 'xs' |
+| `heading-month-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `heading-month-trigger` | `data-xh-action-variant` | 'ghost' |
 | `grid` | `data-disabled` | ''（条件成立时才出现） |
 | `grid` | `data-dragging` | ''（条件成立时才出现） |
-| `grid` | `data-index` | frame.panelOf(panel).index |
+| `grid` | `data-index` | 数值 |
 | `grid` | `data-readonly` | ''（条件成立时才出现） |
-| `grid` | `data-view` | view |
-| `week-row` | `data-view` | view |
+| `grid` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
+| `week-row` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `cell` | `data-disabled` | ''（条件成立时才出现） |
 | `cell` | `data-focus` | ''（条件成立时才出现） |
 | `cell` | `data-in-range` | ''（条件成立时才出现） |
@@ -1056,7 +1425,7 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | `cell` | `data-range-start` | ''（条件成立时才出现） |
 | `cell` | `data-selected` | ''（条件成立时才出现） |
 | `cell` | `data-today` | ''（条件成立时才出现） |
-| `cell` | `data-view` | view |
+| `cell` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `cell-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-focus` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-in-range` | ''（条件成立时才出现） |
@@ -1068,7 +1437,7 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | `cell-trigger` | `data-range-start` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-selected` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-today` | ''（条件成立时才出现） |
-| `cell-trigger` | `data-view` | view |
+| `cell-trigger` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `cell-trigger` | `data-xh-action-control` | '' |
 | `cell-trigger` | `data-xh-action-display` | 'always' |
 | `cell-trigger` | `data-xh-action-profile` | 'text' |
@@ -1086,19 +1455,19 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | `--xh-calendar-range-picker-cell-bg-hover` | `cell-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | calendar-range-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-bg-pressed` | `cell-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | calendar-range-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-bg-selected` | `cell-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`focus-visible`<br>`hover`<br>`in-range`<br>`is([data-range-start], [data-range-end])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-in-range])`<br>`not([data-loading])`<br>`not([data-outside-month])`<br>`outside-month`<br>`range-end`<br>`range-start`<br>`selected`<br>`xh-ink-surface` | `--xh-bg-brand` | calendar-range-picker 的 cell-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-calendar-range-picker-cell-bg-selected-active` | `cell-trigger` | `background-color` | `disabled`<br>`in-range`<br>`is(:active, [data-pressed])`<br>`is([data-range-start], [data-range-end])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-in-range])`<br>`not([data-loading])`<br>`not([data-outside-month])`<br>`outside-month`<br>`pressed`<br>`range-end`<br>`range-start`<br>`selected` | `--xh-bg-brand-active` | calendar-range-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-bg-selected-disabled` | `cell-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`selected`<br>`xh-ink-surface` | `--xh-bg-subtle-hover` | calendar-range-picker 的 cell-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-calendar-range-picker-cell-bg-selected-pressed` | `cell-trigger` | `background-color` | `disabled`<br>`in-range`<br>`is(:active, [data-pressed])`<br>`is([data-range-start], [data-range-end])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-in-range])`<br>`not([data-loading])`<br>`not([data-outside-month])`<br>`outside-month`<br>`pressed`<br>`range-end`<br>`range-start`<br>`selected` | `--xh-bg-brand-active` | calendar-range-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-fg` | `cell-trigger` | `color` | `@media print`<br>`default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`in-range`<br>`is(:active, [data-pressed])`<br>`is([data-range-start], [data-range-end])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-in-range])`<br>`not([data-loading])`<br>`not([data-outside-month])`<br>`outside-month`<br>`pressed`<br>`range-end`<br>`range-start`<br>`selected` | `--xh-fg-default` | calendar-range-picker 的 cell-trigger 部件 color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-fg-outside` | `cell-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`outside-month`<br>`pressed` | `--xh-fg-subtle` | calendar-range-picker 的 cell-trigger 部件 color 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-fg-selected` | `cell-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`in-range`<br>`is(:active, [data-pressed])`<br>`is([data-range-start], [data-range-end])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-in-range])`<br>`not([data-loading])`<br>`not([data-outside-month])`<br>`outside-month`<br>`pressed`<br>`range-end`<br>`range-start`<br>`selected` | `--xh-fg-on-brand` | calendar-range-picker 的 cell-trigger 部件 color 覆盖槽。 |
-| `--xh-calendar-range-picker-cell-font-size` | `cell-trigger` | `font-size` | `default` | `--xh-text-body-size` | calendar-range-picker 的 cell-trigger 部件 font-size 覆盖槽。 |
+| `--xh-calendar-range-picker-cell-font-size` | `cell-trigger` | `font-size` | `default` | `--xh-_calendar-range-picker-font-size` | calendar-range-picker 的 cell-trigger 部件 font-size 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-font-weight` | `cell-trigger` | `font-weight` | `default` | `--xh-font-weight-medium` | calendar-range-picker 的 cell-trigger 部件 font-weight 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-font-weight-outside` | `cell-trigger` | `font-weight` | `outside-month` | `--xh-font-weight-regular` | calendar-range-picker 的 cell-trigger 部件 font-weight 覆盖槽。 |
-| `--xh-calendar-range-picker-cell-min-w` | `grid`<br>`week-row` | `grid-template-columns`<br>`min-inline-size` | `@media (pointer: coarse)`<br>`default`<br>`has(> [data-part='week-number'])`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([hidden])`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-control-h-md` | calendar-range-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。 |
+| `--xh-calendar-range-picker-cell-min-w` | `grid`<br>`week-row` | `grid-template-columns`<br>`min-inline-size` | `@media (pointer: coarse)`<br>`default`<br>`has(> [data-part='week-number'])`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([hidden])`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-_calendar-range-picker-control-h` | calendar-range-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-px` | `cell` | `padding-inline` | `default` | `--xh-space-0` | calendar-range-picker 的 cell 部件 padding-inline 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-py` | `cell` | `border-end-end-radius`<br>`border-end-start-radius`<br>`border-start-end-radius`<br>`border-start-start-radius`<br>`inset-block`<br>`inset-inline-end`<br>`inset-inline-start`<br>`padding-block` | `default`<br>`disabled`<br>`in-range`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([data-in-range])`<br>`not([data-outside-month])`<br>`outside-month`<br>`range-end`<br>`range-start`<br>`view=day`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-space-1_5` | calendar-range-picker 的 cell 部件 border-end-end-radius、border-end-start-radius、border-start-end-radius、border-start-start-radius、inset-block、inset-inline-end、inset-inline-start、padding-block 覆盖槽。 |
 | `--xh-calendar-range-picker-cell-radius` | `cell-trigger` | `border-radius` | `view=day` | `--xh-shape-circle` | calendar-range-picker 的 cell-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-calendar-range-picker-cell-size` | `cell`<br>`cell-trigger` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-block-start`<br>`inset-inline-end`<br>`inset-inline-start`<br>`min-inline-size` | `default`<br>`disabled`<br>`in-range`<br>`not([data-in-range])`<br>`not([data-outside-month])`<br>`outside-month`<br>`range-end`<br>`range-start`<br>`today`<br>`view=day`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-action-size` | calendar-range-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、inset-inline-end、inset-inline-start、min-inline-size 覆盖槽。 |
+| `--xh-calendar-range-picker-cell-size` | `cell`<br>`cell-trigger` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-block-start`<br>`inset-inline-end`<br>`inset-inline-start`<br>`min-inline-size` | `default`<br>`disabled`<br>`in-range`<br>`not([data-in-range])`<br>`not([data-outside-month])`<br>`outside-month`<br>`range-end`<br>`range-start`<br>`today`<br>`view=day`<br>`xh-action-profile=icon` | `--xh-_calendar-range-picker-cell-size` | calendar-range-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、inset-inline-end、inset-inline-start、min-inline-size 覆盖槽。 |
 | `--xh-calendar-range-picker-disabled-inset` | `cell` | `inset-block` | `disabled`<br>`in-range`<br>`not([data-in-range])` | `--xh-space-0_5` | calendar-range-picker 的 cell 部件 inset-block 覆盖槽。 |
 | `--xh-calendar-range-picker-gap` | `root` | `gap` | `default` | `--xh-space-0` | calendar-range-picker 的 root 部件 gap 覆盖槽。 |
 | `--xh-calendar-range-picker-grid-gap` | `grid` | `gap` | `default` | `--xh-space-0` | calendar-range-picker 的 grid 部件 gap 覆盖槽。 |
@@ -1139,12 +1508,12 @@ const text = computed(() => (value.value.length === 2 ? `${value.value[0]} → $
 | `--xh-calendar-range-picker-today-mark-size` | `cell` | `block-size`<br>`border`<br>`inline-size` | `@media print`<br>`today` | `--xh-space-1` | calendar-range-picker 的 cell 部件 block-size、border、inline-size 覆盖槽。 |
 | `--xh-calendar-range-picker-week-cell-px` | `cell-trigger` | `padding-inline` | `view=week` | `--xh-space-3` | calendar-range-picker 的 cell-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-calendar-range-picker-week-day-fg` | `week-day` | `color` | `default` | `--xh-fg-subtle` | calendar-range-picker 的 week-day 部件 color 覆盖槽。 |
-| `--xh-calendar-range-picker-week-day-font-size` | `week-day` | `font-size` | `default` | `--xh-text-body-size` | calendar-range-picker 的 week-day 部件 font-size 覆盖槽。 |
+| `--xh-calendar-range-picker-week-day-font-size` | `week-day` | `font-size` | `default` | `--xh-_calendar-range-picker-font-size` | calendar-range-picker 的 week-day 部件 font-size 覆盖槽。 |
 | `--xh-calendar-range-picker-week-day-font-weight` | `week-day` | `font-weight` | `default` | `--xh-font-weight-regular` | calendar-range-picker 的 week-day 部件 font-weight 覆盖槽。 |
-| `--xh-calendar-range-picker-week-day-h` | `week-day` | `block-size` | `default` | `--xh-control-h-md` | calendar-range-picker 的 week-day 部件 block-size 覆盖槽。 |
+| `--xh-calendar-range-picker-week-day-h` | `week-day` | `block-size` | `default` | `--xh-_calendar-range-picker-control-h` | calendar-range-picker 的 week-day 部件 block-size 覆盖槽。 |
 | `--xh-calendar-range-picker-week-number-fg` | `week-number` | `color` | `default` | `--xh-fg-subtle` | calendar-range-picker 的 week-number 部件 color 覆盖槽。 |
 | `--xh-calendar-range-picker-week-number-font-size` | `week-number` | `font-size` | `default` | `--xh-text-caption-size` | calendar-range-picker 的 week-number 部件 font-size 覆盖槽。 |
-| `--xh-calendar-range-picker-week-number-w` | `week-row` | `grid-template-columns` | `@media (pointer: coarse)`<br>`has(> [data-part='week-number'])`<br>`not([hidden])` | `--xh-control-h-md` | calendar-range-picker 的 week-row 部件 grid-template-columns 覆盖槽。 |
+| `--xh-calendar-range-picker-week-number-w` | `week-row` | `grid-template-columns` | `@media (pointer: coarse)`<br>`has(> [data-part='week-number'])`<br>`not([hidden])` | `--xh-_calendar-range-picker-control-h` | calendar-range-picker 的 week-row 部件 grid-template-columns 覆盖槽。 |
 | `--xh-calendar-range-picker-year-grid-max-h` | `grid` | `max-block-size` | `view=year` | `--xh-viewport-h-sm` | calendar-range-picker 的 grid 部件 max-block-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

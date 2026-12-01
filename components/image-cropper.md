@@ -54,6 +54,43 @@ const handles = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageCropperCropArea,
+  XhImageCropperCropHandle,
+  XhImageCropperGrid,
+  XhImageCropperImage,
+  XhImageCropperRoot,
+  XhImageCropperViewport,
+} from "@xihan-ui/react";
+
+const handles = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageCropperRoot
+      src="/images/image-cropper-landscape.svg"
+      alt="山谷与湖泊风景图"
+      defaultValue={{ x: 96, y: 64, width: 448, height: 280 }}
+      minWidth={40}
+      minHeight={40}
+      style={{ inlineSize: "min(100%, 420px)" }}
+    >
+      <XhImageCropperViewport>
+        <XhImageCropperImage />
+        <XhImageCropperCropArea>
+          <XhImageCropperGrid />
+          {handles.map(position => (
+            <XhImageCropperCropHandle key={position} position={position} />
+          ))}
+        </XhImageCropperCropArea>
+      </XhImageCropperViewport>
+    </XhImageCropperRoot>
+  );
+}
+```
+
 ```html
 <xh-image-cropper
   src="/images/image-cropper-landscape.svg"
@@ -131,6 +168,43 @@ const handles = ["nw", "ne", "se", "sw"] as const;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageCropperCropArea,
+  XhImageCropperCropHandle,
+  XhImageCropperGrid,
+  XhImageCropperImage,
+  XhImageCropperRoot,
+  XhImageCropperViewport,
+} from "@xihan-ui/react";
+
+const handles = ["nw", "ne", "se", "sw"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageCropperRoot
+      src="/images/image-cropper-landscape.svg"
+      alt="山谷与湖泊风景图"
+      aspectRatio={16 / 9}
+      defaultValue={{ x: 96, y: 84, width: 448, height: 252 }}
+      minWidth={80}
+      style={{ inlineSize: "min(100%, 420px)" }}
+    >
+      <XhImageCropperViewport>
+        <XhImageCropperImage />
+        <XhImageCropperCropArea>
+          <XhImageCropperGrid />
+          {handles.map(position => (
+            <XhImageCropperCropHandle key={position} position={position} />
+          ))}
+        </XhImageCropperCropArea>
+      </XhImageCropperViewport>
+    </XhImageCropperRoot>
+  );
+}
+```
+
 ```html
 <xh-image-cropper
   src="/images/image-cropper-landscape.svg"
@@ -193,6 +267,42 @@ const handles = ["nw", "ne", "se", "sw"] as const;
     </XhImageCropperViewport>
   </XhImageCropperRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageCropperCropArea,
+  XhImageCropperCropHandle,
+  XhImageCropperImage,
+  XhImageCropperRoot,
+  XhImageCropperViewport,
+} from "@xihan-ui/react";
+
+const handles = ["nw", "ne", "se", "sw"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageCropperRoot
+      src="/images/image-cropper-landscape.svg"
+      alt="山谷与湖泊风景图"
+      shape="round"
+      aspectRatio={1}
+      defaultValue={{ x: 160, y: 50, width: 320, height: 320 }}
+      minWidth={48}
+      style={{ inlineSize: "min(100%, 420px)" }}
+    >
+      <XhImageCropperViewport>
+        <XhImageCropperImage />
+        <XhImageCropperCropArea>
+          {handles.map(position => (
+            <XhImageCropperCropHandle key={position} position={position} />
+          ))}
+        </XhImageCropperCropArea>
+      </XhImageCropperViewport>
+    </XhImageCropperRoot>
+  );
+}
 ```
 
 ```html
@@ -268,6 +378,49 @@ const handles = ["nw", "ne", "se", "sw"] as const;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageCropperCropArea,
+  XhImageCropperCropHandle,
+  XhImageCropperImage,
+  XhImageCropperRoot,
+  XhImageCropperRotateSlider,
+  XhImageCropperViewport,
+  XhImageCropperZoomSlider,
+} from "@xihan-ui/react";
+
+const handles = ["nw", "ne", "se", "sw"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageCropperRoot
+      src="/images/image-cropper-landscape.svg"
+      alt="山谷与湖泊风景图"
+      defaultValue={{ x: 96, y: 64, width: 448, height: 280 }}
+      defaultZoom={1.25}
+      minWidth={40}
+      style={{ inlineSize: "min(100%, 420px)" }}
+    >
+      <XhImageCropperViewport>
+        <XhImageCropperImage />
+        <XhImageCropperCropArea>
+          {handles.map(position => (
+            <XhImageCropperCropHandle key={position} position={position} />
+          ))}
+        </XhImageCropperCropArea>
+      </XhImageCropperViewport>
+      <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: "8px 12px", paddingBlockStart: "12px" }}>
+        <label htmlFor="cropper-zoom">缩放</label>
+        <XhImageCropperZoomSlider id="cropper-zoom" />
+        <label htmlFor="cropper-rotation">旋转</label>
+        <XhImageCropperRotateSlider id="cropper-rotation" />
+      </div>
+    </XhImageCropperRoot>
+  );
+}
+```
+
 ```html
 <xh-image-cropper
   src="/images/image-cropper-landscape.svg"
@@ -334,6 +487,41 @@ const handles = ["nw", "ne", "se", "sw"] as const;
     </XhImageCropperViewport>
   </XhImageCropperRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageCropperCropArea,
+  XhImageCropperCropHandle,
+  XhImageCropperImage,
+  XhImageCropperRoot,
+  XhImageCropperViewport,
+} from "@xihan-ui/react";
+
+const crop = { x: 96, y: 64, width: 448, height: 280 };
+const handles = ["nw", "ne", "se", "sw"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageCropperRoot
+      src="/images/image-cropper-landscape.svg"
+      alt="山谷与湖泊风景图"
+      disabled
+      defaultValue={crop}
+      style={{ inlineSize: "min(100%, 420px)" }}
+    >
+      <XhImageCropperViewport>
+        <XhImageCropperImage />
+        <XhImageCropperCropArea>
+          {handles.map(position => (
+            <XhImageCropperCropHandle key={position} position={position} />
+          ))}
+        </XhImageCropperCropArea>
+      </XhImageCropperViewport>
+    </XhImageCropperRoot>
+  );
+}
 ```
 
 ```html
@@ -403,6 +591,48 @@ const translations = { flipHorizontal: "左右翻转", flipVertical: "上下翻�
     </div>
   </XhImageCropperRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageCropperCropArea,
+  XhImageCropperCropHandle,
+  XhImageCropperFlipTrigger,
+  XhImageCropperImage,
+  XhImageCropperRoot,
+  XhImageCropperViewport,
+} from "@xihan-ui/react";
+
+const handles = ["nw", "ne", "se", "sw"] as const;
+// 两颗钮写的字就是它们的读屏名：名字取 translations，与钮上的字给成同一句
+const translations = { flipHorizontal: "左右翻转", flipVertical: "上下翻转" };
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageCropperRoot
+      src="/images/image-cropper-landscape.svg"
+      alt="山谷与湖泊风景图"
+      defaultValue={{ x: 96, y: 64, width: 448, height: 280 }}
+      minWidth={40}
+      translations={translations}
+      style={{ inlineSize: "min(100%, 420px)" }}
+    >
+      <XhImageCropperViewport>
+        <XhImageCropperImage />
+        <XhImageCropperCropArea>
+          {handles.map(position => (
+            <XhImageCropperCropHandle key={position} position={position} />
+          ))}
+        </XhImageCropperCropArea>
+      </XhImageCropperViewport>
+      <div style={{ display: "flex", gap: "var(--xh-space-2)", paddingBlockStart: "var(--xh-space-3)" }}>
+        <XhImageCropperFlipTrigger axis="horizontal">左右翻转</XhImageCropperFlipTrigger>
+        <XhImageCropperFlipTrigger axis="vertical">上下翻转</XhImageCropperFlipTrigger>
+      </div>
+    </XhImageCropperRoot>
+  );
+}
 ```
 
 ```html
@@ -494,6 +724,58 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
     </div>
   </XhImageCropperRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhImageCropperCropArea,
+  XhImageCropperCropHandle,
+  XhImageCropperImage,
+  XhImageCropperRoot,
+  XhImageCropperRotateSlider,
+  XhImageCropperViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const handles = ["nw", "ne", "se", "sw"] as const;
+
+export default function Demo(): ReactNode {
+  const [avatar, setAvatar] = useState("");
+
+  return (
+    <XhImageCropperRoot
+      src="/images/image-cropper-landscape.svg"
+      alt="山谷与湖泊风景图"
+      shape="round"
+      aspectRatio={1}
+      defaultValue={{ x: 160, y: 50, width: 320, height: 320 }}
+      defaultRotation={90}
+      minWidth={48}
+      style={{ inlineSize: "min(100%, 420px)" }}
+    >
+      {({ toCanvas }) => (
+        <>
+          <XhImageCropperViewport>
+            <XhImageCropperImage />
+            <XhImageCropperCropArea>
+              {handles.map(position => (
+                <XhImageCropperCropHandle key={position} position={position} />
+              ))}
+            </XhImageCropperCropArea>
+          </XhImageCropperViewport>
+          <XhImageCropperRotateSlider aria-label="旋转" />
+          <div style={{ display: "flex", gap: "var(--xh-space-3)", alignItems: "center", paddingBlockStart: "var(--xh-space-3)" }}>
+            {/* 在确认时出图一次，不要在每次拖动时出图 */}
+            <XhButton onClick={() => setAvatar(toCanvas({ width: 96 })?.toDataURL("image/png") ?? "")}>导出头像</XhButton>
+            {avatar && <img src={avatar} alt="导出的头像" width={48} height={48} />}
+          </div>
+        </>
+      )}
+    </XhImageCropperRoot>
+  );
+}
 ```
 
 ```html
@@ -590,8 +872,8 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-image-cropper>` |
-| Vue 组件 | `XhImageCropperCropArea` `XhImageCropperCropHandle` `XhImageCropperFlipTrigger` `XhImageCropperGrid` `XhImageCropperHiddenInput` `XhImageCropperImage` `XhImageCropperRoot` `XhImageCropperRotateSlider` `XhImageCropperViewport` `XhImageCropperZoomSlider` |
-| 组合式函数 | `useImageCropper` |
+| Vue / React 组件 | `XhImageCropperCropArea` `XhImageCropperCropHandle` `XhImageCropperFlipTrigger` `XhImageCropperGrid` `XhImageCropperHiddenInput` `XhImageCropperImage` `XhImageCropperRoot` `XhImageCropperRotateSlider` `XhImageCropperViewport` `XhImageCropperZoomSlider` |
+| Vue 组合式函数 | `useImageCropper` |
 | 状态机 | `imageCropperMachine` |
 | 皮肤 | `@xihan-ui/styles/image-cropper.css` |
 
@@ -632,7 +914,7 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -736,9 +1018,9 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 | `crop-area` | `role` | 'application' |
 | `crop-handle` | `aria-disabled` | 'true' \| 'false' |
 | `crop-handle` | `aria-label` | label.handle(position) |
-| `crop-handle` | `aria-valuemax` | String(HANDLE_AXIS[position] === 'width' ? natural.wi… |
-| `crop-handle` | `aria-valuemin` | String(HANDLE_AXIS[position] === 'width' ? minWidth :… |
-| `crop-handle` | `aria-valuenow` | String(HANDLE_AXIS[position] === 'width' ? value.widt… |
+| `crop-handle` | `aria-valuemax` | 数值 |
+| `crop-handle` | `aria-valuemin` | 数值 |
+| `crop-handle` | `aria-valuenow` | 数值 |
 | `crop-handle` | `aria-valuetext` | label.valueText({ ...value }) |
 | `crop-handle` | `role` | 'slider' |
 | `grid` | `aria-hidden` | 'true' |
@@ -763,7 +1045,7 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 | `root` | `data-dragging` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-resizing` | ''（条件成立时才出现） |
-| `root` | `data-shape` | props.shape |
+| `root` | `data-shape` | 'rect' \| 'round' |
 | `viewport` | `data-disabled` | ''（条件成立时才出现） |
 | `viewport` | `data-dragging` | ''（条件成立时才出现） |
 | `viewport` | `data-readonly` | ''（条件成立时才出现） |
@@ -772,15 +1054,15 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 | `crop-area` | `data-dragging` | ''（条件成立时才出现） |
 | `crop-area` | `data-readonly` | ''（条件成立时才出现） |
 | `crop-area` | `data-resizing` | ''（条件成立时才出现） |
-| `crop-area` | `data-shape` | props.shape |
+| `crop-area` | `data-shape` | 'rect' \| 'round' |
 | `crop-handle` | `data-disabled` | ''（条件成立时才出现） |
-| `crop-handle` | `data-position` | position |
+| `crop-handle` | `data-position` | 'n' \| 's' \| 'e' \| 'w' \| 'ne' \| 'nw' \| 'se' \| 'sw' |
 | `crop-handle` | `data-readonly` | ''（条件成立时才出现） |
 | `crop-handle` | `data-resizing` | ''（条件成立时才出现） |
-| `grid` | `data-shape` | props.shape |
+| `grid` | `data-shape` | 'rect' \| 'round' |
 | `zoom-slider` | `data-disabled` | ''（条件成立时才出现） |
 | `rotate-slider` | `data-disabled` | ''（条件成立时才出现） |
-| `flip-trigger` | `data-axis` | axis |
+| `flip-trigger` | `data-axis` | 'horizontal' \| 'vertical' |
 | `flip-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `flip-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `flip-trigger` | `data-state` | 'on' \| 'off' |
@@ -797,7 +1079,7 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-image-cropper-bg` | `viewport` | `background` | `default` | `--xh-bg-muted` | image-cropper 的 viewport 部件 background 覆盖槽。 |
+| `--xh-image-cropper-bg` | `viewport` | `background` | `default` | `--xh-bg-subtle` | image-cropper 的 viewport 部件 background 覆盖槽。 |
 | `--xh-image-cropper-crop-area-radius` | `crop-area` | `border-radius` | `shape=round` | `--xh-shape-circle` | image-cropper 的 crop-area 部件 border-radius 覆盖槽。 |
 | `--xh-image-cropper-crop-border` | `crop-area` | `border-color` | `default` | `--xh-bg-surface` | image-cropper 的 crop-area 部件 border-color 覆盖槽。 |
 | `--xh-image-cropper-grid-line` | `grid` | `background-image` | `default` | `--xh-bg-subtle-opaque` | image-cropper 的 grid 部件 background-image 覆盖槽。 |
@@ -810,7 +1092,9 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 | `--xh-image-cropper-handle-size` | `crop-handle`<br>`root` | `block-size`<br>`inline-size`<br>`inset` | `default`<br>`is([data-position='nw'], [data-position='ne'], [data-position='sw'], [data-position='se'])`<br>`position=ne`<br>`position=nw`<br>`position=se`<br>`position=sw` | `--xh-control-indicator-size` | image-cropper 的 crop-handle、root 部件 block-size、inline-size、inset 覆盖槽。 |
 | `--xh-image-cropper-handle-thickness` | `crop-handle` | `block-size`<br>`border-block-end-width`<br>`border-block-start-width`<br>`border-inline-end-width`<br>`border-inline-start-width`<br>`inline-size` | `is([data-position='e'], [data-position='w'])`<br>`is([data-position='n'], [data-position='s'])`<br>`position=e`<br>`position=n`<br>`position=ne`<br>`position=nw`<br>`position=s`<br>`position=se`<br>`position=sw`<br>`position=w` | `--xh-stroke-strong` | image-cropper 的 crop-handle 部件 block-size、border-block-end-width、border-block-start-width、border-inline-end-width、border-inline-start-width、inline-size 覆盖槽。 |
 | `--xh-image-cropper-mask` | `crop-area` | `box-shadow` | `default` | `--xh-bg-overlay` | image-cropper 的 crop-area 部件 box-shadow 覆盖槽。 |
-| `--xh-image-cropper-slider-accent` | `rotate-slider`<br>`zoom-slider` | `accent-color` | `default` | `--xh-bg-brand` | image-cropper 的 rotate-slider、zoom-slider 部件 accent-color 覆盖槽。 |
+| `--xh-image-cropper-slider-accent` | `rotate-slider`<br>`zoom-slider` | `border` | `-moz-range-thumb`<br>`-webkit-slider-thumb`<br>`is([data-part='zoom-slider'], [data-part='rotate-slider'])` | `--xh-bg-brand` | image-cropper 的 rotate-slider、zoom-slider 部件 border 覆盖槽。 |
+| `--xh-image-cropper-slider-thumb-radius` | `rotate-slider`<br>`zoom-slider` | `border-radius` | `-moz-range-thumb`<br>`-webkit-slider-thumb`<br>`is([data-part='zoom-slider'], [data-part='rotate-slider'])` | `--xh-shape-circle` | image-cropper 的 rotate-slider、zoom-slider 部件 border-radius 覆盖槽。 |
+| `--xh-image-cropper-slider-track-radius` | `rotate-slider`<br>`zoom-slider` | `border-radius` | `-moz-range-track`<br>`-webkit-slider-runnable-track`<br>`is([data-part='zoom-slider'], [data-part='rotate-slider'])` | `--xh-shape-pill` | image-cropper 的 rotate-slider、zoom-slider 部件 border-radius 覆盖槽。 |
 | `--xh-image-cropper-slider-w` | `rotate-slider`<br>`zoom-slider` | `inline-size` | `default` | `100%` | image-cropper 的 rotate-slider、zoom-slider 部件 inline-size 覆盖槽。 |
 | `--xh-image-cropper-viewport-radius` | `viewport` | `border-radius` | `default` | `--xh-shape-surface` | image-cropper 的 viewport 部件 border-radius 覆盖槽。 |
 | `--xh-image-cropper-w` | `root` | `inline-size` | `default` | `100%` | image-cropper 的 root 部件 inline-size 覆盖槽。 |
@@ -823,6 +1107,10 @@ function exportAvatar(toCanvas: (options?: { width?: number }) => HTMLCanvasElem
 `background-color` · `border-color` · `opacity` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 系统开启减弱动效时由令牌层统一收敛，皮肤不另作判断。
+
+### 响应式
+
+皮肤另按输入能力分档：`pointer: coarse`：同一份皮肤在触屏与带指针的设备上不一样，与视口宽度无关。
 
 ### RTL
 

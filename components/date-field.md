@@ -50,6 +50,41 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDateFieldClearTrigger,
+  XhDateFieldControl,
+  XhDateFieldHiddenInput,
+  XhDateFieldLabel,
+  XhDateFieldRoot,
+  XhDateFieldSegment,
+  XhDateFieldSegmentGroup,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDateFieldRoot
+      locale="zh-CN"
+      name="deadline"
+    >
+      <XhDateFieldLabel>截止日期</XhDateFieldLabel>
+      <XhDateFieldControl>
+        <XhDateFieldSegmentGroup>
+          <XhDateFieldSegment index={0} />
+          <span>/</span>
+          <XhDateFieldSegment index={1} />
+          <span>/</span>
+          <XhDateFieldSegment index={2} />
+        </XhDateFieldSegmentGroup>
+        <XhDateFieldClearTrigger />
+      </XhDateFieldControl>
+      <XhDateFieldHiddenInput />
+    </XhDateFieldRoot>
+  );
+}
+```
+
 ```html
 <xh-date-field locale="zh-CN" name="deadline">
     <div
@@ -76,6 +111,10 @@ import {
 加粗的是必需部件。
 
 `data-scope="date-field"`：**`root`** · `label` · **`control`** · `segment-group` · **`segment`** · `clear-trigger` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、盒、表单影子：给了 `label` 才铺标题；盒里是段组与清空按钮（开着 `clearable` 才铺）；段组里按当前段序铺段，段与段之间的分隔符从 `locale` 现取（zh-CN 是 `2026/07/28`，en-US 到分钟是 `07/28/2026, 13:45`）。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
 
 ## 示例
 
@@ -124,6 +163,50 @@ import {
     </XhDateFieldRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDateFieldControl,
+  XhDateFieldLabel,
+  XhDateFieldRoot,
+  XhDateFieldSegment,
+  XhDateFieldSegmentGroup,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "16px" }}>
+      <XhDateFieldRoot defaultValue="2026-07-28" locale="zh-CN">
+        <XhDateFieldLabel>中文格式</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment index={0} />
+            <span>年</span>
+            <XhDateFieldSegment index={1} />
+            <span>月</span>
+            <XhDateFieldSegment index={2} />
+            <span>日</span>
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+
+      <XhDateFieldRoot defaultValue="2026-07-28" locale="en-US">
+        <XhDateFieldLabel>美国格式</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment index={0} />
+            <span>/</span>
+            <XhDateFieldSegment index={1} />
+            <span>/</span>
+            <XhDateFieldSegment index={2} />
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -214,6 +297,56 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDateFieldControl,
+  XhDateFieldLabel,
+  XhDateFieldRoot,
+  XhDateFieldSegment,
+  XhDateFieldSegmentGroup,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "16px" }}>
+      <XhDateFieldRoot
+        defaultValue="2026-07-28"
+        locale="zh-CN"
+        min="2020-01-01"
+        max="2030-12-31"
+      >
+        <XhDateFieldLabel>有效日期（2020—2030）</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment index={0} />
+            <span>年</span>
+            <XhDateFieldSegment index={1} />
+            <span>月</span>
+            <XhDateFieldSegment index={2} />
+            <span>日</span>
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+
+      <XhDateFieldRoot defaultValue="2019-05-01" locale="zh-CN" min="2020-01-01">
+        <XhDateFieldLabel>早于最小日期</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment index={0} />
+            <span>年</span>
+            <XhDateFieldSegment index={1} />
+            <span>月</span>
+            <XhDateFieldSegment index={2} />
+            <span>日</span>
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 16px">
   <xh-date-field default-value="2026-07-28" locale="zh-CN" min="2020-01-01" max="2030-12-31">
@@ -250,123 +383,9 @@ import {
 </div>
 ```
 
-### 状态
+### 形态与状态
 
-禁用、只读与校验失败
-
-```vue
-<script setup lang="ts">
-import {
-  XhDateFieldControl,
-  XhDateFieldLabel,
-  XhDateFieldRoot,
-  XhDateFieldSegment,
-  XhDateFieldSegmentGroup,
-} from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: grid; gap: 16px">
-    <XhDateFieldRoot default-value="2026-07-28" locale="zh-CN" disabled>
-      <XhDateFieldLabel>禁用</XhDateFieldLabel>
-      <XhDateFieldControl>
-        <XhDateFieldSegmentGroup>
-          <XhDateFieldSegment :index="0" />
-          <span>年</span>
-          <XhDateFieldSegment :index="1" />
-          <span>月</span>
-          <XhDateFieldSegment :index="2" />
-          <span>日</span>
-        </XhDateFieldSegmentGroup>
-      </XhDateFieldControl>
-    </XhDateFieldRoot>
-
-    <XhDateFieldRoot default-value="2026-07-28" locale="zh-CN" read-only>
-      <XhDateFieldLabel>只读</XhDateFieldLabel>
-      <XhDateFieldControl>
-        <XhDateFieldSegmentGroup>
-          <XhDateFieldSegment :index="0" />
-          <span>年</span>
-          <XhDateFieldSegment :index="1" />
-          <span>月</span>
-          <XhDateFieldSegment :index="2" />
-          <span>日</span>
-        </XhDateFieldSegmentGroup>
-      </XhDateFieldControl>
-    </XhDateFieldRoot>
-
-    <XhDateFieldRoot default-value="2026-07-28" locale="zh-CN" invalid>
-      <XhDateFieldLabel>校验失败</XhDateFieldLabel>
-      <XhDateFieldControl>
-        <XhDateFieldSegmentGroup>
-          <XhDateFieldSegment :index="0" />
-          <span>年</span>
-          <XhDateFieldSegment :index="1" />
-          <span>月</span>
-          <XhDateFieldSegment :index="2" />
-          <span>日</span>
-        </XhDateFieldSegmentGroup>
-      </XhDateFieldControl>
-    </XhDateFieldRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: grid; gap: 16px">
-  <xh-date-field default-value="2026-07-28" locale="zh-CN" disabled>
-    <div data-xh-part="root">
-      <label data-xh-part="label">禁用</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" index="0"></span>
-          <span>年</span>
-          <span data-xh-part="segment" index="1"></span>
-          <span>月</span>
-          <span data-xh-part="segment" index="2"></span>
-          <span>日</span>
-        </div>
-      </div>
-    </div>
-  </xh-date-field>
-
-  <xh-date-field default-value="2026-07-28" locale="zh-CN" read-only>
-    <div data-xh-part="root">
-      <label data-xh-part="label">只读</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" index="0"></span>
-          <span>年</span>
-          <span data-xh-part="segment" index="1"></span>
-          <span>月</span>
-          <span data-xh-part="segment" index="2"></span>
-          <span>日</span>
-        </div>
-      </div>
-    </div>
-  </xh-date-field>
-
-  <xh-date-field default-value="2026-07-28" locale="zh-CN" invalid>
-    <div data-xh-part="root">
-      <label data-xh-part="label">校验失败</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" index="0"></span>
-          <span>年</span>
-          <span data-xh-part="segment" index="1"></span>
-          <span>月</span>
-          <span data-xh-part="segment" index="2"></span>
-          <span>日</span>
-        </div>
-      </div>
-    </div>
-  </xh-date-field>
-</div>
-```
-
-### 变体
-
-设置输入框外观
+variant 设置输入框外观；禁用、只读与校验失败各是一种状态
 
 ```vue
 <script setup lang="ts">
@@ -382,79 +401,258 @@ const variants = ["outline", "subtle", "ghost"] as const;
 </script>
 
 <template>
-  <div style="display: grid; gap: 16px; justify-items: start">
-    <XhDateFieldRoot
-      v-for="v in variants"
-      :key="v"
-      :variant="v"
-      default-value="2026-07-28"
-      locale="zh-CN"
-    >
-      <XhDateFieldLabel>{{ v }}</XhDateFieldLabel>
-      <XhDateFieldControl>
-        <XhDateFieldSegmentGroup>
-          <XhDateFieldSegment :index="0" />
-          <span>年</span>
-          <XhDateFieldSegment :index="1" />
-          <span>月</span>
-          <XhDateFieldSegment :index="2" />
-          <span>日</span>
-        </XhDateFieldSegmentGroup>
-      </XhDateFieldControl>
-    </XhDateFieldRoot>
+  <div style="display: grid; gap: var(--xh-space-6); justify-items: start">
+    <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+      <XhDateFieldRoot
+        v-for="v in variants"
+        :key="v"
+        :variant="v"
+        default-value="2026-07-28"
+        locale="zh-CN"
+      >
+        <XhDateFieldLabel>{{ v }}</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment :index="0" />
+            <span>年</span>
+            <XhDateFieldSegment :index="1" />
+            <span>月</span>
+            <XhDateFieldSegment :index="2" />
+            <span>日</span>
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+      <XhDateFieldRoot default-value="2026-07-28" locale="zh-CN" disabled>
+        <XhDateFieldLabel>禁用</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment :index="0" />
+            <span>年</span>
+            <XhDateFieldSegment :index="1" />
+            <span>月</span>
+            <XhDateFieldSegment :index="2" />
+            <span>日</span>
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+
+      <XhDateFieldRoot default-value="2026-07-28" locale="zh-CN" read-only>
+        <XhDateFieldLabel>只读</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment :index="0" />
+            <span>年</span>
+            <XhDateFieldSegment :index="1" />
+            <span>月</span>
+            <XhDateFieldSegment :index="2" />
+            <span>日</span>
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+
+      <XhDateFieldRoot default-value="2026-07-28" locale="zh-CN" invalid>
+        <XhDateFieldLabel>校验失败</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment :index="0" />
+            <span>年</span>
+            <XhDateFieldSegment :index="1" />
+            <span>月</span>
+            <XhDateFieldSegment :index="2" />
+            <span>日</span>
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDateFieldControl,
+  XhDateFieldLabel,
+  XhDateFieldRoot,
+  XhDateFieldSegment,
+  XhDateFieldSegmentGroup,
+} from "@xihan-ui/react";
+
+const variants = ["outline", "subtle", "ghost"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)", justifyItems: "start" }}>
+      <div style={{ display: "grid", gap: "var(--xh-space-4)", justifyItems: "start" }}>
+        {variants.map(v => (
+          <XhDateFieldRoot key={v} variant={v} defaultValue="2026-07-28" locale="zh-CN">
+            <XhDateFieldLabel>{v}</XhDateFieldLabel>
+            <XhDateFieldControl>
+              <XhDateFieldSegmentGroup>
+                <XhDateFieldSegment index={0} />
+                <span>年</span>
+                <XhDateFieldSegment index={1} />
+                <span>月</span>
+                <XhDateFieldSegment index={2} />
+                <span>日</span>
+              </XhDateFieldSegmentGroup>
+            </XhDateFieldControl>
+          </XhDateFieldRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gap: "var(--xh-space-4)", justifyItems: "start" }}>
+        <XhDateFieldRoot defaultValue="2026-07-28" locale="zh-CN" disabled>
+          <XhDateFieldLabel>禁用</XhDateFieldLabel>
+          <XhDateFieldControl>
+            <XhDateFieldSegmentGroup>
+              <XhDateFieldSegment index={0} />
+              <span>年</span>
+              <XhDateFieldSegment index={1} />
+              <span>月</span>
+              <XhDateFieldSegment index={2} />
+              <span>日</span>
+            </XhDateFieldSegmentGroup>
+          </XhDateFieldControl>
+        </XhDateFieldRoot>
+
+        <XhDateFieldRoot defaultValue="2026-07-28" locale="zh-CN" readOnly>
+          <XhDateFieldLabel>只读</XhDateFieldLabel>
+          <XhDateFieldControl>
+            <XhDateFieldSegmentGroup>
+              <XhDateFieldSegment index={0} />
+              <span>年</span>
+              <XhDateFieldSegment index={1} />
+              <span>月</span>
+              <XhDateFieldSegment index={2} />
+              <span>日</span>
+            </XhDateFieldSegmentGroup>
+          </XhDateFieldControl>
+        </XhDateFieldRoot>
+
+        <XhDateFieldRoot defaultValue="2026-07-28" locale="zh-CN" invalid>
+          <XhDateFieldLabel>校验失败</XhDateFieldLabel>
+          <XhDateFieldControl>
+            <XhDateFieldSegmentGroup>
+              <XhDateFieldSegment index={0} />
+              <span>年</span>
+              <XhDateFieldSegment index={1} />
+              <span>月</span>
+              <XhDateFieldSegment index={2} />
+              <span>日</span>
+            </XhDateFieldSegmentGroup>
+          </XhDateFieldControl>
+        </XhDateFieldRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: grid; gap: 16px; justify-items: start">
-  <xh-date-field variant="outline" default-value="2026-07-28" locale="zh-CN">
-    <div data-xh-part="root">
-      <label data-xh-part="label">outline</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" index="0"></span>
-          <span>年</span>
-          <span data-xh-part="segment" index="1"></span>
-          <span>月</span>
-          <span data-xh-part="segment" index="2"></span>
-          <span>日</span>
+<div style="display: grid; gap: var(--xh-space-6); justify-items: start">
+  <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+    <xh-date-field variant="outline" default-value="2026-07-28" locale="zh-CN">
+      <div data-xh-part="root">
+        <label data-xh-part="label">outline</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" index="0"></span>
+            <span>年</span>
+            <span data-xh-part="segment" index="1"></span>
+            <span>月</span>
+            <span data-xh-part="segment" index="2"></span>
+            <span>日</span>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-date-field>
+    </xh-date-field>
 
-  <xh-date-field variant="subtle" default-value="2026-07-28" locale="zh-CN">
-    <div data-xh-part="root">
-      <label data-xh-part="label">subtle</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" index="0"></span>
-          <span>年</span>
-          <span data-xh-part="segment" index="1"></span>
-          <span>月</span>
-          <span data-xh-part="segment" index="2"></span>
-          <span>日</span>
+    <xh-date-field variant="subtle" default-value="2026-07-28" locale="zh-CN">
+      <div data-xh-part="root">
+        <label data-xh-part="label">subtle</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" index="0"></span>
+            <span>年</span>
+            <span data-xh-part="segment" index="1"></span>
+            <span>月</span>
+            <span data-xh-part="segment" index="2"></span>
+            <span>日</span>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-date-field>
+    </xh-date-field>
 
-  <xh-date-field variant="ghost" default-value="2026-07-28" locale="zh-CN">
-    <div data-xh-part="root">
-      <label data-xh-part="label">ghost</label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" index="0"></span>
-          <span>年</span>
-          <span data-xh-part="segment" index="1"></span>
-          <span>月</span>
-          <span data-xh-part="segment" index="2"></span>
-          <span>日</span>
+    <xh-date-field variant="ghost" default-value="2026-07-28" locale="zh-CN">
+      <div data-xh-part="root">
+        <label data-xh-part="label">ghost</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" index="0"></span>
+            <span>年</span>
+            <span data-xh-part="segment" index="1"></span>
+            <span>月</span>
+            <span data-xh-part="segment" index="2"></span>
+            <span>日</span>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-date-field>
+    </xh-date-field>
+  </div>
+
+  <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+    <xh-date-field default-value="2026-07-28" locale="zh-CN" disabled>
+      <div data-xh-part="root">
+        <label data-xh-part="label">禁用</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" index="0"></span>
+            <span>年</span>
+            <span data-xh-part="segment" index="1"></span>
+            <span>月</span>
+            <span data-xh-part="segment" index="2"></span>
+            <span>日</span>
+          </div>
+        </div>
+      </div>
+    </xh-date-field>
+
+    <xh-date-field default-value="2026-07-28" locale="zh-CN" read-only>
+      <div data-xh-part="root">
+        <label data-xh-part="label">只读</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" index="0"></span>
+            <span>年</span>
+            <span data-xh-part="segment" index="1"></span>
+            <span>月</span>
+            <span data-xh-part="segment" index="2"></span>
+            <span>日</span>
+          </div>
+        </div>
+      </div>
+    </xh-date-field>
+
+    <xh-date-field default-value="2026-07-28" locale="zh-CN" invalid>
+      <div data-xh-part="root">
+        <label data-xh-part="label">校验失败</label>
+        <div data-xh-part="control">
+          <div data-xh-part="segment-group">
+            <span data-xh-part="segment" index="0"></span>
+            <span>年</span>
+            <span data-xh-part="segment" index="1"></span>
+            <span>月</span>
+            <span data-xh-part="segment" index="2"></span>
+            <span>日</span>
+          </div>
+        </div>
+      </div>
+    </xh-date-field>
+  </div>
 </div>
 ```
 
@@ -492,6 +690,39 @@ import {
     </XhDateFieldControl>
   </XhDateFieldRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDateFieldControl,
+  XhDateFieldLabel,
+  XhDateFieldRoot,
+  XhDateFieldSegment,
+  XhDateFieldSegmentGroup,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDateFieldRoot defaultValue="2026-07-28T13:45" locale="zh-CN" granularity="minute">
+      <XhDateFieldLabel>发布时间</XhDateFieldLabel>
+      <XhDateFieldControl>
+        <XhDateFieldSegmentGroup>
+          <XhDateFieldSegment index={0} />
+          <span>年</span>
+          <XhDateFieldSegment index={1} />
+          <span>月</span>
+          <XhDateFieldSegment index={2} />
+          <span>日</span>
+          <span>&nbsp;</span>
+          <XhDateFieldSegment index={3} />
+          <span>:</span>
+          <XhDateFieldSegment index={4} />
+        </XhDateFieldSegmentGroup>
+      </XhDateFieldControl>
+    </XhDateFieldRoot>
+  );
+}
 ```
 
 ```html
@@ -558,6 +789,53 @@ const value = ref<string | null>("2026-07-28T21:05");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDateFieldControl,
+  XhDateFieldLabel,
+  XhDateFieldRoot,
+  XhDateFieldSegment,
+  XhDateFieldSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string | null>("2026-07-28T21:05");
+
+  return (
+    <>
+      <XhDateFieldRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        locale="en-US"
+        granularity="minute"
+        hourCycle={12}
+      >
+        <XhDateFieldLabel>Departure</XhDateFieldLabel>
+        <XhDateFieldControl>
+          <XhDateFieldSegmentGroup>
+            <XhDateFieldSegment index={0} />
+            <span>/</span>
+            <XhDateFieldSegment index={1} />
+            <span>/</span>
+            <XhDateFieldSegment index={2} />
+            <span>&nbsp;</span>
+            <XhDateFieldSegment index={3} />
+            <span>:</span>
+            <XhDateFieldSegment index={4} />
+            <span>&nbsp;</span>
+            <XhDateFieldSegment segment="dayPeriod" />
+          </XhDateFieldSegmentGroup>
+        </XhDateFieldControl>
+      </XhDateFieldRoot>
+
+      <span data-demo-output>{`当前值：${value ?? "（空）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-date-field id="date-field-hour-cycle" locale="en-US" granularity="minute" hour-cycle="12" default-value="2026-07-28T21:05">
   <div data-xh-part="root">
@@ -605,14 +883,9 @@ const value = ref<string | null>("2026-07-28T21:05");
 
 ### 特性
 
-- `locale` 决定日期段的顺序和分隔方式。
-- 不写结构时按标准结构铺出标题、段组与清空按钮、表单影子（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：段按当前段序铺，段与段之间的分隔符从 `locale` 现取（zh-CN 是 `2026/07/28`，en-US 到分钟是 `07/28/2026, 13:45`），`label` 给标题文字。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
-- `min` 与 `max` 限制可输入范围。
-- `placeholder` 给对象是逐段的占位串；给字符串是整条占位，一段都没填、焦点也不在段上时段位与分隔符让位给这句文字，焦点一进来就换回段位。
-- `granularity` 支持日期或精确到分钟的日期时间；`hourCycle={12}` 时小时段收 1-12，时刻段后面多出上下午段，值仍是 24 小时制的 ISO 串。
-- `year + week` 段集使用 ISO 周历，固定周一到周日，不随显示语言改变。
+- `granularity` 可取 day / hour / minute / second，录入日期或日期时间。
+- `year + week` 段集使用 ISO 周历，固定周一到周日，不随显示语言改变，规则见[日期选择器](./date-picker#特性)。
 - 不提供 `formatOptions`，也不解析 `YYYY/MM/DD` 这类格式串。能用 `Intl.DateTimeFormat` 选项表达的显示差异已经各有归口：段序与分隔符随 `locale`，由哪几段组成随 `granularity` / `segments`，小时制随 `hourCycle`。其余选项要么改变值的含义（两位年份还原不出唯一的世纪，`era` 需要另一套纪年），要么改变编辑方式（`month: 'long'` 的文字月份要按字母跳选，逐段键入与上下键加减都对不上）。格式串绕开 locale 的段序，还得自带一套解析器，同一个值在别的语言下会被写成对方读不懂的顺序。只是要换一种写法展示选中值时，用[时间戳](./timestamp)或 `Intl.DateTimeFormat` 另外格式化。
-- 标准组合包含标签、输入框、日期段和隐藏表单输入；支持受控值与原生表单提交。
 - 聚焦只强调正在编辑的日期段，错误段使用独立的危险色反馈。
 - 清空按钮默认收起，输入任一段后出现；点按后回到第一段，聚焦边界平滑过渡。
 
@@ -627,6 +900,7 @@ const value = ref<string | null>("2026-07-28T21:05");
 - 使用清晰的字段标签。
 - 给参与表单提交的字段设置 `name`，并渲染隐藏输入部件。
 - 有业务范围限制时设置 `min` 与 `max`。
+- 必选的字段关掉 `clearable`，去掉清空钮。
 - 对外统一使用 ISO 日期字符串。
 
 ### 反模式
@@ -640,8 +914,8 @@ const value = ref<string | null>("2026-07-28T21:05");
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-date-field>` |
-| Vue 组件 | `XhDateFieldClearTrigger` `XhDateFieldControl` `XhDateFieldHiddenInput` `XhDateFieldLabel` `XhDateFieldRoot` `XhDateFieldSegment` `XhDateFieldSegmentGroup` |
-| 组合式函数 | `useDateField` |
+| Vue / React 组件 | `XhDateFieldClearTrigger` `XhDateFieldControl` `XhDateFieldHiddenInput` `XhDateFieldLabel` `XhDateFieldRoot` `XhDateFieldSegment` `XhDateFieldSegmentGroup` |
+| Vue 组合式函数 | `useDateField` |
 | 状态机 | `dateFieldMachine` |
 | 皮肤 | `@xihan-ui/styles/date-field.css` |
 
@@ -662,6 +936,7 @@ const value = ref<string | null>("2026-07-28T21:05");
 | `segments` | `DateSegmentSet` |  | 段集：该控件由哪几段组成，提供后以它为准，granularity 让位。写 `['year', 'quarter']` 得到「2026 Q2」、`['year', 'week']` 得到「2026 33」。归一后为空（如 `[]`）视同未提供。 值仍是 ISO 日期（时间）串，因此段集中必须有 year，否则段位可编辑但无法拼出值。 |
 | `disabled` | `boolean` |  |  |
 | `readOnly` | `boolean` |  |  |
+| `clearable` | `boolean` |  | 清空能力，默认开启：有值且改得动时露出清空按钮。 写 false 即关掉：清空按钮恒带 hidden 收起、标准结构不再铺它，api.clear() 也被拦下；段位上按退格逐段清值照旧。 |
 | `invalid` | `boolean` |  |  |
 | `required` | `boolean` |  |  |
 | `name` | `string` |  | 表单字段名；提供后隐藏输入才带 name，ISO 串随表单一并提交。 |
@@ -675,12 +950,12 @@ const value = ref<string | null>("2026-07-28T21:05");
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `DateFieldValueChangeDetails` | 值变化；detail 为 `{ value: string \| null }` |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 
 ### 插槽
 
@@ -733,8 +1008,9 @@ const value = ref<string | null>("2026-07-28T21:05");
 | `locale` | `string` |  |
 | `granularity` | `DateGranularity` |  |
 | `setValue` | `(next: string \| null) => void` | 直接写整份值；传 null 等于清空。 |
-| `clear` | `() => void` | 清空全部段位；disabled / readOnly 下不生效。 |
+| `clear` | `() => void` | 清空全部段位；disabled / readOnly 或关掉 clearable 时不生效，无条件清空用 setValue(null)。 |
 | `canClear` | `boolean` | 清空按钮当前是否可用：有段已填值、且可编辑。 |
+| `clearable` | `boolean` | 清空能力是否开启（clearable 没写成 false）。 |
 | `getRootProps` | `() => T['element']` |  |
 | `getLabelProps` | `() => T['element']` | 标题不是原生 label（段位是 div，不可被 label 标注），点击它由连接层代为把焦点送进首段。 |
 | `getControlProps` | `() => T['element']` | role=group 的分段容器。 |
@@ -771,18 +1047,18 @@ const value = ref<string | null>("2026-07-28T21:05");
 | --- | --- | --- |
 | `control` | `aria-disabled` | 'true' \| 'false' |
 | `control` | `aria-label` | props.ariaLabel |
-| `control` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `control` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `control` | `role` | 'group' |
-| `segment` | `aria-disabled` | undefined \| 'true' \| 'false' |
-| `segment` | `aria-invalid` | undefined \| 'true' \| 'false' |
+| `segment` | `aria-disabled` | 'true' \| 'false'（条件成立时才出现） |
+| `segment` | `aria-invalid` | 'true' \| 'false'（条件成立时才出现） |
 | `segment` | `aria-label` | item?.label |
-| `segment` | `aria-readonly` | undefined \| 'true' \| 'false' |
-| `segment` | `aria-required` | undefined \| 'true' \| 'false' |
-| `segment` | `aria-valuemax` | undefined \| String(item.max) |
-| `segment` | `aria-valuemin` | undefined \| String(item.min) |
-| `segment` | `aria-valuenow` | undefined \| String(item.value) |
+| `segment` | `aria-readonly` | 'true' \| 'false'（条件成立时才出现） |
+| `segment` | `aria-required` | 'true' \| 'false'（条件成立时才出现） |
+| `segment` | `aria-valuemax` | 数值（条件成立时才出现） |
+| `segment` | `aria-valuemin` | 数值（条件成立时才出现） |
+| `segment` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `segment` | `aria-valuetext` | item?.text |
-| `segment` | `role` | undefined \| 'spinbutton' |
+| `segment` | `role` | 'spinbutton'（条件成立时才出现） |
 | `clear-trigger` | `aria-label` | translations.clearTrigger |
 
 ## 样式参考
@@ -807,27 +1083,27 @@ const value = ref<string | null>("2026-07-28T21:05");
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
 | `segment-group` | `data-disabled` | ''（条件成立时才出现） |
 | `segment-group` | `data-invalid` | ''（条件成立时才出现） |
 | `segment-group` | `data-placeholder-shown` | ''（条件成立时才出现） |
-| `segment-group` | `data-placeholder-text` | props.placeholder \| undefined |
+| `segment-group` | `data-placeholder-text` | props.placeholder（条件成立时才出现） |
 | `segment-group` | `data-readonly` | ''（条件成立时才出现） |
 | `segment` | `data-disabled` | ''（条件成立时才出现） |
 | `segment` | `data-focus` | ''（条件成立时才出现） |
-| `segment` | `data-index` | String(index) \| undefined |
+| `segment` | `data-index` | 数值（条件成立时才出现） |
 | `segment` | `data-invalid` | ''（条件成立时才出现） |
 | `segment` | `data-placeholder` | ''（条件成立时才出现） |
 | `segment` | `data-readonly` | ''（条件成立时才出现） |
-| `segment` | `data-segment` | item?.type |
+| `segment` | `data-segment` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' \| 'hour' \| 'minute' \| 'second' \| 'dayPeriod'（条件成立时才出现） |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -835,6 +1111,8 @@ const value = ref<string | null>("2026-07-28T21:05");
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -843,13 +1121,13 @@ const value = ref<string | null>("2026-07-28T21:05");
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-date-field-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | date-field 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-date-field-action-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | date-field 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-date-field-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | date-field 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-date-field-action-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | date-field 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-date-field-action-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-field-clear` | date-field 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-date-field-action-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | date-field 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-date-field-action-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear` | date-field 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-date-field-action-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | date-field 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-date-field-action-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | date-field 的 clear-trigger 部件 font-size 覆盖槽。 |
-| `--xh-date-field-action-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-circle` | date-field 的 clear-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-date-field-action-radius` | `clear-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle` | date-field 的 clear-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-date-field-action-size` | `clear-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | date-field 的 clear-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-date-field-control-bg` | `control` | `background-color` | `xh-field-chrome` | `--xh-_field-variant-bg-rest` | date-field 的 control 部件 background-color 覆盖槽。 |
 | `--xh-date-field-control-bg-disabled` | `control` | `background-color` | `disabled`<br>`xh-field-chrome` | `--xh-_field-variant-bg-disabled` | date-field 的 control 部件 background-color 覆盖槽。 |

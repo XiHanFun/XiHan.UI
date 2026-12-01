@@ -14,195 +14,29 @@
 
 ## 用法
 
-输入或选择日期
+只写根组件就按标准结构铺出标题、逐段输入的日期盒与日历浮层
 
 ```vue
 <script setup lang="ts">
-import {
-  XhDatePickerCalendar,
-  XhDatePickerCell,
-  XhDatePickerCellTrigger,
-  XhDatePickerClearTrigger,
-  XhDatePickerContent,
-  XhDatePickerControl,
-  XhDatePickerGrid,
-  XhDatePickerGridBody,
-  XhDatePickerGridHead,
-  XhDatePickerHeader,
-  XhDatePickerHeading,
-  XhDatePickerHiddenInput,
-  XhDatePickerLabel,
-  XhDatePickerNextTrigger,
-  XhDatePickerPositioner,
-  XhDatePickerPrevTrigger,
-  XhDatePickerRoot,
-  XhDatePickerSegment,
-  XhDatePickerSegmentGroup,
-  XhDatePickerTrigger,
-  XhDatePickerWeekDay,
-  XhDatePickerWeekRow,
-} from "@xihan-ui/vue";
+import { XhDatePickerRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhDatePickerRoot
-    v-slot="{ weeks, weekDays }"
-    locale="zh-CN"
-    name="delivery-date"
-  >
-    <XhDatePickerLabel>交付日期</XhDatePickerLabel>
-    <XhDatePickerControl>
-      <XhDatePickerSegmentGroup>
-        <XhDatePickerSegment :index="0" />
-        <span>/</span>
-        <XhDatePickerSegment :index="1" />
-        <span>/</span>
-        <XhDatePickerSegment :index="2" />
-      </XhDatePickerSegmentGroup>
-      <XhDatePickerClearTrigger />
-      <XhDatePickerTrigger />
-    </XhDatePickerControl>
-    <XhDatePickerHiddenInput />
-    <XhDatePickerPositioner>
-      <XhDatePickerContent>
-        <XhDatePickerCalendar>
-          <XhDatePickerHeader>
-            <XhDatePickerPrevTrigger aria-label="上个月" />
-            <XhDatePickerHeading />
-            <XhDatePickerNextTrigger aria-label="下个月" />
-          </XhDatePickerHeader>
-          <XhDatePickerGrid>
-            <XhDatePickerGridHead>
-              <XhDatePickerWeekRow>
-                <XhDatePickerWeekDay
-                  v-for="d in weekDays"
-                  :key="d.value"
-                  :value="d.value"
-                />
-              </XhDatePickerWeekRow>
-            </XhDatePickerGridHead>
-            <XhDatePickerGridBody>
-              <XhDatePickerWeekRow v-for="week in weeks" :key="week[0].start">
-                <XhDatePickerCell
-                  v-for="day in week"
-                  :key="day.start"
-                  :value="day.start"
-                >
-                  <XhDatePickerCellTrigger>{{ day.day }}</XhDatePickerCellTrigger>
-                </XhDatePickerCell>
-              </XhDatePickerWeekRow>
-            </XhDatePickerGridBody>
-          </XhDatePickerGrid>
-        </XhDatePickerCalendar>
-      </XhDatePickerContent>
-    </XhDatePickerPositioner>
-  </XhDatePickerRoot>
+  <XhDatePickerRoot label="交付日期" locale="zh-CN" name="delivery-date" />
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhDatePickerRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhDatePickerRoot label="交付日期" locale="zh-CN" name="delivery-date" />;
+}
+```
+
 ```html
-<div id="date-picker-basic-mount"></div>
-
-<template id="date-picker-basic-template">
-  <xh-date-picker locale="zh-CN" name="delivery-date">
-    <div
-      data-xh-part="root"
-    >
-      <span data-xh-part="label">交付日期</span>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment"></span>
-          <span>/</span>
-          <span data-xh-part="segment"></span>
-          <span>/</span>
-          <span data-xh-part="segment"></span>
-        </div>
-        <button data-xh-part="clear-trigger"></button>
-        <button data-xh-part="trigger"></button>
-      </div>
-      <input data-xh-part="hidden-input" />
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="calendar">
-            <div data-xh-part="header">
-              <button data-xh-part="prev-trigger" aria-label="上个月"></button>
-              <div data-xh-part="heading"></div>
-              <button data-xh-part="next-trigger" aria-label="下个月"></button>
-            </div>
-            <div data-xh-part="grid">
-              <div data-xh-part="grid-head">
-                <div data-xh-part="week-row"></div>
-              </div>
-              <div data-xh-part="grid-body"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-date-picker>
-</template>
-
-<script type="module">
-  const fragment = document
-    .getElementById("date-picker-basic-template")
-    .content.cloneNode(true);
-  const picker = fragment.querySelector("xh-date-picker");
-  const heading = fragment.querySelector('[data-xh-part="heading"]');
-  const head = fragment.querySelector(
-    '[data-xh-part="grid-head"] [data-xh-part="week-row"]',
-  );
-  const body = fragment.querySelector('[data-xh-part="grid-body"]');
-
-  // 已经画出来的是哪个月
-  let month = "";
-
-  // 表头七列只跟 locale 走，画一次就够
-  function paintHead() {
-    head.replaceChildren(
-      ...picker.weekDays.map((day) => {
-        const cell = document.createElement("span");
-        cell.dataset.xhPart = "week-day";
-        cell.setAttribute("value", day.value);
-        cell.textContent = day.label;
-        return cell;
-      }),
-    );
-  }
-
-  // 换了月才重画格子：同月内移动焦点时格子原样留着，选中态与焦点态由元素自己写
-  function paintBody() {
-    const first = picker.weeks[0][0].start;
-    if (first === month) {
-      return;
-    }
-    month = first;
-    heading.textContent = picker.headingLabel;
-    body.replaceChildren(
-      ...picker.weeks.map((week) => {
-        const row = document.createElement("div");
-        row.dataset.xhPart = "week-row";
-        for (const day of week) {
-          const cell = document.createElement("div");
-          cell.dataset.xhPart = "cell";
-          cell.setAttribute("value", day.start);
-          const trigger = document.createElement("div");
-          trigger.dataset.xhPart = "cell-trigger";
-          trigger.textContent = day.day;
-          cell.append(trigger);
-          row.append(cell);
-        }
-        return row;
-      }),
-    );
-  }
-
-  // 元素一连上就能读 weeks / weekDays，接线排在这之后，格子赶得上
-  document.getElementById("date-picker-basic-mount").append(fragment);
-  paintHead();
-  paintBody();
-
-  picker.addEventListener("focused-value-change", paintBody);
-</script>
+<xh-date-picker label="交付日期" locale="zh-CN" name="delivery-date"></xh-date-picker>
 ```
 
 ## 组件结构
@@ -210,6 +44,10 @@ import {
 加粗的是必需部件。
 
 `data-scope="date-picker"`：`root` · `label` · **`control`** · `tag-list` · `segment-group` · `trigger` · `clear-trigger` · `positioner` · **`content`** · `preset-group` · `preset` · **`calendar`** · `time-column` · `time-item` · `footer` · `confirm-trigger`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、盒、表单影子、浮层：给了 `label` 才铺标题；盒里是段组（多选时是带删除钮的标签行）、清空钮（开着 `clearable` 才铺）与日历钮；浮层里依次是快捷选项列（给了 `presets` 才铺）、每个面板一份日历（标题栏、表头与日期格）、`showTime` 的时间列与底栏的确认钮（文字取 `translations.confirmTrigger`）。翻月、换层级与选中变化时结构随之重铺。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
 
 ## 示例
 
@@ -301,6 +139,91 @@ function isWeekend(iso: string) {
     </XhDatePickerPositioner>
   </XhDatePickerRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerClearTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPrevTrigger,
+  XhDatePickerRoot,
+  XhDatePickerSegment,
+  XhDatePickerSegmentGroup,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+} from "@xihan-ui/react";
+
+function isWeekend(iso: string): boolean {
+  const [y, m, d] = iso.split("-").map(Number);
+  const weekday = new Date(y!, m! - 1, d).getDay();
+  return weekday === 0 || weekday === 6;
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDatePickerRoot isDateUnavailable={isWeekend} locale="zh-CN">
+      {({ weeks, weekDays }) => (
+        <>
+          <XhDatePickerLabel>工作日</XhDatePickerLabel>
+          <XhDatePickerControl>
+            <XhDatePickerSegmentGroup>
+              <XhDatePickerSegment index={0} />
+              <span>-</span>
+              <XhDatePickerSegment index={1} />
+              <span>-</span>
+              <XhDatePickerSegment index={2} />
+            </XhDatePickerSegmentGroup>
+            <XhDatePickerClearTrigger />
+          </XhDatePickerControl>
+          <XhDatePickerPositioner>
+            <XhDatePickerContent>
+              <XhDatePickerCalendar>
+                <XhDatePickerHeader>
+                  <XhDatePickerPrevTrigger aria-label="上个月" />
+                  <XhDatePickerHeading />
+                  <XhDatePickerNextTrigger aria-label="下个月" />
+                </XhDatePickerHeader>
+                <XhDatePickerGrid>
+                  <XhDatePickerGridHead>
+                    <XhDatePickerWeekRow>
+                      {weekDays.map(d => (
+                        <XhDatePickerWeekDay key={d.value} value={d.value} />
+                      ))}
+                    </XhDatePickerWeekRow>
+                  </XhDatePickerGridHead>
+                  <XhDatePickerGridBody>
+                    {weeks.map(week => (
+                      <XhDatePickerWeekRow key={week[0]!.start}>
+                        {week.map(day => (
+                          <XhDatePickerCell key={day.start} value={day.start}>
+                            <XhDatePickerCellTrigger>{day.day}</XhDatePickerCellTrigger>
+                          </XhDatePickerCell>
+                        ))}
+                      </XhDatePickerWeekRow>
+                    ))}
+                  </XhDatePickerGridBody>
+                </XhDatePickerGrid>
+              </XhDatePickerCalendar>
+            </XhDatePickerContent>
+          </XhDatePickerPositioner>
+        </>
+      )}
+    </XhDatePickerRoot>
+  );
+}
 ```
 
 ```html
@@ -500,6 +423,100 @@ const states = [
     </XhDatePickerRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPrevTrigger,
+  XhDatePickerRoot,
+  XhDatePickerSegment,
+  XhDatePickerSegmentGroup,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+} from "@xihan-ui/react";
+
+const states = [
+  { label: "禁用", disabled: true, readOnly: false, invalid: false },
+  { label: "只读", disabled: false, readOnly: true, invalid: false },
+  { label: "校验失败", disabled: false, readOnly: false, invalid: true },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "16px", justifyItems: "start" }}>
+      {states.map(s => (
+        <XhDatePickerRoot
+          key={s.label}
+          disabled={s.disabled}
+          readOnly={s.readOnly}
+          invalid={s.invalid}
+          defaultValue="2026-07-28"
+          locale="zh-CN"
+        >
+          {({ weeks, weekDays }) => (
+            <>
+              <XhDatePickerLabel>{s.label}</XhDatePickerLabel>
+              <XhDatePickerControl>
+                <XhDatePickerSegmentGroup>
+                  <XhDatePickerSegment index={0} />
+                  <span>-</span>
+                  <XhDatePickerSegment index={1} />
+                  <span>-</span>
+                  <XhDatePickerSegment index={2} />
+                </XhDatePickerSegmentGroup>
+              </XhDatePickerControl>
+              <XhDatePickerPositioner>
+                <XhDatePickerContent>
+                  <XhDatePickerCalendar>
+                    <XhDatePickerHeader>
+                      <XhDatePickerPrevTrigger aria-label="上个月" />
+                      <XhDatePickerHeading />
+                      <XhDatePickerNextTrigger aria-label="下个月" />
+                    </XhDatePickerHeader>
+                    <XhDatePickerGrid>
+                      <XhDatePickerGridHead>
+                        <XhDatePickerWeekRow>
+                          {weekDays.map(d => (
+                            <XhDatePickerWeekDay key={d.value} value={d.value} />
+                          ))}
+                        </XhDatePickerWeekRow>
+                      </XhDatePickerGridHead>
+                      <XhDatePickerGridBody>
+                        {weeks.map(week => (
+                          <XhDatePickerWeekRow key={week[0]!.start}>
+                            {week.map(day => (
+                              <XhDatePickerCell key={day.start} value={day.start}>
+                                <XhDatePickerCellTrigger>{day.day}</XhDatePickerCellTrigger>
+                              </XhDatePickerCell>
+                            ))}
+                          </XhDatePickerWeekRow>
+                        ))}
+                      </XhDatePickerGridBody>
+                    </XhDatePickerGrid>
+                  </XhDatePickerCalendar>
+                </XhDatePickerContent>
+              </XhDatePickerPositioner>
+            </>
+          )}
+        </XhDatePickerRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -704,6 +721,96 @@ const presets = computed(() => [
     </XhDatePickerPositioner>
   </XhDatePickerRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { datePickerPresetDay } from "@xihan-ui/headless";
+import {
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerClearTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPresetGroup,
+  XhDatePickerPrevTrigger,
+  XhDatePickerRoot,
+  XhDatePickerSegment,
+  XhDatePickerSegmentGroup,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+} from "@xihan-ui/react";
+import { useMemo } from "react";
+
+export default function Demo(): ReactNode {
+  const presets = useMemo(() => [
+    { label: "今天", value: datePickerPresetDay(0) },
+    { label: "明天", value: datePickerPresetDay(1) },
+    { label: "一周后", value: datePickerPresetDay(7) },
+  ], []);
+
+  return (
+    <XhDatePickerRoot presets={presets} locale="zh-CN">
+      {({ weeks, weekDays }) => (
+        <>
+          <XhDatePickerLabel>提醒日期</XhDatePickerLabel>
+          <XhDatePickerControl>
+            <XhDatePickerSegmentGroup>
+              <XhDatePickerSegment index={0} />
+              <span>-</span>
+              <XhDatePickerSegment index={1} />
+              <span>-</span>
+              <XhDatePickerSegment index={2} />
+            </XhDatePickerSegmentGroup>
+            <XhDatePickerClearTrigger />
+          </XhDatePickerControl>
+          <XhDatePickerPositioner>
+            <XhDatePickerContent>
+              {/* 不写 children 就按 presets 数据自动铺，产出的 DOM 与手写部件一致 */}
+              <XhDatePickerPresetGroup />
+              <XhDatePickerCalendar>
+                <XhDatePickerHeader>
+                  <XhDatePickerPrevTrigger aria-label="上个月" />
+                  <XhDatePickerHeading />
+                  <XhDatePickerNextTrigger aria-label="下个月" />
+                </XhDatePickerHeader>
+                <XhDatePickerGrid>
+                  <XhDatePickerGridHead>
+                    <XhDatePickerWeekRow>
+                      {weekDays.map(d => (
+                        <XhDatePickerWeekDay key={d.value} value={d.value} />
+                      ))}
+                    </XhDatePickerWeekRow>
+                  </XhDatePickerGridHead>
+                  <XhDatePickerGridBody>
+                    {weeks.map(week => (
+                      <XhDatePickerWeekRow key={week[0]!.start}>
+                        {week.map(day => (
+                          <XhDatePickerCell key={day.start} value={day.start}>
+                            <XhDatePickerCellTrigger>{day.day}</XhDatePickerCellTrigger>
+                          </XhDatePickerCell>
+                        ))}
+                      </XhDatePickerWeekRow>
+                    ))}
+                  </XhDatePickerGridBody>
+                </XhDatePickerGrid>
+              </XhDatePickerCalendar>
+            </XhDatePickerContent>
+          </XhDatePickerPositioner>
+        </>
+      )}
+    </XhDatePickerRoot>
+  );
+}
 ```
 
 ```html
@@ -940,6 +1047,112 @@ function literalBefore(type: string, index: number): string {
     </XhDatePickerPositioner>
   </XhDatePickerRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerClearTrigger,
+  XhDatePickerConfirmTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerFooter,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerNextYearTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPrevTrigger,
+  XhDatePickerPrevYearTrigger,
+  XhDatePickerRoot,
+  XhDatePickerSegment,
+  XhDatePickerSegmentGroup,
+  XhDatePickerTimePanel,
+  XhDatePickerTrigger,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+} from "@xihan-ui/react";
+import { Fragment } from "react";
+
+function literalBefore(type: string, index: number): string {
+  if (index === 0)
+    return "";
+  if (type === "hour")
+    return " ";
+  if (type === "minute" || type === "second")
+    return ":";
+  return "/";
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDatePickerRoot showTime locale="zh-CN">
+      {({ weeks, weekDays, segments }) => (
+        <>
+          <XhDatePickerLabel>会议开始</XhDatePickerLabel>
+          <XhDatePickerControl>
+            <XhDatePickerSegmentGroup>
+              {segments.map((segment, index) => (
+                <Fragment key={segment.type}>
+                  {index > 0 && <span>{literalBefore(segment.type, index)}</span>}
+                  <XhDatePickerSegment index={index} />
+                </Fragment>
+              ))}
+            </XhDatePickerSegmentGroup>
+            <XhDatePickerClearTrigger />
+            <XhDatePickerTrigger />
+          </XhDatePickerControl>
+          <XhDatePickerPositioner>
+            <XhDatePickerContent>
+              <div style={{ display: "flex", alignItems: "stretch" }}>
+                <XhDatePickerCalendar>
+                  <XhDatePickerHeader>
+                    <XhDatePickerPrevYearTrigger aria-label="上一年" />
+                    <XhDatePickerPrevTrigger aria-label="上个月" />
+                    <XhDatePickerHeading />
+                    <XhDatePickerNextTrigger aria-label="下个月" />
+                    <XhDatePickerNextYearTrigger aria-label="下一年" />
+                  </XhDatePickerHeader>
+                  <XhDatePickerGrid>
+                    <XhDatePickerGridHead>
+                      <XhDatePickerWeekRow>
+                        {weekDays.map(d => (
+                          <XhDatePickerWeekDay key={d.value} value={d.value} />
+                        ))}
+                      </XhDatePickerWeekRow>
+                    </XhDatePickerGridHead>
+                    <XhDatePickerGridBody>
+                      {weeks.map(week => (
+                        <XhDatePickerWeekRow key={week[0]!.start}>
+                          {week.map(day => (
+                            <XhDatePickerCell key={day.start} value={day.start}>
+                              <XhDatePickerCellTrigger>{day.day}</XhDatePickerCellTrigger>
+                            </XhDatePickerCell>
+                          ))}
+                        </XhDatePickerWeekRow>
+                      ))}
+                    </XhDatePickerGridBody>
+                  </XhDatePickerGrid>
+                </XhDatePickerCalendar>
+                <XhDatePickerTimePanel />
+              </div>
+              <XhDatePickerFooter>
+                <XhDatePickerConfirmTrigger>确定</XhDatePickerConfirmTrigger>
+              </XhDatePickerFooter>
+            </XhDatePickerContent>
+          </XhDatePickerPositioner>
+        </>
+      )}
+    </XhDatePickerRoot>
+  );
+}
 ```
 
 ```html
@@ -1183,7 +1396,7 @@ function changeGranularity(details: { value: string | string[] | null }) {
     <XhDatePickerPositioner>
       <XhDatePickerContent>
         <div style="display: flex; padding-block-end: var(--xh-space-2)">
-          <XhToggleGroupRoot :value="granularity" disallow-empty size="sm" @value-change="changeGranularity">
+          <XhToggleGroupRoot :value="granularity" :allow-empty="false" size="sm" @value-change="changeGranularity">
             <XhToggleGroupItem v-for="item in granularities" :key="item.value" :value="item.value">
               {{ item.label }}
             </XhToggleGroupItem>
@@ -1247,6 +1460,174 @@ function changeGranularity(details: { value: string | string[] | null }) {
 </template>
 ```
 
+```tsx
+import type { CalendarGranularity, CalendarPeriod } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { calendarPeriodOf, calendarPeriodRows, calendarPeriodValue } from "@xihan-ui/headless";
+import {
+  XhButton,
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerClearTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerFooter,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerHeadingMonthTrigger,
+  XhDatePickerHeadingYearTrigger,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerNextYearTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPrevTrigger,
+  XhDatePickerPrevYearTrigger,
+  XhDatePickerRoot,
+  XhDatePickerSegment,
+  XhDatePickerSegmentGroup,
+  XhDatePickerTrigger,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+  XhToggleGroupItem,
+  XhToggleGroupRoot,
+} from "@xihan-ui/react";
+import { Fragment, useMemo, useState } from "react";
+
+const granularities: { value: CalendarGranularity; label: string }[] = [
+  { value: "day", label: "天" },
+  { value: "week", label: "周" },
+  { value: "month", label: "月" },
+  { value: "quarter", label: "季" },
+  { value: "year", label: "年" },
+];
+
+// 按年挑时一页铺开两百年；自备的格子同样按年视图的列数切成行
+const yearRows: CalendarPeriod[][] = calendarPeriodRows(
+  Array.from({ length: 200 }, (_, index) =>
+    calendarPeriodOf(`${1900 + index}-01-01`, "year", { locale: "zh-CN" })!),
+  "year",
+);
+
+export default function Demo(): ReactNode {
+  const [granularity, setGranularity] = useState<CalendarGranularity>("day");
+  const [value, setValue] = useState<string[]>([]);
+  const summary = useMemo(() => {
+    const period = calendarPeriodValue(granularity, "single", value, { locale: "zh-CN" });
+    return period ? `${period.start} – ${period.end}` : "尚未选择";
+  }, [granularity, value]);
+
+  return (
+    <XhDatePickerRoot
+      value={value}
+      granularity={granularity}
+      closeOnSelect={false}
+      locale="zh-CN"
+      onValueChange={({ value: next }) => setValue(next)}
+    >
+      {({ panels, weekDays, segments, clear, setOpen }) => (
+        <>
+          <XhDatePickerLabel>统计周期</XhDatePickerLabel>
+          <XhDatePickerControl>
+            <XhDatePickerSegmentGroup>
+              {segments.map((segment, index) => (
+                <Fragment key={segment.type}>
+                  {index > 0 && <span>/</span>}
+                  <XhDatePickerSegment index={index} />
+                  {segment.type === "week" && <span>周</span>}
+                </Fragment>
+              ))}
+            </XhDatePickerSegmentGroup>
+            <XhDatePickerClearTrigger />
+            <XhDatePickerTrigger />
+          </XhDatePickerControl>
+
+          <XhDatePickerPositioner>
+            <XhDatePickerContent>
+              <div style={{ display: "flex", paddingBlockEnd: "var(--xh-space-2)" }}>
+                <XhToggleGroupRoot
+                  value={granularity}
+                  allowEmpty={false}
+                  size="sm"
+                  onValueChange={({ value: next }) => typeof next === "string" && setGranularity(next as CalendarGranularity)}
+                >
+                  {granularities.map(item => <XhToggleGroupItem key={item.value} value={item.value}>{item.label}</XhToggleGroupItem>)}
+                </XhToggleGroupRoot>
+              </div>
+
+              {panels.map(panel => (
+                <XhDatePickerCalendar key={panel.index} index={panel.index}>
+                  <XhDatePickerHeader>
+                    {granularity === "year"
+                      ? <XhDatePickerHeading>选择年份</XhDatePickerHeading>
+                      : (
+                          <>
+                            <XhDatePickerPrevYearTrigger aria-label="快速向前" />
+                            <XhDatePickerPrevTrigger aria-label="上一页" />
+                            <XhDatePickerHeading>
+                              <XhDatePickerHeadingYearTrigger />
+                              <XhDatePickerHeadingMonthTrigger />
+                            </XhDatePickerHeading>
+                            <XhDatePickerNextTrigger aria-label="下一页" />
+                            <XhDatePickerNextYearTrigger aria-label="快速向后" />
+                          </>
+                        )}
+                  </XhDatePickerHeader>
+
+                  <XhDatePickerGrid>
+                    {panel.weeks.length > 0
+                      ? (
+                          <>
+                            <XhDatePickerGridHead>
+                              <XhDatePickerWeekRow>
+                                {weekDays.map(day => <XhDatePickerWeekDay key={day.value} value={day.value} />)}
+                              </XhDatePickerWeekRow>
+                            </XhDatePickerGridHead>
+                            <XhDatePickerGridBody>
+                              {panel.weeks.map(week => (
+                                <XhDatePickerWeekRow key={week[0]!.start}>
+                                  {week.map(day => (
+                                    <XhDatePickerCell key={day.key} value={day.start}>
+                                      <XhDatePickerCellTrigger>{day.label}</XhDatePickerCellTrigger>
+                                    </XhDatePickerCell>
+                                  ))}
+                                </XhDatePickerWeekRow>
+                              ))}
+                            </XhDatePickerGridBody>
+                          </>
+                        )
+                      : (granularity === "year" ? yearRows : panel.rows).map(row => (
+                          <XhDatePickerWeekRow key={row[0]!.key}>
+                            {row.map(period => (
+                              <XhDatePickerCell key={period.key} value={period.start}>
+                                <XhDatePickerCellTrigger>{period.label}</XhDatePickerCellTrigger>
+                              </XhDatePickerCell>
+                            ))}
+                          </XhDatePickerWeekRow>
+                        ))}
+                  </XhDatePickerGrid>
+                </XhDatePickerCalendar>
+              ))}
+
+              <XhDatePickerFooter>
+                <span>{summary}</span>
+                <div style={{ display: "flex", gap: "var(--xh-space-2)" }}>
+                  <XhButton variant="ghost" size="sm" disabled={value.length === 0} onClick={clear}>清空</XhButton>
+                  <XhButton size="sm" disabled={value.length === 0} onClick={() => setOpen(false)}>确定</XhButton>
+                </div>
+              </XhDatePickerFooter>
+            </XhDatePickerContent>
+          </XhDatePickerPositioner>
+        </>
+      )}
+    </XhDatePickerRoot>
+  );
+}
+```
+
 ```html
 <div id="period-picker-mount"></div>
 <template id="period-picker-template">
@@ -1261,7 +1642,7 @@ function changeGranularity(details: { value: string | string[] | null }) {
     <div data-xh-part="positioner">
       <div data-xh-part="content">
         <div id="period-picker-toolbar" style="display: flex; padding-block-end: var(--xh-space-2)">
-          <xh-toggle-group id="period-picker-granularity" default-value="day" disallow-empty size="sm">
+          <xh-toggle-group id="period-picker-granularity" default-value="day" allow-empty="false" size="sm">
             <div data-xh-part="root">
               <button data-xh-part="item" value="day">天</button>
               <button data-xh-part="item" value="week">周</button>
@@ -1526,6 +1907,121 @@ function literalBefore(type: string, index: number): string {
 
   <span data-demo-output>当前值：{{ value[0] ?? "（空）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerClearTrigger,
+  XhDatePickerConfirmTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerFooter,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPrevTrigger,
+  XhDatePickerRoot,
+  XhDatePickerSegment,
+  XhDatePickerSegmentGroup,
+  XhDatePickerTimePanel,
+  XhDatePickerTrigger,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+} from "@xihan-ui/react";
+import { Fragment, useState } from "react";
+
+function literalBefore(type: string, index: number): string {
+  if (index === 0)
+    return "";
+  if (type === "hour" || type === "dayPeriod")
+    return " ";
+  if (type === "minute")
+    return ":";
+  return "/";
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["2026-09-28T21:30"]);
+
+  return (
+    <>
+      <XhDatePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        showTime
+        hourCycle={12}
+        locale="en-US"
+      >
+        {({ weeks, weekDays, segments }) => (
+          <>
+            <XhDatePickerLabel>Pickup</XhDatePickerLabel>
+            <XhDatePickerControl>
+              <XhDatePickerSegmentGroup>
+                {segments.map((segment, index) => (
+                  <Fragment key={segment.type}>
+                    {index > 0 && <span>{literalBefore(segment.type, index)}</span>}
+                    <XhDatePickerSegment index={index} />
+                  </Fragment>
+                ))}
+              </XhDatePickerSegmentGroup>
+              <XhDatePickerClearTrigger />
+              <XhDatePickerTrigger />
+            </XhDatePickerControl>
+            <XhDatePickerPositioner>
+              <XhDatePickerContent>
+                <div style={{ display: "flex", alignItems: "stretch" }}>
+                  <XhDatePickerCalendar>
+                    <XhDatePickerHeader>
+                      <XhDatePickerPrevTrigger aria-label="Previous month" />
+                      <XhDatePickerHeading />
+                      <XhDatePickerNextTrigger aria-label="Next month" />
+                    </XhDatePickerHeader>
+                    <XhDatePickerGrid>
+                      <XhDatePickerGridHead>
+                        <XhDatePickerWeekRow>
+                          {weekDays.map(d => (
+                            <XhDatePickerWeekDay key={d.value} value={d.value} />
+                          ))}
+                        </XhDatePickerWeekRow>
+                      </XhDatePickerGridHead>
+                      <XhDatePickerGridBody>
+                        {weeks.map(week => (
+                          <XhDatePickerWeekRow key={week[0]!.start}>
+                            {week.map(day => (
+                              <XhDatePickerCell key={day.start} value={day.start}>
+                                <XhDatePickerCellTrigger>{day.day}</XhDatePickerCellTrigger>
+                              </XhDatePickerCell>
+                            ))}
+                          </XhDatePickerWeekRow>
+                        ))}
+                      </XhDatePickerGridBody>
+                    </XhDatePickerGrid>
+                  </XhDatePickerCalendar>
+                  {/* 时、分、上下午三列；上下午那一格的字按 locale 现译 */}
+                  <XhDatePickerTimePanel />
+                </div>
+                <XhDatePickerFooter>
+                  <XhDatePickerConfirmTrigger>OK</XhDatePickerConfirmTrigger>
+                </XhDatePickerFooter>
+              </XhDatePickerContent>
+            </XhDatePickerPositioner>
+          </>
+        )}
+      </XhDatePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1797,6 +2293,133 @@ function literalBefore(type: string, index: number): string {
 </template>
 ```
 
+```tsx
+import type { TimeColumnUnit, TimeUnavailableContext } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerClearTrigger,
+  XhDatePickerConfirmTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerFooter,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPrevTrigger,
+  XhDatePickerRoot,
+  XhDatePickerSegment,
+  XhDatePickerSegmentGroup,
+  XhDatePickerTimePanel,
+  XhDatePickerTrigger,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+} from "@xihan-ui/react";
+import { Fragment, useState } from "react";
+
+// 周末只接上午：判定收到这份时间所属的日期，时列的值恒按 24 小时制给
+function isTimeUnavailable(option: string, unit: TimeColumnUnit, context: TimeUnavailableContext): boolean {
+  if (unit !== "hour" || context.date == null)
+    return false;
+  const day = new Date(`${context.date}T00:00:00Z`).getUTCDay();
+  return (day === 0 || day === 6) && Number(option) >= 12;
+}
+
+function literalBefore(type: string, index: number): string {
+  if (index === 0)
+    return "";
+  if (type === "hour")
+    return " ";
+  if (type === "minute")
+    return ":";
+  return "/";
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["2026-10-09T10:00"]);
+
+  return (
+    <>
+      <XhDatePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        showTime
+        locale="zh-CN"
+        min="2026-10-09T09:00"
+        max="2026-10-31T18:00"
+        timeStep={{ minute: 15 }}
+        isTimeUnavailable={isTimeUnavailable}
+      >
+        {({ weeks, weekDays, segments }) => (
+          <>
+            <XhDatePickerLabel>到店时间</XhDatePickerLabel>
+            <XhDatePickerControl>
+              <XhDatePickerSegmentGroup>
+                {segments.map((segment, index) => (
+                  <Fragment key={segment.type}>
+                    {index > 0 && <span>{literalBefore(segment.type, index)}</span>}
+                    <XhDatePickerSegment index={index} />
+                  </Fragment>
+                ))}
+              </XhDatePickerSegmentGroup>
+              <XhDatePickerClearTrigger />
+              <XhDatePickerTrigger />
+            </XhDatePickerControl>
+            <XhDatePickerPositioner>
+              <XhDatePickerContent>
+                <div style={{ display: "flex", alignItems: "stretch" }}>
+                  <XhDatePickerCalendar>
+                    <XhDatePickerHeader>
+                      <XhDatePickerPrevTrigger aria-label="上个月" />
+                      <XhDatePickerHeading />
+                      <XhDatePickerNextTrigger aria-label="下个月" />
+                    </XhDatePickerHeader>
+                    <XhDatePickerGrid>
+                      <XhDatePickerGridHead>
+                        <XhDatePickerWeekRow>
+                          {weekDays.map(d => (
+                            <XhDatePickerWeekDay key={d.value} value={d.value} />
+                          ))}
+                        </XhDatePickerWeekRow>
+                      </XhDatePickerGridHead>
+                      <XhDatePickerGridBody>
+                        {weeks.map(week => (
+                          <XhDatePickerWeekRow key={week[0]!.start}>
+                            {week.map(day => (
+                              <XhDatePickerCell key={day.start} value={day.start}>
+                                <XhDatePickerCellTrigger>{day.day}</XhDatePickerCellTrigger>
+                              </XhDatePickerCell>
+                            ))}
+                          </XhDatePickerWeekRow>
+                        ))}
+                      </XhDatePickerGridBody>
+                    </XhDatePickerGrid>
+                  </XhDatePickerCalendar>
+                  {/* 界外与判为不可用的格留在列里、按不下去，列长不随所选的日子变 */}
+                  <XhDatePickerTimePanel />
+                </div>
+                <XhDatePickerFooter>
+                  <XhDatePickerConfirmTrigger>确定</XhDatePickerConfirmTrigger>
+                </XhDatePickerFooter>
+              </XhDatePickerContent>
+            </XhDatePickerPositioner>
+          </>
+        )}
+      </XhDatePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="date-picker-time-constraints-mount"></div>
 <span data-demo-output>当前值：<span id="date-picker-time-constraints-value">2026-10-09T10:00</span></span>
@@ -1954,7 +2577,7 @@ function literalBefore(type: string, index: number): string {
 
 ### 多选成标签
 
-selectionMode="multiple" 时选中的日期在输入行里排成标签，点标签上的叉或在日历钮上按退格摘掉，放不下的折进 +N；浮层选完不收起
+multiple 时选中的日期在输入行里排成标签，点标签上的叉或在日历钮上按退格摘掉，放不下的折进 +N；浮层选完不收起
 
 ```vue
 <script setup lang="ts">
@@ -1988,7 +2611,7 @@ import {
     v-slot="{ weeks, weekDays }"
     locale="zh-CN"
     name="duty-days"
-    selection-mode="multiple"
+    multiple
     placeholder="选择值班日期"
     :default-value="['2026-10-08', '2026-10-15', '2026-10-22', '2026-10-29']"
   >
@@ -2036,11 +2659,93 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDatePickerCalendar,
+  XhDatePickerCell,
+  XhDatePickerCellTrigger,
+  XhDatePickerClearTrigger,
+  XhDatePickerContent,
+  XhDatePickerControl,
+  XhDatePickerGrid,
+  XhDatePickerGridBody,
+  XhDatePickerGridHead,
+  XhDatePickerHeader,
+  XhDatePickerHeading,
+  XhDatePickerHiddenInput,
+  XhDatePickerLabel,
+  XhDatePickerNextTrigger,
+  XhDatePickerPositioner,
+  XhDatePickerPrevTrigger,
+  XhDatePickerRoot,
+  XhDatePickerTagList,
+  XhDatePickerTrigger,
+  XhDatePickerWeekDay,
+  XhDatePickerWeekRow,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDatePickerRoot
+      locale="zh-CN"
+      name="duty-days"
+      multiple
+      placeholder="选择值班日期"
+      defaultValue={["2026-10-08", "2026-10-15", "2026-10-22", "2026-10-29"]}
+    >
+      {({ weeks, weekDays }) => (
+        <>
+          <XhDatePickerLabel>值班日期</XhDatePickerLabel>
+          <XhDatePickerControl>
+            <XhDatePickerTagList />
+            <XhDatePickerClearTrigger />
+            <XhDatePickerTrigger />
+          </XhDatePickerControl>
+          <XhDatePickerHiddenInput />
+          <XhDatePickerPositioner>
+            <XhDatePickerContent>
+              <XhDatePickerCalendar>
+                <XhDatePickerHeader>
+                  <XhDatePickerPrevTrigger aria-label="上个月" />
+                  <XhDatePickerHeading />
+                  <XhDatePickerNextTrigger aria-label="下个月" />
+                </XhDatePickerHeader>
+                <XhDatePickerGrid>
+                  <XhDatePickerGridHead>
+                    <XhDatePickerWeekRow>
+                      {weekDays.map(d => (
+                        <XhDatePickerWeekDay key={d.value} value={d.value} />
+                      ))}
+                    </XhDatePickerWeekRow>
+                  </XhDatePickerGridHead>
+                  <XhDatePickerGridBody>
+                    {weeks.map(week => (
+                      <XhDatePickerWeekRow key={week[0]!.start}>
+                        {week.map(day => (
+                          <XhDatePickerCell key={day.start} value={day.start}>
+                            <XhDatePickerCellTrigger>{day.day}</XhDatePickerCellTrigger>
+                          </XhDatePickerCell>
+                        ))}
+                      </XhDatePickerWeekRow>
+                    ))}
+                  </XhDatePickerGridBody>
+                </XhDatePickerGrid>
+              </XhDatePickerCalendar>
+            </XhDatePickerContent>
+          </XhDatePickerPositioner>
+        </>
+      )}
+    </XhDatePickerRoot>
+  );
+}
+```
+
 ```html
 <div id="date-picker-multiple-mount"></div>
 
 <template id="date-picker-multiple-template">
-  <xh-date-picker locale="zh-CN" name="duty-days" selection-mode="multiple" placeholder="选择值班日期">
+  <xh-date-picker locale="zh-CN" name="duty-days" multiple placeholder="选择值班日期">
     <div
       data-xh-part="root"
     >
@@ -2182,27 +2887,24 @@ import {
 
 ### 特性
 
-- `granularity` 支持 day / week / month / quarter / year，`selectionMode` 独立控制单选或多选。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：标题（`label` 给文字），盒里的段组（多选时是带删除钮的标签行）、清空钮与日历钮，表单影子，浮层里依次是快捷选项列、每个面板一份日历（标题栏、表头与日期格）、`showTime` 的时间列与底栏的确认钮（文字取 `translations.confirmTrigger`）。翻月、换层级与选中变化时结构随之重铺。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
+- `granularity` 支持 day / week / month / quarter / year。
 - 自己写结构时，浮层里的日历照插槽数据渲染：日视图读 `weeks`，周、月、季度与年读按行切好的 `rows`（多面板读 `panels[i].rows`），一行写一个 `week-row`、格子放进行里，写法同[日历选择器](./calendar-picker)。Vue / React 的时间列可以用 `XhDatePickerTimePanel` 整组铺，也可以逐列写 `XhDatePickerTimeColumn`（`unit`），列里不写内容时按可选值铺 `XhDatePickerTimeItem`。
-- 多选（`selectionMode="multiple"`）时选中的日期在输入行里排成标签（库内 [标签](./tag)，与[选择器](./select)多选同一套）：段位收起，日历钮常驻并成为键盘入口，在它上面按退格摘掉最后一个，点标签上的叉摘掉那一个；标签文字按粒度与 `locale` 排出（日 2026/10/02、月 2026年10月、周 2026-W40、季 2026-Q4），标签是定长文字、不截短，一行放不下就折到下一行，盒随行数长高、到上限后在盒内滚动；超过 `maxTagCount`（默认 3）的折进 +N；没有选中时整条 `placeholder` 落在标签行上；表单一个选中值一份同名隐藏输入。
-- `placeholder` 给字符串是整条占位：一段都没填、焦点也不在段上时输入行显示这句文字（「请选择生效时间」），段位与分隔符淡出让位，焦点一进到段上就换回 yyyy / mm / dd 段位；给对象是逐段的占位串。整条占位由皮肤以生成内容画出，段位仍可聚焦、仍在读屏树里。
-- 周选择直接渲染整周周期格；不再需要 `weekSelection` 特殊开关。周粒度按 ISO 周（星期一到星期日）成段，输入行的「2026-33」按 ISO 周年计，与 `locale` 和 `firstDayOfWeek` 都无关：en-US 这类星期日开头的 locale 下，日视图的一行比所挑的 ISO 周早一天开始。
-- `min`、`max` 与 `isDateUnavailable` 限制可选日期。
-- `presets` 提供常用日期快捷项：每项是一颗淡底小钮，当前值落在哪一项就在它末端画对号。
-- `firstDayOfWeek`（0 = 星期日 … 6 = 星期六）与 `maxSelected`（多选上限）原样交给浮层里的日历，用法与示例见[日历选择器](./calendar-picker)；输入行的段序仍按 `locale`，带的日期比上限多的快捷选项不可按下。
-- `showTime` 在 `granularity=day + selectionMode=single` 时让输入行显示完整日期时间，并加入时、分或秒选择列。
-- 时间列与时间选择器共用一份约束：`hourCycle={12}` 多出上下午列与上下午段（缺省按 `locale` 推断，没给 `locale` 时 24）；`timeStep` 按时、分、秒各设步长；`isTimeUnavailable` 逐格判定，第三个参数带已选的时分与这份时间所属的日期。
-- `min` / `max` 可以带时间段（`2026-09-28T09:30`）：日历按日期段收，与它同一天时界外的时刻留在列里、标为不可选，列长不随所选的日子变。
+- 多选（`multiple`）时选中的日期在输入行里排成标签（库内 [标签](./tag)，与[选择器](./select)多选同一套）：段位收起，日历钮常驻并成为键盘入口，点标签上的叉摘掉那一个；标签文字按粒度与 `locale` 排出（日 2026/10/02、月 2026年10月、周 2026-W40、季 2026-Q4），标签是定长文字、不截短，一行放不下就折到下一行，盒随行数长高、到上限后在盒内滚动；超过 `maxTagCount` 的折进 +N；没有选中时整条 `placeholder` 落在标签行上；表单一个选中值一份同名隐藏输入。
+- 整条 `placeholder` 显示时段位与分隔符淡出让位；占位由皮肤以生成内容画出，段位仍可聚焦、仍在读屏树里。
+- 周选择直接渲染整周周期格。周粒度按 ISO 周（星期一到星期日）成段，输入行的「2026-33」按 ISO 周年计，与 `locale` 和 `firstDayOfWeek` 都无关：en-US 这类星期日开头的 locale 下，日视图的一行比所挑的 ISO 周早一天开始。
+- 快捷选项每项是一颗淡底小钮，当前值落在哪一项就在它末端画对号。
+- `firstDayOfWeek` 与 `maxSelected` 原样交给浮层里的日历，用法与示例见[日历选择器](./calendar-picker)。
+- 时间列与[时间选择器](./time-picker)共用一份约束：`hourCycle`、`timeStep`、`isTimeUnavailable`。
+- `min` / `max` 带时间段时，与它同一天的界外时刻留在列里、标为不可选，列长不随所选的日子变。
 - 日期时间组合面板的时间列顶边接着日历标题栏的分隔线、底边与日期网格对齐，列与列之间不画线；各时间列只纵向滚动，列底留白让末尾几格也能滚到列顶。
 - 确认钮写在底栏（`footer`）里：底栏是浮层底部的通栏操作区，独占一行，上沿一道分隔线、四周 8 的内衬；作者另放的说明文字排在行首、取弱化的说明档字，确认钮落在行尾。底栏里只有确认钮时，未开 `showTime` 它随确认钮一并收起，不留空栏。
-- 输入值、展开状态和聚焦日期均可受控。
 - 输入行的写法随 `locale` 与 `granularity` / `segments` 走，不接受 `formatOptions` 或格式串，理由见[日期字段](./date-field)。
 - 点击输入行可以继续逐段键入，点击日历图标则把焦点送入日历；展开期间输入框保持激活边界。
-- 填齐了但越界即整个字段标为不合法，也可以用 `invalid` 显式声明。
 - 切换粒度会清空旧选择，输入段、网格和周期边界随后一起切换，不做隐式转换。
 - 空值时显示日历入口；有值且渲染了清空按钮时，指针落在盒上（或焦点在盒内）由清空按钮原位接替日历图标，触屏上有值即接替；焦点正在日历钮上时它不让位。
 - 聚焦边界、段位强调与日期格按压都使用短过渡；减弱动效仍由全局动效轴收敛。
+- 浮层收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`；再点一次日历钮或输入行、在段位上按 Enter、按确认钮报 `close-trigger`；选中日期或快捷选项随之收起报 `selection`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- content 里的面板（日历、快捷选项、时间列与底栏）缺省常驻、收起只隐藏。`lazyMount` / `unmountOnExit` 挂卸面板时，日历的翻页、聚焦日与选中值都记在机器里，不随面板丢掉；输入行、positioner 与 content 节点一向常驻。Web Components 生成的面板照同一规则增删；手写的面板写进 content 里一个 `<template>`，按同一规则克隆或撤走。
 
 ### 组合
 
@@ -2214,8 +2916,9 @@ import {
 
 - 使用明确的字段标签。
 - 标准输入行应同时包含清空按钮与日历图标触发器；二者按值互斥显示。参与表单时同时渲染隐藏输入。
-- 默认只展开一个日历面板；需要多面板时显式传 `visibleCount`。多个面板始终联动、一起翻页，不提供解绑（Element Plus 的 `unlink-panels` 那一档）：两张月历各翻各的之后，方向键跨出一张月历时焦点该落到哪一张、另一张跟不跟着走都没有一致的答案，读屏用户也失去「这几张是连续的月」这条线索。起止相隔很远时点标题里的年 / 月直接跳，或在输入行键入；React Aria 的 `visibleDuration` 同样只有联动一种。
-- 需要统一查询值时，使用 `calendarPeriodValue(granularity, 'single', value)` 得到周期首尾与回显键。
+- 必选的字段关掉 `clearable`，去掉清空钮。
+- 默认只展开一个日历面板；需要多面板时显式传 `visibleCount`。多个面板始终联动、一起翻页，不提供各翻各的：两张月历各翻各的之后，方向键跨出一张月历时焦点该落到哪一张、另一张跟不跟着走都没有一致的答案，读屏用户也失去「这几张是连续的月」这条线索。起止相隔很远时点标题里的年 / 月直接跳，或在输入行键入。
+- 需要统一查询值时，读 `api.periodValue`：它给出当前周期的首尾与回显键。
 - 快速选年可在 `year` 网格中渲染受范围约束的年份集合；网格使用三列紧凑布局与内部滚动。
 - 不可用日期应同时提供原因。
 - 常用日期优先提供快捷项。
@@ -2234,8 +2937,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-date-picker>` |
-| Vue 组件 | `XhDatePickerCalendar` `XhDatePickerCell` `XhDatePickerCellTrigger` `XhDatePickerClearTrigger` `XhDatePickerConfirmTrigger` `XhDatePickerContent` `XhDatePickerControl` `XhDatePickerFooter` `XhDatePickerGrid` `XhDatePickerGridBody` `XhDatePickerGridHead` `XhDatePickerHeader` `XhDatePickerHeading` `XhDatePickerHeadingMonthTrigger` `XhDatePickerHeadingYearTrigger` `XhDatePickerHiddenInput` `XhDatePickerItemDeleteTrigger` `XhDatePickerLabel` `XhDatePickerNextTrigger` `XhDatePickerNextYearTrigger` `XhDatePickerOverflowTag` `XhDatePickerPositioner` `XhDatePickerPreset` `XhDatePickerPresetGroup` `XhDatePickerPrevTrigger` `XhDatePickerPrevYearTrigger` `XhDatePickerRoot` `XhDatePickerSegment` `XhDatePickerSegmentGroup` `XhDatePickerTag` `XhDatePickerTagLabel` `XhDatePickerTagList` `XhDatePickerTimeColumn` `XhDatePickerTimeItem` `XhDatePickerTimePanel` `XhDatePickerTrigger` `XhDatePickerWeekDay` `XhDatePickerWeekNumber` `XhDatePickerWeekRow` |
-| 组合式函数 | `useDatePicker` |
+| Vue / React 组件 | `XhDatePickerCalendar` `XhDatePickerCell` `XhDatePickerCellTrigger` `XhDatePickerClearTrigger` `XhDatePickerConfirmTrigger` `XhDatePickerContent` `XhDatePickerControl` `XhDatePickerFooter` `XhDatePickerGrid` `XhDatePickerGridBody` `XhDatePickerGridHead` `XhDatePickerHeader` `XhDatePickerHeading` `XhDatePickerHeadingMonthTrigger` `XhDatePickerHeadingYearTrigger` `XhDatePickerHiddenInput` `XhDatePickerItemDeleteTrigger` `XhDatePickerLabel` `XhDatePickerNextTrigger` `XhDatePickerNextYearTrigger` `XhDatePickerOverflowTag` `XhDatePickerPositioner` `XhDatePickerPreset` `XhDatePickerPresetGroup` `XhDatePickerPrevTrigger` `XhDatePickerPrevYearTrigger` `XhDatePickerRoot` `XhDatePickerSegment` `XhDatePickerSegmentGroup` `XhDatePickerTag` `XhDatePickerTagLabel` `XhDatePickerTagList` `XhDatePickerTimeColumn` `XhDatePickerTimeItem` `XhDatePickerTimePanel` `XhDatePickerTrigger` `XhDatePickerWeekDay` `XhDatePickerWeekNumber` `XhDatePickerWeekRow` |
+| Vue 组合式函数 | `useDatePicker` |
 | 状态机 | `datePickerMachine` |
 | 皮肤 | `@xihan-ui/styles/date-picker.css` |
 
@@ -2254,31 +2957,34 @@ import {
 | `locale` | `string` |  | 决定周首日、月份文案与段位先后（zh-CN 年月日、en-US 月日年）。 未提供时按宿主语言，宿主也没有时按 en-US。 |
 | `timeZone` | `string` |  | 判定今天与格式化文案使用的时区，默认取宿主本地时区。 |
 | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与日历选择器同一套写法）；不给按 locale。 只改浮层日历的表头、每一行的行首与 Home / End，月份名、星期名与段位先后仍按 locale。 |
-| `selectionMode` | `CalendarPickerSelectionMode` |  | 选择模式，默认 single。区间选择是另一个组件（日期范围选择器）。 |
+| `multiple` | `boolean` |  | 多选：选中的周期在输入行里排成标签；缺省单选。 |
 | `maxSelected` | `number` |  | multiple 下最多选几个周期，交给内嵌日历：选满后没选中的格子不可再加选，已选的仍可点掉。 带的日期比它多的快捷选项不可按下。非整数向下取整，小于 1 或不是有限数时不设上限。 |
 | `maxTagCount` | `number` |  | 多选时输入行最多摆几枚标签，其余折进 +N 那一枚；默认 3。 |
 | `isDateUnavailable` | `(value: string) => boolean` |  | 不可用判定，接收 ISO 串。界外与判定为真的日期同等处理。 |
 | `disabled` | `boolean` |  | 整个控件禁用：trigger 为原生 disabled，段位退出 Tab 序列，日历格子全部为 aria-disabled。 |
 | `readOnly` | `boolean` |  | 只读：浮层照常展开、日历照常翻月浏览，但选中值不可修改。 |
+| `clearable` | `boolean` |  | 清空能力，默认开启：有值且改得动时露出清空按钮。 写 false 即关掉：清空按钮恒带 hidden 收起、标准结构不再铺它，api.clear() 也被拦下；段位上按退格逐段清值照旧。 |
 | `invalid` | `boolean` |  | 校验失败：段位报告 aria-invalid，各角色节点带 data-invalid。 未提供时也会自行判定：已填齐但越界。 |
 | `required` | `boolean` |  | 必填标注，写入每一段的 aria-required。 |
 | `name` | `string` |  | 表单字段名；提供后隐藏输入才带 name，ISO 串随表单一并提交。 |
-| `granularity` | `CalendarGranularity` |  | 选择粒度；与 selectionMode 正交。输入行与周期网格都由它决定。 |
+| `granularity` | `CalendarGranularity` |  | 选择粒度；与 multiple 正交。输入行与周期网格都由它决定。 |
 | `activeView` | `CalendarView` |  | 面板当前所在的层级。提供即受控；未提供时跟随 granularity，每次展开都回到目标粒度。 点击标题中的年 / 月会修改它。 没有配套的 defaultActiveView：面板每次展开都会重置该档，非受控初值没有生效时刻， 提供后也观察不到任何效果。修改初始层级使用 granularity。 |
 | `segments` | `DateSegmentSet` |  | 输入行铺设的段。未提供时按 granularity 推导：按周为「2026-33」、按月为「2026-05」、 按季度为「2026-Q2」、按年为「2026」，按天则按 locale 排列年月日。 |
 | `placeholder` | `string \| DateSegmentPlaceholders` |  | 占位。给字符串是整条占位：一段都没填、焦点也不在段上时，输入行显示这句文字（「请选择生效时间」）， 焦点进到段上即换回段位。给对象是逐段的占位串，覆盖内置的 yyyy / mm / dd。 |
-| `presets` | `DatePickerPreset[]` |  | 快捷选项（「今天」「明天」等）。提供后浮层中多出一列，点击即整份写入选中值。 日期需计算后传入：连接层每帧求值，把 `today()` 放进渲染期会跨零点得出两个结果。 与 selectionMode 不匹配（单选提供了多条）、落在 min / max 之外或被 isDateUnavailable 判定不可用的选项 自动不可按下；showTime 下写入的日期附带当前已选的时间。 |
+| `presets` | `DatePickerPreset[]` |  | 快捷选项（「今天」「明天」等）。提供后浮层中多出一列，点击即整份写入选中值。 日期需计算后传入：连接层每帧求值，把 `today()` 放进渲染期会跨零点得出两个结果。 与 multiple 不匹配（单选提供了多条）、落在 min / max 之外或被 isDateUnavailable 判定不可用的选项 自动不可按下；showTime 下写入的日期附带当前已选的时间。 |
 | `visibleCount` | `number` |  | 展示的连续日历面板数；默认 1。 |
 | `fixedWeeks` | `boolean` |  | 日历恒渲染六行，默认开启。关闭后网格按当月实际周数收缩，翻页时浮层高度随之变化。 |
 | `defaultFocusedValue` | `string` |  | 初始聚焦日，ISO 串；同时决定展开时先落在哪一页。 未提供时回退为首个选中值，再回退为今天。表单重置回到该值。 |
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost，决定输入行的描边与底色使用方式。默认 outline。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定聚焦与选中强调使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，输入行与浮层中的日历格一并换档。 |
-| `placement` | `Placement` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 |
-| `offset` | `number` |  |  |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `translations` | `Partial<DatePickerTranslations>` |  |  |
 | `closeOnSelect` | `boolean` |  | 选完即收起，默认 true。多选不收起。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的面板（日历、快捷选项、时间列与底栏），默认 false。页面上日期选择器很多（表格每行一个）时， 收起态每个实例背着的整张日历是挂载开销的大头。positioner 与 content 节点照旧常驻；日历的状态归机器，不随面板挂卸丢掉。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的面板，默认 false；下次展开重新挂载。 |
 | `showTime` | `boolean` |  | 一体化时间：值升格为 'YYYY-MM-DDTHH:mm[:ss]'，面板中多出时间列， 选完日期不收起、由确认按钮收口。只在 day + single 下生效。 此时 min / max 可以带时间段（'2026-09-28T09:30'）：日历按日期段收，时间列在与它同一天时按时间段标不可选。 |
 | `timeGranularity` | `DatePickerTimeGranularity` |  | showTime 的时间段精度，默认 minute。 |
 | `hourCycle` | `TimeHourCycle` |  | showTime 的小时制，缺省按 locale 推断（与 TimePicker 同一口径，没给 locale 时 24）。12 时时间列多出上下午列、输入行的时刻段后面多出上下午段； 值仍是 24 小时制的 ISO 串。 |
@@ -2302,13 +3008,13 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `DatePickerValueChangeDetails` | 选中集合变化；detail 为 `{ value: string[] }` |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
-| `open-change` | `DatePickerOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `open-change` | `DatePickerOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 | `focused-value-change` | `DatePickerFocusChangeDetails` | 聚焦日变化（展示月可能随之变化）；detail 为 `{ focusedValue: string }`，作者据此重绘网格 |
 | `active-view-change` | `CalendarViewChangeDetails` | 切换到另一层级（点击标题向上、点击格子向下）；detail 为 `{ activeView: 'day'\|'week'\|'month'\|'quarter'\|'year' }`，作者据此重绘网格 |
 
@@ -2385,7 +3091,7 @@ import {
 | `open` | `boolean` |  |
 | `value` | `string[]` | 选中集合，ISO 串；形状不随模式变化。 |
 | `valueAsString` | `string \| null` | 首个选中值；无选中时为 null。 |
-| `selectionMode` | `CalendarPickerSelectionMode` |  |
+| `multiple` | `boolean` |  |
 | `periodValue` | `CalendarPeriodValue \| null` | single 的规范化周期值；multiple 没有连续区间语义，返回 null。 |
 | `focusedValue` | `string` | 生效聚焦日（三路收口后的结果），恒非空。日历展示哪个月由它决定。 |
 | `granularity` | `CalendarGranularity` | 作者选择的粒度。 |
@@ -2394,13 +3100,14 @@ import {
 | `readOnly` | `boolean` |  |
 | `invalid` | `boolean` | 校验失败：作者标记的或越界。 |
 | `canClear` | `boolean` | 清空按钮当前是否可按。 |
+| `clearable` | `boolean` | 清空能力是否开启（clearable 没写成 false）。 |
 | `tags` | `DatePickerTagMeta[]` | 多选时可见的标签（受 maxTagCount 截断），与 value 同序；单选恒为空数组。 |
 | `overflowCount` | `number` | 被 maxTagCount 折叠的标签数。 |
 | `overflowText` | `string` | +N 标签显示的文字（由 translations.overflowTag 计算）；没有折叠的标签时为空串。 |
 | `deselect` | `(value: string) => void` | 多选时摘掉一个选中值。 |
 | `setOpen` | `(next: boolean) => void` |  |
 | `setValue` | `(next: string[]) => void` |  |
-| `clear` | `() => void` |  |
+| `clear` | `() => void` | 发起清空；关掉 clearable 时不生效，无条件清空用 setValue([])。 |
 | `setActiveView` | `(next: CalendarView) => void` | 直接切换到某一层级。 |
 | `presets` | `readonly DatePickerPresetState[]` | 快捷选项逐条的状态，数据顺序。未提供 presets 时为空数组。 |
 | `showTime` | `boolean` | showTime 生效（已开启且为单选模式）。 |
@@ -2433,6 +3140,7 @@ import {
 | `getTimeItemProps` | `(props: DatePickerTimeItemProps) => T['element']` | 时间选项：点击把该单位写入值（没有日期时以聚焦日作为日期段起值）。 |
 | `getFooterProps` | `() => T['element']` | 浮层底部的操作区：放在 content 中、排在面板主体之后，确认按钮通常写在这里；不进入任何集合的拥有关系，方向键也无法到达。 |
 | `getConfirmTriggerProps` | `() => T['button']` | 确认按钮：showTime 的收口；未开启 showTime 时带 hidden。 |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的面板此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -2462,17 +3170,17 @@ import {
 | --- | --- | --- |
 | `segment-group` | `aria-disabled` | 'true' \| 'false' |
 | `segment-group` | `aria-label` | props.ariaLabel |
-| `segment-group` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `segment-group` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `segment-group` | `role` | 'group' |
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
 | `trigger` | `aria-label` | props.ariaLabel |
-| `trigger` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `trigger` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `clear-trigger` | `aria-label` | label.clearTrigger |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | props.ariaLabel |
-| `content` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `content` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `content` | `aria-modal` | 'false' |
 | `content` | `role` | 'dialog' |
 | `preset-group` | `aria-disabled` | 'true' \| 'false' |
@@ -2512,21 +3220,21 @@ import {
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
 | `control` | `data-state` | 'open' \| 'closed' |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
-| `control` | `data-xh-field-layout` | 'multi-tag' \| undefined |
+| `control` | `data-xh-field-layout` | 'multi-tag'（条件成立时才出现） |
 | `control` | `data-xh-field-size` | props.size |
 | `tag-list` | `data-disabled` | ''（条件成立时才出现） |
 | `tag-list` | `data-instant` | ''（条件成立时才出现） |
 | `tag-list` | `data-placeholder-shown` | ''（条件成立时才出现） |
-| `tag-list` | `data-placeholder-text` | props.placeholder \| undefined \| undefined |
+| `tag-list` | `data-placeholder-text` | props.placeholder（条件成立时才出现） |
 | `tag-list` | `data-xh-tag-list` | '' |
 | `segment-group` | `data-complete` | ''（条件成立时才出现） |
 | `segment-group` | `data-disabled` | ''（条件成立时才出现） |
@@ -2534,7 +3242,7 @@ import {
 | `segment-group` | `data-invalid` | ''（条件成立时才出现） |
 | `segment-group` | `data-out-of-range` | ''（条件成立时才出现） |
 | `segment-group` | `data-placeholder-shown` | ''（条件成立时才出现） |
-| `segment-group` | `data-placeholder-text` | props.placeholder \| undefined |
+| `segment-group` | `data-placeholder-text` | props.placeholder（条件成立时才出现） |
 | `segment-group` | `data-readonly` | ''（条件成立时才出现） |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -2544,6 +3252,7 @@ import {
 | `trigger` | `data-xh-action-profile` | 'field-inset' |
 | `trigger` | `data-xh-action-size` | props.size |
 | `trigger` | `data-xh-action-variant` | 'ghost' |
+| `trigger` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -2551,13 +3260,14 @@ import {
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
-| `positioner` | `data-variant` | props.variant |
+| `positioner` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
 | `content` | `data-state` | 'open' \| 'closed' |
@@ -2571,11 +3281,11 @@ import {
 | `calendar` | `data-disabled` | ''（条件成立时才出现） |
 | `calendar` | `data-readonly` | ''（条件成立时才出现） |
 | `calendar` | `data-state` | 'open' \| 'closed' |
-| `time-column` | `data-unit` | live[at]!.getAttribute('data-unit') as DatePickerTime… |
+| `time-column` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod' |
 | `time-item` | `data-disabled` | ''（条件成立时才出现） |
 | `time-item` | `data-pressed` | ''（条件成立时才出现） |
 | `time-item` | `data-state` | 'checked' \| 'unchecked' |
-| `time-item` | `data-unit` | live[at]!.getAttribute('data-unit') as DatePickerTime… |
+| `time-item` | `data-unit` | 'hour' \| 'minute' \| 'second' \| 'dayPeriod' |
 | `time-item` | `data-value` | v |
 | `time-item` | `data-xh-collection-context` | 'overlay' |
 | `time-item` | `data-xh-collection-item` | '' |
@@ -2587,7 +3297,7 @@ import {
 | `confirm-trigger` | `data-xh-action-size` | 'xs' |
 | `confirm-trigger` | `data-xh-action-variant` | 'solid' |
 | `confirm-trigger` | `data-xh-ink-surface` | '' |
-| `overflow-tag` | `data-count` | String(overflowCount) |
+| `overflow-tag` | `data-count` | 数值 |
 | `tag` | `data-value` | v |
 
 <!-- xh-component-tokens:start -->
@@ -2597,25 +3307,25 @@ import {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-date-picker-action-bg` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | date-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-date-picker-action-bg-active` | `clear-trigger`<br>`trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | date-picker 的 clear-trigger、trigger 部件 background-color 覆盖槽。 |
-| `--xh-date-picker-action-bg-hover` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open`<br>`xh-ink-surface` | `--xh-_action-variant-bg-hover` | date-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-date-picker-action-fg` | `clear-trigger`<br>`trigger` | `color` | `default` | `--xh-fg-field-clear`<br>`--xh-fg-muted` | date-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
-| `--xh-date-picker-action-fg-hover` | `clear-trigger`<br>`trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open` | `--xh-fg-default` | date-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
+| `--xh-date-picker-action-bg` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | date-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-date-picker-action-bg-hover` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`focus-visible`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open`<br>`xh-ink-surface` | `--xh-_action-variant-bg-hover` | date-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-date-picker-action-bg-pressed` | `clear-trigger`<br>`trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | date-picker 的 clear-trigger、trigger 部件 background-color 覆盖槽。 |
+| `--xh-date-picker-action-fg` | `clear-trigger`<br>`trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear`<br>`--xh-fg-muted` | date-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
+| `--xh-date-picker-action-fg-hover` | `clear-trigger`<br>`trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open` | `--xh-fg-default` | date-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
 | `--xh-date-picker-action-font-size` | `clear-trigger`<br>`trigger` | `font-size` | `default` | `--xh-text-secondary-size` | date-picker 的 clear-trigger、trigger 部件 font-size 覆盖槽。 |
-| `--xh-date-picker-action-radius` | `clear-trigger`<br>`trigger` | `border-radius` | `default` | `--xh-shape-circle`<br>`--xh-shape-inset` | date-picker 的 clear-trigger、trigger 部件 border-radius 覆盖槽。 |
+| `--xh-date-picker-action-radius` | `clear-trigger`<br>`trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle`<br>`--xh-shape-inset` | date-picker 的 clear-trigger、trigger 部件 border-radius 覆盖槽。 |
 | `--xh-date-picker-action-size` | `clear-trigger`<br>`trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | date-picker 的 clear-trigger、trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-date-picker-calendar-gap` | `calendar` | `gap` | `default` | `--xh-space-0` | date-picker 的 calendar 部件 gap 覆盖槽。 |
 | `--xh-date-picker-column-divider` | `calendar`<br>`preset-group`<br>`time-column` | `background`<br>`border-block-end`<br>`border-block-start`<br>`border-inline-end` | `@media (min-width: 768px)`<br>`default`<br>`has(+ [data-part='time-column'])` | `--xh-material-solid-border` | date-picker 的 calendar、preset-group、time-column 部件 background、border-block-end、border-block-start、border-inline-end 覆盖槽。 |
-| `--xh-date-picker-confirm-trigger-bg` | `confirm-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | date-picker 的 confirm-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-date-picker-confirm-trigger-bg-active` | `confirm-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | date-picker 的 confirm-trigger 部件 background-color 覆盖槽。 |
+| `--xh-date-picker-confirm-trigger-bg` | `confirm-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | date-picker 的 confirm-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-date-picker-confirm-trigger-bg-hover` | `confirm-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | date-picker 的 confirm-trigger 部件 background-color 覆盖槽。 |
-| `--xh-date-picker-confirm-trigger-fg` | `confirm-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | date-picker 的 confirm-trigger 部件 color 覆盖槽。 |
+| `--xh-date-picker-confirm-trigger-bg-pressed` | `confirm-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | date-picker 的 confirm-trigger 部件 background-color 覆盖槽。 |
+| `--xh-date-picker-confirm-trigger-fg` | `confirm-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | date-picker 的 confirm-trigger 部件 color 覆盖槽。 |
 | `--xh-date-picker-confirm-trigger-font-size` | `confirm-trigger` | `font-size` | `default` | `--xh-text-caption-size` | date-picker 的 confirm-trigger 部件 font-size 覆盖槽。 |
 | `--xh-date-picker-confirm-trigger-h` | `confirm-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | date-picker 的 confirm-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-date-picker-confirm-trigger-margin` | `confirm-trigger`<br>`content` | `margin` | `has(> [data-part='time-column'])` | `--xh-space-2` | date-picker 的 confirm-trigger、content 部件 margin 覆盖槽。 |
 | `--xh-date-picker-confirm-trigger-px` | `confirm-trigger` | `padding-inline` | `default` | `--xh-space-2` | date-picker 的 confirm-trigger 部件 padding-inline 覆盖槽。 |
-| `--xh-date-picker-confirm-trigger-radius` | `confirm-trigger` | `border-radius` | `default` | `--xh-shape-control` | date-picker 的 confirm-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-date-picker-confirm-trigger-radius` | `confirm-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-control` | date-picker 的 confirm-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-date-picker-confirm-trigger-shadow` | `confirm-trigger` | `box-shadow` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `none` | date-picker 的 confirm-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-date-picker-content-bg` | `content` | `background` | `default` | `--xh-bg-surface` | date-picker 的 content 部件 background 覆盖槽。 |
 | `--xh-date-picker-content-border` | `content` | `border` | `default` | `--xh-border-default` | date-picker 的 content 部件 border 覆盖槽。 |

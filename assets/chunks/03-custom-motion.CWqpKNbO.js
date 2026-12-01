@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`presence-custom`),t=document.getElementById(`presence-custom-toggle`),n=t.querySelector(`[data-xh-part="root"]`);t.addEventListener(`click`,()=>{e.present=!e.present,n.textContent=e.present?`收起提示`:`显示提示`})}export{e as default};

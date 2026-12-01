@@ -44,7 +44,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "scope",
     prompt: "这次改动动到哪一层？",
-    type: "single",
+    selectMode: "single",
     options: [
       { value: "ui", label: "只改界面" },
       { value: "api", label: "改到接口" },
@@ -54,7 +54,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "checks",
     prompt: "要顺带补哪些检查？",
-    type: "multiple",
+    selectMode: "multiple",
     options: [
       { value: "unit", label: "单元测试" },
       { value: "e2e", label: "端到端" },
@@ -63,7 +63,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "branch",
     prompt: "落到哪条分支？",
-    type: "single",
+    selectMode: "single",
     options: [
       { value: "main", label: "直接进主干" },
       { value: "feature", label: "先开一条特性分支" },
@@ -118,6 +118,123 @@ const sent = ref("");
   </XhQuestionFlowRoot>
   <p data-demo-output>收到：{{ sent || "（还没发送）" }}</p>
 </template>
+```
+
+```tsx
+import type { QuestionFlowQuestion } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhQuestionFlowCounter,
+  XhQuestionFlowFooter,
+  XhQuestionFlowGroup,
+  XhQuestionFlowItem,
+  XhQuestionFlowItemIndicator,
+  XhQuestionFlowItemText,
+  XhQuestionFlowLiveRegion,
+  XhQuestionFlowNextTrigger,
+  XhQuestionFlowPrevTrigger,
+  XhQuestionFlowPrompt,
+  XhQuestionFlowQuestion,
+  XhQuestionFlowResult,
+  XhQuestionFlowRoot,
+  XhQuestionFlowSkipTrigger,
+  XhQuestionFlowSubmitTrigger,
+  XhQuestionFlowTrack,
+  XhQuestionFlowViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const questions: QuestionFlowQuestion[] = [
+  {
+    id: "scope",
+    prompt: "这次改动动到哪一层？",
+    selectMode: "single",
+    options: [
+      { value: "ui", label: "只改界面" },
+      { value: "api", label: "改到接口" },
+      { value: "db", label: "连数据结构一起改" },
+    ],
+  },
+  {
+    id: "checks",
+    prompt: "要顺带补哪些检查？",
+    selectMode: "multiple",
+    options: [
+      { value: "unit", label: "单元测试" },
+      { value: "e2e", label: "端到端" },
+    ],
+  },
+  {
+    id: "branch",
+    prompt: "落到哪条分支？",
+    selectMode: "single",
+    options: [
+      { value: "main", label: "直接进主干" },
+      { value: "feature", label: "先开一条特性分支" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [sent, setSent] = useState("");
+
+  return (
+    <>
+      <XhQuestionFlowRoot
+        questions={questions}
+        style={{ maxWidth: "340px" }}
+        onSubmit={details => setSent(
+          Object.entries(details.answers)
+            .map(([id, values]) => `${id}=${values.join("、") || "未答"}`)
+            .join("；"),
+        )}
+      >
+        {({ isLast }) => (
+          <>
+            <XhQuestionFlowViewport>
+              <XhQuestionFlowTrack>
+                {questions.map(question => (
+                  <XhQuestionFlowQuestion key={question.id} questionId={question.id}>
+                    <XhQuestionFlowPrompt questionId={question.id}>{question.prompt}</XhQuestionFlowPrompt>
+                    <XhQuestionFlowGroup questionId={question.id}>
+                      {question.options.map(option => (
+                        <XhQuestionFlowItem
+                          key={option.value}
+                          questionId={question.id}
+                          optionValue={option.value}
+                        >
+                          {/* 记号由皮肤画：指示符留空即可，不必手打 */}
+                          <XhQuestionFlowItemIndicator questionId={question.id} optionValue={option.value} />
+                          <XhQuestionFlowItemText questionId={question.id} optionValue={option.value}>
+                            {option.label}
+                          </XhQuestionFlowItemText>
+                        </XhQuestionFlowItem>
+                      ))}
+                    </XhQuestionFlowGroup>
+                  </XhQuestionFlowQuestion>
+                ))}
+              </XhQuestionFlowTrack>
+            </XhQuestionFlowViewport>
+            <XhQuestionFlowResult>答案已送出</XhQuestionFlowResult>
+            <XhQuestionFlowFooter>
+              <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                <XhQuestionFlowPrevTrigger />
+                <XhQuestionFlowCounter />
+                <XhQuestionFlowNextTrigger />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <XhQuestionFlowSkipTrigger>跳过</XhQuestionFlowSkipTrigger>
+                <XhQuestionFlowSubmitTrigger>{isLast ? "发送" : "继续"}</XhQuestionFlowSubmitTrigger>
+              </div>
+            </XhQuestionFlowFooter>
+            <XhQuestionFlowLiveRegion />
+          </>
+        )}
+      </XhQuestionFlowRoot>
+      <p data-demo-output>{`收到：${sent || "（还没发送）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -198,7 +315,7 @@ const sent = ref("");
     {
       id: "scope",
       prompt: "这次改动动到哪一层？",
-      type: "single",
+      selectMode: "single",
       options: [
         { value: "ui", label: "只改界面" },
         { value: "api", label: "改到接口" },
@@ -208,7 +325,7 @@ const sent = ref("");
     {
       id: "checks",
       prompt: "要顺带补哪些检查？",
-      type: "multiple",
+      selectMode: "multiple",
       options: [
         { value: "unit", label: "单元测试" },
         { value: "e2e", label: "端到端" },
@@ -217,7 +334,7 @@ const sent = ref("");
     {
       id: "branch",
       prompt: "落到哪条分支？",
-      type: "single",
+      selectMode: "single",
       options: [
         { value: "main", label: "直接进主干" },
         { value: "feature", label: "先开一条特性分支" },
@@ -279,7 +396,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "tone",
     prompt: "文案用什么口吻？",
-    type: "single",
+    selectMode: "single",
     options: [
       { value: "plain", label: "平铺直叙" },
       { value: "warm", label: "亲切一点" },
@@ -288,7 +405,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "length",
     prompt: "篇幅控制在多长？",
-    type: "single",
+    selectMode: "single",
     optional: true,
     options: [
       { value: "short", label: "一句话" },
@@ -345,6 +462,111 @@ const log = ref("");
   </XhQuestionFlowRoot>
   <p data-demo-output>{{ log || "（还没操作）" }}</p>
 </template>
+```
+
+```tsx
+import type { QuestionFlowQuestion } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhQuestionFlowCounter,
+  XhQuestionFlowFooter,
+  XhQuestionFlowGroup,
+  XhQuestionFlowItem,
+  XhQuestionFlowItemIndicator,
+  XhQuestionFlowItemText,
+  XhQuestionFlowLiveRegion,
+  XhQuestionFlowNote,
+  XhQuestionFlowPrompt,
+  XhQuestionFlowQuestion,
+  XhQuestionFlowRoot,
+  XhQuestionFlowSkipTrigger,
+  XhQuestionFlowSubmitTrigger,
+  XhQuestionFlowTrack,
+  XhQuestionFlowViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const questions: QuestionFlowQuestion[] = [
+  {
+    id: "tone",
+    prompt: "文案用什么口吻？",
+    selectMode: "single",
+    options: [
+      { value: "plain", label: "平铺直叙" },
+      { value: "warm", label: "亲切一点" },
+    ],
+  },
+  {
+    id: "length",
+    prompt: "篇幅控制在多长？",
+    selectMode: "single",
+    optional: true,
+    options: [
+      { value: "short", label: "一句话" },
+      { value: "long", label: "一段话" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [log, setLog] = useState("");
+
+  return (
+    <>
+      <XhQuestionFlowRoot
+        questions={questions}
+        autoAdvance={false}
+        tone="neutral"
+        variant="subtle"
+        style={{ maxWidth: "340px" }}
+        translations={{ note: "自己写一句", notePlaceholder: "都不是，我想要…" }}
+        onSkip={details => setLog(`跳过了第 ${details.index + 1} 题`)}
+        onSubmit={details => setLog(
+          `自己写的：${Object.values(details.notes).filter(Boolean).join(" / ") || "（没写）"}`,
+        )}
+      >
+        {({ isLast }) => (
+          <>
+            <XhQuestionFlowViewport>
+              <XhQuestionFlowTrack>
+                {questions.map(question => (
+                  <XhQuestionFlowQuestion key={question.id} questionId={question.id}>
+                    <XhQuestionFlowPrompt questionId={question.id}>{question.prompt}</XhQuestionFlowPrompt>
+                    <XhQuestionFlowGroup questionId={question.id}>
+                      {question.options.map(option => (
+                        <XhQuestionFlowItem
+                          key={option.value}
+                          questionId={question.id}
+                          optionValue={option.value}
+                        >
+                          <XhQuestionFlowItemIndicator questionId={question.id} optionValue={option.value} />
+                          <XhQuestionFlowItemText questionId={question.id} optionValue={option.value}>
+                            {option.label}
+                          </XhQuestionFlowItemText>
+                        </XhQuestionFlowItem>
+                      ))}
+                    </XhQuestionFlowGroup>
+                    {/* 写了一句就算答过这一题，继续键随之亮起 */}
+                    <XhQuestionFlowNote questionId={question.id} />
+                  </XhQuestionFlowQuestion>
+                ))}
+              </XhQuestionFlowTrack>
+            </XhQuestionFlowViewport>
+            <XhQuestionFlowFooter>
+              <XhQuestionFlowCounter />
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <XhQuestionFlowSkipTrigger>跳过</XhQuestionFlowSkipTrigger>
+                <XhQuestionFlowSubmitTrigger>{isLast ? "发送" : "继续"}</XhQuestionFlowSubmitTrigger>
+              </div>
+            </XhQuestionFlowFooter>
+            <XhQuestionFlowLiveRegion />
+          </>
+        )}
+      </XhQuestionFlowRoot>
+      <p data-demo-output>{log || "（还没操作）"}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -404,7 +626,7 @@ const log = ref("");
     {
       id: "tone",
       prompt: "文案用什么口吻？",
-      type: "single",
+      selectMode: "single",
       options: [
         { value: "plain", label: "平铺直叙" },
         { value: "warm", label: "亲切一点" },
@@ -413,7 +635,7 @@ const log = ref("");
     {
       id: "length",
       prompt: "篇幅控制在多长？",
-      type: "single",
+      selectMode: "single",
       optional: true,
       options: [
         { value: "short", label: "一句话" },
@@ -470,7 +692,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "target",
     prompt: "先修哪一处？",
-    type: "single",
+    selectMode: "single",
     options: [
       { value: "crash", label: "崩溃" },
       { value: "slow", label: "卡顿" },
@@ -479,7 +701,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "when",
     prompt: "什么时候上线？",
-    type: "single",
+    selectMode: "single",
     options: [
       { value: "now", label: "今天" },
       { value: "week", label: "本周内" },
@@ -538,6 +760,116 @@ const answers = ref<QuestionFlowAnswers>({});
     <p data-demo-output>宿主手上的进度：第 {{ index + 1 }} 题；已答 {{ Object.keys(answers).length }} 题</p>
   </div>
 </template>
+```
+
+```tsx
+import type { QuestionFlowAnswers, QuestionFlowQuestion } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhQuestionFlowCounter,
+  XhQuestionFlowFooter,
+  XhQuestionFlowGroup,
+  XhQuestionFlowItem,
+  XhQuestionFlowItemIndicator,
+  XhQuestionFlowItemText,
+  XhQuestionFlowLiveRegion,
+  XhQuestionFlowNextTrigger,
+  XhQuestionFlowPrevTrigger,
+  XhQuestionFlowPrompt,
+  XhQuestionFlowQuestion,
+  XhQuestionFlowRoot,
+  XhQuestionFlowSubmitTrigger,
+  XhQuestionFlowTrack,
+  XhQuestionFlowViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const questions: QuestionFlowQuestion[] = [
+  {
+    id: "target",
+    prompt: "先修哪一处？",
+    selectMode: "single",
+    options: [
+      { value: "crash", label: "崩溃" },
+      { value: "slow", label: "卡顿" },
+    ],
+  },
+  {
+    id: "when",
+    prompt: "什么时候上线？",
+    selectMode: "single",
+    options: [
+      { value: "now", label: "今天" },
+      { value: "week", label: "本周内" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<QuestionFlowAnswers>({});
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", maxWidth: "340px" }}>
+      <div style={{ display: "flex", gap: "6px" }}>
+        {questions.map((question, i) => (
+          <XhButton key={question.id} size="sm" variant="outline" onClick={() => setIndex(i)}>
+            {`跳到第 ${i + 1} 题`}
+          </XhButton>
+        ))}
+      </div>
+      <XhQuestionFlowRoot
+        index={index}
+        onIndexChange={details => setIndex(details.index)}
+        answers={answers}
+        onAnswersChange={details => setAnswers(details.answers)}
+        questions={questions}
+        allowSkip={false}
+      >
+        {({ isLast }) => (
+          <>
+            <XhQuestionFlowViewport>
+              <XhQuestionFlowTrack>
+                {questions.map(question => (
+                  <XhQuestionFlowQuestion key={question.id} questionId={question.id}>
+                    <XhQuestionFlowPrompt questionId={question.id}>{question.prompt}</XhQuestionFlowPrompt>
+                    <XhQuestionFlowGroup questionId={question.id}>
+                      {question.options.map(option => (
+                        <XhQuestionFlowItem
+                          key={option.value}
+                          questionId={question.id}
+                          optionValue={option.value}
+                        >
+                          <XhQuestionFlowItemIndicator questionId={question.id} optionValue={option.value} />
+                          <XhQuestionFlowItemText questionId={question.id} optionValue={option.value}>
+                            {option.label}
+                          </XhQuestionFlowItemText>
+                        </XhQuestionFlowItem>
+                      ))}
+                    </XhQuestionFlowGroup>
+                  </XhQuestionFlowQuestion>
+                ))}
+              </XhQuestionFlowTrack>
+            </XhQuestionFlowViewport>
+            <XhQuestionFlowFooter>
+              <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                <XhQuestionFlowPrevTrigger />
+                <XhQuestionFlowCounter />
+                <XhQuestionFlowNextTrigger />
+              </div>
+              <XhQuestionFlowSubmitTrigger>{isLast ? "发送" : "继续"}</XhQuestionFlowSubmitTrigger>
+            </XhQuestionFlowFooter>
+            <XhQuestionFlowLiveRegion />
+          </>
+        )}
+      </XhQuestionFlowRoot>
+      <p data-demo-output>
+        {`宿主手上的进度：第 ${index + 1} 题；已答 ${Object.keys(answers).length} 题`}
+      </p>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -605,7 +937,7 @@ const answers = ref<QuestionFlowAnswers>({});
     {
       id: "target",
       prompt: "先修哪一处？",
-      type: "single",
+      selectMode: "single",
       options: [
         { value: "crash", label: "崩溃" },
         { value: "slow", label: "卡顿" },
@@ -614,7 +946,7 @@ const answers = ref<QuestionFlowAnswers>({});
     {
       id: "when",
       prompt: "什么时候上线？",
-      type: "single",
+      selectMode: "single",
       options: [
         { value: "now", label: "今天" },
         { value: "week", label: "本周内" },
@@ -672,7 +1004,7 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "scope",
     prompt: "这次改动动到哪一层？",
-    type: "single",
+    selectMode: "single",
     options: [
       { value: "ui", label: "只改界面" },
       { value: "api", label: "改到接口" },
@@ -717,6 +1049,77 @@ const questions: QuestionFlowQuestion[] = [
     </XhQuestionFlowRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { QuestionFlowQuestion } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhQuestionFlowFooter,
+  XhQuestionFlowGroup,
+  XhQuestionFlowItem,
+  XhQuestionFlowItemIndicator,
+  XhQuestionFlowItemText,
+  XhQuestionFlowPrompt,
+  XhQuestionFlowQuestion,
+  XhQuestionFlowRoot,
+  XhQuestionFlowSubmitTrigger,
+  XhQuestionFlowTrack,
+  XhQuestionFlowViewport,
+} from "@xihan-ui/react";
+
+const options = [
+  { value: "ui", label: "只改界面" },
+  { value: "api", label: "改到接口" },
+];
+
+const questions: QuestionFlowQuestion[] = [
+  {
+    id: "scope",
+    prompt: "这次改动动到哪一层？",
+    selectMode: "single",
+    options,
+  },
+];
+
+const sizes = ["sm", "md", "lg"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "340px" }}>
+      {sizes.map(size => (
+        <XhQuestionFlowRoot key={size} questions={questions} size={size}>
+          <XhQuestionFlowViewport>
+            <XhQuestionFlowTrack>
+              <XhQuestionFlowQuestion questionId="scope">
+                <XhQuestionFlowPrompt questionId="scope">
+                  {`这次改动动到哪一层？（${size}）`}
+                </XhQuestionFlowPrompt>
+                <XhQuestionFlowGroup questionId="scope">
+                  {options.map(option => (
+                    <XhQuestionFlowItem
+                      key={option.value}
+                      questionId="scope"
+                      optionValue={option.value}
+                    >
+                      <XhQuestionFlowItemIndicator questionId="scope" optionValue={option.value} />
+                      <XhQuestionFlowItemText questionId="scope" optionValue={option.value}>
+                        {option.label}
+                      </XhQuestionFlowItemText>
+                    </XhQuestionFlowItem>
+                  ))}
+                </XhQuestionFlowGroup>
+              </XhQuestionFlowQuestion>
+            </XhQuestionFlowTrack>
+          </XhQuestionFlowViewport>
+          <XhQuestionFlowFooter>
+            <XhQuestionFlowSubmitTrigger>发送</XhQuestionFlowSubmitTrigger>
+          </XhQuestionFlowFooter>
+        </XhQuestionFlowRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -803,7 +1206,7 @@ const questions: QuestionFlowQuestion[] = [
     {
       id: "scope",
       prompt: "这次改动动到哪一层？",
-      type: "single",
+      selectMode: "single",
       options: [
         { value: "ui", label: "只改界面" },
         { value: "api", label: "改到接口" },
@@ -816,7 +1219,7 @@ const questions: QuestionFlowQuestion[] = [
 
 ### 说明与多选上下限
 
-选项的 description 写进 item-description，跟着选项名一起念；多选的 minSelections / maxSelections 管选够与选满，数量要求写进题目说明 description 并描述选项组
+选项的 description 写进 item-description，跟着选项名一起念；多选的 minSelected / maxSelected 管选够与选满，数量要求写进题目说明 description 并描述选项组
 
 ```vue
 <script setup lang="ts">
@@ -844,7 +1247,7 @@ const questions: QuestionFlowQuestion[] = [
     id: "cadence",
     prompt: "按什么节奏发布？",
     description: "会影响发布说明的写法。",
-    type: "single",
+    selectMode: "single",
     options: [
       { value: "weekly", label: "每周", description: "小步快跑，回滚成本低" },
       { value: "monthly", label: "每月", description: "攒一批再发，说明写得更完整" },
@@ -853,10 +1256,10 @@ const questions: QuestionFlowQuestion[] = [
   {
     id: "checks",
     prompt: "上线前跑哪些检查？",
-    type: "multiple",
+    selectMode: "multiple",
     // 没写 description 时，数量要求代填成题目说明
-    minSelections: 2,
-    maxSelections: 3,
+    minSelected: 2,
+    maxSelected: 3,
     options: [
       { value: "unit", label: "单元测试" },
       { value: "e2e", label: "端到端", description: "约 20 分钟" },
@@ -914,6 +1317,115 @@ const sent = ref("");
   </XhQuestionFlowRoot>
   <p data-demo-output>收到：{{ sent || "（还没发送）" }}</p>
 </template>
+```
+
+```tsx
+import type { QuestionFlowQuestion } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhQuestionFlowDescription,
+  XhQuestionFlowFooter,
+  XhQuestionFlowGroup,
+  XhQuestionFlowItem,
+  XhQuestionFlowItemDescription,
+  XhQuestionFlowItemIndicator,
+  XhQuestionFlowItemText,
+  XhQuestionFlowLiveRegion,
+  XhQuestionFlowPrompt,
+  XhQuestionFlowQuestion,
+  XhQuestionFlowRoot,
+  XhQuestionFlowSubmitTrigger,
+  XhQuestionFlowTrack,
+  XhQuestionFlowViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const questions: QuestionFlowQuestion[] = [
+  {
+    id: "cadence",
+    prompt: "按什么节奏发布？",
+    description: "会影响发布说明的写法。",
+    selectMode: "single",
+    options: [
+      { value: "weekly", label: "每周", description: "小步快跑，回滚成本低" },
+      { value: "monthly", label: "每月", description: "攒一批再发，说明写得更完整" },
+    ],
+  },
+  {
+    id: "checks",
+    prompt: "上线前跑哪些检查？",
+    selectMode: "multiple",
+    // 没写 description 时，数量要求代填成题目说明
+    minSelected: 2,
+    maxSelected: 3,
+    options: [
+      { value: "unit", label: "单元测试" },
+      { value: "e2e", label: "端到端", description: "约 20 分钟" },
+      { value: "bench", label: "性能基准", description: "只在夜里跑" },
+      { value: "audit", label: "依赖安全扫描" },
+    ],
+  },
+];
+
+const translations = {
+  selectionRange: (min: number, max: number | undefined) => (max === undefined ? `至少选 ${min} 项` : `选 ${min} 到 ${max} 项`),
+};
+
+export default function Demo(): ReactNode {
+  const [sent, setSent] = useState("");
+
+  return (
+    <>
+      <XhQuestionFlowRoot
+        questions={questions}
+        translations={translations}
+        autoAdvance={false}
+        style={{ maxWidth: "360px" }}
+        onSubmit={details => setSent(
+          Object.entries(details.answers)
+            .map(([id, values]) => `${id}=${values.join("、")}`)
+            .join("；"),
+        )}
+      >
+        {({ isLast }) => (
+          <>
+            <XhQuestionFlowViewport>
+              <XhQuestionFlowTrack>
+                {questions.map(question => (
+                  <XhQuestionFlowQuestion key={question.id} questionId={question.id}>
+                    <XhQuestionFlowPrompt questionId={question.id}>{question.prompt}</XhQuestionFlowPrompt>
+                    {/* 留空：写上题目自带的说明，或多选的数量要求 */}
+                    <XhQuestionFlowDescription questionId={question.id} />
+                    <XhQuestionFlowGroup questionId={question.id}>
+                      {question.options.map(option => (
+                        <XhQuestionFlowItem key={option.value} questionId={question.id} optionValue={option.value}>
+                          <XhQuestionFlowItemIndicator questionId={question.id} optionValue={option.value} />
+                          <XhQuestionFlowItemText questionId={question.id} optionValue={option.value}>
+                            {option.label}
+                          </XhQuestionFlowItemText>
+                          {option.description && (
+                            <XhQuestionFlowItemDescription questionId={question.id} optionValue={option.value}>
+                              {option.description}
+                            </XhQuestionFlowItemDescription>
+                          )}
+                        </XhQuestionFlowItem>
+                      ))}
+                    </XhQuestionFlowGroup>
+                  </XhQuestionFlowQuestion>
+                ))}
+              </XhQuestionFlowTrack>
+            </XhQuestionFlowViewport>
+            <XhQuestionFlowFooter>
+              <XhQuestionFlowSubmitTrigger>{isLast ? "发送" : "继续"}</XhQuestionFlowSubmitTrigger>
+            </XhQuestionFlowFooter>
+            <XhQuestionFlowLiveRegion />
+          </>
+        )}
+      </XhQuestionFlowRoot>
+      <p data-demo-output>{`收到：${sent || "（还没发送）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -982,7 +1494,7 @@ const sent = ref("");
       id: "cadence",
       prompt: "按什么节奏发布？",
       description: "会影响发布说明的写法。",
-      type: "single",
+      selectMode: "single",
       options: [
         { value: "weekly", label: "每周", description: "小步快跑，回滚成本低" },
         { value: "monthly", label: "每月", description: "攒一批再发，说明写得更完整" },
@@ -991,10 +1503,10 @@ const sent = ref("");
     {
       id: "checks",
       prompt: "上线前跑哪些检查？",
-      type: "multiple",
+      selectMode: "multiple",
       // 没写 description 时，数量要求代填成题目说明
-      minSelections: 2,
-      maxSelections: 3,
+      minSelected: 2,
+      maxSelected: 3,
       options: [
         { value: "unit", label: "单元测试" },
         { value: "e2e", label: "端到端", description: "约 20 分钟" },
@@ -1036,7 +1548,7 @@ const sent = ref("");
 - 单选自动前进，多选等待用户点击继续：选中一项后隔一小段自动翻到下一题；连续更改时，每次更改都从整段延时重新计时。自动前进只走到下一题，末题上停止，不替用户提交。
 - 一个按钮两个身份：不是末题时为“继续”，末题时为“发送”。它原位切换 `data-mode` 与可访问名称，正在按它的用户不会按空。
 - 自由文本与选项同等有效：填写了“都不是，我想要……”即视为已作答，继续键随之可用。
-- 多选的数量要求：`minSelections` 管选够——选够之前继续键不可用（写了自由文本同样算作答）；`maxSelections` 管选满——选满之后其余未选项转为不可选（`aria-disabled`），取消一项又能再选，程序化的 `toggleOption` 守同一条上限。选项组带 `data-at-max` 供皮肤取用。
+- 多选的数量要求：`minSelected` 管选够——选够之前继续键不可用（写了自由文本同样算作答）；`maxSelected` 管选满——选满之后其余未选项转为不可选（`aria-disabled`），取消一项又能再选，程序化的 `toggleOption` 守同一条上限。选项组带 `data-at-max` 供皮肤取用。
 - 两种说明：题目的 `description` 写进 `description` 部件并成为选项组的描述，缺席时由多选的数量要求代填（文案取 `translations.selectionRange`）；选项的 `description` 写进 `item-description` 部件，排在选项之内另起一行。有没有题目说明看数据，没有时该部件收起。
 - 进度只播报一次：`counter` 部件 `aria-hidden`，逐题跳动的数字不进入活动区域；换题与提交由 `announcement` 读出一句。
 - 跳过是明确路径：`allowSkip` 关闭时整个跳过键收起，而不是保留一个不可用的按钮。末题上跳过即提交，否则最后一题没有出口。
@@ -1066,8 +1578,8 @@ const sent = ref("");
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-question-flow>` |
-| Vue 组件 | `XhQuestionFlowCounter` `XhQuestionFlowDescription` `XhQuestionFlowFooter` `XhQuestionFlowGroup` `XhQuestionFlowItem` `XhQuestionFlowItemDescription` `XhQuestionFlowItemIndicator` `XhQuestionFlowItemText` `XhQuestionFlowLiveRegion` `XhQuestionFlowNextTrigger` `XhQuestionFlowNote` `XhQuestionFlowPrevTrigger` `XhQuestionFlowPrompt` `XhQuestionFlowQuestion` `XhQuestionFlowResult` `XhQuestionFlowRoot` `XhQuestionFlowSkipTrigger` `XhQuestionFlowSubmitTrigger` `XhQuestionFlowTrack` `XhQuestionFlowViewport` |
-| 组合式函数 | `useQuestionFlow` |
+| Vue / React 组件 | `XhQuestionFlowCounter` `XhQuestionFlowDescription` `XhQuestionFlowFooter` `XhQuestionFlowGroup` `XhQuestionFlowItem` `XhQuestionFlowItemDescription` `XhQuestionFlowItemIndicator` `XhQuestionFlowItemText` `XhQuestionFlowLiveRegion` `XhQuestionFlowNextTrigger` `XhQuestionFlowNote` `XhQuestionFlowPrevTrigger` `XhQuestionFlowPrompt` `XhQuestionFlowQuestion` `XhQuestionFlowResult` `XhQuestionFlowRoot` `XhQuestionFlowSkipTrigger` `XhQuestionFlowSubmitTrigger` `XhQuestionFlowTrack` `XhQuestionFlowViewport` |
+| Vue 组合式函数 | `useQuestionFlow` |
 | 状态机 | `questionFlowMachine` |
 | 皮肤 | `@xihan-ui/styles/question-flow.css` |
 
@@ -1106,16 +1618,16 @@ const sent = ref("");
 | --- | --- | --- | --- |
 | `id` | `string` | 是 |  |
 | `prompt` | `string` |  | 题干。它同时是选项组的可访问名；未提供时回退为 translations 的兜底文案。 |
-| `type` | `QuestionFlowType` |  | single = 互斥单选（radiogroup），multiple = 多选（group + checkbox）。默认 single。 |
+| `selectMode` | `QuestionFlowSelectMode` |  | single = 互斥单选（radiogroup），multiple = 多选（group + checkbox）。默认 single。 |
 | `options` | `readonly QuestionFlowOption[]` | 是 |  |
 | `optional` | `boolean` |  | 允许不作答直接进入下一题。 |
 | `description` | `string` |  | 题目的补充说明，写进 description 部件并成为选项组的描述；缺席时由多选的数量要求代填。 |
-| `minSelections` | `number` |  | 多选至少选几项，默认 1。选够之前继续键不可用（写了自由文本同样算作答）。 只对 multiple 生效；非有限值或小于 1 按 1 算。 |
-| `maxSelections` | `number` |  | 多选最多选几项。选满之后其余未选项转为不可选（aria-disabled），取消一项又能再选。 只对 multiple 生效；非有限值或小于 1 当没给，小于 minSelections 时按 minSelections 算。 |
+| `minSelected` | `number` |  | 多选至少选几项，默认 1。选够之前继续键不可用（写了自由文本同样算作答）。 只对 multiple 生效；非有限值或小于 1 按 1 算。 |
+| `maxSelected` | `number` |  | 多选最多选几项。选满之后其余未选项转为不可选（aria-disabled），取消一项又能再选。 只对 multiple 生效；非有限值或小于 1 当没给，小于 minSelected 时按 minSelected 算。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1163,12 +1675,12 @@ const sent = ref("");
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'answering' \| 'submitted' |
+| `root` | 'submitted' \| 'answering' |
 | `item` | 'checked' \| 'unchecked' |
 | `item-indicator` | 'checked' \| 'unchecked' |
 | `item-text` | 'checked' \| 'unchecked' |
 | `item-description` | 'checked' \| 'unchecked' |
-| `result` | 'answering' \| 'submitted' |
+| `result` | 'submitted' \| 'answering' |
 
 以下名称仅用于内部状态机。
 
@@ -1244,7 +1756,7 @@ const sent = ref("");
 | `ArrowUp` / `ArrowLeft` | 焦点在当前题的选项上 | 焦点移到上一个可停留选项；单选时同时选中它 |
 | `Home` | 焦点在当前题的选项上 | 焦点移到首个可停留选项；单选时同时选中它 |
 | `End` | 焦点在当前题的选项上 | 焦点移到末个可停留选项；单选时同时选中它 |
-| `Space` | 焦点在当前题的选项上 | 切换该项。单选点已选中的那一项不取消；多选已选满 maxSelections 时，未选项转为不可选，按了不加，取消已选项照常 |
+| `Space` | 焦点在当前题的选项上 | 切换该项。单选点已选中的那一项不取消；多选已选满 maxSelected 时，未选项转为不可选，按了不加，取消已选项照常 |
 | `Enter` | 焦点在当前题的选项或自由文本上，且这一题答得能往下走 | 前进一题；已经在末题就交卷 |
 | `Space` | 按住当前题的未禁用选项 | 按住期间该选项投影 data-pressed，与指针 :active 同一副按压面（row 档只换面不缩放）；抬起、失焦、换题或交卷撤下。Enter 不是选项的激活键，不进按压面 |
 | `Enter` / `Space` | 按住未禁用的上一题 / 下一题 / 跳过 / 继续（发送）按钮 | 按住期间该按钮投影 data-pressed，与指针 :active 同一副按压面；抬起、失焦、换题或交卷撤下 |
@@ -1255,13 +1767,13 @@ const sent = ref("");
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `question` | `aria-hidden` | undefined \| 'true' |
-| `question` | `aria-label` | undefined \| translations.prompt |
-| `question` | `aria-labelledby` | `prompt` 部件的 id \| undefined |
+| `question` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `question` | `aria-label` | translations.prompt（条件成立时才出现） |
+| `question` | `aria-labelledby` | `prompt` 部件的 id（条件成立时才出现） |
 | `question` | `role` | 'group' |
-| `group` | `aria-describedby` | undefined \| `description` 部件的 id |
-| `group` | `aria-label` | undefined \| translations.options |
-| `group` | `aria-labelledby` | `prompt` 部件的 id \| undefined |
+| `group` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `group` | `aria-label` | translations.options（条件成立时才出现） |
+| `group` | `aria-labelledby` | `prompt` 部件的 id（条件成立时才出现） |
 | `group` | `role` | 'radiogroup' \| 'group' |
 | `item` | `aria-checked` | 'true' \| 'false' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
@@ -1299,7 +1811,7 @@ const sent = ref("");
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-size` | props.size |
-| `root` | `data-state` | 'answering' \| 'submitted' |
+| `root` | `data-state` | 'submitted' \| 'answering' |
 | `root` | `data-tone` | props.tone |
 | `root` | `data-variant` | props.variant |
 | `question` | `data-current` | ''（条件成立时才出现） |
@@ -1312,12 +1824,12 @@ const sent = ref("");
 | `item` | `data-xh-action-control` | '' |
 | `item` | `data-xh-action-display` | 'always' |
 | `item` | `data-xh-action-profile` | 'row' |
-| `item` | `data-xh-action-size` | props.size |
+| `item` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `item` | `data-xh-action-variant` | 'ghost' |
 | `item-indicator` | `data-select-mode` | 'single' \| 'multiple' |
 | `item-indicator` | `data-state` | 'checked' \| 'unchecked' |
-| `item-indicator` | `data-xh-check-mark` | undefined \| 'checked' \| 'unchecked' |
-| `item-indicator` | `data-xh-check-mark-profile` | undefined \| 'box' |
+| `item-indicator` | `data-xh-check-mark` | 'checked' \| 'unchecked'（条件成立时才出现） |
+| `item-indicator` | `data-xh-check-mark-profile` | 'box'（条件成立时才出现） |
 | `item-text` | `data-state` | 'checked' \| 'unchecked' |
 | `item-text` | `data-value` | item.value |
 | `item-description` | `data-state` | 'checked' \| 'unchecked' |
@@ -1329,6 +1841,7 @@ const sent = ref("");
 | `prev-trigger` | `data-xh-action-profile` | 'icon' |
 | `prev-trigger` | `data-xh-action-size` | 'xs' |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
@@ -1336,12 +1849,13 @@ const sent = ref("");
 | `next-trigger` | `data-xh-action-profile` | 'icon' |
 | `next-trigger` | `data-xh-action-size` | 'xs' |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `skip-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `skip-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `skip-trigger` | `data-xh-action-control` | '' |
 | `skip-trigger` | `data-xh-action-display` | 'always' |
 | `skip-trigger` | `data-xh-action-profile` | 'text' |
-| `skip-trigger` | `data-xh-action-size` | props.size |
+| `skip-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `skip-trigger` | `data-xh-action-variant` | 'ghost' |
 | `submit-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `submit-trigger` | `data-mode` | 'send' \| 'continue' |
@@ -1350,11 +1864,12 @@ const sent = ref("");
 | `submit-trigger` | `data-xh-action-control` | '' |
 | `submit-trigger` | `data-xh-action-display` | 'always' |
 | `submit-trigger` | `data-xh-action-profile` | 'text' |
-| `submit-trigger` | `data-xh-action-size` | props.size |
+| `submit-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `submit-trigger` | `data-xh-action-variant` | 'solid' |
 | `submit-trigger` | `data-xh-ink-surface` | '' |
-| `result` | `data-state` | 'answering' \| 'submitted' |
-| `result` | `data-tone` | 'success' \| undefined |
+| `result` | `data-state` | 'submitted' \| 'answering' |
+| `result` | `data-tone` | 'success'（条件成立时才出现） |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1371,7 +1886,7 @@ const sent = ref("");
 | `--xh-question-flow-action-radius` | `skip-trigger`<br>`submit-trigger` | `border-radius` | `default` | `--xh-shape-control` | question-flow 的 skip-trigger、submit-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-question-flow-bg` | `root` | `background` | `default`<br>`variant=subtle` | `--xh-_tone-subtle`<br>`--xh-bg-surface` | question-flow 的 root 部件 background 覆盖槽。 |
 | `--xh-question-flow-border` | `root` | `border` | `default` | `--xh-border-default` | question-flow 的 root 部件 border 覆盖槽。 |
-| `--xh-question-flow-counter-fg` | `counter` | `color` | `default` | `--xh-fg-subtle` | question-flow 的 counter 部件 color 覆盖槽。 |
+| `--xh-question-flow-counter-fg` | `counter` | `color` | `default` | `--xh-fg-muted` | question-flow 的 counter 部件 color 覆盖槽。 |
 | `--xh-question-flow-counter-font-size` | `counter` | `font-size` | `default` | `--xh-text-caption-size` | question-flow 的 counter 部件 font-size 覆盖槽。 |
 | `--xh-question-flow-description-fg` | `description` | `color` | `default` | `--xh-fg-muted` | question-flow 的 description 部件 color 覆盖槽。 |
 | `--xh-question-flow-description-font-size` | `description` | `font-size` | `default` | `--xh-text-secondary-size` | question-flow 的 description 部件 font-size 覆盖槽。 |
@@ -1390,12 +1905,12 @@ const sent = ref("");
 | `--xh-question-flow-indicator-radius` | `item-indicator` | `border-radius` | `default` | `--xh-shape-inset` | question-flow 的 item-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-question-flow-indicator-radius-single` | `item-indicator` | `border-radius` | `select-mode=single` | `--xh-shape-circle` | question-flow 的 item-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-question-flow-indicator-size` | `item-description`<br>`item-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size`<br>`padding-inline-start` | `default`<br>`empty`<br>`select-mode=single` | `--xh-_question-flow-indicator` | question-flow 的 item-description、item-indicator 部件 --xh-icon-size、block-size、inline-size、padding-inline-start 覆盖槽。 |
-| `--xh-question-flow-item-bg` | `item` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-question-flow-item-bg` | `item` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-question-flow-item-bg-hover` | `item` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | question-flow 的 item 部件 background-color 覆盖槽。 |
 | `--xh-question-flow-item-description-fg` | `item-description` | `color` | `default` | `--xh-fg-subtle` | question-flow 的 item-description 部件 color 覆盖槽。 |
 | `--xh-question-flow-item-description-font-size` | `item-description` | `font-size` | `default` | `--xh-text-caption-size` | question-flow 的 item-description 部件 font-size 覆盖槽。 |
-| `--xh-question-flow-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-muted` | question-flow 的 item 部件 color 覆盖槽。 |
-| `--xh-question-flow-item-fg-checked` | `item` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=checked` | `--xh-fg-default` | question-flow 的 item 部件 color 覆盖槽。 |
+| `--xh-question-flow-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-muted` | question-flow 的 item 部件 color 覆盖槽。 |
+| `--xh-question-flow-item-fg-checked` | `item` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=checked` | `--xh-fg-default` | question-flow 的 item 部件 color 覆盖槽。 |
 | `--xh-question-flow-item-font-size` | `item` | `font-size` | `default` | `--xh-_question-flow-font-size` | question-flow 的 item 部件 font-size 覆盖槽。 |
 | `--xh-question-flow-item-gap` | `item`<br>`item-description` | `gap`<br>`padding-inline-start` | `default` | `--xh-space-1_5` | question-flow 的 item、item-description 部件 gap、padding-inline-start 覆盖槽。 |
 | `--xh-question-flow-item-px` | `item` | `padding-inline` | `default` | `--xh-space-2` | question-flow 的 item 部件 padding-inline 覆盖槽。 |
@@ -1413,7 +1928,7 @@ const sent = ref("");
 | `--xh-question-flow-note-px` | `note` | `padding-inline` | `default` | `--xh-space-2` | question-flow 的 note 部件 padding-inline 覆盖槽。 |
 | `--xh-question-flow-note-py` | `note` | `padding-block` | `default` | `--xh-space-1_5` | question-flow 的 note 部件 padding-block 覆盖槽。 |
 | `--xh-question-flow-note-radius` | `note` | `border-radius` | `default` | `--xh-shape-control` | question-flow 的 note 部件 border-radius 覆盖槽。 |
-| `--xh-question-flow-padding` | `root` | `padding` | `default` | `--xh-_question-flow-p` | question-flow 的 root 部件 padding 覆盖槽。 |
+| `--xh-question-flow-p` | `root` | `padding` | `default` | `--xh-_question-flow-p` | question-flow 的 root 部件 padding 覆盖槽。 |
 | `--xh-question-flow-placeholder-fg` | `note` | `color` | `placeholder` | `--xh-fg-subtle` | question-flow 的 note 部件 color 覆盖槽。 |
 | `--xh-question-flow-prompt-fg` | `prompt` | `color` | `default` | `--xh-fg-default` | question-flow 的 prompt 部件 color 覆盖槽。 |
 | `--xh-question-flow-prompt-font-size` | `prompt` | `font-size` | `default` | `--xh-text-label-size` | question-flow 的 prompt 部件 font-size 覆盖槽。 |
@@ -1430,22 +1945,22 @@ const sent = ref("");
 | `--xh-question-flow-result-py` | `result` | `padding-block` | `default` | `0` | question-flow 的 result 部件 padding-block 覆盖槽。 |
 | `--xh-question-flow-result-radius` | `result` | `border-radius` | `default` | `--xh-shape-control` | question-flow 的 result 部件 border-radius 覆盖槽。 |
 | `--xh-question-flow-shadow` | `root` | `box-shadow` | `default` | `none` | question-flow 的 root 部件 box-shadow 覆盖槽。 |
-| `--xh-question-flow-skip-bg` | `skip-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 skip-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-question-flow-skip-bg` | `skip-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 skip-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-question-flow-skip-bg-hover` | `skip-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | question-flow 的 skip-trigger 部件 background-color 覆盖槽。 |
-| `--xh-question-flow-skip-fg` | `skip-trigger` | `color` | `default` | `--xh-fg-muted` | question-flow 的 skip-trigger 部件 color 覆盖槽。 |
+| `--xh-question-flow-skip-fg` | `skip-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | question-flow 的 skip-trigger 部件 color 覆盖槽。 |
 | `--xh-question-flow-skip-fg-hover` | `skip-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | question-flow 的 skip-trigger 部件 color 覆盖槽。 |
-| `--xh-question-flow-step-bg` | `next-trigger`<br>`prev-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 next-trigger、prev-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-question-flow-step-bg` | `next-trigger`<br>`prev-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 next-trigger、prev-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-question-flow-step-bg-hover` | `next-trigger`<br>`prev-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | question-flow 的 next-trigger、prev-trigger 部件 background-color 覆盖槽。 |
-| `--xh-question-flow-step-fg` | `next-trigger`<br>`prev-trigger` | `color` | `default` | `--xh-fg-subtle` | question-flow 的 next-trigger、prev-trigger 部件 color 覆盖槽。 |
+| `--xh-question-flow-step-fg` | `next-trigger`<br>`prev-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-subtle` | question-flow 的 next-trigger、prev-trigger 部件 color 覆盖槽。 |
 | `--xh-question-flow-step-fg-hover` | `next-trigger`<br>`prev-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | question-flow 的 next-trigger、prev-trigger 部件 color 覆盖槽。 |
-| `--xh-question-flow-step-padding` | `next-trigger`<br>`prev-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | question-flow 的 next-trigger、prev-trigger 部件 padding-inline 覆盖槽。 |
+| `--xh-question-flow-step-px` | `next-trigger`<br>`prev-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | question-flow 的 next-trigger、prev-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-question-flow-step-radius` | `next-trigger`<br>`prev-trigger` | `border-radius` | `default` | `--xh-shape-inset` | question-flow 的 next-trigger、prev-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-question-flow-step-size` | `next-trigger`<br>`prev-trigger` | `block-size`<br>`inline-size`<br>`min-block-size` | `default`<br>`xh-action-profile=icon`<br>`xh-action-profile=row` | `--xh-_action-profile-visual-size` | question-flow 的 next-trigger、prev-trigger 部件 block-size、inline-size、min-block-size 覆盖槽。 |
-| `--xh-question-flow-submit-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-question-flow-submit-bg-active` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | question-flow 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-question-flow-submit-bg` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | question-flow 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-question-flow-submit-bg-hover` | `submit-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | question-flow 的 submit-trigger 部件 background-color 覆盖槽。 |
 | `--xh-question-flow-submit-bg-off` | `submit-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | question-flow 的 submit-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-question-flow-submit-fg` | `submit-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | question-flow 的 submit-trigger 部件 color 覆盖槽。 |
+| `--xh-question-flow-submit-bg-pressed` | `submit-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | question-flow 的 submit-trigger 部件 background-color 覆盖槽。 |
+| `--xh-question-flow-submit-fg` | `submit-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | question-flow 的 submit-trigger 部件 color 覆盖槽。 |
 | `--xh-question-flow-submit-shadow` | `submit-trigger` | `box-shadow` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_highlight-tone` | question-flow 的 submit-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-question-flow-track-gap` | `track` | `gap` | `default` | `--xh-_question-flow-gap` | question-flow 的 track 部件 gap 覆盖槽。 |
 | `--xh-question-flow-track-y` | `track` | `translate` | `default` | `--xh-_question-flow-track-y` | question-flow 的 track 部件 translate 覆盖槽。 |

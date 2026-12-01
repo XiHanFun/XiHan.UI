@@ -33,6 +33,24 @@ import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhWatermarkRoot text="XiHan · 内部资料">
+      <XhWatermarkContent>
+        <div style={{ inlineSize: "320px", padding: "24px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+          <strong>季度报告</strong>
+          <p style={{ marginBlockEnd: 0 }}>本季度活跃用户增长 18.6%，核心功能使用率持续提升。</p>
+        </div>
+      </XhWatermarkContent>
+    </XhWatermarkRoot>
+  );
+}
+```
+
 ```html
 <xh-watermark text="XiHan · 内部资料" style="display: block">
   <div data-xh-part="root">
@@ -75,6 +93,26 @@ const lines = ["曦寒前端组件库", "zhaifanhua@gmail.com", "2026-08-11"];
     </XhWatermarkContent>
   </XhWatermarkRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/react";
+
+const lines = ["曦寒前端组件库", "zhaifanhua@gmail.com", "2026-08-11"];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhWatermarkRoot text={lines} fontSize={13}>
+      <XhWatermarkContent>
+        <div style={{ inlineSize: "320px", padding: "32px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+          <strong>设计稿预览</strong>
+          <p style={{ marginBlockEnd: 0 }}>该内容仅供项目成员评审。</p>
+        </div>
+      </XhWatermarkContent>
+    </XhWatermarkRoot>
+  );
+}
 ```
 
 ```html
@@ -129,6 +167,39 @@ const looks = [
     </XhWatermarkRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/react";
+
+const looks = [
+  { label: "默认", rotate: undefined, gap: undefined, fontSize: undefined, opacity: undefined },
+  { label: "紧凑", rotate: 0, gap: 8, fontSize: 12, opacity: 0.18 },
+  { label: "宽松", rotate: -45, gap: 56, fontSize: 18, opacity: 0.12 },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {looks.map(l => (
+        <XhWatermarkRoot
+          key={l.label}
+          text="曦寒"
+          rotate={l.rotate}
+          gap={l.gap}
+          fontSize={l.fontSize}
+          opacity={l.opacity}
+          style={{ inlineSize: "220px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}
+        >
+          <XhWatermarkContent>
+            <div style={{ padding: "16px", blockSize: "160px", fontSize: "13px" }}>{l.label}</div>
+          </XhWatermarkContent>
+        </XhWatermarkRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -216,6 +287,24 @@ import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhWatermarkRoot text="机密" style={{ "--xh-watermark-fg": "var(--xh-fg-danger)" } as CSSProperties}>
+      <XhWatermarkContent>
+        <div style={{ inlineSize: "320px", padding: "32px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+          <strong>财务摘要</strong>
+          <p style={{ marginBlockEnd: 0 }}>仅限授权成员查看。</p>
+        </div>
+      </XhWatermarkContent>
+    </XhWatermarkRoot>
+  );
+}
+```
+
 ```html
 <xh-watermark text="机密" style="display: block; --xh-watermark-fg: var(--xh-fg-danger)">
   <div data-xh-part="root">
@@ -248,6 +337,24 @@ import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/vue";
     </XhWatermarkContent>
   </XhWatermarkRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhWatermarkContent, XhWatermarkRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhWatermarkRoot text="XiHan" image="/images/demo-avatar.svg" imageSize={{ width: 40, height: 40 }}>
+      <XhWatermarkContent>
+        <div style={{ inlineSize: "320px", padding: "24px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+          <strong>设计稿预览</strong>
+          <p style={{ marginBlockEnd: 0 }}>预览版本仅供内部评审，请勿外传。</p>
+        </div>
+      </XhWatermarkContent>
+    </XhWatermarkRoot>
+  );
+}
 ```
 
 ```html
@@ -284,6 +391,23 @@ const on = ref(false);
   <XhButton variant="outline" @click="on = !on">{{ on ? "撤下全屏水印" : "铺上全屏水印" }}</XhButton>
   <XhWatermarkRoot v-if="on" fullscreen text="XiHan · 内部资料" />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhWatermarkRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [on, setOn] = useState(false);
+
+  return (
+    <>
+      <XhButton variant="outline" onClick={() => setOn(!on)}>{on ? "撤下全屏水印" : "铺上全屏水印"}</XhButton>
+      {on ? <XhWatermarkRoot fullscreen text="XiHan · 内部资料" /> : null}
+    </>
+  );
+}
 ```
 
 ```html
@@ -347,7 +471,7 @@ const on = ref(false);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-watermark>` |
-| Vue 组件 | `XhWatermarkContent` `XhWatermarkRoot` |
+| Vue / React 组件 | `XhWatermarkContent` `XhWatermarkRoot` |
 | 状态机 | `watermarkMachine` |
 | 皮肤 | `@xihan-ui/styles/watermark.css` |
 

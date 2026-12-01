@@ -32,6 +32,23 @@ import { XhFlex } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhFlex } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFlex align="center" gap="sm" aria-label="水平排列占位区块">
+      <span data-demo-block="square" data-tone="brand" />
+      <XhFlex orientation="vertical" gap="xs">
+        <span data-demo-block="line" data-tone="info" style={{ "--xh-demo-block-inline-size": "96px" } as CSSProperties} />
+        <span data-demo-block="line" data-tone="neutral" style={{ "--xh-demo-block-inline-size": "64px" } as CSSProperties} />
+      </XhFlex>
+    </XhFlex>
+  );
+}
+```
+
 ```html
 <xh-flex align="center" gap="sm" aria-label="水平排列占位区块" style="display: contents">
   <div data-xh-part="root">
@@ -81,6 +98,30 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhFlex } from "@xihan-ui/react";
+
+const items = [
+  { id: "设计", tone: "brand" },
+  { id: "开发", tone: "info" },
+  { id: "测试", tone: "success" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFlex orientation="vertical" gap="lg">
+      <XhFlex gap="sm">
+        {items.map(item => <span key={item.id} data-demo-block data-tone={item.tone} style={{ "--xh-demo-block-inline-size": "72px" } as CSSProperties} />)}
+      </XhFlex>
+      <XhFlex orientation="vertical" gap="sm" style={{ inlineSize: "120px" }}>
+        {items.map(item => <span key={item.id} data-demo-block data-tone={item.tone} />)}
+      </XhFlex>
+    </XhFlex>
+  );
+}
+```
+
 ```html
 <xh-flex id="flex-direction" orientation="vertical" gap="lg" style="display: contents">
   <div data-xh-part="root">
@@ -116,6 +157,26 @@ import { XhFlex } from "@xihan-ui/vue";
     <span data-demo-block="line" data-tone="success" style="--xh-demo-block-inline-size: 64px" />
   </XhFlex>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhFlex } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFlex align="center" justify="between" aria-label="两端对齐占位区块" style={{ inlineSize: "min(360px, 100%)", padding: "16px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+      <XhFlex align="center" gap="sm">
+        <span data-demo-block="square" data-tone="brand" />
+        <XhFlex orientation="vertical" gap="xs">
+          <span data-demo-block="line" data-tone="info" style={{ "--xh-demo-block-inline-size": "88px" } as CSSProperties} />
+          <span data-demo-block="line" data-tone="neutral" style={{ "--xh-demo-block-inline-size": "48px" } as CSSProperties} />
+        </XhFlex>
+      </XhFlex>
+      <span data-demo-block="line" data-tone="success" style={{ "--xh-demo-block-inline-size": "64px" } as CSSProperties} />
+    </XhFlex>
+  );
+}
 ```
 
 ```html
@@ -157,6 +218,32 @@ const groups = [
     </XhFlex>
   </XhFlex>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhFlex } from "@xihan-ui/react";
+
+const groups = [
+  { gap: "sm", label: "紧凑" },
+  { gap: "md", label: "标准" },
+  { gap: "lg", label: "宽松" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFlex orientation="vertical" gap="md">
+      {groups.map(group => (
+        <XhFlex key={group.gap} align="center" gap="md">
+          <span style={{ inlineSize: "48px", color: "var(--xh-fg-muted)" }}>{group.label}</span>
+          <XhFlex gap={group.gap}>
+            {[1, 2, 3].map(item => <span key={item} data-demo-block="square" data-tone="brand" style={{ inlineSize: "28px", blockSize: "28px" }} />)}
+          </XhFlex>
+        </XhFlex>
+      ))}
+    </XhFlex>
+  );
+}
 ```
 
 ```html
@@ -217,6 +304,41 @@ const tags = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhFlex } from "@xihan-ui/react";
+
+const tags = [
+  { id: 1, tone: "brand", width: "56px" },
+  { id: 2, tone: "info", width: "72px" },
+  { id: 3, tone: "success", width: "64px" },
+  { id: 4, tone: "warning", width: "80px" },
+  { id: 5, tone: "danger", width: "68px" },
+] as const;
+
+function tagStyle(width: string): CSSProperties {
+  return {
+    "--xh-demo-block-inline-size": width,
+    "--xh-demo-block-block-size": "24px",
+    "--xh-demo-block-radius": "var(--xh-shape-pill)",
+  } as CSSProperties;
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFlex orientation="vertical" gap="lg">
+      <XhFlex wrap gap="sm" style={{ maxInlineSize: "280px" }}>
+        {tags.map(tag => <span key={tag.id} data-demo-block data-tone={tag.tone} style={tagStyle(tag.width)} />)}
+      </XhFlex>
+      <XhFlex inline gap="xs" aria-label="行内占位区块">
+        <span data-demo-block data-tone="brand" style={tagStyle("68px")} />
+        <span data-demo-block data-tone="success" style={tagStyle("60px")} />
+      </XhFlex>
+    </XhFlex>
+  );
+}
+```
+
 ```html
 <xh-flex id="flex-wrap" orientation="vertical" gap="lg" style="display: contents">
   <div data-xh-part="root">
@@ -256,6 +378,31 @@ const tones = ["brand", "info", "success", "danger"] as const;
     />
   </XhFlex>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhFlex } from "@xihan-ui/react";
+
+const ruleStyle = {
+  display: "block",
+  inlineSize: "1px",
+  blockSize: "1em",
+  background: "var(--xh-border-default)",
+};
+
+const actions = ["编辑", "复制", "归档", "删除"];
+const tones = ["brand", "info", "success", "danger"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFlex gap="sm" split={<span style={ruleStyle} />}>
+      {actions.map((action, index) => (
+        <span key={action} data-demo-block="line" data-tone={tones[index]} aria-label={action} style={{ "--xh-demo-block-inline-size": "48px" } as CSSProperties} />
+      ))}
+    </XhFlex>
+  );
+}
 ```
 
 ```html
@@ -305,6 +452,29 @@ const items = [
     <span v-for="item in items" :key="item.id" data-demo-block :data-tone="item.tone" style="flex: 1" />
   </XhFlex>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhFlex } from "@xihan-ui/react";
+
+const items = [
+  { id: "设计", tone: "brand" },
+  { id: "开发", tone: "info" },
+  { id: "测试", tone: "success" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFlex
+      orientation={{ base: "vertical", md: "horizontal" }}
+      gap={{ base: "sm", md: "lg" }}
+      style={{ inlineSize: "min(560px, 100%)" }}
+    >
+      {items.map(item => <span key={item.id} data-demo-block data-tone={item.tone} style={{ flex: 1 }} />)}
+    </XhFlex>
+  );
+}
 ```
 
 ```html
@@ -361,7 +531,7 @@ const items = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-flex>` |
-| Vue 组件 | `XhFlex` `XhFlexSplit` |
+| Vue / React 组件 | `XhFlex` `XhFlexSplit` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/flex.css` |
 
@@ -433,27 +603,27 @@ const items = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-align` | align.base |
-| `root` | `data-align-lg` | align.lg |
-| `root` | `data-align-md` | align.md |
-| `root` | `data-align-sm` | align.sm |
-| `root` | `data-align-xl` | align.xl |
-| `root` | `data-gap` | gap.base |
-| `root` | `data-gap-lg` | gap.lg |
-| `root` | `data-gap-md` | gap.md |
-| `root` | `data-gap-sm` | gap.sm |
-| `root` | `data-gap-xl` | gap.xl |
+| `root` | `data-align` | 'start' \| 'end' \| 'center' \| 'stretch' \| 'baseline'（条件成立时才出现） |
+| `root` | `data-align-lg` | 'start' \| 'end' \| 'center' \| 'stretch' \| 'baseline'（条件成立时才出现） |
+| `root` | `data-align-md` | 'start' \| 'end' \| 'center' \| 'stretch' \| 'baseline'（条件成立时才出现） |
+| `root` | `data-align-sm` | 'start' \| 'end' \| 'center' \| 'stretch' \| 'baseline'（条件成立时才出现） |
+| `root` | `data-align-xl` | 'start' \| 'end' \| 'center' \| 'stretch' \| 'baseline'（条件成立时才出现） |
+| `root` | `data-gap` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
+| `root` | `data-gap-lg` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
+| `root` | `data-gap-md` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
+| `root` | `data-gap-sm` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
+| `root` | `data-gap-xl` | 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xs'（条件成立时才出现） |
 | `root` | `data-inline` | ''（条件成立时才出现） |
-| `root` | `data-justify` | justify.base |
-| `root` | `data-justify-lg` | justify.lg |
-| `root` | `data-justify-md` | justify.md |
-| `root` | `data-justify-sm` | justify.sm |
-| `root` | `data-justify-xl` | justify.xl |
-| `root` | `data-orientation` | orientation.base |
-| `root` | `data-orientation-lg` | orientation.lg |
-| `root` | `data-orientation-md` | orientation.md |
-| `root` | `data-orientation-sm` | orientation.sm |
-| `root` | `data-orientation-xl` | orientation.xl |
+| `root` | `data-justify` | 'start' \| 'end' \| 'center' \| 'between' \| 'around' \| 'evenly'（条件成立时才出现） |
+| `root` | `data-justify-lg` | 'start' \| 'end' \| 'center' \| 'between' \| 'around' \| 'evenly'（条件成立时才出现） |
+| `root` | `data-justify-md` | 'start' \| 'end' \| 'center' \| 'between' \| 'around' \| 'evenly'（条件成立时才出现） |
+| `root` | `data-justify-sm` | 'start' \| 'end' \| 'center' \| 'between' \| 'around' \| 'evenly'（条件成立时才出现） |
+| `root` | `data-justify-xl` | 'start' \| 'end' \| 'center' \| 'between' \| 'around' \| 'evenly'（条件成立时才出现） |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `data-orientation-lg` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `data-orientation-md` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `data-orientation-sm` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `data-orientation-xl` | 'horizontal' \| 'vertical'（条件成立时才出现） |
 | `root` | `data-wrap` | ''（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->

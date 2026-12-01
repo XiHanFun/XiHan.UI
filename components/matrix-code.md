@@ -26,6 +26,15 @@ import { XhMatrixCode } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhMatrixCode value="https://ui.xihanfun.com" />;
+}
+```
+
 ```html
 <xh-matrix-code value="https://ui.xihanfun.com">
   <svg data-xh-part="root"></svg>
@@ -75,6 +84,40 @@ const text = "SN-2026-0915-0001";
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+const text = "SN-2026-0915-0001";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "end" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={text} pixelSize={120} />
+        <span style={{ fontSize: "12px" }}>qr</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode format="data-matrix" value={text} pixelSize={120} />
+        <span style={{ fontSize: "12px" }}>data-matrix</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode format="data-matrix" value={text} rectangular pixelSize={240} />
+        <span style={{ fontSize: "12px" }}>data-matrix · rectangular</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode format="pdf417" value={text} pixelSize={240} />
+        <span style={{ fontSize: "12px" }}>pdf417</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode format="aztec" value={text} pixelSize={120} />
+        <span style={{ fontSize: "12px" }}>aztec</span>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -132,6 +175,27 @@ const text = "https://ui.xihanfun.com/components/matrix-code";
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+const levels = ["L", "M", "Q", "H"] as const;
+const text = "https://ui.xihanfun.com/components/matrix-code";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {levels.map(level => (
+        <div key={level} style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+          <XhMatrixCode value={text} level={level} pixelSize={120} />
+          <span style={{ fontSize: "12px" }}>{level}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -193,6 +257,33 @@ const text = "https://ui.xihanfun.com";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+const text = "https://ui.xihanfun.com";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: "16px" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={text} pixelSize={96} />
+        <span style={{ fontSize: "12px" }}>96px · 静区 4</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={text} pixelSize={144} />
+        <span style={{ fontSize: "12px" }}>144px · 静区 4</span>
+      </div>
+      {/* 静区归零后码面顶到边上；印刷或贴在深色底上时四周得自己再留白，否则扫不出来 */}
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={text} pixelSize={144} margin={0} />
+        <span style={{ fontSize: "12px" }}>144px · 静区 0</span>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; align-items: end; gap: 16px">
   <div style="display: grid; gap: 6px; justify-items: center">
@@ -240,6 +331,28 @@ const text = ref("https://ui.xihanfun.com");
     <XhMatrixCode :value="text" :pixel-size="140" label="曦寒 UI 文档站二维码" />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode, XhTextFieldControl, XhTextFieldInput, XhTextFieldRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [text, setText] = useState("https://ui.xihanfun.com");
+
+  return (
+    <div style={{ display: "grid", gap: "12px", justifyItems: "start" }}>
+      <XhTextFieldRoot value={text} onValueChange={details => setText(details.value)}>
+        <XhTextFieldControl>
+          <XhTextFieldInput aria-label="要编码的内容" />
+        </XhTextFieldControl>
+      </XhTextFieldRoot>
+      {/* 内容清空时不画码，读屏也读不到这块 */}
+      <XhMatrixCode value={text} pixelSize={140} label="曦寒 UI 文档站二维码" />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -299,6 +412,28 @@ const text = "https://ui.xihanfun.com/components/matrix-code";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+const shapes = ["square", "dot", "rounded"] as const;
+const text = "https://ui.xihanfun.com/components/matrix-code";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {shapes.map(shape => (
+        <div key={shape} style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+          {/* 时序图形与校正图形不跟着变形：它们是透视校正的几何基准 */}
+          <XhMatrixCode value={text} moduleShape={shape} pixelSize={128} />
+          <span style={{ fontSize: "12px" }}>{shape}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
   <!-- 时序图形与校正图形不跟着变形：它们是透视校正的几何基准 -->
@@ -352,6 +487,32 @@ const text = "https://ui.xihanfun.com/components/matrix-code";
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+const shapes = ["square", "rounded"] as const;
+const text = "https://ui.xihanfun.com/components/matrix-code";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {shapes.map(shape => (
+        <div key={shape} style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+          <XhMatrixCode value={text} eyeShape={shape} pixelSize={128} />
+          <span style={{ fontSize: "12px" }}>{shape}</span>
+        </div>
+      ))}
+      {/* 码点与码眼各挑各的，两条 path 分开出几何 */}
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={text} moduleShape="dot" eyeShape="rounded" pixelSize={128} />
+        <span style={{ fontSize: "12px" }}>dot + rounded</span>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -417,6 +578,39 @@ const text = "https://ui.xihanfun.com";
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode, XhMatrixCodeLogo } from "@xihan-ui/react";
+
+const text = "https://ui.xihanfun.com";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: "16px" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        {/* 挖掉的那片等于人为污损，L / M 那点纠错余量赔不起 */}
+        <XhMatrixCode value={text} level="Q" pixelSize={176} label="曦寒 UI 文档站二维码">
+          <XhMatrixCodeLogo>
+            {/* 边长不超过整码的 1/5，写 100% 即铺满这块，溢出部分被它自己裁掉 */}
+            <rect x="0" y="0" width="100%" height="100%" rx="1" fill="#0f172a" />
+            <circle cx="50%" cy="50%" r="28%" fill="#ffffff" />
+          </XhMatrixCodeLogo>
+        </XhMatrixCode>
+        <span style={{ fontSize: "12px" }}>Q 级 + logo</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={text} level="H" moduleShape="rounded" eyeShape="rounded" pixelSize={176} label="曦寒 UI 文档站二维码">
+          <XhMatrixCodeLogo>
+            <rect x="0" y="0" width="100%" height="100%" rx="1.5" fill="#1d4ed8" />
+          </XhMatrixCodeLogo>
+        </XhMatrixCode>
+        <span style={{ fontSize: "12px" }}>H 级 + 圆角</span>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -496,6 +690,43 @@ const text = "https://ui.xihanfun.com";
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+const text = "https://ui.xihanfun.com";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={text} pixelSize={128} />
+        <span style={{ fontSize: "12px" }}>缺省</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        {/* 只换码点色，码眼跟着走 */}
+        <XhMatrixCode value={text} pixelSize={128} style={{ "--xh-matrix-code-fg": "#1d4ed8" } as CSSProperties} />
+        <span style={{ fontSize: "12px" }}>深蓝码点</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        {/* 码眼单独挑一个色，挖空矩形跟着底色走，两处必须一致 */}
+        <XhMatrixCode
+          value={text}
+          pixelSize={128}
+          eyeShape="rounded"
+          style={{
+            "--xh-matrix-code-bg": "#fff7ed",
+            "--xh-matrix-code-fg": "#431407",
+            "--xh-matrix-code-eye-fg": "#c2410c",
+          } as CSSProperties}
+        />
+        <span style={{ fontSize: "12px" }}>暖底 + 独立码眼色</span>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
   <div style="display: grid; gap: 6px; justify-items: center">
@@ -552,6 +783,31 @@ const value = ["0109501101530003", "17250630", "10ABC123", GS, "21SN001"].join("
     <span style="font-size: 12px">(01)09501101530003 (17)250630 (10)ABC123 (21)SN001</span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMatrixCode } from "@xihan-ui/react";
+
+// GS 是控制字符，用码点写；(01) GTIN 定长 14 位、(17) 有效期定长 6 位、(10) 批号变长——它后面才需要分隔，(21) 序列号收尾
+const GS = String.fromCharCode(0x1D);
+const value = ["0109501101530003", "17250630", "10ABC123", GS, "21SN001"].join("");
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "end" }}>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode format="data-matrix" value={value} gs1 pixelSize={120} label="GS1 DataMatrix" />
+        <span style={{ fontSize: "12px" }}>GS1 DataMatrix</span>
+      </div>
+      <div style={{ display: "grid", gap: "6px", justifyItems: "center" }}>
+        <XhMatrixCode value={value} gs1 pixelSize={120} label="GS1 QR" />
+        <span style={{ fontSize: "12px" }}>GS1 QR</span>
+      </div>
+      <span style={{ fontSize: "12px" }}>(01)09501101530003 (17)250630 (10)ABC123 (21)SN001</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -621,6 +877,46 @@ function svgOf(box: HTMLElement): Blob {
     </XhDownloadTrigger>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { DownloadIcon } from "@xihan-ui/icons";
+import { XhDownloadTrigger, XhIcon, XhMatrixCode } from "@xihan-ui/react";
+import { useRef } from "react";
+
+// 按码此刻画出来的样子存成 SVG：皮肤给的底色与前景色写进文件，离开页面也照样能扫
+function svgOf(box: HTMLElement): Blob {
+  const svg = box.querySelector("svg")!;
+  const style = getComputedStyle(svg);
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  copy.setAttribute("width", String(svg.viewBox.baseVal.width));
+  copy.setAttribute("height", String(svg.viewBox.baseVal.height));
+  copy.setAttribute("fill", style.color);
+  const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  background.setAttribute("width", "100%");
+  background.setAttribute("height", "100%");
+  background.setAttribute("fill", style.backgroundColor);
+  copy.prepend(background);
+  return new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml" });
+}
+
+export default function Demo(): ReactNode {
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-3)", justifyItems: "start" }}>
+      <div ref={box}>
+        <XhMatrixCode value="https://ui.xihanfun.com" />
+      </div>
+      <XhDownloadTrigger data={() => svgOf(box.current!)} fileName="xihan-ui.svg" mimeType="image/svg+xml">
+        <XhIcon icon={DownloadIcon} />
+        {" "}
+        下载 SVG
+      </XhDownloadTrigger>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -712,7 +1008,7 @@ function svgOf(box: HTMLElement): Blob {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-matrix-code>` |
-| Vue 组件 | `XhMatrixCode` `XhMatrixCodeLogo` |
+| Vue / React 组件 | `XhMatrixCode` `XhMatrixCodeLogo` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/matrix-code.css` |
 
@@ -786,9 +1082,9 @@ function svgOf(box: HTMLElement): Blob {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-hidden` | 'true' \| undefined |
-| `root` | `aria-label` | undefined \| props.label |
-| `root` | `role` | undefined \| 'img' |
+| `root` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `root` | `aria-label` | props.label（条件成立时才出现） |
+| `root` | `role` | 'img'（条件成立时才出现） |
 
 ## 样式参考
 
@@ -802,13 +1098,13 @@ function svgOf(box: HTMLElement): Blob {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-columns` | undefined \| String(columns) |
-| `root` | `data-format` | props.format |
-| `root` | `data-level` | 'M' \| String(pdfLevel) \| undefined |
+| `root` | `data-columns` | 数值（条件成立时才出现） |
+| `root` | `data-format` | 'qr' \| 'data-matrix' \| 'pdf417' \| 'aztec'（条件成立时才出现） |
+| `root` | `data-level` | 'M' \| 0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8（条件成立时才出现） |
 | `root` | `data-logo` | ''（条件成立时才出现） |
-| `root` | `data-rows` | undefined \| String(rows) |
+| `root` | `data-rows` | 数值（条件成立时才出现） |
 | `root` | `data-state` | 'empty' |
-| `root` | `data-version` | undefined \| String(version) |
+| `root` | `data-version` | 数值（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

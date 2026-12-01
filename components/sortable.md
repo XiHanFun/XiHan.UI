@@ -43,6 +43,31 @@ const tones = ["brand", "info", "success", "warning"] as const;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSortableDropIndicator, XhSortableItem, XhSortableItemDragTrigger, XhSortableLiveRegion, XhSortableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const tones = ["brand", "info", "success", "warning"] as const;
+
+export default function Demo(): ReactNode {
+  const [ids, setIds] = useState(["规划", "设计", "实现", "发布"]);
+
+  return (
+    <XhSortableRoot ids={ids} onSort={({ ids: next }) => setIds(next)} style={{ inlineSize: "min(360px, 100%)" }}>
+      {ids.map((id, index) => (
+        <XhSortableItem key={id} itemId={id} aria-label={id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "10px 12px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+          <XhSortableItemDragTrigger itemId={id} />
+          <span data-demo-block="line" data-tone={tones[index]} />
+        </XhSortableItem>
+      ))}
+      <XhSortableDropIndicator />
+      <XhSortableLiveRegion />
+    </XhSortableRoot>
+  );
+}
+```
+
 ```html
 <style>
   #sortable-basic [data-xh-part="item"] { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle); }
@@ -106,6 +131,31 @@ const tones = ["brand", "info", "success", "warning"] as const;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSortableDropIndicator, XhSortableItem, XhSortableItemDragTrigger, XhSortableLiveRegion, XhSortableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const tones = ["brand", "info", "success", "warning"] as const;
+
+export default function Demo(): ReactNode {
+  const [ids, setIds] = useState(["概览", "订单", "库存", "报表"]);
+
+  return (
+    <XhSortableRoot ids={ids} onSort={({ ids: next }) => setIds(next)} orientation="horizontal">
+      {ids.map((id, index) => (
+        <XhSortableItem key={id} itemId={id} aria-label={id} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 12px", borderRadius: "var(--xh-shape-pill)", background: "var(--xh-bg-subtle)" }}>
+          <XhSortableItemDragTrigger itemId={id} />
+          <span data-demo-block="line" data-tone={tones[index]} style={{ inlineSize: "48px" }} />
+        </XhSortableItem>
+      ))}
+      <XhSortableDropIndicator />
+      <XhSortableLiveRegion />
+    </XhSortableRoot>
+  );
+}
+```
+
 ```html
 <style>
   #sortable-horizontal [data-xh-part="item"] { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--xh-shape-pill); background: var(--xh-bg-subtle); }
@@ -158,6 +208,31 @@ const tones = ["brand", "info", "success", "warning", "danger", "neutral"] as co
     <XhSortableLiveRegion />
   </XhSortableRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSortableDropIndicator, XhSortableItem, XhSortableItemDragTrigger, XhSortableLiveRegion, XhSortableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const tones = ["brand", "info", "success", "warning", "danger", "neutral"] as const;
+
+export default function Demo(): ReactNode {
+  const [ids, setIds] = useState(["颜色", "排版", "间距", "圆角", "阴影", "动效"]);
+
+  return (
+    <XhSortableRoot ids={ids} onSort={({ ids: next }) => setIds(next)} orientation="both" style={{ maxInlineSize: "340px" }}>
+      {ids.map((id, index) => (
+        <XhSortableItem key={id} itemId={id} aria-label={id} style={{ display: "flex", alignItems: "center", gap: "6px", inlineSize: "104px", blockSize: "72px", padding: "10px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+          <XhSortableItemDragTrigger itemId={id} />
+          <span data-demo-block data-tone={tones[index]} style={{ blockSize: "40px" }} />
+        </XhSortableItem>
+      ))}
+      <XhSortableDropIndicator />
+      <XhSortableLiveRegion />
+    </XhSortableRoot>
+  );
+}
 ```
 
 ```html
@@ -214,6 +289,30 @@ const tones = ["neutral", "info", "success", "warning"] as const;
     <XhSortableLiveRegion />
   </XhSortableRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSortableItem, XhSortableItemDragTrigger, XhSortableLiveRegion, XhSortableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const tones = ["neutral", "info", "success", "warning"] as const;
+
+export default function Demo(): ReactNode {
+  const [ids, setIds] = useState(["固定项", "设计", "实现", "发布"]);
+
+  return (
+    <XhSortableRoot ids={ids} onSort={({ ids: next }) => setIds(next)} style={{ inlineSize: "min(360px, 100%)" }}>
+      {ids.map((id, index) => (
+        <XhSortableItem key={id} itemId={id} disabled={id === "固定项"} aria-label={id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "10px 12px", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+          <XhSortableItemDragTrigger itemId={id} disabled={id === "固定项"} />
+          <span data-demo-block="line" data-tone={tones[index]} />
+        </XhSortableItem>
+      ))}
+      <XhSortableLiveRegion />
+    </XhSortableRoot>
+  );
+}
 ```
 
 ```html
@@ -298,6 +397,64 @@ function onTransfer(detail: SortableTransferDetails): void {
 </template>
 ```
 
+```tsx
+import type { SortableTransferDetails } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import { XhSortableDropIndicator, XhSortableItem, XhSortableItemDragTrigger, XhSortableLiveRegion, XhSortableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const columns = [
+  { id: "todo", title: "待办" },
+  { id: "doing", title: "进行中" },
+  { id: "done", title: "已完成" },
+];
+const tones: Record<string, string> = { 调研: "brand", 原型: "info", 评审: "warning", 接口: "success", 联调: "danger", 立项: "neutral" };
+
+export default function Demo(): ReactNode {
+  const [lists, setLists] = useState<Record<string, string[]>>({ todo: ["调研", "原型", "评审"], doing: ["接口", "联调"], done: ["立项"] });
+
+  // 落进别的列时源列表发一次 transfer：两列的新顺序都算好了，照着写回即可
+  const onTransfer = ({ fromList, toList, fromIds, toIds }: SortableTransferDetails): void =>
+    setLists(prev => ({ ...prev, [fromList]: fromIds, [toList]: toIds }));
+
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--xh-space-4)" }}>
+      {columns.map(column => (
+        <section
+          key={column.id}
+          style={{ flex: "1 1 160px", display: "grid", gap: "var(--xh-space-2)", padding: "var(--xh-space-3)", border: "var(--xh-stroke-thin) solid var(--xh-border-default)", borderRadius: "var(--xh-shape-surface)" }}
+        >
+          <h4 id={`sortable-board-${column.id}`} style={{ margin: 0, fontSize: "var(--xh-text-label-size)" }}>{column.title}</h4>
+          <XhSortableRoot
+            ids={lists[column.id]}
+            group="board"
+            listId={column.id}
+            aria-labelledby={`sortable-board-${column.id}`}
+            style={{ minBlockSize: "var(--xh-control-h-lg)" }}
+            onSort={({ ids }) => setLists(prev => ({ ...prev, [column.id]: ids }))}
+            onTransfer={onTransfer}
+          >
+            {lists[column.id]?.map(id => (
+              <XhSortableItem
+                key={id}
+                itemId={id}
+                aria-label={id}
+                style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-2)", padding: "var(--xh-space-2) var(--xh-space-3)", borderRadius: "var(--xh-shape-control)", background: "var(--xh-bg-subtle)" }}
+              >
+                <XhSortableItemDragTrigger itemId={id} />
+                <span data-demo-block="line" data-tone={tones[id]} />
+              </XhSortableItem>
+            ))}
+            <XhSortableDropIndicator />
+            <XhSortableLiveRegion />
+          </XhSortableRoot>
+        </section>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <style>
   #sortable-board { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--xh-space-4); }
@@ -375,13 +532,9 @@ function onTransfer(detail: SortableTransferDetails): void {
 
 ### 特性
 
-- 支持垂直、水平和换行网格排序。
 - 拖动时实时显示让位和落点；放下后项目从松手处带着松手速度落进新位置。
-- 支持边缘自动滚动。
-- `sort` 事件返回重排后的 `ids`。
-- 写了同一个 `group` 的几个列表组成一组：条目拖进组里别的列表时，那个列表让出落点并画出落点线，容器随之长出一格。
-- 列表可以嵌套：项里再放一个排序列表（比如外层排分组、每组里一层同 `group` 的命令列表）时，按在里层条目上的那一下只归里层，外层不跟着拿起；键盘拾起本来就只认焦点所在的那一项或那个手柄。
-- 落进别的列表时由源列表发一次 `transfer`，载荷给出源列表、目标列表、新旧位次与两个列表各自的新顺序；写不写回归宿主，不写回时条目收回原位。
+- 条目拖进同 `group` 的别的列表时，那个列表让出落点并画出落点线，容器随之长出一格。入组的列表只能单轴排布：换行网格（`orientation="both"`）的四个方向键都用在列表内，没有键留给列表间移动，入组会直接报错。
+- 列表可以嵌套：项里再放一个排序列表（比如外层排分组、每组里一层同 `group` 的命令列表）时，按在里层条目上的那一下只归里层，外层不跟着拿起。
 
 ### 组合
 
@@ -393,14 +546,12 @@ function onTransfer(detail: SortableTransferDetails): void {
 - 拖拽手柄放在项目的固定位置，与项目内的其他控件分开。
 - 拖放结束后立刻持久化 `ids`，失败时回滚并提示。
 - 项目高度保持一致，让位动画才能表达落点。
-- 一组里的每个列表写不重复的 `listId`，`transfer` 靠它说明从哪来、到哪去。
 - 被拖的条目仍在源列表里跟手，拖出列表的那一段不能被裁掉：入组的列表与它们的外层不设 `overflow` 裁剪，滚动放在更外层。
 
 ### 反模式
 
 - 用整个项目作为手柄，项目内的按钮与链接将无法点击。
 - 拖动中改变列表长度或过滤条件。
-- 换行网格（`orientation="both"`）入组：四个方向键都用在列表内，没有键留给列表间移动，会直接报错。
 
 ## API 参考
 
@@ -409,8 +560,8 @@ function onTransfer(detail: SortableTransferDetails): void {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-sortable>` |
-| Vue 组件 | `XhSortableDropIndicator` `XhSortableItem` `XhSortableItemDragTrigger` `XhSortableLiveRegion` `XhSortableRoot` |
-| 组合式函数 | `useSortable` |
+| Vue / React 组件 | `XhSortableDropIndicator` `XhSortableItem` `XhSortableItemDragTrigger` `XhSortableLiveRegion` `XhSortableRoot` |
+| Vue 组合式函数 | `useSortable` |
 | 状态机 | `sortableMachine` |
 | 皮肤 | `@xihan-ui/styles/sortable.css` |
 
@@ -434,7 +585,7 @@ function onTransfer(detail: SortableTransferDetails): void {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -529,8 +680,6 @@ function onTransfer(detail: SortableTransferDetails): void {
 | `live-region` | `aria-live` | 'polite' |
 | `live-region` | `role` | 'status' |
 
-- 空格拾取或放下，方向键移动，Escape 取消。
-- 入组的列表拿起后，本轴方向键在列表内移动，另一条轴上的方向键在相邻列表间移动：竖排列表用左右键，横排列表用上下键。
 - `live-region` 会播报当前拖动位置；挪进别的列表时先播报列表名与它在组里排第几，再播报位次。列表名取列表容器的可及名，看板里用 `aria-labelledby` 指向列标题即可。
 - 拖动期间焦点保留在当前手柄。
 
@@ -549,14 +698,14 @@ function onTransfer(detail: SortableTransferDetails): void {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
-| `root` | `data-drag-mode` | context.get('mode') \| undefined |
+| `root` | `data-drag-mode` | 'pointer' \| 'keyboard'（条件成立时才出现） |
 | `root` | `data-dragging` | ''（条件成立时才出现） |
-| `root` | `data-drop` | 'inside' \| undefined |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-drop` | 'inside'（条件成立时才出现） |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' \| 'both' |
 | `item` | `data-animating` | ''（条件成立时才出现） |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-dragging` | ''（条件成立时才出现） |
-| `item` | `data-index` | String(item?.index ?? -1) |
+| `item` | `data-index` | 数值 |
 | `item-drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-dragging` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -565,7 +714,8 @@ function onTransfer(detail: SortableTransferDetails): void {
 | `item-drag-trigger` | `data-xh-action-profile` | 'icon' |
 | `item-drag-trigger` | `data-xh-action-size` | 'xs' |
 | `item-drag-trigger` | `data-xh-action-variant` | 'ghost' |
-| `drop-indicator` | `data-orientation` | props.orientation |
+| `drop-indicator` | `data-orientation` | 'horizontal' \| 'vertical' \| 'both' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -574,9 +724,9 @@ function onTransfer(detail: SortableTransferDetails): void {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-sortable-drag-bg-active` | `item-drag-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | sortable 的 item-drag-trigger 部件 background-color 覆盖槽。 |
 | `--xh-sortable-drag-bg-hover` | `item-drag-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | sortable 的 item-drag-trigger 部件 background-color 覆盖槽。 |
-| `--xh-sortable-drag-fg` | `item-drag-trigger` | `color` | `default` | `--xh-fg-muted` | sortable 的 item-drag-trigger 部件 color 覆盖槽。 |
+| `--xh-sortable-drag-bg-pressed` | `item-drag-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | sortable 的 item-drag-trigger 部件 background-color 覆盖槽。 |
+| `--xh-sortable-drag-fg` | `item-drag-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | sortable 的 item-drag-trigger 部件 color 覆盖槽。 |
 | `--xh-sortable-drag-fg-disabled` | `item-drag-trigger` | `color` | `disabled` | `--xh-fg-disabled` | sortable 的 item-drag-trigger 部件 color 覆盖槽。 |
 | `--xh-sortable-drag-fg-hover` | `item-drag-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | sortable 的 item-drag-trigger 部件 color 覆盖槽。 |
 | `--xh-sortable-drag-grip-h` | `item-drag-trigger` | `block-size` | `empty` | `--xh-space-3` | sortable 的 item-drag-trigger 部件 block-size 覆盖槽。 |
@@ -588,7 +738,7 @@ function onTransfer(detail: SortableTransferDetails): void {
 | `--xh-sortable-drop-indicator-radius` | `drop-indicator` | `border-radius` | `default` | `--xh-shape-pill` | sortable 的 drop-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-sortable-drop-indicator-size` | `drop-indicator` | `block-size`<br>`inline-size` | `orientation=both`<br>`orientation=horizontal`<br>`orientation=vertical` | `--xh-stroke-thick` | sortable 的 drop-indicator 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-sortable-gap` | `root` | `gap` | `default` | `--xh-space-2` | sortable 的 root 部件 gap 覆盖槽。 |
-| `--xh-sortable-item-opacity-dragging` | `item` | `opacity` | `dragging` | `0.9` | sortable 的 item 部件 opacity 覆盖槽。 |
+| `--xh-sortable-item-opacity-dragging` | `item` | `opacity` | `dragging` | `--xh-state-dragging-opacity` | sortable 的 item 部件 opacity 覆盖槽。 |
 | `--xh-sortable-item-shadow-dragging` | `item` | `box-shadow` | `dragging` | `--xh-elevation-lifted` | sortable 的 item 部件 box-shadow 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

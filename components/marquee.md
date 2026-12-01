@@ -38,6 +38,31 @@ const notices = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhMarqueeContent, XhMarqueeRoot } from "@xihan-ui/react";
+
+const notices = [
+  "系统将于本周六 02:00 起停机维护两小时",
+  "新版导出支持按列脱敏",
+  "本月账单已生成",
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMarqueeRoot style={{ maxInlineSize: "420px" }}>
+      <XhMarqueeContent>
+        {notices.map(n => (
+          <span key={n} style={{ marginInlineEnd: "32px", whiteSpace: "nowrap" }}>
+            {n}
+          </span>
+        ))}
+      </XhMarqueeContent>
+    </XhMarqueeRoot>
+  );
+}
+```
+
 ```html
 <xh-marquee>
   <div data-xh-part="root" style="max-inline-size: 420px">
@@ -67,7 +92,7 @@ const notices = [
 
 ### 方向
 
-四档：左右沿横轴，上下沿纵轴。轴另写为 data-orientation，竖向滚动的窗口依靠 --xh-marquee-block-size 定高
+四档：左右沿横轴，上下沿纵轴。轴另写为 data-orientation，竖向滚动的窗口依靠 --xh-marquee-h 定高
 
 ```vue
 <script setup lang="ts">
@@ -83,7 +108,7 @@ const directions = ["left", "right", "up", "down"] as const;
       <XhMarqueeRoot
         :direction="d"
         style="
-          --xh-marquee-block-size: 5rem;
+          --xh-marquee-h: 5rem;
           border: var(--xh-stroke-thin) solid var(--xh-border-default);
           border-radius: var(--xh-shape-surface);
         "
@@ -99,6 +124,41 @@ const directions = ["left", "right", "up", "down"] as const;
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhMarqueeContent, XhMarqueeRoot } from "@xihan-ui/react";
+
+const directions = ["left", "right", "up", "down"] as const;
+
+// 竖着滚的窗口靠自定义属性定高，自定义属性写在样式对象里
+const box = {
+  "--xh-marquee-h": "5rem",
+  "border": "var(--xh-stroke-thin) solid var(--xh-border-default)",
+  "borderRadius": "6px",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {directions.map(d => (
+        <div key={d} style={{ inlineSize: "200px" }}>
+          <p style={{ marginBlockEnd: "8px", fontSize: "12px" }}>{d}</p>
+          <XhMarqueeRoot direction={d} style={box}>
+            <XhMarqueeContent>
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <span key={i} style={{ padding: "4px 12px", whiteSpace: "nowrap" }}>
+                  {`第 ${i} 条公告`}
+                </span>
+              ))}
+            </XhMarqueeContent>
+          </XhMarqueeRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
   <div style="inline-size: 200px">
@@ -107,7 +167,7 @@ const directions = ["left", "right", "up", "down"] as const;
       <div
         data-xh-part="root"
         style="
-          --xh-marquee-block-size: 5rem;
+          --xh-marquee-h: 5rem;
           border: var(--xh-stroke-thin) solid var(--xh-border-default);
           border-radius: var(--xh-shape-surface);
         "
@@ -132,7 +192,7 @@ const directions = ["left", "right", "up", "down"] as const;
       <div
         data-xh-part="root"
         style="
-          --xh-marquee-block-size: 5rem;
+          --xh-marquee-h: 5rem;
           border: var(--xh-stroke-thin) solid var(--xh-border-default);
           border-radius: var(--xh-shape-surface);
         "
@@ -157,7 +217,7 @@ const directions = ["left", "right", "up", "down"] as const;
       <div
         data-xh-part="root"
         style="
-          --xh-marquee-block-size: 5rem;
+          --xh-marquee-h: 5rem;
           border: var(--xh-stroke-thin) solid var(--xh-border-default);
           border-radius: var(--xh-shape-surface);
         "
@@ -182,7 +242,7 @@ const directions = ["left", "right", "up", "down"] as const;
       <div
         data-xh-part="root"
         style="
-          --xh-marquee-block-size: 5rem;
+          --xh-marquee-h: 5rem;
           border: var(--xh-stroke-thin) solid var(--xh-border-default);
           border-radius: var(--xh-shape-surface);
         "
@@ -232,6 +292,38 @@ const tags = ["多租户", "字段级脱敏", "动态 API", "工作流", "代码
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMarqueeContent, XhMarqueeRoot } from "@xihan-ui/react";
+
+const tags = ["多租户", "字段级脱敏", "动态 API", "工作流", "代码生成"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      {[false, true].map(fill => (
+        <div key={String(fill)}>
+          <p style={{ marginBlockEnd: "8px", fontSize: "12px" }}>
+            {fill ? "autoFill：一圈只走一份，接缝处始终有内容" : "不开：整段走出窗口后再从另一侧进来"}
+          </p>
+          <XhMarqueeRoot
+            autoFill={fill}
+            speed={60}
+            style={{ maxInlineSize: "420px", border: "var(--xh-stroke-thin) solid var(--xh-border-default)", borderRadius: "var(--xh-shape-surface)" }}
+          >
+            <XhMarqueeContent>
+              {tags.map(t => (
+                <span key={t} style={{ padding: "6px 14px", whiteSpace: "nowrap" }}>{t}</span>
+              ))}
+            </XhMarqueeContent>
+          </XhMarqueeRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -332,6 +424,41 @@ const speeds = [30, 60, 140] as const;
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMarqueeContent, XhMarqueeRoot } from "@xihan-ui/react";
+
+const speeds = [30, 60, 140] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      {/*
+        皮肤拿「一份内容在滚动轴上的长度」除以 speed 算一圈的时长，那个长度取自
+        --xh-marquee-span（缺省 600）。内容长度与缺省差得多时把 span 改成真实长度，
+        每秒滚过的像素数才逐字对得上。
+      */}
+      {speeds.map(s => (
+        <div key={s}>
+          <p style={{ marginBlockEnd: "6px", fontSize: "12px" }}>{`speed = ${s}（每秒 ${s} 像素）`}</p>
+          <XhMarqueeRoot
+            speed={s}
+            autoFill
+            style={{ maxInlineSize: "420px", border: "var(--xh-stroke-thin) solid var(--xh-border-default)", borderRadius: "var(--xh-shape-surface)" }}
+          >
+            <XhMarqueeContent>
+              <a href="#" style={{ padding: "6px 14px", whiteSpace: "nowrap" }}>
+                把指针停在这儿，或用 Tab 聚焦这条链接
+              </a>
+            </XhMarqueeContent>
+          </XhMarqueeRoot>
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -451,6 +578,30 @@ const notices = ["系统将于本周六 02:00 起停机维护两小时", "新版
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhMarqueeAutoplayTrigger, XhMarqueeContent, XhMarqueeRoot } from "@xihan-ui/react";
+
+const notices = ["系统将于本周六 02:00 起停机维护两小时", "新版导出支持按列脱敏", "本月账单已生成"];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMarqueeRoot
+      autoFill
+      style={{ maxInlineSize: "420px", border: "var(--xh-stroke-thin) solid var(--xh-border-default)", borderRadius: "var(--xh-shape-surface)" }}
+    >
+      <XhMarqueeContent>
+        {notices.map(n => (
+          <span key={n} style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>{n}</span>
+        ))}
+      </XhMarqueeContent>
+      {/* 放在 root 里、紧跟轨道；不给内容时皮肤画暂停 / 播放图标 */}
+      <XhMarqueeAutoplayTrigger />
+    </XhMarqueeRoot>
+  );
+}
+```
+
 ```html
 <xh-marquee
   auto-fill
@@ -505,6 +656,32 @@ const notices = [
     <XhMarqueeAutoplayTrigger />
   </XhMarqueeRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMarqueeAutoplayTrigger, XhMarqueeContent, XhMarqueeRoot } from "@xihan-ui/react";
+
+const notices = [
+  "系统将于本周六 02:00 起停机维护两小时",
+  "新版导出支持按列脱敏",
+  "本月账单已生成",
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMarqueeRoot fade autoFill style={{ maxInlineSize: "420px" }}>
+      <XhMarqueeContent>
+        {notices.map(n => (
+          <span key={n} style={{ marginInlineEnd: "32px", whiteSpace: "nowrap" }}>
+            {n}
+          </span>
+        ))}
+      </XhMarqueeContent>
+      <XhMarqueeAutoplayTrigger />
+    </XhMarqueeRoot>
+  );
+}
 ```
 
 ```html
@@ -577,7 +754,7 @@ const notices = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-marquee>` |
-| Vue 组件 | `XhMarqueeAutoplayTrigger` `XhMarqueeContent` `XhMarqueeRoot` |
+| Vue / React 组件 | `XhMarqueeAutoplayTrigger` `XhMarqueeContent` `XhMarqueeRoot` |
 | 状态机 | `marqueeMachine` |
 | 皮肤 | `@xihan-ui/styles/marquee.css` |
 
@@ -597,7 +774,7 @@ const notices = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -679,6 +856,7 @@ const notices = [
 | `autoplay-trigger` | `data-xh-action-profile` | 'icon' |
 | `autoplay-trigger` | `data-xh-action-size` | 'md' |
 | `autoplay-trigger` | `data-xh-action-variant` | 'outline' |
+| `autoplay-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -687,15 +865,15 @@ const notices = [
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-marquee-block-size` | `root` | `block-size` | `orientation=vertical` | `10rem` | marquee 的 root 部件 block-size 覆盖槽。 |
 | `--xh-marquee-fade-size` | `root` | `-webkit-mask-image`<br>`mask-image` | `fade` | `--xh-space-6` | marquee 的 root 部件 -webkit-mask-image、mask-image 覆盖槽。 |
 | `--xh-marquee-gap` | `content`<br>`root` | `padding-block-end`<br>`padding-inline-end` | `orientation=vertical`<br>`xh-copy` | `--xh-space-6` | marquee 的 content、root 部件 padding-block-end、padding-inline-end 覆盖槽。 |
+| `--xh-marquee-h` | `root` | `block-size` | `orientation=vertical` | `10rem` | marquee 的 root 部件 block-size 覆盖槽。 |
 | `--xh-marquee-icon-size` | `autoplay-trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size` | marquee 的 autoplay-trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-marquee-span` | `content`<br>`root` | `animation-duration` | `auto-fill`<br>`default` | `--xh-_marquee-measured-span` | marquee 的 content、root 部件 animation-duration 覆盖槽。 |
 | `--xh-marquee-speed` | `content`<br>`root` | `animation-duration` | `auto-fill`<br>`default` | `60` | marquee 的 content、root 部件 animation-duration 覆盖槽。 |
 | `--xh-marquee-trigger-bg` | `autoplay-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-bg-surface` | marquee 的 autoplay-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-marquee-trigger-bg-active` | `autoplay-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-bg-subtle-hover-opaque` | marquee 的 autoplay-trigger 部件 background-color 覆盖槽。 |
 | `--xh-marquee-trigger-bg-hover` | `autoplay-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-bg-subtle-opaque` | marquee 的 autoplay-trigger 部件 background-color 覆盖槽。 |
+| `--xh-marquee-trigger-bg-pressed` | `autoplay-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-bg-subtle-hover-opaque` | marquee 的 autoplay-trigger 部件 background-color 覆盖槽。 |
 | `--xh-marquee-trigger-inset` | `autoplay-trigger`<br>`root` | `-webkit-mask-image`<br>`-webkit-mask-size`<br>`inset-block-end`<br>`inset-inline-end`<br>`mask-image`<br>`mask-size` | `default`<br>`fade`<br>`has(> [data-scope='marquee'][data-part='autoplay-trigger']:not([hidden])`<br>`orientation=vertical` | `--xh-space-1` | marquee 的 autoplay-trigger、root 部件 -webkit-mask-image、-webkit-mask-size、inset-block-end、inset-inline-end、mask-image、mask-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

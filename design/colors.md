@@ -67,7 +67,7 @@ const dispose = registerBrand("ocean", "oklch(0.546 0.16 215)");
 document.documentElement.dataset.brand = "ocean";
 ```
 
-`registerBrand` 把 `[data-brand='ocean']` 取值块注进文档；不透明的任何 CSS 颜色都能当种子，落在 sRGB 色域外的彩度逐档收进来。切换品牌只换 `data-brand`，品牌淡底（12% / 20% / 28% 拼色）、焦点环、指示条全部跟着走。运行时 API 见 [皮肤与样式分层 · 切换品牌色](/guide/styling#切换品牌色)。
+`registerBrand` 把 `[data-brand='ocean']` 取值块注进文档；不透明的任何 CSS 颜色都能当种子，落在 sRGB 色域外的彩度逐档收进来。切换品牌只换 `data-brand`，品牌淡底（12% / 20% / 28% 拼色）、焦点环、指示条全部跟着走。运行时 API 见 [设计令牌与主题 · 切换品牌色](/guide/theme#切换品牌色)。
 
 ## 功能色
 
@@ -95,23 +95,24 @@ danger 动作与 error 状态分开定义，不共用业务语义；状态色表
 
 <XhTokenTable
   kind="color"
-  :names="['--xh-bg-page', '--xh-bg-canvas', '--xh-bg-surface', '--xh-bg-surface-raised', '--xh-bg-subtle', '--xh-bg-subtle-hover', '--xh-bg-subtle-active', '--xh-bg-field', '--xh-bg-muted', '--xh-bg-subtle-opaque', '--xh-bg-subtle-hover-opaque', '--xh-bg-subtle-active-opaque', '--xh-bg-muted-opaque', '--xh-bg-brand', '--xh-bg-brand-hover', '--xh-bg-brand-active', '--xh-bg-brand-subtle', '--xh-bg-brand-subtle-hover', '--xh-bg-brand-subtle-active', '--xh-bg-overlay']"
+  :names="['--xh-bg-page', '--xh-bg-canvas', '--xh-bg-surface', '--xh-bg-surface-raised', '--xh-bg-subtle', '--xh-bg-subtle-hover', '--xh-bg-subtle-active', '--xh-bg-field', '--xh-bg-subtle-opaque', '--xh-bg-subtle-hover-opaque', '--xh-bg-subtle-active-opaque', '--xh-bg-header', '--xh-bg-brand', '--xh-bg-brand-hover', '--xh-bg-brand-active', '--xh-bg-brand-subtle', '--xh-bg-brand-subtle-hover', '--xh-bg-brand-subtle-active', '--xh-bg-brand-disabled', '--xh-bg-brand-subtle-disabled', '--xh-bg-overlay']"
   :notes="{
     '--xh-bg-page': '页面底：面之下那一层，铺满视口',
     '--xh-bg-canvas': '不透明画布：自动填充遮罩、色块选中环等必须不透明的地方；控件盒静息不再填它',
     '--xh-bg-surface': '静态内容面缺省底',
     '--xh-bg-surface-raised': '抬起的面：Card、滑块',
-    '--xh-bg-subtle': '淡底；白底上的 hover',
+    '--xh-bg-subtle': '淡底；白底上的 hover；也是禁用面、头部带与图标底的中性面（没有另一支同值的令牌）',
     '--xh-bg-subtle-hover': '白底上的 pressed；淡底上的 hover',
     '--xh-bg-subtle-active': '淡底上的 pressed，只留给按下',
     '--xh-bg-field': '字段外壳静息的底：缺省与承载面同色（白底），边界由字段描边承担；主题要淡底字段只改这一支',
-    '--xh-bg-muted': '禁用实心钮退到的中性面',
     '--xh-bg-subtle-opaque': '淡底的不透明档：要盖住下层内容的面（吸顶表头、浮动钮、层叠头像）',
     '--xh-bg-subtle-hover-opaque': '淡底 hover 档的不透明档',
     '--xh-bg-subtle-active-opaque': '淡底 active 档的不透明档',
-    '--xh-bg-muted-opaque': '中性面的不透明档',
+    '--xh-bg-header': '头部带（Table 表头、Transfer 面板标头、Descriptions 标签格）：淡底的 55% 兑进承载面的实色，比表体的悬停淡底浅一档',
     '--xh-bg-brand': '主要动作实心底',
     '--xh-bg-brand-subtle': '选中 / 当前专属，12% 品牌拼色',
+    '--xh-bg-brand-disabled': '选中又禁用的品牌实心面：主色往承载面兑一半',
+    '--xh-bg-brand-subtle-disabled': '选中又禁用的品牌淡底面：同一个式子',
     '--xh-bg-overlay': '模态遮罩',
   }"
 />
@@ -191,6 +192,35 @@ import { XhButton, XhSwitch, XhTextFieldControl, XhTextFieldInput, XhTextFieldRo
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhButton, XhSwitch, XhTextFieldControl, XhTextFieldInput, XhTextFieldRoot } from "@xihan-ui/react";
+
+const block: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: 16, borderRadius: "var(--xh-shape-surface)" };
+
+function Controls(): ReactNode {
+  return (
+    <>
+      <XhButton>发布</XhButton>
+      <XhButton variant="outline">取消</XhButton>
+      <XhSwitch defaultChecked aria-label="通知" />
+      <XhTextFieldRoot>
+        <XhTextFieldControl><XhTextFieldInput placeholder="搜索成员" aria-label="搜索成员" /></XhTextFieldControl>
+      </XhTextFieldRoot>
+    </>
+  );
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: 12 }}>
+      <section data-xh-ink="dark" style={{ ...block, background: "var(--xh-color-yellow-300)" }}><Controls /></section>
+      <section data-xh-ink="light" style={{ ...block, background: "var(--xh-color-indigo-800)" }}><Controls /></section>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; display: grid; gap: 12px">
   <section data-xh-ink="dark" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border-radius: var(--xh-shape-surface); background: var(--xh-color-yellow-300)">
@@ -250,6 +280,31 @@ const surfaces = ["var(--xh-color-orange-500)", "var(--xh-color-teal-300)", "var
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhButton } from "@xihan-ui/react";
+
+const surfaces = ["var(--xh-color-orange-500)", "var(--xh-color-teal-300)", "var(--xh-color-purple-700)"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", display: "grid", gap: 12 }}>
+      {surfaces.map(surface => (
+        <section
+          key={surface}
+          data-xh-ink="auto"
+          style={{ "--xh-ink-surface": surface, "background": surface, "display": "flex", "flexWrap": "wrap", "alignItems": "center", "gap": 12, "padding": 16, "borderRadius": "var(--xh-shape-surface)" } as CSSProperties}
+        >
+          <XhButton>发布</XhButton>
+          <XhButton variant="outline">取消</XhButton>
+          <XhButton variant="ghost">稍后</XhButton>
+        </section>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; display: grid; gap: 12px">
   <section data-xh-ink="auto" style="--xh-ink-surface: var(--xh-color-orange-500); background: var(--xh-color-orange-500); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border-radius: var(--xh-shape-surface)">
@@ -298,7 +353,7 @@ const surfaces = ["var(--xh-color-orange-500)", "var(--xh-color-teal-300)", "var
 
 ## 数据色板
 
-图表颜色只经 `--xh-chart-*` 这一层取，按职责分六类，每类只有一种结构：分类（哪个系列）、有序（阶段与档位）、顺序（大小）、发散（高于或低于基线）、语气（好坏，复用语气轴并配图标或文字）、涨跌。图表里的文字不用系列色：数值、标签与图例文字取文字令牌，身份由旁边的色标承担。
+图表颜色只经 `--xh-chart-*` 这一层取，按职责分五类，每类只有一种结构：分类（哪个系列）、顺序（大小，漏斗阶段的次序也走它）、发散（高于或低于基线）、语气（好坏，复用语气轴并配图标或文字）、涨跌。图表里的文字不用系列色：数值、标签与图例文字取文字令牌，身份由旁边的色标承担。
 
 ### 分类
 
@@ -355,16 +410,14 @@ const surfaces = ["var(--xh-color-orange-500)", "var(--xh-color-teal-300)", "var
 | 柔和品牌 | 明度带、彩度带与对比度同多彩分类；不查色相分散；冷色一族挤在亮端，相邻色槽放宽到正常视觉 ΔE ≥ 12、色觉障碍 ≥ 6；同一色相的两档只差一档明度，任意两色放宽到 ΔE ≥ 7 |
 | 莫兰迪柔彩 | 彩度 0.035–0.10；明度带亮色 0.70–0.82、暗色 0.64–0.76；对比度同多彩分类；相邻正常视觉 ΔE ≥ 12、色觉障碍 ≥ 6；任意两色 ≥ 8；任意 45° 扇区至多 3 个色槽 |
 
-离开告警色与色块内文字 ≥ 4.5:1 三套都照常检查。有序与顺序色阶本来就是品牌色相，`data-brand` 换色时一起换，不随方案切换。
+离开告警色与色块内文字 ≥ 4.5:1 三套都照常检查。顺序色阶本来就是品牌色相，`data-brand` 换色时一起换，不随方案切换。
 
-### 有序、顺序与发散
+### 顺序与发散
 
-<XhTokenSwatches prefix="--xh-chart-ordinal-" label="有序：漏斗阶段、档位" compact auto-ink />
 <XhTokenSwatches prefix="--xh-chart-sequential-" :steps="['start', 'mid', 'end']" label="顺序：大小" compact auto-ink />
 <XhTokenSwatches prefix="--xh-chart-diverging-" :steps="['negative', 'center', 'positive']" label="发散：高于 / 低于基线" compact auto-ink />
 
-- 有序：浅色调，亮色从品牌 500 起、暗色从 300 起，相邻两档之间补半档（两档在 oklab 里各半混合）；单色相，1 对承载面最强、逐档减弱，最弱一档仍 ≥ 1.5:1。
-- 顺序：浅色调，单色相由浅到深，亮色锚点取品牌 50 / 300 / 500，小值贴近承载面，终点仍 ≥ 3:1；暗色下锚点翻转。压在色块上的文字（层级图按值着色时的名字）按段取 `--xh-chart-on-sequential-low` / `-high`：亮色两段都写正文色，暗色高段贴近亮端、写承载面色。标记只带自己在色阶上的位置，皮肤用 `color-mix(in oklch, …)` 在锚点之间插值，切换主题时颜色跟着令牌走，不由脚本算色。
+- 顺序：浅色调，单色相由浅到深，亮色锚点取品牌 50 / 300 / 500，小值贴近承载面，终点仍 ≥ 3:1；暗色下锚点翻转。压在色块上的文字（层级图按值着色时的名字）按段取 `--xh-chart-on-sequential-low` / `-high`：亮色两段都写正文色，暗色高段贴近亮端、写承载面色。漏斗图的阶段第一段取终点、逐段变浅，退到色阶的 30% 为止，`palette` 换色相。标记只带自己在色阶上的位置，皮肤用 `color-mix(in oklch, …)` 在锚点之间插值，切换主题时颜色跟着令牌走，不由脚本算色。
 - 发散：amber 与 blue 两臂同档（亮色 500、暗色 400），同一幅度读起来一样重；两端仍 ≥ 3:1；中点是贴近承载面的中性色。插值用 `in oklab`：中点没有色相，oklch 插值会绕着色相环走出一段杂色。
 
 ### 涨跌与图表家具
@@ -402,7 +455,7 @@ const surfaces = ["var(--xh-color-orange-500)", "var(--xh-color-teal-300)", "var
 
 ### 按颜色点名的色板轴
 
-热力图这类按颜色点名的组件走 `data-palette` 轴，六个色板各取一族的满档：green（success 600）、blue（info 600）、orange（warning 600）、purple（基础色板 purple 600）、red（danger 600）、gray（中性 600，深色档换 450）。色阶从 `--xh-bg-subtle` 到满档逐档明度严格单调，明暗两套都验过。更多颜色点名的场景直接取基础色板。
+热力图、直角坐标图、层级图与漏斗图这类按颜色点名的组件走 `data-palette` 轴，取值是基础色板的十二个色相加 gray，点名的颜色落在色阶满档的一端。色阶从 `--xh-bg-subtle` 到满档逐档明度严格单调，明暗两套都验过。更多颜色点名的场景直接取基础色板。
 
 ## 相关
 

@@ -51,6 +51,42 @@ const value = ref("#3b82f6");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhColorSliderControl,
+  XhColorSliderHiddenInput,
+  XhColorSliderLabel,
+  XhColorSliderRoot,
+  XhColorSliderThumb,
+  XhColorSliderTrack,
+  XhColorSwatch,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("#3b82f6");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", inlineSize: "320px" }}>
+      <XhColorSliderRoot value={value} onValueChange={details => setValue(details.value)} name="accent">
+        <XhColorSliderLabel>色相</XhColorSliderLabel>
+        <XhColorSliderControl>
+          <XhColorSliderTrack />
+          <XhColorSliderThumb>
+            <XhColorSliderHiddenInput />
+          </XhColorSliderThumb>
+        </XhColorSliderControl>
+      </XhColorSliderRoot>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+        <XhColorSwatch value={value} />
+        <code>{value}</code>
+      </span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 12px; inline-size: 320px">
   <xh-color-slider id="color-slider-basic" default-value="#3b82f6" name="accent">
@@ -142,6 +178,60 @@ const channels: { channel: ColorChannel; label: string }[] = [
     </span>
   </div>
 </template>
+```
+
+```tsx
+import type { ColorChannel } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhColorSliderControl,
+  XhColorSliderLabel,
+  XhColorSliderRoot,
+  XhColorSliderThumb,
+  XhColorSliderTrack,
+  XhColorSliderValueText,
+  XhColorSwatch,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const channels: { channel: ColorChannel; label: string }[] = [
+  { channel: "hue", label: "色相" },
+  { channel: "saturation", label: "饱和度" },
+  { channel: "brightness", label: "明度" },
+  { channel: "alpha", label: "透明度" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("#3b82f680");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", inlineSize: "320px" }}>
+      {/* 四条共用一个值；alpha 显式开着，推色相 / 饱和度 / 明度时透明度那一位才留得住 */}
+      {channels.map(item => (
+        <XhColorSliderRoot
+          key={item.channel}
+          value={value}
+          onValueChange={details => setValue(details.value)}
+          channel={item.channel}
+          alpha
+          size="sm"
+        >
+          <XhColorSliderLabel>{item.label}</XhColorSliderLabel>
+          <XhColorSliderControl>
+            <XhColorSliderTrack />
+            <XhColorSliderThumb>
+              <XhColorSliderValueText />
+            </XhColorSliderThumb>
+          </XhColorSliderControl>
+        </XhColorSliderRoot>
+      ))}
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+        <XhColorSwatch value={value} size="lg" />
+        <code>{value}</code>
+      </span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -257,6 +347,58 @@ const channels: { channel: ColorChannel; label: string }[] = [
 </template>
 ```
 
+```tsx
+import type { ColorChannel } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhColorSliderControl,
+  XhColorSliderLabel,
+  XhColorSliderRoot,
+  XhColorSliderThumb,
+  XhColorSliderTrack,
+  XhColorSliderValueText,
+  XhColorSwatch,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const channels: { channel: ColorChannel; label: string }[] = [
+  { channel: "red", label: "红" },
+  { channel: "green", label: "绿" },
+  { channel: "blue", label: "蓝" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("rgba(59, 130, 246, 1)");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", inlineSize: "320px" }}>
+      {channels.map(item => (
+        <XhColorSliderRoot
+          key={item.channel}
+          value={value}
+          onValueChange={details => setValue(details.value)}
+          channel={item.channel}
+          format="rgba"
+          size="sm"
+        >
+          <XhColorSliderLabel>{item.label}</XhColorSliderLabel>
+          <XhColorSliderControl>
+            <XhColorSliderTrack />
+            <XhColorSliderThumb>
+              <XhColorSliderValueText />
+            </XhColorSliderThumb>
+          </XhColorSliderControl>
+        </XhColorSliderRoot>
+      ))}
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+        <XhColorSwatch value={value} size="lg" />
+        <code>{value}</code>
+      </span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 12px; inline-size: 320px">
   <xh-color-slider class="color-slider-rgb" channel="red" format="rgba" size="sm">
@@ -358,6 +500,54 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhColorSliderControl,
+  XhColorSliderLabel,
+  XhColorSliderRoot,
+  XhColorSliderThumb,
+  XhColorSliderTrack,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "flex-start", gap: "32px" }}>
+      <XhColorSliderRoot defaultValue="#f59e0b" channel="brightness" orientation="vertical">
+        <XhColorSliderLabel>明度</XhColorSliderLabel>
+        <XhColorSliderControl>
+          <XhColorSliderTrack />
+          <XhColorSliderThumb />
+        </XhColorSliderControl>
+      </XhColorSliderRoot>
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px", inlineSize: "240px" }}>
+        <XhColorSliderRoot defaultValue="#f59e0b" disabled>
+          <XhColorSliderLabel>禁用</XhColorSliderLabel>
+          <XhColorSliderControl>
+            <XhColorSliderTrack />
+            <XhColorSliderThumb />
+          </XhColorSliderControl>
+        </XhColorSliderRoot>
+        <XhColorSliderRoot defaultValue="#f59e0b" readOnly>
+          <XhColorSliderLabel>只读</XhColorSliderLabel>
+          <XhColorSliderControl>
+            <XhColorSliderTrack />
+            <XhColorSliderThumb />
+          </XhColorSliderControl>
+        </XhColorSliderRoot>
+        <XhColorSliderRoot defaultValue="#f59e0b" invalid size="lg">
+          <XhColorSliderLabel>无效（大号）</XhColorSliderLabel>
+          <XhColorSliderControl>
+            <XhColorSliderTrack />
+            <XhColorSliderThumb />
+          </XhColorSliderControl>
+        </XhColorSliderRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: flex-start; gap: 32px">
   <xh-color-slider default-value="#f59e0b" channel="brightness" orientation="vertical">
@@ -448,8 +638,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-color-slider>` |
-| Vue 组件 | `XhColorSliderControl` `XhColorSliderHiddenInput` `XhColorSliderLabel` `XhColorSliderRoot` `XhColorSliderThumb` `XhColorSliderTrack` `XhColorSliderValueText` |
-| 组合式函数 | `useColorSlider` |
+| Vue / React 组件 | `XhColorSliderControl` `XhColorSliderHiddenInput` `XhColorSliderLabel` `XhColorSliderRoot` `XhColorSliderThumb` `XhColorSliderTrack` `XhColorSliderValueText` |
+| Vue 组合式函数 | `useColorSlider` |
 | 状态机 | `colorSliderMachine` |
 | 皮肤 | `@xihan-ui/styles/color-slider.css` |
 
@@ -478,7 +668,7 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -561,11 +751,11 @@ import {
 | --- | --- | --- |
 | `thumb` | `aria-disabled` | 'true' \| 'false' |
 | `thumb` | `aria-label` | props.ariaLabel |
-| `thumb` | `aria-labelledby` | `label` 部件的 id \| undefined |
-| `thumb` | `aria-orientation` | props.orientation |
-| `thumb` | `aria-valuemax` | String(range.max) |
-| `thumb` | `aria-valuemin` | String(range.min) |
-| `thumb` | `aria-valuenow` | String(channelValue) |
+| `thumb` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
+| `thumb` | `aria-orientation` | 'horizontal' \| 'vertical' |
+| `thumb` | `aria-valuemax` | 数值 |
+| `thumb` | `aria-valuemin` | 数值 |
+| `thumb` | `aria-valuenow` | 数值 |
 | `thumb` | `aria-valuetext` | label.valueText(channel, channelValue) |
 | `thumb` | `role` | 'slider' |
 | `value-text` | `aria-hidden` | 'true' |
@@ -584,43 +774,43 @@ import {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-channel` | colorToChannel(prop('channel')) |
+| `root` | `data-channel` | 'alpha' \| 'hue' \| 'saturation' \| 'brightness' \| 'red' \| 'green' \| 'blue' |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-dragging` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-value` | context.get('value') |
-| `label` | `data-channel` | colorToChannel(prop('channel')) |
+| `label` | `data-channel` | 'alpha' \| 'hue' \| 'saturation' \| 'brightness' \| 'red' \| 'green' \| 'blue' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `label` | `data-dragging` | ''（条件成立时才出现） |
 | `label` | `data-invalid` | ''（条件成立时才出现） |
-| `label` | `data-orientation` | props.orientation |
+| `label` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `label` | `data-readonly` | ''（条件成立时才出现） |
-| `control` | `data-channel` | colorToChannel(prop('channel')) |
+| `control` | `data-channel` | 'alpha' \| 'hue' \| 'saturation' \| 'brightness' \| 'red' \| 'green' \| 'blue' |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-dragging` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
-| `control` | `data-orientation` | props.orientation |
+| `control` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
-| `track` | `data-channel` | colorToChannel(prop('channel')) |
+| `track` | `data-channel` | 'alpha' \| 'hue' \| 'saturation' \| 'brightness' \| 'red' \| 'green' \| 'blue' |
 | `track` | `data-disabled` | ''（条件成立时才出现） |
 | `track` | `data-dragging` | ''（条件成立时才出现） |
 | `track` | `data-invalid` | ''（条件成立时才出现） |
-| `track` | `data-orientation` | props.orientation |
+| `track` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `track` | `data-readonly` | ''（条件成立时才出现） |
-| `thumb` | `data-channel` | colorToChannel(prop('channel')) |
+| `thumb` | `data-channel` | 'alpha' \| 'hue' \| 'saturation' \| 'brightness' \| 'red' \| 'green' \| 'blue' |
 | `thumb` | `data-disabled` | ''（条件成立时才出现） |
 | `thumb` | `data-dragging` | ''（条件成立时才出现） |
 | `thumb` | `data-invalid` | ''（条件成立时才出现） |
-| `thumb` | `data-orientation` | props.orientation |
+| `thumb` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `thumb` | `data-readonly` | ''（条件成立时才出现） |
-| `value-text` | `data-channel` | colorToChannel(prop('channel')) |
+| `value-text` | `data-channel` | 'alpha' \| 'hue' \| 'saturation' \| 'brightness' \| 'red' \| 'green' \| 'blue' |
 | `value-text` | `data-disabled` | ''（条件成立时才出现） |
 | `value-text` | `data-dragging` | ''（条件成立时才出现） |
 | `value-text` | `data-invalid` | ''（条件成立时才出现） |
-| `value-text` | `data-orientation` | props.orientation |
+| `value-text` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `value-text` | `data-readonly` | ''（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->

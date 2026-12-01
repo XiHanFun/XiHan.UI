@@ -34,6 +34,27 @@ import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhAvatarRoot src="/images/demo-avatar.svg" alt="曦寒">
+        <XhAvatarImage />
+        <XhAvatarFallback>曦</XhAvatarFallback>
+      </XhAvatarRoot>
+
+      <XhAvatarRoot>
+        <XhAvatarImage />
+        <XhAvatarFallback>XH</XhAvatarFallback>
+      </XhAvatarRoot>
+    </>
+  );
+}
+```
+
 ```html
 <xh-avatar src="/images/demo-avatar.svg" alt="曦寒">
   <span data-xh-part="root">
@@ -80,6 +101,27 @@ import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhAvatarRoot src="/images/does-not-exist.svg" alt="取不到的图">
+        <XhAvatarImage />
+        <XhAvatarFallback>回退</XhAvatarFallback>
+      </XhAvatarRoot>
+
+      <XhAvatarRoot>
+        <XhAvatarImage />
+        <XhAvatarFallback>无图</XhAvatarFallback>
+      </XhAvatarRoot>
+    </>
+  );
+}
+```
+
 ```html
 <xh-avatar src="/images/does-not-exist.svg" alt="取不到的图">
   <span data-xh-part="root">
@@ -96,97 +138,246 @@ import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/vue";
 </xh-avatar>
 ```
 
-### 尺寸
+### 语气与尺寸
 
-size 三档只改变直径，回退文字的字号随之缩放；默认档不输出 data-size
+tone 改变淡底与回退文字的配色组，不写即中性缺省；size 三档只改变直径，回退文字的字号随之缩放，默认档不输出 data-size
 
 ```vue
 <script setup lang="ts">
 import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/vue";
+
+const tones = [
+  { value: "brand", label: "曦" },
+  { value: "neutral", label: "中" },
+  { value: "success", label: "成" },
+  { value: "warning", label: "警" },
+  { value: "danger", label: "危" },
+  { value: "info", label: "信" },
+] as const;
 </script>
 
 <template>
-  <!-- 有图的一行：图片铺满 root，跟着三档一起缩放 -->
-  <div style="display: flex; align-items: center; gap: 12px">
-    <XhAvatarRoot size="sm" src="/images/demo-avatar.svg" alt="曦寒">
-      <XhAvatarImage />
-      <XhAvatarFallback>曦</XhAvatarFallback>
-    </XhAvatarRoot>
-    <XhAvatarRoot src="/images/demo-avatar.svg" alt="曦寒">
-      <XhAvatarImage />
-      <XhAvatarFallback>曦</XhAvatarFallback>
-    </XhAvatarRoot>
-    <XhAvatarRoot size="lg" src="/images/demo-avatar.svg" alt="曦寒">
-      <XhAvatarImage />
-      <XhAvatarFallback>曦</XhAvatarFallback>
-    </XhAvatarRoot>
-    <span style="font-size: 13px">sm / 缺省 / lg</span>
-  </div>
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-3)">
+      <!-- 不写 tone 的那一枚：中性缺省 -->
+      <XhAvatarRoot>
+        <XhAvatarImage />
+        <XhAvatarFallback>XH</XhAvatarFallback>
+      </XhAvatarRoot>
 
-  <!-- 落回退态的一行：小头像里的字不撑出去，大头像里的字也不显小 -->
-  <div style="display: flex; align-items: center; gap: 12px">
-    <XhAvatarRoot size="sm">
-      <XhAvatarImage />
-      <XhAvatarFallback>XH</XhAvatarFallback>
-    </XhAvatarRoot>
-    <XhAvatarRoot>
-      <XhAvatarImage />
-      <XhAvatarFallback>XH</XhAvatarFallback>
-    </XhAvatarRoot>
-    <XhAvatarRoot size="lg">
-      <XhAvatarImage />
-      <XhAvatarFallback>XH</XhAvatarFallback>
-    </XhAvatarRoot>
-    <span style="font-size: 13px">回退字随档位缩放</span>
+      <XhAvatarRoot v-for="tone in tones" :key="tone.value" :tone="tone.value">
+        <XhAvatarImage />
+        <XhAvatarFallback>{{ tone.label }}</XhAvatarFallback>
+      </XhAvatarRoot>
+    </div>
+
+    <!-- 有图的一行：图片铺满 root，跟着三档一起缩放 -->
+    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+      <XhAvatarRoot size="sm" src="/images/demo-avatar.svg" alt="曦寒">
+        <XhAvatarImage />
+        <XhAvatarFallback>曦</XhAvatarFallback>
+      </XhAvatarRoot>
+      <XhAvatarRoot src="/images/demo-avatar.svg" alt="曦寒">
+        <XhAvatarImage />
+        <XhAvatarFallback>曦</XhAvatarFallback>
+      </XhAvatarRoot>
+      <XhAvatarRoot size="lg" src="/images/demo-avatar.svg" alt="曦寒">
+        <XhAvatarImage />
+        <XhAvatarFallback>曦</XhAvatarFallback>
+      </XhAvatarRoot>
+      <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">sm / 缺省 / lg</span>
+    </div>
+
+    <!-- 落回退态的一行：小头像里的字不撑出去，大头像里的字也不显小 -->
+    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+      <XhAvatarRoot size="sm">
+        <XhAvatarImage />
+        <XhAvatarFallback>XH</XhAvatarFallback>
+      </XhAvatarRoot>
+      <XhAvatarRoot>
+        <XhAvatarImage />
+        <XhAvatarFallback>XH</XhAvatarFallback>
+      </XhAvatarRoot>
+      <XhAvatarRoot size="lg">
+        <XhAvatarImage />
+        <XhAvatarFallback>XH</XhAvatarFallback>
+      </XhAvatarRoot>
+      <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">回退字随档位缩放</span>
+    </div>
   </div>
 </template>
 ```
 
-```html
-<!-- 有图的一行：图片铺满 root，跟着三档一起缩放 -->
-<div style="display: flex; align-items: center; gap: 12px">
-  <xh-avatar size="sm" src="/images/demo-avatar.svg" alt="曦寒">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">曦</span>
-    </span>
-  </xh-avatar>
-  <xh-avatar src="/images/demo-avatar.svg" alt="曦寒">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">曦</span>
-    </span>
-  </xh-avatar>
-  <xh-avatar size="lg" src="/images/demo-avatar.svg" alt="曦寒">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">曦</span>
-    </span>
-  </xh-avatar>
-  <span style="font-size: 13px">sm / 缺省 / lg</span>
-</div>
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/react";
 
-<!-- 落回退态的一行：小头像里的字不撑出去，大头像里的字也不显小 -->
-<div style="display: flex; align-items: center; gap: 12px">
-  <xh-avatar size="sm">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">XH</span>
-    </span>
-  </xh-avatar>
-  <xh-avatar>
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">XH</span>
-    </span>
-  </xh-avatar>
-  <xh-avatar size="lg">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">XH</span>
-    </span>
-  </xh-avatar>
-  <span style="font-size: 13px">回退字随档位缩放</span>
+const tones = [
+  { value: "brand", label: "曦" },
+  { value: "neutral", label: "中" },
+  { value: "success", label: "成" },
+  { value: "warning", label: "警" },
+  { value: "danger", label: "危" },
+  { value: "info", label: "信" },
+] as const;
+
+const caption = { color: "var(--xh-fg-muted)", fontSize: "var(--xh-text-caption-size)" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-3)" }}>
+        {/* 不写 tone 的那一枚：中性缺省 */}
+        <XhAvatarRoot>
+          <XhAvatarImage />
+          <XhAvatarFallback>XH</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        {tones.map(tone => (
+          <XhAvatarRoot key={tone.value} tone={tone.value}>
+            <XhAvatarImage />
+            <XhAvatarFallback>{tone.label}</XhAvatarFallback>
+          </XhAvatarRoot>
+        ))}
+      </div>
+
+      {/* 有图的一行：图片铺满 root，跟着三档一起缩放 */}
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
+        <XhAvatarRoot size="sm" src="/images/demo-avatar.svg" alt="曦寒">
+          <XhAvatarImage />
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+        <XhAvatarRoot src="/images/demo-avatar.svg" alt="曦寒">
+          <XhAvatarImage />
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+        <XhAvatarRoot size="lg" src="/images/demo-avatar.svg" alt="曦寒">
+          <XhAvatarImage />
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+        <span style={caption}>sm / 缺省 / lg</span>
+      </div>
+
+      {/* 落回退态的一行：小头像里的字不撑出去，大头像里的字也不显小 */}
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
+        <XhAvatarRoot size="sm">
+          <XhAvatarImage />
+          <XhAvatarFallback>XH</XhAvatarFallback>
+        </XhAvatarRoot>
+        <XhAvatarRoot>
+          <XhAvatarImage />
+          <XhAvatarFallback>XH</XhAvatarFallback>
+        </XhAvatarRoot>
+        <XhAvatarRoot size="lg">
+          <XhAvatarImage />
+          <XhAvatarFallback>XH</XhAvatarFallback>
+        </XhAvatarRoot>
+        <span style={caption}>回退字随档位缩放</span>
+      </div>
+    </div>
+  );
+}
+```
+
+```html
+<div style="display: grid; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-3)">
+    <!-- 不写 tone 的那一枚：中性缺省 -->
+    <xh-avatar>
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">XH</span>
+      </span>
+    </xh-avatar>
+
+    <xh-avatar tone="brand">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">曦</span>
+      </span>
+    </xh-avatar>
+
+    <xh-avatar tone="neutral">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">中</span>
+      </span>
+    </xh-avatar>
+
+    <xh-avatar tone="success">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">成</span>
+      </span>
+    </xh-avatar>
+
+    <xh-avatar tone="warning">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">警</span>
+      </span>
+    </xh-avatar>
+
+    <xh-avatar tone="danger">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">危</span>
+      </span>
+    </xh-avatar>
+
+    <xh-avatar tone="info">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">信</span>
+      </span>
+    </xh-avatar>
+  </div>
+
+  <!-- 有图的一行：图片铺满 root，跟着三档一起缩放 -->
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+    <xh-avatar size="sm" src="/images/demo-avatar.svg" alt="曦寒">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">曦</span>
+      </span>
+    </xh-avatar>
+    <xh-avatar src="/images/demo-avatar.svg" alt="曦寒">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">曦</span>
+      </span>
+    </xh-avatar>
+    <xh-avatar size="lg" src="/images/demo-avatar.svg" alt="曦寒">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">曦</span>
+      </span>
+    </xh-avatar>
+    <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">sm / 缺省 / lg</span>
+  </div>
+
+  <!-- 落回退态的一行：小头像里的字不撑出去，大头像里的字也不显小 -->
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+    <xh-avatar size="sm">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">XH</span>
+      </span>
+    </xh-avatar>
+    <xh-avatar>
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">XH</span>
+      </span>
+    </xh-avatar>
+    <xh-avatar size="lg">
+      <span data-xh-part="root">
+        <img data-xh-part="image" />
+        <span data-xh-part="fallback">XH</span>
+      </span>
+    </xh-avatar>
+    <span style="color: var(--xh-fg-muted); font-size: var(--xh-text-caption-size)">回退字随档位缩放</span>
+  </div>
 </div>
 ```
 
@@ -245,6 +436,62 @@ import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/vue";
     </XhAvatarRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <XhAvatarRoot src="/images/demo-avatar.svg" alt="曦寒">
+          <XhAvatarImage />
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        <XhAvatarRoot
+          src="/images/demo-avatar.svg"
+          alt="曦寒"
+          style={{ "--xh-avatar-radius": "var(--xh-radius-md)" } as CSSProperties}
+        >
+          <XhAvatarImage />
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        <XhAvatarRoot
+          src="/images/demo-avatar.svg"
+          alt="曦寒"
+          style={{ "--xh-avatar-radius": "var(--xh-radius-none)" } as CSSProperties}
+        >
+          <XhAvatarImage />
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        <span style={{ fontSize: "13px" }}>整圆（缺省）/ 圆角方 / 直角</span>
+      </div>
+
+      {/* 落回退态时形状一样成立 */}
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <XhAvatarRoot>
+          <XhAvatarImage />
+          <XhAvatarFallback>XH</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        <XhAvatarRoot style={{ "--xh-avatar-radius": "var(--xh-radius-md)" } as CSSProperties}>
+          <XhAvatarImage />
+          <XhAvatarFallback>XH</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        <XhAvatarRoot style={{ "--xh-avatar-radius": "var(--xh-radius-none)" } as CSSProperties}>
+          <XhAvatarImage />
+          <XhAvatarFallback>XH</XhAvatarFallback>
+        </XhAvatarRoot>
+      </div>
+    </>
+  );
+}
 ```
 
 ```html
@@ -349,6 +596,56 @@ const UserIcon = {
     <span style="font-size: 13px">图元跟着档位一起换，取的是根流下来的前景色</span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot, XhIcon } from "@xihan-ui/react";
+
+const UserIcon = {
+  name: "user",
+  viewBox: "0 0 24 24",
+  attrs: {
+    "fill": "none",
+    "stroke": "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  },
+  nodes: [
+    { tag: "circle", attrs: { cx: "12", cy: "8", r: "3.5" } },
+    { tag: "path", attrs: { d: "M5 20C5 16.5 8.1 14.5 12 14.5C15.9 14.5 19 16.5 19 20" } },
+  ],
+} as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+      <XhAvatarRoot size="sm">
+        <XhAvatarImage />
+        <XhAvatarFallback>
+          <XhIcon icon={UserIcon} size="sm" />
+        </XhAvatarFallback>
+      </XhAvatarRoot>
+
+      <XhAvatarRoot>
+        <XhAvatarImage />
+        <XhAvatarFallback>
+          <XhIcon icon={UserIcon} />
+        </XhAvatarFallback>
+      </XhAvatarRoot>
+
+      <XhAvatarRoot size="lg">
+        <XhAvatarImage />
+        <XhAvatarFallback>
+          <XhIcon icon={UserIcon} size="lg" />
+        </XhAvatarFallback>
+      </XhAvatarRoot>
+
+      <span style={{ fontSize: "13px" }}>图元跟着档位一起换，取的是根流下来的前景色</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -463,6 +760,57 @@ const people = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/react";
+
+const people = [
+  { text: "曦", bg: "#fee2e2", fg: "#b91c1c" },
+  { text: "寒", bg: "#dcfce7", fg: "#15803d" },
+  { text: "懿", bg: "#e0e7ff", fg: "#4338ca" },
+  { text: "XH", bg: "#fef3c7", fg: "#b45309" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {/* 直径与字号一起给，回退字才不会在大头像里显小 */}
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <XhAvatarRoot
+          src="/images/demo-avatar.svg"
+          alt="曦寒"
+          style={{ "--xh-avatar-size": "56px", "--xh-avatar-font-size": "20px" } as CSSProperties}
+        >
+          <XhAvatarImage />
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        <XhAvatarRoot style={{ "--xh-avatar-size": "56px", "--xh-avatar-font-size": "20px" } as CSSProperties}>
+          <XhAvatarImage />
+          <XhAvatarFallback>曦寒</XhAvatarFallback>
+        </XhAvatarRoot>
+
+        <span style={{ fontSize: "13px" }}>直径 56px</span>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {people.map(p => (
+          <XhAvatarRoot
+            key={p.text}
+            style={{ "--xh-avatar-bg": p.bg, "--xh-avatar-fg": p.fg } as CSSProperties}
+          >
+            <XhAvatarImage />
+            <XhAvatarFallback>{p.text}</XhAvatarFallback>
+          </XhAvatarRoot>
+        ))}
+
+        <span style={{ fontSize: "13px" }}>底色与字色逐个给</span>
+      </div>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 直径与字号一起给，回退字才不会在大头像里显小 -->
 <div style="display: flex; align-items: center; gap: 12px">
@@ -561,6 +909,40 @@ function record(key: string, details: { status: string }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const cases = [
+  { key: "ok", src: "/images/demo-avatar.svg", alt: "曦寒", text: "曦", note: "地址有效" },
+  { key: "bad", src: "/images/does-not-exist.svg", alt: "取不到的图", text: "回退", note: "地址取不到" },
+  { key: "none", src: undefined, alt: undefined, text: "无图", note: "没给地址" },
+];
+
+export default function Demo(): ReactNode {
+  const [status, setStatus] = useState<Record<string, string>>({});
+
+  function record(key: string, details: { status: string }): void {
+    setStatus(prev => ({ ...prev, [key]: details.status }));
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "10px" }}>
+      {cases.map(c => (
+        <div key={c.key} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <XhAvatarRoot src={c.src} alt={c.alt} onStatusChange={details => record(c.key, details)}>
+            <XhAvatarImage />
+            <XhAvatarFallback>{c.text}</XhAvatarFallback>
+          </XhAvatarRoot>
+          <span style={{ fontSize: "13px" }}>{`${c.note} → ${status[c.key] ?? "等待中"}`}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div id="avatar-status" style="display: grid; gap: 10px">
   <div style="display: flex; align-items: center; gap: 10px">
@@ -605,94 +987,6 @@ function record(key: string, details: { status: string }) {
 </script>
 ```
 
-### 颜色
-
-tone 改变淡底与回退文字的配色组；不写 tone 即中性默认，直径与字号都不受影响
-
-```vue
-<script setup lang="ts">
-import { XhAvatarFallback, XhAvatarImage, XhAvatarRoot } from "@xihan-ui/vue";
-
-const tones = [
-  { value: "brand", label: "曦" },
-  { value: "neutral", label: "中" },
-  { value: "success", label: "成" },
-  { value: "warning", label: "警" },
-  { value: "danger", label: "危" },
-  { value: "info", label: "信" },
-] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-    <!-- 不写 tone 的那一枚：中性缺省 -->
-    <XhAvatarRoot>
-      <XhAvatarImage />
-      <XhAvatarFallback>XH</XhAvatarFallback>
-    </XhAvatarRoot>
-
-    <XhAvatarRoot v-for="tone in tones" :key="tone.value" :tone="tone.value">
-      <XhAvatarImage />
-      <XhAvatarFallback>{{ tone.label }}</XhAvatarFallback>
-    </XhAvatarRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-  <!-- 不写 tone 的那一枚：中性缺省 -->
-  <xh-avatar>
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">XH</span>
-    </span>
-  </xh-avatar>
-
-  <xh-avatar tone="brand">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">曦</span>
-    </span>
-  </xh-avatar>
-
-  <xh-avatar tone="neutral">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">中</span>
-    </span>
-  </xh-avatar>
-
-  <xh-avatar tone="success">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">成</span>
-    </span>
-  </xh-avatar>
-
-  <xh-avatar tone="warning">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">警</span>
-    </span>
-  </xh-avatar>
-
-  <xh-avatar tone="danger">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">危</span>
-    </span>
-  </xh-avatar>
-
-  <xh-avatar tone="info">
-    <span data-xh-part="root">
-      <img data-xh-part="image" />
-      <span data-xh-part="fallback">信</span>
-    </span>
-  </xh-avatar>
-</div>
-```
-
 ## 设计指引
 
 ### 何时使用
@@ -732,8 +1026,8 @@ const tones = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-avatar>` |
-| Vue 组件 | `XhAvatarFallback` `XhAvatarImage` `XhAvatarRoot` |
-| 组合式函数 | `useAvatar` |
+| Vue / React 组件 | `XhAvatarFallback` `XhAvatarImage` `XhAvatarRoot` |
+| Vue 组合式函数 | `useAvatar` |
 | 状态机 | `avatarMachine` |
 | 皮肤 | `@xihan-ui/styles/avatar.css` |
 
@@ -750,7 +1044,7 @@ const tones = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -762,9 +1056,9 @@ const tones = [
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'idle' \| 'loading' \| 'loaded' \| 'error' |
-| `image` | 'idle' \| 'loading' \| 'loaded' \| 'error' |
-| `fallback` | 'idle' \| 'loading' \| 'loaded' \| 'error' |
+| `root` | 'loading' \| 'idle' \| 'loaded' \| 'error' |
+| `image` | 'loading' \| 'idle' \| 'loaded' \| 'error' |
+| `fallback` | 'loading' \| 'idle' \| 'loaded' \| 'error' |
 
 以下名称仅用于内部状态机。
 
@@ -807,10 +1101,10 @@ const tones = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-size` | props.size |
-| `root` | `data-state` | 'idle' \| 'loading' \| 'loaded' \| 'error' |
+| `root` | `data-state` | 'loading' \| 'idle' \| 'loaded' \| 'error' |
 | `root` | `data-tone` | props.tone |
-| `image` | `data-state` | 'idle' \| 'loading' \| 'loaded' \| 'error' |
-| `fallback` | `data-state` | 'idle' \| 'loading' \| 'loaded' \| 'error' |
+| `image` | `data-state` | 'loading' \| 'idle' \| 'loaded' \| 'error' |
+| `fallback` | `data-state` | 'loading' \| 'idle' \| 'loaded' \| 'error' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

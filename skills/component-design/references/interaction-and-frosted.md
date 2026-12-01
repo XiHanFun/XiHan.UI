@@ -1,4 +1,4 @@
-# XiHan.UI 交互触感与柔和模糊材质规范
+# XiHan.UI 交互触感与浮层材质规范
 
 状态：已生效。本文是《统一组件设计方案》的强制执行细则。
 
@@ -153,26 +153,24 @@ rest
 
 参数与《统一组件设计方案》§9.13 一致：勾上时勾从左到右描出（`nudge` / `enter`），取消时倒擦（`exit` / `exit`）；全选与半选之间两层遮罩交叉缩放（`nudge` / `enter`）；方框只换色；单选圆点 0 → 1 带轻微过冲（`nudge` / `settle`）；开关滑块平移 `nudge`，按住拉长。减弱动效下几何部分瞬时完成，只留淡变与换色。
 
-## 3. Frosted 柔和模糊材质
+## 3. Frosted 浮层面
 
 ### 3.1 定义
 
-Frosted 是可读性优先的半透明柔和模糊面。它允许隐约感知背后环境，但不模拟玻璃反射、大面积高光或强透明；1px 内侧顶部边界光是边界的一部分，不是反射。
+取值与规则以《统一组件设计方案》§8.1 为准，这里只列落地要点。名字沿用 frosted，缺省取值是实体弹出层：不采样背后内容，也没有顶部边界光。
 
-建议配方：
-
-| 通道 | 默认意图 |
+| 通道 | 缺省取值 |
 | --- | --- |
-| background | surface/overlay 与透明混合，最终不透明度约 82%–90% |
-| backdrop | blur 16px，saturate 不高于 1.08 |
-| border | 1px 低对比边界，确保浅色与暗色都能识别轮廓 |
-| shadow | 使用 floating 或 sheet 海拔角色，不自定义另一套彩色影 |
-| foreground | 使用正常 overlay foreground，不降低正文透明度 |
-| highlight | 允许 1px 内侧顶部边界光（`--xh-material-frosted-highlight`，只表达厚度），不允许更大范围的玻璃高光或反射线；Tooltip 的 compact 档不画 |
+| background | `--xh-bg-surface` 不透明底 |
+| backdrop | 无背景滤镜（`--xh-material-frosted-backdrop: none`） |
+| border | `--xh-border-default` 1px 描边；必须可见，不能只靠投影分层 |
+| shadow | 阴影三档的 md（`--xh-shadow-md`，深色取深色那一套的 md） |
+| foreground | 正常的浮层前景，不降低正文透明度 |
+| highlight | 无（`--xh-material-frosted-highlight` 缺省透明） |
 
-具体颜色不在组件内写死，由亮色、暗色和 contrast-more 主题派生。
+背景滤镜与顶光两条通道留给主题：要磨砂透景时，给 `--xh-material-frosted-bg` 半透明底、给 backdrop 不高于 16px 的 blur（saturate 不高于 1.08）、给 highlight 不超过 1px 的内侧顶光。具体颜色不在组件内写死，由亮色、暗色和 contrast-more 主题派生。
 
-实现：材质家族配方 `family/material.css`（子路径 `@xihan-ui/styles/material.css`）。连接层投影 `data-xh-material="frosted"`，面由配方画四件套与顶光，皮肤只把使用者槽接到 `--xh-frosted-*`；浮动钮经 Action Control 桥接指向配方的私有槽 `--xh-_material-*`。新的 frosted 面接入这份配方，不在皮肤里再内联一遍。
+实现：材质家族配方 `family/material.css`（子路径 `@xihan-ui/styles/material.css`）。连接层投影 `data-xh-material="frosted"`，面由配方画四件套（主题开了顶光时连同顶光），皮肤只把使用者槽接到 `--xh-frosted-*`；浮动钮经 Action Control 桥接指向配方的私有槽 `--xh-_material-*`。新的 frosted 面接入这份配方，不在皮肤里再内联一遍。
 
 ### 3.2 允许使用
 
@@ -193,34 +191,25 @@ Frosted 是可读性优先的半透明柔和模糊面。它允许隐约感知背
 
 | 环境 | 处理 |
 | --- | --- |
-| light | 高不透明浅色 surface + 低对比边界 + blur |
-| dark | 深色 overlay + 可见内边界 + blur，不能仅靠黑影分层 |
-| contrast-more | 提高不透明度与边界，不提高模糊强度 |
-| reduced-transparency | 使用同语义的实体 overlay，移除 backdrop blur |
-| forced-colors | Canvas/CanvasText/ButtonText 系统色，移除 blur 和透明混合 |
-| print | 使用实体白/纸面语义，移除 blur、透明和浮层阴影 |
+| light | 实体浅色 surface + `--xh-border-default` 描边 + md 投影 |
+| dark | 深色 surface + 可见描边 + 深色那一套的 md 投影，不能仅靠黑影分层 |
+| contrast-more | 加强描边，不引入模糊 |
+| reduced-transparency | 主题开了透景时退回同语义的实体面，移除 backdrop blur |
+| forced-colors | Canvas / CanvasText / ButtonText 系统色，移除 blur 和透明混合 |
+| print | 实体白 / 纸面语义，移除 blur、透明和浮层阴影 |
 
-`reduced-transparency` 和 `forced-colors` 是同一 frosted 角色的环境投影，不是 glass 的兼容兜底。
+`reduced-transparency` 和 `forced-colors` 是同一 frosted 角色的环境投影。`glass` 材质一律禁止，见《统一组件设计方案》§8.2。
 
-### 3.5 Glass 退役规则
-
-- 删除 `material.glass` 角色及其 bg、backdrop、border、highlight、shadow、separator、fg、fg-muted、focus-surface 槽。
-- 删除组件对 glass 的 variant/recipe 引用。
-- 删除文档、示例、CEM、公开面、门禁基线和视觉截图中的 glass。
-- 不保留 `glass → frosted` 别名，不自动迁移非法值。
-- 若属于公开 API，使用 major changeset，并在迁移说明中给出显式替代：作者应改为 `frosted` 或实体材质。
-- 按组件逐个迁移和提交；先迁移真实消费者，再删除全局角色，避免未完成状态下破坏构建。
-
-### 3.6 与 liquid 的分工
+### 3.5 与 liquid 的分工
 
 liquid 是导航层材质，细则见《统一组件设计方案》§8.5。它与 frosted 的分工：
 
 | | frosted | liquid |
 | --- | --- | --- |
 | 用于 | 锚定瞬态浮层（短列表、菜单、tooltip、气泡） | 浮在内容之上的导航层（浮动钮、媒体控制、悬浮栏），且只在 `data-material="liquid"` 下 |
-| 不透明度 | 约 82%–90%，固定 | 按下层：可读下限浅 0.48 / 深 0.61，均匀下层可降到浅 0.24 / 深 0.34 |
-| 模糊 / 饱和 | 16px / ≤ 1.08 | 8px / 1.4 |
-| 边界 | 1px 低对比描边 + 1px 内侧顶部边界光 | 墨色 12% 细线 + 1px 边缘光环（亮度分布随光源方向转动） |
+| 不透明度 | 实体不透明（主题可开透景通道） | 按下层：可读下限浅 0.48 / 深 0.61，均匀下层可降到浅 0.24 / 深 0.34 |
+| 模糊 / 饱和 | 无（主题透景时 ≤ 16px / ≤ 1.08） | 8px / 1.4 |
+| 边界 | `--xh-border-default` 1px 描边，缺省无顶光 | 墨色 12% 细线 + 1px 边缘光环（亮度分布随光源方向转动） |
 | 折射 | 无 | 边缘 18px 以内，仅 Chromium |
 | 色调 | 随主题 | 随下层（声明或 DOM 计算色），与主题无关 |
 
@@ -263,7 +252,7 @@ liquid 是导航层材质，细则见《统一组件设计方案》§8.5。它�
 
 - [ ] 没有使用 glass 名称、令牌或变体。
 - [ ] frosted 仅用于允许的瞬态浮层。
-- [ ] frosted 有足够实体背景和边界，不只依赖 backdrop-filter。
+- [ ] frosted 是实体底 + 可见描边 + md 投影，不依赖 backdrop-filter。
 - [ ] light/dark/contrast/reduced-transparency/forced-colors/print 均验证。
 - [ ] 使用 liquid 的部件在登记表内，且只在 `data-material="liquid"` 下生效；standard 档外观不变。
 - [ ] liquid 标签文字在黑、白、品牌、黄四种下层上 ≥ 4.5:1（截图取样）；选中不用品牌色字。

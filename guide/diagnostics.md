@@ -52,6 +52,7 @@ export const DIAGNOSTIC_CODES = {
   scrollbarMissingScrollable: "scrollbar.missing-scrollable", // 滚动条挂载时找不到它要管的滚动容器
   overlayMissingAnchor: "overlay.missing-anchor", // 浮层展开了却没有锚点，位置无从算起
   portalUnreadableStylesheet: "portal.unreadable-stylesheet", // 有跨域样式表没以 CORS 加载，Portal 视觉桥的样式索引作废，浮层同步退回整表枚举
+  buttonMissingName: "button.missing-name", // 仅图标的按钮没有可及名：aria-label、aria-labelledby、title 都没有，按钮里除去 aria-hidden 的部分也没有文字（视觉隐藏的文字算有）
   chartMissingName: "chart.missing-name", // 图表没有可及名：caption 部件、aria-label、aria-labelledby 都没有
   chartUnknownField: "chart.unknown-field", // 系列引用的字段在数据里不存在
   chartDuplicateSeries: "chart.duplicate-series", // 两个系列的 id 相同
@@ -86,7 +87,7 @@ export const DIAGNOSTIC_CODES = {
 
 状态机实现引用属于执行前置条件。`UNKNOWN_ACTION`、`UNKNOWN_GUARD`、`UNKNOWN_EFFECT` 在创建机器时拒绝静态缺项；动态列表或实现内部引用缺项时使用 `MISSING_ACTION`、`MISSING_GUARD`、`MISSING_EFFECT`。后三种错误在开发与生产都会先投递 `machine.error`；没有其他停机异常时，其 `detail.reason` 与随后抛出的 `MachineError` 是同一个对象，存在其他停机异常时则由后续崩溃记录携带聚合结果。服务同时进入 `Stopped`。诊断阈值只控制记录是否送达，不会把错误改成继续执行、guard 的 `false` 或部分 effect。
 
-三条 `wc.*` 是 Web Components 适配器的部件契约校验，也是日常最常遇到的三条：手写 DOM 时遗漏一个 `data-xh-part` 或写错名字，通道会明确指出节点与部件。
+`wc.*` 来自 Web Components 适配器。其中 `wc.missing-part`、`wc.unknown-part` 与 `wc.wrong-part-tag` 校验部件契约，也是日常最常遇到的：手写 DOM 时遗漏一个 `data-xh-part` 或写错名字，通道会明确指出节点与部件；其余几条报告标准结构的问题。
 
 ## 用法
 
@@ -154,5 +155,5 @@ it("不应有契约违约", () => {
 ## 相关
 
 - [解剖与部件契约](./anatomy)：部件契约校验的内容
-- [Web Components 适配器](../adapters/web-components)：三条 `wc.*` 码的来源
+- [Web Components 适配器](../adapters/web-components)：`wc.*` 码的来源
 - [版本与兼容性政策](./versioning)：名字的变更与移除规则

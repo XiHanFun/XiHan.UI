@@ -42,7 +42,7 @@ const items = [
 </script>
 
 <template>
-  <XhScrollAreaRoot type="always" aria-label="纵向滚动占位区块" style="block-size: 180px; inline-size: min(360px, 100%); border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)">
+  <XhScrollAreaRoot reveal-mode="always" aria-label="纵向滚动占位区块" style="block-size: 180px; inline-size: min(360px, 100%); border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)">
     <XhScrollAreaViewport>
       <XhScrollAreaContent style="padding: 12px 16px">
         <span
@@ -63,8 +63,57 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhScrollAreaContent,
+  XhScrollAreaRoot,
+  XhScrollAreaScrollbar,
+  XhScrollAreaThumb,
+  XhScrollAreaTrack,
+  XhScrollAreaViewport,
+} from "@xihan-ui/react";
+
+const items = [
+  { id: 1, tone: "brand", width: "76%" },
+  { id: 2, tone: "info", width: "58%" },
+  { id: 3, tone: "success", width: "84%" },
+  { id: 4, tone: "warning", width: "66%" },
+  { id: 5, tone: "danger", width: "72%" },
+  { id: 6, tone: "neutral", width: "54%" },
+  { id: 7, tone: "brand", width: "80%" },
+  { id: 8, tone: "info", width: "62%" },
+  { id: 9, tone: "success", width: "74%" },
+  { id: 10, tone: "warning", width: "56%" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhScrollAreaRoot revealMode="always" aria-label="纵向滚动占位区块" style={{ blockSize: "180px", inlineSize: "min(360px, 100%)", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}>
+      <XhScrollAreaViewport>
+        <XhScrollAreaContent style={{ padding: "12px 16px" }}>
+          {items.map(item => (
+            <span
+              key={item.id}
+              data-demo-block="line"
+              data-tone={item.tone}
+              style={{ "--xh-demo-block-inline-size": item.width, "marginBlock": "14px" } as CSSProperties}
+            />
+          ))}
+        </XhScrollAreaContent>
+      </XhScrollAreaViewport>
+      <XhScrollAreaScrollbar orientation="vertical">
+        <XhScrollAreaTrack>
+          <XhScrollAreaThumb />
+        </XhScrollAreaTrack>
+      </XhScrollAreaScrollbar>
+    </XhScrollAreaRoot>
+  );
+}
+```
+
 ```html
-<xh-scroll-area type="always" aria-label="纵向滚动占位区块" style="display: contents">
+<xh-scroll-area reveal-mode="always" aria-label="纵向滚动占位区块" style="display: contents">
   <div data-xh-part="root" style="block-size: 180px; inline-size: min(360px, 100%); border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)">
     <div data-xh-part="viewport">
       <div data-xh-part="content" style="padding: 12px 16px">
@@ -93,9 +142,9 @@ const items = [
 
 ## 示例
 
-### 双轴滚动
+### 滚动方向
 
-同时显示横向和纵向滚动条
+orientation 决定组件管理哪条轴：缺省 both 两个方向都能滚，两条滚动条交会处由 corner 补齐；horizontal 只启用横向滚动
 
 ```vue
 <script setup lang="ts">
@@ -114,113 +163,174 @@ const rows = Array.from({ length: 10 }, (_, index) => ({ id: index + 1, tone: to
 </script>
 
 <template>
-  <XhScrollAreaRoot
-    type="always"
-    aria-label="双轴滚动占位区块"
-    style="block-size: 160px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)"
-  >
-    <XhScrollAreaViewport>
-      <XhScrollAreaContent style="padding: 12px 16px">
-        <span
-          v-for="row in rows"
-          :key="row.id"
-          data-demo-block="line"
-          :data-tone="row.tone"
-          style="--xh-demo-block-inline-size: 560px; margin-block: 14px"
-        />
-      </XhScrollAreaContent>
-    </XhScrollAreaViewport>
-    <XhScrollAreaScrollbar orientation="vertical">
-      <XhScrollAreaTrack>
-        <XhScrollAreaThumb />
-      </XhScrollAreaTrack>
-      <XhScrollAreaCorner />
-    </XhScrollAreaScrollbar>
-    <XhScrollAreaScrollbar orientation="horizontal">
-      <XhScrollAreaTrack>
-        <XhScrollAreaThumb />
-      </XhScrollAreaTrack>
-    </XhScrollAreaScrollbar>
-  </XhScrollAreaRoot>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <XhScrollAreaRoot
+      reveal-mode="always"
+      aria-label="双轴滚动占位区块"
+      style="block-size: 160px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)"
+    >
+      <XhScrollAreaViewport>
+        <XhScrollAreaContent style="padding: 12px 16px">
+          <span
+            v-for="row in rows"
+            :key="row.id"
+            data-demo-block="line"
+            :data-tone="row.tone"
+            style="--xh-demo-block-inline-size: 560px; margin-block: 14px"
+          />
+        </XhScrollAreaContent>
+      </XhScrollAreaViewport>
+      <XhScrollAreaScrollbar orientation="vertical">
+        <XhScrollAreaTrack>
+          <XhScrollAreaThumb />
+        </XhScrollAreaTrack>
+        <XhScrollAreaCorner />
+      </XhScrollAreaScrollbar>
+      <XhScrollAreaScrollbar orientation="horizontal">
+        <XhScrollAreaTrack>
+          <XhScrollAreaThumb />
+        </XhScrollAreaTrack>
+      </XhScrollAreaScrollbar>
+    </XhScrollAreaRoot>
+
+    <XhScrollAreaRoot
+      orientation="horizontal"
+      reveal-mode="always"
+      style="block-size: 110px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface)"
+    >
+      <XhScrollAreaViewport>
+        <XhScrollAreaContent style="display: flex; gap: 10px; padding: 10px 12px">
+          <div
+            v-for="tone in tones"
+            :key="tone"
+            data-demo-block
+            :data-tone="tone"
+            style="
+              flex: none;
+              inline-size: 96px;
+              block-size: 64px;
+            "
+          />
+        </XhScrollAreaContent>
+      </XhScrollAreaViewport>
+      <XhScrollAreaScrollbar orientation="horizontal">
+        <XhScrollAreaTrack>
+          <XhScrollAreaThumb />
+        </XhScrollAreaTrack>
+      </XhScrollAreaScrollbar>
+    </XhScrollAreaRoot>
+  </div>
 </template>
 ```
 
-```html
-<xh-scroll-area type="always" aria-label="双轴滚动占位区块" style="display: contents">
-  <div data-xh-part="root" style="block-size: 160px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)">
-    <div data-xh-part="viewport">
-      <div data-xh-part="content" style="padding: 12px 16px">
-        <span data-demo-block="line" data-tone="brand" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-        <span data-demo-block="line" data-tone="info" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-        <span data-demo-block="line" data-tone="success" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-        <span data-demo-block="line" data-tone="warning" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-        <span data-demo-block="line" data-tone="danger" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-        <span data-demo-block="line" data-tone="neutral" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-        <span data-demo-block="line" data-tone="brand" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-        <span data-demo-block="line" data-tone="info" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
-      </div>
-    </div>
-    <div data-xh-part="scrollbar" orientation="vertical"><div data-xh-part="track"><div data-xh-part="thumb"></div></div><div data-xh-part="corner"></div></div>
-    <div data-xh-part="scrollbar" orientation="horizontal"><div data-xh-part="track"><div data-xh-part="thumb"></div></div></div>
-  </div>
-</xh-scroll-area>
-```
-
-### 横向滚动
-
-只启用横向滚动
-
-```vue
-<script setup lang="ts">
+```tsx
+import type { CSSProperties, ReactNode } from "react";
 import {
   XhScrollAreaContent,
+  XhScrollAreaCorner,
   XhScrollAreaRoot,
   XhScrollAreaScrollbar,
   XhScrollAreaThumb,
   XhScrollAreaTrack,
   XhScrollAreaViewport,
-} from "@xihan-ui/vue";
+} from "@xihan-ui/react";
 
-const cards = ["brand", "info", "success", "warning", "danger", "neutral"] as const;
-</script>
+const tones = ["brand", "info", "success", "warning", "danger", "neutral"] as const;
+const rows = Array.from({ length: 10 }, (_, index) => ({ id: index + 1, tone: tones[index % tones.length] }));
 
-<template>
-  <XhScrollAreaRoot
-    orientation="horizontal"
-    type="always"
-    style="block-size: 110px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface)"
-  >
-    <XhScrollAreaViewport>
-      <XhScrollAreaContent style="display: flex; gap: 10px; padding: 10px 12px">
-        <div
-          v-for="tone in cards"
-          :key="tone"
-          data-demo-block
-          :data-tone="tone"
-          style="
-            flex: none;
-            inline-size: 96px;
-            block-size: 64px;
-          "
-        />
-      </XhScrollAreaContent>
-    </XhScrollAreaViewport>
-    <XhScrollAreaScrollbar orientation="horizontal">
-      <XhScrollAreaTrack>
-        <XhScrollAreaThumb />
-      </XhScrollAreaTrack>
-    </XhScrollAreaScrollbar>
-  </XhScrollAreaRoot>
-</template>
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <XhScrollAreaRoot
+        revealMode="always"
+        aria-label="双轴滚动占位区块"
+        style={{ blockSize: "160px", inlineSize: "min(420px, 100%)", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}
+      >
+        <XhScrollAreaViewport>
+          <XhScrollAreaContent style={{ padding: "12px 16px" }}>
+            {rows.map(row => (
+              <span
+                key={row.id}
+                data-demo-block="line"
+                data-tone={row.tone}
+                style={{ "--xh-demo-block-inline-size": "560px", "marginBlock": "14px" } as CSSProperties}
+              />
+            ))}
+          </XhScrollAreaContent>
+        </XhScrollAreaViewport>
+        <XhScrollAreaScrollbar orientation="vertical">
+          <XhScrollAreaTrack>
+            <XhScrollAreaThumb />
+          </XhScrollAreaTrack>
+          <XhScrollAreaCorner />
+        </XhScrollAreaScrollbar>
+        <XhScrollAreaScrollbar orientation="horizontal">
+          <XhScrollAreaTrack>
+            <XhScrollAreaThumb />
+          </XhScrollAreaTrack>
+        </XhScrollAreaScrollbar>
+      </XhScrollAreaRoot>
+
+      <XhScrollAreaRoot
+        orientation="horizontal"
+        revealMode="always"
+        style={{ blockSize: "110px", inlineSize: "min(420px, 100%)", borderRadius: "var(--xh-shape-surface)" }}
+      >
+        <XhScrollAreaViewport>
+          <XhScrollAreaContent style={{ display: "flex", gap: "10px", padding: "10px 12px" }}>
+            {tones.map(tone => (
+              <div
+                key={tone}
+                data-demo-block
+                data-tone={tone}
+                style={{
+                  flex: "none",
+                  inlineSize: "96px",
+                  blockSize: "64px",
+                }}
+              />
+            ))}
+          </XhScrollAreaContent>
+        </XhScrollAreaViewport>
+        <XhScrollAreaScrollbar orientation="horizontal">
+          <XhScrollAreaTrack>
+            <XhScrollAreaThumb />
+          </XhScrollAreaTrack>
+        </XhScrollAreaScrollbar>
+      </XhScrollAreaRoot>
+    </div>
+  );
+}
 ```
 
 ```html
-<xh-scroll-area id="scroll-area-horizontal" orientation="horizontal" type="always" style="display: contents">
-  <div data-xh-part="root" style="block-size: 110px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface)">
-    <div data-xh-part="viewport"><div data-xh-part="content" style="display: flex; gap: 10px; padding: 10px 12px"><div data-demo-block data-tone="brand" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="info" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="success" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="warning" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="danger" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="neutral" style="flex: none; inline-size: 96px; block-size: 64px"></div></div></div>
-    <div data-xh-part="scrollbar" orientation="horizontal"><div data-xh-part="track"><div data-xh-part="thumb"></div></div></div>
-  </div>
-</xh-scroll-area>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <xh-scroll-area reveal-mode="always" aria-label="双轴滚动占位区块" style="display: contents">
+    <div data-xh-part="root" style="block-size: 160px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)">
+      <div data-xh-part="viewport">
+        <div data-xh-part="content" style="padding: 12px 16px">
+          <span data-demo-block="line" data-tone="brand" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+          <span data-demo-block="line" data-tone="info" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+          <span data-demo-block="line" data-tone="success" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+          <span data-demo-block="line" data-tone="warning" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+          <span data-demo-block="line" data-tone="danger" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+          <span data-demo-block="line" data-tone="neutral" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+          <span data-demo-block="line" data-tone="brand" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+          <span data-demo-block="line" data-tone="info" style="--xh-demo-block-inline-size: 560px; margin-block: 14px"></span>
+        </div>
+      </div>
+      <div data-xh-part="scrollbar" orientation="vertical"><div data-xh-part="track"><div data-xh-part="thumb"></div></div><div data-xh-part="corner"></div></div>
+      <div data-xh-part="scrollbar" orientation="horizontal"><div data-xh-part="track"><div data-xh-part="thumb"></div></div></div>
+    </div>
+  </xh-scroll-area>
+
+  <xh-scroll-area id="scroll-area-horizontal" orientation="horizontal" reveal-mode="always" style="display: contents">
+    <div data-xh-part="root" style="block-size: 110px; inline-size: min(420px, 100%); border-radius: var(--xh-shape-surface)">
+      <div data-xh-part="viewport"><div data-xh-part="content" style="display: flex; gap: 10px; padding: 10px 12px"><div data-demo-block data-tone="brand" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="info" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="success" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="warning" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="danger" style="flex: none; inline-size: 96px; block-size: 64px"></div><div data-demo-block data-tone="neutral" style="flex: none; inline-size: 96px; block-size: 64px"></div></div></div>
+      <div data-xh-part="scrollbar" orientation="horizontal"><div data-xh-part="track"><div data-xh-part="thumb"></div></div></div>
+    </div>
+  </xh-scroll-area>
+</div>
 ```
 
 ### 边缘渐隐
@@ -260,6 +370,44 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
     </XhScrollAreaScrollbar>
   </XhScrollAreaRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhScrollAreaContent,
+  XhScrollAreaRoot,
+  XhScrollAreaScrollbar,
+  XhScrollAreaThumb,
+  XhScrollAreaTrack,
+  XhScrollAreaViewport,
+} from "@xihan-ui/react";
+
+const tones = ["brand", "info", "success", "warning", "danger", "neutral"] as const;
+const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: tones[index % tones.length], width: `${56 + (index % 4) * 8}%` }));
+
+export default function Demo(): ReactNode {
+  return (
+    <XhScrollAreaRoot
+      variant="fade"
+      size="lg"
+      style={{ blockSize: "180px", inlineSize: "min(320px, 100%)", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}
+    >
+      <XhScrollAreaViewport>
+        <XhScrollAreaContent style={{ padding: "12px 16px" }}>
+          {rows.map(row => (
+            <span key={row.id} data-demo-block="line" data-tone={row.tone} style={{ "--xh-demo-block-inline-size": row.width, "marginBlock": "15px" } as CSSProperties} />
+          ))}
+        </XhScrollAreaContent>
+      </XhScrollAreaViewport>
+      <XhScrollAreaScrollbar orientation="vertical">
+        <XhScrollAreaTrack>
+          <XhScrollAreaThumb />
+        </XhScrollAreaTrack>
+      </XhScrollAreaScrollbar>
+    </XhScrollAreaRoot>
+  );
+}
 ```
 
 ```html
@@ -308,7 +456,7 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
   <div style="display: grid; gap: 12px; justify-items: start; inline-size: min(360px, 100%)">
     <XhScrollAreaRoot
       v-slot="{ scrollTo }"
-      type="always"
+      reveal-mode="always"
       aria-label="记录列表"
       style="block-size: 180px; inline-size: 100%; border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)"
       @reach-end="onReachEnd"
@@ -334,9 +482,71 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhScrollAreaContent,
+  XhScrollAreaRoot,
+  XhScrollAreaScrollbar,
+  XhScrollAreaThumb,
+  XhScrollAreaTrack,
+  XhScrollAreaViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const rows = Array.from({ length: 20 }, (_, i) => `第 ${i + 1} 条记录`);
+
+export default function Demo(): ReactNode {
+  const [status, setStatus] = useState("往下滚到底看看");
+
+  return (
+    <div style={{ display: "grid", gap: 12, justifyItems: "start", inlineSize: "min(360px, 100%)" }}>
+      <XhScrollAreaRoot
+        revealMode="always"
+        aria-label="记录列表"
+        style={{ blockSize: 180, inlineSize: "100%", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-subtle)" }}
+        onReachEnd={(details) => {
+          if (details.orientation === "vertical")
+            setStatus("已经到底了");
+        }}
+      >
+        {({ scrollTo }) => (
+          <>
+            <XhScrollAreaViewport>
+              <XhScrollAreaContent style={{ padding: "8px 16px" }}>
+                {rows.map(row => <p key={row} style={{ margin: "8px 0" }}>{row}</p>)}
+              </XhScrollAreaContent>
+            </XhScrollAreaViewport>
+            <XhScrollAreaScrollbar orientation="vertical">
+              <XhScrollAreaTrack>
+                <XhScrollAreaThumb />
+              </XhScrollAreaTrack>
+            </XhScrollAreaScrollbar>
+            <div style={{ position: "absolute", insetBlockEnd: 8, insetInlineEnd: 20 }}>
+              <XhButton
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  scrollTo({ top: 0, behavior: "smooth" });
+                  setStatus("往下滚到底看看");
+                }}
+              >
+                回到顶部
+              </XhButton>
+            </div>
+          </>
+        )}
+      </XhScrollAreaRoot>
+      <span aria-live="polite">{status}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px; justify-items: start; inline-size: min(360px, 100%)">
-  <xh-scroll-area id="scroll-area-scroll-to" type="always" aria-label="记录列表" style="display: contents">
+  <xh-scroll-area id="scroll-area-scroll-to" reveal-mode="always" aria-label="记录列表" style="display: contents">
     <div data-xh-part="root" style="block-size: 180px; inline-size: 100%; border-radius: var(--xh-shape-surface); background: var(--xh-bg-subtle)">
       <div data-xh-part="viewport">
         <div data-xh-part="content" style="padding: 8px 16px"></div>
@@ -392,12 +602,9 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 
 ### 特性
 
-- 支持横向、纵向和双轴滚动。
-- 支持五种滚动条显示时机。
-- `fade` 变体在可滚动边缘显示渐隐提示。
-- 触屏设备默认保留原生滚动体验。
+- `fade` 形态在可滚动边缘显示渐隐提示。
 - `scrollTo` 滚动视口，参数与原生 `Element.scrollTo` 的对象形式同形；`smooth` 在减弱动效下即刻到位。Vue 从组件实例与默认插槽取，React 从函数式 children 取，Web Components 直接调元素的 `scrollTo`。
-- `scroll-change` 按轴报滚动量，`reach-end` 在某条轴跨过末端那一下报一次；两者都不与原生 `scroll` 同名，不会冒泡进祖先的滚动监听。
+- `scroll-change` 与 `reach-end` 都不与原生 `scroll` 同名，不会冒泡进祖先的滚动监听。
 
 ### 组合
 
@@ -410,7 +617,6 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 
 ### 反模式
 
-- 不要让内容决定滚动区域高度。
 - 不要嵌套过多滚动区域。
 
 ## API 参考
@@ -420,8 +626,8 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-scroll-area>` |
-| Vue 组件 | `XhScrollAreaContent` `XhScrollAreaCorner` `XhScrollAreaRoot` `XhScrollAreaScrollbar` `XhScrollAreaThumb` `XhScrollAreaTrack` `XhScrollAreaViewport` |
-| 组合式函数 | `useScrollArea` |
+| Vue / React 组件 | `XhScrollAreaContent` `XhScrollAreaCorner` `XhScrollAreaRoot` `XhScrollAreaScrollbar` `XhScrollAreaThumb` `XhScrollAreaTrack` `XhScrollAreaViewport` |
+| Vue 组合式函数 | `useScrollArea` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/scroll-area.css` |
 
@@ -431,17 +637,17 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 | --- | --- | --- | --- |
 | `dir` | `Direction` |  | 排版方向，默认随文档。只影响横轴：RTL 下滚动量的正负、指针位移的方向都要翻转。 必须显式提供：组件不读取计算样式，无法感知从 RTL 祖先继承的方向。 |
 | `forceVisible` | `boolean` |  | 触屏（粗指针）上也绘制自绘滚动条，默认 false：默认交给原生滚动。 |
-| `hideDelay` | `number` |  | 收起前的等待毫秒（type 为 scroll / hover / scroll-hover 时生效），默认 600。 |
+| `hideDelay` | `number` |  | 收起前的等待毫秒（revealMode 为 scroll / hover / scroll-hover 时生效），默认 600。 |
 | `onReachEnd` | `(details: ScrollAreaScrollDetails) => void` |  | 某条轴滚到了末端：只在跨过末端那一下通知，停在末端不重复；内容不溢出时不通知。 |
 | `onScrollChange` | `(details: ScrollAreaScrollDetails) => void` |  | 某条轴的滚动量变了（滚轮、键盘、拖动与命令式滚动都算），按轴分别通知。 |
 | `orientation` | `ScrollAreaOrientation` |  | 归本组件管理的轴，默认 both。 |
+| `revealMode` | `ScrollbarRevealMode` |  | 滚动条显示的时机，默认 scroll-hover。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，影响滚动条厚度，也是边缘渐隐的带宽。 |
-| `type` | `ScrollbarType` |  | 滚动条显示的时机，默认 scroll-hover。 |
 | `variant` | `ScrollAreaVariant` |  | 形态：plain / fade，默认 plain。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -480,7 +686,7 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
-| `type` | `ScrollbarType` |  |
+| `revealMode` | `ScrollbarRevealMode` |  |
 | `orientation` | `ScrollAreaOrientation` |  |
 | `vertical` | `ScrollAreaAxisState` |  |
 | `horizontal` | `ScrollAreaAxisState` |  |
@@ -530,10 +736,10 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-dragging` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
-| `root` | `data-reveal-mode` | props.type |
-| `root` | `data-size` | props.size |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' \| 'both'（条件成立时才出现） |
+| `root` | `data-reveal-mode` | 'auto' \| 'always' \| 'scroll' \| 'hover' \| 'scroll-hover'（条件成立时才出现） |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `root` | `data-variant` | 'plain' \| 'fade'（条件成立时才出现） |
 | `viewport` | `data-at-max-horizontal` | ''（条件成立时才出现） |
 | `viewport` | `data-at-max-vertical` | ''（条件成立时才出现） |
 | `viewport` | `data-at-min-horizontal` | ''（条件成立时才出现） |
@@ -541,17 +747,17 @@ function onReachEnd(details: ScrollAreaScrollDetails): void {
 | `viewport` | `data-lane-horizontal` | ''（条件成立时才出现） |
 | `viewport` | `data-lane-vertical` | ''（条件成立时才出现） |
 | `viewport` | `data-native` | ''（条件成立时才出现） |
-| `viewport` | `data-orientation` | props.orientation |
-| `viewport` | `data-size` | props.size |
-| `viewport` | `data-variant` | props.variant |
-| `content` | `data-orientation` | props.orientation |
+| `viewport` | `data-orientation` | 'horizontal' \| 'vertical' \| 'both'（条件成立时才出现） |
+| `viewport` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `viewport` | `data-variant` | 'plain' \| 'fade'（条件成立时才出现） |
+| `content` | `data-orientation` | 'horizontal' \| 'vertical' \| 'both'（条件成立时才出现） |
 | `scrollbar` | `data-dragging` | ''（条件成立时才出现） |
 | `scrollbar` | `data-gutter` | ''（条件成立时才出现） |
 | `scrollbar` | `data-native` | ''（条件成立时才出现） |
-| `scrollbar` | `data-orientation` | axis |
-| `scrollbar` | `data-reveal-mode` | props.type |
+| `scrollbar` | `data-orientation` | 'horizontal' \| 'vertical' |
+| `scrollbar` | `data-reveal-mode` | 'auto' \| 'always' \| 'scroll' \| 'hover' \| 'scroll-hover'（条件成立时才出现） |
 | `scrollbar` | `data-scrolling` | ''（条件成立时才出现） |
-| `scrollbar` | `data-size` | props.size |
+| `scrollbar` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `scrollbar` | `data-state` | 'visible' \| 'hidden' |
 | `corner` | `data-state` | 'visible' \| 'hidden' |
 

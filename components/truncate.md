@@ -28,6 +28,19 @@ import { XhTruncate } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTruncate } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "280px", maxInlineSize: "100%" }}>
+      <XhTruncate>XiHan.UI 提供框架无关的 Headless UI 组件与多端适配器。</XhTruncate>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: 280px; max-inline-size: 100%">
   <xh-truncate>
@@ -62,6 +75,21 @@ import { XhTruncate } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTruncate } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "360px", maxInlineSize: "100%" }}>
+      <XhTruncate lines={2}>
+        组件状态与无障碍逻辑由无头内核统一管理，Vue、React 与 Web Components 适配器共享同一份行为定义。
+      </XhTruncate>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: 360px; max-inline-size: 100%">
   <xh-truncate lines="2">
@@ -90,6 +118,23 @@ const translations = { expand: "展开", collapse: "收起" };
     </XhTruncate>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhTruncate } from "@xihan-ui/react";
+
+const translations = { expand: "展开", collapse: "收起" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "360px", maxInlineSize: "100%" }}>
+      <XhTruncate lines={2} expandable translations={translations}>
+        本次更新改进了组件主题、键盘交互与响应式布局。按下文字下方的按钮可查看完整内容，再按一次即可收起。
+      </XhTruncate>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -125,6 +170,19 @@ import { XhTruncate } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTruncate } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "240px", maxInlineSize: "100%" }}>
+      <XhTruncate tooltip>浙江省杭州市余杭区文一西路 969 号 3 号楼 12 层 1203 室</XhTruncate>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: 240px; max-inline-size: 100%">
   <xh-truncate tooltip>
@@ -153,6 +211,25 @@ const files = [
     <XhTruncate v-for="file in files" :key="file" position="middle" tooltip>{{ file }}</XhTruncate>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhTruncate } from "@xihan-ui/react";
+
+const files = [
+  "2026-第三季度-经营分析报告-终稿-已审阅.pdf",
+  "design-system-tokens-export-dark-theme-v2.json",
+  "IMG_20260928_081530_HDR_panorama_edited.jpg",
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: 8, inlineSize: 240, maxInlineSize: "100%" }}>
+      {files.map(file => <XhTruncate key={file} position="middle" tooltip>{file}</XhTruncate>)}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -210,8 +287,8 @@ const files = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-truncate>` |
-| Vue 组件 | `XhTruncate` |
-| 组合式函数 | `useTruncate` |
+| Vue / React 组件 | `XhTruncate` |
+| Vue 组合式函数 | `useTruncate` |
 | 状态机 | `truncateMachine` |
 | 皮肤 | `@xihan-ui/styles/truncate.css` |
 
@@ -231,7 +308,7 @@ const files = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -262,7 +339,7 @@ const files = [
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'open' \| 'closed' \| undefined |
+| `root` | 'open' \| 'closed'（条件成立时才出现） |
 | `trigger` | 'open' \| 'closed' |
 
 以下名称仅用于内部状态机。
@@ -322,12 +399,12 @@ const files = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-expandable` | ''（条件成立时才出现） |
-| `root` | `data-lines` | String(lines) |
-| `root` | `data-middle-text` | context.get('text') \| undefined |
+| `root` | `data-lines` | 数值 |
+| `root` | `data-middle-text` | context.get('text')（条件成立时才出现） |
 | `root` | `data-multiline` | ''（条件成立时才出现） |
 | `root` | `data-overflowing` | ''（条件成立时才出现） |
-| `root` | `data-position` | 'middle' \| undefined |
-| `root` | `data-state` | 'open' \| 'closed' \| undefined |
+| `root` | `data-position` | 'middle'（条件成立时才出现） |
+| `root` | `data-state` | 'open' \| 'closed'（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |

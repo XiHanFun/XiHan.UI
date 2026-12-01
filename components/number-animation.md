@@ -28,6 +28,21 @@ import { XhNumberAnimation } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhNumberAnimation } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhNumberAnimation from={0} to={1024} size="sm" />
+      <XhNumberAnimation from={0} to={12480} size="md" />
+      <XhNumberAnimation from={0} to={98600} size="lg" tone="brand" />
+    </>
+  );
+}
+```
+
 ```html
 <xh-number-animation from="0" to="1024" size="sm">
   <span data-xh-part="root"></span>
@@ -70,6 +85,34 @@ import { XhNumberAnimation } from "@xihan-ui/vue";
     负数也认：<XhNumberAnimation :from="0" :to="-8642.5" :precision="1" separator="," />
   </p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhNumberAnimation } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <p>
+        整数、不分隔：
+        <XhNumberAnimation from={0} to={1234567} />
+      </p>
+      <p>
+        整数、逗号分隔：
+        <XhNumberAnimation from={0} to={1234567} separator="," />
+      </p>
+      <p>
+        两位小数、空格分隔：
+        <XhNumberAnimation from={0} to={1234567.89} precision={2} separator=" " />
+      </p>
+      <p>
+        负数也认：
+        <XhNumberAnimation from={0} to={-8642.5} precision={1} separator="," />
+      </p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -125,6 +168,33 @@ function toggle(): void {
   </p>
   <XhButton variant="outline" @click="toggle">换个终点再跑一遍</XhButton>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhNumberAnimation } from "@xihan-ui/react";
+import { useState } from "react";
+
+const easings = ["linear", "easeIn", "easeOut", "easeInOut"] as const;
+
+export default function Demo(): ReactNode {
+  // 终点在两个数之间来回换，每换一次四档都从当前数字重新走一遍
+  const [to, setTo] = useState(10000);
+
+  return (
+    <>
+      {easings.map(easing => (
+        <p key={easing}>
+          {`${easing}：`}
+          <XhNumberAnimation to={to} duration={2000} easing={easing} separator="," />
+        </p>
+      ))}
+      <XhButton variant="outline" onClick={() => setTo(to === 10000 ? 0 : 10000)}>
+        换个终点再跑一遍
+      </XhButton>
+    </>
+  );
+}
 ```
 
 ```html
@@ -215,6 +285,40 @@ function next(): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhNumberAnimation } from "@xihan-ui/react";
+import { useState } from "react";
+
+const readings = [3600, 8250, 4180, 12040];
+
+export default function Demo(): ReactNode {
+  const [at, setAt] = useState(0);
+  const [running, setRunning] = useState(true);
+  const [settled, setSettled] = useState<number | null>(null);
+
+  return (
+    <>
+      <XhNumberAnimation
+        to={readings[at]}
+        duration={1200}
+        active={running}
+        easing="easeOut"
+        separator=","
+        size="lg"
+        onComplete={details => setSettled(details.value)}
+      />
+
+      <XhButton variant="solid" onClick={() => setAt((at + 1) % readings.length)}>换一组读数</XhButton>
+      <XhButton variant="outline" onClick={() => setRunning(!running)}>
+        {running ? "暂停" : "继续"}
+      </XhButton>
+      <span data-demo-output>{`上一次停在：${settled ?? "（还没停过）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="number-animation-follow">
   <xh-number-animation
@@ -298,6 +402,34 @@ const compact = { notation: "compact" } as const;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhNumberAnimation } from "@xihan-ui/react";
+
+const euro = { style: "currency", currency: "EUR", useGrouping: true } as const;
+const percent = { style: "percent" } as const;
+const compact = { notation: "compact" } as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <p>
+        德语欧元：
+        <XhNumberAnimation from={0} to={1234567.89} precision={2} locale="de-DE" formatOptions={euro} />
+      </p>
+      <p>
+        百分比：
+        <XhNumberAnimation from={0} to={0.873} precision={1} locale="zh-CN" formatOptions={percent} />
+      </p>
+      <p>
+        紧凑记数：
+        <XhNumberAnimation from={0} to={12840000} precision={1} locale="en-US" formatOptions={compact} />
+      </p>
+    </>
+  );
+}
+```
+
 ```html
 <p>
   德语欧元：
@@ -366,7 +498,7 @@ const compact = { notation: "compact" } as const;
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-number-animation>` |
-| Vue 组件 | `XhNumberAnimation` |
+| Vue / React 组件 | `XhNumberAnimation` |
 | 状态机 | `numberAnimationMachine` |
 | 皮肤 | `@xihan-ui/styles/number-animation.css` |
 
@@ -390,7 +522,7 @@ const compact = { notation: "compact" } as const;
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

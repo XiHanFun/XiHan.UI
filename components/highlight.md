@@ -28,6 +28,19 @@ const text = "曦寒 UI 是一套框架无关的设计系统运行时，组件�
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHighlight } from "@xihan-ui/react";
+
+const text = "曦寒 UI 是一套框架无关的设计系统运行时，组件的行为与皮肤各走各的。";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhHighlight text={text} keyword="组件" />
+  );
+}
+```
+
 ```html
 <!-- root 写成空容器：片段由元素按 text 与 keyword 算出来后铺进去 -->
 <xh-highlight
@@ -67,6 +80,26 @@ const overlapping = ["设计", "设计系统"];
     <XhHighlight :text="text" :keyword="overlapping" />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhHighlight } from "@xihan-ui/react";
+
+const text = "曦寒 UI 是一套框架无关的设计系统运行时，组件的行为与皮肤各走各的。";
+const keywords = ["曦寒", "设计系统", "行为"];
+
+// 「设计」与「设计系统」在同一处起跳，切出来的是长的那个
+const overlapping = ["设计", "设计系统"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <XhHighlight text={text} keyword={keywords} />
+      <XhHighlight text={text} keyword={overlapping} />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -116,6 +149,22 @@ const text = "XiHan UI 与 xihan ui 是同一个名字的两种写法。";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHighlight } from "@xihan-ui/react";
+
+const text = "XiHan UI 与 xihan ui 是同一个名字的两种写法。";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <XhHighlight text={text} keyword="ui" />
+      <XhHighlight text={text} keyword="ui" caseSensitive />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 12px">
   <xh-highlight text="XiHan UI 与 xihan ui 是同一个名字的两种写法。" keyword="ui">
@@ -162,6 +211,39 @@ const rows = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhHighlight, XhTextFieldControl, XhTextFieldInput, XhTextFieldRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const rows = [
+  "曦寒 UI 1.0 发布说明",
+  "版本 120 的兼容性清单",
+  "取值写作 a*b 时的转义规则",
+];
+
+export default function Demo(): ReactNode {
+  const [keyword, setKeyword] = useState("1.0");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <XhTextFieldRoot
+        value={keyword}
+        onValueChange={details => setKeyword(details.value)}
+        placeholder="输入关键词"
+      >
+        <XhTextFieldControl>
+          <XhTextFieldInput aria-label="关键词" />
+        </XhTextFieldControl>
+      </XhTextFieldRoot>
+      {rows.map(row => (
+        <XhHighlight key={row} text={row} keyword={keyword} />
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div id="highlight-search" style="display: flex; flex-direction: column; gap: 12px">
   <xh-text-field id="highlight-search-input" default-value="1.0" placeholder="输入关键词">
@@ -195,7 +277,7 @@ const rows = [
 </script>
 ```
 
-### 颜色
+### 语气
 
 tone 决定命中片段使用哪族颜色，未命中的文本不受影响
 
@@ -212,6 +294,26 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"];
     <XhHighlight :text="text" keyword="组件" :tone="tone" />
   </p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhHighlight } from "@xihan-ui/react";
+
+const text = "曦寒 UI 是一套框架无关的设计系统运行时，组件的行为与皮肤各走各的。";
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {tones.map(tone => (
+        <p key={tone} style={{ margin: "0 0 6px" }}>
+          <XhHighlight text={text} keyword="组件" tone={tone} />
+        </p>
+      ))}
+    </>
+  );
+}
 ```
 
 ```html
@@ -309,7 +411,7 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"];
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-highlight>` |
-| Vue 组件 | `XhHighlight` |
+| Vue / React 组件 | `XhHighlight` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/highlight.css` |
 
@@ -354,7 +456,7 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"];
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-case-sensitive` | ''（条件成立时才出现） |
-| `root` | `data-tone` | props.tone |
+| `root` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

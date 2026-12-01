@@ -2,12 +2,6 @@
 
 # 常见问题
 
-## 与 XiHan.BasicApp 的前端是什么关系
-
-BasicApp 的前端构建于 XiHan.UI 之上：自 BasicApp v4.0.0 起，它的前端整体使用本库重建。了解组件库在真实业务中的用法，可以阅读 BasicApp 前端的源码。
-
-BasicApp 的前端约定见[基础应用前端手册](https://basicapp.docs.xihanfun.com/frontend/introduction)。
-
 ## 有哪些组件
 
 [组件总览](./components/)按分类列出全部组件，每个组件一页。每个组件同时有无头内核、Vue / React 组件、自定义元素与默认皮肤。
@@ -38,9 +32,9 @@ BasicApp 的前端约定见[基础应用前端手册](https://basicapp.docs.xiha
 
 ## 切换品牌为什么没有效果
 
-品牌轴需要注册后才会换色：`registerBrand(id, 种子色)` 注入该 id 的原语取值块，切换到该品牌才有视觉变化；不注册只会把 `data-brand` 写到 DOM 上。
+预设品牌（`BRAND_PRESETS`，如 `blue`、`green`）在 `tokens.css` 中各有一个 `[data-brand='<id>']` 取值块，切换即换色。只有自定义品牌 id 需要先注册：`registerBrand(id, 种子色)` 注入该 id 的原语取值块，切换到该品牌才有视觉变化；不注册只会把 `data-brand` 写到 DOM 上。
 
-明暗、对比度、密度、书写方向四条轴默认即有取值，切换即生效。见[设计令牌与主题](./guide/theme#八轴视觉环境运行时)。
+八条轴都有基线取值，除了切到未注册的自定义品牌，切换即生效。见[设计令牌与主题](./guide/theme#八轴视觉环境运行时)。
 
 ## 皮肤中的某条样式未生效
 
@@ -74,37 +68,19 @@ BasicApp 的前端约定见[基础应用前端手册](https://basicapp.docs.xiha
 
 ## 如何新增组件
 
-四份产物一起新增，缺一份即未完成：
-
-1. `packages/engine/headless/src/<name>/`：解剖、状态机、`connect`、键盘规格表、元数据；
-2. `packages/adapters/vue/src/components/<name>/`：组件与组合式函数；
-3. `packages/adapters/web-components/src/elements/<name>.ts`：自定义元素，并在 `define.ts` 注册；
-4. `packages/design/styles/css/<name>.css`：皮肤，并在 `index.css` 引入。
-
-然后补充一致性套件（`tooling/testing/src/suites/<name>.suite.ts`），运行 `pnpm test`、`pnpm test:browser`、`pnpm gate`、`pnpm boundaries`、`pnpm gate:cem`。
+一个组件要同时落到 Headless 契约、Vue / React / Web Components 三个适配器、共享皮肤与一致性套件，登记点分散在多处，不要手工逐个新建。在 `ui/` 下用脚手架 `pnpm new:component` 生成骨架：先带 `--dry-run --show-hunks` 预演、核对全部落点，再正式生成。完整步骤与验收顺序见仓库根 [`AGENTS.md` 的「新组件流程」](https://github.com/XiHanFun/XiHan.UI/blob/dev/AGENTS.md#新组件流程)。
 
 键盘规格表是先行确立的契约：用例通过 `covers` 反查行 id，缺一行即套件失败。
 
 ## 无障碍问题何时修复
 
-没有承诺的时间表。当前状态记录在[无障碍与键盘规格](./guide/a11y#存量违规登记表)：共用表中 tag 一条、WC 侧 steps 一条，全局登记表为空，另有 breadcrumb 一条步骤重放豁免。
+没有承诺的时间表。当前状态记录在[无障碍与键盘规格 · 存量违规登记表](./guide/a11y#存量违规登记表)。
 
 登记表有一条自净规则：一条都不再命中时判定登记过期，修复后必须从表中删除。
 
 ## 如何让 AI 正确编写本库的代码
 
-模型没有见过这套契约，凭印象编写的代码多数是 React 生态的写法：给组件传 `class`、用 `color` 作为形态 prop、样式中写死颜色与时长。提供以下文件即可，它们由文档站构建期生成，与库同源：
-
-| 地址 | 内容 |
-| --- | --- |
-| [`/llms.txt`](https://ui.docs.xihanfun.com/llms.txt) | 全站索引，每行一页 |
-| [`/llms-components.txt`](https://ui.docs.xihanfun.com/llms-components.txt) | 全部组件参考页 |
-| [`/llms-guide.txt`](https://ui.docs.xihanfun.com/llms-guide.txt) | 核心概念、适配器与运行时 |
-| [`/llms-tokens.txt`](https://ui.docs.xihanfun.com/llms-tokens.txt) | 令牌全表：名称、类型、默认取值 |
-
-只需要一页时，把地址后缀改为 `.md`：`https://ui.docs.xihanfun.com/components/button.md` 即按钮页，示例已内联为代码块。每页正文右上角的“取本页 Markdown”指向的也是它。
-
-支持 Agent Skills 的工具可以直接读取仓库根的 `.agents/skills/`：[`component-design`](https://ui.docs.xihanfun.com/skills/component-design/SKILL.md) 负责设计与视觉，[`component-development`](https://ui.docs.xihanfun.com/skills/component-development/SKILL.md) 负责实现与仓库流程，[`framework-adapters`](https://ui.docs.xihanfun.com/skills/framework-adapters/SKILL.md) 负责三端接法。开发技能提供四个只读脚本；脚本严格读取当前检出，找不到仓库时直接报错，不使用已发布站点的内容代替本地事实。
+模型没有见过这套契约，凭印象编写的代码多数是 React 生态的写法：给组件传 `class`、用 `color` 作为形态 prop、样式中写死颜色与时长。把文档站构建期生成、与库同源的机读资产交给它即可：资产清单与单页 Markdown 的取法见 [LLMs.txt](./ai/llms)，MCP、CLI 与使用规范见 [For Agents](./ai/agents)。
 
 ## 其他问题
 

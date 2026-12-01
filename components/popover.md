@@ -47,6 +47,38 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopoverArrow,
+  XhPopoverCloseTrigger,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPopoverRoot placement="bottom-start" translations={{ close: "关闭" }}>
+      <XhPopoverTrigger>订阅设置</XhPopoverTrigger>
+      <XhPopoverPositioner>
+        <XhPopoverContent>
+          <XhPopoverTitle>订阅设置</XhPopoverTitle>
+          <XhPopoverDescription>
+            role=dialog，触发器与内容四处 ARIA 互指；非模态，焦点不被陷住。
+          </XhPopoverDescription>
+          <XhPopoverCloseTrigger />
+          <XhPopoverArrow />
+        </XhPopoverContent>
+      </XhPopoverPositioner>
+    </XhPopoverRoot>
+  );
+}
+```
+
 ```html
 <xh-popover id="popover-basic" placement="bottom-start">
   <button data-xh-part="trigger">订阅设置</button>
@@ -118,6 +150,44 @@ const cases = [
     </XhPopoverRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopoverArrow,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+
+const cases = [
+  { placement: "top", offset: 8, label: "上方" },
+  { placement: "right", offset: 8, label: "右侧" },
+  { placement: "bottom-end", offset: 16, label: "下方靠尾（间距 16）" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {cases.map(c => (
+        <XhPopoverRoot key={c.placement} placement={c.placement} offset={c.offset}>
+          <XhPopoverTrigger>{c.label}</XhPopoverTrigger>
+          <XhPopoverPositioner>
+            <XhPopoverContent>
+              <XhPopoverDescription>
+                {`请求的朝向是 ${c.placement}。`}
+              </XhPopoverDescription>
+              <XhPopoverArrow />
+            </XhPopoverContent>
+          </XhPopoverPositioner>
+        </XhPopoverRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -200,6 +270,52 @@ const open = ref(false);
     <span data-demo-output>当前：{{ open ? "展开" : "收起" }}</span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPopoverArrow,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+      <XhPopoverRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        placement="bottom-start"
+        closeOnInteractOutside={false}
+      >
+        <XhPopoverTrigger>浮层</XhPopoverTrigger>
+        <XhPopoverPositioner>
+          <XhPopoverContent>
+            <XhPopoverTitle>受控浮层</XhPopoverTitle>
+            <XhPopoverDescription>
+              点页面别处不再关它，Escape 仍然有效。
+            </XhPopoverDescription>
+            <XhPopoverArrow />
+          </XhPopoverContent>
+        </XhPopoverPositioner>
+      </XhPopoverRoot>
+
+      <XhButton variant="outline" onClick={() => setOpen(!open)}>
+        {open ? "收起" : "展开"}
+      </XhButton>
+      <span data-demo-output>{`当前：${open ? "展开" : "收起"}`}</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -290,6 +406,46 @@ const sizes = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopoverArrow,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+
+const sizes = [
+  { value: "sm", label: "小" },
+  { value: undefined, label: "缺省" },
+  { value: "lg", label: "大" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {sizes.map(s => (
+        <XhPopoverRoot key={s.label} size={s.value} placement="bottom-start">
+          <XhPopoverTrigger>{s.label}</XhPopoverTrigger>
+          <XhPopoverPositioner>
+            <XhPopoverContent>
+              <XhPopoverTitle>{`${s.label}档`}</XhPopoverTitle>
+              <XhPopoverDescription>
+                {`size = ${s.value ?? "未指定"}。`}
+              </XhPopoverDescription>
+              <XhPopoverArrow />
+            </XhPopoverContent>
+          </XhPopoverPositioner>
+        </XhPopoverRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
   <xh-popover size="sm" placement="bottom-start">
@@ -377,6 +533,58 @@ function confirm(setOpen: (next: boolean) => void) {
     <span>{{ removed ? "记录已删除" : "记录还在" }}</span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPopoverArrow,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [removed, setRemoved] = useState(false);
+
+  function confirm(setOpen: (next: boolean) => void): void {
+    setRemoved(true);
+    setOpen(false);
+  }
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+      <XhPopoverRoot placement="top" size="sm">
+        {({ setOpen }) => (
+          <>
+            <XhPopoverTrigger>删除这条记录</XhPopoverTrigger>
+            <XhPopoverPositioner>
+              <XhPopoverContent>
+                <XhPopoverTitle>删除后不可恢复</XhPopoverTitle>
+                <XhPopoverDescription>这条记录连同它的附件一起清掉。</XhPopoverDescription>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                  <XhButton size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                    取消
+                  </XhButton>
+                  <XhButton size="sm" variant="solid" tone="danger" onClick={() => confirm(setOpen)}>
+                    删除
+                  </XhButton>
+                </div>
+                <XhPopoverArrow />
+              </XhPopoverContent>
+            </XhPopoverPositioner>
+          </>
+        )}
+      </XhPopoverRoot>
+      <span>{removed ? "记录已删除" : "记录还在"}</span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -471,6 +679,53 @@ const versions = Array.from({ length: 18 }, (_, i) => ({
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopoverArrow,
+  XhPopoverCloseTrigger,
+  XhPopoverContent,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+
+const versions = Array.from({ length: 18 }, (_, i) => ({
+  id: i + 1,
+  text: `v1.${18 - i} 更新了若干细节`,
+}));
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPopoverRoot placement="bottom-start" translations={{ close: "关闭" }}>
+      <XhPopoverTrigger>历史版本</XhPopoverTrigger>
+      <XhPopoverPositioner>
+        <XhPopoverContent>
+          <XhPopoverTitle>历史版本</XhPopoverTitle>
+          <div data-xh-scroll="" style={{ maxBlockSize: "160px", overflow: "auto" }}>
+            {versions.map(v => (
+              <p
+                key={v.id}
+                style={{
+                  margin: 0,
+                  padding: "6px 0",
+                  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+                }}
+              >
+                {v.text}
+              </p>
+            ))}
+          </div>
+          <XhPopoverCloseTrigger />
+          <XhPopoverArrow />
+        </XhPopoverContent>
+      </XhPopoverPositioner>
+    </XhPopoverRoot>
+  );
+}
+```
+
 ```html
 <xh-popover id="popover-scroll" placement="bottom-start">
   <button data-xh-part="trigger">历史版本</button>
@@ -563,6 +818,54 @@ const picked = ref("收件箱");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPopoverArrow,
+  XhPopoverCloseTrigger,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const groups = ["收件箱", "待办", "归档"];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState("收件箱");
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+      <XhPopoverRoot modal placement="bottom-start" translations={{ close: "关闭" }}>
+        <XhPopoverTrigger>移动到分组</XhPopoverTrigger>
+        <XhPopoverPositioner>
+          <XhPopoverContent>
+            <XhPopoverTitle>移动到分组</XhPopoverTitle>
+            <XhPopoverDescription>按 Tab 试试，焦点只在浮层里打转。</XhPopoverDescription>
+            <div style={{ display: "flex", gap: "8px" }}>
+              {groups.map(g => (
+                <XhButton key={g} size="sm" variant="outline" onClick={() => setPicked(g)}>
+                  {g}
+                </XhButton>
+              ))}
+            </div>
+            <XhPopoverCloseTrigger />
+            <XhPopoverArrow />
+          </XhPopoverContent>
+        </XhPopoverPositioner>
+      </XhPopoverRoot>
+
+      <XhButton variant="ghost">页面上的另一颗按钮</XhButton>
+      <span data-demo-output>{`当前分组：${picked}`}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 16px">
   <xh-popover id="popover-modal" modal placement="bottom-start">
@@ -647,6 +950,44 @@ function onOpenChange(details: { open: boolean }) {
   </XhPopoverRoot>
   <span data-demo-output>最近：{{ log.join(" ← ") || "（还没动过）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopoverArrow,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [log, setLog] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhPopoverRoot
+        placement="bottom-start"
+        // 只留最近五条
+        onOpenChange={details => setLog([details.open ? "展开" : "收起", ...log].slice(0, 5))}
+      >
+        <XhPopoverTrigger>点开再关掉</XhPopoverTrigger>
+        <XhPopoverPositioner>
+          <XhPopoverContent>
+            <XhPopoverDescription>
+              按钮、Escape、点浮层外部，三条路都会发一次意图。
+            </XhPopoverDescription>
+            <XhPopoverArrow />
+          </XhPopoverContent>
+        </XhPopoverPositioner>
+      </XhPopoverRoot>
+      <span data-demo-output>{`最近：${log.join(" ← ") || "（还没动过）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -745,6 +1086,66 @@ onBeforeUnmount(() => observer?.disconnect());
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const [triggerWidth, setTriggerWidth] = useState(0);
+  const [long, setLong] = useState(false);
+
+  useEffect(() => {
+    const el = anchorRef.current;
+    if (!el)
+      return;
+    const observer = new ResizeObserver(() => setTriggerWidth(el.offsetWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // 行内样式压过皮肤里的 max-content；上限也得一并解掉，否则宽度被截在那一档
+  const panelStyle = {
+    inlineSize: triggerWidth ? `${triggerWidth}px` : "max-content",
+    maxInlineSize: "none",
+  };
+
+  return (
+    <div style={{ inlineSize: "100%", display: "grid", gap: "12px", justifyItems: "start" }}>
+      <XhPopoverRoot placement="bottom-start">
+        {/* 外面这层只用来量宽：inline-block 使它与按钮同宽 */}
+        <span ref={anchorRef} style={{ display: "inline-block" }}>
+          <XhPopoverTrigger>
+            {long ? "生产环境 · 华东 1 区 · 主集群" : "生产环境"}
+          </XhPopoverTrigger>
+        </span>
+        <XhPopoverPositioner>
+          <XhPopoverContent style={panelStyle}>
+            <XhPopoverTitle>切换环境</XhPopoverTitle>
+            <XhPopoverDescription>
+              {`面板宽 ${triggerWidth} 像素，与触发器一致。`}
+            </XhPopoverDescription>
+          </XhPopoverContent>
+        </XhPopoverPositioner>
+      </XhPopoverRoot>
+
+      <XhButton size="sm" variant="outline" onClick={() => setLong(!long)}>
+        {long ? "换回短文案" : "换成长文案"}
+      </XhButton>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: 100%; display: grid; gap: 12px; justify-items: start">
   <xh-popover id="popover-trigger-width" placement="bottom-start">
@@ -841,6 +1242,54 @@ const dir = ref<"ltr" | "rtl">("rtl");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+  XhPopoverTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [dir, setDir] = useState<"ltr" | "rtl">("rtl");
+
+  return (
+    <div style={{ display: "grid", gap: "12px", justifyItems: "start" }}>
+      <XhButton size="sm" variant="outline" onClick={() => setDir(dir === "ltr" ? "rtl" : "ltr")}>
+        {`当前方向：${dir}（点一下切换）`}
+      </XhButton>
+
+      <div dir={dir} style={{ display: "flex", gap: "24px" }}>
+        <XhPopoverRoot dir={dir} placement="bottom-start">
+          <XhPopoverTrigger>bottom-start</XhPopoverTrigger>
+          <XhPopoverPositioner>
+            <XhPopoverContent>
+              <XhPopoverTitle>start</XhPopoverTitle>
+              <XhPopoverDescription>LTR 贴左缘，RTL 贴右缘</XhPopoverDescription>
+            </XhPopoverContent>
+          </XhPopoverPositioner>
+        </XhPopoverRoot>
+
+        <XhPopoverRoot dir={dir} placement="bottom-end">
+          <XhPopoverTrigger>bottom-end</XhPopoverTrigger>
+          <XhPopoverPositioner>
+            <XhPopoverContent>
+              <XhPopoverTitle>end</XhPopoverTitle>
+              <XhPopoverDescription>与 start 恰好相反</XhPopoverDescription>
+            </XhPopoverContent>
+          </XhPopoverPositioner>
+        </XhPopoverRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px; justify-items: start">
   <xh-button size="sm" variant="outline">
@@ -895,7 +1344,7 @@ const dir = ref<"ltr" | "rtl">("rtl");
 
 ### 落在指针位置
 
-触发器缩为一个像素、按点击坐标固定放置，浮层就固定在刚点击的位置；再点一次更换落点
+anchor 交一个只给得出矩形的虚拟锚点，浮层就固定在刚点击的位置；再点一次更换落点，不用再摆一颗看不见的触发器
 
 ```vue
 <script setup lang="ts">
@@ -907,22 +1356,18 @@ import {
   XhPopoverPositioner,
   XhPopoverRoot,
   XhPopoverTitle,
-  XhPopoverTrigger,
 } from "@xihan-ui/vue";
-import { computed, ref } from "vue";
+import { ref, shallowRef } from "vue";
 
 const open = ref(false);
 const point = ref({ x: 0, y: 0 });
-
-// 指针坐标是物理坐标，锚点用 left / top 摆位；一像素而非零像素，位移探测才武装得起来
-const anchorStyle = computed(
-  () =>
-    `position: fixed; left: ${point.value.x}px; top: ${point.value.y}px;`
-    + " inline-size: 1px; block-size: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none",
-);
+// 虚拟锚点：每次定位现读矩形；换一个对象，浮层即按新落点重挂
+const anchor = shallowRef<{ getBoundingClientRect: () => DOMRect } | null>(null);
 
 function pin(event: MouseEvent): void {
-  point.value = { x: event.clientX, y: event.clientY };
+  const { clientX: x, clientY: y } = event;
+  point.value = { x, y };
+  anchor.value = { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) };
   open.value = true;
 }
 </script>
@@ -946,12 +1391,12 @@ function pin(event: MouseEvent): void {
 
     <XhPopoverRoot
       v-model:open="open"
+      :anchor="anchor"
       placement="bottom-start"
       :offset="8"
       :close-on-interact-outside="false"
       :translations="{ close: '关闭' }"
     >
-      <XhPopoverTrigger tabindex="-1" :style="anchorStyle" />
       <XhPopoverPositioner>
         <XhPopoverContent>
           <XhPopoverTitle>这一点</XhPopoverTitle>
@@ -965,6 +1410,78 @@ function pin(event: MouseEvent): void {
     </XhPopoverRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { MouseEvent, ReactNode } from "react";
+import {
+  XhPopoverArrow,
+  XhPopoverCloseTrigger,
+  XhPopoverContent,
+  XhPopoverDescription,
+  XhPopoverPositioner,
+  XhPopoverRoot,
+  XhPopoverTitle,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+interface PointAnchor {
+  getBoundingClientRect: () => DOMRect;
+}
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [point, setPoint] = useState({ x: 0, y: 0 });
+  // 虚拟锚点：每次定位现读矩形；换一个对象，浮层即按新落点重挂
+  const [anchor, setAnchor] = useState<PointAnchor | null>(null);
+
+  function pin(event: MouseEvent<HTMLDivElement>): void {
+    const { clientX: x, clientY: y } = event;
+    setPoint({ x, y });
+    setAnchor({ getBoundingClientRect: () => new DOMRect(x, y, 0, 0) });
+    setOpen(true);
+  }
+
+  return (
+    <div style={{ inlineSize: "100%", display: "grid", gap: "12px" }}>
+      <div
+        style={{
+          display: "grid",
+          placeItems: "center",
+          blockSize: "200px",
+          border: "var(--xh-stroke-thin) dashed var(--xh-border-default)",
+          borderRadius: "var(--xh-shape-surface)",
+          color: "var(--xh-fg-muted)",
+          cursor: "crosshair",
+        }}
+        onClick={pin}
+      >
+        在这块区域里点一下
+      </div>
+
+      <XhPopoverRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        anchor={anchor}
+        placement="bottom-start"
+        offset={8}
+        closeOnInteractOutside={false}
+        translations={{ close: "关闭" }}
+      >
+        <XhPopoverPositioner>
+          <XhPopoverContent>
+            <XhPopoverTitle>这一点</XhPopoverTitle>
+            <XhPopoverDescription>
+              {`落点 ${point.x} / ${point.y}，按 Escape 收起。`}
+            </XhPopoverDescription>
+            <XhPopoverCloseTrigger />
+            <XhPopoverArrow />
+          </XhPopoverContent>
+        </XhPopoverPositioner>
+      </XhPopoverRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -991,22 +1508,6 @@ function pin(event: MouseEvent): void {
     offset="8"
     close-on-interact-outside="false"
   >
-    <!-- 一像素而非零像素，位移探测才武装得起来 -->
-    <button
-      data-xh-part="trigger"
-      tabindex="-1"
-      style="
-        position: fixed;
-        left: 0;
-        top: 0;
-        inline-size: 1px;
-        block-size: 1px;
-        padding: 0;
-        border: 0;
-        opacity: 0;
-        pointer-events: none;
-      "
-    ></button>
     <div data-xh-part="positioner">
       <div data-xh-part="content">
         <h3 data-xh-part="title">这一点</h3>
@@ -1025,16 +1526,15 @@ function pin(event: MouseEvent): void {
   // 文案是对象，只走 property
   popover.translations = { close: "关闭" };
 
-  const trigger = popover.querySelector('[data-xh-part="trigger"]');
   const readout = document.getElementById("popover-point-readout");
 
-  // 指针坐标是物理坐标，锚点用 left / top 摆位
+  // 虚拟锚点：每次定位现读矩形；换一个对象，浮层即按新落点重挂
   document
     .getElementById("popover-point-area")
     .addEventListener("click", (event) => {
-      trigger.style.left = `${event.clientX}px`;
-      trigger.style.top = `${event.clientY}px`;
-      readout.textContent = `${event.clientX} / ${event.clientY}`;
+      const { clientX: x, clientY: y } = event;
+      readout.textContent = `${x} / ${y}`;
+      popover.anchor = { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) };
       popover.open = true;
     });
 
@@ -1061,10 +1561,14 @@ function pin(event: MouseEvent): void {
 ### 特性
 
 - `placement` 只是首选位置，空间不足时定位引擎自动翻面。
+- `crossOffset` 沿交叉轴再挪一段：正值往结束方向，落在上下两侧时往行内结束方向（RTL 下向左），落在左右两侧时往下，箭头仍对着触发器中心。`flip` 为 false 时不再自动翻面，守着 `placement` 那一侧，交叉轴贴边挪位照旧；`boundary` 给一块碰撞边界（元素或带 `getBoundingClientRect()` 的对象），浮层只在它与视口的交集里摆，翻面、贴边与可用空间都以交集为界。三项原样交给定位引擎，不写就留给引擎缺省。
 - `modal` 可选：需要锁定下层时开启；展开期间可动态切换，模态档会锁定页面滚动并让背景失活。
-- 可以与触发器同宽，也可以落在指针位置。
 - `end` 等对齐是逻辑方向，跟随书写方向，不是物理左右。
 - `anchor` 换成外部锚点：由别处的按钮（工具栏命令等）受控打开时，把那颗按钮交给 `anchor`，浮层就贴着它定位、收起时焦点归还给它，可以不写触发器。展开期间这颗按钮带 `aria-haspopup`、`aria-expanded` 与 `aria-controls`，收起或换锚点时还原；点它算浮层内的交互，开合交给打开它的那条命令。
+- `anchor` 也收虚拟锚点：一个带 `getBoundingClientRect()` 的对象（右键的指针落点、文本选区的 `Range`），浮层按它给的矩形落位，页面滚动、视口改尺时现读重算；换一个对象即按新矩形重挂。虚拟锚点接不了焦点、也写不了读屏属性：收起时焦点归还给触发器，没有触发器时回到打开前的焦点持有者。
+- 展开后焦点进入浮层：`initialFocus` 给一个选择器，焦点落在 content 里匹配它的元素上；没给或不匹配时落在第一个可聚焦元素上。`restoreFocus` 为 false 时收起不归还焦点（缺省归还给触发器或元素锚点）；Tab 与层外交互收起时焦点已经去了别处，一向不抢回。模态与非模态都生效。
+- content 里的内容缺省常驻、收起只隐藏。`lazyMount` 让它第一次打开时才挂载、之后常驻：表格每行一个气泡卡片时，收起态每个实例背着的整份内容是挂载开销的大头；`unmountOnExit` 让它在退场动画播完后卸载、下次打开重新挂载，内容里的组件状态与输入随之丢掉。positioner 与 content 节点不受这两项管，一向常驻，触发器的 `aria-controls` 始终指得到它。Web Components 的作者节点一向常驻；写进 content 里一个 `<template>` 的内容按同一规则挂卸。
+- 退场动画播完、层与焦点域等资源全部释放之后发出 `onExitComplete` / `exit-complete`；退场途中重开与卸载都不发。退场后的清理（重置表单、撤掉临时数据）放在这里，不必自己量动画。
 - `disabled` 让浮层不可打开：触发器转原生 disabled（退出 Tab 序列、画禁用面），点按与 `setOpen(true)` 都不展开，展开途中转为禁用即收起；与文字提示、悬浮卡片的 `disabled` 同名同义。
 
 默认内容面走 frosted 配方：实体底、1px 描边与 md 档投影，overlay 圆角 8px；箭头复用底色和边界。内衬纵 12 横 16（`sm` 纵 8 横 12、`lg` 纵 16 横 20），标题 14px / medium / 正文色，说明即气泡正文，14px 次级色，与标题相距 4px。触发器与关闭按钮走 Action Control 家族配方：触发器为 text 档中性描边，关闭按钮为 icon 档 ghost 面，悬停与按下沿画布承载阶梯换底，Space / Enter 与触屏按住期间投影 `data-pressed`，与指针按下同一副按压面。系统减少透明度、高对比与强制色时，原位切换为实体表面；打印时收起交互浮层。
@@ -1091,8 +1595,8 @@ function pin(event: MouseEvent): void {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-popover>` |
-| Vue 组件 | `XhPopoverArrow` `XhPopoverCloseTrigger` `XhPopoverContent` `XhPopoverDescription` `XhPopoverPositioner` `XhPopoverRoot` `XhPopoverTitle` `XhPopoverTrigger` |
-| 组合式函数 | `usePopover` |
+| Vue / React 组件 | `XhPopoverArrow` `XhPopoverCloseTrigger` `XhPopoverContent` `XhPopoverDescription` `XhPopoverPositioner` `XhPopoverRoot` `XhPopoverTitle` `XhPopoverTrigger` |
+| Vue 组合式函数 | `usePopover` |
 | 状态机 | `popoverMachine` |
 | 皮肤 | `@xihan-ui/styles/popover.css` |
 
@@ -1102,11 +1606,18 @@ function pin(event: MouseEvent): void {
 | --- | --- | --- | --- |
 | `open` | `boolean` |  |  |
 | `defaultOpen` | `boolean` |  |  |
-| `anchor` | `HTMLElement \| null` |  | 外部锚点：给了就锚在它上面、收起时焦点归还到它，不再取 trigger；用于由别处的按钮受控打开浮层，此时通常不渲染 trigger。 展开期间它带 aria-haspopup、aria-expanded、aria-controls，收起或换锚点时还原；点它算层内交互，不会先被判为层外交互关掉。 |
-| `placement` | `Placement` |  |  |
+| `anchor` | `HTMLElement \| VirtualAnchor \| null` |  | 外部锚点：给了就锚在它上面、收起时焦点归还到它，不再取 trigger；用于由别处的按钮受控打开浮层，此时通常不渲染 trigger。 展开期间它带 aria-haspopup、aria-expanded、aria-controls，收起或换锚点时还原；点它算层内交互，不会先被判为层外交互关掉。 也收虚拟锚点：带 getBoundingClientRect() 的对象（指针落点、文本选区的 Range），每次定位现读它此刻的矩形， 页面滚动、视口改尺时跟着重算。虚拟锚点接不了焦点、也写不了读屏属性：收起时焦点归还给 trigger， 没有 trigger 时回到打开前的焦点持有者；换一个锚点对象即按新矩形重挂定位。 |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom（居中对着锚点），空间不足时由定位引擎避让。 |
+| `crossOffset` | `number` |  | 交叉轴上再挪多少，缺省 0。正值往交叉轴的结束方向挪：落在上下两侧时往行内结束方向（RTL 下向左）， 落在左右两侧时往下；先于翻面与贴边挪位，箭头仍对着触发器中心。 |
+| `flip` | `boolean` |  | 空间不足时翻到对侧，默认 true；false 时守着 placement 那一侧，交叉轴贴边挪位照旧。 |
+| `boundary` | `Element \| VirtualAnchor \| null` |  | 碰撞边界：浮层只在这块区域与视口的交集里摆，翻面、贴边挪位与可用空间都以交集为界。 收元素或带 getBoundingClientRect() 的对象；缺省只受视口与裁剪祖先约束。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 |
-| `offset` | `number` |  |  |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `modal` | `boolean` |  | 模态浮层陷入焦点；默认 false（非模态，Tab 可离开）。 |
+| `initialFocus` | `string` |  | 展开后先聚焦到 content 内匹配该选择器的元素；没给、或选择器不匹配时按 Tab 序列落到第一个可聚焦元素。 模态与非模态都生效：浮层展开时焦点总会进入 content。 |
+| `restoreFocus` | `boolean` |  | 收起时把焦点归还给 trigger（给了元素锚点时归还给它），默认 true。 Tab 与层外交互收起时焦点已经去了别处，一向不抢回，与这个开关无关。 |
+| `lazyMount` | `boolean` |  | 第一次打开时才挂载 content 里的内容，默认 false。页面上 Popover 很多（表格每行一个）时， 收起态每个实例背着的整份内容是挂载开销的大头。positioner 与 content 节点照旧常驻，trigger 的 aria-controls 始终指得到它。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的内容，默认 false；下次打开重新挂载，内容里的组件状态与输入随之丢掉。 |
 | `closeOnEscape` | `boolean` |  |  |
 | `closeOnInteractOutside` | `boolean` |  |  |
 | `disabled` | `boolean` |  | 浮层不可打开：触发器转原生 disabled，点按与命令式 setOpen(true) 都不展开；展开途中转为禁用即收起。 与 Tooltip、HoverCard 的 disabled 同名同义：关掉的是浮层这件事。受控写回 open 仍按宿主的意思来。 |
@@ -1114,14 +1625,16 @@ function pin(event: MouseEvent): void {
 | `translations` | `Partial<PopoverTranslations>` |  |  |
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定面板的内边距档位。 |
 | `onOpenChange` | `(details: PopoverOpenChangeDetails) => void` |  | open 变化意图回调；受控时是唯一出口，非受控时随内部转移一并通知。 |
+| `onExitComplete` | `() => void` |  | 退场动画播完（或没有退场动画），且本层的层、消解层、焦点域与模态资源全部释放后通知；卸载和退场途中重开不通知。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `open-change` | `PopoverOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `exit-complete` | — | 退场动画播完、本层资源全部释放；卸载和退场途中重开不派发 |
 
 ### 插槽
 
@@ -1173,6 +1686,7 @@ function pin(event: MouseEvent): void {
 | `getDescriptionProps` | `() => T['element']` |  |
 | `getCloseTriggerProps` | `() => T['button']` |  |
 | `getArrowProps` | `() => T['element']` |  |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的内容此刻该不该挂载。`present` 是适配器的退场闸门：打开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没打开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -1197,9 +1711,9 @@ function pin(event: MouseEvent): void {
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
-| `content` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
-| `content` | `aria-labelledby` | `title` 部件的 id \| undefined |
+| `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
 | `content` | `aria-modal` | 'true' \| 'false' |
 | `content` | `role` | 'dialog' |
 | `close-trigger` | `aria-label` | translations.close |
@@ -1242,6 +1756,7 @@ function pin(event: MouseEvent): void {
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `arrow` | `data-placement` | 定位引擎算出的实际落位 |
 
 <!-- xh-component-tokens:start -->
@@ -1255,11 +1770,9 @@ function pin(event: MouseEvent): void {
 | `--xh-popover-backdrop` | `content` | `-webkit-backdrop-filter`<br>`backdrop-filter` | `xh-material=frosted` | `--xh-_material-backdrop` | popover 的 content 部件 -webkit-backdrop-filter、backdrop-filter 覆盖槽。 |
 | `--xh-popover-bg` | `arrow`<br>`content` | `background` | `default`<br>`not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-bg`<br>`--xh-material-frosted-bg` | popover 的 arrow、content 部件 background 覆盖槽。 |
 | `--xh-popover-border` | `arrow`<br>`content` | `border` | `default`<br>`not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-border`<br>`--xh-material-frosted-border` | popover 的 arrow、content 部件 border 覆盖槽。 |
-| `--xh-popover-close-bg-active` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | popover 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-popover-close-bg-focus` | `close-trigger` | `background-color` | `focus-visible` | `--xh-_action-variant-bg-focus-visible` | popover 的 close-trigger 部件 background-color 覆盖槽。 |
 | `--xh-popover-close-bg-hover` | `close-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | popover 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-popover-close-fg` | `close-trigger` | `color` | `default` | `--xh-material-frosted-fg-muted` | popover 的 close-trigger 部件 color 覆盖槽。 |
-| `--xh-popover-close-fg-focus` | `close-trigger` | `color` | `focus-visible` | `--xh-popover-close-fg-hover` | popover 的 close-trigger 部件 color 覆盖槽。 |
+| `--xh-popover-close-bg-pressed` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | popover 的 close-trigger 部件 background-color 覆盖槽。 |
+| `--xh-popover-close-fg` | `close-trigger` | `color` | `default`<br>`focus-visible` | `--xh-material-frosted-fg-muted` | popover 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-popover-close-fg-hover` | `close-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed` | popover 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-popover-close-radius` | `close-trigger` | `border-radius` | `default` | `--xh-shape-control` | popover 的 close-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-popover-close-size` | `close-trigger`<br>`content`<br>`title` | `block-size`<br>`inline-size`<br>`padding-inline-end` | `default`<br>`has([data-scope='popover'][data-part='close-trigger'])`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-h-sm` | popover 的 close-trigger、content、title 部件 block-size、inline-size、padding-inline-end 覆盖槽。 |
@@ -1267,7 +1780,7 @@ function pin(event: MouseEvent): void {
 | `--xh-popover-description-font-size` | `description` | `font-size` | `default` | `--xh-text-body-size` | popover 的 description 部件 font-size 覆盖槽。 |
 | `--xh-popover-fg` | `content` | `color` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-fg` | popover 的 content 部件 color 覆盖槽。 |
 | `--xh-popover-gap` | `content` | `gap` | `default` | `--xh-space-1` | popover 的 content 部件 gap 覆盖槽。 |
-| `--xh-popover-icon-size` | `close-trigger`<br>`content`<br>`trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md` | popover 的 close-trigger、content、trigger 部件 --xh-icon-size 覆盖槽。 |
+| `--xh-popover-icon-size` | `close-trigger`<br>`content`<br>`trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-xs` | popover 的 close-trigger、content、trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-popover-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | popover 的 positioner 部件 z-index 覆盖槽。 |
 | `--xh-popover-max-h` | `content` | `max-block-size` | `default` | `--xh-overlay-max-h` | popover 的 content 部件 max-block-size 覆盖槽。 |
 | `--xh-popover-max-w` | `content` | `max-inline-size` | `default` | `--xh-_popover-max-w` | popover 的 content 部件 max-inline-size 覆盖槽。 |

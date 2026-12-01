@@ -52,6 +52,44 @@ const filtered = computed(() => {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhMentionRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const people = [
+  { value: "lilei", label: "李雷" },
+  { value: "hanmeimei", label: "韩梅梅" },
+  { value: "poly", label: "Poly" },
+  { value: "ghost", label: "幽灵（已离职）", disabled: true },
+];
+
+export default function Demo(): ReactNode {
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState<string | null>(null);
+
+  // 过滤是调用方的活儿：组件只把 @ 到光标之间那段交出来
+  const q = (query ?? "").trim().toLowerCase();
+  const filtered = q === ""
+    ? people
+    : people.filter(p => p.value.includes(q) || p.label.toLowerCase().includes(q));
+
+  return (
+    <>
+      <XhMentionRoot
+        value={text}
+        onValueChange={details => setText(details.value)}
+        collection={filtered}
+        placeholder="写点什么，输入 @ 提及同事"
+        translations={{ input: "正文", content: "提及谁" }}
+        onQueryChange={details => setQuery(details.query)}
+      />
+      <p data-demo-output>{`正文：${text || "（空）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-mention id="mention-basic" placeholder="写点什么，输入 @ 提及同事">
   <div data-xh-part="root">
@@ -114,6 +152,10 @@ const filtered = computed(() => {
 
 `data-scope="mention"`：**`root`** · `label` · **`input`** · `positioner` · **`content`** · `empty` · `loading` · `item` · `item-prefix` · `item-text` · `item-description` · `item-suffix`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+`label` 给标题文字（原生 `<label>`），接着是输入框（缺省单行，开了 `multiline` 是 textarea）与浮层，浮层里是 `collection` 的候选（文字、有副文本时的副文本）、空态与在途占位（文字取 `translations.empty`、`translations.loading`，按状态收放）。Web Components 里标题、空态、候选文字与行首行尾可以写在宿主的直接子节点 `slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 上接管。
+
 ## 示例
 
 ### 多种前缀
@@ -167,6 +209,57 @@ function onQuery(details: { query: string | null; prefix: string | null }): void
   />
   <p data-demo-output>当前前缀：{{ prefix ?? "（无触发）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMentionRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const people = [
+  { value: "lilei", label: "李雷" },
+  { value: "hanmeimei", label: "韩梅梅" },
+  { value: "poly", label: "Poly" },
+];
+
+const topics = [
+  { value: "bug", label: "缺陷" },
+  { value: "release", label: "发版" },
+  { value: "design", label: "设计评审" },
+];
+
+export default function Demo(): ReactNode {
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState<string | null>(null);
+  const [prefix, setPrefix] = useState<string | null>(null);
+
+  // 按前缀选数据源，再按查询串筛一遍
+  const pool = prefix === "#" ? topics : people;
+  const q = (query ?? "").trim().toLowerCase();
+  const filtered = q === ""
+    ? pool
+    : pool.filter(item => item.value.includes(q) || item.label.toLowerCase().includes(q));
+
+  function onQuery(details: { query: string | null; prefix: string | null }): void {
+    setQuery(details.query);
+    setPrefix(details.prefix);
+  }
+
+  return (
+    <>
+      <XhMentionRoot
+        value={text}
+        onValueChange={details => setText(details.value)}
+        triggerPrefix={["@", "#"]}
+        collection={filtered}
+        placeholder="@ 提及同事，# 打标签"
+        translations={{ input: "正文", content: "候选" }}
+        onQueryChange={onQuery}
+      />
+      <p data-demo-output>{`当前前缀：${prefix ?? "（无触发）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -291,6 +384,67 @@ const filtered = computed(() => {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAvatarFallback,
+  XhAvatarRoot,
+  XhMentionContent,
+  XhMentionInput,
+  XhMentionItem,
+  XhMentionItemText,
+  XhMentionPositioner,
+  XhMentionRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const people = [
+  { value: "lilei", label: "李雷", role: "前端", initials: "李" },
+  { value: "hanmeimei", label: "韩梅梅", role: "设计", initials: "韩" },
+  { value: "poly", label: "Poly", role: "后端", initials: "P" },
+];
+
+export default function Demo(): ReactNode {
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState<string | null>(null);
+
+  const q = (query ?? "").trim().toLowerCase();
+  const filtered = q === ""
+    ? people
+    : people.filter(p => p.value.includes(q) || p.label.toLowerCase().includes(q));
+
+  return (
+    <>
+      <XhMentionRoot
+        value={text}
+        onValueChange={details => setText(details.value)}
+        translations={{ content: "提及谁" }}
+        onQueryChange={details => setQuery(details.query)}
+      >
+        <XhMentionInput aria-label="正文" placeholder="输入 @ 提及同事" />
+        <XhMentionPositioner>
+          <XhMentionContent>
+            {filtered.map(p => (
+              <XhMentionItem key={p.value} value={p.value}>
+                <XhAvatarRoot size="sm">
+                  <XhAvatarFallback>{p.initials}</XhAvatarFallback>
+                </XhAvatarRoot>
+                {/* 只有 item-text 里的字会被插进正文，职位不会跟着进去 */}
+                <XhMentionItemText>{p.label}</XhMentionItemText>
+                <span style={{ color: "var(--xh-fg-subtle)", fontSize: "var(--xh-font-size-xs)" }}>
+                  {p.role}
+                </span>
+              </XhMentionItem>
+            ))}
+          </XhMentionContent>
+        </XhMentionPositioner>
+      </XhMentionRoot>
+      <p data-demo-output>{`正文：${text || "（空）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-mention id="mention-custom-item">
   <div data-xh-part="root">
@@ -402,6 +556,56 @@ function reset(): void {
   <XhButton variant="outline" size="sm" @click="reset">清空</XhButton>
   <p data-demo-output>已提及：{{ mentioned.join("、") || "（无）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhMentionRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const people = [
+  { value: "lilei", label: "李雷" },
+  { value: "hanmeimei", label: "韩梅梅" },
+  { value: "poly", label: "Poly" },
+];
+
+export default function Demo(): ReactNode {
+  const [text, setText] = useState("周会纪要：");
+  const [query, setQuery] = useState<string | null>(null);
+  const [mentioned, setMentioned] = useState<string[]>([]);
+
+  const q = (query ?? "").trim().toLowerCase();
+  const filtered = q === ""
+    ? people
+    : people.filter(p => p.value.includes(q) || p.label.toLowerCase().includes(q));
+
+  // 名单按值去重；正文里被删掉的提及不在这里回收，需要的话按正文重新扫一遍
+  function onSelect(details: { value: string }): void {
+    setMentioned(prev => (prev.includes(details.value) ? prev : [...prev, details.value]));
+  }
+
+  function reset(): void {
+    setText("");
+    setMentioned([]);
+  }
+
+  return (
+    <>
+      <XhMentionRoot
+        value={text}
+        onValueChange={details => setText(details.value)}
+        collection={filtered}
+        tone="brand"
+        placeholder="输入 @ 提及同事"
+        translations={{ input: "会议纪要", content: "提及谁" }}
+        onQueryChange={details => setQuery(details.query)}
+        onItemSelect={onSelect}
+      />
+      <XhButton variant="outline" size="sm" onClick={reset}>清空</XhButton>
+      <p data-demo-output>{`已提及：${mentioned.join("、") || "（无）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -555,6 +759,85 @@ function onQuery(details: { query: string | null }): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMentionContent,
+  XhMentionEmpty,
+  XhMentionInput,
+  XhMentionItem,
+  XhMentionItemText,
+  XhMentionLoading,
+  XhMentionPositioner,
+  XhMentionRoot,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+interface Person {
+  value: string;
+  label: string;
+}
+
+const pool: Person[] = [
+  { value: "lilei", label: "李雷" },
+  { value: "hanmeimei", label: "韩梅梅" },
+  { value: "poly", label: "Poly" },
+  { value: "linfeng", label: "林枫" },
+];
+
+export default function Demo(): ReactNode {
+  const [text, setText] = useState("");
+  const [options, setOptions] = useState<Person[]>([]);
+  const [loading, setLoading] = useState(false);
+  const timer = useRef(0);
+
+  // 每次查询串变化都重开一轮查询，上一轮未落地的先撤掉
+  function onQuery(details: { query: string | null }): void {
+    window.clearTimeout(timer.current);
+    if (details.query === null) {
+      setOptions([]);
+      setLoading(false);
+      return;
+    }
+    const q = details.query.trim().toLowerCase();
+    setOptions([]);
+    setLoading(true);
+    timer.current = window.setTimeout(() => {
+      setOptions(pool.filter(p => p.value.includes(q) || p.label.toLowerCase().includes(q)));
+      setLoading(false);
+    }, 500);
+  }
+
+  return (
+    <>
+      <XhMentionRoot
+        value={text}
+        onValueChange={details => setText(details.value)}
+        collection={options}
+        loading={loading}
+        placeholder="输入 @ 再打两个字试试"
+        translations={{ input: "正文", content: "提及谁" }}
+        onQueryChange={onQuery}
+      >
+        <XhMentionInput />
+        <XhMentionPositioner>
+          <XhMentionContent>
+            {options.map(person => (
+              <XhMentionItem key={person.value} value={person.value}>
+                <XhMentionItemText>{person.label}</XhMentionItemText>
+              </XhMentionItem>
+            ))}
+          </XhMentionContent>
+          <XhMentionEmpty>没有匹配的人选</XhMentionEmpty>
+          <XhMentionLoading>查询中…</XhMentionLoading>
+        </XhMentionPositioner>
+      </XhMentionRoot>
+      <p data-demo-output>{loading ? "查询中…" : `候选 ${options.length} 条`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-mention id="mention-async" placeholder="输入 @ 再打两个字试试">
   <div data-xh-part="root">
@@ -622,7 +905,7 @@ function onQuery(details: { query: string | null }): void {
 </script>
 ```
 
-### 变体
+### 形态
 
 variant 更换正文框的描边与底色，候选面板不受影响
 
@@ -659,6 +942,44 @@ const filtered = computed(() => {
     />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhMentionRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const people = [
+  { value: "lilei", label: "李雷" },
+  { value: "hanmeimei", label: "韩梅梅" },
+  { value: "poly", label: "Poly" },
+];
+
+const variants = ["outline", "subtle", "ghost"] as const;
+
+export default function Demo(): ReactNode {
+  const [query, setQuery] = useState<string | null>(null);
+
+  const q = (query ?? "").trim().toLowerCase();
+  const filtered = q === ""
+    ? people
+    : people.filter(p => p.value.includes(q) || p.label.toLowerCase().includes(q));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {variants.map(variant => (
+        <XhMentionRoot
+          key={variant}
+          variant={variant}
+          collection={filtered}
+          placeholder={`${variant} 档，输入 @ 提及同事`}
+          translations={{ input: "正文", content: "提及谁" }}
+          onQueryChange={details => setQuery(details.query)}
+        />
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -779,6 +1100,56 @@ const filtered = computed(() => {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMentionContent,
+  XhMentionInput,
+  XhMentionItem,
+  XhMentionItemText,
+  XhMentionLabel,
+  XhMentionPositioner,
+  XhMentionRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const people = [
+  { value: "lilei", label: "李雷" },
+  { value: "hanmeimei", label: "韩梅梅" },
+  { value: "poly", label: "Poly" },
+];
+
+export default function Demo(): ReactNode {
+  const [query, setQuery] = useState<string | null>(null);
+
+  const q = (query ?? "").trim().toLowerCase();
+  const filtered = q === ""
+    ? people
+    : people.filter(p => p.value.includes(q) || p.label.toLowerCase().includes(q));
+
+  return (
+    <XhMentionRoot
+      collection={filtered}
+      placeholder="输入 @ 提及同事，Enter 换行"
+      translations={{ content: "提及谁" }}
+      onQueryChange={details => setQuery(details.query)}
+    >
+      <XhMentionLabel>评论</XhMentionLabel>
+      <XhMentionInput as="textarea" rows={3} />
+      <XhMentionPositioner>
+        <XhMentionContent>
+          {filtered.map(p => (
+            <XhMentionItem key={p.value} value={p.value}>
+              <XhMentionItemText>{p.label}</XhMentionItemText>
+            </XhMentionItem>
+          ))}
+        </XhMentionContent>
+      </XhMentionPositioner>
+    </XhMentionRoot>
+  );
+}
+```
+
 ```html
 <xh-mention id="mention-multiline" placeholder="输入 @ 提及同事，Enter 换行">
   <div data-xh-part="root">
@@ -845,7 +1216,7 @@ const filtered = computed(() => {
 
 - 输入框缺省单行，与其他输入控件使用同一档行高与内衬；`input` 部件写 `as="textarea"`（不写结构时开 `multiline`）即多行形态，正文可以换行，候选浮层锚在这条提及的前缀处、随前缀所在的行与列落位，单行时贴着整个输入框。
 - 多种前缀各自映射一份候选。
-- 插入后的引用是一个整体：光标紧贴它时 Backspace（在它之后）或 Delete（在它之前）整条删掉，不逐字退格；在它内部改字即退回普通文字。光标停在一条插完的引用里不再弹候选。
+- 插入后的引用是一个整体：在它内部改字即退回普通文字；光标停在一条插完的引用里不再弹候选。
 - `api.mentions` 列出正文里仍然完整的引用（值、文本、前缀与起止下标），宿主据此取出被 @ 到的是哪几条。
 - 候选可逐条声明语气，已停用或需要留意的那条自带该族字色与高亮底。
 - 候选可写副文本，第 2 行放职位、handle 一类的补充信息。
@@ -853,15 +1224,12 @@ const filtered = computed(() => {
 - 同一层里只要有一条写了行首格，这一层的行首格都至少一个图标宽，没写的条目也空出这一格，正文左缘对齐；整层都没有就不留。
 - `onQueryChange` 给出当前查询串，异步候选据此拉取。
 - 正文可受控，选中时另有回调。
-- `label` 部件为输入框提供可点击的标题；提供 `translations.input` 时仍使用 `aria-label`。
-- 提供 `collection` 但没有任何候选时显示 `empty` 部件。
-- `content` 是候选、空态与加载态共用的唯一浮层表面；`empty` / `loading` 是 listbox 之外的同级 `role=status`，只在零可见候选时把文字覆盖到该表面。自动结构保留 `No results`，手写结构没有状态文案时不绘制空框。
-- 候选仍在加载且当前没有可见项时由 `loading` 显示，空态让位；已有候选时列表保持可见可操作，只通过 `aria-busy` 报告后台刷新。
+- 收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`；点在候选外、焦点离开输入框报 `interact-outside`；Tab 报 `tab`；没有可提交的候选时按 Enter 报 `close-trigger`；选中候选报 `selection`。候选随正文与光标自动收起（打了空格、删掉触发符、光标挪出、改写正文）不是一次关闭手势，与 `close()` 一样报 `programmatic`。展开时不带。
+- `content` 是候选、空态与加载态共用的唯一浮层表面，空态与加载态只在零可见候选时把文字覆盖到该表面；手写结构没有状态文案时不绘制空框。
 - 带 `hidden` 的候选不参与计数、高亮、方向键或 Enter；全部隐藏后清除 `aria-activedescendant`，不提交不可见的旧项。
-- `name` 让整段正文随表单提交，表单重置回落到 `defaultValue`。
-- 输入框投影 Field Chrome，描边式静息无影，唯一候选面使用 M2 磨砂面与细顶光；空态和加载文字位于材质之上，不另绘框。浮层走弹层那一套进出场：从锚点一侧短移、淡入放大；增强对比度时切为实体，减弱动效时取消位移与缩放、只留淡变。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字（原生 `<label>`），接着是输入框（缺省单行，开了 `multiline` 是 textarea）与浮层，浮层里是 `collection` 的候选（文字、有副文本时的副文本）、空态与在途占位（文字取 `translations.empty`、`translations.loading`，按状态收放）；过滤仍由宿主改 `collection`。Web Components 里标题、空态、候选文字与行首行尾可以写在宿主的直接子节点 `slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 上接管。
+- 表单重置时正文回落到 `defaultValue`；放进[表单字段](./field)时 `required` 从字段继承。
+- 输入框投影 Field Chrome，描边式静息无影，唯一候选面使用实体弹出面（描边加投影）；空态和加载文字位于材质之上，不另绘框。浮层走弹层那一套进出场：从锚点一侧短移、淡入放大；增强对比度时切为实体，减弱动效时取消位移与缩放、只留淡变。
+- 占位态照[集合的占位规则](../design/patterns#占位态)。
 
 ### 组合
 
@@ -876,7 +1244,6 @@ const filtered = computed(() => {
 
 ### 反模式
 
-- 候选异步且没有在途反馈，用户会以为没有可 @ 的对象。
 - 前缀字符在正文中本就常用（如代码中的 `#`）却不提供退出方式。
 
 ## API 参考
@@ -886,8 +1253,8 @@ const filtered = computed(() => {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-mention>` |
-| Vue 组件 | `XhMentionContent` `XhMentionEmpty` `XhMentionInput` `XhMentionItem` `XhMentionItemDescription` `XhMentionItemPrefix` `XhMentionItemSuffix` `XhMentionItemText` `XhMentionLabel` `XhMentionLoading` `XhMentionPositioner` `XhMentionRoot` |
-| 组合式函数 | `useMention` |
+| Vue / React 组件 | `XhMentionContent` `XhMentionEmpty` `XhMentionInput` `XhMentionItem` `XhMentionItemDescription` `XhMentionItemPrefix` `XhMentionItemSuffix` `XhMentionItemText` `XhMentionLabel` `XhMentionLoading` `XhMentionPositioner` `XhMentionRoot` |
+| Vue 组合式函数 | `useMention` |
 | 状态机 | `mentionMachine` |
 | 皮肤 | `@xihan-ui/styles/mention.css` |
 
@@ -903,14 +1270,15 @@ const filtered = computed(() => {
 | `defaultValue` | `string` |  |  |
 | `disabled` | `boolean` |  | 整个控件禁用：输入框使用原生 disabled，候选一概不打开。 |
 | `readOnly` | `boolean` |  | 只读：正文仍可聚焦与复制，不可修改，候选也不打开。 |
+| `required` | `boolean` |  | 必填：输入框带原生 required 与 aria-required，随表单校验；星号由外层的字段壳绘制。 |
 | `invalid` | `boolean` |  | 校验失败标注：描边与聚焦环换为失败色，同时经 aria-invalid 上报。 |
 | `loading` | `boolean` |  | 候选加载中：候选面板报告 aria-busy，显示在途占位、隐藏空态占位。 |
 | `placeholder` | `string` |  | 输入框占位文字。未提供时整条不输出，作者写在 input 部件上的声明因此得以保留。 |
 | `name` | `string` |  | 表单字段名；提供后输入框才带 name，整段正文随表单一并提交。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
-| `placement` | `Placement` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 |
-| `offset` | `number` |  |  |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `translations` | `MentionTranslations` |  |  |
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost，决定输入框的描边与底色使用方式。默认 outline。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定聚焦与高亮使用哪族颜色。 |
@@ -934,14 +1302,14 @@ const filtered = computed(() => {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `MentionValueChangeDetails` | 正文变化；detail 为 `{ value: string }` |
 | `query-change` | `MentionQueryChangeDetails` | 查询串变化；detail 为 `{ query, prefix }`，作者据此过滤候选；收起时报告 null |
 | `item-select` | `MentionItemSelectDetails` | 候选被插入正文；detail 为 `{ value, label, prefix }` |
-| `open-change` | `MentionOpenChangeDetails` | 浮层开合；detail 为 `{ open: boolean }` |
+| `open-change` | `MentionOpenChangeDetails` | 浮层开合；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 
 ### 插槽
 
@@ -1053,17 +1421,18 @@ const filtered = computed(() => {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `input` | `aria-activedescendant` | `item` 部件的 id \| undefined |
+| `input` | `aria-activedescendant` | `item` 部件的 id（条件成立时才出现） |
 | `input` | `aria-autocomplete` | 'list' |
 | `input` | `aria-controls` | `content` 部件的 id |
-| `input` | `aria-expanded` | undefined \| 'true' \| 'false' |
+| `input` | `aria-expanded` | 'true' \| 'false'（条件成立时才出现） |
 | `input` | `aria-haspopup` | 'listbox' |
 | `input` | `aria-invalid` | 'true' \| 'false' |
 | `input` | `aria-label` | props.ariaLabel |
-| `input` | `aria-labelledby` | `label` 部件的 id \| undefined |
-| `input` | `role` | undefined \| 'combobox' |
-| `content` | `aria-busy` | 'true' \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `input` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
+| `input` | `aria-required` | 'true' \| 'false' |
+| `input` | `role` | 'combobox'（条件成立时才出现） |
+| `content` | `aria-busy` | 'true'（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | translations.content |
 | `content` | `role` | 'listbox' |
 | `empty` | `role` | 'status' |
@@ -1072,6 +1441,9 @@ const filtered = computed(() => {
 | `item` | `aria-selected` | 'true' \| 'false' |
 | `item` | `role` | 'option' |
 | `item-prefix` | `aria-hidden` | 'true' |
+
+- `label` 部件为输入框提供可点击的标题；提供 `translations.input` 时输入框改用 `aria-label`。
+- `empty` / `loading` 是列表框之外的同级 `role=status`。
 
 ## 样式参考
 
@@ -1092,13 +1464,13 @@ const filtered = computed(() => {
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `input` | `data-disabled` | ''（条件成立时才出现） |
 | `input` | `data-invalid` | ''（条件成立时才出现） |
 | `input` | `data-readonly` | ''（条件成立时才出现） |
 | `input` | `data-state` | 'open' \| 'closed' |
-| `input` | `data-variant` | props.variant |
+| `input` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `input` | `data-xh-field-chrome` | '' |
 | `input` | `data-xh-field-layout` | 'textarea' \| 'single-line' |
 | `input` | `data-xh-field-size` | props.size |
@@ -1109,18 +1481,20 @@ const filtered = computed(() => {
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
-| `positioner` | `data-variant` | props.variant |
+| `positioner` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-xh-material` | 'frosted' |
 | `empty` | `data-state` | 'open' \| 'closed' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `loading` | `data-loading` | ''（条件成立时才出现） |
 | `loading` | `data-state` | 'open' \| 'closed' |
 | `loading` | `data-xh-loading-ring` | '' |
+| `loading` | `data-xh-placeholder` | 'loading' |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-highlighted` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
-| `item` | `data-tone` | metaOf.get(item.value)?.tone |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `item` | `data-xh-collection-context` | 'overlay' |
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
@@ -1155,13 +1529,13 @@ const filtered = computed(() => {
 | `--xh-mention-content-min-h` | `content` | `min-block-size` | `default` | `--xh-_mention-h` | mention 的 content 部件 min-block-size 覆盖槽。 |
 | `--xh-mention-content-min-w` | `content` | `min-inline-size` | `default` | `--xh-overlay-min-w` | mention 的 content 部件 min-inline-size 覆盖槽。 |
 | `--xh-mention-content-px` | `content` | `padding-inline` | `default` | `--xh-space-1` | mention 的 content 部件 padding-inline 覆盖槽。 |
-| `--xh-mention-content-py` | `content` | `padding-block` | `default` | `--xh-space-1` | mention 的 content 部件 padding-block 覆盖槽。 |
+| `--xh-mention-content-py` | `content` | `padding-block` | `default` | `--xh-surface-pad-xs` | mention 的 content 部件 padding-block 覆盖槽。 |
 | `--xh-mention-content-radius` | `content` | `border-radius` | `default` | `--xh-shape-overlay` | mention 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-mention-content-shadow` | `content` | `box-shadow` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-shadow` | mention 的 content 部件 box-shadow 覆盖槽。 |
-| `--xh-mention-empty-fg` | `empty` | `color` | `default` | `--xh-material-frosted-fg-muted` | mention 的 empty 部件 color 覆盖槽。 |
-| `--xh-mention-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_mention-font-size` | mention 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-mention-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_mention-item-px` | mention 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-mention-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | mention 的 empty 部件 padding-block 覆盖槽。 |
+| `--xh-mention-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | mention 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-mention-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_mention-font-size` | mention 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-mention-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_mention-item-px` | mention 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-mention-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | mention 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-mention-input-autofill-bg` | `input` | `box-shadow` | `-webkit-autofill`<br>`autofill` | `--xh-bg-canvas` | mention 的 input 部件 box-shadow 覆盖槽。 |
 | `--xh-mention-input-autofill-fg` | `input` | `-webkit-text-fill-color` | `-webkit-autofill`<br>`autofill` | `--xh-fg-default` | mention 的 input 部件 -webkit-text-fill-color 覆盖槽。 |
 | `--xh-mention-input-bg` | `input` | `background-color` | `xh-field-chrome` | `--xh-_field-variant-bg-rest` | mention 的 input 部件 background-color 覆盖槽。 |
@@ -1184,7 +1558,7 @@ const filtered = computed(() => {
 | `--xh-mention-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle-hover` | mention 的 item 部件 background-color 覆盖槽。 |
 | `--xh-mention-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-material-frosted-fg` | mention 的 item 部件 color 覆盖槽。 |
 | `--xh-mention-item-font-size` | `item` | `font-size` | `default` | `--xh-_mention-font-size` | mention 的 item 部件 font-size 覆盖槽。 |
-| `--xh-mention-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_mention-gap` | mention 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
+| `--xh-mention-item-gap` | `item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=check`<br>`xh-collection-slot=check-lead`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_mention-gap` | mention 的 item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
 | `--xh-mention-item-h` | `item` | `min-block-size` | `default` | `--xh-_mention-item-h` | mention 的 item 部件 min-block-size 覆盖槽。 |
 | `--xh-mention-item-leading` | `item` | `line-height` | `default` | `--xh-leading-normal` | mention 的 item 部件 line-height 覆盖槽。 |
 | `--xh-mention-item-px` | `item` | `padding-inline` | `default` | `--xh-_mention-item-px` | mention 的 item 部件 padding-inline 覆盖槽。 |
@@ -1196,10 +1570,10 @@ const filtered = computed(() => {
 | `--xh-mention-label-font-weight` | `label` | `font-weight` | `default` | `--xh-text-label-weight` | mention 的 label 部件 font-weight 覆盖槽。 |
 | `--xh-mention-label-gap` | `label` | `margin-block-end` | `default` | `--xh-space-2` | mention 的 label 部件 margin-block-end 覆盖槽。 |
 | `--xh-mention-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | mention 的 positioner 部件 z-index 覆盖槽。 |
-| `--xh-mention-loading-fg` | `loading` | `color` | `default` | `--xh-material-frosted-fg-muted` | mention 的 loading 部件 color 覆盖槽。 |
-| `--xh-mention-loading-font-size` | `loading` | `font-size` | `default` | `--xh-_mention-font-size` | mention 的 loading 部件 font-size 覆盖槽。 |
-| `--xh-mention-loading-px` | `loading` | `padding-inline` | `default` | `--xh-_mention-item-px` | mention 的 loading 部件 padding-inline 覆盖槽。 |
-| `--xh-mention-loading-py` | `loading` | `padding-block` | `default` | `--xh-space-3` | mention 的 loading 部件 padding-block 覆盖槽。 |
+| `--xh-mention-loading-fg` | `loading` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | mention 的 loading 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-mention-loading-font-size` | `loading` | `--xh-placeholder-font-size` | `default` | `--xh-_mention-font-size` | mention 的 loading 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-mention-loading-px` | `loading` | `--xh-placeholder-px` | `default` | `--xh-_mention-item-px` | mention 的 loading 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-mention-loading-py` | `loading` | `--xh-placeholder-py` | `default` | `--xh-space-3` | mention 的 loading 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-mention-placeholder-fg` | `input` | `color` | `placeholder` | `--xh-fg-subtle` | mention 的 input 部件 color 覆盖槽。 |
 | `--xh-mention-textarea-py` | `input` | `padding-block` | `xh-field-layout=textarea` | `--xh-space-1` | mention 的 input 部件 padding-block 覆盖槽。 |
 <!-- xh-component-tokens:end -->
@@ -1208,7 +1582,7 @@ const filtered = computed(() => {
 
 动效角色：按压 · 状态 · 出现（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+共享关键帧 `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 皮肤之外还有一段：退场由适配器的退场闸门把关，动画播完才真收起。
 

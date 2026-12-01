@@ -66,6 +66,59 @@ function onRangeChange({ startIndex, endIndex }: VirtualizerRangeChangeDetails):
 </template>
 ```
 
+```tsx
+import type { VirtualizerRangeChangeDetails } from "@xihan-ui/headless";
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  height: "36px",
+  paddingInline: "12px",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  // 渲染区间经 onRangeChange 报上来，只在区间真的变了时才报
+  const [range, setRange] = useState("—");
+
+  function onRangeChange({ startIndex, endIndex }: VirtualizerRangeChangeDetails): void {
+    setRange(startIndex == null ? "—" : `${startIndex} – ${endIndex}`);
+  }
+
+  return (
+    <>
+      <XhVirtualizerRoot
+        count={10000}
+        estimateSize={36}
+        style={{ blockSize: "260px", inlineSize: "100%", maxInlineSize: "420px" }}
+        onRangeChange={onRangeChange}
+      >
+        {({ virtualItems }) => (
+          <XhVirtualizerViewport>
+            <XhVirtualizerContent>
+              {virtualItems.map(item => (
+                <XhVirtualizerItem key={item.key} value={item.index} style={rowStyle}>
+                  {`第 ${item.index + 1} 条`}
+                </XhVirtualizerItem>
+              ))}
+            </XhVirtualizerContent>
+          </XhVirtualizerViewport>
+        )}
+      </XhVirtualizerRoot>
+      <span data-demo-output>{`可视区：${range}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 8px; inline-size: 100%; max-inline-size: 420px">
   <xh-virtualizer id="virtualizer-basic" count="10000" estimate-size="36">
@@ -171,6 +224,52 @@ const rows = Array.from({ length: 500 }, (_, i) => ({
     </XhVirtualizerViewport>
   </XhVirtualizerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+
+// 每条的文字长度不同，渲出来的高度自然也不同
+const rows = Array.from({ length: 500 }, (_, i) => ({
+  index: i,
+  text: `第 ${i + 1} 条 —— ${"这一段是用来把行撑高的占位文字。".repeat((i % 4) + 1)}`,
+}));
+
+const rowStyle: CSSProperties = {
+  padding: "8px 12px",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+  lineHeight: "20px",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhVirtualizerRoot
+      count={rows.length}
+      estimateSize={64}
+      style={{ blockSize: "260px", inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ virtualItems, totalSize }) => (
+        <XhVirtualizerViewport>
+          <XhVirtualizerContent>
+            {/* 不给主轴尺寸：给了就把测量钉死在估算值上，measure 再也收敛不了 */}
+            {virtualItems.map(item => (
+              <XhVirtualizerItem key={item.key} value={item.index} measure style={rowStyle}>
+                {rows[item.index]?.text}
+                <small>{`（实测 ${Math.round(item.size)}px · 总长 ${Math.round(totalSize)}px）`}</small>
+              </XhVirtualizerItem>
+            ))}
+          </XhVirtualizerContent>
+        </XhVirtualizerViewport>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
 ```
 
 ```html
@@ -297,6 +396,69 @@ function onRangeChange(details: VirtualizerRangeChangeDetails): void {
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhButton,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  height: "32px",
+  paddingInline: "12px",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  // 可视区首条经 onRangeChange 报上来
+  const [start, setStart] = useState<number | null>(null);
+
+  return (
+    <>
+      {/* 操作入口从根部件的插槽里取，滚动的活儿交给内核 */}
+      <XhVirtualizerRoot
+        count={2000}
+        estimateSize={32}
+        style={{ inlineSize: "100%", maxInlineSize: "420px" }}
+        onRangeChange={details => setStart(details.startIndex)}
+      >
+        {({ virtualItems, scrollToIndex }) => (
+          <>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", paddingBlockEnd: "8px" }}>
+              <XhButton size="sm" variant="outline" onClick={() => scrollToIndex(0)}>回到第 1 条</XhButton>
+              <XhButton size="sm" variant="outline" onClick={() => scrollToIndex(500, { align: "center" })}>
+                第 501 条居中
+              </XhButton>
+              <XhButton size="sm" variant="outline" onClick={() => scrollToIndex(9999, { align: "end" })}>
+                末条贴底
+              </XhButton>
+            </div>
+
+            {/* 视口自带确定高度，root 就不必再定高 */}
+            <XhVirtualizerViewport style={{ blockSize: "220px" }}>
+              <XhVirtualizerContent>
+                {virtualItems.map(item => (
+                  <XhVirtualizerItem key={item.key} value={item.index} style={rowStyle}>
+                    {`第 ${item.index + 1} 条`}
+                  </XhVirtualizerItem>
+                ))}
+              </XhVirtualizerContent>
+            </XhVirtualizerViewport>
+          </>
+        )}
+      </XhVirtualizerRoot>
+      <span data-demo-output>{`可视区首条：${start ?? "—"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-virtualizer id="virtualizer-goto" count="2000" estimate-size="32">
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 420px">
@@ -368,7 +530,7 @@ function onRangeChange(details: VirtualizerRangeChangeDetails): void {
 
 ### 横向列表
 
-horizontal 把主轴换为行内轴：位移改写进行首侧，条目宽度由作者编写，gap 由内核直接计入位移
+orientation="horizontal" 把主轴换为行内轴：位移改写进行首侧，条目宽度由作者编写，gap 由内核直接计入位移
 
 ```vue
 <script setup lang="ts">
@@ -386,7 +548,7 @@ import {
     :count="500"
     :estimate-size="120"
     :gap="8"
-    horizontal
+    orientation="horizontal"
     style="block-size: 96px; inline-size: 100%; max-inline-size: 420px"
   >
     <XhVirtualizerViewport>
@@ -413,13 +575,57 @@ import {
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+
+const cardStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  inlineSize: "120px",
+  blockSize: "68px",
+  border: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+  borderRadius: "var(--xh-shape-surface)",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhVirtualizerRoot
+      count={500}
+      estimateSize={120}
+      gap={8}
+      orientation="horizontal"
+      style={{ blockSize: "96px", inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ virtualItems }) => (
+        <XhVirtualizerViewport>
+          <XhVirtualizerContent>
+            {virtualItems.map(item => (
+              <XhVirtualizerItem key={item.key} value={item.index} style={cardStyle}>
+                {`第 ${item.index + 1} 张`}
+              </XhVirtualizerItem>
+            ))}
+          </XhVirtualizerContent>
+        </XhVirtualizerViewport>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
+```
+
 ```html
 <xh-virtualizer
   id="virtualizer-horizontal"
   count="500"
   estimate-size="120"
   gap="8"
-  horizontal
+  orientation="horizontal"
 >
   <div
     data-xh-part="root"
@@ -507,13 +713,64 @@ import {
         </XhVirtualizerItem>
       </XhVirtualizerContent>
     </XhVirtualizerViewport>
-    <XhScrollbarRoot controls="virtualizer-scrollbar-viewport" type="always">
+    <XhScrollbarRoot controls="virtualizer-scrollbar-viewport" reveal-mode="always">
       <XhScrollbarTrack>
         <XhScrollbarThumb />
       </XhScrollbarTrack>
     </XhScrollbarRoot>
   </XhVirtualizerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhScrollbarRoot,
+  XhScrollbarThumb,
+  XhScrollbarTrack,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  height: "36px",
+  paddingInline: "12px",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhVirtualizerRoot
+      count={10000}
+      estimateSize={36}
+      style={{ blockSize: "260px", inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ virtualItems }) => (
+        <>
+          {/* 视口给个 id，滚动条按 controls 找到它；挂上后原生滚动条自动藏起来 */}
+          <XhVirtualizerViewport id="virtualizer-scrollbar-viewport">
+            <XhVirtualizerContent>
+              {virtualItems.map(item => (
+                <XhVirtualizerItem key={item.key} value={item.index} style={rowStyle}>
+                  {`第 ${item.index + 1} 条`}
+                </XhVirtualizerItem>
+              ))}
+            </XhVirtualizerContent>
+          </XhVirtualizerViewport>
+          <XhScrollbarRoot controls="virtualizer-scrollbar-viewport" revealMode="always">
+            <XhScrollbarTrack>
+              <XhScrollbarThumb />
+            </XhScrollbarTrack>
+          </XhScrollbarRoot>
+        </>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
 ```
 
 ```html
@@ -523,7 +780,7 @@ import {
     <div data-xh-part="viewport" id="virtualizer-scrollbar-viewport">
       <div data-xh-part="content"></div>
     </div>
-    <xh-scrollbar controls="virtualizer-scrollbar-viewport" type="always">
+    <xh-scrollbar controls="virtualizer-scrollbar-viewport" reveal-mode="always">
       <div data-xh-part="root">
         <div data-xh-part="track">
           <div data-xh-part="thumb"></div>
@@ -635,7 +892,7 @@ onBeforeUnmount(() => window.clearTimeout(timer));
         :loading="loading"
         :disabled="done"
         class="composed__more"
-        @load="onLoad"
+        @load-more="onLoad"
       >
         <span v-if="loading">正在取下一页…</span>
         <span v-else-if="done">没有更多了，共 {{ TOTAL }} 条</span>
@@ -672,6 +929,103 @@ onBeforeUnmount(() => window.clearTimeout(timer));
   font-size: var(--xh-font-size-sm);
 }
 </style>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhInfiniteScrollLoadMoreTrigger,
+  XhInfiniteScrollRoot,
+  XhInfiniteScrollSentinel,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+const PAGE = 100;
+const TOTAL = 400;
+
+const rootStyle: CSSProperties = {
+  blockSize: "260px",
+  inlineSize: "100%",
+  maxInlineSize: "420px",
+};
+
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  blockSize: "36px",
+  paddingInline: "var(--xh-space-3)",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+const moreStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "var(--xh-space-2)",
+  padding: "var(--xh-space-3)",
+  color: "var(--xh-fg-muted)",
+  fontSize: "var(--xh-font-size-sm)",
+};
+
+export default function Demo(): ReactNode {
+  const [loaded, setLoaded] = useState(PAGE);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+
+  // 滚动的是视口那一层，提前量按它算；哨兵在同一层里才量得到自己进没进可视区
+  const [viewport, setViewport] = useState<HTMLElement | null>(null);
+
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function onLoad(): void {
+    if (loading || done) {
+      return;
+    }
+    setLoading(true);
+    timer.current = window.setTimeout(() => {
+      const next = Math.min(loaded + PAGE, TOTAL);
+      setLoaded(next);
+      setDone(next >= TOTAL);
+      setLoading(false);
+    }, 600);
+  }
+
+  return (
+    <XhVirtualizerRoot count={loaded} estimateSize={36} style={rootStyle}>
+      {({ virtualItems }) => (
+        <XhVirtualizerViewport ref={setViewport}>
+          <XhVirtualizerContent>
+            {virtualItems.map(item => (
+              <XhVirtualizerItem key={item.key} value={item.index} style={rowStyle}>
+                {`第 ${item.index + 1} 条`}
+              </XhVirtualizerItem>
+            ))}
+          </XhVirtualizerContent>
+
+          {/* 内容层撑的是已取到的这几页的总长，哨兵紧跟其后，正好落在列表末尾 */}
+          <XhInfiniteScrollRoot
+            target={viewport}
+            loading={loading}
+            disabled={done}
+            style={moreStyle}
+            onLoadMore={onLoad}
+          >
+            {loading ? <span>正在取下一页…</span> : null}
+            {!loading && done ? <span>{`没有更多了，共 ${TOTAL} 条`}</span> : null}
+            {/* 读屏在虚拟光标模式下不产生滚动事件，这颗按钮是哨兵那条路的键盘等价通路 */}
+            {!loading && !done ? <XhInfiniteScrollLoadMoreTrigger>取下一页</XhInfiniteScrollLoadMoreTrigger> : null}
+            <XhInfiniteScrollSentinel />
+          </XhInfiniteScrollRoot>
+        </XhVirtualizerViewport>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
 ```
 
 ```html
@@ -756,7 +1110,7 @@ onBeforeUnmount(() => window.clearTimeout(timer));
   host.addEventListener("range-change", (event) => render(event.detail.virtualItems));
 
   // 取下一页；这里用定时器代替真实请求
-  scroll.addEventListener("load", () => {
+  scroll.addEventListener("load-more", () => {
     if (done) return;
     scroll.loading = true;
     say("正在取下一页…");
@@ -809,6 +1163,48 @@ import {
     </XhVirtualizerViewport>
   </XhVirtualizerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  height: "36px",
+  paddingInline: "12px",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    // root 不定高：视口随内容撑开，滚的是整页
+    <XhVirtualizerRoot
+      count={200}
+      estimateSize={36}
+      scrollContainer="window"
+      style={{ inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ virtualItems }) => (
+        <XhVirtualizerViewport>
+          <XhVirtualizerContent>
+            {virtualItems.map(item => (
+              <XhVirtualizerItem key={item.key} value={item.index} style={rowStyle}>
+                {`第 ${item.index + 1} 条`}
+              </XhVirtualizerItem>
+            ))}
+          </XhVirtualizerContent>
+        </XhVirtualizerViewport>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
 ```
 
 ```html
@@ -918,6 +1314,80 @@ function send(): void {
     </XhVirtualizerRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhButton,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+interface Message {
+  id: number;
+  text: string;
+}
+
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  height: "36px",
+  paddingInline: "12px",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  const ids = useRef({ oldest: 0, newest: 30 });
+  const [messages, setMessages] = useState<Message[]>(() =>
+    Array.from({ length: 30 }, (_, id) => ({ id, text: `消息 ${id}` })),
+  );
+
+  // 历史往前插：身份是消息 id，原来视口里第一条留在原处
+  const loadOlder = (): void => {
+    const older = Array.from({ length: 20 }, () => {
+      ids.current.oldest -= 1;
+      return { id: ids.current.oldest, text: `历史 ${-ids.current.oldest}` };
+    }).reverse();
+    setMessages(current => [...older, ...current]);
+  };
+
+  const send = (): void => {
+    const id = ids.current.newest++;
+    setMessages(current => [...current, { id, text: `消息 ${id}` }]);
+  };
+
+  return (
+    <div style={{ display: "grid", gap: 8, inlineSize: "100%", maxInlineSize: 420 }}>
+      <div style={{ display: "flex", gap: 8 }}>
+        <XhButton size="sm" variant="outline" onClick={loadOlder}>加载更早</XhButton>
+        <XhButton size="sm" onClick={send}>发送一条</XhButton>
+      </div>
+      <XhVirtualizerRoot
+        count={messages.length}
+        estimateSize={36}
+        getItemKey={index => messages[index]!.id}
+        anchor="end"
+        style={{ blockSize: "240px" }}
+      >
+        {({ virtualItems }) => (
+          <XhVirtualizerViewport>
+            <XhVirtualizerContent>
+              {virtualItems.map(item => (
+                <XhVirtualizerItem key={item.key} value={item.index} style={rowStyle}>
+                  {messages[item.index]!.text}
+                </XhVirtualizerItem>
+              ))}
+            </XhVirtualizerContent>
+          </XhVirtualizerViewport>
+        )}
+      </XhVirtualizerRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1043,6 +1513,68 @@ const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+
+const groups = ["A", "B", "C", "D", "E", "F"];
+const rows = groups.flatMap(letter => [
+  { header: true, text: letter },
+  ...Array.from({ length: 12 }, (_, i) => ({ header: false, text: `${letter}${i + 1} 联系人` })),
+]);
+const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
+
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  height: "36px",
+  paddingInline: "12px",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+const headerStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  height: "36px",
+  paddingInline: "12px",
+  fontWeight: 600,
+  color: "var(--xh-fg-muted)",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhVirtualizerRoot
+      count={rows.length}
+      estimateSize={36}
+      stickyIndices={stickyIndices}
+      style={{ blockSize: "260px", inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ virtualItems }) => (
+        <XhVirtualizerViewport>
+          <XhVirtualizerContent>
+            {/* 钉住的条目自带实底（--xh-virtualizer-sticky-bg），滚过去的条目从它下面穿过 */}
+            {virtualItems.map(item => (
+              <XhVirtualizerItem
+                key={item.key}
+                value={item.index}
+                style={rows[item.index]!.header ? headerStyle : rowStyle}
+              >
+                {rows[item.index]!.text}
+              </XhVirtualizerItem>
+            ))}
+          </XhVirtualizerContent>
+        </XhVirtualizerViewport>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
+```
+
 ```html
 <!-- 钉住的条目自带实底（--xh-virtualizer-sticky-bg），滚过去的条目从它下面穿过 -->
 <xh-virtualizer id="virtualizer-sticky" estimate-size="36">
@@ -1108,34 +1640,27 @@ const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
 
 ### 特性
 
-- 支持动态高度（测量而非估算）、横向列表与多列。
-- `estimateFromMeasured` 让没量过的条目按已量条目的实测平均（取整）估算：条目开 `measure` 回传真实尺寸，估算跟着量到的值走，大跨度跳转时总长与滚动位置不漂移。已量条目的尺寸变了（换密度、换皮肤、视口变宽换行），窗口外的旧实测作废，一并按新的平均估算。打开后 `estimateSize` 只管一条都还没量到的时候，没给时先按视口长度估，首屏只排出头几条。
-- `overscan` 决定窗口外多渲染的条数，滚动时不露白。
-- 可以滚到指定条目。
-- 滚动容器由 `scrollContainer` 决定：缺省 `viewport` 是视口自己滚；`window` 是列表铺在页面里、随整页滚动，视口不再是滚动框也不占 Tab 位，列表在页面里的起点由内核现量（每次滚动都重量，页头折叠、上方内容加载完都跟得上），不必再算 `scrollMargin`。`ancestor` 滚视口最近的、在主轴上可滚动的祖先（computed overflow 为 auto / scroll / overlay），找不到时随整页滚；视口同样不滚动、不占 Tab 位，列表在祖先里的起点每次滚动现量，适合组合进自己会滚的容器（表格根节点）。
-- 条目增删时视口不跳：缺省（`anchor` 为 `start`）把视口里第一条按身份放回原处，往前插入条目（向上翻出历史）时它仍停在原来的位置。身份来自 `getItemKey`，没给时身份就是下标，往前插入只保住下标、内容会整体后移。
-- `anchor` 为 `end` 时从最新一条看起：滚到底后内容再长（追加条目、条目长高）也继续贴底；用户往上翻离开底部就不再拽回，翻回底部重新贴底。列表不足一屏时条目贴着底部排。适合聊天与日志。
-- `stickyIndices` 登记要钉在视口起点的条目（分组标题）：滚过它之后它一直钉着，直到下一个登记过的条目接替；它的条目外壳带 `data-fixed`，按 `position: sticky` 留在文档流里，自带实底 `--xh-virtualizer-sticky-bg`。钉住的标题读屏照常读到，不另建一份。
+- `scrollContainer` 为 `window` 或 `ancestor` 时，列表在滚动容器里的起点每次滚动都重量，页头折叠、上方内容加载完都跟得上；`ancestor` 适合组合进自己会滚的容器（表格根节点）。
+- `anchor` 为 `end` 时适合聊天与日志：用户往上翻离开底部就不再拽回，翻回底部重新贴底。
+- `stickyIndices` 登记的条目外壳带 `data-fixed`，按 `position: sticky` 留在文档流里，自带实底 `--xh-virtualizer-sticky-bg`；钉住的标题读屏照常读到，不另建一份。
 
 ### 组合
 
 - `collectionVirtualizer` 是正式集合接线口：[树](./tree)、[列表框](./listbox)、[选择器](./select)、[组合框](./combobox)、[穿梭框](./transfer)与[表格](./table)把完整 collection 交给各自状态机，只用 `virtualItems` 裁剪 DOM。表格按可见数据行计数，每个虚拟条目装一行数据行。[日志](./log)接上它之后，粘底改跟 Virtualizer 的视口与内容层（`getViewportElement` / `getContentElement`）走。
 - 集合接线时 `count` 必须等于当前语义序列长度；不一致会明确抛错，避免方向键与可见窗口指向两份数据。
-- 集合自身已有焦点模型，把 `viewportTabIndex` 设为 `-1`，不要让虚拟视口额外占一个 Tab 位。
 - 与[无限滚动](./infinite-scroll)组合为边滚边取的长列表：哨兵放在内容层之后，取数目标指向视口层。
 
 ### 最佳实践
 
 - 条目高度差异大时使用动态高度模式，不依赖估值。
 - 行高由皮肤决定、随尺寸与密度变化的列表（表格行）打开 `estimateFromMeasured`，不写死 `estimateSize`：写死的值与实际行高对不上时，跳到远处会被校正回去。
-- 条目会增删的列表（消息、动态流）一律给 `getItemKey`：实测尺寸、视口钉住与节点复用都按它认条目。
+- 条目会增删的列表（消息、动态流）一律给 `getItemKey`：实测尺寸、视口钉住与节点复用都按它认条目；没给时身份就是下标，往前插入只保住下标、内容会整体后移。
 - 提供滚动到指定条目的入口，否则用户无法找回之前的位置。
 - Web Components 跨嵌套宿主组合时，语义条目根用 `data-xh-part-owner` 声明归属；Virtualizer 外壳仍归 `virtualizer`，两台宿主不会争写同一节点。
 
 ### 反模式
 
 - 在虚拟列表内放高度会突变的内容（图片未预留宽高比），滚动时位置跳动。
-- 依赖 Ctrl + F 查找。
 - 把[无限滚动](./infinite-scroll)的哨兵放进条目之间：窗口外的条目不渲染，哨兵也不渲染，第二页无法获取。
 
 ## API 参考
@@ -1145,8 +1670,8 @@ const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-virtualizer>` |
-| Vue 组件 | `XhVirtualizerContent` `XhVirtualizerItem` `XhVirtualizerRoot` `XhVirtualizerViewport` |
-| 组合式函数 | `useVirtualizer` |
+| Vue / React 组件 | `XhVirtualizerContent` `XhVirtualizerItem` `XhVirtualizerRoot` `XhVirtualizerViewport` |
+| Vue 组合式函数 | `useVirtualizer` |
 | 状态机 | `virtualizerMachine` |
 | 皮肤 | `@xihan-ui/styles/virtualizer.css` |
 
@@ -1157,7 +1682,7 @@ const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
 | `count` | `number` |  | 总条数，默认 0。 |
 | `estimateSize` | `number \| ((index: number) => number)` |  | 每条的估算主轴尺寸（px）。等高列表可以直接提供一个数字。 未提供时按 0 计算：所有条目都会落进窗口，先渲染出来再依靠 measureElement 回填真实尺寸。 |
 | `overscan` | `number` |  | 可视区前后各多渲染的条数，默认 5。 |
-| `horizontal` | `boolean` |  | 横向列表（主轴是行内轴），默认 false。 |
+| `orientation` | `Orientation` |  | 主轴方向：vertical 竖排（缺省），horizontal 横排（主轴是行内轴）。 |
 | `gap` | `number` |  | 相邻两条之间的主轴间距（px），默认 0。位移由内核直接计算，不依靠外边距。 |
 | `getItemKey` | `(index: number) => string \| number` |  | 条目身份。默认即下标；列表会增删时提供稳定 key，测量缓存才能跟随条目。 |
 | `onRangeChange` | `(details: VirtualizerRangeChangeDetails) => void` |  | 应渲染的区间变化。只在快照实际变化时回调，滚动但可见区间未变不会触发。 |
@@ -1173,7 +1698,7 @@ const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1215,7 +1740,7 @@ const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
 | `totalSize` | `number` | 整份列表的主轴总长（px）。 |
 | `startIndex` | `number \| null` | 可视区首条下标（不含过扫描）；没有任何条目可容纳时为 null。 |
 | `endIndex` | `number \| null` | 可视区末条下标（不含过扫描）；没有任何条目可容纳时为 null。 |
-| `horizontal` | `boolean` |  |
+| `orientation` | `Orientation` | 已解析的主轴方向。 |
 | `lanes` | `number` |  |
 | `scrolling` | `boolean` | 正在滚动。 |
 | `collectionVirtualizer` | `CollectionVirtualizer` | 交给集合组件的正式虚拟化桥。 |
@@ -1251,15 +1776,15 @@ const stickyIndices = rows.flatMap((row, index) => (row.header ? [index] : []));
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-orientation` | 'horizontal' \| 'vertical' |
-| `root` | `data-scroll-container` | undefined \| props.scrollContainer |
+| `root` | `data-scroll-container` | 'window' \| 'ancestor'（条件成立时才出现） |
 | `root` | `data-scrolling` | ''（条件成立时才出现） |
-| `viewport` | `data-anchor` | 'end' \| undefined |
+| `viewport` | `data-anchor` | 'end'（条件成立时才出现） |
 | `viewport` | `data-orientation` | 'horizontal' \| 'vertical' |
-| `viewport` | `data-scroll-container` | undefined \| props.scrollContainer |
+| `viewport` | `data-scroll-container` | 'window' \| 'ancestor'（条件成立时才出现） |
 | `content` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `item` | `data-fixed` | ''（条件成立时才出现） |
-| `item` | `data-index` | props.index |
-| `item` | `data-lane` | item.lane \| undefined |
+| `item` | `data-index` | 数值 |
+| `item` | `data-lane` | 数值（条件成立时才出现） |
 | `item` | `data-orientation` | 'horizontal' \| 'vertical' |
 
 <!-- xh-component-tokens:start -->

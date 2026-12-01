@@ -95,6 +95,86 @@ const value = ref<string[]>(["read"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "read", label: "查看" },
+  { value: "create", label: "新建" },
+  { value: "update", label: "编辑" },
+  { value: "delete", label: "删除" },
+  { value: "export", label: "导出" },
+  { value: "audit", label: "审计" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["read"]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "520px" }}>
+      <XhTransferRoot
+        value={value}
+        collection={items}
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>待选权限</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {/* 两侧各挂一份全集，不属于本侧的那一份由组件打上 hidden，不卸载节点 */}
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+
+        <XhTransferTargetPanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>已选权限</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+
+      <p data-demo-output>
+        {`已选：${value.length ? value.join("、") : "（无）"}`}
+      </p>
+    </div>
+  );
+}
+```
+
 ```html
 <div id="transfer-basic" style="inline-size: 100%; max-inline-size: 520px">
   <xh-transfer>
@@ -207,6 +287,13 @@ const value = ref<string[]>(["read"]);
 
 `data-scope="transfer"`：`root` · `hidden-input` · **`source-panel`** · **`target-panel`** · `panel-header` · `panel-title` · `panel-count` · `search` · **`list`** · `group` · `group-label` · `item` · `item-text` · `item-description` · `item-suffix` · `item-checkbox` · `empty` · `loading` · **`to-target-trigger`** · `to-source-trigger` · `select-all-trigger`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+- 次序是左侧面板、移到右侧、移回左侧（`oneWay` 时不铺）、右侧面板。每侧依次是头部（标题、计数、全选）、搜索框（`searchable` 时才有）、本侧当前可见的条目（勾选标记、文字与副文本）、空态与在途占位；标题、全选、空态与在途的字取 translations 的 `sourceTitle`、`targetTitle`、`selectAll`、`empty`、`loading`。
+- 表单影子不进标准结构，由组件按目标侧的值自己装配，无需手写节点。
+
+标准结构不铺的部件：`hidden-input` · `group` · `group-label` · `item-suffix`。
+
 ## 示例
 
 ### 搜索过滤
@@ -305,6 +392,99 @@ function filter(item: { value: string; label: string }, query: string) {
     </XhTransferRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { TransferItem } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSearch,
+  XhTransferSelectAllTrigger,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "beijing", label: "北京" },
+  { value: "shanghai", label: "上海" },
+  { value: "guangzhou", label: "广州" },
+  { value: "shenzhen", label: "深圳" },
+  { value: "hangzhou", label: "杭州" },
+  { value: "chengdu", label: "成都" },
+  { value: "wuhan", label: "武汉" },
+  { value: "xian", label: "西安" },
+];
+
+// 默认按标签大小写不敏感包含匹配，这里换成同时认拼音代号
+function filter(item: TransferItem, query: string): boolean {
+  const q = query.toLowerCase();
+  return item.label.includes(query) || item.value.includes(q);
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "520px" }}>
+      <XhTransferRoot
+        value={value}
+        collection={items}
+        filter={filter}
+        searchable
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          <XhTransferPanelHeader>
+            {/* 搜索框没有可见标签，借本侧标题当可及名字，标题因此不能省 */}
+            <XhTransferPanelTitle>待选城市</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+            <XhTransferSelectAllTrigger>全选</XhTransferSelectAllTrigger>
+          </XhTransferPanelHeader>
+          <XhTransferSearch placeholder="搜索，也认 beijing" />
+          <XhTransferList>
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+
+        <XhTransferTargetPanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>已选城市</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+            <XhTransferSelectAllTrigger>全选</XhTransferSelectAllTrigger>
+          </XhTransferPanelHeader>
+          <XhTransferSearch placeholder="搜索" />
+          <XhTransferList>
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -507,6 +687,80 @@ const value = ref<string[]>(["owner"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "read", label: "查看" },
+  { value: "create", label: "新建" },
+  // 内置角色不许被挪走，禁用直接写在条目上
+  { value: "owner", label: "所有者（内置）", disabled: true },
+  { value: "delete", label: "删除" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["owner"]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "520px" }}>
+      <XhTransferRoot
+        value={value}
+        collection={items}
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>待选</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+
+        <XhTransferTargetPanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>已选</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div id="transfer-disabled" style="inline-size: 100%; max-inline-size: 520px">
   <xh-transfer>
@@ -660,6 +914,80 @@ const value = ref<string[]>([]);
     </XhTransferRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "cpu", label: "CPU 用量" },
+  { value: "mem", label: "内存用量" },
+  { value: "disk", label: "磁盘 IO" },
+  { value: "net", label: "网络吞吐" },
+  { value: "qps", label: "请求量" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "520px" }}>
+      <XhTransferRoot
+        value={value}
+        collection={items}
+        oneWay
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>可订阅指标</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+
+        <XhTransferTargetPanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>已订阅</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {/* 右侧的勾选格由组件自己隐去：这一侧勾不了任何东西 */}
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -855,6 +1183,112 @@ const value = ref<string[]>(["he"]);
     </XhTransferRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// label 与 disabled 归组件读，其余字段是作者自己的，只用来渲染
+const members = [
+  { value: "lin", label: "林可", role: "前端工程师" },
+  { value: "zhou", label: "周宁", role: "服务端工程师" },
+  { value: "he", label: "何雨", role: "交互设计" },
+  { value: "qin", label: "秦朗", role: "测试工程师" },
+  { value: "xu", label: "许知", role: "产品经理" },
+];
+
+const avatarStyle: CSSProperties = {
+  display: "inline-flex",
+  flex: "none",
+  inlineSize: "24px",
+  blockSize: "24px",
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: "var(--xh-shape-circle)",
+  background: "var(--xh-bg-subtle)",
+  fontSize: "12px",
+};
+
+const textStyle: CSSProperties = {
+  display: "flex",
+  flex: 1,
+  minInlineSize: 0,
+  flexDirection: "column",
+};
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["he"]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "560px" }}>
+      <XhTransferRoot
+        value={value}
+        collection={members}
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>候选成员</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {members.map(m => (
+              <XhTransferItem key={m.value} value={m.value}>
+                <XhTransferItemCheckbox />
+                <span aria-hidden="true" style={avatarStyle}>
+                  {m.label.slice(0, 1)}
+                </span>
+                <span style={textStyle}>
+                  <XhTransferItemText>{m.label}</XhTransferItemText>
+                  <span style={{ color: "var(--xh-fg-subtle)", fontSize: "12px" }}>{m.role}</span>
+                </span>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+
+        <XhTransferTargetPanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>项目组</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {members.map(m => (
+              <XhTransferItem key={m.value} value={m.value}>
+                <XhTransferItemCheckbox />
+                <span aria-hidden="true" style={avatarStyle}>
+                  {m.label.slice(0, 1)}
+                </span>
+                <span style={textStyle}>
+                  <XhTransferItemText>{m.label}</XhTransferItemText>
+                  <span style={{ color: "var(--xh-fg-subtle)", fontSize: "12px" }}>{m.role}</span>
+                </span>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1092,6 +1526,121 @@ const value = ref<string[]>(["list"]);
 </template>
 ```
 
+```tsx
+import type { TransferItem } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhTransferGroup,
+  XhTransferGroupLabel,
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSearch,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const groups = [
+  { key: "read", label: "读取" },
+  { key: "write", label: "写入" },
+  { key: "admin", label: "管理" },
+];
+
+const permissions = [
+  { value: "list", label: "查看列表", group: "read" },
+  { value: "detail", label: "查看详情", group: "read" },
+  { value: "export", label: "导出数据", group: "read" },
+  { value: "create", label: "新建", group: "write" },
+  { value: "update", label: "编辑", group: "write" },
+  { value: "remove", label: "删除", group: "write" },
+  { value: "grant", label: "授权", group: "admin" },
+  { value: "audit", label: "审计", group: "admin" },
+];
+
+// 面板插槽给的条目只带 value / label，分组信息回自己那份数据里查
+function inGroup(list: readonly TransferItem[], group: string): TransferItem[] {
+  return list.filter(item =>
+    permissions.some(p => p.value === item.value && p.group === group),
+  );
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["list"]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "520px" }}>
+      <XhTransferRoot
+        value={value}
+        collection={permissions}
+        searchable
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          {({ items }) => (
+            <>
+              <XhTransferPanelHeader>
+                <XhTransferPanelTitle>可授予</XhTransferPanelTitle>
+                <XhTransferPanelCount />
+              </XhTransferPanelHeader>
+              <XhTransferSearch placeholder="搜索" />
+              <XhTransferList>
+                {groups.map(g => (
+                  <XhTransferGroup key={g.key} value={g.key}>
+                    <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    {inGroup(items, g.key).map(item => (
+                      <XhTransferItem key={item.value} value={item.value}>
+                        <XhTransferItemCheckbox />
+                        <XhTransferItemText>{item.label}</XhTransferItemText>
+                      </XhTransferItem>
+                    ))}
+                  </XhTransferGroup>
+                ))}
+              </XhTransferList>
+            </>
+          )}
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+
+        <XhTransferTargetPanel>
+          {({ items }) => (
+            <>
+              <XhTransferPanelHeader>
+                <XhTransferPanelTitle>已授予</XhTransferPanelTitle>
+                <XhTransferPanelCount />
+              </XhTransferPanelHeader>
+              <XhTransferSearch placeholder="搜索" />
+              <XhTransferList>
+                {groups.map(g => (
+                  <XhTransferGroup key={g.key} value={g.key}>
+                    <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    {inGroup(items, g.key).map(item => (
+                      <XhTransferItem key={item.value} value={item.value}>
+                        <XhTransferItemCheckbox />
+                        <XhTransferItemText>{item.label}</XhTransferItemText>
+                      </XhTransferItem>
+                    ))}
+                  </XhTransferGroup>
+                ))}
+              </XhTransferList>
+            </>
+          )}
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div id="transfer-grouped" style="inline-size: 100%; max-inline-size: 520px">
   <xh-transfer searchable>
@@ -1292,6 +1841,91 @@ const value = ref<string[]>(["read"]);
     </p>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "read", label: "查看" },
+  { value: "create", label: "新建" },
+  { value: "update", label: "编辑" },
+  { value: "delete", label: "删除" },
+  { value: "export", label: "导出" },
+  { value: "audit", label: "审计" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["read"]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "520px" }}>
+      <p style={{ marginBlockEnd: "12px", color: "var(--xh-fg-muted)" }}>
+        点左侧第一项，再
+        <strong>按住 Shift</strong>
+        {" 点更下面的一项 —— 中间整段一起勾上。两侧是各自独立的列表，锚点跨到另一侧时退化成普通勾选。"}
+      </p>
+      <XhTransferRoot
+        value={value}
+        collection={items}
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>待选权限</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {/* 两侧各挂一份全集，不属于本侧的那一份由组件打上 hidden，不卸载节点 */}
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+
+        <XhTransferTargetPanel>
+          <XhTransferPanelHeader>
+            <XhTransferPanelTitle>已选权限</XhTransferPanelTitle>
+            <XhTransferPanelCount />
+          </XhTransferPanelHeader>
+          <XhTransferList>
+            {items.map(item => (
+              <XhTransferItem key={item.value} value={item.value}>
+                <XhTransferItemCheckbox />
+                <XhTransferItemText>{item.label}</XhTransferItemText>
+              </XhTransferItem>
+            ))}
+          </XhTransferList>
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+
+      <p data-demo-output>
+        {`已选：${value.length ? value.join("、") : "（无）"}`}
+      </p>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1546,6 +2180,159 @@ const value = ref<string[]>(["sku-3"]);
     </p>
   </div>
 </template>
+```
+
+```tsx
+import type { TransferItem } from "@xihan-ui/headless";
+import type { CSSProperties, ReactNode, UIEvent } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSearch,
+  XhTransferSelectAllTrigger,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 行高与列表高度写死，窗口才算得出来
+const ROW = 30;
+const VIEW = 240;
+const OVERSCAN = 6;
+
+const listStyle = {
+  "--xh-transfer-list-h": "240px",
+} as CSSProperties;
+
+const items: TransferItem[] = Array.from({ length: 10000 }, (_, i) => ({
+  value: `sku-${i + 1}`,
+  label: `商品 SKU-${String(i + 1).padStart(5, "0")}`,
+}));
+
+export default function Demo(): ReactNode {
+  // 两侧各记一份滚动位置
+  const [scrolled, setScrolled] = useState<Record<string, number>>({ source: 0, target: 0 });
+  const [value, setValue] = useState<string[]>(["sku-3"]);
+
+  function onScroll(side: string, event: UIEvent<HTMLElement>): void {
+    const top = (event.target as HTMLElement).scrollTop;
+    setScrolled(prev => ({ ...prev, [side]: top }));
+  }
+
+  // 该挂出来的那一段：可视区前后各多铺几条，方向键走到边上时下一条已经在 DOM 里
+  function range(side: string, list: readonly TransferItem[]): { start: number; end: number } {
+    const max = Math.max(0, list.length * ROW - VIEW);
+    const top = Math.min(scrolled[side] ?? 0, max);
+    const start = Math.max(0, Math.floor(top / ROW) - OVERSCAN);
+    const end = Math.min(list.length, Math.ceil((top + VIEW) / ROW) + OVERSCAN);
+    return { start, end };
+  }
+
+  function rowsOf(side: string, list: readonly TransferItem[]): TransferItem[] {
+    const { start, end } = range(side, list);
+    return list.slice(start, end);
+  }
+
+  function padStartOf(side: string, list: readonly TransferItem[]): number {
+    return range(side, list).start * ROW;
+  }
+
+  function padEndOf(side: string, list: readonly TransferItem[]): number {
+    return (list.length - range(side, list).end) * ROW;
+  }
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "560px" }}>
+      <XhTransferRoot
+        value={value}
+        collection={items}
+        searchable
+        onValueChange={details => setValue(details.value)}
+      >
+        <XhTransferSourcePanel>
+          {({ items: shown }) => (
+            <>
+              <XhTransferPanelHeader>
+                <XhTransferPanelTitle>全部商品</XhTransferPanelTitle>
+                <XhTransferSelectAllTrigger>全选</XhTransferSelectAllTrigger>
+                <XhTransferPanelCount />
+              </XhTransferPanelHeader>
+              <XhTransferSearch placeholder="搜索编号" />
+              <XhTransferList style={listStyle} onScroll={event => onScroll("source", event)}>
+                <div
+                  aria-hidden="true"
+                  style={{ flex: "none", blockSize: `${padStartOf("source", shown)}px` }}
+                />
+                {rowsOf("source", shown).map(item => (
+                  <XhTransferItem
+                    key={item.value}
+                    value={item.value}
+                    style={{ blockSize: `${ROW}px` }}
+                  >
+                    <XhTransferItemCheckbox />
+                    <XhTransferItemText>{item.label}</XhTransferItemText>
+                  </XhTransferItem>
+                ))}
+                <div
+                  aria-hidden="true"
+                  style={{ flex: "none", blockSize: `${padEndOf("source", shown)}px` }}
+                />
+              </XhTransferList>
+            </>
+          )}
+        </XhTransferSourcePanel>
+
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+
+        <XhTransferTargetPanel>
+          {({ items: shown }) => (
+            <>
+              <XhTransferPanelHeader>
+                <XhTransferPanelTitle>本次上架</XhTransferPanelTitle>
+                <XhTransferSelectAllTrigger>全选</XhTransferSelectAllTrigger>
+                <XhTransferPanelCount />
+              </XhTransferPanelHeader>
+              <XhTransferSearch placeholder="搜索编号" />
+              <XhTransferList style={listStyle} onScroll={event => onScroll("target", event)}>
+                <div
+                  aria-hidden="true"
+                  style={{ flex: "none", blockSize: `${padStartOf("target", shown)}px` }}
+                />
+                {rowsOf("target", shown).map(item => (
+                  <XhTransferItem
+                    key={item.value}
+                    value={item.value}
+                    style={{ blockSize: `${ROW}px` }}
+                  >
+                    <XhTransferItemCheckbox />
+                    <XhTransferItemText>{item.label}</XhTransferItemText>
+                  </XhTransferItem>
+                ))}
+                <div
+                  aria-hidden="true"
+                  style={{ flex: "none", blockSize: `${padEndOf("target", shown)}px` }}
+                />
+              </XhTransferList>
+            </>
+          )}
+        </XhTransferTargetPanel>
+      </XhTransferRoot>
+
+      <p data-demo-output>
+        {`已上架 ${value.length} 件`}
+      </p>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1812,6 +2599,174 @@ const loose = ref<string[]>(["read"]);
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSearch,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "read", label: "查看" },
+  { value: "create", label: "新建" },
+  { value: "update", label: "编辑" },
+  { value: "delete", label: "删除" },
+  { value: "export", label: "导出" },
+  { value: "audit", label: "审计" },
+];
+
+// 一档尺寸就是一组令牌：两栏间距、面板高度、表头、搜索框、条目、勾选格与搬运按钮
+const compact = {
+  "--xh-transfer-gap": "8px",
+  "--xh-transfer-list-h": "7rem",
+  "--xh-transfer-panel-header-py": "2px",
+  "--xh-transfer-panel-title-font-size": "12px",
+  "--xh-transfer-search-h": "26px",
+  "--xh-transfer-search-font-size": "12px",
+  "--xh-transfer-item-py": "1px",
+  "--xh-transfer-item-font-size": "12px",
+  "--xh-transfer-checkbox-size": "13px",
+  "--xh-transfer-checkbox-font-size": "10px",
+  "--xh-transfer-trigger-size": "22px",
+  "--xh-transfer-trigger-font-size": "12px",
+} as CSSProperties;
+const roomy = {
+  "--xh-transfer-gap": "20px",
+  "--xh-transfer-list-h": "14rem",
+  "--xh-transfer-panel-header-py": "10px",
+  "--xh-transfer-panel-title-font-size": "16px",
+  "--xh-transfer-search-h": "40px",
+  "--xh-transfer-search-font-size": "16px",
+  "--xh-transfer-item-py": "6px",
+  "--xh-transfer-item-font-size": "16px",
+  "--xh-transfer-checkbox-size": "20px",
+  "--xh-transfer-checkbox-font-size": "14px",
+  "--xh-transfer-trigger-size": "36px",
+  "--xh-transfer-trigger-font-size": "16px",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  const [tight, setTight] = useState<string[]>(["read"]);
+  const [loose, setLoose] = useState<string[]>(["read"]);
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "24px",
+        inlineSize: "100%",
+        maxInlineSize: "520px",
+      }}
+    >
+      <div>
+        <p style={{ marginBlockEnd: "8px", fontSize: "13px" }}>紧凑</p>
+        <XhTransferRoot
+          value={tight}
+          collection={items}
+          searchable
+          style={compact}
+          onValueChange={details => setTight(details.value)}
+        >
+          <XhTransferSourcePanel>
+            <XhTransferPanelHeader>
+              <XhTransferPanelTitle>待选权限</XhTransferPanelTitle>
+              <XhTransferPanelCount />
+            </XhTransferPanelHeader>
+            <XhTransferSearch placeholder="搜索" />
+            <XhTransferList>
+              {items.map(item => (
+                <XhTransferItem key={item.value} value={item.value}>
+                  <XhTransferItemCheckbox />
+                  <XhTransferItemText>{item.label}</XhTransferItemText>
+                </XhTransferItem>
+              ))}
+            </XhTransferList>
+          </XhTransferSourcePanel>
+
+          <XhTransferToTargetTrigger />
+          <XhTransferToSourceTrigger />
+
+          <XhTransferTargetPanel>
+            <XhTransferPanelHeader>
+              <XhTransferPanelTitle>已选权限</XhTransferPanelTitle>
+              <XhTransferPanelCount />
+            </XhTransferPanelHeader>
+            <XhTransferSearch placeholder="搜索" />
+            <XhTransferList>
+              {items.map(item => (
+                <XhTransferItem key={item.value} value={item.value}>
+                  <XhTransferItemCheckbox />
+                  <XhTransferItemText>{item.label}</XhTransferItemText>
+                </XhTransferItem>
+              ))}
+            </XhTransferList>
+          </XhTransferTargetPanel>
+        </XhTransferRoot>
+      </div>
+
+      <div>
+        <p style={{ marginBlockEnd: "8px", fontSize: "13px" }}>宽松</p>
+        <XhTransferRoot
+          value={loose}
+          collection={items}
+          searchable
+          style={roomy}
+          onValueChange={details => setLoose(details.value)}
+        >
+          <XhTransferSourcePanel>
+            <XhTransferPanelHeader>
+              <XhTransferPanelTitle>待选权限</XhTransferPanelTitle>
+              <XhTransferPanelCount />
+            </XhTransferPanelHeader>
+            <XhTransferSearch placeholder="搜索" />
+            <XhTransferList>
+              {items.map(item => (
+                <XhTransferItem key={item.value} value={item.value}>
+                  <XhTransferItemCheckbox />
+                  <XhTransferItemText>{item.label}</XhTransferItemText>
+                </XhTransferItem>
+              ))}
+            </XhTransferList>
+          </XhTransferSourcePanel>
+
+          <XhTransferToTargetTrigger />
+          <XhTransferToSourceTrigger />
+
+          <XhTransferTargetPanel>
+            <XhTransferPanelHeader>
+              <XhTransferPanelTitle>已选权限</XhTransferPanelTitle>
+              <XhTransferPanelCount />
+            </XhTransferPanelHeader>
+            <XhTransferSearch placeholder="搜索" />
+            <XhTransferList>
+              {items.map(item => (
+                <XhTransferItem key={item.value} value={item.value}>
+                  <XhTransferItemCheckbox />
+                  <XhTransferItemText>{item.label}</XhTransferItemText>
+                </XhTransferItem>
+              ))}
+            </XhTransferList>
+          </XhTransferTargetPanel>
+        </XhTransferRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div
   id="transfer-scale"
@@ -2076,6 +3031,83 @@ const rows = [
     </XhTransferRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+
+const items = [
+  { value: "read", label: "查看" },
+  { value: "create", label: "新建" },
+  { value: "update", label: "编辑" },
+];
+
+const rows = [
+  { tone: "success", size: "md", label: "success" },
+  { tone: "danger", size: "md", label: "danger" },
+  { tone: "brand", size: "sm", label: "sm" },
+  { tone: "brand", size: "lg", label: "lg" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxInlineSize: "520px" }}>
+      {rows.map(row => (
+        <XhTransferRoot
+          key={row.label}
+          collection={items}
+          defaultValue={["read"]}
+          tone={row.tone}
+          size={row.size}
+        >
+          <XhTransferSourcePanel>
+            <XhTransferPanelHeader>
+              <XhTransferPanelTitle>{`待选 · ${row.label}`}</XhTransferPanelTitle>
+            </XhTransferPanelHeader>
+            <XhTransferList>
+              {items.map(item => (
+                <XhTransferItem key={item.value} value={item.value}>
+                  <XhTransferItemCheckbox />
+                  <XhTransferItemText>{item.label}</XhTransferItemText>
+                </XhTransferItem>
+              ))}
+            </XhTransferList>
+          </XhTransferSourcePanel>
+
+          <XhTransferToTargetTrigger />
+          <XhTransferToSourceTrigger />
+
+          <XhTransferTargetPanel>
+            <XhTransferPanelHeader>
+              <XhTransferPanelTitle>已选</XhTransferPanelTitle>
+            </XhTransferPanelHeader>
+            <XhTransferList>
+              {items.map(item => (
+                <XhTransferItem key={item.value} value={item.value}>
+                  <XhTransferItemCheckbox />
+                  <XhTransferItemText>{item.label}</XhTransferItemText>
+                </XhTransferItem>
+              ))}
+            </XhTransferList>
+          </XhTransferTargetPanel>
+        </XhTransferRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -2388,6 +3420,91 @@ const BridgeCapture = defineComponent({
 </template>
 ```
 
+```tsx
+import type { CollectionVirtualizer, TransferItem, TransferSide } from "@xihan-ui/headless";
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhTransferEmpty,
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSearch,
+  XhTransferSelectAllTrigger,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+import { useCallback, useRef, useState } from "react";
+
+const items: TransferItem[] = Array.from({ length: 500 }, (_, index) => ({ value: `permission-${index + 1}`, label: `权限 ${index + 1}` }));
+const itemStyle: CSSProperties = { blockSize: 36 };
+const rootStyle: CSSProperties = { inlineSize: "100%", maxInlineSize: 640 };
+
+function Capture({ side, bridge, onReady, children }: { side: TransferSide; bridge: CollectionVirtualizer; onReady: (side: TransferSide, bridge: CollectionVirtualizer) => void; children: ReactNode }): ReactNode {
+  onReady(side, bridge);
+  return children;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState(items.slice(0, 20).map(item => item.value));
+  const bridges = useRef<Partial<Record<TransferSide, CollectionVirtualizer>>>({});
+  const onReady = useCallback((side: TransferSide, bridge: CollectionVirtualizer): void => {
+    bridges.current[side] = bridge;
+  }, []);
+  const panel = (side: TransferSide, panelItems: readonly TransferItem[]): ReactNode => (
+    <>
+      <XhTransferPanelHeader>
+        <XhTransferPanelTitle>{side === "source" ? "待选权限" : "已选权限"}</XhTransferPanelTitle>
+        <XhTransferPanelCount />
+        <XhTransferSelectAllTrigger>全选</XhTransferSelectAllTrigger>
+      </XhTransferPanelHeader>
+      <XhTransferSearch placeholder={side === "source" ? "搜索待选权限" : "搜索已选权限"} />
+      <XhVirtualizerRoot count={panelItems.length} estimateSize={36} viewportTabIndex={-1}>
+        {slot => (
+          <Capture side={side} bridge={slot.collectionVirtualizer} onReady={onReady}>
+            <XhTransferList>
+              <XhVirtualizerViewport>
+                <XhVirtualizerContent>
+                  {slot.virtualItems.map(virtualItem => (
+                    <XhVirtualizerItem key={virtualItem.key} value={virtualItem.index} style={itemStyle}>
+                      <XhTransferItem value={panelItems[virtualItem.index]!.value}>
+                        <XhTransferItemCheckbox />
+                        <XhTransferItemText>{panelItems[virtualItem.index]!.label}</XhTransferItemText>
+                      </XhTransferItem>
+                    </XhVirtualizerItem>
+                  ))}
+                </XhVirtualizerContent>
+              </XhVirtualizerViewport>
+            </XhTransferList>
+          </Capture>
+        )}
+      </XhVirtualizerRoot>
+      <XhTransferEmpty>{side === "source" ? "暂无待选权限" : "暂无已选权限"}</XhTransferEmpty>
+    </>
+  );
+  return (
+    <div style={rootStyle}>
+      <XhTransferRoot collection={items} value={value} onValueChange={details => setValue(details.value)} virtualizers={bridges.current} searchable>
+        <XhTransferSourcePanel>{({ items: panelItems }) => panel("source", panelItems)}</XhTransferSourcePanel>
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+        <XhTransferTargetPanel>{({ items: panelItems }) => panel("target", panelItems)}</XhTransferTargetPanel>
+      </XhTransferRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: 100%; max-inline-size: 640px">
   <xh-transfer id="transfer-virtualized" searchable>
@@ -2521,6 +3638,86 @@ const value = ref<string[]>([]);
     </XhTransferRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { TransferPanelSlotProps } from "@xihan-ui/react";
+import type { ReactNode } from "react";
+import {
+  XhPaginationNextTrigger,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+  XhTransferItem,
+  XhTransferItemCheckbox,
+  XhTransferItemText,
+  XhTransferList,
+  XhTransferPanelCount,
+  XhTransferPanelHeader,
+  XhTransferPanelTitle,
+  XhTransferRoot,
+  XhTransferSearch,
+  XhTransferSelectAllTrigger,
+  XhTransferSourcePanel,
+  XhTransferTargetPanel,
+  XhTransferToSourceTrigger,
+  XhTransferToTargetTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const PAGE_SIZE = 6;
+
+const items = Array.from({ length: 40 }, (_, i) => ({
+  value: `member-${i + 1}`,
+  label: `成员 ${String(i + 1).padStart(2, "0")}`,
+}));
+
+// 两侧面板的内容只差标题，按面板插槽给的这一页铺条目、拼翻页器
+function panelBody(title: string, slot: TransferPanelSlotProps): ReactNode {
+  return (
+    <>
+      <XhTransferPanelHeader>
+        <XhTransferPanelTitle>{title}</XhTransferPanelTitle>
+        <XhTransferSelectAllTrigger>全选</XhTransferSelectAllTrigger>
+        <XhTransferPanelCount />
+      </XhTransferPanelHeader>
+      <XhTransferSearch placeholder="搜索成员" />
+      <XhTransferList>
+        {slot.items.map(item => (
+          <XhTransferItem key={item.value} value={item.value}>
+            <XhTransferItemCheckbox />
+            <XhTransferItemText>{item.label}</XhTransferItemText>
+          </XhTransferItem>
+        ))}
+      </XhTransferList>
+      <XhPaginationRoot page={slot.page} count={slot.total} pageSize={PAGE_SIZE} size="sm" onPageChange={details => slot.setPage(details.page)}>
+        <XhPaginationPrevTrigger />
+        <span>{`${slot.page} / ${slot.pageCount}`}</span>
+        <XhPaginationNextTrigger />
+      </XhPaginationRoot>
+    </>
+  );
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <div style={{ inlineSize: "100%", maxInlineSize: "560px" }}>
+      <XhTransferRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        collection={items}
+        pageSize={PAGE_SIZE}
+        searchable
+      >
+        <XhTransferSourcePanel>{slot => panelBody("全部成员", slot)}</XhTransferSourcePanel>
+        <XhTransferToTargetTrigger />
+        <XhTransferToSourceTrigger />
+        <XhTransferTargetPanel>{slot => panelBody("项目成员", slot)}</XhTransferTargetPanel>
+      </XhTransferRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -2657,14 +3854,12 @@ const value = ref<string[]>([]);
 - 条目可写副文本，第 2 行放一句解释，搬到另一侧一并带着。
 - 条目行尾留一格给作者（计数、徽标）；行首那一格归勾选框。
 - 万级条目时只渲染可视区。
-- `pageSize` 给了即分页：两侧各翻各的，只渲染当前这一页，方向键只在这一页里走；全选、三态、计数与搬运仍按整侧（分侧 + 搜索之后）算。搜索串一变该侧回到第 1 页，条目搬走后页数变少时页码夹回最后一页。翻页器用[分页](./pagination)拼进面板，页码、页数与条数取自面板插槽（`page` / `pageCount` / `total` / `setPage`）。
-- 每一侧的空（`empty`）与在途（`loading`）各有部件；`loading` 为真时两侧列表报 `aria-busy`，空态让位。
-- 设置 `name` 后，目标侧每个值以一个同名原生字段提交；源侧勾选 `selection` 不参与提交。三端自动装配隐藏出口，无需手写节点。
+- `pageSize` 给了即分页，页码、页数与条数取自面板插槽（`page` / `pageCount` / `total` / `setPage`）。
+- 设置 `name` 后目标侧的值随表单提交，源侧勾选 `selection` 不参与提交。
 - 值内逗号保留原样，使用 `new FormData(form).getAll(name)` 读取数组；目标为空时没有该字段，显式选中的空字符串则是一个有效字段值。
 - `form` 可指定同一文档或影子树内的原生表单 ID；指定无效 ID 时不关联其他表单。整体 `disabled` 不提交，只读和禁用条目已经存在的目标值仍提交。
 - 原生 `form.reset()` 恢复 `defaultValue` 与 `defaultSelection`，清理搜索与导航状态。受控值没有声明默认值时保持业务数据；声明默认值时只通知重置意图，由业务回写受控值。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：左侧面板、移到右侧、移回左侧（`oneWay` 时不铺）、右侧面板。每侧依次是头部（标题、计数、全选）、搜索框（`searchable` 时才有）、本侧当前可见的条目（勾选标记、文字与副文本）、空态与在途占位；标题、全选、空态与在途的字取 translations 的 `sourceTitle`、`targetTitle`、`selectAll`、`empty`、`loading`。分组与条目行尾不在其中，要用时手写结构。
+- 占位态照[集合的占位规则](../design/patterns#占位态)。
 
 ### 组合
 
@@ -2690,8 +3885,8 @@ const value = ref<string[]>([]);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-transfer>` |
-| Vue 组件 | `XhTransferEmpty` `XhTransferGroup` `XhTransferGroupLabel` `XhTransferItem` `XhTransferItemCheckbox` `XhTransferItemDescription` `XhTransferItemSuffix` `XhTransferItemText` `XhTransferList` `XhTransferLoading` `XhTransferPanelCount` `XhTransferPanelHeader` `XhTransferPanelTitle` `XhTransferRoot` `XhTransferSearch` `XhTransferSelectAllTrigger` `XhTransferSourcePanel` `XhTransferTargetPanel` `XhTransferToSourceTrigger` `XhTransferToTargetTrigger` |
-| 组合式函数 | `useTransfer` |
+| Vue / React 组件 | `XhTransferEmpty` `XhTransferGroup` `XhTransferGroupLabel` `XhTransferItem` `XhTransferItemCheckbox` `XhTransferItemDescription` `XhTransferItemSuffix` `XhTransferItemText` `XhTransferList` `XhTransferLoading` `XhTransferPanelCount` `XhTransferPanelHeader` `XhTransferPanelTitle` `XhTransferRoot` `XhTransferSearch` `XhTransferSelectAllTrigger` `XhTransferSourcePanel` `XhTransferTargetPanel` `XhTransferToSourceTrigger` `XhTransferToTargetTrigger` |
+| Vue 组合式函数 | `useTransfer` |
 | 状态机 | `transferMachine` |
 | 皮肤 | `@xihan-ui/styles/transfer.css` |
 
@@ -2739,7 +3934,7 @@ const value = ref<string[]>([]);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -2775,7 +3970,7 @@ const value = ref<string[]>([]);
 | `item-description` | 'checked' \| 'unchecked' |
 | `item-suffix` | 'checked' \| 'unchecked' |
 | `item-checkbox` | 'checked' \| 'unchecked' |
-| `select-all-trigger` | itemState(item) |
+| `select-all-trigger` | 'checked' \| 'unchecked' \| 'indeterminate' |
 
 以下名称仅用于内部状态机。
 
@@ -2868,17 +4063,17 @@ const value = ref<string[]>([]);
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `role` | 'group' \| undefined |
+| `root` | `role` | 'group'（条件成立时才出现） |
 | `hidden-input` | `aria-hidden` | 'true' |
 | `search` | `aria-controls` | listId[panel.side] |
 | `search` | `aria-labelledby` | titleId[panel.side] |
-| `list` | `aria-busy` | 'true' \| undefined |
+| `list` | `aria-busy` | 'true'（条件成立时才出现） |
 | `list` | `aria-disabled` | 'true' \| 'false' |
 | `list` | `aria-invalid` | 'true' \| 'false' |
 | `list` | `aria-labelledby` | titleId[panel.side] |
 | `list` | `aria-multiselectable` | 'true' \| 'false' |
 | `list` | `aria-readonly` | 'true' \| 'false' |
-| `list` | `aria-required` | 'true' \| 'false' \| undefined |
+| `list` | `aria-required` | 'true' \| 'false'（条件成立时才出现） |
 | `list` | `role` | 'listbox' |
 | `group` | `aria-labelledby` | `group-label` 部件的 id |
 | `group` | `role` | 'group' |
@@ -2917,60 +4112,62 @@ const value = ref<string[]>([]);
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
 | `panel-header` | `data-disabled` | ''（条件成立时才出现） |
-| `panel-header` | `data-side` | panel.side |
-| `panel-title` | `data-side` | panel.side |
-| `panel-count` | `data-checked-count` | String(checked[panel.side].length) |
-| `panel-count` | `data-count` | String(filtered[panel.side].length) |
-| `panel-count` | `data-side` | panel.side |
-| `search` | `data-side` | panel.side |
+| `panel-header` | `data-side` | 'source' \| 'target' |
+| `panel-title` | `data-side` | 'source' \| 'target' |
+| `panel-count` | `data-checked-count` | 数值 |
+| `panel-count` | `data-count` | 数值 |
+| `panel-count` | `data-side` | 'source' \| 'target' |
+| `search` | `data-side` | 'source' \| 'target' |
 | `search` | `data-xh-field-input` | '' |
 | `list` | `data-disabled` | ''（条件成立时才出现） |
 | `list` | `data-instant` | ''（条件成立时才出现） |
 | `list` | `data-invalid` | ''（条件成立时才出现） |
 | `list` | `data-readonly` | ''（条件成立时才出现） |
-| `list` | `data-side` | panel.side |
+| `list` | `data-side` | 'source' \| 'target' |
 | `list` | `data-xh-virtualized` | ''（条件成立时才出现） |
 | `group` | `data-disabled` | ''（条件成立时才出现） |
-| `group` | `data-side` | group.side |
+| `group` | `data-side` | 'source' \| 'target' |
 | `group-label` | `data-disabled` | ''（条件成立时才出现） |
-| `group-label` | `data-side` | group.side |
+| `group-label` | `data-side` | 'source' \| 'target' |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-highlighted` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
-| `item` | `data-side` | item.side |
+| `item` | `data-side` | 'source' \| 'target' |
 | `item` | `data-state` | 'checked' \| 'unchecked' |
-| `item` | `data-tone` | index.get(v)?.tone |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `item` | `data-xh-collection-context` | 'page' |
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
 | `item-text` | `data-disabled` | ''（条件成立时才出现） |
 | `item-text` | `data-highlighted` | ''（条件成立时才出现） |
-| `item-text` | `data-side` | item.side |
+| `item-text` | `data-side` | 'source' \| 'target' |
 | `item-text` | `data-state` | 'checked' \| 'unchecked' |
 | `item-text` | `data-xh-collection-slot` | 'text' |
 | `item-description` | `data-disabled` | ''（条件成立时才出现） |
 | `item-description` | `data-highlighted` | ''（条件成立时才出现） |
-| `item-description` | `data-side` | item.side |
+| `item-description` | `data-side` | 'source' \| 'target' |
 | `item-description` | `data-state` | 'checked' \| 'unchecked' |
 | `item-description` | `data-xh-collection-slot` | 'description' |
 | `item-suffix` | `data-disabled` | ''（条件成立时才出现） |
 | `item-suffix` | `data-highlighted` | ''（条件成立时才出现） |
-| `item-suffix` | `data-side` | item.side |
+| `item-suffix` | `data-side` | 'source' \| 'target' |
 | `item-suffix` | `data-state` | 'checked' \| 'unchecked' |
 | `item-suffix` | `data-xh-collection-slot` | 'suffix' |
 | `item-checkbox` | `data-disabled` | ''（条件成立时才出现） |
 | `item-checkbox` | `data-highlighted` | ''（条件成立时才出现） |
-| `item-checkbox` | `data-side` | item.side |
+| `item-checkbox` | `data-side` | 'source' \| 'target' |
 | `item-checkbox` | `data-state` | 'checked' \| 'unchecked' |
 | `item-checkbox` | `data-xh-check-mark` | state['data-state'] |
 | `item-checkbox` | `data-xh-check-mark-profile` | 'box' |
 | `item-checkbox` | `data-xh-collection-slot` | 'prefix' |
 | `empty` | `data-disabled` | ''（条件成立时才出现） |
-| `empty` | `data-side` | panel.side |
+| `empty` | `data-side` | 'source' \| 'target' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `loading` | `data-disabled` | ''（条件成立时才出现） |
 | `loading` | `data-loading` | ''（条件成立时才出现） |
-| `loading` | `data-side` | panel.side |
+| `loading` | `data-side` | 'source' \| 'target' |
 | `loading` | `data-xh-loading-ring` | '' |
+| `loading` | `data-xh-placeholder` | 'loading' |
 | `to-target-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `to-target-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `to-target-trigger` | `data-xh-action-control` | '' |
@@ -2978,6 +4175,7 @@ const value = ref<string[]>([]);
 | `to-target-trigger` | `data-xh-action-profile` | 'icon' |
 | `to-target-trigger` | `data-xh-action-size` | 'sm' |
 | `to-target-trigger` | `data-xh-action-variant` | 'subtle' |
+| `to-target-trigger` | `data-xh-glyph` | '' |
 | `to-source-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `to-source-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `to-source-trigger` | `data-xh-action-control` | '' |
@@ -2985,19 +4183,20 @@ const value = ref<string[]>([]);
 | `to-source-trigger` | `data-xh-action-profile` | 'icon' |
 | `to-source-trigger` | `data-xh-action-size` | 'sm' |
 | `to-source-trigger` | `data-xh-action-variant` | 'subtle' |
+| `to-source-trigger` | `data-xh-glyph` | '' |
 | `select-all-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `select-all-trigger` | `data-pressed` | ''（条件成立时才出现） |
-| `select-all-trigger` | `data-side` | panel.side |
-| `select-all-trigger` | `data-state` | itemState(item) |
+| `select-all-trigger` | `data-side` | 'source' \| 'target' |
+| `select-all-trigger` | `data-state` | 'checked' \| 'unchecked' \| 'indeterminate' |
 | `select-all-trigger` | `data-xh-action-control` | '' |
 | `select-all-trigger` | `data-xh-action-display` | 'always' |
 | `select-all-trigger` | `data-xh-action-profile` | 'text' |
 | `select-all-trigger` | `data-xh-action-size` | 'xs' |
 | `select-all-trigger` | `data-xh-action-variant` | 'ghost' |
-| `select-all-trigger` | `data-xh-check-mark` | itemState(item) |
+| `select-all-trigger` | `data-xh-check-mark` | 'checked' \| 'unchecked' \| 'indeterminate' |
 | `select-all-trigger` | `data-xh-check-mark-profile` | 'row' |
 | `panel` | `data-disabled` | ''（条件成立时才出现） |
-| `panel` | `data-side` | panel.side |
+| `panel` | `data-side` | 'source' \| 'target' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -3008,18 +4207,19 @@ const value = ref<string[]>([]);
 | --- | --- | --- | --- | --- | --- |
 | `--xh-transfer-checkbox-bg` | `item-checkbox`<br>`select-all-trigger` | `background` | `default` | `transparent` | transfer 的 item-checkbox、select-all-trigger 部件 background 覆盖槽。 |
 | `--xh-transfer-checkbox-bg-checked` | `item-checkbox`<br>`select-all-trigger` | `background` | `is([data-state='checked'], [data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate` | `--xh-_transfer-accent` | transfer 的 item-checkbox、select-all-trigger 部件 background 覆盖槽。 |
-| `--xh-transfer-checkbox-bg-disabled` | `item-checkbox` | `background` | `disabled` | `--xh-bg-muted` | transfer 的 item-checkbox 部件 background 覆盖槽。 |
+| `--xh-transfer-checkbox-bg-disabled` | `item-checkbox` | `background` | `disabled` | `--xh-bg-subtle` | transfer 的 item-checkbox 部件 background 覆盖槽。 |
 | `--xh-transfer-checkbox-border` | `item-checkbox`<br>`select-all-trigger` | `border` | `default` | `--xh-border-strong` | transfer 的 item-checkbox、select-all-trigger 部件 border 覆盖槽。 |
 | `--xh-transfer-checkbox-border-checked` | `item-checkbox`<br>`select-all-trigger` | `border-color` | `is([data-state='checked'], [data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate` | `--xh-_transfer-accent` | transfer 的 item-checkbox、select-all-trigger 部件 border-color 覆盖槽。 |
 | `--xh-transfer-checkbox-border-disabled` | `item-checkbox` | `border-color` | `disabled` | `--xh-border-default` | transfer 的 item-checkbox 部件 border-color 覆盖槽。 |
+| `--xh-transfer-checkbox-border-hover` | `item`<br>`item-checkbox`<br>`select-all-trigger` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled])`<br>`not([data-disabled])`<br>`not([data-state='checked'])`<br>`not([data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate`<br>`state=unchecked` | `--xh-border-control-hover` | transfer 的 item、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。 |
 | `--xh-transfer-checkbox-fg` | `item-checkbox`<br>`select-all-trigger` | `--xh-check-mark-fg`<br>`color` | `default` | `--xh-_transfer-on-accent` | transfer 的 item-checkbox、select-all-trigger 部件 --xh-check-mark-fg、color 覆盖槽。 |
 | `--xh-transfer-checkbox-font-size` | `item-checkbox`<br>`select-all-trigger` | `font-size` | `default` | `--xh-_transfer-box` | transfer 的 item-checkbox、select-all-trigger 部件 font-size 覆盖槽。 |
 | `--xh-transfer-checkbox-radius` | `item-checkbox`<br>`select-all-trigger` | `border-radius` | `default` | `--xh-shape-inset` | transfer 的 item-checkbox、select-all-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-transfer-checkbox-size` | `item-checkbox`<br>`select-all-trigger` | `--xh-check-mark-box-size`<br>`--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-_transfer-box` | transfer 的 item-checkbox、select-all-trigger 部件 --xh-check-mark-box-size、--xh-icon-size、block-size、inline-size 覆盖槽。 |
-| `--xh-transfer-empty-fg` | `empty` | `color` | `default` | `--xh-fg-muted` | transfer 的 empty 部件 color 覆盖槽。 |
-| `--xh-transfer-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_transfer-font-size` | transfer 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-transfer-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_transfer-px` | transfer 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-transfer-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | transfer 的 empty 部件 padding-block 覆盖槽。 |
+| `--xh-transfer-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | transfer 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-transfer-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_transfer-font-size` | transfer 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-transfer-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_transfer-px` | transfer 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-transfer-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | transfer 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-transfer-fg` | `root` | `color` | `default` | `--xh-fg-default` | transfer 的 root 部件 color 覆盖槽。 |
 | `--xh-transfer-gap` | `root` | `gap` | `default` | `--xh-space-5` | transfer 的 root 部件 gap 覆盖槽。 |
 | `--xh-transfer-group-gap` | `group` | `gap` | `default` | `--xh-list-option-gap` | transfer 的 group 部件 gap 覆盖槽。 |
@@ -3046,17 +4246,17 @@ const value = ref<string[]>([]);
 | `--xh-transfer-list-h` | `list` | `block-size` | `default` | `--xh-viewport-h-sm` | transfer 的 list 部件 block-size 覆盖槽。 |
 | `--xh-transfer-list-px` | `list` | `padding-inline` | `default` | `--xh-space-1` | transfer 的 list 部件 padding-inline 覆盖槽。 |
 | `--xh-transfer-list-py` | `list` | `padding-block` | `default` | `--xh-space-0` | transfer 的 list 部件 padding-block 覆盖槽。 |
-| `--xh-transfer-loading-fg` | `loading` | `color` | `default` | `--xh-fg-muted` | transfer 的 loading 部件 color 覆盖槽。 |
-| `--xh-transfer-loading-font-size` | `loading` | `font-size` | `default` | `--xh-_transfer-font-size` | transfer 的 loading 部件 font-size 覆盖槽。 |
-| `--xh-transfer-loading-px` | `loading` | `padding-inline` | `default` | `--xh-_transfer-px` | transfer 的 loading 部件 padding-inline 覆盖槽。 |
-| `--xh-transfer-loading-py` | `loading` | `padding-block` | `default` | `--xh-space-3` | transfer 的 loading 部件 padding-block 覆盖槽。 |
+| `--xh-transfer-loading-fg` | `loading` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | transfer 的 loading 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-transfer-loading-font-size` | `loading` | `--xh-placeholder-font-size` | `default` | `--xh-_transfer-font-size` | transfer 的 loading 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-transfer-loading-px` | `loading` | `--xh-placeholder-px` | `default` | `--xh-_transfer-px` | transfer 的 loading 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-transfer-loading-py` | `loading` | `--xh-placeholder-py` | `default` | `--xh-space-3` | transfer 的 loading 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-transfer-panel-bg` | `source-panel`<br>`target-panel` | `background` | `default` | `--xh-bg-surface` | transfer 的 source-panel、target-panel 部件 background 覆盖槽。 |
-| `--xh-transfer-panel-bg-disabled` | `source-panel`<br>`target-panel` | `background` | `disabled` | `--xh-bg-muted` | transfer 的 source-panel、target-panel 部件 background 覆盖槽。 |
+| `--xh-transfer-panel-bg-disabled` | `source-panel`<br>`target-panel` | `background` | `disabled` | `--xh-bg-subtle` | transfer 的 source-panel、target-panel 部件 background 覆盖槽。 |
 | `--xh-transfer-panel-border` | `source-panel`<br>`target-panel` | `border` | `default` | `--xh-border-default` | transfer 的 source-panel、target-panel 部件 border 覆盖槽。 |
 | `--xh-transfer-panel-border-invalid` | `root`<br>`source-panel`<br>`target-panel` | `border-color` | `invalid`<br>`is([data-scope='transfer'][data-part='source-panel'], [data-scope='transfer'][data-part='target-panel'])` | `--xh-border-invalid` | transfer 的 root、source-panel、target-panel 部件 border-color 覆盖槽。 |
-| `--xh-transfer-panel-count-fg` | `panel-count` | `color` | `default` | `--xh-fg-subtle` | transfer 的 panel-count 部件 color 覆盖槽。 |
+| `--xh-transfer-panel-count-fg` | `panel-count` | `color` | `default` | `--xh-fg-muted` | transfer 的 panel-count 部件 color 覆盖槽。 |
 | `--xh-transfer-panel-count-font-size` | `panel-count` | `font-size` | `default` | `--xh-text-caption-size` | transfer 的 panel-count 部件 font-size 覆盖槽。 |
-| `--xh-transfer-panel-header-bg` | `panel-header` | `background` | `default` | `--xh-bg-muted` | transfer 的 panel-header 部件 background 覆盖槽。 |
+| `--xh-transfer-panel-header-bg` | `panel-header` | `background` | `default` | `--xh-bg-header` | transfer 的 panel-header 部件 background 覆盖槽。 |
 | `--xh-transfer-panel-header-gap` | `panel-header` | `gap` | `default` | `--xh-_transfer-gap` | transfer 的 panel-header 部件 gap 覆盖槽。 |
 | `--xh-transfer-panel-header-px` | `panel-header` | `padding-inline` | `default` | `--xh-_transfer-px` | transfer 的 panel-header 部件 padding-inline 覆盖槽。 |
 | `--xh-transfer-panel-header-py` | `panel-header` | `padding-block` | `default` | `--xh-space-3` | transfer 的 panel-header 部件 padding-block 覆盖槽。 |
@@ -3077,16 +4277,16 @@ const value = ref<string[]>([]);
 | `--xh-transfer-select-all-font-size` | `select-all-trigger` | `font-size` | `default` | `--xh-text-caption-size` | transfer 的 select-all-trigger 部件 font-size 覆盖槽。 |
 | `--xh-transfer-select-all-gap` | `select-all-trigger` | `gap` | `default` | `--xh-control-gap-sm` | transfer 的 select-all-trigger 部件 gap 覆盖槽。 |
 | `--xh-transfer-select-all-radius` | `select-all-trigger` | `border-radius` | `default` | `--xh-shape-inset` | transfer 的 select-all-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-transfer-trigger-bg` | `to-source-trigger`<br>`to-target-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | transfer 的 to-source-trigger、to-target-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-transfer-trigger-bg-active` | `to-source-trigger`<br>`to-target-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | transfer 的 to-source-trigger、to-target-trigger 部件 background-color 覆盖槽。 |
+| `--xh-transfer-trigger-bg` | `to-source-trigger`<br>`to-target-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | transfer 的 to-source-trigger、to-target-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-transfer-trigger-bg-hover` | `to-source-trigger`<br>`to-target-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | transfer 的 to-source-trigger、to-target-trigger 部件 background-color 覆盖槽。 |
-| `--xh-transfer-trigger-border` | `to-source-trigger`<br>`to-target-trigger` | `border`<br>`border-color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed`<br>`--xh-_action-variant-border-rest` | transfer 的 to-source-trigger、to-target-trigger 部件 border、border-color 覆盖槽。 |
-| `--xh-transfer-trigger-fg` | `to-source-trigger`<br>`to-target-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | transfer 的 to-source-trigger、to-target-trigger 部件 color 覆盖槽。 |
+| `--xh-transfer-trigger-bg-pressed` | `to-source-trigger`<br>`to-target-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | transfer 的 to-source-trigger、to-target-trigger 部件 background-color 覆盖槽。 |
+| `--xh-transfer-trigger-border` | `to-source-trigger`<br>`to-target-trigger` | `border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed`<br>`--xh-_action-variant-border-rest` | transfer 的 to-source-trigger、to-target-trigger 部件 border、border-color 覆盖槽。 |
+| `--xh-transfer-trigger-fg` | `to-source-trigger`<br>`to-target-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | transfer 的 to-source-trigger、to-target-trigger 部件 color 覆盖槽。 |
 | `--xh-transfer-trigger-font-size` | `to-source-trigger`<br>`to-target-trigger` | `font-size` | `default` | `--xh-text-label-size` | transfer 的 to-source-trigger、to-target-trigger 部件 font-size 覆盖槽。 |
 | `--xh-transfer-trigger-px` | `to-source-trigger`<br>`to-target-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | transfer 的 to-source-trigger、to-target-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-transfer-trigger-radius` | `to-source-trigger`<br>`to-target-trigger` | `border-radius` | `default` | `--xh-shape-circle` | transfer 的 to-source-trigger、to-target-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-transfer-trigger-shadow-active` | `to-source-trigger`<br>`to-target-trigger` | `box-shadow` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `none` | transfer 的 to-source-trigger、to-target-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-transfer-trigger-shadow-hover` | `to-source-trigger`<br>`to-target-trigger` | `box-shadow` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `none` | transfer 的 to-source-trigger、to-target-trigger 部件 box-shadow 覆盖槽。 |
+| `--xh-transfer-trigger-shadow-pressed` | `to-source-trigger`<br>`to-target-trigger` | `box-shadow` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `none` | transfer 的 to-source-trigger、to-target-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-transfer-trigger-size` | `to-source-trigger`<br>`to-target-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | transfer 的 to-source-trigger、to-target-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
@@ -3094,13 +4294,15 @@ const value = ref<string[]>([]);
 
 动效角色：按压 · 状态 · 切换 · 指示与换位 · 出现 · 列表（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-item-in` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`-webkit-mask-size` · `background-color` · `border-color` · `clip-path` · `color` · `mask-size` · `opacity` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+共享关键帧 `xh-fade-out` · `xh-item-in` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`-webkit-mask-size` · `background-color` · `border-color` · `clip-path` · `color` · `mask-size` · `opacity` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 系统开启减弱动效时由令牌层统一收敛，皮肤不另作判断。
 
 ### 响应式
 
 皮肤按视口分档：`min-width: 640px`。
+
+皮肤另按输入能力分档：`hover: hover`：同一份皮肤在触屏与带指针的设备上不一样，与视口宽度无关。
 
 ### RTL
 

@@ -14,39 +14,20 @@
 
 ## 用法
 
-收起时整个控件只占触发器一个 Tab 位，展开时焦点真正进入树、落在已选中的行上
+不写部件时按 collection 铺开整套结构：带 children 的节点渲染为 branch、其余渲染为 item，文本与禁用都查询数据；label 提供标题，clearable 带上清空按钮（手写部件不使用它），产出的 DOM 与手写全套部件完全一致；Web Components 只写一个空的 root
 
 ```vue
 <script setup lang="ts">
-import {
-  XhTreeSelectBranch,
-  XhTreeSelectBranchContent,
-  XhTreeSelectBranchControl,
-  XhTreeSelectBranchText,
-  XhTreeSelectBranchTrigger,
-  XhTreeSelectContent,
-  XhTreeSelectControl,
-  XhTreeSelectIndicator,
-  XhTreeSelectItem,
-  XhTreeSelectItemIndicator,
-  XhTreeSelectItemText,
-  XhTreeSelectLabel,
-  XhTreeSelectPositioner,
-  XhTreeSelectRoot,
-  XhTreeSelectTree,
-  XhTreeSelectTrigger,
-  XhTreeSelectValueText,
-} from "@xihan-ui/vue";
+import { XhTreeSelectRoot } from "@xihan-ui/vue";
 import { ref } from "vue";
 
-// 层级、显示文本与节点禁用都查这份树数据，标记只管长相
 const files = [
   {
     value: "docs",
     label: "docs",
     children: [
       { value: "guide", label: "guide.md" },
-      { value: "api", label: "api.md" },
+      { value: "api", label: "api.md", disabled: true },
     ],
   },
   {
@@ -57,7 +38,7 @@ const files = [
   { value: "readme", label: "README.md" },
 ];
 
-const doc = ref<string[]>([]);
+const doc = ref<string[]>(["guide"]);
 </script>
 
 <template>
@@ -65,124 +46,80 @@ const doc = ref<string[]>([]);
     v-model:value="doc"
     :collection="files"
     :default-expanded-value="['docs']"
+    :translations="{ clearTrigger: '清空所选' }"
+    label="文档"
     placeholder="选一个文件"
-  >
-    <XhTreeSelectLabel>文档</XhTreeSelectLabel>
-    <XhTreeSelectControl>
-      <XhTreeSelectTrigger>
-        <XhTreeSelectValueText />
-        <XhTreeSelectIndicator />
-      </XhTreeSelectTrigger>
-    </XhTreeSelectControl>
-    <XhTreeSelectPositioner>
-      <XhTreeSelectContent>
-        <XhTreeSelectTree>
-          <XhTreeSelectBranch value="docs">
-            <XhTreeSelectBranchControl>
-              <XhTreeSelectBranchTrigger />
-              <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
-              <XhTreeSelectItemIndicator />
-            </XhTreeSelectBranchControl>
-            <XhTreeSelectBranchContent>
-              <XhTreeSelectItem value="guide">
-                <XhTreeSelectItemIndicator />
-                <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
-              </XhTreeSelectItem>
-              <XhTreeSelectItem value="api">
-                <XhTreeSelectItemIndicator />
-                <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
-              </XhTreeSelectItem>
-            </XhTreeSelectBranchContent>
-          </XhTreeSelectBranch>
-          <XhTreeSelectBranch value="assets">
-            <XhTreeSelectBranchControl>
-              <XhTreeSelectBranchTrigger />
-              <XhTreeSelectBranchText>assets</XhTreeSelectBranchText>
-              <XhTreeSelectItemIndicator />
-            </XhTreeSelectBranchControl>
-            <XhTreeSelectBranchContent>
-              <XhTreeSelectItem value="logo">
-                <XhTreeSelectItemIndicator />
-                <XhTreeSelectItemText>logo.svg</XhTreeSelectItemText>
-              </XhTreeSelectItem>
-            </XhTreeSelectBranchContent>
-          </XhTreeSelectBranch>
-          <XhTreeSelectItem value="readme">
-            <XhTreeSelectItemIndicator />
-            <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
-          </XhTreeSelectItem>
-        </XhTreeSelectTree>
-      </XhTreeSelectContent>
-    </XhTreeSelectPositioner>
-  </XhTreeSelectRoot>
+    clearable
+  />
   <p data-demo-output>已选：{{ doc.length ? doc.join("、") : "（无）" }}</p>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTreeSelectRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const files = [
+  {
+    value: "docs",
+    label: "docs",
+    children: [
+      { value: "guide", label: "guide.md" },
+      { value: "api", label: "api.md", disabled: true },
+    ],
+  },
+  {
+    value: "assets",
+    label: "assets",
+    children: [{ value: "logo", label: "logo.svg" }],
+  },
+  { value: "readme", label: "README.md" },
+];
+
+export default function Demo(): ReactNode {
+  const [doc, setDoc] = useState<string[]>(["guide"]);
+
+  return (
+    <>
+      <XhTreeSelectRoot
+        value={doc}
+        onValueChange={details => setDoc(details.value)}
+        collection={files}
+        defaultExpandedValue={["docs"]}
+        translations={{ clearTrigger: "清空所选" }}
+        label="文档"
+        placeholder="选一个文件"
+        clearable
+      />
+      <p data-demo-output>{`已选：${doc.length ? doc.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-tree-select id="tree-select-basic" placeholder="选一个文件">
-  <div data-xh-part="root">
-    <span data-xh-part="label">文档</span>
-    <div data-xh-part="control">
-      <button data-xh-part="trigger">
-        <span data-xh-part="value-text"></span>
-        <span data-xh-part="indicator"></span>
-      </button>
-    </div>
-    <div data-xh-part="positioner">
-      <div data-xh-part="content">
-        <div data-xh-part="tree">
-          <div data-xh-part="branch" value="docs">
-            <div data-xh-part="branch-control">
-              <span data-xh-part="branch-trigger"></span>
-              <span data-xh-part="branch-text">docs</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="branch-content">
-              <div data-xh-part="item" value="guide">
-                <span data-xh-part="item-indicator"></span>
-                <span data-xh-part="item-text">guide.md</span>
-              </div>
-              <div data-xh-part="item" value="api">
-                <span data-xh-part="item-indicator"></span>
-                <span data-xh-part="item-text">api.md</span>
-              </div>
-            </div>
-          </div>
-          <div data-xh-part="branch" value="assets">
-            <div data-xh-part="branch-control">
-              <span data-xh-part="branch-trigger"></span>
-              <span data-xh-part="branch-text">assets</span>
-              <span data-xh-part="item-indicator"></span>
-            </div>
-            <div data-xh-part="branch-content">
-              <div data-xh-part="item" value="logo">
-                <span data-xh-part="item-indicator"></span>
-                <span data-xh-part="item-text">logo.svg</span>
-              </div>
-            </div>
-          </div>
-          <div data-xh-part="item" value="readme">
-            <span data-xh-part="item-indicator"></span>
-            <span data-xh-part="item-text">README.md</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<xh-tree-select
+  id="tree-select-collection"
+  default-value="guide"
+  label="文档"
+  placeholder="选一个文件"
+  clearable
+>
+  <div data-xh-part="root"></div>
 </xh-tree-select>
-<p data-demo-output>已选：<span id="tree-select-basic-value">（无）</span></p>
+<p data-demo-output>已选：<span id="tree-select-collection-value">guide</span></p>
 
 <script type="module">
-  // 层级、显示文本与节点禁用都查这份树数据，标记只管长相
-  const treeSelect = document.getElementById("tree-select-basic");
+  // 只写 root：标题、触发器、清空按钮与浮层里的整棵树都照 collection 铺；层级、显示文本与节点禁用都查这份数据
+  const treeSelect = document.getElementById("tree-select-collection");
   treeSelect.collection = [
     {
       value: "docs",
       label: "docs",
       children: [
         { value: "guide", label: "guide.md" },
-        { value: "api", label: "api.md" },
+        { value: "api", label: "api.md", disabled: true },
       ],
     },
     {
@@ -192,6 +129,7 @@ const doc = ref<string[]>([]);
     },
     { value: "readme", label: "README.md" },
   ];
+  treeSelect.translations = { clearTrigger: "清空所选" };
 
   // 展开集合是数组，只走属性；这里由宿主持有，组件发的事件宿主写回才算数
   treeSelect.expandedValue = ["docs"];
@@ -200,7 +138,7 @@ const doc = ref<string[]>([]);
     (event) => (treeSelect.expandedValue = event.detail.value),
   );
 
-  const readout = document.getElementById("tree-select-basic-value");
+  const readout = document.getElementById("tree-select-collection-value");
   treeSelect.addEventListener("value-change", (event) => {
     readout.textContent = event.detail.value.join("、") || "（无）";
   });
@@ -212,6 +150,13 @@ const doc = ref<string[]>([]);
 加粗的是必需部件。
 
 `data-scope="tree-select"`：`root` · `label` · `control` · **`trigger`** · `value-text` · `tag-list` · `indicator` · `clear-trigger` · `positioner` · **`content`** · `input` · **`tree`** · `item` · `item-text` · `item-description` · `item-suffix` · `item-indicator` · `branch` · `branch-control` · `branch-trigger` · `branch-indicator` · `branch-text` · `branch-content` · `branch-loading` · `branch-error` · `branch-retry-trigger` · `branch-empty` · `empty` · `loading` · `footer` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+- 只给 `collection` 时铺出标题（给了 `label`）、盒（触发器，`clearable` 时再带清空钮）与浮层里的树，`searchable` 时树前面带搜索框，多选时触发器里铺标签行；没给 `collection` 也铺出盒与一棵空树。Web Components 的标题可用宿主直接子节点 `slot="label"` 接管。
+- 不铺的部件里，整树的空态与在途占位、分支的在途、失败、重试与成功为空由组件自己补，按 `collection` 还是手写节点都自动判空；作者写了同名部件时保留作者的结构与文案。节点副文本、行尾、表单影子与底部操作区要手写结构时自己摆。
+
+标准结构不铺的部件：`item-description` · `item-suffix` · `branch-indicator` · `branch-loading` · `branch-error` · `branch-retry-trigger` · `branch-empty` · `empty` · `loading` · `footer` · `hidden-input`。
 
 ## 示例
 
@@ -325,6 +270,119 @@ const expanded = ref<string[]>(["docs"]);
   </XhTreeSelectRoot>
   <p data-demo-output>已选：{{ value.join("、") || "（无）" }} · 展开：{{ expanded.join("、") || "（无）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectClearTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// draft.md 是禁用叶子：方向键与连打检索跳过它，确认键也不认它
+const files = [
+  {
+    value: "docs",
+    label: "docs",
+    children: [
+      { value: "guide", label: "guide.md" },
+      { value: "draft", label: "draft.md（禁用）", disabled: true },
+      {
+        value: "i18n",
+        label: "i18n",
+        children: [
+          { value: "zh", label: "zh-CN.md" },
+          { value: "en", label: "en-US.md" },
+        ],
+      },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["guide"]);
+  const [expanded, setExpanded] = useState<string[]>(["docs"]);
+
+  return (
+    <>
+      <XhTreeSelectRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        expandedValue={expanded}
+        onExpandedValueChange={details => setExpanded(details.value)}
+        collection={files}
+        placeholder="选一个文件"
+      >
+        <XhTreeSelectLabel>文档</XhTreeSelectLabel>
+        <XhTreeSelectControl>
+          <XhTreeSelectTrigger>
+            <XhTreeSelectValueText />
+            <XhTreeSelectIndicator />
+          </XhTreeSelectTrigger>
+          <XhTreeSelectClearTrigger />
+        </XhTreeSelectControl>
+        <XhTreeSelectPositioner>
+          <XhTreeSelectContent>
+            <XhTreeSelectTree>
+              <XhTreeSelectBranch value="docs">
+                <XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchTrigger />
+                  <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
+                  <XhTreeSelectItemIndicator />
+                </XhTreeSelectBranchControl>
+                <XhTreeSelectBranchContent>
+                  <XhTreeSelectItem value="guide">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                  <XhTreeSelectItem value="draft">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>draft.md（禁用）</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                  <XhTreeSelectBranch value="i18n">
+                    <XhTreeSelectBranchControl>
+                      <XhTreeSelectBranchTrigger />
+                      <XhTreeSelectBranchText>i18n</XhTreeSelectBranchText>
+                      <XhTreeSelectItemIndicator />
+                    </XhTreeSelectBranchControl>
+                    <XhTreeSelectBranchContent>
+                      <XhTreeSelectItem value="zh">
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectItemText>zh-CN.md</XhTreeSelectItemText>
+                      </XhTreeSelectItem>
+                      <XhTreeSelectItem value="en">
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectItemText>en-US.md</XhTreeSelectItemText>
+                      </XhTreeSelectItem>
+                    </XhTreeSelectBranchContent>
+                  </XhTreeSelectBranch>
+                </XhTreeSelectBranchContent>
+              </XhTreeSelectBranch>
+            </XhTreeSelectTree>
+          </XhTreeSelectContent>
+        </XhTreeSelectPositioner>
+      </XhTreeSelectRoot>
+      <p data-demo-output>{`已选：${value.join("、") || "（无）"} · 展开：${expanded.join("、") || "（无）"}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -519,6 +577,112 @@ const picked = ref<string[]>(["index"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectHiddenInput,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectOverflowTag,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTag,
+  XhTreeSelectTagList,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const files = [
+  {
+    value: "src",
+    label: "src",
+    children: [
+      { value: "index", label: "index.ts" },
+      { value: "app", label: "app.vue" },
+    ],
+  },
+  { value: "readme", label: "README.md" },
+];
+
+export default function Demo(): ReactNode {
+  const [picked, setPicked] = useState<string[]>(["index"]);
+
+  return (
+    <>
+      <XhTreeSelectRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        collection={files}
+        defaultExpandedValue={["src"]}
+        multiple
+        name="docs"
+        placeholder="可以多选"
+      >
+        {({ tags }) => (
+          <>
+            <XhTreeSelectLabel>提交范围</XhTreeSelectLabel>
+            <XhTreeSelectControl>
+              <XhTreeSelectTrigger>
+                {/* 占位文字与标签行同时写着：有选中时标签行露面、占位让位；触发器里的标签只作展示 */}
+                <XhTreeSelectValueText />
+                <XhTreeSelectTagList>
+                  {tags.map(t => (
+                    <XhTreeSelectTag key={t.value} value={t.value}>{t.label}</XhTreeSelectTag>
+                  ))}
+                  <XhTreeSelectOverflowTag />
+                </XhTreeSelectTagList>
+                <XhTreeSelectIndicator />
+              </XhTreeSelectTrigger>
+            </XhTreeSelectControl>
+            <XhTreeSelectPositioner>
+              <XhTreeSelectContent>
+                <XhTreeSelectTree>
+                  <XhTreeSelectBranch value="src">
+                    <XhTreeSelectBranchControl>
+                      <XhTreeSelectBranchTrigger />
+                      <XhTreeSelectBranchText>src</XhTreeSelectBranchText>
+                      <XhTreeSelectItemIndicator />
+                    </XhTreeSelectBranchControl>
+                    <XhTreeSelectBranchContent>
+                      <XhTreeSelectItem value="index">
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectItemText>index.ts</XhTreeSelectItemText>
+                      </XhTreeSelectItem>
+                      <XhTreeSelectItem value="app">
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectItemText>app.vue</XhTreeSelectItemText>
+                      </XhTreeSelectItem>
+                    </XhTreeSelectBranchContent>
+                  </XhTreeSelectBranch>
+                  <XhTreeSelectItem value="readme">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                </XhTreeSelectTree>
+              </XhTreeSelectContent>
+            </XhTreeSelectPositioner>
+            <XhTreeSelectHiddenInput />
+          </>
+        )}
+      </XhTreeSelectRoot>
+      <p data-demo-output>{`已选：${picked.length ? picked.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tree-select
   id="tree-select-multiple"
@@ -625,12 +789,13 @@ const picked = ref<string[]>(["index"]);
 </script>
 ```
 
-### 变体
+### 形态、语气、尺寸与状态
 
-variant 只更换触发框的描边与底色，浮层与树的外观不随之变化
+variant 只更换触发框的描边与底色，浮层与树的外观不随之变化；tone 与 variant 正交，这里统一使用 subtle 形态；size 更换行高、内边距与字号，不写即默认档；disabled 连键盘入口都没有，readOnly 照常展开浏览但值不可修改也不可清空，invalid 只报告校验态，交互一切照常
 
 ```vue
 <script setup lang="ts">
+import type { ControlVariant, Size, Tone } from "@xihan-ui/core";
 import {
   XhTreeSelectBranch,
   XhTreeSelectBranchContent,
@@ -663,208 +828,105 @@ const files = [
   { value: "readme", label: "README.md" },
 ];
 
-const variants = ["outline", "subtle", "ghost"] as const;
+interface Entry {
+  key: string;
+  label: string;
+  variant?: ControlVariant;
+  tone?: Tone;
+  size?: Size;
+  disabled?: boolean;
+  readOnly?: boolean;
+  invalid?: boolean;
+  defaultValue?: string[];
+}
+
+// 一行只换一根轴；语气那一行统一 subtle，尺寸那一行中间一档不传 size，走皮肤的缺省尺寸
+const rows: Entry[][] = [
+  (["outline", "subtle", "ghost"] as const).map(variant => ({ key: variant, label: variant, variant })),
+  (["brand", "neutral", "success", "warning", "danger", "info"] as const).map(tone => ({
+    key: tone,
+    label: tone,
+    variant: "subtle",
+    tone,
+    defaultValue: ["guide"],
+  })),
+  [
+    { key: "sm", label: "sm", size: "sm" },
+    { key: "default", label: "缺省" },
+    { key: "lg", label: "lg", size: "lg" },
+  ],
+  [
+    { key: "disabled", label: "禁用", disabled: true, defaultValue: ["guide"] },
+    { key: "readonly", label: "只读", readOnly: true, defaultValue: ["guide"] },
+    { key: "invalid", label: "校验失败", invalid: true, defaultValue: ["guide"] },
+  ],
+];
 </script>
 
 <template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-    <XhTreeSelectRoot
-      v-for="v in variants"
-      :key="v"
-      :collection="files"
-      :variant="v"
-      :default-expanded-value="['docs']"
-      placeholder="选一个文件"
+  <div style="display: grid; gap: var(--xh-space-6)">
+    <div
+      v-for="(row, i) in rows"
+      :key="i"
+      style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4); align-items: flex-start"
     >
-      <XhTreeSelectLabel>{{ v }}</XhTreeSelectLabel>
-      <XhTreeSelectControl>
-        <XhTreeSelectTrigger>
-          <XhTreeSelectValueText />
-          <XhTreeSelectIndicator />
-        </XhTreeSelectTrigger>
-      </XhTreeSelectControl>
-      <XhTreeSelectPositioner>
-        <XhTreeSelectContent>
-          <XhTreeSelectTree>
-            <XhTreeSelectBranch value="docs">
-              <XhTreeSelectBranchControl>
-                <XhTreeSelectBranchTrigger />
-                <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
+      <XhTreeSelectRoot
+        v-for="entry in row"
+        :key="entry.key"
+        :collection="files"
+        :variant="entry.variant"
+        :tone="entry.tone"
+        :size="entry.size"
+        :disabled="entry.disabled"
+        :read-only="entry.readOnly"
+        :invalid="entry.invalid"
+        :default-value="entry.defaultValue"
+        :default-expanded-value="['docs']"
+        placeholder="选一个文件"
+      >
+        <XhTreeSelectLabel>{{ entry.label }}</XhTreeSelectLabel>
+        <XhTreeSelectControl>
+          <XhTreeSelectTrigger>
+            <XhTreeSelectValueText />
+            <XhTreeSelectIndicator />
+          </XhTreeSelectTrigger>
+        </XhTreeSelectControl>
+        <XhTreeSelectPositioner>
+          <XhTreeSelectContent>
+            <XhTreeSelectTree>
+              <XhTreeSelectBranch value="docs">
+                <XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchTrigger />
+                  <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
+                  <XhTreeSelectItemIndicator />
+                </XhTreeSelectBranchControl>
+                <XhTreeSelectBranchContent>
+                  <XhTreeSelectItem value="guide">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                  <XhTreeSelectItem value="api">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                </XhTreeSelectBranchContent>
+              </XhTreeSelectBranch>
+              <XhTreeSelectItem value="readme">
                 <XhTreeSelectItemIndicator />
-              </XhTreeSelectBranchControl>
-              <XhTreeSelectBranchContent>
-                <XhTreeSelectItem value="guide">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-                <XhTreeSelectItem value="api">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-              </XhTreeSelectBranchContent>
-            </XhTreeSelectBranch>
-            <XhTreeSelectItem value="readme">
-              <XhTreeSelectItemIndicator />
-              <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
-            </XhTreeSelectItem>
-          </XhTreeSelectTree>
-        </XhTreeSelectContent>
-      </XhTreeSelectPositioner>
-    </XhTreeSelectRoot>
+                <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
+              </XhTreeSelectItem>
+            </XhTreeSelectTree>
+          </XhTreeSelectContent>
+        </XhTreeSelectPositioner>
+      </XhTreeSelectRoot>
+    </div>
   </div>
 </template>
 ```
 
-```html
-<div
-  id="tree-select-variant"
-  style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start"
->
-  <xh-tree-select variant="outline" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">outline</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-
-  <xh-tree-select variant="subtle" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">subtle</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-
-  <xh-tree-select variant="ghost" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">ghost</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-</div>
-
-<script type="module">
-  // 三份控件共用同一份树数据与同一套展开写回
-  const files = [
-    {
-      value: "docs",
-      label: "docs",
-      children: [
-        { value: "guide", label: "guide.md" },
-        { value: "api", label: "api.md" },
-      ],
-    },
-    { value: "readme", label: "README.md" },
-  ];
-  for (const el of document.getElementById("tree-select-variant").children) {
-    el.collection = files;
-    el.expandedValue = ["docs"];
-    el.addEventListener("expanded-value-change", (event) => (el.expandedValue = event.detail.value));
-  }
-</script>
-```
-
-### 颜色
-
-tone 决定使用哪族颜色，与 variant 正交，这里统一使用 subtle 形态
-
-```vue
-<script setup lang="ts">
+```tsx
+import type { ControlVariant, Size, Tone } from "@xihan-ui/core";
+import type { ReactNode } from "react";
 import {
   XhTreeSelectBranch,
   XhTreeSelectBranchContent,
@@ -883,7 +945,7 @@ import {
   XhTreeSelectTree,
   XhTreeSelectTrigger,
   XhTreeSelectValueText,
-} from "@xihan-ui/vue";
+} from "@xihan-ui/react";
 
 const files = [
   {
@@ -897,299 +959,703 @@ const files = [
   { value: "readme", label: "README.md" },
 ];
 
-const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
-</script>
+interface Entry {
+  key: string;
+  label: string;
+  variant?: ControlVariant;
+  tone?: Tone;
+  size?: Size;
+  disabled?: boolean;
+  readOnly?: boolean;
+  invalid?: boolean;
+  defaultValue?: string[];
+}
 
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-    <XhTreeSelectRoot
-      v-for="t in tones"
-      :key="t"
-      :collection="files"
-      variant="subtle"
-      :tone="t"
-      :default-value="['guide']"
-      :default-expanded-value="['docs']"
-      placeholder="选一个文件"
-    >
-      <XhTreeSelectLabel>{{ t }}</XhTreeSelectLabel>
-      <XhTreeSelectControl>
-        <XhTreeSelectTrigger>
-          <XhTreeSelectValueText />
-          <XhTreeSelectIndicator />
-        </XhTreeSelectTrigger>
-      </XhTreeSelectControl>
-      <XhTreeSelectPositioner>
-        <XhTreeSelectContent>
-          <XhTreeSelectTree>
-            <XhTreeSelectBranch value="docs">
-              <XhTreeSelectBranchControl>
-                <XhTreeSelectBranchTrigger />
-                <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
-                <XhTreeSelectItemIndicator />
-              </XhTreeSelectBranchControl>
-              <XhTreeSelectBranchContent>
-                <XhTreeSelectItem value="guide">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-                <XhTreeSelectItem value="api">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-              </XhTreeSelectBranchContent>
-            </XhTreeSelectBranch>
-            <XhTreeSelectItem value="readme">
-              <XhTreeSelectItemIndicator />
-              <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
-            </XhTreeSelectItem>
-          </XhTreeSelectTree>
-        </XhTreeSelectContent>
-      </XhTreeSelectPositioner>
-    </XhTreeSelectRoot>
-  </div>
-</template>
+// 一行只换一根轴；语气那一行统一 subtle，尺寸那一行中间一档不传 size，走皮肤的缺省尺寸
+const rows: Entry[][] = [
+  (["outline", "subtle", "ghost"] as const).map(variant => ({ key: variant, label: variant, variant })),
+  (["brand", "neutral", "success", "warning", "danger", "info"] as const).map(tone => ({
+    key: tone,
+    label: tone,
+    variant: "subtle",
+    tone,
+    defaultValue: ["guide"],
+  })),
+  [
+    { key: "sm", label: "sm", size: "sm" },
+    { key: "default", label: "缺省" },
+    { key: "lg", label: "lg", size: "lg" },
+  ],
+  [
+    { key: "disabled", label: "禁用", disabled: true, defaultValue: ["guide"] },
+    { key: "readonly", label: "只读", readOnly: true, defaultValue: ["guide"] },
+    { key: "invalid", label: "校验失败", invalid: true, defaultValue: ["guide"] },
+  ],
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)" }}>
+      {rows.map((row, i) => (
+        <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)", alignItems: "flex-start" }}>
+          {row.map(entry => (
+            <XhTreeSelectRoot
+              key={entry.key}
+              collection={files}
+              variant={entry.variant}
+              tone={entry.tone}
+              size={entry.size}
+              disabled={entry.disabled}
+              readOnly={entry.readOnly}
+              invalid={entry.invalid}
+              defaultValue={entry.defaultValue}
+              defaultExpandedValue={["docs"]}
+              placeholder="选一个文件"
+            >
+              <XhTreeSelectLabel>{entry.label}</XhTreeSelectLabel>
+              <XhTreeSelectControl>
+                <XhTreeSelectTrigger>
+                  <XhTreeSelectValueText />
+                  <XhTreeSelectIndicator />
+                </XhTreeSelectTrigger>
+              </XhTreeSelectControl>
+              <XhTreeSelectPositioner>
+                <XhTreeSelectContent>
+                  <XhTreeSelectTree>
+                    <XhTreeSelectBranch value="docs">
+                      <XhTreeSelectBranchControl>
+                        <XhTreeSelectBranchTrigger />
+                        <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
+                        <XhTreeSelectItemIndicator />
+                      </XhTreeSelectBranchControl>
+                      <XhTreeSelectBranchContent>
+                        <XhTreeSelectItem value="guide">
+                          <XhTreeSelectItemIndicator />
+                          <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
+                        </XhTreeSelectItem>
+                        <XhTreeSelectItem value="api">
+                          <XhTreeSelectItemIndicator />
+                          <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
+                        </XhTreeSelectItem>
+                      </XhTreeSelectBranchContent>
+                    </XhTreeSelectBranch>
+                    <XhTreeSelectItem value="readme">
+                      <XhTreeSelectItemIndicator />
+                      <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
+                    </XhTreeSelectItem>
+                  </XhTreeSelectTree>
+                </XhTreeSelectContent>
+              </XhTreeSelectPositioner>
+            </XhTreeSelectRoot>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
-<div id="tree-select-tone" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-  <xh-tree-select variant="subtle" tone="brand" default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">brand</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
+<div style="display: grid; gap: var(--xh-space-6)">
+  <div
+    id="tree-select-variant"
+    style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4); align-items: flex-start"
+  >
+    <xh-tree-select variant="outline" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">outline</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
                 <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
               </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-tree-select>
+    </xh-tree-select>
 
-  <xh-tree-select variant="subtle" tone="neutral" default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">neutral</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
+    <xh-tree-select variant="subtle" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">subtle</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
                 <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
               </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-tree-select>
+    </xh-tree-select>
 
-  <xh-tree-select variant="subtle" tone="success" default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">success</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
+    <xh-tree-select variant="ghost" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">ghost</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
                 <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
               </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-tree-select>
+    </xh-tree-select>
+  </div>
 
-  <xh-tree-select variant="subtle" tone="warning" default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">warning</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
+  <div id="tree-select-tone" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4); align-items: flex-start">
+    <xh-tree-select variant="subtle" tone="brand" default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">brand</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
                 <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
               </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-tree-select>
+    </xh-tree-select>
 
-  <xh-tree-select variant="subtle" tone="danger" default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">danger</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
+    <xh-tree-select variant="subtle" tone="neutral" default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">neutral</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
                 <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
               </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-tree-select>
+    </xh-tree-select>
 
-  <xh-tree-select variant="subtle" tone="info" default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">info</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
+    <xh-tree-select variant="subtle" tone="success" default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">success</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
                 <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
               </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </xh-tree-select>
+    </xh-tree-select>
+
+    <xh-tree-select variant="subtle" tone="warning" default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">warning</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+
+    <xh-tree-select variant="subtle" tone="danger" default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">danger</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+
+    <xh-tree-select variant="subtle" tone="info" default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">info</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+  </div>
+
+  <div id="tree-select-size" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4); align-items: flex-start">
+    <xh-tree-select size="sm" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">sm</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+
+    <xh-tree-select placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">缺省</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+
+    <xh-tree-select size="lg" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">lg</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+  </div>
+
+  <div id="tree-select-state" style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4); align-items: flex-start">
+    <xh-tree-select disabled default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">禁用</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+
+    <xh-tree-select read-only default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">只读</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+
+    <xh-tree-select invalid default-value="guide" placeholder="选一个文件">
+      <div data-xh-part="root">
+        <span data-xh-part="label">校验失败</span>
+        <div data-xh-part="control">
+          <button data-xh-part="trigger">
+            <span data-xh-part="value-text"></span>
+            <span data-xh-part="indicator"></span>
+          </button>
+        </div>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <div data-xh-part="tree">
+              <div data-xh-part="branch" value="docs">
+                <div data-xh-part="branch-control">
+                  <span data-xh-part="branch-trigger"></span>
+                  <span data-xh-part="branch-text">docs</span>
+                  <span data-xh-part="item-indicator"></span>
+                </div>
+                <div data-xh-part="branch-content">
+                  <div data-xh-part="item" value="guide">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">guide.md</span>
+                  </div>
+                  <div data-xh-part="item" value="api">
+                    <span data-xh-part="item-indicator"></span>
+                    <span data-xh-part="item-text">api.md</span>
+                  </div>
+                </div>
+              </div>
+              <div data-xh-part="item" value="readme">
+                <span data-xh-part="item-indicator"></span>
+                <span data-xh-part="item-text">README.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </xh-tree-select>
+  </div>
 </div>
 
 <script type="module">
-  // 六份控件共用同一份树数据与同一套展开写回
+  // 每份控件共用同一份树数据与同一套展开写回；尺寸那一行中间那份不写 size，走皮肤的缺省尺寸
   const files = [
     {
       value: "docs",
@@ -1201,484 +1667,12 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as co
     },
     { value: "readme", label: "README.md" },
   ];
-  for (const el of document.getElementById("tree-select-tone").children) {
-    el.collection = files;
-    el.expandedValue = ["docs"];
-    el.addEventListener("expanded-value-change", (event) => (el.expandedValue = event.detail.value));
-  }
-</script>
-```
-
-### 尺寸
-
-size 更换行高、内边距与字号，不写即默认档
-
-```vue
-<script setup lang="ts">
-import {
-  XhTreeSelectBranch,
-  XhTreeSelectBranchContent,
-  XhTreeSelectBranchControl,
-  XhTreeSelectBranchText,
-  XhTreeSelectBranchTrigger,
-  XhTreeSelectContent,
-  XhTreeSelectControl,
-  XhTreeSelectIndicator,
-  XhTreeSelectItem,
-  XhTreeSelectItemIndicator,
-  XhTreeSelectItemText,
-  XhTreeSelectLabel,
-  XhTreeSelectPositioner,
-  XhTreeSelectRoot,
-  XhTreeSelectTree,
-  XhTreeSelectTrigger,
-  XhTreeSelectValueText,
-} from "@xihan-ui/vue";
-
-const files = [
-  {
-    value: "docs",
-    label: "docs",
-    children: [
-      { value: "guide", label: "guide.md" },
-      { value: "api", label: "api.md" },
-    ],
-  },
-  { value: "readme", label: "README.md" },
-];
-
-// 中间一档不传 size，走皮肤的缺省尺寸
-const sizes = [
-  { key: "sm", size: "sm", label: "sm" },
-  { key: "default", size: undefined, label: "缺省" },
-  { key: "lg", size: "lg", label: "lg" },
-] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-    <XhTreeSelectRoot
-      v-for="s in sizes"
-      :key="s.key"
-      :collection="files"
-      :size="s.size"
-      :default-expanded-value="['docs']"
-      placeholder="选一个文件"
-    >
-      <XhTreeSelectLabel>{{ s.label }}</XhTreeSelectLabel>
-      <XhTreeSelectControl>
-        <XhTreeSelectTrigger>
-          <XhTreeSelectValueText />
-          <XhTreeSelectIndicator />
-        </XhTreeSelectTrigger>
-      </XhTreeSelectControl>
-      <XhTreeSelectPositioner>
-        <XhTreeSelectContent>
-          <XhTreeSelectTree>
-            <XhTreeSelectBranch value="docs">
-              <XhTreeSelectBranchControl>
-                <XhTreeSelectBranchTrigger />
-                <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
-                <XhTreeSelectItemIndicator />
-              </XhTreeSelectBranchControl>
-              <XhTreeSelectBranchContent>
-                <XhTreeSelectItem value="guide">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-                <XhTreeSelectItem value="api">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-              </XhTreeSelectBranchContent>
-            </XhTreeSelectBranch>
-            <XhTreeSelectItem value="readme">
-              <XhTreeSelectItemIndicator />
-              <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
-            </XhTreeSelectItem>
-          </XhTreeSelectTree>
-        </XhTreeSelectContent>
-      </XhTreeSelectPositioner>
-    </XhTreeSelectRoot>
-  </div>
-</template>
-```
-
-```html
-<div id="tree-select-size" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-  <xh-tree-select size="sm" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">sm</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-
-  <xh-tree-select placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">缺省</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-
-  <xh-tree-select size="lg" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">lg</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-</div>
-
-<script type="module">
-  // 三份控件共用同一份树数据与同一套展开写回；中间那份不写 size，走皮肤的缺省尺寸
-  const files = [
-    {
-      value: "docs",
-      label: "docs",
-      children: [
-        { value: "guide", label: "guide.md" },
-        { value: "api", label: "api.md" },
-      ],
-    },
-    { value: "readme", label: "README.md" },
-  ];
-  for (const el of document.getElementById("tree-select-size").children) {
-    el.collection = files;
-    el.expandedValue = ["docs"];
-    el.addEventListener("expanded-value-change", (event) => (el.expandedValue = event.detail.value));
-  }
-</script>
-```
-
-### 禁用、只读与校验失败
-
-disabled 连键盘入口都没有；readOnly 照常展开浏览但值不可修改也不可清空；invalid 只报告校验态，交互一切照常
-
-```vue
-<script setup lang="ts">
-import {
-  XhTreeSelectBranch,
-  XhTreeSelectBranchContent,
-  XhTreeSelectBranchControl,
-  XhTreeSelectBranchText,
-  XhTreeSelectBranchTrigger,
-  XhTreeSelectContent,
-  XhTreeSelectControl,
-  XhTreeSelectIndicator,
-  XhTreeSelectItem,
-  XhTreeSelectItemIndicator,
-  XhTreeSelectItemText,
-  XhTreeSelectLabel,
-  XhTreeSelectPositioner,
-  XhTreeSelectRoot,
-  XhTreeSelectTree,
-  XhTreeSelectTrigger,
-  XhTreeSelectValueText,
-} from "@xihan-ui/vue";
-
-const files = [
-  {
-    value: "docs",
-    label: "docs",
-    children: [
-      { value: "guide", label: "guide.md" },
-      { value: "api", label: "api.md" },
-    ],
-  },
-  { value: "readme", label: "README.md" },
-];
-
-const states = [
-  { key: "disabled", label: "禁用", disabled: true, readOnly: false, invalid: false },
-  { key: "readonly", label: "只读", disabled: false, readOnly: true, invalid: false },
-  { key: "invalid", label: "校验失败", disabled: false, readOnly: false, invalid: true },
-];
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-    <XhTreeSelectRoot
-      v-for="s in states"
-      :key="s.key"
-      :collection="files"
-      :disabled="s.disabled"
-      :read-only="s.readOnly"
-      :invalid="s.invalid"
-      :default-value="['guide']"
-      :default-expanded-value="['docs']"
-      placeholder="选一个文件"
-    >
-      <XhTreeSelectLabel>{{ s.label }}</XhTreeSelectLabel>
-      <XhTreeSelectControl>
-        <XhTreeSelectTrigger>
-          <XhTreeSelectValueText />
-          <XhTreeSelectIndicator />
-        </XhTreeSelectTrigger>
-      </XhTreeSelectControl>
-      <XhTreeSelectPositioner>
-        <XhTreeSelectContent>
-          <XhTreeSelectTree>
-            <XhTreeSelectBranch value="docs">
-              <XhTreeSelectBranchControl>
-                <XhTreeSelectBranchTrigger />
-                <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
-                <XhTreeSelectItemIndicator />
-              </XhTreeSelectBranchControl>
-              <XhTreeSelectBranchContent>
-                <XhTreeSelectItem value="guide">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-                <XhTreeSelectItem value="api">
-                  <XhTreeSelectItemIndicator />
-                  <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
-                </XhTreeSelectItem>
-              </XhTreeSelectBranchContent>
-            </XhTreeSelectBranch>
-            <XhTreeSelectItem value="readme">
-              <XhTreeSelectItemIndicator />
-              <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
-            </XhTreeSelectItem>
-          </XhTreeSelectTree>
-        </XhTreeSelectContent>
-      </XhTreeSelectPositioner>
-    </XhTreeSelectRoot>
-  </div>
-</template>
-```
-
-```html
-<div id="tree-select-state" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-  <xh-tree-select disabled default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">禁用</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-
-  <xh-tree-select read-only default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">只读</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-
-  <xh-tree-select invalid default-value="guide" placeholder="选一个文件">
-    <div data-xh-part="root">
-      <span data-xh-part="label">校验失败</span>
-      <div data-xh-part="control">
-        <button data-xh-part="trigger">
-          <span data-xh-part="value-text"></span>
-          <span data-xh-part="indicator"></span>
-        </button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="tree">
-            <div data-xh-part="branch" value="docs">
-              <div data-xh-part="branch-control">
-                <span data-xh-part="branch-trigger"></span>
-                <span data-xh-part="branch-text">docs</span>
-                <span data-xh-part="item-indicator"></span>
-              </div>
-              <div data-xh-part="branch-content">
-                <div data-xh-part="item" value="guide">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">guide.md</span>
-                </div>
-                <div data-xh-part="item" value="api">
-                  <span data-xh-part="item-indicator"></span>
-                  <span data-xh-part="item-text">api.md</span>
-                </div>
-              </div>
-            </div>
-            <div data-xh-part="item" value="readme">
-              <span data-xh-part="item-indicator"></span>
-              <span data-xh-part="item-text">README.md</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </xh-tree-select>
-</div>
-
-<script type="module">
-  // 三份控件共用同一份树数据与同一套展开写回
-  const files = [
-    {
-      value: "docs",
-      label: "docs",
-      children: [
-        { value: "guide", label: "guide.md" },
-        { value: "api", label: "api.md" },
-      ],
-    },
-    { value: "readme", label: "README.md" },
-  ];
-  for (const el of document.getElementById("tree-select-state").children) {
-    el.collection = files;
-    el.expandedValue = ["docs"];
-    el.addEventListener("expanded-value-change", (event) => (el.expandedValue = event.detail.value));
+  for (const id of ["tree-select-variant", "tree-select-tone", "tree-select-size", "tree-select-state"]) {
+    for (const el of document.getElementById(id).children) {
+      el.collection = files;
+      el.expandedValue = ["docs"];
+      el.addEventListener("expanded-value-change", (event) => (el.expandedValue = event.detail.value));
+    }
   }
 </script>
 ```
@@ -1827,6 +1821,151 @@ onBeforeUnmount(() => {
   </XhTreeSelectRoot>
   <p data-demo-output>已选：{{ picked.length ? picked.join("、") : "（无）" }}</p>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectEmpty,
+  XhTreeSelectFooter,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectLoading,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+interface Node {
+  value: string;
+  label: string;
+  children?: Node[];
+}
+
+const CITY_TREE: Node[] = [
+  {
+    value: "east",
+    label: "华东",
+    children: [
+      { value: "east-shanghai", label: "上海" },
+      { value: "east-hangzhou", label: "杭州" },
+      { value: "east-nanjing", label: "南京" },
+    ],
+  },
+  {
+    value: "north",
+    label: "华北",
+    children: [
+      { value: "north-beijing", label: "北京" },
+      { value: "north-tianjin", label: "天津" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [collection, setCollection] = useState<Node[]>([]);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const requested = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  function load(mode: "cities" | "empty"): void {
+    if (timer.current !== undefined)
+      window.clearTimeout(timer.current);
+    setLoading(true);
+    setCollection([]);
+    setExpanded([]);
+    setPicked([]);
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined;
+      setCollection(mode === "cities" ? CITY_TREE : []);
+      setLoading(false);
+    }, 800);
+  }
+
+  function onOpenChange(details: { open: boolean }): void {
+    if (!details.open || requested.current)
+      return;
+    requested.current = true;
+    load("cities");
+  }
+
+  useEffect(() => () => {
+    if (timer.current !== undefined)
+      window.clearTimeout(timer.current);
+  }, []);
+
+  return (
+    <>
+      <XhTreeSelectRoot
+        value={picked}
+        onValueChange={details => setPicked(details.value)}
+        collection={collection}
+        expandedValue={expanded}
+        loading={loading}
+        placeholder="选一个城市"
+        onExpandedValueChange={details => setExpanded(details.value)}
+        onOpenChange={onOpenChange}
+      >
+        <XhTreeSelectLabel>投放城市</XhTreeSelectLabel>
+        <XhTreeSelectControl>
+          <XhTreeSelectTrigger>
+            <XhTreeSelectValueText />
+            <XhTreeSelectIndicator />
+          </XhTreeSelectTrigger>
+        </XhTreeSelectControl>
+        <XhTreeSelectPositioner>
+          <XhTreeSelectContent>
+            <XhTreeSelectTree>
+              {collection.map(region => (
+                <XhTreeSelectBranch key={region.value} value={region.value}>
+                  <XhTreeSelectBranchControl>
+                    <XhTreeSelectBranchTrigger />
+                    <XhTreeSelectBranchText>{region.label}</XhTreeSelectBranchText>
+                    <XhTreeSelectItemIndicator />
+                  </XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchContent>
+                    {(region.children ?? []).map(city => (
+                      <XhTreeSelectItem key={city.value} value={city.value}>
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectItemText>{city.label}</XhTreeSelectItemText>
+                      </XhTreeSelectItem>
+                    ))}
+                  </XhTreeSelectBranchContent>
+                </XhTreeSelectBranch>
+              ))}
+            </XhTreeSelectTree>
+            <XhTreeSelectLoading>正在加载城市…</XhTreeSelectLoading>
+            <XhTreeSelectEmpty>暂无可选城市</XhTreeSelectEmpty>
+            <XhTreeSelectFooter>
+              <XhButton variant="ghost" size="sm" disabled={loading} onClick={() => load("cities")}>加载城市</XhButton>
+              <XhButton variant="ghost" size="sm" disabled={loading} onClick={() => load("empty")}>加载空集合</XhButton>
+            </XhTreeSelectFooter>
+          </XhTreeSelectContent>
+        </XhTreeSelectPositioner>
+      </XhTreeSelectRoot>
+      <p data-demo-output>
+        已选：
+        {picked.length ? picked.join("、") : "（无）"}
+      </p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -2061,6 +2200,99 @@ const files = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectFooter,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+
+const files = [
+  {
+    value: "docs",
+    label: "docs",
+    children: [
+      { value: "guide", label: "guide.md" },
+      { value: "api", label: "api.md" },
+    ],
+  },
+  {
+    value: "assets",
+    label: "assets",
+    children: [{ value: "logo", label: "logo.svg" }],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 根部件的函数式 children 把操作入口交出来，浮层里的按钮直接调它们
+    <XhTreeSelectRoot
+      collection={files}
+      defaultExpandedValue={["docs"]}
+      placeholder="选一个文件"
+    >
+      {({ canClear, clear, setExpandedValue }) => (
+        <>
+          <XhTreeSelectLabel>文档</XhTreeSelectLabel>
+          <XhTreeSelectControl>
+            <XhTreeSelectTrigger>
+              <XhTreeSelectValueText />
+              <XhTreeSelectIndicator />
+            </XhTreeSelectTrigger>
+          </XhTreeSelectControl>
+          <XhTreeSelectPositioner>
+            <XhTreeSelectContent>
+              <XhTreeSelectTree>
+                {files.map(dir => (
+                  <XhTreeSelectBranch key={dir.value} value={dir.value}>
+                    <XhTreeSelectBranchControl>
+                      <XhTreeSelectBranchTrigger />
+                      <XhTreeSelectBranchText>{dir.label}</XhTreeSelectBranchText>
+                      <XhTreeSelectItemIndicator />
+                    </XhTreeSelectBranchControl>
+                    <XhTreeSelectBranchContent>
+                      {dir.children.map(file => (
+                        <XhTreeSelectItem key={file.value} value={file.value}>
+                          <XhTreeSelectItemIndicator />
+                          <XhTreeSelectItemText>{file.label}</XhTreeSelectItemText>
+                        </XhTreeSelectItem>
+                      ))}
+                    </XhTreeSelectBranchContent>
+                  </XhTreeSelectBranch>
+                ))}
+              </XhTreeSelectTree>
+
+              <XhTreeSelectFooter>
+                <XhButton variant="ghost" size="sm" onClick={() => setExpandedValue(["docs", "assets"])}>全部展开</XhButton>
+                <XhButton variant="ghost" size="sm" onClick={() => setExpandedValue([])}>全部收起</XhButton>
+                <XhButton variant="ghost" size="sm" disabled={!canClear} onClick={() => clear()}>清空</XhButton>
+              </XhTreeSelectFooter>
+            </XhTreeSelectContent>
+          </XhTreeSelectPositioner>
+        </>
+      )}
+    </XhTreeSelectRoot>
+  );
+}
+```
+
 ```html
 <xh-tree-select id="tree-select-action" placeholder="选一个文件">
   <div data-xh-part="root">
@@ -2265,6 +2497,105 @@ const value = ref<string[]>(["user:view"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const collection = [
+  {
+    value: "user",
+    label: "用户管理",
+    children: [
+      { value: "user:view", label: "查看" },
+      { value: "user:edit", label: "编辑" },
+      { value: "user:del", label: "删除" },
+    ],
+  },
+  {
+    value: "order",
+    label: "订单管理",
+    children: [
+      { value: "order:view", label: "查看" },
+      { value: "order:export", label: "导出" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["user:view"]);
+
+  return (
+    <>
+      <XhTreeSelectRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        collection={collection}
+        defaultExpandedValue={["user", "order"]}
+        multiple
+        cascade
+        checkedStrategy="parent"
+      >
+        {() => (
+          <>
+            <XhTreeSelectLabel>权限</XhTreeSelectLabel>
+            <XhTreeSelectControl>
+              <XhTreeSelectTrigger>
+                {/* parent 收敛下整组选满值就是组名，缺省显示文本直接可用 */}
+                <XhTreeSelectValueText />
+                <XhTreeSelectIndicator />
+              </XhTreeSelectTrigger>
+            </XhTreeSelectControl>
+            <XhTreeSelectPositioner>
+              <XhTreeSelectContent>
+                <XhTreeSelectTree>
+                  {collection.map(group => (
+                    <XhTreeSelectBranch key={group.value} value={group.value}>
+                      <XhTreeSelectBranchControl>
+                        <XhTreeSelectBranchTrigger />
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectBranchText>{group.label}</XhTreeSelectBranchText>
+                      </XhTreeSelectBranchControl>
+                      <XhTreeSelectBranchContent>
+                        {group.children.map(item => (
+                          <XhTreeSelectItem key={item.value} value={item.value}>
+                            <XhTreeSelectItemIndicator />
+                            <XhTreeSelectItemText>{item.label}</XhTreeSelectItemText>
+                          </XhTreeSelectItem>
+                        ))}
+                      </XhTreeSelectBranchContent>
+                    </XhTreeSelectBranch>
+                  ))}
+                </XhTreeSelectTree>
+              </XhTreeSelectContent>
+            </XhTreeSelectPositioner>
+          </>
+        )}
+      </XhTreeSelectRoot>
+      <p data-demo-output>{`对外值（parent 收敛）：${value.length ? value.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tree-select
   id="tree-select-checkable"
@@ -2463,6 +2794,99 @@ const regions = [
     </XhTreeSelectPositioner>
   </XhTreeSelectRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectEmpty,
+  XhTreeSelectIndicator,
+  XhTreeSelectInput,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+
+const regions = [
+  {
+    value: "east",
+    label: "华东",
+    children: [
+      { value: "sh", label: "上海" },
+      { value: "hz", label: "杭州" },
+      { value: "nj", label: "南京" },
+    ],
+  },
+  {
+    value: "north",
+    label: "华北",
+    children: [
+      { value: "bj", label: "北京" },
+      { value: "tj", label: "天津" },
+    ],
+  },
+  {
+    value: "south",
+    label: "华南",
+    children: [
+      { value: "gz", label: "广州" },
+      { value: "sz", label: "深圳" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTreeSelectRoot collection={regions} searchable placeholder="选一个城市">
+      <XhTreeSelectLabel>投放城市</XhTreeSelectLabel>
+      <XhTreeSelectControl>
+        <XhTreeSelectTrigger>
+          <XhTreeSelectValueText />
+          <XhTreeSelectIndicator />
+        </XhTreeSelectTrigger>
+      </XhTreeSelectControl>
+      <XhTreeSelectPositioner>
+        <XhTreeSelectContent>
+          <XhTreeSelectInput aria-label="搜索城市" placeholder="搜索城市" />
+          <XhTreeSelectTree>
+            {regions.map(region => (
+              <XhTreeSelectBranch key={region.value} value={region.value}>
+                <XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchTrigger />
+                  <XhTreeSelectBranchText>{region.label}</XhTreeSelectBranchText>
+                  <XhTreeSelectItemIndicator />
+                </XhTreeSelectBranchControl>
+                <XhTreeSelectBranchContent>
+                  {region.children.map(city => (
+                    <XhTreeSelectItem key={city.value} value={city.value}>
+                      <XhTreeSelectItemIndicator />
+                      <XhTreeSelectItemText>{city.label}</XhTreeSelectItemText>
+                    </XhTreeSelectItem>
+                  ))}
+                </XhTreeSelectBranchContent>
+              </XhTreeSelectBranch>
+            ))}
+          </XhTreeSelectTree>
+          {/* 一个都没命中时露面 */}
+          <XhTreeSelectEmpty>没有匹配的城市</XhTreeSelectEmpty>
+        </XhTreeSelectContent>
+      </XhTreeSelectPositioner>
+    </XhTreeSelectRoot>
+  );
+}
 ```
 
 ```html
@@ -2743,6 +3167,173 @@ function onOpenChange(details: { open: boolean }): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+interface Node {
+  value: string;
+  label: string;
+  children?: Node[];
+}
+
+const files: Node[] = [
+  {
+    value: "docs",
+    label: "docs",
+    children: [
+      { value: "guide", label: "guide.md" },
+      {
+        value: "i18n",
+        label: "i18n",
+        children: [
+          { value: "zh", label: "zh-CN.md" },
+          { value: "en", label: "en-US.md" },
+        ],
+      },
+    ],
+  },
+  {
+    value: "assets",
+    label: "assets",
+    children: [{ value: "logo", label: "logo.svg" }],
+  },
+  { value: "readme", label: "README.md" },
+];
+
+// 目录的值集合：判定这次选中该不该写回
+const dirs = new Set<string>();
+function collectDirs(nodes: Node[]): void {
+  for (const node of nodes) {
+    if (!node.children)
+      continue;
+    dirs.add(node.value);
+    collectDirs(node.children);
+  }
+}
+collectDirs(files);
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const swallowClose = useRef(false);
+
+  function onValueChange(details: { value: string[] }): void {
+    if (details.value.some(v => dirs.has(v))) {
+      // 目录不进选中值；单选下紧跟着的那次收起随之作废
+      swallowClose.current = true;
+      return;
+    }
+    setValue(details.value);
+  }
+
+  function onOpenChange(details: { open: boolean }): void {
+    if (!details.open && swallowClose.current) {
+      swallowClose.current = false;
+      return;
+    }
+    setOpen(details.open);
+  }
+
+  return (
+    <>
+      <XhTreeSelectRoot
+        collection={files}
+        value={value}
+        open={open}
+        defaultExpandedValue={["docs"]}
+        placeholder="选一个文件"
+        onValueChange={onValueChange}
+        onOpenChange={onOpenChange}
+      >
+        <XhTreeSelectLabel>附件</XhTreeSelectLabel>
+        <XhTreeSelectControl>
+          <XhTreeSelectTrigger>
+            <XhTreeSelectValueText />
+            <XhTreeSelectIndicator />
+          </XhTreeSelectTrigger>
+        </XhTreeSelectControl>
+        <XhTreeSelectPositioner>
+          <XhTreeSelectContent>
+            <XhTreeSelectTree>
+              <XhTreeSelectBranch value="docs">
+                <XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchTrigger />
+                  <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
+                  <XhTreeSelectItemIndicator />
+                </XhTreeSelectBranchControl>
+                <XhTreeSelectBranchContent>
+                  <XhTreeSelectItem value="guide">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                  <XhTreeSelectBranch value="i18n">
+                    <XhTreeSelectBranchControl>
+                      <XhTreeSelectBranchTrigger />
+                      <XhTreeSelectBranchText>i18n</XhTreeSelectBranchText>
+                      <XhTreeSelectItemIndicator />
+                    </XhTreeSelectBranchControl>
+                    <XhTreeSelectBranchContent>
+                      <XhTreeSelectItem value="zh">
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectItemText>zh-CN.md</XhTreeSelectItemText>
+                      </XhTreeSelectItem>
+                      <XhTreeSelectItem value="en">
+                        <XhTreeSelectItemIndicator />
+                        <XhTreeSelectItemText>en-US.md</XhTreeSelectItemText>
+                      </XhTreeSelectItem>
+                    </XhTreeSelectBranchContent>
+                  </XhTreeSelectBranch>
+                </XhTreeSelectBranchContent>
+              </XhTreeSelectBranch>
+
+              <XhTreeSelectBranch value="assets">
+                <XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchTrigger />
+                  <XhTreeSelectBranchText>assets</XhTreeSelectBranchText>
+                  <XhTreeSelectItemIndicator />
+                </XhTreeSelectBranchControl>
+                <XhTreeSelectBranchContent>
+                  <XhTreeSelectItem value="logo">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>logo.svg</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                </XhTreeSelectBranchContent>
+              </XhTreeSelectBranch>
+
+              <XhTreeSelectItem value="readme">
+                <XhTreeSelectItemIndicator />
+                <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
+              </XhTreeSelectItem>
+            </XhTreeSelectTree>
+          </XhTreeSelectContent>
+        </XhTreeSelectPositioner>
+      </XhTreeSelectRoot>
+      <p data-demo-output>{`已选：${value.length ? value.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tree-select id="tree-select-file-picker" open="false" placeholder="选一个文件">
   <div data-xh-part="root">
@@ -2880,22 +3471,41 @@ function onOpenChange(details: { open: boolean }): void {
 </script>
 ```
 
-### 只提供数据自动渲染
+### 手写部件
 
-Vue 未写默认插槽时按 collection 铺开整套部件：带 children 的节点渲染为 branch、其余渲染为 item，文本与禁用都查询数据；label 提供标题，clearable 带上清空按钮（手写部件不使用它），产出的 DOM 与手写全套部件完全一致；Web Components 没有自动铺树，节点部件照常手写、只报告 value
+收起时整个控件只占触发器一个 Tab 位，展开时焦点真正进入树、落在已选中的行上
 
 ```vue
 <script setup lang="ts">
-import { XhTreeSelectRoot } from "@xihan-ui/vue";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/vue";
 import { ref } from "vue";
 
+// 层级、显示文本与节点禁用都查这份树数据，标记只管长相
 const files = [
   {
     value: "docs",
     label: "docs",
     children: [
       { value: "guide", label: "guide.md" },
-      { value: "api", label: "api.md", disabled: true },
+      { value: "api", label: "api.md" },
     ],
   },
   {
@@ -2906,7 +3516,7 @@ const files = [
   { value: "readme", label: "README.md" },
 ];
 
-const doc = ref<string[]>(["guide"]);
+const doc = ref<string[]>([]);
 </script>
 
 <template>
@@ -2914,21 +3524,169 @@ const doc = ref<string[]>(["guide"]);
     v-model:value="doc"
     :collection="files"
     :default-expanded-value="['docs']"
-    :translations="{ clearTrigger: '清空所选' }"
-    label="文档"
     placeholder="选一个文件"
-    clearable
-  />
+  >
+    <XhTreeSelectLabel>文档</XhTreeSelectLabel>
+    <XhTreeSelectControl>
+      <XhTreeSelectTrigger>
+        <XhTreeSelectValueText />
+        <XhTreeSelectIndicator />
+      </XhTreeSelectTrigger>
+    </XhTreeSelectControl>
+    <XhTreeSelectPositioner>
+      <XhTreeSelectContent>
+        <XhTreeSelectTree>
+          <XhTreeSelectBranch value="docs">
+            <XhTreeSelectBranchControl>
+              <XhTreeSelectBranchTrigger />
+              <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
+              <XhTreeSelectItemIndicator />
+            </XhTreeSelectBranchControl>
+            <XhTreeSelectBranchContent>
+              <XhTreeSelectItem value="guide">
+                <XhTreeSelectItemIndicator />
+                <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
+              </XhTreeSelectItem>
+              <XhTreeSelectItem value="api">
+                <XhTreeSelectItemIndicator />
+                <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
+              </XhTreeSelectItem>
+            </XhTreeSelectBranchContent>
+          </XhTreeSelectBranch>
+          <XhTreeSelectBranch value="assets">
+            <XhTreeSelectBranchControl>
+              <XhTreeSelectBranchTrigger />
+              <XhTreeSelectBranchText>assets</XhTreeSelectBranchText>
+              <XhTreeSelectItemIndicator />
+            </XhTreeSelectBranchControl>
+            <XhTreeSelectBranchContent>
+              <XhTreeSelectItem value="logo">
+                <XhTreeSelectItemIndicator />
+                <XhTreeSelectItemText>logo.svg</XhTreeSelectItemText>
+              </XhTreeSelectItem>
+            </XhTreeSelectBranchContent>
+          </XhTreeSelectBranch>
+          <XhTreeSelectItem value="readme">
+            <XhTreeSelectItemIndicator />
+            <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
+          </XhTreeSelectItem>
+        </XhTreeSelectTree>
+      </XhTreeSelectContent>
+    </XhTreeSelectPositioner>
+  </XhTreeSelectRoot>
   <p data-demo-output>已选：{{ doc.length ? doc.join("、") : "（无）" }}</p>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchContent,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 层级、显示文本与节点禁用都查这份树数据，标记只管长相
+const files = [
+  {
+    value: "docs",
+    label: "docs",
+    children: [
+      { value: "guide", label: "guide.md" },
+      { value: "api", label: "api.md" },
+    ],
+  },
+  {
+    value: "assets",
+    label: "assets",
+    children: [{ value: "logo", label: "logo.svg" }],
+  },
+  { value: "readme", label: "README.md" },
+];
+
+export default function Demo(): ReactNode {
+  const [doc, setDoc] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhTreeSelectRoot
+        value={doc}
+        onValueChange={details => setDoc(details.value)}
+        collection={files}
+        defaultExpandedValue={["docs"]}
+        placeholder="选一个文件"
+      >
+        <XhTreeSelectLabel>文档</XhTreeSelectLabel>
+        <XhTreeSelectControl>
+          <XhTreeSelectTrigger>
+            <XhTreeSelectValueText />
+            <XhTreeSelectIndicator />
+          </XhTreeSelectTrigger>
+        </XhTreeSelectControl>
+        <XhTreeSelectPositioner>
+          <XhTreeSelectContent>
+            <XhTreeSelectTree>
+              <XhTreeSelectBranch value="docs">
+                <XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchTrigger />
+                  <XhTreeSelectBranchText>docs</XhTreeSelectBranchText>
+                  <XhTreeSelectItemIndicator />
+                </XhTreeSelectBranchControl>
+                <XhTreeSelectBranchContent>
+                  <XhTreeSelectItem value="guide">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>guide.md</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                  <XhTreeSelectItem value="api">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>api.md</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                </XhTreeSelectBranchContent>
+              </XhTreeSelectBranch>
+              <XhTreeSelectBranch value="assets">
+                <XhTreeSelectBranchControl>
+                  <XhTreeSelectBranchTrigger />
+                  <XhTreeSelectBranchText>assets</XhTreeSelectBranchText>
+                  <XhTreeSelectItemIndicator />
+                </XhTreeSelectBranchControl>
+                <XhTreeSelectBranchContent>
+                  <XhTreeSelectItem value="logo">
+                    <XhTreeSelectItemIndicator />
+                    <XhTreeSelectItemText>logo.svg</XhTreeSelectItemText>
+                  </XhTreeSelectItem>
+                </XhTreeSelectBranchContent>
+              </XhTreeSelectBranch>
+              <XhTreeSelectItem value="readme">
+                <XhTreeSelectItemIndicator />
+                <XhTreeSelectItemText>README.md</XhTreeSelectItemText>
+              </XhTreeSelectItem>
+            </XhTreeSelectTree>
+          </XhTreeSelectContent>
+        </XhTreeSelectPositioner>
+      </XhTreeSelectRoot>
+      <p data-demo-output>{`已选：${doc.length ? doc.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-tree-select
-  id="tree-select-collection"
-  default-value="guide"
-  placeholder="选一个文件"
->
+<xh-tree-select id="tree-select-basic" placeholder="选一个文件">
   <div data-xh-part="root">
     <span data-xh-part="label">文档</span>
     <div data-xh-part="control">
@@ -2936,7 +3694,6 @@ const doc = ref<string[]>(["guide"]);
         <span data-xh-part="value-text"></span>
         <span data-xh-part="indicator"></span>
       </button>
-      <button data-xh-part="clear-trigger"></button>
     </div>
     <div data-xh-part="positioner">
       <div data-xh-part="content">
@@ -2980,18 +3737,18 @@ const doc = ref<string[]>(["guide"]);
     </div>
   </div>
 </xh-tree-select>
-<p data-demo-output>已选：<span id="tree-select-collection-value">guide</span></p>
+<p data-demo-output>已选：<span id="tree-select-basic-value">（无）</span></p>
 
 <script type="module">
   // 层级、显示文本与节点禁用都查这份树数据，标记只管长相
-  const treeSelect = document.getElementById("tree-select-collection");
+  const treeSelect = document.getElementById("tree-select-basic");
   treeSelect.collection = [
     {
       value: "docs",
       label: "docs",
       children: [
         { value: "guide", label: "guide.md" },
-        { value: "api", label: "api.md", disabled: true },
+        { value: "api", label: "api.md" },
       ],
     },
     {
@@ -3001,7 +3758,6 @@ const doc = ref<string[]>(["guide"]);
     },
     { value: "readme", label: "README.md" },
   ];
-  treeSelect.translations = { clearTrigger: "清空所选" };
 
   // 展开集合是数组，只走属性；这里由宿主持有，组件发的事件宿主写回才算数
   treeSelect.expandedValue = ["docs"];
@@ -3010,7 +3766,7 @@ const doc = ref<string[]>(["guide"]);
     (event) => (treeSelect.expandedValue = event.detail.value),
   );
 
-  const readout = document.getElementById("tree-select-collection-value");
+  const readout = document.getElementById("tree-select-basic-value");
   treeSelect.addEventListener("value-change", (event) => {
     readout.textContent = event.detail.value.join("、") || "（无）";
   });
@@ -3127,6 +3883,110 @@ function indent(level: number): Record<string, string> {
     </XhTreeSelectRoot>
   </XhVirtualizerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { flattenTree } from "@xihan-ui/headless";
+import {
+  XhTreeSelectBranch,
+  XhTreeSelectBranchControl,
+  XhTreeSelectBranchText,
+  XhTreeSelectBranchTrigger,
+  XhTreeSelectContent,
+  XhTreeSelectControl,
+  XhTreeSelectIndicator,
+  XhTreeSelectItem,
+  XhTreeSelectItemIndicator,
+  XhTreeSelectItemText,
+  XhTreeSelectLabel,
+  XhTreeSelectPositioner,
+  XhTreeSelectRoot,
+  XhTreeSelectTree,
+  XhTreeSelectTrigger,
+  XhTreeSelectValueText,
+  XhVirtualizerContent,
+  XhVirtualizerItem,
+  XhVirtualizerRoot,
+  XhVirtualizerViewport,
+} from "@xihan-ui/react";
+import { useMemo, useState } from "react";
+
+// 二十个部门，每个部门五十位成员
+const departments = Array.from({ length: 20 }, (_, d) => ({
+  value: `dept-${d + 1}`,
+  label: `部门 ${d + 1}`,
+  children: Array.from({ length: 50 }, (_, m) => ({
+    value: `dept-${d + 1}-${m + 1}`,
+    label: `成员 ${d + 1}-${m + 1}`,
+  })),
+}));
+
+// 平铺的行没有子层容器顶出缩进，按层级补上
+function indent(level: number): CSSProperties {
+  return { marginInlineStart: `calc(var(--xh-tree-select-indent, var(--xh-space-4)) * ${level - 1})` };
+}
+
+export default function Demo(): ReactNode {
+  const [expanded, setExpanded] = useState<string[]>(["dept-1"]);
+  // 可见行随展开集合现算：count 与窗口里渲染哪一行都按它
+  const rows = useMemo(() => flattenTree(departments, expanded), [expanded]);
+
+  return (
+    <XhVirtualizerRoot count={rows.length} estimateSize={36} viewportTabIndex={-1}>
+      {({ virtualItems, collectionVirtualizer }) => (
+        <XhTreeSelectRoot
+          expandedValue={expanded}
+          onExpandedValueChange={details => setExpanded(details.value)}
+          collection={departments}
+          virtualizer={collectionVirtualizer}
+          placeholder="选一位成员"
+        >
+          <XhTreeSelectLabel>负责人</XhTreeSelectLabel>
+          <XhTreeSelectControl>
+            <XhTreeSelectTrigger>
+              <XhTreeSelectValueText />
+              <XhTreeSelectIndicator />
+            </XhTreeSelectTrigger>
+          </XhTreeSelectControl>
+          <XhTreeSelectPositioner>
+            <XhTreeSelectContent>
+              <XhTreeSelectTree style={{ overflow: "visible" }}>
+                <XhVirtualizerViewport style={{ blockSize: 240 }}>
+                  <XhVirtualizerContent>
+                    {virtualItems.map((virtualItem) => {
+                      const row = rows[virtualItem.index]!;
+                      return (
+                        <XhVirtualizerItem key={virtualItem.key} value={virtualItem.index} style={{ blockSize: 36 }}>
+                          {row.branch
+                            ? (
+                                <XhTreeSelectBranch value={row.value} style={indent(row.level)}>
+                                  <XhTreeSelectBranchControl>
+                                    <XhTreeSelectBranchTrigger />
+                                    <XhTreeSelectBranchText>{row.label}</XhTreeSelectBranchText>
+                                    <XhTreeSelectItemIndicator />
+                                  </XhTreeSelectBranchControl>
+                                </XhTreeSelectBranch>
+                              )
+                            : (
+                                <XhTreeSelectItem value={row.value} style={indent(row.level)}>
+                                  <XhTreeSelectItemIndicator />
+                                  <XhTreeSelectItemText>{row.label}</XhTreeSelectItemText>
+                                </XhTreeSelectItem>
+                              )}
+                        </XhVirtualizerItem>
+                      );
+                    })}
+                  </XhVirtualizerContent>
+                </XhVirtualizerViewport>
+              </XhTreeSelectTree>
+            </XhTreeSelectContent>
+          </XhTreeSelectPositioner>
+        </XhTreeSelectRoot>
+      )}
+    </XhVirtualizerRoot>
+  );
+}
 ```
 
 ```html
@@ -3251,33 +4111,32 @@ function indent(level: number): Record<string, string> {
 ### 特性
 
 - 选中与展开两套值各自可受控。
-- 只给 `collection` 时照标准结构铺：标题（给了 `label`）、盒（触发器，`clearable` 时再带清空钮）与浮层里的树，`searchable` 时树前面带搜索框，多选时触发器里铺标签行；没给 `collection` 也铺出盒与一棵空树。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 `root`）时生成的节点出自同一个结构函数；Web Components 的标题可用宿主直接子节点 `slot="label"` 接管。节点副文本、行尾、表单影子与底部操作区要手写结构时自己摆。
-- 多选的已选项在触发器里排成标签，与[选择器](./select)同一套呈现：超出 `maxTagCount`（默认 3）合并为 `+N`，标签文字取 collection 的 label（收起子树里的选中值同样报得出名字）；Vue / React 的自动结构在多选时直接铺出标签行。
+- `expandAll()` / `collapseAll()` 与 `defaultExpandAll` 同[树](./tree)一套规则。
+- 多选的已选项在触发器里排成标签，与[选择器](./select)同一套呈现：超出 `maxTagCount` 合并为 `+N`，标签文字取 collection 的 label（收起子树里的选中值同样报得出名字）。
+- `maxSelected` 给多选设上限，只在不开 `cascade` 时生效；选满后没选中的节点连打检索照样落得上去，展开箭头不带禁用面。
 - 原生表单按每个选中值生成一个同名隐藏字段；`['a,b', 'c']` 用 `FormData.getAll(name)` 读取为两个原值，不使用逗号拼接。零选中没有提交项，禁用不提交，只读仍提交。
-- 声明 `HiddenInput` 部件才参与原生表单。`form` 可指定外部表单 ID，提交与重置使用同一所有者；显式 ID 不存在时不回退祖先表单。非受控 reset 恢复 `defaultValue`，受控值由业务响应重置请求。
-- 单选、多选、分支与叶子统一用末端对号表示选中，级联半选使用横线；正文保持正常颜色和字重，中性底只用于悬停和键盘高亮。展开箭头位于行首，与选择标记分开。
+- 声明 `HiddenInput` 部件才参与原生表单；`form` 指向的 ID 不存在时不回退祖先表单。非受控 reset 恢复 `defaultValue`，受控值由业务响应重置请求。
+- 单选用行尾对号表示选中；多选换成行首勾选框，排在展开箭头之后、文字之前，一眼看得出点行是勾上这一项、而不是换掉已选的那一项。分支与叶子用同一种标记，级联半选在方框里画横杠；正文保持正常颜色，中性底只用于悬停和键盘高亮。
 - `cascade` 与 `checkedStrategy` 决定勾选是否带子级、回显给哪一层。
 - 节点可逐条声明语气，不向下传导；叶子行与分支行同样表达。
 - 节点可写副文本，第 2 行放一句解释，不进连打检索串。
-- 节点行尾留一格给作者（计数、徽标）；行首那一格归勾选框与展开箭头。
-- `searchable` 在浮层顶部放一个搜索框（`input` 部件，排在 `tree` 之前），展开时焦点先落在框上。输入即按 `filter`（缺省为标签大小写不敏感包含）裁树：命中节点连同整棵子树留下，祖先保留并自动展开；搜索里的展开单独记，不改写 `expandedValue`。手写的整棵树里没命中的节点由连接层带 `hidden` 收起，没有命中时空态改说 `translations.noMatch`。搜索框与命令面板、级联选择、穿梭框的搜索框同一种写法：控件高与字号随尺寸档，只画一道面内分隔的下划线，聚焦不画环（插入符就是焦点指示），占位文字取 `translations.searchPlaceholder`（缺省「Search options」，十种内建语言包各有一句，作者可以覆盖），与其它字段同一支前景。树里打可打印字符会接到检索词末尾并把焦点交回搜索框，下方向键从框进树，Escape 先清空检索词；收起浮层即清空。
-- 大树接 [虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。键盘、连打检索与展开时的锚点都按完整可见行的数据算，焦点由桥把目标行滚进窗口再交接。窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上；`virtualizer` 与 `searchable` 不能同开。
-- 支持只选叶子不选分支、子节点异步加载：节点用 `hasChildren: true` 声明懒分支，首次展开由 `loadChildren({ node, signal })` 获取直接子项；失败保留 cause，默认 `branch-error` 与 `branch-retry-trigger` 直接可用。
-- 整树空（`empty`）与在途（`loading`）默认自动渲染；collection 看有效树长度，手写节点由适配器只上报挂载事实、Headless 统一判空。`loading` 为真时树报 `aria-busy`，空态让位；作者写同名部件时保留作者结构与文案。
-- 输入框保持实体；浮层使用 M2 磨砂材质、内侧顶光和四向短位移，不缩放树中文字。树、空态与加载态共用一个外壳，底部操作使用同材质分隔线；滚动归树，搜索框与底部操作区钉在树的上下沿不随行滚走；增强对比度时材质自动实体化。面板与字段盒等宽，长节点在行里截断、不撑宽面板；字段盒比可用区还宽时收成可用宽度。
-- 仅 `{ hasChildren: true, children: undefined }` 触发 `loadChildren({ node, signal })`；`children: []` 是已知为空目录，永不请求。成功子项、可见行、键盘导航与级联选择由 headless 的同一有效树计算，三端不各自缓存结果。
-- 分支状态不互相降级：`api.branchLoadState(value)` 公开 `idle` / `loading` / `loaded` / `error`；`loaded` 的 `empty` 明确区分成功空数组，`error` 保留原始 cause。默认结构提供 `branch-loading`、`branch-error`、`branch-retry-trigger`、`branch-empty`，也可用同名部件替换文案；错误分支行上的 Enter/Space 是不破坏 tree roving 的正式键盘重试入口。
-- `onBranchLoadStart`、`onBranchLoad`、`onBranchLoadError`（三端事件为 `branch-load-start` / `branch-load` / `branch-load-error`）公开有效请求生命周期。分支或整浮层收起、重试、节点移除/同 value 换代、组件卸载都会中止并作废旧请求；迟到兑现或拒绝不能写回当前树，也不发成功/失败事件。
-- 占位态：首次加载时在途占位在文案前转一枚加载环；已有选项时后台刷新保留上一帧、只报 `aria-busy`，选项照常可选、不淡化（淡到禁用透明度会把文字压到 4.5:1 以下），在途占位让位；空态与加载文字取次要文字、上下内距一档。分支首次展开取子项时同样在子层的位置画这一副：在途一枚加载环 + 文案，失败一枚警示字形 + 说明与重试钮，成功为空一句文案。
+- 节点行尾留一格给作者（计数、徽标）；行首归展开箭头，多选的勾选框紧随其后。
+- `searchable` 在浮层顶部放一个搜索框：命中节点连同整棵子树留下，祖先保留并自动展开；搜索里的展开单独记，不改写 `expandedValue`。手写的整棵树里没命中的节点由连接层带 `hidden` 收起，没有命中时空态改说 `translations.noMatch`。搜索框与命令面板、级联选择、穿梭框的搜索框同一种写法：控件高与字号随尺寸档，只画一道面内分隔的下划线，聚焦不画环（插入符就是焦点指示），占位文字取 `translations.searchPlaceholder`（缺省「Search options」，十种内建语言包各有一句，作者可以覆盖），与其它字段同一支前景。
+- 支持只选叶子不选分支。
+- 懒加载：只有 `{ hasChildren: true, children: undefined }` 的节点在首次展开时由 `loadChildren({ node, signal })` 取回直接子项；`children: []` 是已知为空的目录，永不请求。成功子项、可见行、键盘导航与级联选择由同一棵有效树计算，三端不各自缓存结果。`api.branchLoadState(value)` 公开 `idle` / `loading` / `loaded` / `error`：`loaded` 的 `empty` 区分成功空数组，`error` 保留原始 cause。分支或整浮层收起、重试、节点移除或同 value 换代、组件卸载都会中止并作废旧请求，迟到的兑现或拒绝不写回当前树，也不发成功、失败事件。
+- 输入框保持实体；浮层使用实体弹出面（描边加投影）和四向短位移，不缩放树中文字。树、空态与加载态共用一个外壳，底部操作使用同材质分隔线；滚动归树，搜索框与底部操作区钉在树的上下沿不随行滚走；增强对比度时材质自动实体化。面板与字段盒等宽，长节点在行里截断、不撑宽面板；字段盒比可用区还宽时收成可用宽度。
+- 表格每行一个树选择时，用 `lazyMount` 推迟、`unmountOnExit` 收回树与搜索框的挂载；展开状态记在组件里、不随卸载丢掉，触发器里的选中文字与标签按 `collection` 算，不受这两项影响。Web Components 生成的树照同一规则增删；手写的树写进 content 里一个 `<template>`，按同一规则克隆或撤走。
+- 占位态照[集合的占位规则](../design/patterns#占位态)；分支首次展开取子项时同样在子层的位置画这一副：在途一枚加载环 + 文案，失败一枚警示字形 + 说明与重试钮，成功为空一句文案。
 
 ### 组合
 
 - 外层放[表单字段](./field)。
+- 大树接[虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。焦点由桥把目标行滚进窗口再交接；窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上。
 
 ### 最佳实践
 
 - 大树开启 `searchable` 或接虚拟列表（两者择一），逐级展开查找节点很慢。
-- 无头用法需要按 `api.value` 遍历，为每个值调用 `api.getHiddenInputProps({ value })` 并渲染原生 input；旧的无参调用与 CSV 提交合同已删除。Vue/React 的 `HiddenInput` 部件自动铺开，Web Components 仍只需声明一个原生 `input[data-xh-part="hidden-input"]`，额外字段由宿主管理。
+- 无头用法需要按 `api.value` 遍历，为每个值调用 `api.getHiddenInputProps({ value })` 并渲染原生 input；无参调用给的是必填且没选值时的空值占位。Vue/React 的 `HiddenInput` 部件自动铺开，Web Components 仍只需声明一个原生 `input[data-xh-part="hidden-input"]`，额外字段由宿主管理。
 - 明确只能选叶子还是分支也可选，并在界面上让分支的可点性可见。
 - 自定义 `branch-control` 与 `item` 都应包含 `item-indicator`，分支标记直接读取所属分支的选择与半选状态，不另写状态判定或自绘复选框。Vue / React 自动结构已提供此部件。
 
@@ -3293,8 +4152,8 @@ function indent(level: number): Record<string, string> {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tree-select>` |
-| Vue 组件 | `XhTreeSelectBranch` `XhTreeSelectBranchContent` `XhTreeSelectBranchControl` `XhTreeSelectBranchEmpty` `XhTreeSelectBranchError` `XhTreeSelectBranchIndicator` `XhTreeSelectBranchLoading` `XhTreeSelectBranchRetryTrigger` `XhTreeSelectBranchText` `XhTreeSelectBranchTrigger` `XhTreeSelectClearTrigger` `XhTreeSelectContent` `XhTreeSelectControl` `XhTreeSelectEmpty` `XhTreeSelectFooter` `XhTreeSelectHiddenInput` `XhTreeSelectIndicator` `XhTreeSelectInput` `XhTreeSelectItem` `XhTreeSelectItemDeleteTrigger` `XhTreeSelectItemDescription` `XhTreeSelectItemIndicator` `XhTreeSelectItemSuffix` `XhTreeSelectItemText` `XhTreeSelectLabel` `XhTreeSelectLoading` `XhTreeSelectOverflowTag` `XhTreeSelectPositioner` `XhTreeSelectRoot` `XhTreeSelectTag` `XhTreeSelectTagLabel` `XhTreeSelectTagList` `XhTreeSelectTree` `XhTreeSelectTrigger` `XhTreeSelectValueText` |
-| 组合式函数 | `useTreeSelect` |
+| Vue / React 组件 | `XhTreeSelectBranch` `XhTreeSelectBranchContent` `XhTreeSelectBranchControl` `XhTreeSelectBranchEmpty` `XhTreeSelectBranchError` `XhTreeSelectBranchIndicator` `XhTreeSelectBranchLoading` `XhTreeSelectBranchRetryTrigger` `XhTreeSelectBranchText` `XhTreeSelectBranchTrigger` `XhTreeSelectClearTrigger` `XhTreeSelectContent` `XhTreeSelectControl` `XhTreeSelectEmpty` `XhTreeSelectFooter` `XhTreeSelectHiddenInput` `XhTreeSelectIndicator` `XhTreeSelectInput` `XhTreeSelectItem` `XhTreeSelectItemDeleteTrigger` `XhTreeSelectItemDescription` `XhTreeSelectItemIndicator` `XhTreeSelectItemSuffix` `XhTreeSelectItemText` `XhTreeSelectLabel` `XhTreeSelectLoading` `XhTreeSelectOverflowTag` `XhTreeSelectPositioner` `XhTreeSelectRoot` `XhTreeSelectTag` `XhTreeSelectTagLabel` `XhTreeSelectTagList` `XhTreeSelectTree` `XhTreeSelectTrigger` `XhTreeSelectValueText` |
+| Vue 组合式函数 | `useTreeSelect` |
 | 状态机 | `treeSelectMachine` |
 | 皮肤 | `@xihan-ui/styles/tree-select.css` |
 
@@ -3311,10 +4170,12 @@ function indent(level: number): Record<string, string> {
 | `defaultValue` | `string \| string[]` |  |  |
 | `expandedValue` | `string[]` |  | 展开集合。提供即受控，语义同上。 |
 | `defaultExpandedValue` | `string[]` |  |  |
+| `defaultExpandAll` | `boolean` |  | 非受控的初始展开：展开全部已有子项的分支。挂载时 collection 还是空的（数据晚到），等第一份非空的到了再展开， 之后不再跟随。还没取回子项的懒分支不在其列，不会一挂上就把每个懒分支都请求一遍。 同时给了 defaultExpandedValue 时以它为准；受控（给了 expandedValue）时无效。 |
 | `open` | `boolean` |  | 展开态。提供即受控：内部不再自行修改，只发 onOpenChange。 |
 | `defaultOpen` | `boolean` |  |  |
 | `multiple` | `boolean` |  | 多选：选中为集合，选中后浮层不收起、焦点留在树中以便继续选择；已选项在触发器里排成标签。 |
 | `maxTagCount` | `number` |  | 多选标签最多显示的数量，其余折叠进 overflowCount、合成 +N 标签；默认 3。 |
+| `maxSelected` | `number` |  | 多选下最多选几项，只在不开 cascade 时生效：级联勾选一次带上整枝，对外值的条数又随收敛策略变，上限在那里没有唯一的算法。 选满后没选中的节点转 aria-disabled、点击与确认键都选不进去，但方向键照样落得上去、分支照常展开—— 里面可能有要点掉的已选项；已选的照旧可以点掉，点掉一个即腾出名额。 只拦用户这一路的加选，setValue 与受控 value 原样收下。非整数向下取整，小于 1 或不是有限数时不设上限；单选下不生效。 |
 | `searchable` | `boolean` |  | 浮层内搜索：input 部件可用，展开时焦点先落在搜索框上，输入即按 filter 把树裁到只剩命中的那几枝， 命中节点的祖先自动展开。关闭时搜索框仍在 DOM 中但带 hidden。收起浮层即清空检索词。 |
 | `filter` | `TreeSelectFilter` |  | 自定义匹配规则；缺省为标签大小写不敏感包含。 |
 | `cascade` | `boolean` |  | 多选下父子级联勾选：点击分支整枝传导、子全勾父勾、部分勾选半选， 禁用子树整棵冻结。默认 false（朴素切换）；单选下无效。 |
@@ -3329,9 +4190,11 @@ function indent(level: number): Record<string, string> {
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定触发框与树节点行的几何档位。 |
 | `placeholder` | `string` |  | 无选中时 value-text 显示的占位文字。 |
 | `translations` | `Partial<TreeSelectTranslations>` |  | 读屏文案，默认英文。 |
-| `placement` | `Placement` |  |  |
-| `offset` | `number` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `loop` | `boolean` |  | 上下键到达首尾是否回绕，默认 false。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的树与搜索框，默认 false。页面上树选择很多（表格每行一个）时， 收起态每个实例背着的整棵树是挂载开销的大头。positioner、content 与空态、在途两个占位照旧常驻，触发器的 aria-controls 始终指得到它。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的树与搜索框，默认 false；下次展开重新挂载。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr；只对调左右方向键的展开 / 收起语义。 |
 | `name` | `string` |  | 表单字段名。提供后表单出口才带 name，选中值随表单一并提交。 |
 | `form` | `string` |  | 原生表单 ID；显式关联外部表单，提交与 reset 使用同一所有者。 |
@@ -3354,19 +4217,19 @@ function indent(level: number): Record<string, string> {
 | `disabled` | `boolean` |  | 节点禁用：方向键与连打检索跳过它，但它仍可聚焦、仍是导航起点。不向下传导给子节点。 |
 | `value` | `string` | 是 |  |
 | `label` | `string` |  | 展示名，也是连打检索与分支可及名的取字来源；默认回退为 value。 |
-| `draggable` | `boolean` |  | 写 false 时这一个节点拖不起来（nodeDraggable 开着时指针按住、Alt + 方向键都不搬它）， 照常能选、能展开、能当别的节点的落点。缺省可拖。不向下传导给子节点。 |
+| `draggable` | `boolean` |  | 写 false 时这一个节点拖不起来（nodeReorderable 开着时指针按住、Alt + 方向键都不搬它）， 照常能选、能展开、能当别的节点的落点。缺省可拖。不向下传导给子节点。 |
 | `tone` | `Tone` |  | 该节点自身的性质：已失效的写 danger、需要留意的写 warning。不写即与其余节点同档， 也不向下传导给子节点——每一层各自声明。只换字色与悬停 / 按下的面，不改字重与缩进， 也不表达选中或校验；选中的标记与禁用都压过它。彩字不是唯一通道，要紧的差别仍要配图标。 |
 | `description` | `string` |  | 副文本：叶子写入 item-description、分支写入 branch-description 部件；未提供时本条不铺该部件。 它是第 2 行的说明，跟着条目走 muted 档，不跟语气；放不下一行的解释才用它， 一句话能说清的写进 label。 |
 | `childrenOrientation` | `Orientation` |  | 该层子节点的排布方式，由作者在数据上标注。提供后以它为准，`vertical` 也优先于树级的 `leafOrientation`；未提供时才回退为 `leafOrientation` 加子节点全是叶子的结构判据。 标注在哪一层，横向排布就只落在哪一层：菜单授权中标注在按钮的父菜单上，其他目录不受影响， 也不随子节点增减漂移。只影响排布，不改变键盘。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `TreeSelectValueChangeDetails` | 选中集合变化；detail 为 `{ value: string[] }` |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 | `expanded-value-change` | `TreeSelectExpandedValueChangeDetails` | 展开集合变化；detail 为 `{ value: string[] }` |
 | `open-change` | `TreeSelectOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
 | `branch-load-start` | `TreeSelectBranchLoadStartDetails` | 分支请求开始；detail 为 `{ value, node, reason }` |
@@ -3458,6 +4321,7 @@ function indent(level: number): Record<string, string> {
 | `canClear` | `boolean` | 清空按钮当前是否可按。 |
 | `tags` | `TreeSelectTagMeta[]` | 可见标签（受 maxTagCount 截断），与 value 同序；文字取自 collection 的 label。 |
 | `overflowCount` | `number` | 被 maxTagCount 折叠的标签数。 |
+| `maxSelected` | `number \| null` | 生效的多选上限；单选、开了级联或没设上限时为 null。 |
 | `overflowText` | `string` | +N 标签显示的文字（由 translations.overflowTag 计算）；没有折叠的标签时为空串。 |
 | `isSelected` | `(value: string) => boolean` |  |
 | `isIndeterminate` | `(value: string) => boolean` | 级联模式下该分支是否半选（有效叶后代部分勾选）；非级联恒为 false。 |
@@ -3469,6 +4333,8 @@ function indent(level: number): Record<string, string> {
 | `setInputValue` | `(next: string) => void` | 改写检索词，与在搜索框里输入同一语义。 |
 | `expand` | `(value: string) => void` |  |
 | `collapse` | `(value: string) => void` |  |
+| `expandAll` | `() => void` | 展开全部已有子项的分支；已展开的保持不动，还没取回子项的懒分支不去取。 |
+| `collapseAll` | `() => void` | 收起全部分支。 |
 | `retryBranch` | `(value: string) => void` | 失败后重新取该分支；非懒分支与未知 value 不产生副作用。 |
 | `select` | `(value: string) => void` | 单选替换、多选切换，与点击节点同一语义。 |
 | `clear` | `() => void` |  |
@@ -3508,6 +4374,7 @@ function indent(level: number): Record<string, string> {
 | `getLoadingProps` | `() => T['element']` | 在途占位：与空态占位同一位置，两者不同时显示：加载期间显示它，空态让位。 collection 与手写节点都由连接层按 Headless 空态收放。 |
 | `getFooterProps` | `() => T['element']` | 浮层底部的操作区：放在 content 中、tree 的兄弟，不进入树的拥有关系，方向键也无法到达。 |
 | `getHiddenInputProps` | `(props?: { value: string }) => T['input']` | 一个选中值的表单影子；不给 value 是必填且没选值时的空值占位，带原生 required。 |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的树与搜索框此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner、content 与空态、在途两个占位不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -3557,31 +4424,31 @@ function indent(level: number): Record<string, string> {
 | `trigger` | `role` | 'combobox' |
 | `indicator` | `aria-hidden` | 'true' |
 | `clear-trigger` | `aria-label` | translations.clearTrigger |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `input` | `aria-controls` | `tree` 部件的 id |
 | `input` | `aria-label` | translations.searchInput |
-| `tree` | `aria-busy` | 'true' \| undefined |
+| `tree` | `aria-busy` | 'true'（条件成立时才出现） |
 | `tree` | `aria-disabled` | 'true' \| 'false' |
 | `tree` | `aria-label` | translations.tree |
 | `tree` | `aria-labelledby` | `label` 部件的 id `value-text` 部件的 id \| `trigger` 部件的 id `value-text` 部件的 id \| `value-text` 部件的 id |
 | `tree` | `aria-multiselectable` | 'true' \| 'false' |
 | `tree` | `role` | 'tree' |
-| `item` | `aria-checked` | 'true' \| 'mixed' \| 'false' \| undefined |
+| `item` | `aria-checked` | 'true' \| 'mixed' \| 'false'（条件成立时才出现） |
 | `item` | `aria-disabled` | 'true' \| 'false' |
-| `item` | `aria-level` | meta?.level |
-| `item` | `aria-posinset` | meta?.posInSet |
+| `item` | `aria-level` | 数值（条件成立时才出现） |
+| `item` | `aria-posinset` | 数值（条件成立时才出现） |
 | `item` | `aria-selected` | 'true' \| 'false' |
-| `item` | `aria-setsize` | meta?.setSize |
+| `item` | `aria-setsize` | 数值（条件成立时才出现） |
 | `item` | `role` | 'treeitem' |
 | `item-indicator` | `aria-hidden` | 'true' |
-| `branch` | `aria-busy` | 'true' \| undefined |
-| `branch` | `aria-checked` | 'true' \| 'mixed' \| 'false' \| undefined |
+| `branch` | `aria-busy` | 'true'（条件成立时才出现） |
+| `branch` | `aria-checked` | 'true' \| 'mixed' \| 'false'（条件成立时才出现） |
 | `branch` | `aria-disabled` | 'true' \| 'false' |
 | `branch` | `aria-expanded` | 'true' \| 'false' |
-| `branch` | `aria-level` | meta?.level |
-| `branch` | `aria-posinset` | meta?.posInSet |
+| `branch` | `aria-level` | 数值（条件成立时才出现） |
+| `branch` | `aria-posinset` | 数值（条件成立时才出现） |
 | `branch` | `aria-selected` | 'true' \| 'false' |
-| `branch` | `aria-setsize` | meta?.setSize |
+| `branch` | `aria-setsize` | 数值（条件成立时才出现） |
 | `branch` | `role` | 'treeitem' |
 | `branch-trigger` | `aria-hidden` | 'true' |
 | `branch-indicator` | `aria-hidden` | 'true' |
@@ -3616,14 +4483,14 @@ function indent(level: number): Record<string, string> {
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `label` | `data-required` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
 | `control` | `data-state` | 'open' \| 'closed' |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
@@ -3640,6 +4507,7 @@ function indent(level: number): Record<string, string> {
 | `indicator` | `data-clearable` | ''（条件成立时才出现） |
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -3647,13 +4515,14 @@ function indent(level: number): Record<string, string> {
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
-| `positioner` | `data-variant` | props.variant |
+| `positioner` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
 | `content` | `data-state` | 'open' \| 'closed' |
@@ -3667,7 +4536,7 @@ function indent(level: number): Record<string, string> {
 | `item` | `data-indeterminate` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
 | `item` | `data-selected` | ''（条件成立时才出现） |
-| `item` | `data-tone` | metaOf(v)?.tone |
+| `item` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `item` | `data-xh-collection-context` | 'overlay' |
 | `item` | `data-xh-collection-item` | '' |
 | `item` | `data-xh-collection-size` | props.size |
@@ -3690,13 +4559,15 @@ function indent(level: number): Record<string, string> {
 | `item-indicator` | `data-highlighted` | ''（条件成立时才出现） |
 | `item-indicator` | `data-indeterminate` | ''（条件成立时才出现） |
 | `item-indicator` | `data-selected` | ''（条件成立时才出现） |
-| `item-indicator` | `data-xh-collection-slot` | 'indicator' |
+| `item-indicator` | `data-xh-check-mark` | 'checked' \| 'indeterminate' \| 'unchecked'（条件成立时才出现） |
+| `item-indicator` | `data-xh-check-mark-profile` | 'box'（条件成立时才出现） |
+| `item-indicator` | `data-xh-collection-slot` | 'check' \| 'indicator' |
 | `branch` | `data-disabled` | ''（条件成立时才出现） |
 | `branch` | `data-empty` | ''（条件成立时才出现） |
 | `branch` | `data-error` | ''（条件成立时才出现） |
 | `branch` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch` | `data-load-state` | branchLoadState(v)?.status |
+| `branch` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch` | `data-loading` | ''（条件成立时才出现） |
 | `branch` | `data-selected` | ''（条件成立时才出现） |
 | `branch` | `data-state` | 'open' \| 'closed' |
@@ -3705,12 +4576,12 @@ function indent(level: number): Record<string, string> {
 | `branch-control` | `data-error` | ''（条件成立时才出现） |
 | `branch-control` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-control` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-control` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-control` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-control` | `data-loading` | ''（条件成立时才出现） |
 | `branch-control` | `data-pressed` | ''（条件成立时才出现） |
 | `branch-control` | `data-selected` | ''（条件成立时才出现） |
 | `branch-control` | `data-state` | 'open' \| 'closed' |
-| `branch-control` | `data-tone` | metaOf(v)?.tone |
+| `branch-control` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `branch-control` | `data-xh-collection-context` | 'overlay' |
 | `branch-control` | `data-xh-collection-item` | '' |
 | `branch-control` | `data-xh-collection-size` | props.size |
@@ -3719,27 +4590,29 @@ function indent(level: number): Record<string, string> {
 | `branch-trigger` | `data-error` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-trigger` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-trigger` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-trigger` | `data-loading` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-selected` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-state` | 'open' \| 'closed' |
 | `branch-trigger` | `data-xh-collection-slot` | 'prefix' |
+| `branch-trigger` | `data-xh-glyph` | '' |
 | `branch-indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-empty` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-error` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-indicator` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-indicator` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-indicator` | `data-loading` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-selected` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
 | `branch-indicator` | `data-xh-collection-slot` | 'prefix' |
+| `branch-indicator` | `data-xh-glyph` | '' |
 | `branch-text` | `data-disabled` | ''（条件成立时才出现） |
 | `branch-text` | `data-empty` | ''（条件成立时才出现） |
 | `branch-text` | `data-error` | ''（条件成立时才出现） |
 | `branch-text` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-text` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-text` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-text` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-text` | `data-loading` | ''（条件成立时才出现） |
 | `branch-text` | `data-selected` | ''（条件成立时才出现） |
 | `branch-text` | `data-state` | 'open' \| 'closed' |
@@ -3749,7 +4622,7 @@ function indent(level: number): Record<string, string> {
 | `branch-content` | `data-error` | ''（条件成立时才出现） |
 | `branch-content` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-content` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-content` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-content` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-content` | `data-loading` | ''（条件成立时才出现） |
 | `branch-content` | `data-selected` | ''（条件成立时才出现） |
 | `branch-content` | `data-state` | 'open' \| 'closed' |
@@ -3758,7 +4631,7 @@ function indent(level: number): Record<string, string> {
 | `branch-loading` | `data-error` | ''（条件成立时才出现） |
 | `branch-loading` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-loading` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-loading` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-loading` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-loading` | `data-loading` | ''（条件成立时才出现） |
 | `branch-loading` | `data-selected` | ''（条件成立时才出现） |
 | `branch-loading` | `data-state` | 'open' \| 'closed' |
@@ -3768,7 +4641,7 @@ function indent(level: number): Record<string, string> {
 | `branch-error` | `data-error` | ''（条件成立时才出现） |
 | `branch-error` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-error` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-error` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-error` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-error` | `data-loading` | ''（条件成立时才出现） |
 | `branch-error` | `data-selected` | ''（条件成立时才出现） |
 | `branch-error` | `data-state` | 'open' \| 'closed' |
@@ -3777,7 +4650,7 @@ function indent(level: number): Record<string, string> {
 | `branch-retry-trigger` | `data-error` | ''（条件成立时才出现） |
 | `branch-retry-trigger` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-retry-trigger` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-retry-trigger` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-retry-trigger` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-retry-trigger` | `data-loading` | ''（条件成立时才出现） |
 | `branch-retry-trigger` | `data-selected` | ''（条件成立时才出现） |
 | `branch-retry-trigger` | `data-state` | 'open' \| 'closed' |
@@ -3786,16 +4659,18 @@ function indent(level: number): Record<string, string> {
 | `branch-empty` | `data-error` | ''（条件成立时才出现） |
 | `branch-empty` | `data-highlighted` | ''（条件成立时才出现） |
 | `branch-empty` | `data-indeterminate` | ''（条件成立时才出现） |
-| `branch-empty` | `data-load-state` | branchLoadState(v)?.status |
+| `branch-empty` | `data-load-state` | 'loading' \| 'idle' \| 'loaded' \| 'error'（条件成立时才出现） |
 | `branch-empty` | `data-loading` | ''（条件成立时才出现） |
 | `branch-empty` | `data-selected` | ''（条件成立时才出现） |
 | `branch-empty` | `data-state` | 'open' \| 'closed' |
 | `empty` | `data-state` | 'open' \| 'closed' |
+| `empty` | `data-xh-placeholder` | 'empty' |
 | `loading` | `data-loading` | ''（条件成立时才出现） |
 | `loading` | `data-state` | 'open' \| 'closed' |
 | `loading` | `data-xh-loading-ring` | '' |
+| `loading` | `data-xh-placeholder` | 'loading' |
 | `footer` | `data-state` | 'open' \| 'closed' |
-| `overflow-tag` | `data-count` | String(overflowCount) |
+| `overflow-tag` | `data-count` | 数值 |
 | `tag` | `data-value` | itemValue(el) |
 
 <!-- xh-component-tokens:start -->
@@ -3805,13 +4680,13 @@ function indent(level: number): Record<string, string> {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-tree-select-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | tree-select 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-tree-select-action-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | tree-select 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-tree-select-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | tree-select 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-tree-select-action-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | tree-select 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-tree-select-action-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-field-clear` | tree-select 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-tree-select-action-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | tree-select 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-tree-select-action-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear` | tree-select 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-tree-select-action-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | tree-select 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-tree-select-action-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | tree-select 的 clear-trigger 部件 font-size 覆盖槽。 |
-| `--xh-tree-select-action-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-circle` | tree-select 的 clear-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-tree-select-action-radius` | `clear-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle` | tree-select 的 clear-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-tree-select-action-size` | `clear-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | tree-select 的 clear-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-tree-select-branch-content-gap` | `branch-content` | `gap` | `default` | `--xh-list-option-gap` | tree-select 的 branch-content 部件 gap 覆盖槽。 |
 | `--xh-tree-select-branch-error-fg` | `branch-error` | `background-color` | `default` | `--xh-fg-danger` | tree-select 的 branch-error 部件 background-color 覆盖槽。 |
@@ -3831,7 +4706,7 @@ function indent(level: number): Record<string, string> {
 | `--xh-tree-select-content-max-w` | `content` | `max-inline-size` | `default` | `none` | tree-select 的 content 部件 max-inline-size 覆盖槽。 |
 | `--xh-tree-select-content-min-w` | `content` | `inline-size` | `default` | `--xh-overlay-menu-min-w` | tree-select 的 content 部件 inline-size 覆盖槽。 |
 | `--xh-tree-select-content-px` | `content` | `padding-inline` | `default` | `--xh-space-1` | tree-select 的 content 部件 padding-inline 覆盖槽。 |
-| `--xh-tree-select-content-py` | `content` | `padding-block` | `default` | `--xh-space-1` | tree-select 的 content 部件 padding-block 覆盖槽。 |
+| `--xh-tree-select-content-py` | `content` | `padding-block` | `default` | `--xh-surface-pad-xs` | tree-select 的 content 部件 padding-block 覆盖槽。 |
 | `--xh-tree-select-content-radius` | `content` | `border-radius` | `default` | `--xh-shape-overlay` | tree-select 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-tree-select-content-shadow` | `content` | `box-shadow` | `not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-shadow` | tree-select 的 content 部件 box-shadow 覆盖槽。 |
 | `--xh-tree-select-control-bg` | `control` | `background-color` | `xh-field-chrome` | `--xh-_field-variant-bg-rest` | tree-select 的 control 部件 background-color 覆盖槽。 |
@@ -3850,10 +4725,10 @@ function indent(level: number): Record<string, string> {
 | `--xh-tree-select-control-radius` | `control` | `border-radius` | `xh-field-chrome` | `--xh-shape-control` | tree-select 的 control 部件 border-radius 覆盖槽。 |
 | `--xh-tree-select-control-shadow` | `control` | `box-shadow` | `xh-field-chrome` | `none` | tree-select 的 control 部件 box-shadow 覆盖槽。 |
 | `--xh-tree-select-control-w` | `root` | `inline-size`<br>`min-inline-size` | `default` | `--xh-control-w` | tree-select 的 root 部件 inline-size、min-inline-size 覆盖槽。 |
-| `--xh-tree-select-empty-fg` | `empty` | `color` | `default` | `--xh-material-frosted-fg-muted` | tree-select 的 empty 部件 color 覆盖槽。 |
-| `--xh-tree-select-empty-font-size` | `empty` | `font-size` | `default` | `--xh-_tree-select-font-size` | tree-select 的 empty 部件 font-size 覆盖槽。 |
-| `--xh-tree-select-empty-px` | `empty` | `padding-inline` | `default` | `--xh-_tree-select-row-px` | tree-select 的 empty 部件 padding-inline 覆盖槽。 |
-| `--xh-tree-select-empty-py` | `empty` | `padding-block` | `default` | `--xh-space-3` | tree-select 的 empty 部件 padding-block 覆盖槽。 |
+| `--xh-tree-select-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | tree-select 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-tree-select-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_tree-select-font-size` | tree-select 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-tree-select-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_tree-select-row-px` | tree-select 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-tree-select-empty-py` | `empty` | `--xh-placeholder-py` | `default` | `--xh-space-3` | tree-select 的 empty 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-tree-select-footer-border` | `footer` | `border-block-start` | `default` | `--xh-material-frosted-separator` | tree-select 的 footer 部件 border-block-start 覆盖槽。 |
 | `--xh-tree-select-footer-fg` | `footer` | `color` | `default` | `--xh-material-frosted-fg-muted` | tree-select 的 footer 部件 color 覆盖槽。 |
 | `--xh-tree-select-footer-font-size` | `footer` | `font-size` | `default` | `--xh-text-secondary-size` | tree-select 的 footer 部件 font-size 覆盖槽。 |
@@ -3872,14 +4747,22 @@ function indent(level: number): Record<string, string> {
 | `--xh-tree-select-input-px` | `input` | `padding-inline` | `default` | `--xh-_tree-select-px` | tree-select 的 input 部件 padding-inline 覆盖槽。 |
 | `--xh-tree-select-item-bg-hover` | `branch`<br>`branch-control`<br>`item` | `background-color` | `disabled`<br>`error`<br>`focus-visible`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`is(:hover, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`not([data-disabled])`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle` | tree-select 的 branch、branch-control、item 部件 background-color 覆盖槽。 |
 | `--xh-tree-select-item-bg-pressed` | `branch-control`<br>`item` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`not([data-disabled])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-bg-subtle-hover` | tree-select 的 branch-control、item 部件 background-color 覆盖槽。 |
-| `--xh-tree-select-item-check-fg` | `branch-control`<br>`item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-tree-select-item-indicator-fg` | tree-select 的 branch-control、item 部件 color 覆盖槽。 |
+| `--xh-tree-select-item-check-fg` | `branch-control`<br>`item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-_tree-select-accent` | tree-select 的 branch-control、item 部件 color 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-bg` | `item-indicator` | `background-color` | `xh-check-mark` | `transparent` | tree-select 的 item-indicator 部件 background-color 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-bg-checked` | `item-indicator` | `background-color`<br>`border-color` | `is([data-xh-check-mark='checked'], [data-xh-check-mark='indeterminate'])`<br>`xh-check-mark=checked`<br>`xh-check-mark=indeterminate` | `--xh-bg-brand` | tree-select 的 item-indicator 部件 background-color、border-color 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-bg-disabled` | `item-indicator` | `background-color` | `disabled`<br>`xh-check-mark` | `--xh-bg-subtle` | tree-select 的 item-indicator 部件 background-color 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-border` | `item-indicator` | `border` | `xh-check-mark` | `--xh-border-strong` | tree-select 的 item-indicator 部件 border 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-border-disabled` | `item-indicator` | `border-color` | `disabled`<br>`xh-check-mark` | `--xh-border-default` | tree-select 的 item-indicator 部件 border-color 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-border-hover` | `branch-control`<br>`item`<br>`item-indicator` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`is([data-scope='tree-select'][data-part='item'], [data-scope='tree-select'][data-part='branch-control'])`<br>`not([aria-disabled='true'], [data-disabled])`<br>`not([data-disabled])`<br>`xh-check-mark=unchecked` | `--xh-border-control-hover` | tree-select 的 branch-control、item、item-indicator 部件 border-color 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-fg` | `item-indicator` | `--xh-check-mark-fg` | `xh-check-mark` | `--xh-fg-on-brand` | tree-select 的 item-indicator 部件 --xh-check-mark-fg 覆盖槽。 |
+| `--xh-tree-select-item-checkbox-radius` | `item-indicator` | `border-radius` | `xh-check-mark` | `--xh-shape-inset` | tree-select 的 item-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-tree-select-item-fg` | `branch-control`<br>`item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-material-frosted-fg` | tree-select 的 branch-control、item 部件 color 覆盖槽。 |
 | `--xh-tree-select-item-fg-selected` | `branch-control`<br>`item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-tree-select-item-fg` | tree-select 的 branch-control、item 部件 color 覆盖槽。 |
 | `--xh-tree-select-item-font-size` | `branch-control`<br>`item` | `font-size` | `default` | `--xh-_tree-select-font-size` | tree-select 的 branch-control、item 部件 font-size 覆盖槽。 |
 | `--xh-tree-select-item-font-weight-selected` | `branch-control`<br>`item` | `font-weight` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=overlay` | `--xh-font-weight-medium` | tree-select 的 branch-control、item 部件 font-weight 覆盖槽。 |
-| `--xh-tree-select-item-gap` | `branch-control`<br>`item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_tree-select-gap` | tree-select 的 branch-control、item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
-| `--xh-tree-select-item-indicator-fg` | `branch-control`<br>`item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`state=checked`<br>`xh-collection-context=overlay`<br>`xh-collection-slot=indicator` | `--xh-_tree-select-accent` | tree-select 的 branch-control、item 部件 color 覆盖槽。 |
-| `--xh-tree-select-item-indicator-size` | `item-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | tree-select 的 item-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
+| `--xh-tree-select-item-gap` | `branch-control`<br>`item` | `margin-inline-end`<br>`margin-inline-start` | `default`<br>`xh-collection-slot=check`<br>`xh-collection-slot=check-lead`<br>`xh-collection-slot=indicator`<br>`xh-collection-slot=prefix`<br>`xh-collection-slot=shortcut`<br>`xh-collection-slot=suffix` | `--xh-_tree-select-gap` | tree-select 的 branch-control、item 部件 margin-inline-end、margin-inline-start 覆盖槽。 |
+| `--xh-tree-select-item-h` | `branch-control`<br>`item` | `min-block-size` | `default` | `--xh-_tree-select-row-h` | tree-select 的 branch-control、item 部件 min-block-size 覆盖槽。 |
+| `--xh-tree-select-item-indicator-size` | `item-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default`<br>`xh-check-mark` | `--xh-control-indicator-size` | tree-select 的 item-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
 | `--xh-tree-select-item-leading` | `branch-control`<br>`item` | `line-height` | `default` | `--xh-leading-normal` | tree-select 的 branch-control、item 部件 line-height 覆盖槽。 |
 | `--xh-tree-select-item-px` | `branch-control`<br>`item` | `padding-inline` | `default` | `--xh-_tree-select-row-px` | tree-select 的 branch-control、item 部件 padding-inline 覆盖槽。 |
 | `--xh-tree-select-item-py` | `branch-control`<br>`item` | `padding-block` | `default` | `--xh-_tree-select-row-py` | tree-select 的 branch-control、item 部件 padding-block 覆盖槽。 |
@@ -3890,10 +4773,10 @@ function indent(level: number): Record<string, string> {
 | `--xh-tree-select-label-font-weight` | `label` | `font-weight` | `default` | `--xh-text-label-weight` | tree-select 的 label 部件 font-weight 覆盖槽。 |
 | `--xh-tree-select-label-gap` | `label` | `margin-block-end` | `default` | `--xh-space-2` | tree-select 的 label 部件 margin-block-end 覆盖槽。 |
 | `--xh-tree-select-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | tree-select 的 positioner 部件 z-index 覆盖槽。 |
-| `--xh-tree-select-loading-fg` | `loading` | `color` | `default` | `--xh-material-frosted-fg-muted` | tree-select 的 loading 部件 color 覆盖槽。 |
-| `--xh-tree-select-loading-font-size` | `loading` | `font-size` | `default` | `--xh-_tree-select-font-size` | tree-select 的 loading 部件 font-size 覆盖槽。 |
-| `--xh-tree-select-loading-px` | `loading` | `padding-inline` | `default` | `--xh-_tree-select-row-px` | tree-select 的 loading 部件 padding-inline 覆盖槽。 |
-| `--xh-tree-select-loading-py` | `loading` | `padding-block` | `default` | `--xh-space-3` | tree-select 的 loading 部件 padding-block 覆盖槽。 |
+| `--xh-tree-select-loading-fg` | `loading` | `--xh-placeholder-fg` | `default` | `--xh-material-frosted-fg-muted` | tree-select 的 loading 部件 --xh-placeholder-fg 覆盖槽。 |
+| `--xh-tree-select-loading-font-size` | `loading` | `--xh-placeholder-font-size` | `default` | `--xh-_tree-select-font-size` | tree-select 的 loading 部件 --xh-placeholder-font-size 覆盖槽。 |
+| `--xh-tree-select-loading-px` | `loading` | `--xh-placeholder-px` | `default` | `--xh-_tree-select-row-px` | tree-select 的 loading 部件 --xh-placeholder-px 覆盖槽。 |
+| `--xh-tree-select-loading-py` | `loading` | `--xh-placeholder-py` | `default` | `--xh-space-3` | tree-select 的 loading 部件 --xh-placeholder-py 覆盖槽。 |
 | `--xh-tree-select-placeholder-fg` | `input`<br>`value-text` | `color` | `placeholder`<br>`xh-field-input` | `--xh-fg-subtle` | tree-select 的 input、value-text 部件 color 覆盖槽。 |
 | `--xh-tree-select-search-divider` | `input` | `border-block-end` | `default` | `--xh-material-frosted-separator` | tree-select 的 input 部件 border-block-end 覆盖槽。 |
 | `--xh-tree-select-tag-list-gap` | `tag-list` | `gap` | `xh-tag-list` | `--xh-space-1` | tree-select 的 tag-list 部件 gap 覆盖槽。 |
@@ -3908,7 +4791,7 @@ function indent(level: number): Record<string, string> {
 
 动效角色：按压 · 状态 · 切换 · 指示与换位 · 披露 · 出现 · 列表（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`-webkit-mask-size` · `background-color` · `border-color` · `color` · `mask-size` · `rotate` · `text-decoration-color` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`-webkit-mask-size` · `background-color` · `border-color` · `clip-path` · `color` · `mask-size` · `opacity` · `rotate` · `text-decoration-color` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 皮肤之外还有一段：退场由适配器的退场闸门把关，动画播完才真收起。
 

@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`anchor-data-nav`),t=e.content.firstElementChild;t.collection=[{value:`anchor-data-overview`,label:`概览`},{value:`anchor-data-install`,label:`安装`},{value:`anchor-data-theme`,label:`主题`},{value:`anchor-data-release`,label:`发布`}],t.target=document.getElementById(`anchor-data-scroll`),e.replaceWith(t)}export{e as default};

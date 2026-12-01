@@ -26,6 +26,15 @@ import { XhTimerRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTimerRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhTimerRoot autoStart />;
+}
+```
+
 ```html
 <xh-timer auto-start>
   <div data-xh-part="root">
@@ -60,12 +69,23 @@ const twoMinutes = 2 * 60 * 1000;
 </script>
 
 <template>
-  <XhTimerRoot countdown :start-ms="twoMinutes" auto-start />
+  <XhTimerRoot countdown :start-value="twoMinutes" auto-start />
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTimerRoot } from "@xihan-ui/react";
+
+const twoMinutes = 2 * 60 * 1000;
+
+export default function Demo(): ReactNode {
+  return <XhTimerRoot countdown startValue={twoMinutes} autoStart />;
+}
+```
+
 ```html
-<xh-timer countdown start-ms="120000" auto-start>
+<xh-timer countdown start-value="120000" auto-start>
   <div data-xh-part="root">
     <div data-xh-part="display">
       <span data-xh-part="item" unit="hours"></span>
@@ -106,6 +126,33 @@ const translations = { start: "开始", pause: "暂停", resume: "继续", reset
     <XhTimerControl />
   </XhTimerRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimerControl,
+  XhTimerDisplay,
+  XhTimerItem,
+  XhTimerRoot,
+  XhTimerSeparator,
+} from "@xihan-ui/react";
+
+// 起停钮的读屏名随动作换；钮里不写内容时组件照当前动作填同一句，看到的字与读到的名字不会对不上
+const translations = { start: "开始", pause: "暂停", resume: "继续", reset: "重置" };
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTimerRoot translations={translations}>
+      <XhTimerDisplay>
+        <XhTimerItem unit="minutes" />
+        <XhTimerSeparator>:</XhTimerSeparator>
+        <XhTimerItem unit="seconds" />
+      </XhTimerDisplay>
+      <XhTimerControl />
+    </XhTimerRoot>
+  );
+}
 ```
 
 ```html
@@ -157,7 +204,7 @@ const threeDays = 3 * 24 * 60 * 60 * 1000;
 </script>
 
 <template>
-  <XhTimerRoot countdown :start-ms="threeDays" auto-start>
+  <XhTimerRoot countdown :start-value="threeDays" auto-start>
     <XhTimerDisplay>
       <XhTimerItem unit="days" />
       <XhTimerSeparator>天</XhTimerSeparator>
@@ -171,8 +218,36 @@ const threeDays = 3 * 24 * 60 * 60 * 1000;
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimerDisplay,
+  XhTimerItem,
+  XhTimerRoot,
+  XhTimerSeparator,
+} from "@xihan-ui/react";
+
+const threeDays = 3 * 24 * 60 * 60 * 1000;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTimerRoot countdown startValue={threeDays} autoStart>
+      <XhTimerDisplay>
+        <XhTimerItem unit="days" />
+        <XhTimerSeparator>天</XhTimerSeparator>
+        <XhTimerItem unit="hours" />
+        <XhTimerSeparator>:</XhTimerSeparator>
+        <XhTimerItem unit="minutes" />
+        <XhTimerSeparator>:</XhTimerSeparator>
+        <XhTimerItem unit="seconds" />
+      </XhTimerDisplay>
+    </XhTimerRoot>
+  );
+}
+```
+
 ```html
-<xh-timer countdown start-ms="259200000" auto-start>
+<xh-timer countdown start-value="259200000" auto-start>
   <div data-xh-part="root">
     <div data-xh-part="display">
       <span data-xh-part="item" unit="days"></span>
@@ -209,7 +284,7 @@ const translations = { start: "开始", pause: "暂停", resume: "继续", reset
 
 <template>
   <div v-for="size in sizes" :key="size" style="margin-block-end: 12px">
-    <XhTimerRoot :size="size" countdown :start-ms="oneMinute" :translations="translations">
+    <XhTimerRoot :size="size" countdown :start-value="oneMinute" :translations="translations">
       <XhTimerDisplay>
         <XhTimerItem unit="minutes" />
         <XhTimerSeparator>:</XhTimerSeparator>
@@ -221,10 +296,45 @@ const translations = { start: "开始", pause: "暂停", resume: "继续", reset
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimerControl,
+  XhTimerDisplay,
+  XhTimerItem,
+  XhTimerRoot,
+  XhTimerSeparator,
+} from "@xihan-ui/react";
+
+const sizes = ["sm", "md", "lg"] as const;
+const oneMinute = 60 * 1000;
+// 起停钮不写内容，组件照当前动作填 translations 里的那句，字与读屏名同一句
+const translations = { start: "开始", pause: "暂停", resume: "继续", reset: "重置" };
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {sizes.map(size => (
+        <div key={size} style={{ marginBlockEnd: "12px" }}>
+          <XhTimerRoot size={size} countdown startValue={oneMinute} translations={translations}>
+            <XhTimerDisplay>
+              <XhTimerItem unit="minutes" />
+              <XhTimerSeparator>:</XhTimerSeparator>
+              <XhTimerItem unit="seconds" />
+            </XhTimerDisplay>
+            <XhTimerControl />
+          </XhTimerRoot>
+        </div>
+      ))}
+    </>
+  );
+}
+```
+
 ```html
 <div id="timer-sizes">
   <div style="margin-block-end: 12px">
-    <xh-timer size="sm" countdown start-ms="60000">
+    <xh-timer size="sm" countdown start-value="60000">
       <div data-xh-part="root">
         <div data-xh-part="display">
           <span data-xh-part="item" unit="minutes"></span>
@@ -237,7 +347,7 @@ const translations = { start: "开始", pause: "暂停", resume: "继续", reset
   </div>
 
   <div style="margin-block-end: 12px">
-    <xh-timer size="md" countdown start-ms="60000">
+    <xh-timer size="md" countdown start-value="60000">
       <div data-xh-part="root">
         <div data-xh-part="display">
           <span data-xh-part="item" unit="minutes"></span>
@@ -250,7 +360,7 @@ const translations = { start: "开始", pause: "暂停", resume: "继续", reset
   </div>
 
   <div style="margin-block-end: 12px">
-    <xh-timer size="lg" countdown start-ms="60000">
+    <xh-timer size="lg" countdown start-value="60000">
       <div data-xh-part="root">
         <div data-xh-part="display">
           <span data-xh-part="item" unit="minutes"></span>
@@ -314,7 +424,7 @@ function restart(): void {
 <template>
   <XhTimerRoot
     countdown
-    :start-ms="5000"
+    :start-value="5000"
     :translations="translations"
     @tick="ticks++"
     @complete="done = true"
@@ -331,8 +441,55 @@ function restart(): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimerControl,
+  XhTimerDisplay,
+  XhTimerItem,
+  XhTimerRoot,
+  XhTimerSeparator,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 起停钮不写内容，组件照当前动作填 translations 里的那句，字与读屏名同一句
+const translations = { start: "开始", pause: "暂停", resume: "继续", reset: "重置" };
+
+export default function Demo(): ReactNode {
+  const [ticks, setTicks] = useState(0);
+  const [done, setDone] = useState(false);
+
+  // 按钮本身归组件管起停，这里只把计数一起归零
+  function restart(): void {
+    setTicks(0);
+    setDone(false);
+  }
+
+  return (
+    <>
+      <XhTimerRoot
+        countdown
+        startValue={5000}
+        translations={translations}
+        onTick={() => setTicks(n => n + 1)}
+        onComplete={() => setDone(true)}
+      >
+        <XhTimerDisplay>
+          <XhTimerItem unit="minutes" />
+          <XhTimerSeparator>:</XhTimerSeparator>
+          <XhTimerItem unit="seconds" />
+        </XhTimerDisplay>
+        <XhTimerControl onClick={restart} />
+      </XhTimerRoot>
+
+      <p>{`已经跳了 ${ticks} 拍${done ? "，到点了" : ""}`}</p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-timer id="timer-notify" countdown start-ms="5000">
+<xh-timer id="timer-notify" countdown start-value="5000">
   <div data-xh-part="root">
     <div data-xh-part="display">
       <span data-xh-part="item" unit="minutes"></span>
@@ -432,6 +589,48 @@ function restart(): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhTimerDisplay, XhTimerRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+// 两个时长交替：value 变了组件才重新计时，同一个值再写一遍不算换了一轮
+const rounds = [5000, 8000];
+
+export default function Demo(): ReactNode {
+  const [at, setAt] = useState(0);
+  const [running, setRunning] = useState(true);
+  const [done, setDone] = useState(false);
+
+  function restart(): void {
+    setAt((at + 1) % rounds.length);
+    setDone(false);
+    setRunning(true);
+  }
+
+  return (
+    <>
+      <XhTimerRoot
+        value={rounds[at]}
+        active={running}
+        precision={1}
+        format="s.S"
+        onComplete={() => setDone(true)}
+      >
+        {({ text }) => <XhTimerDisplay>{text}</XhTimerDisplay>}
+      </XhTimerRoot>
+      <span> 秒</span>
+
+      <XhButton variant="outline" onClick={() => setRunning(!running)}>
+        {running ? "暂停" : "继续"}
+      </XhButton>
+      <XhButton variant="solid" onClick={restart}>重新计时（5 秒 / 8 秒 交替）</XhButton>
+      {done ? <span>到点了</span> : null}
+    </>
+  );
+}
+```
+
 ```html
 <xh-timer id="timer-controlled" value="5000" precision="1" format="s.S">
   <div data-xh-part="root">
@@ -504,14 +703,16 @@ function restart(): void {
 
 ### 特性
 
-- 正计时或倒计时由 `countdown` 决定，起点 `startMs` 与终点 `targetMs` 两个方向共用。
 - `start` / `pause` / `resume` / `reset` 四个动作齐全，`control` 部件把它们收成一个按钮，按当前状态自动切换语义。
-- 时间只由单调时钟的两个时刻相减得出，不逐拍累加，因此频繁起停也不会累积偏差。
-- `interval` 只决定数字的刷新频率；到点由另一个精确落在终点的定时器判定，终点不在整拍上也不会走过头。
+- 时间只由单调时钟的两个时刻相减得出，不逐拍累加，因此频繁起停、页面切到后台也不会累积偏差。
 - 每一段数字是一个 `item` 部件，`unit` 说明它是天、时、分、秒还是毫秒，排版完全由作者决定。
-- 受控通道：提供 `value`（剩余毫秒）或 `active` 即进入受控分支。`value` 即起点，方向锁定为倒计时，终点锁定为 0，改写它即从新值重新计时；`active` 为假时停在当前值，为真时继续。受控时起停按钮不再改变状态（根上落 `data-controlled`），状态由这两个 prop 决定。
-- `format` 把当前值格式化为字符串（`api.text`），`precision` 决定精确到哪一位：`0` 到秒、`3` 到毫秒，默认 `3` 即不量化。
-- `live` 决定时间区的读屏播报档位，默认 `off`。
+- 受控通道（`value` / `active`）下起停按钮不再改变状态，根上落 `data-controlled`。
+- `format` 格式化出的字符串在 `api.text` 上。
+- Vue / React 与 Web Components 的差别只有三处，编写标记前先核对：
+  - 默认结构：Vue 与 React 的根组件不写内容时自动铺开“时:分:秒”；Web Components 侧元素不生成任何结构，root 与 display 缺一不可，每一段与记号都由作者编写。
+  - 按钮内的文字：Vue 与 React 的起停按钮不写内容时填当前动作的名称；Web Components 侧的文字由作者编写（多为图标），元素只切换按钮的 `data-action` 与读屏名称。
+  - 记号的默认值：Vue 与 React 的记号部件不写内容时是冒号；Web Components 侧记号内的文字一律由作者编写。
+- Web Components 侧条目上的 `unit` 是作者的声明、不是元素写回的状态，改动它本身不会触发重新接线：停止时改动需要等下一次属性变更或启动后才生效（运行时每一拍都会重新接线）。
 
 ### 组合
 
@@ -524,24 +725,15 @@ function restart(): void {
 - 计时超过一天时自行增加 `days` 段：`hours` 满 24 会进位到天，只写时分秒会丢失整天数。
 - 数字使用等宽字形，位数变化时分隔符才不会左右移动；皮肤已经如此处理，自定义排版时保留。
 - 嵌在一句话内或放在其他数值槽中时把 `--xh-timer-digit-font-size` 写为 `inherit`，数字跟随上下文字号，不再使用展示档字号。
-- 精确到秒的倒计时不开启高频播报，读屏用户会被持续打断。
 - 每一段的数字始终由组件写入条目，作者只声明该段的单位；写在条目内的内容不会保留，下一拍会被新的数字覆盖。需要在数字旁加字（“时”“分”）时写进记号部件。
-- 起停按钮的名称（读屏读出的）始终由组件按当前状态提供，切换语言使用 `translations`，不硬编码。按钮内显示的文字两个适配器不同，见下一条。
-- 两个适配器的差别只有三处，编写标记前先核对：
-  - 默认结构：Vue 的根组件不写内容时自动铺开“时:分:秒”；Web Components 侧元素不生成任何结构，root 与 display 缺一不可，每一段与记号都由作者编写。
-  - 按钮内的文字：Vue 的起停按钮不写内容时填当前动作的名称（Start / Pause / Resume / Reset）；Web Components 侧的文字由作者编写（多为图标），元素只切换按钮的 `data-action` 与读屏名称。
-  - 记号的默认值：Vue 的记号部件不写内容时是冒号；Web Components 侧记号内的文字一律由作者编写。
-- Web Components 侧条目上的 `unit` 是作者的声明、不是元素写回的状态，改动它本身不会触发重新接线：停止时改动需要等下一次属性变更或启动后才生效（运行时每一拍都会重新接线）。
 - 结束后要有明确的去处：归零重来，或跳转到下一步，不停留在 00:00。
 
 ### 反模式
 
 - 用它显示当前时刻：它只处理时长，不处理日历与时区。
-- 只提供终点而不提供起点做倒计时：起点默认为 0，倒计时一启动就到点，屏幕上始终是 00:00。倒计时长需要写进 `startMs`。
+- 只提供终点而不提供起点做倒计时：起点默认为 0，倒计时一启动就到点，屏幕上始终是 00:00。倒计时长需要写进 `startValue`。
 - 挂载后再改 `autoStart` 期望它启动：该 prop 只在挂载时读取一次，起停请使用动作或 `control`。
 - 结束后没有任何反馈。
-- 结束后停在 00:00，既不归零也不提供下一步。
-- 页面切到后台后计时漂移却不校正：时间只由单调时钟的两个时刻相减，不自行按拍累加。
 
 ## API 参考
 
@@ -550,8 +742,8 @@ function restart(): void {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-timer>` |
-| Vue 组件 | `XhTimerControl` `XhTimerDisplay` `XhTimerItem` `XhTimerRoot` `XhTimerSeparator` |
-| 组合式函数 | `useTimer` |
+| Vue / React 组件 | `XhTimerControl` `XhTimerDisplay` `XhTimerItem` `XhTimerRoot` `XhTimerSeparator` |
+| Vue 组合式函数 | `useTimer` |
 | 状态机 | `timerMachine` |
 | 皮肤 | `@xihan-ui/styles/timer.css` |
 
@@ -559,10 +751,10 @@ function restart(): void {
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `startMs` | `number` |  | 起始值毫秒，默认 0。正计时从它向上走，倒计时从它向下走。 |
-| `targetMs` | `number` |  | 终点值毫秒。倒计时默认 0；正计时未提供时持续运行，没有终点也不会通知完成。 终点落在起点的反方向（倒计时提供了比起点更大的终点）时本轮长度为 0： 显示值停在起点上，一开始运行即到期。 |
+| `startValue` | `number` |  | 起始值毫秒，默认 0。正计时从它向上走，倒计时从它向下走。 |
+| `targetValue` | `number` |  | 终点值毫秒。倒计时默认 0；正计时未提供时持续运行，没有终点也不会通知完成。 终点落在起点的反方向（倒计时提供了比起点更大的终点）时本轮长度为 0： 显示值停在起点上，一开始运行即到期。 |
 | `countdown` | `boolean` |  | 倒计时，默认假。 |
-| `value` | `number` |  | 受控剩余毫秒。提供后即进入受控通道：它就是起点，方向锁定为倒计时、终点锁定为 0， startMs / targetMs / countdown 三者不再参与；改写它即把累计清零并从新值重新计时。 |
+| `value` | `number` |  | 受控剩余毫秒。提供后即进入受控通道：它就是起点，方向锁定为倒计时、终点锁定为 0， startValue / targetValue / countdown 三者不再参与；改写它即把累计清零并从新值重新计时。 |
 | `active` | `boolean` |  | 受控开关，默认真。提供后即进入受控通道：变为假时停在当前累计值，变为真时从该处继续。 受控时起停按钮不再改变状态：状态由该 prop 决定。 |
 | `autoStart` | `boolean` |  | 挂载即开始运行，默认假。它只在挂载时读取一次，之后修改不再生效。 |
 | `interval` | `number` |  | 刷新间隔毫秒，默认 1000，下限一帧。 它只决定数字的跳动间隔；到期由另一个精确落在终点上的定时器判定，不受它影响。 |
@@ -576,7 +768,7 @@ function restart(): void {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -606,8 +798,8 @@ function restart(): void {
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'idle' \| 'running' \| 'paused' \| 'completed' |
-| `display` | 'idle' \| 'running' \| 'paused' \| 'completed' |
+| `root` | 'idle' \| 'completed' \| 'paused' \| 'running' |
+| `display` | 'idle' \| 'completed' \| 'paused' \| 'running' |
 
 以下名称仅用于内部状态机。
 
@@ -672,7 +864,7 @@ function restart(): void {
 
 - 时间区带有整段时间的读屏名称，其中的数字与记号对读屏隐藏。
 - 内建名称始终按“时 分 秒”读出（天数大于 0 时前面再加天）。屏幕上只放了其中几段（例如只有分和秒）时会多读一段，请用 `translations.time` 按实际段数提供名称。
-- 内建名称是英文，切换语言同样使用 `translations.time`。
+- 内建名称缺省取当前语言包（未配置为 en-US）。起停按钮的读屏名称同样由组件按当前状态提供、取自语言包，不硬编码。
 - 默认不播报。需要播报的场景（会话到期提醒等）把 `live` 设为 `polite` 或 `assertive`，或在外层另起一个 live 区域，只在关键节点播报一句：每秒变化的数字按 polite 播报，一分钟就是六十次打断。
 
 ## 样式参考
@@ -690,9 +882,9 @@ function restart(): void {
 | `root` | `data-controlled` | ''（条件成立时才出现） |
 | `root` | `data-countdown` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
-| `root` | `data-state` | 'idle' \| 'running' \| 'paused' \| 'completed' |
-| `display` | `data-state` | 'idle' \| 'running' \| 'paused' \| 'completed' |
-| `item` | `data-unit` | item.unit |
+| `root` | `data-state` | 'idle' \| 'completed' \| 'paused' \| 'running' |
+| `display` | `data-state` | 'idle' \| 'completed' \| 'paused' \| 'running' |
+| `item` | `data-unit` | 'days' \| 'hours' \| 'minutes' \| 'seconds' \| 'milliseconds' |
 | `control` | `data-action` | 'pause' \| 'resume' \| 'reset' \| 'start' |
 | `control` | `data-pressed` | ''（条件成立时才出现） |
 | `control` | `data-xh-action-control` | '' |
@@ -709,21 +901,21 @@ function restart(): void {
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-timer-completed-fg` | `display` | `color` | `state=completed` | `--xh-fg-muted` | timer 的 display 部件 color 覆盖槽。 |
-| `--xh-timer-control-bg` | `control` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | timer 的 control 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-timer-control-bg-active` | `control` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | timer 的 control 部件 background-color 覆盖槽。 |
+| `--xh-timer-control-bg` | `control` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | timer 的 control 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-timer-control-bg-disabled` | `control` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | timer 的 control 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-timer-control-bg-hover` | `control` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | timer 的 control 部件 background-color 覆盖槽。 |
-| `--xh-timer-control-border` | `control` | `border` | `default` | `--xh-_action-variant-border-rest` | timer 的 control 部件 border 覆盖槽。 |
+| `--xh-timer-control-bg-pressed` | `control` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | timer 的 control 部件 background-color 覆盖槽。 |
+| `--xh-timer-control-border` | `control` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | timer 的 control 部件 border、border-color 覆盖槽。 |
 | `--xh-timer-control-border-disabled` | `control` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | timer 的 control 部件 border-color 覆盖槽。 |
 | `--xh-timer-control-border-focus` | `control` | `border-color` | `focus-visible` | `--xh-_action-variant-border-focus-visible` | timer 的 control 部件 border-color 覆盖槽。 |
 | `--xh-timer-control-border-hover` | `control` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed` | timer 的 control 部件 border-color 覆盖槽。 |
-| `--xh-timer-control-fg` | `control` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | timer 的 control 部件 color 覆盖槽。 |
+| `--xh-timer-control-fg` | `control` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | timer 的 control 部件 color 覆盖槽。 |
 | `--xh-timer-control-gap` | `control` | `gap` | `default` | `--xh-_action-profile-gap` | timer 的 control 部件 gap 覆盖槽。 |
 | `--xh-timer-control-h` | `control` | `block-size` | `default` | `--xh-_action-profile-visual-size` | timer 的 control 部件 block-size 覆盖槽。 |
 | `--xh-timer-control-px` | `control` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | timer 的 control 部件 padding-inline 覆盖槽。 |
 | `--xh-timer-control-radius` | `control` | `border-radius` | `default` | `--xh-shape-control` | timer 的 control 部件 border-radius 覆盖槽。 |
-| `--xh-timer-control-shadow-active` | `control` | `box-shadow` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `none` | timer 的 control 部件 box-shadow 覆盖槽。 |
 | `--xh-timer-control-shadow-hover` | `control` | `box-shadow` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `none` | timer 的 control 部件 box-shadow 覆盖槽。 |
+| `--xh-timer-control-shadow-pressed` | `control` | `box-shadow` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `none` | timer 的 control 部件 box-shadow 覆盖槽。 |
 | `--xh-timer-digit-font-size` | `display` | `font-size` | `default` | `--xh-_timer-digit-size` | timer 的 display 部件 font-size 覆盖槽。 |
 | `--xh-timer-display-fg` | `display` | `color` | `default` | `--xh-fg-default` | timer 的 display 部件 color 覆盖槽。 |
 | `--xh-timer-fg` | `root` | `color` | `default` | `--xh-fg-default` | timer 的 root 部件 color 覆盖槽。 |

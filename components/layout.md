@@ -43,6 +43,32 @@ const tones = ["brand", "info", "success"] as const;
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhLayoutContent, XhLayoutFooter, XhLayoutHeader, XhLayoutRoot, XhLayoutSider } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhLayoutRoot split siderBreakpoint="sm" aria-label="应用页面布局占位区块" style={{ inlineSize: "min(720px, 100%)", blockSize: "280px", borderRadius: "var(--xh-shape-surface)", overflow: "hidden" }}>
+      <XhLayoutHeader>
+        <span data-demo-block="line" data-tone="brand" style={{ "--xh-demo-block-inline-size": "112px" } as CSSProperties} />
+      </XhLayoutHeader>
+      <XhLayoutSider>
+        <div style={{ display: "grid", gap: "12px" }}>
+          {["brand", "info", "success"].map(tone => <span key={tone} data-demo-block="line" data-tone={tone} />)}
+        </div>
+      </XhLayoutSider>
+      <XhLayoutContent>
+        <span data-demo-block data-tone="info" style={{ "--xh-demo-block-block-size": "112px" } as CSSProperties} />
+      </XhLayoutContent>
+      <XhLayoutFooter>
+        <span data-demo-block="line" data-tone="neutral" style={{ "--xh-demo-block-inline-size": "80px" } as CSSProperties} />
+      </XhLayoutFooter>
+    </XhLayoutRoot>
+  );
+}
+```
+
 ```html
 <xh-layout split sider-breakpoint="sm" aria-label="应用页面布局占位区块" style="display: contents">
   <div data-xh-part="root" style="inline-size: min(720px, 100%); block-size: 280px; border-radius: var(--xh-shape-surface); overflow: hidden">
@@ -85,6 +111,30 @@ import { XhLayoutContent, XhLayoutHeader, XhLayoutRoot, XhLayoutSider, XhLayoutS
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhLayoutContent, XhLayoutHeader, XhLayoutRoot, XhLayoutSider, XhLayoutSiderTrigger } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhLayoutRoot split style={{ inlineSize: "min(640px, 100%)", blockSize: "240px", borderRadius: "var(--xh-shape-surface)", overflow: "hidden" }}>
+      <XhLayoutHeader>
+        <XhLayoutSiderTrigger>菜单</XhLayoutSiderTrigger>
+        <span data-demo-block="line" data-tone="brand" style={{ "--xh-demo-block-inline-size": "96px" } as CSSProperties} />
+      </XhLayoutHeader>
+      <XhLayoutSider>
+        <div style={{ display: "grid", gap: "12px" }}>
+          <span data-demo-block="line" data-tone="brand" />
+          <span data-demo-block="line" data-tone="info" />
+          <span data-demo-block="line" data-tone="success" />
+        </div>
+      </XhLayoutSider>
+      <XhLayoutContent><span data-demo-block data-tone="info" style={{ "--xh-demo-block-block-size": "96px" } as CSSProperties} /></XhLayoutContent>
+    </XhLayoutRoot>
+  );
+}
+```
+
 ```html
 <xh-layout split style="display: contents">
   <div data-xh-part="root" style="inline-size: min(640px, 100%); block-size: 240px; border-radius: var(--xh-shape-surface); overflow: hidden">
@@ -116,6 +166,28 @@ import { XhLayoutContent, XhLayoutHeader, XhLayoutRoot, XhLayoutSider } from "@x
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhLayoutContent, XhLayoutHeader, XhLayoutRoot, XhLayoutSider } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "16px", inlineSize: "min(560px, 100%)" }}>
+      <XhLayoutRoot split aria-label="行首侧栏布局" style={{ blockSize: "150px", borderRadius: "var(--xh-shape-surface)", overflow: "hidden" }}>
+        <XhLayoutHeader><span data-demo-block="line" data-tone="brand" /></XhLayoutHeader>
+        <XhLayoutSider><span data-demo-block data-tone="info" style={{ "--xh-demo-block-block-size": "100%" } as CSSProperties} /></XhLayoutSider>
+        <XhLayoutContent><span data-demo-block data-tone="success" style={{ "--xh-demo-block-block-size": "100%" } as CSSProperties} /></XhLayoutContent>
+      </XhLayoutRoot>
+      <XhLayoutRoot siderPlacement="end" split aria-label="行尾侧栏布局" style={{ blockSize: "150px", borderRadius: "var(--xh-shape-surface)", overflow: "hidden" }}>
+        <XhLayoutHeader><span data-demo-block="line" data-tone="warning" /></XhLayoutHeader>
+        <XhLayoutSider><span data-demo-block data-tone="danger" style={{ "--xh-demo-block-block-size": "100%" } as CSSProperties} /></XhLayoutSider>
+        <XhLayoutContent><span data-demo-block data-tone="neutral" style={{ "--xh-demo-block-block-size": "100%" } as CSSProperties} /></XhLayoutContent>
+      </XhLayoutRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 16px; inline-size: min(560px, 100%)">
   <xh-layout split aria-label="行首侧栏布局" style="display: contents"><div data-xh-part="root" style="block-size: 150px; border-radius: var(--xh-shape-surface); overflow: hidden"><div data-xh-part="header"><span data-demo-block="line" data-tone="brand"></span></div><div data-xh-part="sider"><span data-demo-block data-tone="info" style="--xh-demo-block-block-size: 100%"></span></div><div data-xh-part="content"><span data-demo-block data-tone="success" style="--xh-demo-block-block-size: 100%"></span></div></div></xh-layout>
@@ -145,6 +217,27 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
     </XhLayoutRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhLayoutContent, XhLayoutFooter, XhLayoutHeader, XhLayoutRoot, XhLayoutSider } from "@xihan-ui/react";
+
+const tones = ["brand", "info", "success", "warning", "danger", "neutral"] as const;
+const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: tones[index % tones.length] }));
+
+export default function Demo(): ReactNode {
+  return (
+    <div data-xh-scroll="" style={{ inlineSize: "min(640px, 100%)", blockSize: "260px", overflow: "auto", borderRadius: "var(--xh-shape-surface)", background: "var(--xh-bg-page)" }}>
+      <XhLayoutRoot headerFixed siderFixed split style={{ "--xh-layout-scrollport-h": "260px" } as CSSProperties}>
+        <XhLayoutHeader><span data-demo-block="line" data-tone="brand" style={{ "--xh-demo-block-inline-size": "96px" } as CSSProperties} /></XhLayoutHeader>
+        <XhLayoutSider><span data-demo-block data-tone="info" style={{ "--xh-demo-block-block-size": "100%", "--xh-demo-block-min-block-size": "100%" } as CSSProperties} /></XhLayoutSider>
+        <XhLayoutContent>{rows.map(row => <span key={row.id} data-demo-block="line" data-tone={row.tone} style={{ marginBlock: "16px" }} />)}</XhLayoutContent>
+        <XhLayoutFooter><span data-demo-block="line" data-tone="neutral" style={{ "--xh-demo-block-inline-size": "80px" } as CSSProperties} /></XhLayoutFooter>
+      </XhLayoutRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -187,7 +280,7 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
 ### 组合
 
 - 侧栏可放[侧栏导航](./side-nav)，页头可放[菜单栏](./menubar)或[工具栏](./toolbar)。
-- 侧栏里放了侧栏导航时，侧栏内衬缺省为 0：导航自带内衬，两者宽度同取侧栏令牌，放进去正好铺满、不被裁。侧栏里其余内容也随之贴边，需要留白时写 `--xh-layout-sider-padding`。
+- 侧栏里放了侧栏导航时，侧栏内衬缺省为 0：导航自带内衬，两者宽度同取侧栏令牌，放进去正好铺满、不被裁。侧栏里其余内容也随之贴边，需要留白时写 `--xh-layout-sider-p`。
 
 ### 最佳实践
 
@@ -206,8 +299,8 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-layout>` |
-| Vue 组件 | `XhLayoutContent` `XhLayoutFooter` `XhLayoutHeader` `XhLayoutRoot` `XhLayoutSider` `XhLayoutSiderBackdrop` `XhLayoutSiderTrigger` |
-| 组合式函数 | `useLayout` |
+| Vue / React 组件 | `XhLayoutContent` `XhLayoutFooter` `XhLayoutHeader` `XhLayoutRoot` `XhLayoutSider` `XhLayoutSiderBackdrop` `XhLayoutSiderTrigger` |
+| Vue 组合式函数 | `useLayout` |
 | 状态机 | `layoutMachine` |
 | 皮肤 | `@xihan-ui/styles/layout.css` |
 
@@ -226,16 +319,16 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
 | `siderFixed` | `boolean` |  | 侧栏吸附：滚动时侧栏固定在滚动容器的上沿，头部也吸顶时让开头部的高度。只写标记，固定的实现归皮肤。 |
 | `split` | `boolean` |  | 在头部、侧栏、脚部与内容之间绘制分隔线。 |
 | `onSiderCollapsedChange` | `(details: LayoutSiderCollapsedChangeDetails) => void` |  | 折叠态变化意图回调；受控时是唯一出口，非受控时随内部转移一并通知。 |
-| `onSiderBreakpoint` | `(details: LayoutSiderBreakpointDetails) => void` |  | 跨过断点时发出一次，挂载或更换档位时也发出一次当前值。 窄屏需要把侧栏换成抽屉时接入该回调：组件自身只切换宽度。 |
+| `onSiderBreakpointChange` | `(details: LayoutSiderBreakpointChangeDetails) => void` |  | 跨过断点时发出一次，挂载或更换档位时也发出一次当前值。 窄屏需要把侧栏换成抽屉时接入该回调：组件自身只切换宽度。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `sider-collapsed-change` | `LayoutSiderCollapsedChangeDetails` | 折叠态变化；detail 为 `{ collapsed: boolean }` |
-| `sider-breakpoint` | `LayoutSiderBreakpointDetails` | 跨过断点时发出，挂载时也发出一次当前值；detail 为 `{ matched: boolean }` |
+| `sider-breakpoint-change` | `LayoutSiderBreakpointChangeDetails` | 跨过断点时发出，挂载时也发出一次当前值；detail 为 `{ matched: boolean }` |
 
 ### 状态
 
@@ -302,8 +395,8 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
 | `root` | `data-header-fixed` | ''（条件成立时才出现） |
 | `root` | `data-sider-breakpoint` | props.siderBreakpoint |
 | `root` | `data-sider-fixed` | ''（条件成立时才出现） |
-| `root` | `data-sider-placement` | props.siderPlacement |
-| `root` | `data-sider-presentation` | resolveSiderPresentation( prop('siderPresentation'), … |
+| `root` | `data-sider-placement` | 'start' \| 'end' |
+| `root` | `data-sider-presentation` | 'inline' \| 'sheet' |
 | `root` | `data-split` | ''（条件成立时才出现） |
 | `header` | `data-fixed` | ''（条件成立时才出现） |
 | `header` | `data-xh-liquid` | ''（条件成立时才出现） |
@@ -312,8 +405,8 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
 | `sider` | `data-collapsed` | ''（条件成立时才出现） |
 | `sider` | `data-fixed` | ''（条件成立时才出现） |
 | `sider` | `data-instant` | ''（条件成立时才出现） |
-| `sider` | `data-placement` | props.siderPlacement |
-| `sider` | `data-presentation` | resolveSiderPresentation( prop('siderPresentation'), … |
+| `sider` | `data-placement` | 'start' \| 'end' |
+| `sider` | `data-presentation` | 'inline' \| 'sheet' |
 | `sider-trigger` | `data-collapsed` | ''（条件成立时才出现） |
 | `sider-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `sider-trigger` | `data-xh-action-control` | '' |
@@ -331,10 +424,10 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
 | --- | --- | --- | --- | --- | --- |
 | `--xh-layout-bg` | `root` | `background` | `default` | `--xh-bg-page` | layout 的 root 部件 background 覆盖槽。 |
 | `--xh-layout-border` | `footer`<br>`header`<br>`root`<br>`sider` | `border-block-end`<br>`border-block-start`<br>`border-inline-end`<br>`border-inline-start` | `default`<br>`fixed`<br>`material=liquid`<br>`placement=end`<br>`placement=start`<br>`presentation=sheet`<br>`split`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-border-default`<br>`--xh-border-subtle`<br>`--xh-material-elevated-border`<br>`--xh-material-liquid-border` | layout 的 footer、header、root、sider 部件 border-block-end、border-block-start、border-inline-end、border-inline-start 覆盖槽。 |
-| `--xh-layout-content-padding` | `content` | `padding` | `default` | `--xh-space-4` | layout 的 content 部件 padding 覆盖槽。 |
+| `--xh-layout-content-p` | `content` | `padding` | `default` | `--xh-space-4` | layout 的 content 部件 padding 覆盖槽。 |
 | `--xh-layout-fg` | `root` | `color` | `default` | `--xh-fg-default` | layout 的 root 部件 color 覆盖槽。 |
 | `--xh-layout-footer-bg` | `footer` | `background` | `default` | `--xh-bg-surface` | layout 的 footer 部件 background 覆盖槽。 |
-| `--xh-layout-footer-padding` | `footer` | `padding` | `default` | `--xh-space-3` | layout 的 footer 部件 padding 覆盖槽。 |
+| `--xh-layout-footer-p` | `footer` | `padding` | `default` | `--xh-space-3` | layout 的 footer 部件 padding 覆盖槽。 |
 | `--xh-layout-header-bg` | `header` | `background` | `default`<br>`fixed`<br>`material=liquid`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-_liquid-bg`<br>`--xh-bg-surface` | layout 的 header 部件 background 覆盖槽。 |
 | `--xh-layout-header-gap` | `header` | `gap` | `default` | `--xh-space-3` | layout 的 header 部件 gap 覆盖槽。 |
 | `--xh-layout-header-h` | `header`<br>`root`<br>`sider` | `block-size`<br>`grid-template-rows`<br>`inset-block-start`<br>`max-block-size` | `default`<br>`fixed`<br>`header-fixed`<br>`sider-fixed` | `--xh-app-header-h` | layout 的 header、root、sider 部件 block-size、grid-template-rows、inset-block-start、max-block-size 覆盖槽。 |
@@ -346,12 +439,12 @@ const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, tone: to
 | `--xh-layout-sider-bg` | `sider` | `background` | `default`<br>`presentation=sheet` | `--xh-bg-surface`<br>`--xh-material-elevated-bg` | layout 的 sider 部件 background 覆盖槽。 |
 | `--xh-layout-sider-collapsed-w` | `root`<br>`sider` | `inline-size` | `collapsed`<br>`sider-breakpoint` | `--xh-sider-collapsed-w` | layout 的 root、sider 部件 inline-size 覆盖槽。 |
 | `--xh-layout-sider-layer` | `sider` | `z-index` | `presentation=sheet` | `--xh-layer-drawer` | layout 的 sider 部件 z-index 覆盖槽。 |
-| `--xh-layout-sider-padding` | `sider` | `padding`<br>`padding-block-end`<br>`padding-block-start`<br>`padding-inline` | `default`<br>`presentation=sheet` | `--xh-_layout-sider-padding` | layout 的 sider 部件 padding、padding-block-end、padding-block-start、padding-inline 覆盖槽。 |
+| `--xh-layout-sider-p` | `sider` | `padding`<br>`padding-block-end`<br>`padding-block-start`<br>`padding-inline` | `default`<br>`presentation=sheet` | `--xh-_layout-sider-padding` | layout 的 sider 部件 padding、padding-block-end、padding-block-start、padding-inline 覆盖槽。 |
 | `--xh-layout-sider-shadow` | `sider` | `box-shadow` | `presentation=sheet` | `--xh-material-elevated-shadow` | layout 的 sider 部件 box-shadow 覆盖槽。 |
-| `--xh-layout-sider-trigger-bg` | `sider-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | layout 的 sider-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-layout-sider-trigger-bg-active` | `sider-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | layout 的 sider-trigger 部件 background-color 覆盖槽。 |
+| `--xh-layout-sider-trigger-bg` | `sider-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | layout 的 sider-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-layout-sider-trigger-bg-hover` | `sider-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | layout 的 sider-trigger 部件 background-color 覆盖槽。 |
-| `--xh-layout-sider-trigger-fg` | `sider-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | layout 的 sider-trigger 部件 color 覆盖槽。 |
+| `--xh-layout-sider-trigger-bg-pressed` | `sider-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | layout 的 sider-trigger 部件 background-color 覆盖槽。 |
+| `--xh-layout-sider-trigger-fg` | `sider-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | layout 的 sider-trigger 部件 color 覆盖槽。 |
 | `--xh-layout-sider-trigger-gap` | `sider-trigger` | `gap` | `default` | `--xh-_action-profile-gap` | layout 的 sider-trigger 部件 gap 覆盖槽。 |
 | `--xh-layout-sider-trigger-px` | `sider-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | layout 的 sider-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-layout-sider-trigger-radius` | `sider-trigger` | `border-radius` | `default` | `--xh-_action-profile-radius` | layout 的 sider-trigger 部件 border-radius 覆盖槽。 |

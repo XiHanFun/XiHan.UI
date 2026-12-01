@@ -32,6 +32,31 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { BoldIcon, ItalicIcon, StrikethroughIcon, UnderlineIcon } from "@xihan-ui/icons";
+import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhToggleGroupRoot defaultValue={["bold"]} multiple>
+      <XhToggleGroupItem value="bold" aria-label="粗体">
+        <XhIcon icon={BoldIcon} />
+      </XhToggleGroupItem>
+      <XhToggleGroupItem value="italic" aria-label="斜体">
+        <XhIcon icon={ItalicIcon} />
+      </XhToggleGroupItem>
+      <XhToggleGroupItem value="underline" aria-label="下划线">
+        <XhIcon icon={UnderlineIcon} />
+      </XhToggleGroupItem>
+      <XhToggleGroupItem value="strike" aria-label="删除线">
+        <XhIcon icon={StrikethroughIcon} />
+      </XhToggleGroupItem>
+    </XhToggleGroupRoot>
+  );
+}
+```
+
 ```html
 <xh-toggle-group default-value="bold" multiple>
   <div data-xh-part="root">
@@ -48,6 +73,10 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 加粗的是必需部件。
 
 `data-scope="toggle-group"`：**`root`** · `item` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+每一条一个按钮，末尾一份表单影子，给了 `name` 才参与提交。Web Components 里某一条的内容可以写在宿主的直接子节点上接管：`slot="item:<值>"`。
 
 ## 示例
 
@@ -69,12 +98,36 @@ const options = [
 </script>
 
 <template>
-  <XhToggleGroupRoot v-model:value="value" :collection="options" disallow-empty />
+  <XhToggleGroupRoot v-model:value="value" :collection="options" :allow-empty="false" />
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhToggleGroupRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const options = [
+  { value: "day", label: "日" },
+  { value: "week", label: "周" },
+  { value: "month", label: "月" },
+];
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string | null>("week");
+  return (
+    <XhToggleGroupRoot
+      value={value}
+      collection={options}
+      allowEmpty={false}
+      onValueChange={details => setValue(details.value as string | null)}
+    />
+  );
+}
+```
+
 ```html
-<xh-toggle-group id="toggle-group-controlled" value="week" disallow-empty>
+<xh-toggle-group id="toggle-group-controlled" value="week" allow-empty="false">
   <div data-xh-part="root">
     <button data-xh-part="item" value="day">日</button>
     <button data-xh-part="item" value="week">周</button>
@@ -90,43 +143,20 @@ const options = [
 </script>
 ```
 
-### 多选
+### 形态、尺寸与状态
 
-同时选择多个格式
+variant 设置整组外观，size 提供三种尺寸；状态落在单个选项上，禁用的那一项不可切换
 
 ```vue
 <script setup lang="ts">
 import { XhToggleGroupRoot } from "@xihan-ui/vue";
 
-const formats = [
-  { value: "bold", label: "B" },
-  { value: "italic", label: "I" },
-  { value: "underline", label: "U" },
+const options = [
+  { value: "day", label: "日" },
+  { value: "week", label: "周" },
+  { value: "month", label: "月" },
 ];
-</script>
-
-<template>
-  <XhToggleGroupRoot :collection="formats" :default-value="['bold']" multiple />
-</template>
-```
-
-```html
-<xh-toggle-group multiple default-value="bold">
-  <div data-xh-part="root">
-    <button data-xh-part="item" value="bold">B</button>
-    <button data-xh-part="item" value="italic">I</button>
-    <button data-xh-part="item" value="underline">U</button>
-  </div>
-</xh-toggle-group>
-```
-
-### 禁用
-
-禁用单个选项
-
-```vue
-<script setup lang="ts">
-import { XhToggleGroupRoot } from "@xihan-ui/vue";
+const variants = ["solid", "subtle", "outline", "ghost"] as const;
 
 const aligns = [
   { value: "left", label: "左对齐" },
@@ -136,18 +166,142 @@ const aligns = [
 </script>
 
 <template>
-  <XhToggleGroupRoot :collection="aligns" default-value="center" />
+  <div style="display: grid; gap: var(--xh-space-6)">
+    <div style="display: grid; gap: var(--xh-space-3); justify-items: start">
+      <XhToggleGroupRoot
+        v-for="variant in variants"
+        :key="variant"
+        :collection="options"
+        default-value="week"
+        :variant="variant"
+      />
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-3)">
+      <XhToggleGroupRoot :collection="options" default-value="day" size="sm" />
+      <XhToggleGroupRoot :collection="options" default-value="week" />
+      <XhToggleGroupRoot :collection="options" default-value="month" size="lg" />
+    </div>
+
+    <div style="display: flex">
+      <XhToggleGroupRoot :collection="aligns" default-value="center" />
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhToggleGroupRoot } from "@xihan-ui/react";
+
+const options = [
+  { value: "day", label: "日" },
+  { value: "week", label: "周" },
+  { value: "month", label: "月" },
+];
+const variants = ["solid", "subtle", "outline", "ghost"] as const;
+
+const aligns = [
+  { value: "left", label: "左对齐" },
+  { value: "center", label: "居中", disabled: true },
+  { value: "right", label: "右对齐" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "grid", gap: "var(--xh-space-3)", justifyItems: "start" }}>
+        {variants.map(variant => (
+          <XhToggleGroupRoot
+            key={variant}
+            collection={options}
+            defaultValue="week"
+            variant={variant}
+          />
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-3)" }}>
+        <XhToggleGroupRoot collection={options} defaultValue="day" size="sm" />
+        <XhToggleGroupRoot collection={options} defaultValue="week" />
+        <XhToggleGroupRoot collection={options} defaultValue="month" size="lg" />
+      </div>
+
+      <div style={{ display: "flex" }}>
+        <XhToggleGroupRoot collection={aligns} defaultValue="center" />
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<xh-toggle-group default-value="center">
-  <div data-xh-part="root">
-    <button data-xh-part="item" value="left">左对齐</button>
-    <button data-xh-part="item" value="center" aria-disabled="true">居中</button>
-    <button data-xh-part="item" value="right">右对齐</button>
+<div style="display: grid; gap: var(--xh-space-6)">
+  <div style="display: grid; gap: var(--xh-space-3); justify-items: start">
+    <xh-toggle-group default-value="week" variant="solid">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="day">日</button>
+        <button data-xh-part="item" value="week">周</button>
+        <button data-xh-part="item" value="month">月</button>
+      </div>
+    </xh-toggle-group>
+    <xh-toggle-group default-value="week" variant="subtle">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="day">日</button>
+        <button data-xh-part="item" value="week">周</button>
+        <button data-xh-part="item" value="month">月</button>
+      </div>
+    </xh-toggle-group>
+    <xh-toggle-group default-value="week" variant="outline">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="day">日</button>
+        <button data-xh-part="item" value="week">周</button>
+        <button data-xh-part="item" value="month">月</button>
+      </div>
+    </xh-toggle-group>
+    <xh-toggle-group default-value="week" variant="ghost">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="day">日</button>
+        <button data-xh-part="item" value="week">周</button>
+        <button data-xh-part="item" value="month">月</button>
+      </div>
+    </xh-toggle-group>
   </div>
-</xh-toggle-group>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-3)">
+    <xh-toggle-group default-value="day" size="sm">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="day">日</button>
+        <button data-xh-part="item" value="week">周</button>
+        <button data-xh-part="item" value="month">月</button>
+      </div>
+    </xh-toggle-group>
+    <xh-toggle-group default-value="week">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="day">日</button>
+        <button data-xh-part="item" value="week">周</button>
+        <button data-xh-part="item" value="month">月</button>
+      </div>
+    </xh-toggle-group>
+    <xh-toggle-group default-value="month" size="lg">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="day">日</button>
+        <button data-xh-part="item" value="week">周</button>
+        <button data-xh-part="item" value="month">月</button>
+      </div>
+    </xh-toggle-group>
+  </div>
+
+  <div style="display: flex">
+    <xh-toggle-group default-value="center">
+      <div data-xh-part="root">
+        <button data-xh-part="item" value="left">左对齐</button>
+        <button data-xh-part="item" value="center" aria-disabled="true">居中</button>
+        <button data-xh-part="item" value="right">右对齐</button>
+      </div>
+    </xh-toggle-group>
+  </div>
+</div>
 ```
 
 ### 方向
@@ -169,6 +323,26 @@ const options = [
   <XhToggleGroupRoot :collection="options" default-value="day" />
   <XhToggleGroupRoot :collection="options" default-value="day" orientation="vertical" />
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhToggleGroupRoot } from "@xihan-ui/react";
+
+const options = [
+  { value: "day", label: "日" },
+  { value: "week", label: "周" },
+  { value: "month", label: "月" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhToggleGroupRoot collection={options} defaultValue="day" />
+      <XhToggleGroupRoot collection={options} defaultValue="day" orientation="vertical" />
+    </>
+  );
+}
 ```
 
 ```html
@@ -210,6 +384,25 @@ const options = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhToggleGroupRoot } from "@xihan-ui/react";
+
+const options = [
+  { value: "list", label: "列表" },
+  { value: "grid", label: "网格" },
+  { value: "board", label: "看板" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(100%, 360px)" }}>
+      <XhToggleGroupRoot collection={options} defaultValue="list" fullWidth />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: min(100%, 360px)">
   <xh-toggle-group default-value="list" full-width>
@@ -222,117 +415,9 @@ const options = [
 </div>
 ```
 
-### 尺寸
-
-提供三种尺寸
-
-```vue
-<script setup lang="ts">
-import { XhToggleGroupRoot } from "@xihan-ui/vue";
-
-const options = [
-  { value: "day", label: "日" },
-  { value: "week", label: "周" },
-  { value: "month", label: "月" },
-];
-</script>
-
-<template>
-  <XhToggleGroupRoot :collection="options" default-value="day" size="sm" />
-  <XhToggleGroupRoot :collection="options" default-value="week" />
-  <XhToggleGroupRoot :collection="options" default-value="month" size="lg" />
-</template>
-```
-
-```html
-<xh-toggle-group default-value="day" size="sm">
-  <div data-xh-part="root">
-    <button data-xh-part="item" value="day">日</button>
-    <button data-xh-part="item" value="week">周</button>
-    <button data-xh-part="item" value="month">月</button>
-  </div>
-</xh-toggle-group>
-<xh-toggle-group default-value="week">
-  <div data-xh-part="root">
-    <button data-xh-part="item" value="day">日</button>
-    <button data-xh-part="item" value="week">周</button>
-    <button data-xh-part="item" value="month">月</button>
-  </div>
-</xh-toggle-group>
-<xh-toggle-group default-value="month" size="lg">
-  <div data-xh-part="root">
-    <button data-xh-part="item" value="day">日</button>
-    <button data-xh-part="item" value="week">周</button>
-    <button data-xh-part="item" value="month">月</button>
-  </div>
-</xh-toggle-group>
-```
-
-### 变体
-
-设置整组外观
-
-```vue
-<script setup lang="ts">
-import { XhToggleGroupRoot } from "@xihan-ui/vue";
-
-const options = [
-  { value: "day", label: "日" },
-  { value: "week", label: "周" },
-  { value: "month", label: "月" },
-];
-const variants = ["solid", "subtle", "outline", "ghost"] as const;
-</script>
-
-<template>
-  <div style="display: grid; gap: 12px; justify-items: start">
-    <XhToggleGroupRoot
-      v-for="variant in variants"
-      :key="variant"
-      :collection="options"
-      default-value="week"
-      :variant="variant"
-    />
-  </div>
-</template>
-```
-
-```html
-<div style="display: grid; gap: 12px; justify-items: start">
-  <xh-toggle-group default-value="week" variant="solid">
-    <div data-xh-part="root">
-      <button data-xh-part="item" value="day">日</button>
-      <button data-xh-part="item" value="week">周</button>
-      <button data-xh-part="item" value="month">月</button>
-    </div>
-  </xh-toggle-group>
-  <xh-toggle-group default-value="week" variant="subtle">
-    <div data-xh-part="root">
-      <button data-xh-part="item" value="day">日</button>
-      <button data-xh-part="item" value="week">周</button>
-      <button data-xh-part="item" value="month">月</button>
-    </div>
-  </xh-toggle-group>
-  <xh-toggle-group default-value="week" variant="outline">
-    <div data-xh-part="root">
-      <button data-xh-part="item" value="day">日</button>
-      <button data-xh-part="item" value="week">周</button>
-      <button data-xh-part="item" value="month">月</button>
-    </div>
-  </xh-toggle-group>
-  <xh-toggle-group default-value="week" variant="ghost">
-    <div data-xh-part="root">
-      <button data-xh-part="item" value="day">日</button>
-      <button data-xh-part="item" value="week">周</button>
-      <button data-xh-part="item" value="month">月</button>
-    </div>
-  </xh-toggle-group>
-</div>
-```
-
 ### 无分隔线
 
-省略分隔线部件
+split 设为 false，段与段之间不画分隔线
 
 ```vue
 <script setup lang="ts">
@@ -341,7 +426,7 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhToggleGroupRoot :default-value="['bold']" :separators="false" multiple>
+  <XhToggleGroupRoot :default-value="['bold']" :split="false" multiple>
     <XhToggleGroupItem value="bold" aria-label="粗体"><XhIcon :icon="BoldIcon" /></XhToggleGroupItem>
     <XhToggleGroupItem value="italic" aria-label="斜体"><XhIcon :icon="ItalicIcon" /></XhToggleGroupItem>
     <XhToggleGroupItem value="underline" aria-label="下划线"><XhIcon :icon="UnderlineIcon" /></XhToggleGroupItem>
@@ -349,8 +434,30 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { BoldIcon, ItalicIcon, UnderlineIcon } from "@xihan-ui/icons";
+import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhToggleGroupRoot defaultValue={["bold"]} split={false} multiple>
+      <XhToggleGroupItem value="bold" aria-label="粗体">
+        <XhIcon icon={BoldIcon} />
+      </XhToggleGroupItem>
+      <XhToggleGroupItem value="italic" aria-label="斜体">
+        <XhIcon icon={ItalicIcon} />
+      </XhToggleGroupItem>
+      <XhToggleGroupItem value="underline" aria-label="下划线">
+        <XhIcon icon={UnderlineIcon} />
+      </XhToggleGroupItem>
+    </XhToggleGroupRoot>
+  );
+}
+```
+
 ```html
-<xh-toggle-group default-value="bold" separators="false" multiple>
+<xh-toggle-group default-value="bold" split="false" multiple>
   <div data-xh-part="root">
     <button data-xh-part="item" value="bold" aria-label="粗体"><strong>B</strong></button>
     <button data-xh-part="item" value="italic" aria-label="斜体"><em>I</em></button>
@@ -369,36 +476,27 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 ### 何时不用
 
 - 选项较多或需要搜索时，使用[选择器](./select)。
-- 选项需要完整表单标签时，使用[单选组](./radio-group)。
+- 选项需要完整表单标签时，使用[单选组](./radio-group)；选的是一个随表单提交的值、要画成分段轨道时，使用单选组的 `variant="segmented"`。
 - 各项只执行操作时，使用[按钮组](./button-group)。
+- 需要面板关联时，使用[标签页](./tabs)。
 
 ### 特性
 
 - 支持单选和多选模式。
 - 支持受控和非受控状态。
-- 支持水平、垂直、全宽和三种尺寸。
-- 默认在相邻条目之间显示分隔线，可通过 `separators=false` 关闭。
-- 使用 roving tabindex 管理组内键盘导航。
-- `disallowEmpty` 可阻止清空最后一个选中项。
-- `collection` 可统一提供标签和禁用状态。
-- 不写结构时按标准结构铺出整组（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`）：每一条一个按钮，末尾一份表单影子，给了 `name` 才参与提交。Web Components 里某一条的内容可以写在宿主的直接子节点上接管：`slot="item:<值>"`。
-- 值可以是任意类型：`value`、`defaultValue` 与 `collection` 里交进来数字、对象都行，`onValueChange`、`v-model`、插槽与 `renderItem` 拿到的是原值；Vue 与 React 按 `value` 或 `collection` 推断值的类型、按 `multiple` 推断形状——写了 `multiple` 时值是数组，没写时是一个值或 `null`，单选却绑数组、`valueKey` 写错字段编译即报错。数字转成字符串当键，对象值给 `valueKey`（字段名或取值函数），同一个选项每次都是新对象（接口刚取回来）也认得出来，不给按对象身份认；键也是条目的 `data-value`与随表单提交的值。Vue 的 `h()` 推断不了泛型，那里按宽松的类型检查；Web Components 经 property 交值，写 `querySelector<XhToggleGroupElement<number>>("xh-toggle-group")` 收窄。
+- 默认在相邻条目之间显示分隔线，可通过 `split=false` 关闭。
+- 值可以是数字、对象等任意类型，规则同[选择器](./select#特性)；形状随 `multiple`：写了时是数组，没写时是一个值或 `null`，单选却绑数组编译即报错。
 
 ### 组合
 
 - 每一项就是一个[切换按钮](./toggle)；放入[工具栏](./toolbar)与其他按钮组成一排。
-- 需要面板关联时使用[标签页](./tabs)；选的是一个随表单提交的值、要画成分段轨道时，使用[单选组](./radio-group)的 `variant="segmented"`。
 
 ### 最佳实践
 
 - 每组使用二到五个简短选项。
 - 同组条目应保持相近宽度。
-- 必须保留一个选中项时启用 `disallowEmpty`。
-
-### 反模式
-
-- 不要用切换按钮组代替带面板关联的标签页。
-- 关闭 roving focus 时，应提供其他组内导航方式。
+- 必须保留一个选中项时把 `allowEmpty` 设为 false。
+- 关闭 `rovingFocus` 时，提供其他组内导航方式。
 
 ## API 参考
 
@@ -407,8 +505,8 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-toggle-group>` |
-| Vue 组件 | `XhToggleGroupHiddenInput` `XhToggleGroupItem` `XhToggleGroupRoot` |
-| 组合式函数 | `useToggleGroup` |
+| Vue / React 组件 | `XhToggleGroupHiddenInput` `XhToggleGroupItem` `XhToggleGroupRoot` |
+| Vue 组合式函数 | `useToggleGroup` |
 | 状态机 | `toggleGroupMachine` |
 | 皮肤 | `@xihan-ui/styles/toggle-group.css` |
 
@@ -426,12 +524,12 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 | `readOnly` | `boolean` |  | 只读：条目仍可聚焦、方向键照常走，点击与 Space / Enter 不改选中，也不进按压面。 |
 | `invalid` | `boolean` |  | 校验失败标注：单选组写 aria-invalid；多选是 role=group，只写 data-invalid。 |
 | `required` | `boolean` |  | 必填：单选组写 aria-required，表单影子写原生 required；多选只写 data-required 与原生 required。 |
-| `disallowEmpty` | `boolean` |  | 不允许清空值：单选模式下点击当前选中项不再取消它，多选模式下不可移除最后一个。 默认 false（可以点击为无选中）。 |
-| `variant` | `ActionVariant` |  | 变体：solid / subtle / outline / ghost，决定段的底色与描边使用方式。 |
+| `allowEmpty` | `boolean` |  | 允许清空值，默认 true（可以点击为无选中）。写 false 时单选模式下点击当前选中项不再取消它， 多选模式下不可移除最后一个。 |
+| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，决定段的底色与描边使用方式。 |
 | `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `fullWidth` | `boolean` |  | 撑满行宽：整组占满可用宽度，每段等分剩余空间。 |
-| `separators` | `boolean` |  | 是否自动在相邻条目之间插入分隔线，默认 true。 |
+| `split` | `boolean` |  | 是否自动在相邻条目之间插入分隔线，默认 true。 |
 | `name` | `string` |  | 表单字段名。提供后隐藏输入才带 name 并参与提交。 |
 | `orientation` | `Orientation` |  | 视觉排布，默认 horizontal。方向键接受的轴与它无关（四个方向键恒响应）。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr；只改写左右方向键的语义，上下键与之无关。 |
@@ -451,7 +549,7 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -499,7 +597,7 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 | `invalid` | `boolean` |  |
 | `required` | `boolean` |  |
 | `orientation` | `Orientation` |  |
-| `separators` | `boolean` |  |
+| `split` | `boolean` |  |
 | `isSelected` | `(value: V) => boolean` |  |
 | `setValue` | `(next: ToggleGroupValue<V>) => void` | 传单值 / 数组 / null 均可，内部按 multiple 归一。 |
 | `getRootProps` | `() => T['element']` |  |
@@ -528,16 +626,16 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-invalid` | undefined \| 'true' \| 'false' |
+| `root` | `aria-invalid` | 'true' \| 'false'（条件成立时才出现） |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-orientation` | undefined \| props.orientation |
-| `root` | `aria-readonly` | undefined \| 'true' \| 'false' |
-| `root` | `aria-required` | undefined \| 'true' \| 'false' |
+| `root` | `aria-orientation` | 'horizontal' \| 'vertical'（条件成立时才出现） |
+| `root` | `aria-readonly` | 'true' \| 'false'（条件成立时才出现） |
+| `root` | `aria-required` | 'true' \| 'false'（条件成立时才出现） |
 | `root` | `role` | 'group' \| 'radiogroup' |
-| `item` | `aria-checked` | undefined \| 'true' \| 'false' |
+| `item` | `aria-checked` | 'true' \| 'false'（条件成立时才出现） |
 | `item` | `aria-disabled` | 'true' \| 'false' |
-| `item` | `aria-pressed` | 'true' \| 'false' \| undefined |
-| `item` | `role` | undefined \| 'radio' |
+| `item` | `aria-pressed` | 'true' \| 'false'（条件成立时才出现） |
+| `item` | `role` | 'radio'（条件成立时才出现） |
 | `hidden-input` | `aria-hidden` | 'true' |
 
 ## 样式参考
@@ -557,7 +655,7 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-full-width` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-required` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
@@ -573,6 +671,7 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 | `item` | `data-xh-action-profile` | 'text' |
 | `item` | `data-xh-action-size` | props.size |
 | `item` | `data-xh-action-variant` | props.variant |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -583,13 +682,13 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 | --- | --- | --- | --- | --- | --- |
 | `--xh-toggle-group-border-invalid` | `root` | `border` | `invalid` | `--xh-border-invalid` | toggle-group 的 root 部件 border 覆盖槽。 |
 | `--xh-toggle-group-item-bg` | `item` | `--xh-ink-surface`<br>`background-color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`readonly`<br>`xh-ink-surface` | `--xh-_toggle-group-item-bg` | toggle-group 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-toggle-group-item-bg-active` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_toggle-group-item-bg-active` | toggle-group 的 item 部件 background-color 覆盖槽。 |
-| `--xh-toggle-group-item-bg-disabled` | `item` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-bg-muted` | toggle-group 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-toggle-group-item-bg-disabled` | `item` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-bg-subtle` | toggle-group 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-toggle-group-item-bg-hover` | `item` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_toggle-group-item-bg-hover` | toggle-group 的 item 部件 background-color 覆盖槽。 |
 | `--xh-toggle-group-item-bg-on` | `item` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`readonly`<br>`state=on`<br>`xh-ink-surface` | `--xh-_toggle-group-item-bg-on` | toggle-group 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-toggle-group-item-bg-on-active` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on` | `--xh-_toggle-group-item-bg-on-active` | toggle-group 的 item 部件 background-color 覆盖槽。 |
 | `--xh-toggle-group-item-bg-on-disabled` | `item` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`state=on`<br>`xh-ink-surface` | `--xh-_toggle-group-item-bg-on` | toggle-group 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-toggle-group-item-bg-on-hover` | `item` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=on` | `--xh-_toggle-group-item-bg-on-hover` | toggle-group 的 item 部件 background-color 覆盖槽。 |
+| `--xh-toggle-group-item-bg-on-pressed` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on` | `--xh-_toggle-group-item-bg-on-active` | toggle-group 的 item 部件 background-color 覆盖槽。 |
+| `--xh-toggle-group-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_toggle-group-item-bg-active` | toggle-group 的 item 部件 background-color 覆盖槽。 |
 | `--xh-toggle-group-item-border` | `item` | `border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_toggle-group-item-border` | toggle-group 的 item 部件 border、border-color 覆盖槽。 |
 | `--xh-toggle-group-item-border-disabled` | `item` | `border-color` | `disabled` | `--xh-border-subtle` | toggle-group 的 item 部件 border-color 覆盖槽。 |
 | `--xh-toggle-group-item-border-on` | `item` | `border`<br>`border-color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on` | `--xh-_toggle-group-item-border-on` | toggle-group 的 item 部件 border、border-color 覆盖槽。 |
@@ -605,8 +704,8 @@ import { XhIcon, XhToggleGroupItem, XhToggleGroupRoot } from "@xihan-ui/vue";
 | `--xh-toggle-group-item-px` | `item` | `padding-inline` | `default` | `--xh-_toggle-group-px` | toggle-group 的 item 部件 padding-inline 覆盖槽。 |
 | `--xh-toggle-group-item-radius` | `item`<br>`root` | `border-end-end-radius`<br>`border-end-start-radius`<br>`border-radius`<br>`border-start-end-radius`<br>`border-start-start-radius` | `first-child`<br>`first-of-type`<br>`invalid`<br>`last-child`<br>`last-of-type`<br>`orientation=horizontal`<br>`orientation=vertical`<br>`variant=outline` | `--xh-shape-control` | toggle-group 的 item、root 部件 border-end-end-radius、border-end-start-radius、border-radius、border-start-end-radius、border-start-start-radius 覆盖槽。 |
 | `--xh-toggle-group-item-shadow` | `item`<br>`root` | `box-shadow` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:hover, [data-loading])`<br>`is(:not([data-variant])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=on`<br>`variant`<br>`variant=solid` | `--xh-_toggle-group-item-highlight-on`<br>`--xh-ring-width` | toggle-group 的 item、root 部件 box-shadow 覆盖槽。 |
-| `--xh-toggle-group-outline-color` | `root` | `border` | `variant=outline` | `--xh-_tone-border-control` | toggle-group 的 root 部件 border 覆盖槽。 |
-| `--xh-toggle-group-separator-color` | `root` | `background` | `xh-toggle-group-separator` | `--xh-fg-default` | toggle-group 的 root 部件 background 覆盖槽。 |
+| `--xh-toggle-group-outline-border` | `root` | `border` | `variant=outline` | `--xh-_tone-border-control` | toggle-group 的 root 部件 border 覆盖槽。 |
+| `--xh-toggle-group-separator-bg` | `root` | `background` | `xh-toggle-group-separator` | `--xh-fg-default` | toggle-group 的 root 部件 background 覆盖槽。 |
 | `--xh-toggle-group-separator-color-disabled` | `root` | `background` | `disabled`<br>`xh-toggle-group-separator` | `--xh-border-subtle` | toggle-group 的 root 部件 background 覆盖槽。 |
 | `--xh-toggle-group-separator-opacity` | `root` | `opacity` | `xh-toggle-group-separator` | `--xh-control-separator-opacity` | toggle-group 的 root 部件 opacity 覆盖槽。 |
 | `--xh-toggle-group-separator-opacity-disabled` | `root` | `opacity` | `disabled`<br>`xh-toggle-group-separator` | `--xh-control-separator-disabled-opacity` | toggle-group 的 root 部件 opacity 覆盖槽。 |

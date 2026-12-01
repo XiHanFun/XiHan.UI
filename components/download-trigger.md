@@ -31,6 +31,24 @@ const content = "XiHan.UI";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { DownloadIcon } from "@xihan-ui/icons";
+import { XhDownloadTrigger, XhIcon } from "@xihan-ui/react";
+
+const content = "XiHan.UI";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDownloadTrigger data={content} fileName="xihan-ui.txt">
+      <XhIcon icon={DownloadIcon} />
+      {" "}
+      下载文件
+    </XhDownloadTrigger>
+  );
+}
+```
+
 ```html
 <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt">
   <button data-xh-part="root">
@@ -70,6 +88,27 @@ async function createCsv() {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { DownloadIcon } from "@xihan-ui/icons";
+import { XhDownloadTrigger, XhIcon } from "@xihan-ui/react";
+
+async function createCsv(): Promise<string> {
+  await new Promise(resolve => setTimeout(resolve, 600));
+  return "订单号,金额\nA-1001,128.00\nA-1002,96.50";
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDownloadTrigger data={createCsv} fileName="orders.csv" mimeType="text/csv">
+      <XhIcon icon={DownloadIcon} />
+      {" "}
+      导出订单
+    </XhDownloadTrigger>
+  );
+}
+```
+
 ```html
 <xh-download-trigger id="orders-download" file-name="orders.csv" mime-type="text/csv">
   <button data-xh-part="root">
@@ -107,6 +146,26 @@ const data = new Blob([JSON.stringify({ name: "XiHan.UI", version: "1.1.0" }, nu
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { DownloadIcon } from "@xihan-ui/icons";
+import { XhDownloadTrigger, XhIcon } from "@xihan-ui/react";
+
+const data = new Blob([JSON.stringify({ name: "XiHan.UI", version: "1.1.0" }, null, 2)], {
+  type: "application/json",
+});
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDownloadTrigger data={data} fileName="package.json">
+      <XhIcon icon={DownloadIcon} />
+      {" "}
+      导出 JSON
+    </XhDownloadTrigger>
+  );
+}
+```
+
 ```html
 <xh-download-trigger id="json-download" file-name="package.json">
   <button data-xh-part="root">
@@ -123,9 +182,9 @@ const data = new Blob([JSON.stringify({ name: "XiHan.UI", version: "1.1.0" }, nu
 </script>
 ```
 
-### 变体
+### 形态、尺寸与状态
 
-设置触发器外观
+variant 设置触发器外观，size 取小、中、大三档，disabled 禁止触发下载
 
 ```vue
 <script setup lang="ts">
@@ -134,80 +193,109 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 
 const variants = ["solid", "subtle", "outline", "ghost"] as const;
 const labels = { solid: "实心", subtle: "浅色", outline: "线框", ghost: "幽灵" };
-</script>
-
-<template>
-  <XhDownloadTrigger
-    v-for="variant in variants"
-    :key="variant"
-    data="XiHan.UI"
-    file-name="xihan-ui.txt"
-    :variant="variant"
-  >
-    <XhIcon :icon="DownloadIcon" /> {{ labels[variant] }}
-  </XhDownloadTrigger>
-</template>
-```
-
-```html
-<xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="solid"><button data-xh-part="root">实心</button></xh-download-trigger>
-<xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="subtle"><button data-xh-part="root">浅色</button></xh-download-trigger>
-<xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="outline"><button data-xh-part="root">线框</button></xh-download-trigger>
-<xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="ghost"><button data-xh-part="root">幽灵</button></xh-download-trigger>
-```
-
-### 尺寸
-
-使用小、中、大三档尺寸
-
-```vue
-<script setup lang="ts">
-import { DownloadIcon } from "@xihan-ui/icons";
-import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
-
 const sizes = ["sm", "md", "lg"] as const;
 </script>
 
 <template>
-  <XhDownloadTrigger
-    v-for="size in sizes"
-    :key="size"
-    data="XiHan.UI"
-    file-name="xihan-ui.txt"
-    :size="size"
-  >
-    <XhIcon :icon="DownloadIcon" /> 下载文件
-  </XhDownloadTrigger>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+      <XhDownloadTrigger
+        v-for="variant in variants"
+        :key="variant"
+        data="XiHan.UI"
+        file-name="xihan-ui.txt"
+        :variant="variant"
+      >
+        <XhIcon :icon="DownloadIcon" /> {{ labels[variant] }}
+      </XhDownloadTrigger>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+      <XhDownloadTrigger
+        v-for="size in sizes"
+        :key="size"
+        data="XiHan.UI"
+        file-name="xihan-ui.txt"
+        :size="size"
+      >
+        <XhIcon :icon="DownloadIcon" /> 下载文件
+      </XhDownloadTrigger>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+      <XhDownloadTrigger disabled data="XiHan.UI" file-name="xihan-ui.txt">
+        <XhIcon :icon="DownloadIcon" /> 下载文件
+      </XhDownloadTrigger>
+    </div>
+  </div>
 </template>
 ```
 
-```html
-<xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" size="sm"><button data-xh-part="root">下载文件</button></xh-download-trigger>
-<xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" size="md"><button data-xh-part="root">下载文件</button></xh-download-trigger>
-<xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" size="lg"><button data-xh-part="root">下载文件</button></xh-download-trigger>
-```
-
-### 禁用
-
-禁止触发下载
-
-```vue
-<script setup lang="ts">
+```tsx
+import type { ActionVariant, Size } from "@xihan-ui/core";
+import type { ReactNode } from "react";
 import { DownloadIcon } from "@xihan-ui/icons";
-import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
-</script>
+import { XhDownloadTrigger, XhIcon } from "@xihan-ui/react";
 
-<template>
-  <XhDownloadTrigger disabled data="XiHan.UI" file-name="xihan-ui.txt">
-    <XhIcon :icon="DownloadIcon" /> 下载文件
-  </XhDownloadTrigger>
-</template>
+const variants: { label: string; value: ActionVariant }[] = [
+  { label: "实心", value: "solid" },
+  { label: "浅色", value: "subtle" },
+  { label: "线框", value: "outline" },
+  { label: "幽灵", value: "ghost" },
+];
+
+const sizes: Size[] = ["sm", "md", "lg"];
+
+const row = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-2)" } as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-4)" }}>
+      <div style={row}>
+        {variants.map(variant => (
+          <XhDownloadTrigger key={variant.value} data="XiHan.UI" fileName="xihan-ui.txt" variant={variant.value}>
+            <XhIcon icon={DownloadIcon} />
+            {" "}
+            {variant.label}
+          </XhDownloadTrigger>
+        ))}
+      </div>
+      <div style={row}>
+        {sizes.map(size => (
+          <XhDownloadTrigger key={size} data="XiHan.UI" fileName="xihan-ui.txt" size={size}>
+            <XhIcon icon={DownloadIcon} />
+            {" "}
+            下载文件
+          </XhDownloadTrigger>
+        ))}
+      </div>
+      <div style={row}>
+        <XhDownloadTrigger disabled data="XiHan.UI" fileName="xihan-ui.txt">
+          <XhIcon icon={DownloadIcon} />
+          {" "}
+          下载文件
+        </XhDownloadTrigger>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
-<xh-download-trigger disabled data="XiHan.UI" file-name="xihan-ui.txt">
-  <button data-xh-part="root">下载文件</button>
-</xh-download-trigger>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+    <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="solid"><button data-xh-part="root">实心</button></xh-download-trigger>
+    <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="subtle"><button data-xh-part="root">浅色</button></xh-download-trigger>
+    <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="outline"><button data-xh-part="root">线框</button></xh-download-trigger>
+    <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" variant="ghost"><button data-xh-part="root">幽灵</button></xh-download-trigger>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+    <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" size="sm"><button data-xh-part="root">下载文件</button></xh-download-trigger>
+    <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" size="md"><button data-xh-part="root">下载文件</button></xh-download-trigger>
+    <xh-download-trigger data="XiHan.UI" file-name="xihan-ui.txt" size="lg"><button data-xh-part="root">下载文件</button></xh-download-trigger>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-2)">
+    <xh-download-trigger disabled data="XiHan.UI" file-name="xihan-ui.txt"><button data-xh-part="root">下载文件</button></xh-download-trigger>
+  </div>
+</div>
 ```
 
 ## 设计指引
@@ -225,15 +313,13 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 
 ### 特性
 
-- 接受字符串、Blob 与异步数据函数。
-- `preparing` 期间保留焦点并阻止重复触发。钮宽不变：一个 micro 之后加载环在钮正中淡入、原有内容同刻淡出留位，快速取数什么都不闪；落定后两者交叉淡回。
-- 通过完成与失败事件返回本次文件名和错误。
-- 缺省是中性淡底 `subtle`，只有 `solid` 才是品牌实心；按下有统一的缩放与换底反馈。
+- `preparing` 期间阻止重复触发，在途表现与[进行中的按钮](./button#特性)相同。
+- 按下有统一的换底反馈。
 
 ### 组合
 
 - 与[进度条](./progress)组合展示可量化的长任务。
-- 通过变体与颜色调整操作层级。
+- 通过形态与语气调整操作层级。
 
 ### 最佳实践
 
@@ -254,8 +340,8 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-download-trigger>` |
-| Vue 组件 | `XhDownloadTrigger` |
-| 组合式函数 | `useDownloadTrigger` |
+| Vue / React 组件 | `XhDownloadTrigger` |
+| Vue 组合式函数 | `useDownloadTrigger` |
 | 状态机 | `downloadTriggerMachine` |
 | 皮肤 | `@xihan-ui/styles/download-trigger.css` |
 
@@ -267,7 +353,7 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 | `fileName` | `string` |  | 写出的文件名；未提供或空串时回退为内建默认名。 |
 | `mimeType` | `string` |  | 内容类型；提供后以它为准，Blob 自带的类型也按它重新包装。未提供时文本按纯文本处理。 |
 | `disabled` | `boolean` |  | 禁用：按钮不可聚焦、不可点击。 |
-| `variant` | `ActionVariant` |  | 变体：solid / subtle / outline / ghost，默认 subtle（缺省中性淡底，solid 才品牌实心）。 |
+| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 subtle（缺省中性淡底，solid 才品牌实心）。 |
 | `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `translations` | `Partial<DownloadTriggerTranslations>` |  |  |
@@ -276,7 +362,7 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -345,12 +431,12 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
-| `root` | `aria-disabled` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
+| `root` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `root` | `aria-label` | props.translations.trigger |
 
 - 触发器使用原生 `<button type="button">`。
-- 准备数据时使用 `aria-busy` 与 `aria-disabled`，但不移除焦点。
+- 准备数据时不移除焦点。
 - 仅显示图标时必须提供可访问名称。
 
 ## 样式参考
@@ -373,12 +459,12 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'idle' \| 'preparing' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
 | `root` | `data-xh-action-control` | '' |
 | `root` | `data-xh-action-display` | 'always' |
 | `root` | `data-xh-action-profile` | 'text' |
 | `root` | `data-xh-action-size` | props.size |
-| `root` | `data-xh-action-variant` | props.variant |
+| `root` | `data-xh-action-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
 | `root` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `root` | `data-xh-loading-ring` | 'overlay' |
 
@@ -390,9 +476,9 @@ import { XhDownloadTrigger, XhIcon } from "@xihan-ui/vue";
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-download-trigger-bg` | `root` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`loading`<br>`xh-ink-surface` | `--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-loading`<br>`--xh-_action-variant-bg-rest` | download-trigger 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-download-trigger-bg-active` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | download-trigger 的 root 部件 background-color 覆盖槽。 |
 | `--xh-download-trigger-bg-disabled` | `root` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | download-trigger 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-download-trigger-bg-hover` | `root` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | download-trigger 的 root 部件 background-color 覆盖槽。 |
+| `--xh-download-trigger-bg-pressed` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | download-trigger 的 root 部件 background-color 覆盖槽。 |
 | `--xh-download-trigger-border` | `root` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-focus-visible`<br>`--xh-_action-variant-border-rest` | download-trigger 的 root 部件 border、border-color 覆盖槽。 |
 | `--xh-download-trigger-border-disabled` | `root` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | download-trigger 的 root 部件 border-color 覆盖槽。 |
 | `--xh-download-trigger-border-hover` | `root` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed` | download-trigger 的 root 部件 border-color 覆盖槽。 |

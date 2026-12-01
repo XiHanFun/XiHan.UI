@@ -65,6 +65,65 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarPickerCell,
+  XhCalendarPickerCellTrigger,
+  XhCalendarPickerGrid,
+  XhCalendarPickerGridBody,
+  XhCalendarPickerGridHead,
+  XhCalendarPickerHeader,
+  XhCalendarPickerHeading,
+  XhCalendarPickerNextTrigger,
+  XhCalendarPickerPrevTrigger,
+  XhCalendarPickerRoot,
+  XhCalendarPickerWeekDay,
+  XhCalendarPickerWeekRow,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCalendarPickerRoot
+      defaultValue={["2026-09-18"]}
+      defaultFocusedValue="2026-09-13"
+      locale="zh-CN"
+      fixedWeeks
+    >
+      {({ weeks, weekDays }) => (
+        <>
+          <XhCalendarPickerHeader>
+            <XhCalendarPickerPrevTrigger aria-label="上个月" />
+            <XhCalendarPickerHeading />
+            <XhCalendarPickerNextTrigger aria-label="下个月" />
+          </XhCalendarPickerHeader>
+          <XhCalendarPickerGrid>
+            <XhCalendarPickerGridHead>
+              <XhCalendarPickerWeekRow>
+                {weekDays.map(d => (
+                  <XhCalendarPickerWeekDay key={d.value} value={d.value} />
+                ))}
+              </XhCalendarPickerWeekRow>
+            </XhCalendarPickerGridHead>
+            <XhCalendarPickerGridBody>
+              {weeks.map(week => (
+                <XhCalendarPickerWeekRow key={week[0]?.start}>
+                  {week.map(day => (
+                    <XhCalendarPickerCell key={day.start} value={day.start}>
+                      <XhCalendarPickerCellTrigger>{day.day}</XhCalendarPickerCellTrigger>
+                    </XhCalendarPickerCell>
+                  ))}
+                </XhCalendarPickerWeekRow>
+              ))}
+            </XhCalendarPickerGridBody>
+          </XhCalendarPickerGrid>
+        </>
+      )}
+    </XhCalendarPickerRoot>
+  );
+}
+```
+
 ```html
 <div id="calendar-picker-basic-mount"></div>
 
@@ -160,7 +219,7 @@ import {
 
 ### 多选
 
-selection-mode=multiple：点击一次加入，再点击一次移除，集合按日期升序
+multiple：点击一次加入，再点击一次移除，集合按日期升序
 
 ```vue
 <script setup lang="ts">
@@ -189,7 +248,7 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15", "2026-09-22"]);
     v-model:value="value"
     default-focused-value="2026-09-13"
     locale="zh-CN"
-    selection-mode="multiple"
+    multiple
     fixed-weeks
     style="max-inline-size: 280px"
   >
@@ -218,13 +277,82 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15", "2026-09-22"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarPickerCell,
+  XhCalendarPickerCellTrigger,
+  XhCalendarPickerGrid,
+  XhCalendarPickerGridBody,
+  XhCalendarPickerGridHead,
+  XhCalendarPickerHeader,
+  XhCalendarPickerHeading,
+  XhCalendarPickerNextTrigger,
+  XhCalendarPickerPrevTrigger,
+  XhCalendarPickerRoot,
+  XhCalendarPickerWeekDay,
+  XhCalendarPickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["2026-09-08", "2026-09-15", "2026-09-22"]);
+
+  return (
+    <>
+      <XhCalendarPickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        defaultFocusedValue="2026-09-13"
+        locale="zh-CN"
+        multiple
+        fixedWeeks
+        style={{ maxInlineSize: "280px" }}
+      >
+        {({ weeks, weekDays }) => (
+          <>
+            <XhCalendarPickerHeader>
+              <XhCalendarPickerPrevTrigger aria-label="上个月" />
+              <XhCalendarPickerHeading />
+              <XhCalendarPickerNextTrigger aria-label="下个月" />
+            </XhCalendarPickerHeader>
+            <XhCalendarPickerGrid>
+              <XhCalendarPickerGridHead>
+                <XhCalendarPickerWeekRow>
+                  {weekDays.map(d => (
+                    <XhCalendarPickerWeekDay key={d.value} value={d.value} />
+                  ))}
+                </XhCalendarPickerWeekRow>
+              </XhCalendarPickerGridHead>
+              <XhCalendarPickerGridBody>
+                {weeks.map(week => (
+                  <XhCalendarPickerWeekRow key={week[0]?.start}>
+                    {week.map(day => (
+                      <XhCalendarPickerCell key={day.start} value={day.start}>
+                        <XhCalendarPickerCellTrigger>{day.day}</XhCalendarPickerCellTrigger>
+                      </XhCalendarPickerCell>
+                    ))}
+                  </XhCalendarPickerWeekRow>
+                ))}
+              </XhCalendarPickerGridBody>
+            </XhCalendarPickerGrid>
+          </>
+        )}
+      </XhCalendarPickerRoot>
+
+      <span data-demo-output>{`已选 ${value.length} 天：${value.join("、") || "（无）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-picker-multiple-mount"></div>
 <span data-demo-output>已选：<span id="calendar-picker-multiple-value">2026-09-08、2026-09-15、2026-09-22</span></span>
 
 <!-- 结构先收在模板里：必需的格子要在元素接线前就位，所以网格填好了才入页 -->
 <template id="calendar-picker-multiple-template">
-  <xh-calendar-picker locale="zh-CN" selection-mode="multiple" default-focused-value="2026-09-13" fixed-weeks>
+  <xh-calendar-picker locale="zh-CN" multiple default-focused-value="2026-09-13" fixed-weeks>
     <div data-xh-part="root" style="max-inline-size: 280px">
       <div data-xh-part="header">
         <button data-xh-part="prev-trigger" aria-label="上个月"></button>
@@ -385,6 +513,97 @@ function isWeekend(iso: string) {
     可选窗口 {{ min }} ~ {{ max }}，周末除外 · 选中：{{ value[0] ?? "（未选）" }}
   </span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarPickerCell,
+  XhCalendarPickerCellTrigger,
+  XhCalendarPickerGrid,
+  XhCalendarPickerGridBody,
+  XhCalendarPickerGridHead,
+  XhCalendarPickerHeader,
+  XhCalendarPickerHeading,
+  XhCalendarPickerNextTrigger,
+  XhCalendarPickerPrevTrigger,
+  XhCalendarPickerRoot,
+  XhCalendarPickerWeekDay,
+  XhCalendarPickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 今天前后各七天是可选窗口
+function shift(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const month = `${d.getMonth() + 1}`.padStart(2, "0");
+  const day = `${d.getDate()}`.padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+const min = shift(-7);
+const max = shift(7);
+
+// 周末判为不可用
+function isWeekend(iso: string): boolean {
+  const [y, m, d] = iso.split("-");
+  const weekday = new Date(Number(y), Number(m) - 1, Number(d)).getDay();
+  return weekday === 0 || weekday === 6;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhCalendarPickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        min={min}
+        max={max}
+        isDateUnavailable={isWeekend}
+        locale="zh-CN"
+        fixedWeeks
+        style={{ maxInlineSize: "280px" }}
+      >
+        {({ weeks, weekDays }) => (
+          <>
+            <XhCalendarPickerHeader>
+              <XhCalendarPickerPrevTrigger aria-label="上个月" />
+              <XhCalendarPickerHeading />
+              <XhCalendarPickerNextTrigger aria-label="下个月" />
+            </XhCalendarPickerHeader>
+            <XhCalendarPickerGrid>
+              <XhCalendarPickerGridHead>
+                <XhCalendarPickerWeekRow>
+                  {weekDays.map(d => (
+                    <XhCalendarPickerWeekDay key={d.value} value={d.value} />
+                  ))}
+                </XhCalendarPickerWeekRow>
+              </XhCalendarPickerGridHead>
+              <XhCalendarPickerGridBody>
+                {weeks.map(week => (
+                  <XhCalendarPickerWeekRow key={week[0]?.start}>
+                    {week.map(day => (
+                      <XhCalendarPickerCell key={day.start} value={day.start}>
+                        <XhCalendarPickerCellTrigger>{day.day}</XhCalendarPickerCellTrigger>
+                      </XhCalendarPickerCell>
+                    ))}
+                  </XhCalendarPickerWeekRow>
+                ))}
+              </XhCalendarPickerGridBody>
+            </XhCalendarPickerGrid>
+          </>
+        )}
+      </XhCalendarPickerRoot>
+
+      <span data-demo-output>
+        {`可选窗口 ${min} ~ ${max}，周末除外 · 选中：${value[0] ?? "（未选）"}`}
+      </span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -574,6 +793,85 @@ function hasPlan(iso: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhBadge,
+  XhCalendarPickerCell,
+  XhCalendarPickerCellTrigger,
+  XhCalendarPickerGrid,
+  XhCalendarPickerGridBody,
+  XhCalendarPickerGridHead,
+  XhCalendarPickerHeader,
+  XhCalendarPickerHeading,
+  XhCalendarPickerNextTrigger,
+  XhCalendarPickerPrevTrigger,
+  XhCalendarPickerRoot,
+  XhCalendarPickerWeekDay,
+  XhCalendarPickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 每月 1 号与 15 号当作有安排的日子
+function hasPlan(iso: string): boolean {
+  const day = Number(iso.slice(8, 10));
+  return day === 1 || day === 15;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhCalendarPickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        locale="zh-CN"
+        fixedWeeks
+        style={{ maxInlineSize: "360px" }}
+      >
+        {({ weeks, weekDays }) => (
+          <>
+            <XhCalendarPickerHeader>
+              <XhCalendarPickerPrevTrigger aria-label="上个月" />
+              <XhCalendarPickerHeading />
+              <XhCalendarPickerNextTrigger aria-label="下个月" />
+            </XhCalendarPickerHeader>
+            <XhCalendarPickerGrid>
+              <XhCalendarPickerGridHead>
+                <XhCalendarPickerWeekRow>
+                  {weekDays.map(d => (
+                    <XhCalendarPickerWeekDay key={d.value} value={d.value} />
+                  ))}
+                </XhCalendarPickerWeekRow>
+              </XhCalendarPickerGridHead>
+              <XhCalendarPickerGridBody>
+                {weeks.map(week => (
+                  <XhCalendarPickerWeekRow key={week[0]?.start}>
+                    {week.map(day => (
+                      <XhCalendarPickerCell key={day.start} value={day.start}>
+                        <XhCalendarPickerCellTrigger>
+                          {/* 有安排的日子在日号右上角挂一枚圆点徽标；日号下方那颗点留给「今天」 */}
+                          {hasPlan(day.start)
+                            ? <XhBadge dot label="有安排">{day.day}</XhBadge>
+                            : day.day}
+                        </XhCalendarPickerCellTrigger>
+                      </XhCalendarPickerCell>
+                    ))}
+                  </XhCalendarPickerWeekRow>
+                ))}
+              </XhCalendarPickerGridBody>
+            </XhCalendarPickerGrid>
+          </>
+        )}
+      </XhCalendarPickerRoot>
+
+      <span data-demo-output>{`选中：${value[0] ?? "（未选）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-picker-cell-content-mount"></div>
 <span data-demo-output>
@@ -728,6 +1026,66 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarPickerCell,
+  XhCalendarPickerCellTrigger,
+  XhCalendarPickerGrid,
+  XhCalendarPickerGridBody,
+  XhCalendarPickerGridHead,
+  XhCalendarPickerHeader,
+  XhCalendarPickerHeading,
+  XhCalendarPickerNextTrigger,
+  XhCalendarPickerPrevTrigger,
+  XhCalendarPickerRoot,
+  XhCalendarPickerWeekDay,
+  XhCalendarPickerWeekRow,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhCalendarPickerRoot
+      defaultValue={["2026-09-18"]}
+      defaultFocusedValue="2026-09-13"
+      locale="en-US"
+      firstDayOfWeek={1}
+      fixedWeeks
+    >
+      {({ weeks, weekDays }) => (
+        <>
+          <XhCalendarPickerHeader>
+            <XhCalendarPickerPrevTrigger aria-label="上个月" />
+            <XhCalendarPickerHeading />
+            <XhCalendarPickerNextTrigger aria-label="下个月" />
+          </XhCalendarPickerHeader>
+          <XhCalendarPickerGrid>
+            <XhCalendarPickerGridHead>
+              <XhCalendarPickerWeekRow>
+                {weekDays.map(d => (
+                  <XhCalendarPickerWeekDay key={d.value} value={d.value} />
+                ))}
+              </XhCalendarPickerWeekRow>
+            </XhCalendarPickerGridHead>
+            <XhCalendarPickerGridBody>
+              {weeks.map(week => (
+                <XhCalendarPickerWeekRow key={week[0]?.start}>
+                  {week.map(day => (
+                    <XhCalendarPickerCell key={day.start} value={day.start}>
+                      <XhCalendarPickerCellTrigger>{day.day}</XhCalendarPickerCellTrigger>
+                    </XhCalendarPickerCell>
+                  ))}
+                </XhCalendarPickerWeekRow>
+              ))}
+            </XhCalendarPickerGridBody>
+          </XhCalendarPickerGrid>
+        </>
+      )}
+    </XhCalendarPickerRoot>
+  );
+}
+```
+
 ```html
 <div id="calendar-picker-first-day-of-week-mount"></div>
 
@@ -844,7 +1202,7 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
     v-model:value="value"
     default-focused-value="2026-09-13"
     locale="zh-CN"
-    selection-mode="multiple"
+    multiple
     :max-selected="3"
     fixed-weeks
     style="max-inline-size: 280px"
@@ -874,13 +1232,85 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhCalendarPickerCell,
+  XhCalendarPickerCellTrigger,
+  XhCalendarPickerGrid,
+  XhCalendarPickerGridBody,
+  XhCalendarPickerGridHead,
+  XhCalendarPickerHeader,
+  XhCalendarPickerHeading,
+  XhCalendarPickerNextTrigger,
+  XhCalendarPickerPrevTrigger,
+  XhCalendarPickerRoot,
+  XhCalendarPickerWeekDay,
+  XhCalendarPickerWeekRow,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["2026-09-08", "2026-09-15"]);
+
+  return (
+    <>
+      <XhCalendarPickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        defaultFocusedValue="2026-09-13"
+        locale="zh-CN"
+        multiple
+        maxSelected={3}
+        fixedWeeks
+        style={{ maxInlineSize: "280px" }}
+      >
+        {({ weeks, weekDays }) => (
+          <>
+            <XhCalendarPickerHeader>
+              <XhCalendarPickerPrevTrigger aria-label="上个月" />
+              <XhCalendarPickerHeading />
+              <XhCalendarPickerNextTrigger aria-label="下个月" />
+            </XhCalendarPickerHeader>
+            <XhCalendarPickerGrid>
+              <XhCalendarPickerGridHead>
+                <XhCalendarPickerWeekRow>
+                  {weekDays.map(d => (
+                    <XhCalendarPickerWeekDay key={d.value} value={d.value} />
+                  ))}
+                </XhCalendarPickerWeekRow>
+              </XhCalendarPickerGridHead>
+              <XhCalendarPickerGridBody>
+                {weeks.map(week => (
+                  <XhCalendarPickerWeekRow key={week[0]?.start}>
+                    {week.map(day => (
+                      <XhCalendarPickerCell key={day.start} value={day.start}>
+                        <XhCalendarPickerCellTrigger>{day.day}</XhCalendarPickerCellTrigger>
+                      </XhCalendarPickerCell>
+                    ))}
+                  </XhCalendarPickerWeekRow>
+                ))}
+              </XhCalendarPickerGridBody>
+            </XhCalendarPickerGrid>
+          </>
+        )}
+      </XhCalendarPickerRoot>
+
+      <span aria-live="polite" data-demo-output>
+        {`已选 ${value.length} / 3 天：${value.join("、") || "（无）"}`}
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <div id="calendar-picker-max-selected-mount"></div>
 <span aria-live="polite" data-demo-output>已选（最多 3 天）：<span id="calendar-picker-max-selected-value">2026-09-08、2026-09-15</span></span>
 
 <!-- 结构先收在模板里：必需的格子要在元素接线前就位，所以网格填好了才入页 -->
 <template id="calendar-picker-max-selected-template">
-  <xh-calendar-picker locale="zh-CN" selection-mode="multiple" max-selected="3" default-focused-value="2026-09-13" fixed-weeks>
+  <xh-calendar-picker locale="zh-CN" multiple max-selected="3" default-focused-value="2026-09-13" fixed-weeks>
     <div data-xh-part="root" style="max-inline-size: 280px">
       <div data-xh-part="header">
         <button data-xh-part="prev-trigger" aria-label="上个月"></button>
@@ -976,22 +1406,18 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 
 ### 特性
 
-- 标准结构由标题栏、前后翻页按钮、星期表头和日期网格组成；网格数据通过插槽作用域交给作者渲染。
-- `granularity` 决定周期格的生成方式，`selectionMode` 独立决定单选或多选；两个维度互不绑定。
+- 一张日历由标题栏、前后翻页按钮、星期表头和日期网格组成；网格数据通过插槽作用域交给作者渲染。
+- `granularity` 与 `multiple` 互不绑定。
 - 五种粒度统一产出 `CalendarPeriod`：稳定键、周期首尾、标签与相邻容器标记都来自同一份数据。
 - `week` 是一级粒度，使用一行一个整周的网格；不通过日格高亮模拟整周选择。
 - 周、月、季度与年这几层同样按行渲染：插槽里的 `rows`（多面板读 `panels[i].rows`）已按列数切好——周一行一格，月与年一行三格，季度一行四格；一行写一个 `week-row`，格子放进行里。网格是 `role=grid`，行承担 `role=row`，格子不直接铺进网格。
-- `isDateUnavailable` 与 `min` / `max` 只阻止取值，不阻止聚焦；粗粒度周期越过任一边界时整格不可选。
-- 多选时 `maxSelected` 限定最多选几个周期：选满后没选中的格子转为不可用（仍可聚焦），已选的点掉一个即腾出名额。它只拦用户的加选，`setValue` 与受控值原样收下。
-- 支持固定六行与显式多面板；翻页时整个视窗一起移动。
+- `isDateUnavailable` 与 `min` / `max` 只阻止取值，不阻止聚焦，键盘用户照样能停在不可选的日子上；粗粒度周期越过任一边界时整格不可选。
 - 日期是 24px 见方的圆，月份、季度与年份格铺满格宽；按下只换底色，命中区铺满整格，点在格子边缘同样选中。
+- 今天在数字下方标一颗品牌色圆点、数字保持正文色，选中使用实心强调面，两种状态能同时辨认。
 - 年份网格采用三列紧凑滚动面，可由作者按业务上下界铺入连续年份，复用日历格的选中与键盘语义；自备的年份列表用 `calendarPeriodRows` 切成行。
 - `calendarPeriodValue` 将选中的周期转换为 `{ granularity, start, end, keys }`，可直接用于查询参数。
 - 切换粒度会清空旧选择并保留浏览锚点，避免不同周期键之间发生隐式转换。
-- 周首日、月份名与星期名跟随 `locale`：`en-US` 周日起、`zh-CN` 周一起。未提供 `locale` 时跟随宿主浏览器语言，读取失败时使用 `en-US`；需要固定排法时显式传入 `locale`。
-- `firstDayOfWeek`（0 = 星期日 … 6 = 星期六，与热力图同一套写法）单独改周首日：表头、每一行的行首与 Home / End 跟着它走，月份名与星期名仍按 `locale`。
-- 星期表头缺省只写一个字（`weekdayFormat` 为 `narrow`，中文「一 二 三」、英文「M T W」）：「周一」这类缩写几乎占满格宽，表头挤在一起和日期数字争视线。需要缩写时设为 `short`；表头的读屏名称始终是星期全称。
-- `week` 粒度按 ISO 周（星期一到星期日）成段，周序号也按 ISO 周计，与 `locale` 和 `firstDayOfWeek` 都无关。以星期日开头的 locale（如 `en-US`）下，日视图的一行比 ISO 周早一天开始，行首的周序号取这一行中间那天所在的 ISO 周；要让日视图的每一行正好是一个 ISO 周，把 `firstDayOfWeek` 设为 1。
+- `week` 粒度的 ISO 周规则见[日期选择器](./date-picker#特性)；日视图行首的周序号取这一行中间那天所在的 ISO 周。
 
 ### 组合
 
@@ -1000,15 +1426,13 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 
 ### 最佳实践
 
-- 今天在数字下方标一颗品牌色圆点、数字保持正文色，选中使用实心强调面，两种状态必须能同时辨认。
-- 多选时使用 `aria-multiselectable` 告知读屏用户可以多选，不依赖视觉提示。
+- 需要固定周首日与文案的排法时显式传入 `locale`，不随宿主浏览器语言变化。
 - 设了 `maxSelected` 时在日历旁写明「已选几个 / 上限」：选满后格子只是转为不可用，本身不说明原因。
 - 格子中的内容超出时收起，避免某一行明显高于其他行。
 
 ### 反模式
 
 - 把周、月、季度或年的格子直接铺进网格：网格底下没有行，读屏报不出格子落在第几行第几列。
-- 不可选的日期无法聚焦，键盘用户无从知道该位置的内容。
 - 将它用作日期输入框。
 - 用多选模拟区间：中间的日期不会自动补齐，也没有拖选与预览。
 
@@ -1019,14 +1443,45 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-calendar-picker>` |
-| Vue 组件 | `XhCalendarPickerCell` `XhCalendarPickerCellTrigger` `XhCalendarPickerGrid` `XhCalendarPickerGridBody` `XhCalendarPickerGridHead` `XhCalendarPickerHeader` `XhCalendarPickerHeading` `XhCalendarPickerHeadingMonthTrigger` `XhCalendarPickerHeadingYearTrigger` `XhCalendarPickerNextTrigger` `XhCalendarPickerNextYearTrigger` `XhCalendarPickerPrevTrigger` `XhCalendarPickerPrevYearTrigger` `XhCalendarPickerRoot` `XhCalendarPickerWeekDay` `XhCalendarPickerWeekNumber` `XhCalendarPickerWeekRow` |
-| 组合式函数 | `useCalendarPicker` |
+| Vue / React 组件 | `XhCalendarPickerCell` `XhCalendarPickerCellTrigger` `XhCalendarPickerGrid` `XhCalendarPickerGridBody` `XhCalendarPickerGridHead` `XhCalendarPickerHeader` `XhCalendarPickerHeading` `XhCalendarPickerHeadingMonthTrigger` `XhCalendarPickerHeadingYearTrigger` `XhCalendarPickerNextTrigger` `XhCalendarPickerNextYearTrigger` `XhCalendarPickerPrevTrigger` `XhCalendarPickerPrevYearTrigger` `XhCalendarPickerRoot` `XhCalendarPickerWeekDay` `XhCalendarPickerWeekNumber` `XhCalendarPickerWeekRow` |
+| Vue 组合式函数 | `useCalendarPicker` |
 | 状态机 | `calendarPickerMachine` |
 | 皮肤 | `@xihan-ui/styles/calendar-picker.css` |
 
+### Props
+
+| 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `size` | `Size` |  | 尺寸档：日期格的圆、星期行、字号与标题栏的钮随档换，缺省 md。 |
+| `multiple` | `boolean` |  | 多选：点格子切换选中，选中集合去重升序；缺省单选，点一个换掉原来那个。 |
+| `maxSelected` | `number` |  | multiple 下最多选几个周期。选满后没选中的格子转 aria-disabled（仍可聚焦），点击与确认键都加不进去； 已选的照旧可以点掉，点掉一个即腾出名额。只拦用户这一路的加选，setValue 与受控 value 原样收下。 非整数向下取整，小于 1 或不是有限数时不设上限；single 下不生效。 |
+| `isDateUnavailable` | `(value: string) => boolean` |  | 作者提供的不可用判定，接收 ISO 串。返回真的日期与界外日期同等处理。 |
+| `translations` | `Partial<CalendarPickerTranslations>` |  |  |
+| `onValueChange` | `(details: CalendarPickerValueChangeDetails) => void` |  | value 变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
+| `value` | `string \| string[]` |  | 选中值，ISO 串。给定即受控：cell 直读 prop，写只发 onValueChange 不落内部值。 单选写成裸串是简写，内部一律归一成数组。 |
+| `defaultValue` | `string \| string[]` |  |  |
+| `focusedValue` | `string` |  | 当前聚焦的那天，ISO 串；它同时决定展示哪个月。给定即受控。 缺省时退回首个选中值，再退回今天。 |
+| `defaultFocusedValue` | `string` |  |  |
+| `min` | `string` |  | 可选范围下界（含当天），ISO 串。界外的日子转 aria-disabled，但仍可聚焦。 |
+| `max` | `string` |  | 可选范围上界（含当天），ISO 串。 |
+| `invalid` | `boolean` |  | 校验失败：根节点带 data-invalid。 |
+| `locale` | `string` |  | 决定周首日与月份/星期几的文案，不给按宿主语言，宿主也没有时按 en-US。 |
+| `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与热力图同一套写法），非整数向下取整后按 7 取模。 不给按 locale：en-US 从星期日排起，zh-CN 从星期一排起。表头、每行的行首与 Home / End 都跟着它走； 周粒度挑的仍是 ISO 周（星期一到星期日），要让一行正好是一周，写 1。 |
+| `timeZone` | `string` |  | 判定「今天」与格式化文案用的时区，默认取宿主本地时区。 |
+| `disabled` | `boolean` |  | 整张日历禁用：翻月按钮转原生 disabled，格子全转 aria-disabled，键盘与点击都不改值。 |
+| `readOnly` | `boolean` |  | 只读：翻月与移动焦点照常，只是选不动值。 |
+| `weekdayFormat` | `CalendarWeekdayFormat` |  | 表头缩写粒度，默认 narrow：中文是「一 二 三」、英文是「M T W」，七列在日期格的宽度里不挤； short（「周一」「Mon」）几乎占满格宽，七列挨在一起读不开。全称始终给读屏用。 |
+| `fixedWeeks` | `boolean` |  | 恒渲染六行，默认按当月实际周数。开着能让翻月时网格高度不跳。 |
+| `granularity` | `CalendarGranularity` |  | 选择粒度。格子值一律是周期首日的 ISO 串。 |
+| `activeView` | `CalendarView` |  | 面板此刻铺的是哪一档格子。给定即受控（date-picker 就是这么持有它的）。 它与 granularity 是两件事：granularity 是作者要挑的粒度，这个是人钻到了哪一层。 点标题里的年会把它抬到 year，再点一格就往 granularity 那一档钻回去；到了目标粒度， 点一格才是选中。缺省即等于 granularity。 |
+| `defaultActiveView` | `CalendarView` |  | 非受控初值，缺省同 granularity。 |
+| `visibleCount` | `number` |  | 并排展示几个连续月，默认 1。翻页时整窗一起走一个月，不是各翻各的。 小于 1 的写法回落到 1。 |
+| `onFocusedValueChange` | `(details: CalendarFocusChangeDetails) => void` |  | 聚焦日变化（方向键、翻页、点了邻月的日子都会发）；受控时是唯一出口。 |
+| `onActiveViewChange` | `(details: CalendarViewChangeDetails) => void` |  | 面板钻到了哪一层（点标题钻上、点格子钻下都会发）；受控时是唯一出口。 |
+
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1054,31 +1509,6 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 | `XhCalendarPickerHeading` | `index` | `number` |  | 属于第几个面板，默认 0。单面板时不必写。 |
 | `XhCalendarPickerHeadingMonthTrigger` | `index` | `number` |  | 属于第几个面板，默认 0。单面板时不必写。 |
 | `XhCalendarPickerHeadingYearTrigger` | `index` | `number` |  | 属于第几个面板，默认 0。单面板时不必写。 |
-| `XhCalendarPickerRoot` | `value` | `string \| string[]` |  |  |
-| `XhCalendarPickerRoot` | `defaultValue` | `string \| string[]` |  |  |
-| `XhCalendarPickerRoot` | `selectionMode` | `CalendarPickerSelectionMode` |  |  |
-| `XhCalendarPickerRoot` | `maxSelected` | `number` |  | multiple 下最多选几个周期；选满后没选中的格子不可再加选。 |
-| `XhCalendarPickerRoot` | `focusedValue` | `string` |  |  |
-| `XhCalendarPickerRoot` | `defaultFocusedValue` | `string` |  |  |
-| `XhCalendarPickerRoot` | `min` | `string` |  |  |
-| `XhCalendarPickerRoot` | `max` | `string` |  |  |
-| `XhCalendarPickerRoot` | `isDateUnavailable` | `(value: string) => boolean` |  |  |
-| `XhCalendarPickerRoot` | `invalid` | `boolean` |  | 校验失败：根带 data-invalid。 |
-| `XhCalendarPickerRoot` | `locale` | `string` |  |  |
-| `XhCalendarPickerRoot` | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六；不给按 locale。 |
-| `XhCalendarPickerRoot` | `timeZone` | `string` |  |  |
-| `XhCalendarPickerRoot` | `disabled` | `boolean` |  |  |
-| `XhCalendarPickerRoot` | `readOnly` | `boolean` |  |  |
-| `XhCalendarPickerRoot` | `weekdayFormat` | `CalendarWeekdayFormat` |  |  |
-| `XhCalendarPickerRoot` | `fixedWeeks` | `boolean` |  |  |
-| `XhCalendarPickerRoot` | `granularity` | `CalendarGranularity` |  | 选择粒度；与 selectionMode 正交。区间选择是另一个组件（XhCalendarRangePicker）。 |
-| `XhCalendarPickerRoot` | `activeView` | `CalendarView` |  | 面板当前所处的层级；给定即受控，默认跟随 granularity。 |
-| `XhCalendarPickerRoot` | `defaultActiveView` | `CalendarView` |  | 非受控初值，默认同 granularity。 |
-| `XhCalendarPickerRoot` | `visibleCount` | `number` |  | 并排展示几页，默认 1。 |
-| `XhCalendarPickerRoot` | `translations` | `Partial<CalendarPickerTranslations>` |  |  |
-| `XhCalendarPickerRoot` | `onValueChange` | `CalendarPickerProps['onValueChange']` |  |  |
-| `XhCalendarPickerRoot` | `onFocusedValueChange` | `CalendarPickerProps['onFocusedValueChange']` |  |  |
-| `XhCalendarPickerRoot` | `onActiveViewChange` | `CalendarPickerProps['onActiveViewChange']` |  |  |
 | `XhCalendarPickerRoot` | `children` | `SlotChildren<CalendarPickerRootSlotProps>` |  |  |
 | `XhCalendarPickerWeekDay` | `value` | `number \| string` | 是 | 列序 0-6，兼收字符串。 |
 | `XhCalendarPickerWeekNumber` | `value` | `string` | 是 | 该行行首那一天的 ISO 串。 |
@@ -1099,7 +1529,7 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
-| `selectionMode` | `CalendarPickerSelectionMode` |  |
+| `multiple` | `boolean` |  |
 | `maxSelected` | `number \| null` | 实际生效的多选上限；single 或没设上限时为 null。 |
 
 ## 无障碍
@@ -1149,7 +1579,7 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 | `cell` | `aria-selected` | 'true' \| 'false' |
 | `cell` | `role` | 'gridcell' |
 | `cell-trigger` | `aria-disabled` | 'true' \| 'false' |
-| `cell-trigger` | `aria-label` | frame.dateLabel(state.date, state.period) |
+| `cell-trigger` | `aria-label` | cellLabelFormatter.format(date) \| fallback?.label |
 | `cell-trigger` | `role` | 'button' |
 
 ## 样式参考
@@ -1169,72 +1599,77 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
+| `root` | `data-size` | props.size |
 | `prev-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-year-trigger` | `data-xh-action-control` | '' |
 | `prev-year-trigger` | `data-xh-action-display` | 'always' |
 | `prev-year-trigger` | `data-xh-action-profile` | 'icon' |
-| `prev-year-trigger` | `data-xh-action-size` | 'xs' |
+| `prev-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `prev-year-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-year-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-xh-action-control` | '' |
 | `prev-trigger` | `data-xh-action-display` | 'always' |
 | `prev-trigger` | `data-xh-action-profile` | 'icon' |
-| `prev-trigger` | `data-xh-action-size` | 'xs' |
+| `prev-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
 | `next-trigger` | `data-xh-action-display` | 'always' |
 | `next-trigger` | `data-xh-action-profile` | 'icon' |
-| `next-trigger` | `data-xh-action-size` | 'xs' |
+| `next-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `next-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-year-trigger` | `data-xh-action-control` | '' |
 | `next-year-trigger` | `data-xh-action-display` | 'always' |
 | `next-year-trigger` | `data-xh-action-profile` | 'icon' |
-| `next-year-trigger` | `data-xh-action-size` | 'xs' |
+| `next-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `next-year-trigger` | `data-xh-action-variant` | 'ghost' |
-| `heading` | `data-index` | frame.panelOf(panel).index |
-| `heading` | `data-view` | view |
+| `next-year-trigger` | `data-xh-glyph` | '' |
+| `heading` | `data-index` | 数值 |
+| `heading` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `heading-year-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `heading-year-trigger` | `data-index` | frame.panelOf(panel).index |
+| `heading-year-trigger` | `data-index` | 数值 |
 | `heading-year-trigger` | `data-pressed` | ''（条件成立时才出现） |
-| `heading-year-trigger` | `data-view` | view |
+| `heading-year-trigger` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `heading-year-trigger` | `data-xh-action-control` | '' |
 | `heading-year-trigger` | `data-xh-action-display` | 'always' |
 | `heading-year-trigger` | `data-xh-action-profile` | 'text' |
-| `heading-year-trigger` | `data-xh-action-size` | 'xs' |
+| `heading-year-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `heading-year-trigger` | `data-xh-action-variant` | 'ghost' |
 | `heading-month-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `heading-month-trigger` | `data-index` | frame.panelOf(panel).index |
+| `heading-month-trigger` | `data-index` | 数值 |
 | `heading-month-trigger` | `data-pressed` | ''（条件成立时才出现） |
-| `heading-month-trigger` | `data-view` | view |
+| `heading-month-trigger` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `heading-month-trigger` | `data-xh-action-control` | '' |
 | `heading-month-trigger` | `data-xh-action-display` | 'always' |
 | `heading-month-trigger` | `data-xh-action-profile` | 'text' |
-| `heading-month-trigger` | `data-xh-action-size` | 'xs' |
+| `heading-month-trigger` | `data-xh-action-size` | 'sm' \| 'xs' |
 | `heading-month-trigger` | `data-xh-action-variant` | 'ghost' |
 | `grid` | `data-disabled` | ''（条件成立时才出现） |
-| `grid` | `data-index` | frame.panelOf(panel).index |
+| `grid` | `data-index` | 数值 |
 | `grid` | `data-readonly` | ''（条件成立时才出现） |
-| `grid` | `data-view` | view |
-| `week-row` | `data-view` | view |
+| `grid` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
+| `week-row` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `cell` | `data-disabled` | ''（条件成立时才出现） |
 | `cell` | `data-focus` | ''（条件成立时才出现） |
 | `cell` | `data-outside-month` | ''（条件成立时才出现） |
 | `cell` | `data-selected` | ''（条件成立时才出现） |
 | `cell` | `data-today` | ''（条件成立时才出现） |
-| `cell` | `data-view` | view |
+| `cell` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `cell-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-focus` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-outside-month` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-selected` | ''（条件成立时才出现） |
 | `cell-trigger` | `data-today` | ''（条件成立时才出现） |
-| `cell-trigger` | `data-view` | view |
+| `cell-trigger` | `data-view` | 'year' \| 'quarter' \| 'month' \| 'week' \| 'day' |
 | `cell-trigger` | `data-xh-action-control` | '' |
 | `cell-trigger` | `data-xh-action-display` | 'always' |
 | `cell-trigger` | `data-xh-action-profile` | 'text' |
@@ -1252,19 +1687,19 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 | `--xh-calendar-picker-cell-bg-hover` | `cell-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | calendar-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-picker-cell-bg-pressed` | `cell-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | calendar-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-picker-cell-bg-selected` | `cell-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`focus-visible`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`selected`<br>`xh-ink-surface` | `--xh-bg-brand` | calendar-picker 的 cell-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-calendar-picker-cell-bg-selected-active` | `cell-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`selected` | `--xh-bg-brand-active` | calendar-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-picker-cell-bg-selected-disabled` | `cell-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`selected`<br>`xh-ink-surface` | `--xh-bg-subtle-hover` | calendar-picker 的 cell-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-calendar-picker-cell-bg-selected-pressed` | `cell-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`selected` | `--xh-bg-brand-active` | calendar-picker 的 cell-trigger 部件 background-color 覆盖槽。 |
 | `--xh-calendar-picker-cell-fg` | `cell-trigger` | `color` | `@media print`<br>`default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`selected` | `--xh-fg-default` | calendar-picker 的 cell-trigger 部件 color 覆盖槽。 |
 | `--xh-calendar-picker-cell-fg-outside` | `cell-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`outside-month`<br>`pressed` | `--xh-fg-subtle` | calendar-picker 的 cell-trigger 部件 color 覆盖槽。 |
 | `--xh-calendar-picker-cell-fg-selected` | `cell-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`selected` | `--xh-fg-on-brand` | calendar-picker 的 cell-trigger 部件 color 覆盖槽。 |
-| `--xh-calendar-picker-cell-font-size` | `cell-trigger` | `font-size` | `default` | `--xh-text-body-size` | calendar-picker 的 cell-trigger 部件 font-size 覆盖槽。 |
+| `--xh-calendar-picker-cell-font-size` | `cell-trigger` | `font-size` | `default` | `--xh-_calendar-picker-font-size` | calendar-picker 的 cell-trigger 部件 font-size 覆盖槽。 |
 | `--xh-calendar-picker-cell-font-weight` | `cell-trigger` | `font-weight` | `default` | `--xh-font-weight-medium` | calendar-picker 的 cell-trigger 部件 font-weight 覆盖槽。 |
 | `--xh-calendar-picker-cell-font-weight-outside` | `cell-trigger` | `font-weight` | `outside-month` | `--xh-font-weight-regular` | calendar-picker 的 cell-trigger 部件 font-weight 覆盖槽。 |
-| `--xh-calendar-picker-cell-min-w` | `grid`<br>`week-row` | `grid-template-columns`<br>`min-inline-size` | `@media (pointer: coarse)`<br>`default`<br>`has(> [data-part='week-number'])`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([hidden])`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-control-h-md` | calendar-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。 |
+| `--xh-calendar-picker-cell-min-w` | `grid`<br>`week-row` | `grid-template-columns`<br>`min-inline-size` | `@media (pointer: coarse)`<br>`default`<br>`has(> [data-part='week-number'])`<br>`is([data-view='week'], [data-view='month'], [data-view='quarter'], [data-view='year'])`<br>`not([hidden])`<br>`view=month`<br>`view=quarter`<br>`view=week`<br>`view=year` | `--xh-_calendar-picker-control-h` | calendar-picker 的 grid、week-row 部件 grid-template-columns、min-inline-size 覆盖槽。 |
 | `--xh-calendar-picker-cell-px` | `cell` | `padding-inline` | `default` | `--xh-space-0` | calendar-picker 的 cell 部件 padding-inline 覆盖槽。 |
 | `--xh-calendar-picker-cell-py` | `cell` | `inset-block`<br>`padding-block` | `default`<br>`disabled` | `--xh-space-1_5` | calendar-picker 的 cell 部件 inset-block、padding-block 覆盖槽。 |
 | `--xh-calendar-picker-cell-radius` | `cell-trigger` | `border-radius` | `view=day` | `--xh-shape-circle` | calendar-picker 的 cell-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-calendar-picker-cell-size` | `cell`<br>`cell-trigger` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-block-start`<br>`min-inline-size` | `default`<br>`disabled`<br>`today`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-action-size` | calendar-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、min-inline-size 覆盖槽。 |
+| `--xh-calendar-picker-cell-size` | `cell`<br>`cell-trigger` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-block-start`<br>`min-inline-size` | `default`<br>`disabled`<br>`today`<br>`xh-action-profile=icon` | `--xh-_calendar-picker-cell-size` | calendar-picker 的 cell、cell-trigger 部件 block-size、inline-size、inset-block、inset-block-start、min-inline-size 覆盖槽。 |
 | `--xh-calendar-picker-disabled-inset` | `cell` | `inset-block` | `disabled` | `--xh-space-0_5` | calendar-picker 的 cell 部件 inset-block 覆盖槽。 |
 | `--xh-calendar-picker-gap` | `root` | `gap` | `default` | `--xh-space-0` | calendar-picker 的 root 部件 gap 覆盖槽。 |
 | `--xh-calendar-picker-grid-gap` | `grid` | `gap` | `default` | `--xh-space-0` | calendar-picker 的 grid 部件 gap 覆盖槽。 |
@@ -1297,12 +1732,12 @@ const value = ref<string[]>(["2026-09-08", "2026-09-15"]);
 | `--xh-calendar-picker-today-mark-size` | `cell` | `block-size`<br>`border`<br>`inline-size` | `@media print`<br>`today` | `--xh-space-1` | calendar-picker 的 cell 部件 block-size、border、inline-size 覆盖槽。 |
 | `--xh-calendar-picker-week-cell-px` | `cell-trigger` | `padding-inline` | `view=week` | `--xh-space-3` | calendar-picker 的 cell-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-calendar-picker-week-day-fg` | `week-day` | `color` | `default` | `--xh-fg-subtle` | calendar-picker 的 week-day 部件 color 覆盖槽。 |
-| `--xh-calendar-picker-week-day-font-size` | `week-day` | `font-size` | `default` | `--xh-text-body-size` | calendar-picker 的 week-day 部件 font-size 覆盖槽。 |
+| `--xh-calendar-picker-week-day-font-size` | `week-day` | `font-size` | `default` | `--xh-_calendar-picker-font-size` | calendar-picker 的 week-day 部件 font-size 覆盖槽。 |
 | `--xh-calendar-picker-week-day-font-weight` | `week-day` | `font-weight` | `default` | `--xh-font-weight-regular` | calendar-picker 的 week-day 部件 font-weight 覆盖槽。 |
-| `--xh-calendar-picker-week-day-h` | `week-day` | `block-size` | `default` | `--xh-control-h-md` | calendar-picker 的 week-day 部件 block-size 覆盖槽。 |
+| `--xh-calendar-picker-week-day-h` | `week-day` | `block-size` | `default` | `--xh-_calendar-picker-control-h` | calendar-picker 的 week-day 部件 block-size 覆盖槽。 |
 | `--xh-calendar-picker-week-number-fg` | `week-number` | `color` | `default` | `--xh-fg-subtle` | calendar-picker 的 week-number 部件 color 覆盖槽。 |
 | `--xh-calendar-picker-week-number-font-size` | `week-number` | `font-size` | `default` | `--xh-text-caption-size` | calendar-picker 的 week-number 部件 font-size 覆盖槽。 |
-| `--xh-calendar-picker-week-number-w` | `week-row` | `grid-template-columns` | `@media (pointer: coarse)`<br>`has(> [data-part='week-number'])`<br>`not([hidden])` | `--xh-control-h-md` | calendar-picker 的 week-row 部件 grid-template-columns 覆盖槽。 |
+| `--xh-calendar-picker-week-number-w` | `week-row` | `grid-template-columns` | `@media (pointer: coarse)`<br>`has(> [data-part='week-number'])`<br>`not([hidden])` | `--xh-_calendar-picker-control-h` | calendar-picker 的 week-row 部件 grid-template-columns 覆盖槽。 |
 | `--xh-calendar-picker-year-grid-max-h` | `grid` | `max-block-size` | `view=year` | `--xh-viewport-h-sm` | calendar-picker 的 grid 部件 max-block-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 

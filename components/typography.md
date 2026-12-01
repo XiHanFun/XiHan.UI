@@ -31,6 +31,23 @@ import { XhTypographyHeading, XhTypographyLink, XhTypographyParagraph, XhTypogra
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTypographyHeading, XhTypographyLink, XhTypographyParagraph, XhTypographyRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTypographyRoot>
+      <XhTypographyHeading as="h3" level={3}>构建一致的产品体验</XhTypographyHeading>
+      <XhTypographyParagraph>
+        使用清晰的层级和舒适的行距组织内容。
+        <XhTypographyLink href="#">阅读设计指南</XhTypographyLink>
+      </XhTypographyParagraph>
+    </XhTypographyRoot>
+  );
+}
+```
+
 ```html
 <xh-typography>
   <div data-xh-part="root">
@@ -77,6 +94,32 @@ const headings = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTypographyHeading, XhTypographyRoot } from "@xihan-ui/react";
+
+const headings = [
+  { level: 1, label: "一级标题" },
+  { level: 2, label: "二级标题" },
+  { level: 3, label: "三级标题" },
+  { level: 4, label: "四级标题" },
+  { level: 5, label: "五级标题" },
+  { level: 6, label: "六级标题" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTypographyRoot>
+      {headings.map(heading => (
+        <XhTypographyHeading key={heading.level} level={heading.level}>
+          {heading.label}
+        </XhTypographyHeading>
+      ))}
+    </XhTypographyRoot>
+  );
+}
+```
+
 ```html
 <xh-typography>
   <div data-xh-part="root">
@@ -90,9 +133,9 @@ const headings = [
 </xh-typography>
 ```
 
-### 文本变体
+### 形态、语气与尺寸
 
-设置正文、辅助、强调、代码和链接样式
+variant 设置正文、辅助、强调与代码样式，链接另用 link 部件；tone 使用语义颜色；size 设置正文大小
 
 ```vue
 <script setup lang="ts">
@@ -102,38 +145,6 @@ import {
   XhTypographyRoot,
   XhTypographyText,
 } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhTypographyRoot>
-    <XhTypographyParagraph>默认正文</XhTypographyParagraph>
-    <XhTypographyParagraph><XhTypographyText variant="muted">辅助信息</XhTypographyText></XhTypographyParagraph>
-    <XhTypographyParagraph><XhTypographyText variant="strong">重要内容</XhTypographyText></XhTypographyParagraph>
-    <XhTypographyParagraph><XhTypographyText as="code" variant="code">pnpm add @xihan-ui/vue</XhTypographyText></XhTypographyParagraph>
-    <XhTypographyParagraph><XhTypographyLink href="#">查看文档</XhTypographyLink></XhTypographyParagraph>
-  </XhTypographyRoot>
-</template>
-```
-
-```html
-<xh-typography>
-  <div data-xh-part="root">
-    <p data-xh-part="paragraph">默认正文</p>
-    <p data-xh-part="paragraph"><span data-xh-part="text" variant="muted">辅助信息</span></p>
-    <p data-xh-part="paragraph"><span data-xh-part="text" variant="strong">重要内容</span></p>
-    <p data-xh-part="paragraph"><code data-xh-part="text" variant="code">pnpm add @xihan-ui/web-components</code></p>
-    <p data-xh-part="paragraph"><a data-xh-part="link" href="#">查看文档</a></p>
-  </div>
-</xh-typography>
-```
-
-### 颜色
-
-使用语义颜色
-
-```vue
-<script setup lang="ts">
-import { XhTypographyParagraph, XhTypographyRoot, XhTypographyText } from "@xihan-ui/vue";
 
 const tones = [
   { tone: "brand", label: "品牌" },
@@ -142,46 +153,6 @@ const tones = [
   { tone: "danger", label: "危险" },
   { tone: "info", label: "信息" },
 ] as const;
-</script>
-
-<template>
-  <XhTypographyRoot>
-    <XhTypographyParagraph v-for="item in tones" :key="item.tone">
-      <XhTypographyText :tone="item.tone">{{ item.label }}</XhTypographyText>
-    </XhTypographyParagraph>
-  </XhTypographyRoot>
-</template>
-```
-
-```html
-<xh-typography>
-  <div data-xh-part="root">
-    <p data-xh-part="paragraph">
-      <span data-xh-part="text" tone="brand">品牌</span>
-    </p>
-    <p data-xh-part="paragraph">
-      <span data-xh-part="text" tone="success">成功</span>
-    </p>
-    <p data-xh-part="paragraph">
-      <span data-xh-part="text" tone="warning">警告</span>
-    </p>
-    <p data-xh-part="paragraph">
-      <span data-xh-part="text" tone="danger">危险</span>
-    </p>
-    <p data-xh-part="paragraph">
-      <span data-xh-part="text" tone="info">信息</span>
-    </p>
-  </div>
-</xh-typography>
-```
-
-### 尺寸
-
-设置正文大小
-
-```vue
-<script setup lang="ts">
-import { XhTypographyParagraph, XhTypographyRoot } from "@xihan-ui/vue";
 
 const sizes = [
   { size: "sm", label: "小号正文" },
@@ -191,33 +162,135 @@ const sizes = [
 </script>
 
 <template>
-  <div style="display: flex; flex-direction: column; gap: 24px">
-    <XhTypographyRoot v-for="s in sizes" :key="s.label" :size="s.size">
-      <XhTypographyParagraph>{{ s.label }}</XhTypographyParagraph>
+  <div style="display: grid; gap: var(--xh-space-8)">
+    <XhTypographyRoot>
+      <XhTypographyParagraph>默认正文</XhTypographyParagraph>
+      <XhTypographyParagraph><XhTypographyText variant="muted">辅助信息</XhTypographyText></XhTypographyParagraph>
+      <XhTypographyParagraph><XhTypographyText variant="strong">重要内容</XhTypographyText></XhTypographyParagraph>
+      <XhTypographyParagraph><XhTypographyText as="code" variant="code">pnpm add @xihan-ui/vue</XhTypographyText></XhTypographyParagraph>
+      <XhTypographyParagraph><XhTypographyLink href="#">查看文档</XhTypographyLink></XhTypographyParagraph>
     </XhTypographyRoot>
+
+    <XhTypographyRoot>
+      <XhTypographyParagraph v-for="item in tones" :key="item.tone">
+        <XhTypographyText :tone="item.tone">{{ item.label }}</XhTypographyText>
+      </XhTypographyParagraph>
+    </XhTypographyRoot>
+
+    <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+      <XhTypographyRoot v-for="s in sizes" :key="s.label" :size="s.size">
+        <XhTypographyParagraph>{{ s.label }}</XhTypographyParagraph>
+      </XhTypographyRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTypographyLink,
+  XhTypographyParagraph,
+  XhTypographyRoot,
+  XhTypographyText,
+} from "@xihan-ui/react";
+
+const tones = [
+  { tone: "brand", label: "品牌" },
+  { tone: "success", label: "成功" },
+  { tone: "warning", label: "警告" },
+  { tone: "danger", label: "危险" },
+  { tone: "info", label: "信息" },
+] as const;
+
+const sizes = [
+  { size: "sm", label: "小号正文" },
+  { size: undefined, label: "默认正文" },
+  { size: "lg", label: "大号正文" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-8)" }}>
+      <XhTypographyRoot>
+        <XhTypographyParagraph>默认正文</XhTypographyParagraph>
+        <XhTypographyParagraph><XhTypographyText variant="muted">辅助信息</XhTypographyText></XhTypographyParagraph>
+        <XhTypographyParagraph><XhTypographyText variant="strong">重要内容</XhTypographyText></XhTypographyParagraph>
+        <XhTypographyParagraph><XhTypographyText as="code" variant="code">pnpm add @xihan-ui/react</XhTypographyText></XhTypographyParagraph>
+        <XhTypographyParagraph><XhTypographyLink href="#">查看文档</XhTypographyLink></XhTypographyParagraph>
+      </XhTypographyRoot>
+
+      <XhTypographyRoot>
+        {tones.map(item => (
+          <XhTypographyParagraph key={item.tone}>
+            <XhTypographyText tone={item.tone}>{item.label}</XhTypographyText>
+          </XhTypographyParagraph>
+        ))}
+      </XhTypographyRoot>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+        {sizes.map(s => (
+          <XhTypographyRoot key={s.label} size={s.size}>
+            <XhTypographyParagraph>{s.label}</XhTypographyParagraph>
+          </XhTypographyRoot>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-direction: column; gap: 24px">
-  <xh-typography size="sm">
+<div style="display: grid; gap: var(--xh-space-8)">
+  <xh-typography>
     <div data-xh-part="root">
-      <p data-xh-part="paragraph">小号正文</p>
+      <p data-xh-part="paragraph">默认正文</p>
+      <p data-xh-part="paragraph"><span data-xh-part="text" variant="muted">辅助信息</span></p>
+      <p data-xh-part="paragraph"><span data-xh-part="text" variant="strong">重要内容</span></p>
+      <p data-xh-part="paragraph"><code data-xh-part="text" variant="code">pnpm add @xihan-ui/web-components</code></p>
+      <p data-xh-part="paragraph"><a data-xh-part="link" href="#">查看文档</a></p>
     </div>
   </xh-typography>
 
   <xh-typography>
     <div data-xh-part="root">
-      <p data-xh-part="paragraph">默认正文</p>
+      <p data-xh-part="paragraph">
+        <span data-xh-part="text" tone="brand">品牌</span>
+      </p>
+      <p data-xh-part="paragraph">
+        <span data-xh-part="text" tone="success">成功</span>
+      </p>
+      <p data-xh-part="paragraph">
+        <span data-xh-part="text" tone="warning">警告</span>
+      </p>
+      <p data-xh-part="paragraph">
+        <span data-xh-part="text" tone="danger">危险</span>
+      </p>
+      <p data-xh-part="paragraph">
+        <span data-xh-part="text" tone="info">信息</span>
+      </p>
     </div>
   </xh-typography>
 
-  <xh-typography size="lg">
-    <div data-xh-part="root">
-      <p data-xh-part="paragraph">大号正文</p>
-    </div>
-  </xh-typography>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <xh-typography size="sm">
+      <div data-xh-part="root">
+        <p data-xh-part="paragraph">小号正文</p>
+      </div>
+    </xh-typography>
+
+    <xh-typography>
+      <div data-xh-part="root">
+        <p data-xh-part="paragraph">默认正文</p>
+      </div>
+    </xh-typography>
+
+    <xh-typography size="lg">
+      <div data-xh-part="root">
+        <p data-xh-part="paragraph">大号正文</p>
+      </div>
+    </xh-typography>
+  </div>
 </div>
 ```
 
@@ -243,6 +316,26 @@ const html = `
     <XhTypographyProse v-html="html" />
   </XhTypographyRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhTypographyProse, XhTypographyRoot } from "@xihan-ui/react";
+
+const html = `
+  <h3>安装</h3>
+  <p>安装 React 组件和默认样式。</p>
+  <pre><code>pnpm add @xihan-ui/react @xihan-ui/styles</code></pre>
+  <ul><li>组件按需引入</li><li>皮肤整份引入</li></ul>
+`;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTypographyRoot>
+      <XhTypographyProse dangerouslySetInnerHTML={{ __html: html }} />
+    </XhTypographyRoot>
+  );
+}
 ```
 
 ```html
@@ -287,6 +380,35 @@ import { XhTypographyParagraph, XhTypographyRoot, XhTypographyText } from "@xiha
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTypographyParagraph, XhTypographyRoot, XhTypographyText } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTypographyRoot>
+      <XhTypographyParagraph>
+        现价 ¥129
+        {" "}
+        <XhTypographyText as="del" variant="muted" strikethrough>原价 ¥199</XhTypographyText>
+      </XhTypographyParagraph>
+      <XhTypographyParagraph>
+        提交前请
+        <XhTypographyText underline>逐项核对</XhTypographyText>
+        收货地址。
+      </XhTypographyParagraph>
+      <XhTypographyParagraph>
+        搜索结果中的
+        <XhTypographyText as="mark" mark>关键词</XhTypographyText>
+        会被标出，待确认的条目用
+        <XhTypographyText as="mark" mark tone="warning">警告色标记</XhTypographyText>
+        。
+      </XhTypographyParagraph>
+    </XhTypographyRoot>
+  );
+}
+```
+
 ```html
 <xh-typography>
   <div data-xh-part="root">
@@ -307,35 +429,7 @@ import { XhTypographyParagraph, XhTypographyRoot, XhTypographyText } from "@xiha
 
 ### 渐变字
 
-为标题里的关键词铺品牌渐变
-
-```vue
-<script setup lang="ts">
-import { XhTypographyHeading, XhTypographyRoot, XhTypographyText } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhTypographyRoot>
-    <XhTypographyHeading as="h2" :level="1">
-      快速、轻量的<XhTypographyText variant="gradient">Headless 组件库</XhTypographyText>
-    </XhTypographyHeading>
-  </XhTypographyRoot>
-</template>
-```
-
-```html
-<xh-typography>
-  <div data-xh-part="root">
-    <h2 data-xh-part="heading" level="1">
-      快速、轻量的<span data-xh-part="text" variant="gradient">Headless 组件库</span>
-    </h2>
-  </div>
-</xh-typography>
-```
-
-### 渐变字配色
-
-tone 换成语气色板，覆盖槽改写两端颜色与走向
+为标题里的关键词铺品牌渐变；tone 换成语气色板，覆盖槽改写两端颜色与走向
 
 ```vue
 <script setup lang="ts">
@@ -351,6 +445,9 @@ const tones = [
 
 <template>
   <XhTypographyRoot>
+    <XhTypographyHeading as="h2" :level="1">
+      快速、轻量的<XhTypographyText variant="gradient">Headless 组件库</XhTypographyText>
+    </XhTypographyHeading>
     <XhTypographyHeading :level="3">
       <template v-for="(item, index) in tones" :key="item.tone">
         <template v-if="index > 0">
@@ -380,9 +477,66 @@ const tones = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhTypographyHeading, XhTypographyRoot, XhTypographyText } from "@xihan-ui/react";
+import { Fragment } from "react";
+
+const tones = [
+  { tone: "success", label: "成功" },
+  { tone: "warning", label: "警告" },
+  { tone: "danger", label: "危险" },
+  { tone: "info", label: "信息" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTypographyRoot>
+      <XhTypographyHeading as="h2" level={1}>
+        快速、轻量的
+        <XhTypographyText variant="gradient">Headless 组件库</XhTypographyText>
+      </XhTypographyHeading>
+      <XhTypographyHeading level={3}>
+        {tones.map((item, index) => (
+          <Fragment key={item.tone}>
+            {index > 0 ? " · " : null}
+            <XhTypographyText variant="gradient" tone={item.tone}>{item.label}</XhTypographyText>
+          </Fragment>
+        ))}
+      </XhTypographyHeading>
+      <XhTypographyHeading level={3}>
+        <XhTypographyText
+          variant="gradient"
+          style={{
+            "--xh-typography-gradient-from": "var(--xh-color-orange-500)",
+            "--xh-typography-gradient-to": "var(--xh-color-pink-500)",
+          } as CSSProperties}
+        >
+          日落橙
+        </XhTypographyText>
+        {" · "}
+        <XhTypographyText
+          variant="gradient"
+          style={{
+            "--xh-typography-gradient-from": "var(--xh-color-purple-500)",
+            "--xh-typography-gradient-to": "var(--xh-color-cyan-500)",
+            "--xh-typography-gradient-direction": "to bottom right",
+          } as CSSProperties}
+        >
+          极光紫
+        </XhTypographyText>
+      </XhTypographyHeading>
+    </XhTypographyRoot>
+  );
+}
+```
+
 ```html
 <xh-typography>
   <div data-xh-part="root">
+    <h2 data-xh-part="heading" level="1">
+      快速、轻量的<span data-xh-part="text" variant="gradient">Headless 组件库</span>
+    </h2>
     <p data-xh-part="heading" level="3">
       <span data-xh-part="text" variant="gradient" tone="success">成功</span>
       ·
@@ -426,9 +580,9 @@ const tones = [
 ### 特性
 
 - 支持六档标题层级和三档正文尺寸。
-- 支持弱化、强调、代码和渐变等文本变体。
-- 行内文字另有删除线、下划线与标记三个开关，可与变体、语气叠加；需要删除或标出的原生语义时把标签写成 `del` / `s` / `mark`。
-- 支持链接、语义颜色、对齐和字重。
+- 支持弱化、强调、代码和渐变等文本形态。
+- 行内文字另有删除线、下划线与标记三个开关，可与形态、语气叠加；需要删除或标出的原生语义时把标签写成 `del` / `s` / `mark`。
+- 支持链接、语气、对齐和字重。
 - 渐变字缺省取品牌渐变，`tone` 换成语气色板；两端颜色与走向由 `--xh-typography-gradient-from`、`--xh-typography-gradient-to` 与 `--xh-typography-gradient-direction` 改写。
 - 高对比、强制色和打印环境下渐变字退回实色文字。
 - `prose` 可直接排版外部 HTML 内容。
@@ -456,7 +610,7 @@ const tones = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-typography>` |
-| Vue 组件 | `XhTypographyHeading` `XhTypographyLink` `XhTypographyParagraph` `XhTypographyProse` `XhTypographyRoot` `XhTypographyText` |
+| Vue / React 组件 | `XhTypographyHeading` `XhTypographyLink` `XhTypographyParagraph` `XhTypographyProse` `XhTypographyRoot` `XhTypographyText` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/typography.css` |
 
@@ -520,16 +674,16 @@ const tones = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-align` | props.align |
-| `root` | `data-size` | props.size |
-| `root` | `data-weight` | props.weight |
+| `root` | `data-align` | 'start' \| 'end' \| 'center' \| 'justify'（条件成立时才出现） |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `root` | `data-weight` | 'regular' \| 'bold' \| 'medium' \| 'semibold'（条件成立时才出现） |
 | `heading` | `data-level` | levelAttr(heading.level) |
 | `text` | `data-marked` | ''（条件成立时才出现） |
 | `text` | `data-strikethrough` | ''（条件成立时才出现） |
-| `text` | `data-tone` | text.tone |
+| `text` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `text` | `data-underline` | ''（条件成立时才出现） |
-| `text` | `data-variant` | text.variant |
-| `text` | `data-weight` | text.weight |
+| `text` | `data-variant` | 'code' \| 'gradient' \| 'muted' \| 'strong'（条件成立时才出现） |
+| `text` | `data-weight` | 'regular' \| 'bold' \| 'medium' \| 'semibold'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -589,7 +743,7 @@ const tones = [
 | `--xh-typography-prose-link-underline-offset` | `prose` | `text-underline-offset` | `where(a)` | `--xh-typography-link-underline-offset` | typography 的 prose 部件 text-underline-offset 覆盖槽。 |
 | `--xh-typography-prose-list-ps` | `prose` | `padding-inline-start` | `where(ul, ol)` | `--xh-space-5` | typography 的 prose 部件 padding-inline-start 覆盖槽。 |
 | `--xh-typography-prose-pre-bg` | `prose` | `background` | `where(pre)` | `--xh-bg-subtle` | typography 的 prose 部件 background 覆盖槽。 |
-| `--xh-typography-prose-pre-padding` | `prose` | `padding` | `where(pre)` | `--xh-space-4` | typography 的 prose 部件 padding 覆盖槽。 |
+| `--xh-typography-prose-pre-p` | `prose` | `padding` | `where(pre)` | `--xh-space-4` | typography 的 prose 部件 padding 覆盖槽。 |
 | `--xh-typography-prose-pre-radius` | `prose` | `border-radius` | `where(pre)` | `--xh-shape-surface` | typography 的 prose 部件 border-radius 覆盖槽。 |
 | `--xh-typography-prose-quote-border` | `prose` | `border-inline-start` | `where(blockquote)` | `--xh-border-strong` | typography 的 prose 部件 border-inline-start 覆盖槽。 |
 | `--xh-typography-prose-quote-fg` | `prose` | `color` | `where(blockquote)` | `inherit` | typography 的 prose 部件 color 覆盖槽。 |

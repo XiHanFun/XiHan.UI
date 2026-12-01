@@ -1,0 +1,1 @@
+var e=`/images/image-cropper-landscape.svg`;export{e as t};

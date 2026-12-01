@@ -46,6 +46,37 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAccordionRoot } from "@xihan-ui/react";
+
+const items = [
+  {
+    value: "install",
+    label: "怎么安装",
+    content: "装 @xihan-ui/react 与 @xihan-ui/styles 两个包，皮肤单独引一次。",
+  },
+  {
+    value: "theme",
+    label: "怎么换皮肤",
+    content: "皮肤只认 data-part 与 data-state，覆写同名令牌即可。",
+  },
+  {
+    value: "a11y",
+    label: "键盘怎么走",
+    content: "方向键只在标题之间搬焦点，永不进内容区，首尾不回绕。",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot collection={items} defaultValue={["install"]} />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px">
   <xh-accordion id="accordion-basic">
@@ -103,6 +134,12 @@ const items = [
 
 `data-scope="accordion"`：`root` · `item` · `item-separator` · `header` · **`trigger`** · **`content`** · `indicator`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+每条一个条目，标题（`h3`）里的按钮装指示符与标题文字，正文取 `content`。正文可由 Vue 的 `content` 插槽、React 的 `renderContent` 或 Web Components 宿主直接子节点 `slot="content:<值>"` 接管。
+
+标准结构不铺的部件：`item-separator`。
+
 ## 示例
 
 ### 多项展开
@@ -137,6 +174,44 @@ const panels = ref<string[]>(["basic", "size"]);
   </div>
   <span data-demo-output>展开：{{ panels.length ? panels.join("、") : "（无）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhAccordionRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "basic", label: "基础属性", content: "value、defaultValue、multiple。" },
+  {
+    value: "size",
+    label: "排版",
+    content: "orientation 决定方向键走哪条轴，默认 vertical。",
+  },
+  {
+    value: "events",
+    label: "事件",
+    content: "value-change 携带 { value }，update:value 携带裸数组。",
+  },
+];
+
+export default function Demo(): ReactNode {
+  const [panels, setPanels] = useState<string[]>(["basic", "size"]);
+
+  return (
+    <>
+      <div style={{ width: "100%", maxWidth: "420px" }}>
+        <XhAccordionRoot
+          value={panels}
+          onValueChange={details => setPanels(details.value)}
+          collection={items}
+          multiple
+        />
+      </div>
+      <span data-demo-output>{`展开：${panels.length ? panels.join("、") : "（无）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -218,6 +293,32 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAccordionRoot } from "@xihan-ui/react";
+
+const items = [
+  {
+    value: "one",
+    label: "再点一次就收起",
+    content: "点当前展开项的标题，它会收起，展开集合变成空数组。",
+  },
+  {
+    value: "two",
+    label: "另一项",
+    content: "展开它会把上一项挤掉，单开模式一次只留一项。",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot collection={items} defaultValue={["one"]} collapsible />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px">
   <xh-accordion id="accordion-collapsible" collapsible>
@@ -293,6 +394,38 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAccordionRoot } from "@xihan-ui/react";
+
+const items = [
+  {
+    value: "ready",
+    label: "已发布",
+    content: "标题前面那个箭头就是 indicator，展开时自动转向。",
+  },
+  {
+    value: "draft",
+    label: "草稿（禁用）",
+    content: "这一项展不开。",
+    disabled: true,
+  },
+  {
+    value: "archived",
+    label: "已归档",
+    content: "从第一项按方向键，会直接跳到这里。",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot collection={items} defaultValue={["ready"]} />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px">
   <xh-accordion id="accordion-indicator">
@@ -341,13 +474,20 @@ const items = [
 </script>
 ```
 
-### 颜色
+### 形态、语气与尺寸
 
-tone 落在展开态的标题上，六种颜色各预置一项展开做对照
+形态只改变与页面分开的方式：ghost 不绘制外壳，outline 连成单一表面，subtle 用淡底；tone 落在展开态的标题上；size 改变标题栏的高度、内边距与字号
 
 ```vue
 <script setup lang="ts">
 import { XhAccordionRoot } from "@xihan-ui/vue";
+
+const variants = ["ghost", "outline", "subtle"] as const;
+
+const variantPanels = [
+  { value: "shipping", label: "配送方式", content: "下单后 48 小时内发出。" },
+  { value: "refund", label: "退换政策", content: "签收 7 天内可申请退换。" },
+];
 
 const tones = [
   { value: "brand", label: "品牌" },
@@ -371,189 +511,6 @@ const tones = [
     },
   ],
 }));
-</script>
-
-<template>
-  <div
-    style="
-      display: grid;
-      gap: 16px;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    "
-  >
-    <XhAccordionRoot
-      v-for="tone in tones"
-      :key="tone.value"
-      :tone="tone.value"
-      :collection="tone.panels"
-      :default-value="['open']"
-    />
-  </div>
-</template>
-```
-
-```html
-<div
-  id="accordion-tones"
-  style="
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  "
->
-  <xh-accordion tone="brand">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="open">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>品牌（展开）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">tone="brand"</div>
-      </div>
-      <div data-xh-part="item" value="closed">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>品牌（收起）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">收起态标题保持默认颜色。</div>
-      </div>
-    </div>
-  </xh-accordion>
-  <xh-accordion tone="neutral">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="open">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>中性（展开）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">tone="neutral"</div>
-      </div>
-      <div data-xh-part="item" value="closed">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>中性（收起）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">收起态标题保持默认颜色。</div>
-      </div>
-    </div>
-  </xh-accordion>
-  <xh-accordion tone="success">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="open">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>成功（展开）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">tone="success"</div>
-      </div>
-      <div data-xh-part="item" value="closed">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>成功（收起）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">收起态标题保持默认颜色。</div>
-      </div>
-    </div>
-  </xh-accordion>
-  <xh-accordion tone="warning">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="open">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>警告（展开）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">tone="warning"</div>
-      </div>
-      <div data-xh-part="item" value="closed">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>警告（收起）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">收起态标题保持默认颜色。</div>
-      </div>
-    </div>
-  </xh-accordion>
-  <xh-accordion tone="danger">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="open">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>危险（展开）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">tone="danger"</div>
-      </div>
-      <div data-xh-part="item" value="closed">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>危险（收起）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">收起态标题保持默认颜色。</div>
-      </div>
-    </div>
-  </xh-accordion>
-  <xh-accordion tone="info">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="open">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>信息（展开）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">tone="info"</div>
-      </div>
-      <div data-xh-part="item" value="closed">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>信息（收起）</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">收起态标题保持默认颜色。</div>
-      </div>
-    </div>
-  </xh-accordion>
-</div>
-
-<script type="module">
-  // 展开集合是数组，只走 property：逐组设初值、每次变更写回
-  const grid = document.getElementById("accordion-tones");
-  for (const accordion of grid.querySelectorAll("xh-accordion")) {
-    accordion.value = ["open"];
-    accordion.addEventListener("value-change", (event) => {
-      accordion.value = event.detail.value;
-    });
-  }
-</script>
-```
-
-### 尺寸
-
-size 改变标题栏的高度、内边距与字号，三档并排对照
-
-```vue
-<script setup lang="ts">
-import { XhAccordionRoot } from "@xihan-ui/vue";
 
 const another = {
   value: "b",
@@ -562,7 +519,7 @@ const another = {
 };
 
 // 中间一档不写 size，用 undefined 表达
-const groups = [
+const sizes = [
   {
     size: "sm",
     key: "sm",
@@ -591,114 +548,490 @@ const groups = [
 </script>
 
 <template>
-  <div
-    style="
-      display: grid;
-      gap: 16px;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      align-items: start;
-    "
-  >
-    <XhAccordionRoot
-      v-for="group in groups"
-      :key="group.key"
-      :size="group.size"
-      :collection="group.panels"
-      :default-value="['a']"
-    />
+  <div style="display: grid; gap: var(--xh-space-6); width: 100%">
+    <div
+      style="
+        display: grid;
+        gap: var(--xh-space-4);
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      "
+    >
+      <XhAccordionRoot
+        v-for="variant in variants"
+        :key="variant"
+        :variant="variant"
+        :collection="variantPanels"
+        :default-value="['shipping']"
+      />
+    </div>
+
+    <div
+      style="
+        display: grid;
+        gap: var(--xh-space-4);
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      "
+    >
+      <XhAccordionRoot
+        v-for="tone in tones"
+        :key="tone.value"
+        :tone="tone.value"
+        :collection="tone.panels"
+        :default-value="['open']"
+      />
+    </div>
+
+    <div
+      style="
+        display: grid;
+        gap: var(--xh-space-4);
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        align-items: start;
+      "
+    >
+      <XhAccordionRoot
+        v-for="group in sizes"
+        :key="group.key"
+        :size="group.size"
+        :collection="group.panels"
+        :default-value="['a']"
+      />
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAccordionRoot } from "@xihan-ui/react";
+
+const variants = ["ghost", "outline", "subtle"] as const;
+
+const variantPanels = [
+  { value: "shipping", label: "配送方式", content: "下单后 48 小时内发出。" },
+  { value: "refund", label: "退换政策", content: "签收 7 天内可申请退换。" },
+];
+
+const tones = ([
+  { value: "brand", label: "品牌" },
+  { value: "neutral", label: "中性" },
+  { value: "success", label: "成功" },
+  { value: "warning", label: "警告" },
+  { value: "danger", label: "危险" },
+  { value: "info", label: "信息" },
+] as const).map(tone => ({
+  ...tone,
+  panels: [
+    {
+      value: "open",
+      label: `${tone.label}（展开）`,
+      content: `tone="${tone.value}"`,
+    },
+    {
+      value: "closed",
+      label: `${tone.label}（收起）`,
+      content: "收起态标题保持默认颜色。",
+    },
+  ],
+}));
+
+const another = {
+  value: "b",
+  label: "另一项",
+  content: "同一档内所有标题一致。",
+};
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  {
+    size: "sm" as const,
+    key: "sm",
+    panels: [
+      { value: "a", label: "小号 sm", content: "标题栏最矮，字号也最小。" },
+      another,
+    ],
+  },
+  {
+    size: undefined,
+    key: "md",
+    panels: [
+      { value: "a", label: "缺省档", content: "不写 size 就是这一档。" },
+      another,
+    ],
+  },
+  {
+    size: "lg" as const,
+    key: "lg",
+    panels: [
+      { value: "a", label: "大号 lg", content: "标题栏最高，字号也最大。" },
+      another,
+    ],
+  },
+];
+
+const row = {
+  display: "grid",
+  gap: "var(--xh-space-4)",
+  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)", width: "100%" }}>
+      <div style={row}>
+        {variants.map(variant => (
+          <XhAccordionRoot
+            key={variant}
+            variant={variant}
+            collection={variantPanels}
+            defaultValue={["shipping"]}
+          />
+        ))}
+      </div>
+
+      <div style={row}>
+        {tones.map(tone => (
+          <XhAccordionRoot
+            key={tone.value}
+            tone={tone.value}
+            collection={tone.panels}
+            defaultValue={["open"]}
+          />
+        ))}
+      </div>
+
+      <div style={{ ...row, alignItems: "start" }}>
+        {sizes.map(group => (
+          <XhAccordionRoot
+            key={group.key}
+            size={group.size}
+            collection={group.panels}
+            defaultValue={["a"]}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div
-  id="accordion-sizes"
-  style="
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    align-items: start;
-  "
->
-  <xh-accordion size="sm">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="a">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>小号 sm</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">标题栏最矮，字号也最小。</div>
+<div style="display: grid; gap: var(--xh-space-6); width: 100%">
+  <div
+    id="accordion-variants"
+    style="
+      display: grid;
+      gap: var(--xh-space-4);
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    "
+  >
+    <xh-accordion variant="ghost">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="shipping">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>配送方式</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">下单后 48 小时内发出。</div>
+        </div>
+        <div data-xh-part="item" value="refund">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>退换政策</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">签收 7 天内可申请退换。</div>
+        </div>
       </div>
-      <div data-xh-part="item" value="b">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>另一项</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">同一档内所有标题一致。</div>
-      </div>
-    </div>
-  </xh-accordion>
+    </xh-accordion>
 
-  <!-- 中间一档不写 size -->
-  <xh-accordion>
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="a">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>缺省档</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">不写 size 就是这一档。</div>
+    <xh-accordion variant="outline">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="shipping">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>配送方式</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">下单后 48 小时内发出。</div>
+        </div>
+        <div data-xh-part="item" value="refund">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>退换政策</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">签收 7 天内可申请退换。</div>
+        </div>
       </div>
-      <div data-xh-part="item" value="b">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>另一项</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">同一档内所有标题一致。</div>
-      </div>
-    </div>
-  </xh-accordion>
+    </xh-accordion>
 
-  <xh-accordion size="lg">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="a">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>大号 lg</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">标题栏最高，字号也最大。</div>
+    <xh-accordion variant="subtle">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="shipping">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>配送方式</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">下单后 48 小时内发出。</div>
+        </div>
+        <div data-xh-part="item" value="refund">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>退换政策</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">签收 7 天内可申请退换。</div>
+        </div>
       </div>
-      <div data-xh-part="item" value="b">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>另一项</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">同一档内所有标题一致。</div>
+    </xh-accordion>
+  </div>
+
+  <div
+    id="accordion-tones"
+    style="
+      display: grid;
+      gap: var(--xh-space-4);
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    "
+  >
+    <xh-accordion tone="brand">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="open">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>品牌（展开）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">tone="brand"</div>
+        </div>
+        <div data-xh-part="item" value="closed">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>品牌（收起）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">收起态标题保持默认颜色。</div>
+        </div>
       </div>
-    </div>
-  </xh-accordion>
+    </xh-accordion>
+    <xh-accordion tone="neutral">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="open">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>中性（展开）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">tone="neutral"</div>
+        </div>
+        <div data-xh-part="item" value="closed">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>中性（收起）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">收起态标题保持默认颜色。</div>
+        </div>
+      </div>
+    </xh-accordion>
+    <xh-accordion tone="success">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="open">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>成功（展开）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">tone="success"</div>
+        </div>
+        <div data-xh-part="item" value="closed">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>成功（收起）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">收起态标题保持默认颜色。</div>
+        </div>
+      </div>
+    </xh-accordion>
+    <xh-accordion tone="warning">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="open">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>警告（展开）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">tone="warning"</div>
+        </div>
+        <div data-xh-part="item" value="closed">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>警告（收起）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">收起态标题保持默认颜色。</div>
+        </div>
+      </div>
+    </xh-accordion>
+    <xh-accordion tone="danger">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="open">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>危险（展开）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">tone="danger"</div>
+        </div>
+        <div data-xh-part="item" value="closed">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>危险（收起）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">收起态标题保持默认颜色。</div>
+        </div>
+      </div>
+    </xh-accordion>
+    <xh-accordion tone="info">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="open">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>信息（展开）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">tone="info"</div>
+        </div>
+        <div data-xh-part="item" value="closed">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>信息（收起）</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">收起态标题保持默认颜色。</div>
+        </div>
+      </div>
+    </xh-accordion>
+  </div>
+
+  <div
+    id="accordion-sizes"
+    style="
+      display: grid;
+      gap: var(--xh-space-4);
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      align-items: start;
+    "
+  >
+    <xh-accordion size="sm">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="a">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>小号 sm</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">标题栏最矮，字号也最小。</div>
+        </div>
+        <div data-xh-part="item" value="b">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>另一项</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">同一档内所有标题一致。</div>
+        </div>
+      </div>
+    </xh-accordion>
+
+    <!-- 中间一档不写 size -->
+    <xh-accordion>
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="a">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>缺省档</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">不写 size 就是这一档。</div>
+        </div>
+        <div data-xh-part="item" value="b">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>另一项</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">同一档内所有标题一致。</div>
+        </div>
+      </div>
+    </xh-accordion>
+
+    <xh-accordion size="lg">
+      <div data-xh-part="root">
+        <div data-xh-part="item" value="a">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>大号 lg</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">标题栏最高，字号也最大。</div>
+        </div>
+        <div data-xh-part="item" value="b">
+          <h3 data-xh-part="header">
+            <button data-xh-part="trigger">
+              <span>另一项</span>
+              <span data-xh-part="indicator"></span>
+            </button>
+          </h3>
+          <div data-xh-part="content">同一档内所有标题一致。</div>
+        </div>
+      </div>
+    </xh-accordion>
+  </div>
 </div>
 
 <script type="module">
   // 展开集合是数组，只走 property：逐组设初值、每次变更写回
-  const grid = document.getElementById("accordion-sizes");
-  for (const accordion of grid.querySelectorAll("xh-accordion")) {
-    accordion.value = ["a"];
-    accordion.addEventListener("value-change", (event) => {
-      accordion.value = event.detail.value;
-    });
+  const rows = [
+    ["accordion-variants", ["shipping"]],
+    ["accordion-tones", ["open"]],
+    ["accordion-sizes", ["a"]],
+  ];
+  for (const [id, initial] of rows) {
+    for (const accordion of document.getElementById(id).querySelectorAll("xh-accordion")) {
+      accordion.value = [...initial];
+      accordion.addEventListener("value-change", (event) => {
+        accordion.value = event.detail.value;
+      });
+    }
   }
 </script>
 ```
@@ -766,6 +1099,68 @@ import {
     </XhAccordionRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAccordionContent,
+  XhAccordionHeader,
+  XhAccordionIndicator,
+  XhAccordionItem,
+  XhAccordionRoot,
+  XhAccordionTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot defaultValue={["shipping"]}>
+        <XhAccordionItem value="shipping">
+          <XhAccordionHeader>
+            <XhAccordionTrigger>
+              <XhAccordionIndicator />
+              <span>配送</span>
+            </XhAccordionTrigger>
+          </XhAccordionHeader>
+          <XhAccordionContent>
+            {/* 内层是另一组独立的手风琴：展开集合、单开与否都自己说了算 */}
+            <XhAccordionRoot defaultValue={["express"]} multiple>
+              <XhAccordionItem value="express">
+                <XhAccordionHeader>
+                  <XhAccordionTrigger>
+                    <XhAccordionIndicator />
+                    <span>快递</span>
+                  </XhAccordionTrigger>
+                </XhAccordionHeader>
+                <XhAccordionContent>次日达，节假日照常发货。</XhAccordionContent>
+              </XhAccordionItem>
+              <XhAccordionItem value="pickup">
+                <XhAccordionHeader>
+                  <XhAccordionTrigger>
+                    <XhAccordionIndicator />
+                    <span>自提</span>
+                  </XhAccordionTrigger>
+                </XhAccordionHeader>
+                <XhAccordionContent>下单后到门店凭码取货。</XhAccordionContent>
+              </XhAccordionItem>
+            </XhAccordionRoot>
+          </XhAccordionContent>
+        </XhAccordionItem>
+
+        <XhAccordionItem value="refund">
+          <XhAccordionHeader>
+            <XhAccordionTrigger>
+              <XhAccordionIndicator />
+              <span>退换</span>
+            </XhAccordionTrigger>
+          </XhAccordionHeader>
+          <XhAccordionContent>签收七日内可退，运费到付。</XhAccordionContent>
+        </XhAccordionItem>
+      </XhAccordionRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -878,6 +1273,48 @@ const groups = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAccordionContent,
+  XhAccordionHeader,
+  XhAccordionIndicator,
+  XhAccordionItem,
+  XhAccordionRoot,
+  XhAccordionTrigger,
+} from "@xihan-ui/react";
+
+const groups = [
+  { value: "todo", label: "待处理", extra: "3 项", body: "还没有人认领。" },
+  { value: "doing", label: "进行中", extra: "1 项", body: "预计今天完成。" },
+  { value: "done", label: "已完成", extra: "12 项", body: "本周已归档。" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot defaultValue={["todo"]}>
+        {groups.map(g => (
+          <XhAccordionItem key={g.value} value={g.value}>
+            <XhAccordionHeader>
+              <XhAccordionTrigger>
+                <span>{g.label}</span>
+                {/* 附加信息与指示器同属末尾这一组，标题栏两端对齐照旧生效 */}
+                <span style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px" }}>
+                  <span>{g.extra}</span>
+                  <XhAccordionIndicator />
+                </span>
+              </XhAccordionTrigger>
+            </XhAccordionHeader>
+            <XhAccordionContent>{g.body}</XhAccordionContent>
+          </XhAccordionItem>
+        ))}
+      </XhAccordionRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px">
   <xh-accordion id="accordion-header-extra">
@@ -978,6 +1415,44 @@ const items = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAccordionContent,
+  XhAccordionHeader,
+  XhAccordionIndicator,
+  XhAccordionItem,
+  XhAccordionRoot,
+  XhAccordionTrigger,
+} from "@xihan-ui/react";
+
+const items = [
+  { value: "one", label: "第一章", body: "指示器在行尾，展开时照样转向。" },
+  { value: "two", label: "第二章", body: "部件的先后顺序就是它们在标题栏里的顺序。" },
+  { value: "three", label: "第三章", body: "余量落在标题与指示器之间。" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot defaultValue={["one"]}>
+        {items.map(item => (
+          <XhAccordionItem key={item.value} value={item.value}>
+            <XhAccordionHeader>
+              <XhAccordionTrigger>
+                <span>{item.label}</span>
+                <XhAccordionIndicator />
+              </XhAccordionTrigger>
+            </XhAccordionHeader>
+            <XhAccordionContent>{item.body}</XhAccordionContent>
+          </XhAccordionItem>
+        ))}
+      </XhAccordionRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px">
   <xh-accordion id="accordion-indicator-end">
@@ -1065,6 +1540,49 @@ const items = [
     </XhAccordionRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAccordionContent,
+  XhAccordionHeader,
+  XhAccordionIndicator,
+  XhAccordionItem,
+  XhAccordionRoot,
+  XhAccordionTrigger,
+} from "@xihan-ui/react";
+
+const items = [
+  { value: "profile", label: "账户资料", body: "只有右边那个按钮能展开这一段。" },
+  { value: "billing", label: "账单信息", body: "标题文字不在按钮里，点它没有反应。" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot defaultValue={["profile"]}>
+        {items.map(item => (
+          <XhAccordionItem key={item.value} value={item.value}>
+            {/* 标题栏自己排布：文字是普通节点，按钮只占末尾一小格 */}
+            <XhAccordionHeader
+              style={{ display: "flex", alignItems: "center", gap: "8px", paddingInlineStart: "12px" }}
+            >
+              <span style={{ flex: 1 }}>{item.label}</span>
+              <XhAccordionTrigger
+                style={{ inlineSize: "auto" }}
+                aria-label={`展开${item.label}`}
+              >
+                <XhAccordionIndicator />
+              </XhAccordionTrigger>
+            </XhAccordionHeader>
+            <XhAccordionContent>{item.body}</XhAccordionContent>
+          </XhAccordionItem>
+        ))}
+      </XhAccordionRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1176,6 +1694,57 @@ const panels = ref<string[]>(["shipping"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { MinusIcon, PlusIcon } from "@xihan-ui/icons";
+import {
+  XhAccordionContent,
+  XhAccordionHeader,
+  XhAccordionItem,
+  XhAccordionRoot,
+  XhAccordionTrigger,
+  XhIcon,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const items = [
+  { value: "shipping", label: "配送方式", body: "同城次日达，跨省三日达。" },
+  { value: "invoice", label: "发票", body: "支持电子普票与专票。" },
+  { value: "refund", label: "退换货", body: "签收七日内无理由退换。" },
+];
+
+export default function Demo(): ReactNode {
+  const [panels, setPanels] = useState<string[]>(["shipping"]);
+
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot
+        value={panels}
+        onValueChange={details => setPanels(details.value)}
+        multiple
+      >
+        {items.map(item => (
+          <XhAccordionItem key={item.value} value={item.value}>
+            <XhAccordionHeader>
+              <XhAccordionTrigger>
+                <span>{item.label}</span>
+                {/* 标记按这一项在不在展开集合里切换图标 */}
+                <XhIcon
+                  icon={panels.includes(item.value) ? MinusIcon : PlusIcon}
+                  size="sm"
+                  style={{ color: "var(--xh-fg-muted)" }}
+                />
+              </XhAccordionTrigger>
+            </XhAccordionHeader>
+            <XhAccordionContent>{item.body}</XhAccordionContent>
+          </XhAccordionItem>
+        ))}
+      </XhAccordionRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="width: 100%; max-width: 420px">
   <xh-accordion id="accordion-custom-icon" multiple>
@@ -1231,120 +1800,6 @@ const panels = ref<string[]>(["shipping"]);
 </script>
 ```
 
-### 变体
-
-ghost 不绘制外壳，outline 连成单一表面，subtle 用淡底；三档只改变与页面分开的方式
-
-```vue
-<script setup lang="ts">
-import { XhAccordionRoot } from "@xihan-ui/vue";
-
-const panels = [
-  { value: "shipping", label: "配送方式", content: "下单后 48 小时内发出。" },
-  { value: "refund", label: "退换政策", content: "签收 7 天内可申请退换。" },
-];
-</script>
-
-<template>
-  <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))">
-    <XhAccordionRoot
-      v-for="variant in ['ghost', 'outline', 'subtle']"
-      :key="variant"
-      :variant="variant"
-      :collection="panels"
-      :default-value="['shipping']"
-    />
-  </div>
-</template>
-```
-
-```html
-<div
-  id="accordion-variants"
-  style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))"
->
-  <xh-accordion variant="ghost">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="shipping">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>配送方式</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">下单后 48 小时内发出。</div>
-      </div>
-      <div data-xh-part="item" value="refund">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>退换政策</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">签收 7 天内可申请退换。</div>
-      </div>
-    </div>
-  </xh-accordion>
-
-  <xh-accordion variant="outline">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="shipping">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>配送方式</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">下单后 48 小时内发出。</div>
-      </div>
-      <div data-xh-part="item" value="refund">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>退换政策</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">签收 7 天内可申请退换。</div>
-      </div>
-    </div>
-  </xh-accordion>
-
-  <xh-accordion variant="subtle">
-    <div data-xh-part="root">
-      <div data-xh-part="item" value="shipping">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>配送方式</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">下单后 48 小时内发出。</div>
-      </div>
-      <div data-xh-part="item" value="refund">
-        <h3 data-xh-part="header">
-          <button data-xh-part="trigger">
-            <span>退换政策</span>
-            <span data-xh-part="indicator"></span>
-          </button>
-        </h3>
-        <div data-xh-part="content">签收 7 天内可申请退换。</div>
-      </div>
-    </div>
-  </xh-accordion>
-</div>
-
-<script type="module">
-  // 展开集合是数组，只走 property：逐组设初值、每次变更写回
-  const grid = document.getElementById("accordion-variants");
-  for (const accordion of grid.querySelectorAll("xh-accordion")) {
-    accordion.value = ["shipping"];
-    accordion.addEventListener("value-change", (event) => {
-      accordion.value = event.detail.value;
-    });
-  }
-</script>
-```
-
 ### 内容懒挂载
 
 条目多、内容重时 lazyMount 让每个条目第一次展开才挂载内容；再加 unmountOnExit 即只有展开着的条目挂着内容
@@ -1365,6 +1820,25 @@ const items = Array.from({ length: 6 }, (_, i) => ({
     <XhAccordionRoot :collection="items" collapsible lazy-mount unmount-on-exit />
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhAccordionRoot } from "@xihan-ui/react";
+
+const items = Array.from({ length: 6 }, (_, i) => ({
+  value: `q${i + 1}`,
+  label: `第 ${i + 1} 季度报告`,
+  content: `第 ${i + 1} 季度的明细在第一次展开时才渲染，收起动画播完即卸载。`,
+}));
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "420px" }}>
+      <XhAccordionRoot collection={items} collapsible lazyMount unmountOnExit />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1458,12 +1932,9 @@ const items = Array.from({ length: 6 }, (_, i) => ({
 
 ### 特性
 
-- `multiple` 决定能否同时展开多项，`collapsible` 决定能否全部收起。
 - 指示器可置于标题前或标题后，图形可自定义。
 - 支持嵌套；触发区大小由作者决定。
-- 条目内容缺省随组件一起挂载、收起只隐藏；`lazyMount` 让每个条目第一次展开才挂载内容，`unmountOnExit` 让条目在收起动画播完后卸载内容。content 节点本身始终在场。Web Components 里把面板内容写进一个 `<template>`，挂载时克隆、卸载时丢弃。
-- 条目正文缺省是以标题命名的地标（`role="region"`）。条目多且能同时展开，或页面上别处已有同名区块时，`contentRole` 设为 `group`：正文仍以标题命名，但不进地标导航。
-- 只给 `collection` 时照标准结构铺：每条一个条目，标题（`h3`）里的按钮装指示符与标题文字，正文取 `content`；Vue / React 不写默认插槽与 Web Components 不写部件（或只写 `root`）时生成的节点出自同一个结构函数。正文可由 Vue 的 `content` 插槽、React 的 `renderContent` 或 Web Components 宿主直接子节点 `slot="content:<值>"` 接管。
+- `lazyMount` / `unmountOnExit` 只管条目内容，content 节点本身始终在场。Web Components 里把面板内容写进一个 `<template>`，挂载时克隆、卸载时丢弃。
 
 ### 组合
 
@@ -1486,8 +1957,8 @@ const items = Array.from({ length: 6 }, (_, i) => ({
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-accordion>` |
-| Vue 组件 | `XhAccordionContent` `XhAccordionHeader` `XhAccordionIndicator` `XhAccordionItem` `XhAccordionItemSeparator` `XhAccordionRoot` `XhAccordionTrigger` |
-| 组合式函数 | `useAccordion` |
+| Vue / React 组件 | `XhAccordionContent` `XhAccordionHeader` `XhAccordionIndicator` `XhAccordionItem` `XhAccordionItemSeparator` `XhAccordionRoot` `XhAccordionTrigger` |
+| Vue 组合式函数 | `useAccordion` |
 | 状态机 | `accordionMachine` |
 | 皮肤 | `@xihan-ui/styles/accordion.css` |
 
@@ -1525,7 +1996,7 @@ const items = Array.from({ length: 6 }, (_, i) => ({
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1628,7 +2099,7 @@ const items = Array.from({ length: 6 }, (_, i) => ({
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
 | `root` | `data-variant` | props.variant |
@@ -1649,6 +2120,7 @@ const items = Array.from({ length: 6 }, (_, i) => ({
 | `indicator` | `data-disabled` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | '' |
 | `indicator` | `data-state` | 'open' \| 'closed' |
+| `indicator` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1667,15 +2139,16 @@ const items = Array.from({ length: 6 }, (_, i) => ({
 | `--xh-accordion-content-px` | `content` | `padding-inline` | `default` | `--xh-_accordion-content-px` | accordion 的 content 部件 padding-inline 覆盖槽。 |
 | `--xh-accordion-icon-size` | `root`<br>`trigger` | `--xh-icon-size` | `default` | `--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | accordion 的 root、trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-accordion-indicator-fg` | `indicator` | `color` | `default` | `--xh-fg-subtle` | accordion 的 indicator 部件 color 覆盖槽。 |
+| `--xh-accordion-indicator-size` | `indicator` | `--xh-icon-size` | `default` | `--xh-_accordion-indicator` | accordion 的 indicator 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-accordion-item-bg` | `root` | `background` | `variant=outline`<br>`variant=subtle` | `--xh-bg-subtle`<br>`--xh-bg-surface` | accordion 的 root 部件 background 覆盖槽。 |
 | `--xh-accordion-item-border` | `item`<br>`item-separator`<br>`root` | `background`<br>`border-block-start`<br>`border-inline-start` | `default`<br>`is([data-variant='outline'], [data-variant='subtle'])`<br>`not(:last-child)`<br>`orientation=horizontal`<br>`variant=outline`<br>`variant=subtle` | `--xh-border-subtle` | accordion 的 item、item-separator、root 部件 background、border-block-start、border-inline-start 覆盖槽。 |
 | `--xh-accordion-item-radius` | `root` | `border-radius` | `variant=outline`<br>`variant=subtle` | `--xh-shape-surface` | accordion 的 root 部件 border-radius 覆盖槽。 |
 | `--xh-accordion-item-shadow` | `root` | `box-shadow` | `variant=outline`<br>`variant=subtle` | `none` | accordion 的 root 部件 box-shadow 覆盖槽。 |
-| `--xh-accordion-trigger-bg` | `trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | accordion 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-accordion-trigger-bg` | `trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | accordion 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-accordion-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | accordion 的 trigger 部件 background-color 覆盖槽。 |
-| `--xh-accordion-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | accordion 的 trigger 部件 color 覆盖槽。 |
+| `--xh-accordion-trigger-fg` | `trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | accordion 的 trigger 部件 color 覆盖槽。 |
 | `--xh-accordion-trigger-fg-disabled` | `trigger` | `color` | `disabled` | `--xh-_action-variant-fg-disabled` | accordion 的 trigger 部件 color 覆盖槽。 |
-| `--xh-accordion-trigger-fg-open` | `trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=open` | `--xh-_accordion-open-fg` | accordion 的 trigger 部件 color 覆盖槽。 |
+| `--xh-accordion-trigger-fg-open` | `trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`state=open` | `--xh-_accordion-open-fg` | accordion 的 trigger 部件 color 覆盖槽。 |
 | `--xh-accordion-trigger-font-size` | `trigger` | `font-size` | `default` | `--xh-_action-profile-font-size` | accordion 的 trigger 部件 font-size 覆盖槽。 |
 | `--xh-accordion-trigger-font-weight` | `trigger` | `font-weight` | `default`<br>`state=open` | `--xh-text-label-weight` | accordion 的 trigger 部件 font-weight 覆盖槽。 |
 | `--xh-accordion-trigger-font-weight-open` | `trigger` | `font-weight` | `state=open` | `--xh-accordion-trigger-font-weight` | accordion 的 trigger 部件 font-weight 覆盖槽。 |

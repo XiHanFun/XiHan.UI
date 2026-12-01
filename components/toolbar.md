@@ -73,6 +73,67 @@ function toggle(value: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { BoldIcon, ClipboardIcon, CopyIcon, ItalicIcon, UnderlineIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhToolbarGroup,
+  XhToolbarItem,
+  XhToolbarRoot,
+  XhToolbarSeparator,
+} from "@xihan-ui/react";
+import { Fragment, useState } from "react";
+
+const formats = [
+  { value: "bold", label: "加粗", icon: BoldIcon },
+  { value: "italic", label: "斜体", icon: ItalicIcon },
+  { value: "underline", label: "下划线", icon: UnderlineIcon },
+];
+
+export default function Demo(): ReactNode {
+  const [selected, setSelected] = useState(() => new Set(["bold"]));
+
+  function toggle(value: string): void {
+    const next = new Set(selected);
+    next.has(value) ? next.delete(value) : next.add(value);
+    setSelected(next);
+  }
+
+  return (
+    <XhToolbarRoot aria-label="文本编辑">
+      <XhToolbarGroup>
+        {formats.map((format, index) => (
+          <Fragment key={format.value}>
+            {index > 0 ? <XhToolbarSeparator /> : null}
+            <XhToolbarItem
+              value={format.value}
+              type="button"
+              iconOnly
+              aria-label={format.label}
+              aria-pressed={selected.has(format.value)}
+              onClick={() => toggle(format.value)}
+            >
+              <XhIcon icon={format.icon} />
+            </XhToolbarItem>
+          </Fragment>
+        ))}
+      </XhToolbarGroup>
+      <XhToolbarSeparator />
+      <XhToolbarGroup>
+        <XhToolbarItem value="copy" type="button" iconOnly aria-label="复制">
+          <XhIcon icon={CopyIcon} />
+        </XhToolbarItem>
+        <XhToolbarSeparator />
+        <XhToolbarItem value="paste" type="button" iconOnly aria-label="粘贴">
+          <XhIcon icon={ClipboardIcon} />
+        </XhToolbarItem>
+      </XhToolbarGroup>
+    </XhToolbarRoot>
+  );
+}
+```
+
 ```html
 <xh-toolbar>
   <div data-xh-part="root" aria-label="文本编辑">
@@ -152,6 +213,36 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhToolbarGroup,
+  XhToolbarItem,
+  XhToolbarRoot,
+  XhToolbarSeparator,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhToolbarRoot aria-label="编辑操作">
+      <XhToolbarGroup>
+        <XhToolbarItem value="copy" type="button">复制</XhToolbarItem>
+        <XhToolbarSeparator />
+        <XhToolbarItem value="cut" type="button">剪切</XhToolbarItem>
+        <XhToolbarSeparator />
+        <XhToolbarItem value="paste" type="button">粘贴</XhToolbarItem>
+      </XhToolbarGroup>
+      <XhToolbarSeparator />
+      <XhToolbarGroup>
+        <XhToolbarItem value="undo" type="button">撤销</XhToolbarItem>
+        <XhToolbarSeparator />
+        <XhToolbarItem value="redo" type="button">重做</XhToolbarItem>
+      </XhToolbarGroup>
+    </XhToolbarRoot>
+  );
+}
+```
+
 ```html
 <xh-toolbar>
   <div data-xh-part="root" aria-label="编辑操作">
@@ -195,6 +286,37 @@ import {
     <XhToolbarItem value="fit" type="button"><XhIcon :icon="MaximizeIcon" />适应画布</XhToolbarItem>
   </XhToolbarRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { MaximizeIcon, ZoomInIcon, ZoomOutIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhToolbarItem,
+  XhToolbarRoot,
+  XhToolbarSeparator,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhToolbarRoot orientation="vertical" aria-label="画布缩放">
+      <XhToolbarItem value="zoom-in" type="button">
+        <XhIcon icon={ZoomInIcon} />
+        放大
+      </XhToolbarItem>
+      <XhToolbarItem value="zoom-out" type="button">
+        <XhIcon icon={ZoomOutIcon} />
+        缩小
+      </XhToolbarItem>
+      <XhToolbarSeparator />
+      <XhToolbarItem value="fit" type="button">
+        <XhIcon icon={MaximizeIcon} />
+        适应画布
+      </XhToolbarItem>
+    </XhToolbarRoot>
+  );
+}
 ```
 
 ```html
@@ -242,6 +364,30 @@ import {
     <XhToolbarItem value="more" type="button">更多</XhToolbarItem>
   </XhToolbarRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhToolbarGroup,
+  XhToolbarItem,
+  XhToolbarRoot,
+  XhToolbarSeparator,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhToolbarRoot variant="outline" aria-label="快捷操作">
+      <XhToolbarGroup>
+        <XhToolbarItem value="copy" type="button">复制</XhToolbarItem>
+        <XhToolbarItem value="cut" type="button">剪切</XhToolbarItem>
+        <XhToolbarItem value="paste" type="button">粘贴</XhToolbarItem>
+      </XhToolbarGroup>
+      <XhToolbarSeparator />
+      <XhToolbarItem value="more" type="button">更多</XhToolbarItem>
+    </XhToolbarRoot>
+  );
+}
 ```
 
 ```html
@@ -359,6 +505,102 @@ function toggle(value: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  AlignCenterIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
+  BoldIcon,
+  ImageIcon,
+  ItalicIcon,
+  LinkIcon,
+  QuoteIcon,
+  UnderlineIcon,
+} from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhToolbarGroup,
+  XhToolbarItem,
+  XhToolbarOverflowTrigger,
+  XhToolbarRoot,
+  XhToolbarSeparator,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const formats = [
+  { value: "bold", label: "加粗", icon: BoldIcon },
+  { value: "italic", label: "斜体", icon: ItalicIcon },
+  { value: "underline", label: "下划线", icon: UnderlineIcon },
+];
+const aligns = [
+  { value: "left", label: "左对齐", icon: AlignLeftIcon },
+  { value: "center", label: "居中", icon: AlignCenterIcon },
+  { value: "right", label: "右对齐", icon: AlignRightIcon },
+];
+const inserts = [
+  { value: "link", label: "插入链接", icon: LinkIcon },
+  { value: "image", label: "插入图片", icon: ImageIcon },
+  { value: "quote", label: "引用", icon: QuoteIcon },
+];
+
+export default function Demo(): ReactNode {
+  const [pressed, setPressed] = useState(() => new Set(["bold"]));
+  const [align, setAlign] = useState("left");
+
+  function toggle(value: string): void {
+    const next = new Set(pressed);
+    next.has(value) ? next.delete(value) : next.add(value);
+    setPressed(next);
+  }
+
+  return (
+    <div style={{ maxInlineSize: 280 }}>
+      <XhToolbarRoot aria-label="文本编辑">
+        <XhToolbarGroup>
+          {formats.map(format => (
+            <XhToolbarItem
+              key={format.value}
+              value={format.value}
+              type="button"
+              iconOnly
+              aria-label={format.label}
+              aria-pressed={pressed.has(format.value)}
+              onClick={() => toggle(format.value)}
+            >
+              <XhIcon icon={format.icon} />
+            </XhToolbarItem>
+          ))}
+        </XhToolbarGroup>
+        <XhToolbarSeparator />
+        <XhToolbarGroup>
+          {aligns.map(item => (
+            <XhToolbarItem
+              key={item.value}
+              value={item.value}
+              type="button"
+              iconOnly
+              aria-label={item.label}
+              aria-pressed={align === item.value}
+              onClick={() => setAlign(item.value)}
+            >
+              <XhIcon icon={item.icon} />
+            </XhToolbarItem>
+          ))}
+        </XhToolbarGroup>
+        <XhToolbarSeparator />
+        {inserts.map(item => (
+          <XhToolbarItem key={item.value} value={item.value} type="button" iconOnly aria-label={item.label}>
+            <XhIcon icon={item.icon} />
+          </XhToolbarItem>
+        ))}
+        <XhToolbarOverflowTrigger />
+      </XhToolbarRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="max-inline-size: 280px">
   <xh-toolbar>
@@ -466,8 +708,8 @@ function toggle(value: string) {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-toolbar>` |
-| Vue 组件 | `XhToolbarGroup` `XhToolbarItem` `XhToolbarOverflowTrigger` `XhToolbarRoot` `XhToolbarSeparator` |
-| 组合式函数 | `useToolbar` |
+| Vue / React 组件 | `XhToolbarGroup` `XhToolbarItem` `XhToolbarOverflowTrigger` `XhToolbarRoot` `XhToolbarSeparator` |
+| Vue 组合式函数 | `useToolbar` |
 | 状态机 | `toolbarMachine` |
 | 皮肤 | `@xihan-ui/styles/toolbar.css` |
 
@@ -556,7 +798,7 @@ function toggle(value: string) {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-disabled` | 'true' \| 'false' |
-| `root` | `aria-orientation` | props.orientation |
+| `root` | `aria-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `role` | 'toolbar' |
 | `group` | `role` | 'group' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
@@ -580,11 +822,11 @@ function toggle(value: string) {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-size` | props.size |
 | `root` | `data-variant` | props.variant |
 | `group` | `data-disabled` | ''（条件成立时才出现） |
-| `group` | `data-orientation` | props.orientation |
+| `group` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-icon-only` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
@@ -600,6 +842,7 @@ function toggle(value: string) {
 | `overflow-trigger` | `data-xh-action-profile` | 'icon' |
 | `overflow-trigger` | `data-xh-action-size` | props.size |
 | `overflow-trigger` | `data-xh-action-variant` | 'ghost' |
+| `overflow-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -615,16 +858,16 @@ function toggle(value: string) {
 | `--xh-toolbar-gap` | `root` | `gap` | `default` | `--xh-_toolbar-gap` | toolbar 的 root 部件 gap 覆盖槽。 |
 | `--xh-toolbar-group-gap` | `group` | `gap` | `default` | `--xh-space-0` | toolbar 的 group 部件 gap 覆盖槽。 |
 | `--xh-toolbar-icon-size` | `root` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | toolbar 的 root 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-toolbar-item-bg` | `group`<br>`item` | `--xh-ink-surface`<br>`background-color` | `default`<br>`not([aria-pressed='true'])`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest`<br>`--xh-bg-subtle` | toolbar 的 group、item 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-toolbar-item-bg-active` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | toolbar 的 item 部件 background-color 覆盖槽。 |
+| `--xh-toolbar-item-bg` | `group`<br>`item` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`not([aria-pressed='true'])`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest`<br>`--xh-bg-subtle` | toolbar 的 group、item 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-toolbar-item-bg-disabled` | `group`<br>`item` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`not([aria-pressed='true'])`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled`<br>`--xh-bg-subtle` | toolbar 的 group、item 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-toolbar-item-bg-hover` | `item` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | toolbar 的 item 部件 background-color 覆盖槽。 |
-| `--xh-toolbar-item-bg-pressed` | `item` | `--xh-ink-surface`<br>`background-color`<br>`border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`xh-ink-surface` | `--xh-bg-brand` | toolbar 的 item 部件 --xh-ink-surface、background-color、border、border-color 覆盖槽。 |
-| `--xh-toolbar-item-bg-pressed-active` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-bg-brand-active` | toolbar 的 item 部件 background-color 覆盖槽。 |
-| `--xh-toolbar-item-bg-pressed-disabled` | `item` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-toolbar-item-bg-pressed` | toolbar 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-toolbar-item-bg-pressed-hover` | `item` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-bg-brand-hover` | toolbar 的 item 部件 background-color 覆盖槽。 |
-| `--xh-toolbar-item-fg` | `item` | `color` | `@media print`<br>`default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest`<br>`--xh-fg-default` | toolbar 的 item 部件 color 覆盖槽。 |
-| `--xh-toolbar-item-fg-pressed` | `item` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-on-brand` | toolbar 的 item 部件 color 覆盖槽。 |
+| `--xh-toolbar-item-bg-on` | `item` | `--xh-ink-surface`<br>`background-color`<br>`border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`xh-ink-surface` | `--xh-bg-brand` | toolbar 的 item 部件 --xh-ink-surface、background-color、border、border-color 覆盖槽。 |
+| `--xh-toolbar-item-bg-on-disabled` | `item` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-bg-brand-disabled` | toolbar 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-toolbar-item-bg-on-hover` | `item` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-bg-brand-hover` | toolbar 的 item 部件 background-color 覆盖槽。 |
+| `--xh-toolbar-item-bg-on-pressed` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-bg-brand-active` | toolbar 的 item 部件 background-color 覆盖槽。 |
+| `--xh-toolbar-item-bg-pressed` | `item` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | toolbar 的 item 部件 background-color 覆盖槽。 |
+| `--xh-toolbar-item-fg` | `item` | `color` | `@media print`<br>`default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest`<br>`--xh-fg-default` | toolbar 的 item 部件 color 覆盖槽。 |
+| `--xh-toolbar-item-fg-on` | `item` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-on-brand` | toolbar 的 item 部件 color 覆盖槽。 |
 | `--xh-toolbar-item-font-size` | `item` | `font-size` | `default` | `--xh-_action-profile-font-size` | toolbar 的 item 部件 font-size 覆盖槽。 |
 | `--xh-toolbar-item-font-weight` | `item` | `font-weight` | `default` | `--xh-text-label-weight` | toolbar 的 item 部件 font-weight 覆盖槽。 |
 | `--xh-toolbar-item-gap` | `item` | `gap` | `default` | `--xh-_action-profile-gap` | toolbar 的 item 部件 gap 覆盖槽。 |
@@ -634,7 +877,7 @@ function toggle(value: string) {
 | `--xh-toolbar-px` | `root` | `padding-inline` | `default` | `--xh-_toolbar-root-p` | toolbar 的 root 部件 padding-inline 覆盖槽。 |
 | `--xh-toolbar-py` | `root` | `padding-block` | `default` | `--xh-_toolbar-root-p` | toolbar 的 root 部件 padding-block 覆盖槽。 |
 | `--xh-toolbar-radius` | `root` | `border-radius` | `default`<br>`variant=outline` | `--xh-shape-surface` | toolbar 的 root 部件 border-radius 覆盖槽。 |
-| `--xh-toolbar-separator-color` | `group`<br>`separator` | `background` | `default` | `--xh-border-default`<br>`--xh-fg-default` | toolbar 的 group、separator 部件 background 覆盖槽。 |
+| `--xh-toolbar-separator-bg` | `group`<br>`separator` | `background` | `default` | `--xh-border-default`<br>`--xh-fg-default` | toolbar 的 group、separator 部件 background 覆盖槽。 |
 | `--xh-toolbar-separator-gap` | `separator` | `margin-block`<br>`margin-inline` | `orientation=horizontal`<br>`orientation=vertical` | `--xh-space-3` | toolbar 的 separator 部件 margin-block、margin-inline 覆盖槽。 |
 | `--xh-toolbar-separator-inset` | `separator` | `margin-block`<br>`margin-inline` | `orientation=horizontal`<br>`orientation=vertical` | `--xh-space-0` | toolbar 的 separator 部件 margin-block、margin-inline 覆盖槽。 |
 | `--xh-toolbar-separator-opacity` | `group`<br>`separator` | `opacity` | `default` | `--xh-control-separator-opacity` | toolbar 的 group、separator 部件 opacity 覆盖槽。 |

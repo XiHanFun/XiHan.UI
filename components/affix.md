@@ -57,6 +57,56 @@ const scrollEl = ref<HTMLElement | null>(null);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAffixContent, XhAffixRoot } from "@xihan-ui/react";
+import { useRef } from "react";
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div
+      ref={scrollEl}
+      data-xh-scroll=""
+      style={{
+        blockSize: "240px",
+        inlineSize: "min(420px, 100%)",
+        overflow: "auto",
+        padding: "12px",
+        borderRadius: "var(--xh-shape-surface)",
+        background: "var(--xh-bg-subtle)",
+      }}
+    >
+      <div style={{ blockSize: "120px", padding: "8px" }}>项目概览</div>
+
+      <XhAffixRoot target={() => scrollEl.current}>
+        <XhAffixContent
+          style={{
+            padding: "8px 12px",
+            borderRadius: "var(--xh-shape-control)",
+            background: "var(--xh-bg-brand-subtle)",
+            color: "var(--xh-fg-brand)",
+          }}
+        >
+          筛选与操作
+        </XhAffixContent>
+      </XhAffixRoot>
+
+      <div style={{ blockSize: "600px", padding: "12px" }}>
+        项目动态
+        <br />
+        <br />
+        最近访问
+        <br />
+        <br />
+        团队成员
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div
   id="affix-basic-scroll"
@@ -170,6 +220,64 @@ const scrollEl = ref<HTMLElement | null>(null);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAffixContent, XhAffixRoot } from "@xihan-ui/react";
+import { useRef } from "react";
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div
+      ref={scrollEl}
+      data-xh-scroll=""
+      style={{
+        position: "relative",
+        blockSize: "240px",
+        inlineSize: "min(420px, 100%)",
+        overflow: "auto",
+        padding: "12px",
+        borderRadius: "var(--xh-shape-surface)",
+        background: "var(--xh-bg-subtle)",
+      }}
+    >
+      <div
+        style={{
+          position: "sticky",
+          insetBlockStart: 0,
+          zIndex: 1,
+          blockSize: "40px",
+          display: "flex",
+          alignItems: "center",
+          paddingInline: "8px",
+          background: "var(--xh-bg-subtle)",
+        }}
+      >
+        吸顶栏
+      </div>
+
+      <div style={{ blockSize: "120px" }} />
+
+      <XhAffixRoot target={() => scrollEl.current} offsetTop={40}>
+        <XhAffixContent
+          style={{
+            padding: "8px 12px",
+            borderRadius: "var(--xh-shape-control)",
+            background: "var(--xh-bg-brand-subtle)",
+            color: "var(--xh-fg-brand)",
+          }}
+        >
+          二级工具栏
+        </XhAffixContent>
+      </XhAffixRoot>
+
+      <div style={{ blockSize: "600px" }} />
+    </div>
+  );
+}
+```
+
 ```html
 <div
   id="affix-offset-top-scroll"
@@ -278,6 +386,51 @@ const scrollEl = ref<HTMLElement | null>(null);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAffixContent, XhAffixRoot } from "@xihan-ui/react";
+import { useRef } from "react";
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div
+      ref={scrollEl}
+      data-xh-scroll=""
+      style={{
+        blockSize: "240px",
+        inlineSize: "min(420px, 100%)",
+        overflow: "auto",
+        padding: "12px",
+        borderRadius: "var(--xh-shape-surface)",
+        background: "var(--xh-bg-subtle)",
+      }}
+    >
+      <div style={{ blockSize: "80px" }}>订单列表</div>
+
+      <XhAffixRoot target={() => scrollEl.current} offsetBottom={12}>
+        <XhAffixContent
+          style={{
+            display: "flex",
+            gap: "8px",
+            padding: "8px 12px",
+            borderRadius: "var(--xh-shape-control)",
+            background: "var(--xh-bg-surface-raised)",
+            boxShadow: "var(--xh-elevation-floating)",
+          }}
+        >
+          <span>共 42 项</span>
+          <span>已选 3 项</span>
+        </XhAffixContent>
+      </XhAffixRoot>
+
+      <div style={{ blockSize: "600px" }} />
+    </div>
+  );
+}
+```
+
 ```html
 <div
   id="affix-offset-bottom-scroll"
@@ -366,6 +519,48 @@ const scrollEl = ref<HTMLElement | null>(null);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAffixContent, XhAffixRoot } from "@xihan-ui/react";
+import { useRef } from "react";
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ display: "grid", gap: "12px", inlineSize: "min(420px, 100%)" }}>
+      <div
+        ref={scrollEl}
+        data-xh-scroll=""
+        style={{
+          blockSize: "220px",
+          overflow: "auto",
+          padding: "12px",
+          borderRadius: "var(--xh-shape-surface)",
+          background: "var(--xh-bg-subtle)",
+        }}
+      >
+        <div style={{ blockSize: "120px" }} />
+
+        <XhAffixRoot
+          target={() => scrollEl.current}
+        >
+          {({ affixed: pinned }) => (
+            <XhAffixContent
+              style={{ padding: "8px 12px", borderRadius: "var(--xh-shape-control)", background: "var(--xh-bg-surface-raised)" }}
+            >
+              {pinned ? "已固定" : "工具栏"}
+            </XhAffixContent>
+          )}
+        </XhAffixRoot>
+
+        <div style={{ blockSize: "600px" }} />
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px; inline-size: min(420px, 100%)">
   <div
@@ -451,8 +646,8 @@ const scrollEl = ref<HTMLElement | null>(null);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-affix>` |
-| Vue 组件 | `XhAffixContent` `XhAffixRoot` |
-| 组合式函数 | `useAffix` |
+| Vue / React 组件 | `XhAffixContent` `XhAffixRoot` |
+| Vue 组合式函数 | `useAffix` |
 | 状态机 | `affixMachine` |
 | 皮肤 | `@xihan-ui/styles/affix.css` |
 
@@ -466,7 +661,7 @@ const scrollEl = ref<HTMLElement | null>(null);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

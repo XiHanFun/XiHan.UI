@@ -44,6 +44,38 @@ const filter = ref<FilterGroup>({
 </template>
 ```
 
+```tsx
+import type { FilterField, FilterGroup } from "@xihan-ui/viz";
+import type { ReactNode } from "react";
+import { XhFilterBuilderRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const fields: FilterField[] = [
+  { name: "region", type: "string", label: "区域", options: [{ value: "east", label: "华东" }, { value: "south", label: "华南" }, { value: "north", label: "华北" }] },
+  { name: "customer", type: "string", label: "客户" },
+  { name: "amount", type: "number", label: "金额" },
+  { name: "orderedAt", type: "date", label: "下单日期" },
+  { name: "paid", type: "boolean", label: "已付款" },
+];
+
+export default function Demo(): ReactNode {
+  const [filter, setFilter] = useState<FilterGroup>({
+    logic: "and",
+    conditions: [
+      { field: "region", operator: "eq", value: "east" },
+      { field: "amount", operator: "between", value: [1000, 5000] },
+    ],
+  });
+
+  return (
+    <>
+      <XhFilterBuilderRoot value={filter} onValueChange={details => setFilter(details.value)} fields={fields} aria-label="订单筛选" />
+      <p data-demo-output>{`值：${JSON.stringify(filter)}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 不写部件：组、条件行与组尾由元素按值铺在里面 -->
 <xh-filter-builder id="filter-builder-basic" aria-label="订单筛选"></xh-filter-builder>
@@ -82,6 +114,12 @@ const filter = ref<FilterGroup>({
 
 `data-scope="filter-builder"`：**`root`** · `label` · **`group`** · `group-header` · `logic` · `group-delete-trigger` · `group-items` · `group-footer` · **`add-condition-trigger`** · `add-group-trigger` · `condition` · `condition-field` · `condition-operator` · `condition-source` · `condition-operand` · `range-separator` · `condition-ignore-case` · `condition-extra` · `condition-delete-trigger` · `condition-error` · `empty` · `live-region`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+铺出根组（组头、条目、组尾）、空态与播报区，条件行里的控件随字段与运算符生成。带 `id` 的条件行尾可以放宿主自己的控件：Vue 用 `condition-extra` 作用域插槽、React 用 `renderConditionExtra`，参数带上条件与路径；Web Components 在宿主的直接子节点上写 `slot="condition-extra:<条件 id>"`。没给内容或没有 `id` 的条件不铺扩展位。
+
+标准结构不铺的部件：`label`。
+
 ## 示例
 
 ### 引用参数
@@ -119,6 +157,43 @@ const filter = ref<FilterGroup>({
   <XhFilterBuilderRoot v-model:value="filter" :fields="fields" :parameters="parameters" aria-label="订单筛选" />
   <p data-demo-output>值：{{ JSON.stringify(filter) }}</p>
 </template>
+```
+
+```tsx
+import type { FilterField, FilterGroup, FilterParameter } from "@xihan-ui/viz";
+import type { ReactNode } from "react";
+import { XhFilterBuilderRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const fields: FilterField[] = [
+  { name: "region", type: "string", label: "区域", options: [{ value: "east", label: "华东" }, { value: "south", label: "华南" }, { value: "north", label: "华北" }] },
+  { name: "customer", type: "string", label: "客户" },
+  { name: "amount", type: "number", label: "金额" },
+  { name: "orderedAt", type: "date", label: "下单日期" },
+  { name: "paid", type: "boolean", label: "已付款" },
+];
+const parameters: FilterParameter[] = [
+  { name: "minAmount", type: "number", label: "最低金额" },
+  { name: "since", type: "date", label: "起始日期" },
+  { name: "regions", type: "string", multiple: true, label: "区域列表" },
+];
+
+export default function Demo(): ReactNode {
+  const [filter, setFilter] = useState<FilterGroup>({
+    logic: "and",
+    conditions: [
+      { field: "amount", operator: "gte", value: { parameter: "minAmount" } },
+      { field: "orderedAt", operator: "gte", value: "2026-01-01" },
+    ],
+  });
+
+  return (
+    <>
+      <XhFilterBuilderRoot value={filter} onValueChange={details => setFilter(details.value)} fields={fields} parameters={parameters} aria-label="订单筛选" />
+      <p data-demo-output>{`值：${JSON.stringify(filter)}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -194,6 +269,44 @@ const filter = ref<FilterGroup>({
   <XhFilterBuilderRoot v-model:value="filter" :fields="fields" :max-depth="1" aria-label="订单筛选" />
   <p data-demo-output>值：{{ JSON.stringify(filter) }}</p>
 </template>
+```
+
+```tsx
+import type { FilterField, FilterGroup } from "@xihan-ui/viz";
+import type { ReactNode } from "react";
+import { XhFilterBuilderRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const fields: FilterField[] = [
+  { name: "region", type: "string", label: "区域", options: [{ value: "east", label: "华东" }, { value: "south", label: "华南" }, { value: "north", label: "华北" }] },
+  { name: "customer", type: "string", label: "客户" },
+  { name: "amount", type: "number", label: "金额" },
+  { name: "orderedAt", type: "date", label: "下单日期" },
+  { name: "paid", type: "boolean", label: "已付款" },
+];
+
+export default function Demo(): ReactNode {
+  const [filter, setFilter] = useState<FilterGroup>({
+    logic: "and",
+    conditions: [
+      { field: "paid", operator: "eq", value: true },
+      {
+        logic: "or",
+        conditions: [
+          { field: "region", operator: "in", value: ["east", "south"] },
+          { field: "customer", operator: "contains", value: "集团" },
+        ],
+      },
+    ],
+  });
+
+  return (
+    <>
+      <XhFilterBuilderRoot value={filter} onValueChange={details => setFilter(details.value)} fields={fields} maxDepth={1} aria-label="订单筛选" />
+      <p data-demo-output>{`值：${JSON.stringify(filter)}`}</p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -278,6 +391,55 @@ const idOf = (condition: FilterCondition): string => String((condition as { id?:
 </template>
 ```
 
+```tsx
+import type { FilterCondition, FilterField, FilterGroup } from "@xihan-ui/viz";
+import type { ReactNode } from "react";
+import { XhFilterBuilderRoot, XhTagLabel, XhTagRoot } from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+const fields: FilterField[] = [
+  { name: "region", type: "string", label: "区域", options: [{ value: "east", label: "华东" }, { value: "south", label: "华南" }, { value: "north", label: "华北" }] },
+  { name: "customer", type: "string", label: "客户" },
+  { name: "amount", type: "number", label: "金额" },
+  { name: "orderedAt", type: "date", label: "下单日期" },
+  { name: "paid", type: "boolean", label: "已付款" },
+];
+
+// 条件上的 id 不属于筛选语义，组件原样保留
+const seed: FilterGroup<FilterCondition & { readonly id: string }> = {
+  logic: "and",
+  conditions: [
+    { id: "c1", field: "region", operator: "eq", value: "east" },
+    { id: "c2", field: "amount", operator: "gt", value: 1000 },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  const [filter, setFilter] = useState<FilterGroup>(seed);
+  const seq = useRef(2);
+  // 新建的条件与组按这个函数取 id，带 id 的条件才有扩展位
+  const createId = (kind: "condition" | "group"): string => `${kind === "condition" ? "c" : "g"}${++seq.current}`;
+
+  return (
+    <>
+      <XhFilterBuilderRoot
+        value={filter}
+        onValueChange={details => setFilter(details.value)}
+        fields={fields}
+        createId={createId}
+        renderConditionExtra={({ condition }) => (
+          <XhTagRoot size="sm">
+            <XhTagLabel>{String((condition as { id?: unknown }).id)}</XhTagLabel>
+          </XhTagRoot>
+        )}
+        aria-label="订单筛选"
+      />
+      <p data-demo-output>{`值：${JSON.stringify(filter)}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <!-- 扩展位的内容写在宿主的直接子节点上：slot="condition-extra:<条件 id>"，元素把它搬进那一行 -->
 <xh-filter-builder id="filter-builder-extra" aria-label="订单筛选">
@@ -339,6 +501,29 @@ const fields: FilterField[] = [
 </template>
 ```
 
+```tsx
+import type { FilterField } from "@xihan-ui/viz";
+import type { ReactNode } from "react";
+import { XhFilterBuilderRoot } from "@xihan-ui/react";
+
+const fields: FilterField[] = [
+  { name: "region", type: "string", label: "区域", options: [{ value: "east", label: "华东" }, { value: "south", label: "华南" }, { value: "north", label: "华北" }] },
+  { name: "customer", type: "string", label: "客户" },
+  { name: "amount", type: "number", label: "金额" },
+  { name: "orderedAt", type: "date", label: "下单日期" },
+  { name: "paid", type: "boolean", label: "已付款" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhFilterBuilderRoot readOnly fields={fields} defaultValue={{ logic: "and", conditions: [{ field: "region", operator: "eq", value: "east" }] }} aria-label="只读的订单筛选" />
+      <XhFilterBuilderRoot disabled fields={fields} defaultValue={{ logic: "and", conditions: [{ field: "region", operator: "eq", value: "east" }] }} aria-label="禁用的订单筛选" />
+    </>
+  );
+}
+```
+
 ```html
 <xh-filter-builder id="filter-builder-readonly" read-only aria-label="只读的订单筛选"></xh-filter-builder>
 <xh-filter-builder id="filter-builder-disabled" disabled aria-label="禁用的订单筛选"></xh-filter-builder>
@@ -377,9 +562,7 @@ const fields: FilterField[] = [
 - 换运算符时能保留的值保留（单值进数组作第一项，数组取第一项作单值），换字段而类型变了时清空。
 - 给了 `parameters` 时每个条件可以切换「值 / 参数」，参数只列类型相同、且多值与运算符相容的那些；值写成 `{ parameter: name }`。
 - 组与条件上不认识的键原样保留；给了 `createId` 时新建的条件与组带上 `id`。
-- 带 `id` 的条件行尾可以放宿主自己的控件：Vue 用 `condition-extra` 作用域插槽、React 用 `renderConditionExtra`，参数带上条件与路径；Web Components 在宿主的直接子节点上写 `slot="condition-extra:<条件 id>"`。没给内容或没有 `id` 的条件不铺扩展位。
-- 不完整的条件照常保留在值里，行上带 `aria-invalid` 与行内说明；增删与挪动后由播报区读出「已添加条件 3」这类说明。
-- 行内的每个控件都有名字：「条件 2 的字段」「条件 2 的运算符」「条件 2 的值」，区间两端分「起始值」「结束值」。
+- 不完整的条件照常保留在值里，行上带行内说明。
 
 ### 最佳实践
 
@@ -393,8 +576,8 @@ const fields: FilterField[] = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-filter-builder>` |
-| Vue 组件 | `XhFilterBuilderAddConditionTrigger` `XhFilterBuilderAddGroupTrigger` `XhFilterBuilderCondition` `XhFilterBuilderConditionDeleteTrigger` `XhFilterBuilderConditionError` `XhFilterBuilderConditionExtra` `XhFilterBuilderConditionField` `XhFilterBuilderConditionIgnoreCase` `XhFilterBuilderConditionOperand` `XhFilterBuilderConditionOperator` `XhFilterBuilderConditionSource` `XhFilterBuilderEmpty` `XhFilterBuilderGroup` `XhFilterBuilderGroupDeleteTrigger` `XhFilterBuilderGroupFooter` `XhFilterBuilderGroupHeader` `XhFilterBuilderGroupItems` `XhFilterBuilderLabel` `XhFilterBuilderLiveRegion` `XhFilterBuilderLogic` `XhFilterBuilderRangeSeparator` `XhFilterBuilderRoot` |
-| 组合式函数 | `useFilterBuilder` |
+| Vue / React 组件 | `XhFilterBuilderAddConditionTrigger` `XhFilterBuilderAddGroupTrigger` `XhFilterBuilderCondition` `XhFilterBuilderConditionDeleteTrigger` `XhFilterBuilderConditionError` `XhFilterBuilderConditionExtra` `XhFilterBuilderConditionField` `XhFilterBuilderConditionIgnoreCase` `XhFilterBuilderConditionOperand` `XhFilterBuilderConditionOperator` `XhFilterBuilderConditionSource` `XhFilterBuilderEmpty` `XhFilterBuilderGroup` `XhFilterBuilderGroupDeleteTrigger` `XhFilterBuilderGroupFooter` `XhFilterBuilderGroupHeader` `XhFilterBuilderGroupItems` `XhFilterBuilderLabel` `XhFilterBuilderLiveRegion` `XhFilterBuilderLogic` `XhFilterBuilderRangeSeparator` `XhFilterBuilderRoot` |
+| Vue 组合式函数 | `useFilterBuilder` |
 | 状态机 | `filterBuilderMachine` |
 | 皮肤 | `@xihan-ui/styles/filter-builder.css` |
 
@@ -421,7 +604,7 @@ const fields: FilterField[] = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -528,21 +711,24 @@ const fields: FilterField[] = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-invalid` | 'true' \| undefined |
+| `root` | `aria-invalid` | 'true'（条件成立时才出现） |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `root` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `root` | `role` | 'group' |
-| `group` | `aria-label` | t.group(group.group.logic) \| undefined |
+| `group` | `aria-label` | t.group(group.group.logic)（条件成立时才出现） |
 | `group` | `role` | 'group' |
 | `group-delete-trigger` | `aria-label` | t.removeGroup |
-| `condition` | `aria-describedby` | `error` 部件的 id \| undefined |
-| `condition` | `aria-invalid` | 'true' \| undefined |
-| `condition` | `aria-label` | t.condition(view.number) \| undefined |
+| `condition` | `aria-describedby` | `error` 部件的 id（条件成立时才出现） |
+| `condition` | `aria-invalid` | 'true'（条件成立时才出现） |
+| `condition` | `aria-label` | t.condition(view.number)（条件成立时才出现） |
 | `condition` | `role` | 'group' |
 | `range-separator` | `aria-hidden` | 'true' |
-| `condition-delete-trigger` | `aria-label` | t.removeCondition(view.number) \| undefined |
+| `condition-delete-trigger` | `aria-label` | t.removeCondition(view.number)（条件成立时才出现） |
 | `live-region` | `aria-live` | 'polite' |
 | `live-region` | `role` | 'status' |
+
+- 不完整的条件行带 `aria-invalid`；增删与挪动后由播报区读出「已添加条件 3」这类说明。
+- 行内的每个控件都有名字：「条件 2 的字段」「条件 2 的运算符」「条件 2 的值」，区间两端分「起始值」「结束值」。
 
 ## 样式参考
 
@@ -563,16 +749,18 @@ const fields: FilterField[] = [
 | `root` | `data-instant` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-variant` | props.variant |
-| `group` | `data-depth` | group?.depth |
-| `group` | `data-logic` | group?.group.logic |
+| `group` | `data-depth` | 数值（条件成立时才出现） |
+| `group` | `data-logic` | 'and' \| 'or'（条件成立时才出现） |
 | `group-delete-trigger` | `data-disabled` | ''（条件成立时才出现） |
+| `group-delete-trigger` | `data-xh-glyph` | '' |
 | `add-condition-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `add-group-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `condition` | `data-invalid` | ''（条件成立时才出现） |
-| `condition-operand` | `data-shape` | conditionAt(path)?.shape |
+| `condition-operand` | `data-operand` | 'list' \| 'none' \| 'single' \| 'range'（条件成立时才出现） |
 | `condition-delete-trigger` | `data-disabled` | ''（条件成立时才出现） |
+| `condition-delete-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -581,22 +769,22 @@ const fields: FilterField[] = [
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-filter-builder-add-bg` | `add-condition-trigger`<br>`add-group-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-filter-builder-add-bg-active` | `add-condition-trigger`<br>`add-group-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 background-color 覆盖槽。 |
+| `--xh-filter-builder-add-bg` | `add-condition-trigger`<br>`add-group-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-filter-builder-add-bg-hover` | `add-condition-trigger`<br>`add-group-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 background-color 覆盖槽。 |
-| `--xh-filter-builder-add-border` | `add-condition-trigger`<br>`add-group-trigger` | `border` | `default` | `--xh-_action-variant-border-rest` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 border 覆盖槽。 |
+| `--xh-filter-builder-add-bg-pressed` | `add-condition-trigger`<br>`add-group-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 background-color 覆盖槽。 |
+| `--xh-filter-builder-add-border` | `add-condition-trigger`<br>`add-group-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-filter-builder-add-border-disabled` | `add-condition-trigger`<br>`add-group-trigger` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 border-color 覆盖槽。 |
 | `--xh-filter-builder-add-border-hover` | `add-condition-trigger`<br>`add-group-trigger` | `border-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-border-hover` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 border-color 覆盖槽。 |
-| `--xh-filter-builder-add-fg` | `add-condition-trigger`<br>`add-group-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-brand` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 color 覆盖槽。 |
+| `--xh-filter-builder-add-fg` | `add-condition-trigger`<br>`add-group-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-brand` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 color 覆盖槽。 |
 | `--xh-filter-builder-add-font-size` | `add-condition-trigger`<br>`add-group-trigger` | `font-size` | `default` | `--xh-text-label-size` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 font-size 覆盖槽。 |
-| `--xh-filter-builder-add-height` | `add-condition-trigger`<br>`add-group-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-filter-builder-add-h` | `add-condition-trigger`<br>`add-group-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-filter-builder-add-px` | `add-condition-trigger`<br>`add-group-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-filter-builder-add-radius` | `add-condition-trigger`<br>`add-group-trigger` | `border-radius` | `default` | `--xh-shape-control` | filter-builder 的 add-condition-trigger、add-group-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-filter-builder-condition-gap` | `condition` | `gap` | `default` | `--xh-space-2` | filter-builder 的 condition 部件 gap 覆盖槽。 |
-| `--xh-filter-builder-delete-bg` | `condition-delete-trigger`<br>`group-delete-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-filter-builder-delete-bg-active` | `condition-delete-trigger`<br>`group-delete-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 background-color 覆盖槽。 |
+| `--xh-filter-builder-delete-bg` | `condition-delete-trigger`<br>`group-delete-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-filter-builder-delete-bg-hover` | `condition-delete-trigger`<br>`group-delete-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 background-color 覆盖槽。 |
-| `--xh-filter-builder-delete-fg` | `condition-delete-trigger`<br>`group-delete-trigger` | `color` | `default` | `--xh-fg-muted` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 color 覆盖槽。 |
+| `--xh-filter-builder-delete-bg-pressed` | `condition-delete-trigger`<br>`group-delete-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 background-color 覆盖槽。 |
+| `--xh-filter-builder-delete-fg` | `condition-delete-trigger`<br>`group-delete-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 color 覆盖槽。 |
 | `--xh-filter-builder-delete-fg-hover` | `condition-delete-trigger`<br>`group-delete-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-danger-hover` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 color 覆盖槽。 |
 | `--xh-filter-builder-delete-radius` | `condition-delete-trigger`<br>`group-delete-trigger` | `border-radius` | `default` | `--xh-shape-control` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-filter-builder-delete-size` | `condition-delete-trigger`<br>`group-delete-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
@@ -607,7 +795,7 @@ const fields: FilterField[] = [
 | `--xh-filter-builder-footer-gap` | `group-footer` | `gap` | `default` | `--xh-space-2` | filter-builder 的 group-footer 部件 gap 覆盖槽。 |
 | `--xh-filter-builder-gap` | `root` | `gap` | `default` | `--xh-space-2` | filter-builder 的 root 部件 gap 覆盖槽。 |
 | `--xh-filter-builder-group-gap` | `group` | `gap` | `default` | `--xh-space-2` | filter-builder 的 group 部件 gap 覆盖槽。 |
-| `--xh-filter-builder-guide-color` | `group` | `border-inline-start` | `depth=0`<br>`not([data-depth='0'])` | `--xh-border-subtle` | filter-builder 的 group 部件 border-inline-start 覆盖槽。 |
+| `--xh-filter-builder-guide-border` | `group` | `border-inline-start` | `depth=0`<br>`not([data-depth='0'])` | `--xh-border-subtle` | filter-builder 的 group 部件 border-inline-start 覆盖槽。 |
 | `--xh-filter-builder-header-gap` | `group-header` | `gap` | `default` | `--xh-space-2` | filter-builder 的 group-header 部件 gap 覆盖槽。 |
 | `--xh-filter-builder-icon-size` | `condition-delete-trigger`<br>`group-delete-trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size` | filter-builder 的 condition-delete-trigger、group-delete-trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-filter-builder-indent` | `group` | `padding-inline-start` | `depth=0`<br>`not([data-depth='0'])` | `--xh-space-4` | filter-builder 的 group 部件 padding-inline-start 覆盖槽。 |

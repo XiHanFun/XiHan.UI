@@ -43,6 +43,34 @@ const panels = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhSplitterPanel,
+  XhSplitterResizeTrigger,
+  XhSplitterRoot,
+} from "@xihan-ui/react";
+
+const panels = [
+  { id: "aside", min: 20, max: 60 },
+  { id: "main", min: 25 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSplitterRoot panels={panels} aria-label="可调整比例的占位区块" style={{ inlineSize: "min(640px, 100%)", blockSize: "180px" }}>
+      <XhSplitterPanel index={0} style={{ padding: "16px" }}>
+        <span data-demo-block data-tone="neutral" style={{ "--xh-demo-block-block-size": "100%", "--xh-demo-block-min-block-size": "100%" } as CSSProperties} />
+      </XhSplitterPanel>
+      <XhSplitterResizeTrigger index={0} />
+      <XhSplitterPanel index={1} style={{ padding: "16px" }}>
+        <span data-demo-block data-tone="brand" style={{ "--xh-demo-block-block-size": "100%", "--xh-demo-block-min-block-size": "100%" } as CSSProperties} />
+      </XhSplitterPanel>
+    </XhSplitterRoot>
+  );
+}
+```
+
 ```html
 <xh-splitter
   panels='[{"id":"aside","min":20,"max":60},{"id":"main","min":25}]'
@@ -105,6 +133,43 @@ const panels = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhSplitterPanel,
+  XhSplitterResizeTrigger,
+  XhSplitterRoot,
+} from "@xihan-ui/react";
+
+const panels = [
+  { id: "top", min: 10 },
+  { id: "middle", min: 10, collapsible: true, collapsedSize: 0 },
+  { id: "bottom", min: 10 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSplitterRoot
+      panels={panels}
+      orientation="vertical"
+      style={{ inlineSize: "min(480px, 100%)", blockSize: "240px" }}
+    >
+      <XhSplitterPanel index={0} style={{ background: "var(--xh-bg-subtle)" }}>
+        <span data-demo-block data-tone="brand" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+      </XhSplitterPanel>
+      <XhSplitterResizeTrigger index={0} />
+      <XhSplitterPanel index={1} style={{ background: "var(--xh-bg-brand-subtle)" }}>
+        <span data-demo-block data-tone="info" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+      </XhSplitterPanel>
+      <XhSplitterResizeTrigger index={1} />
+      <XhSplitterPanel index={2} style={{ background: "var(--xh-bg-subtle)" }}>
+        <span data-demo-block data-tone="success" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+      </XhSplitterPanel>
+    </XhSplitterRoot>
+  );
+}
+```
+
 ```html
 <xh-splitter
   panels='[{"id":"top","min":10},{"id":"middle","min":10,"collapsible":true,"collapsedSize":0},{"id":"bottom","min":10}]'
@@ -157,6 +222,35 @@ const panels = [{ id: "aside" }, { id: "main" }];
     </XhSplitterPanel>
   </XhSplitterRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhSplitterPanel,
+  XhSplitterResizeTrigger,
+  XhSplitterRoot,
+} from "@xihan-ui/react";
+
+const panels = [{ id: "aside" }, { id: "main" }];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSplitterRoot
+      panels={panels}
+      disabled
+      style={{ inlineSize: "min(480px, 100%)", blockSize: "140px" }}
+    >
+      <XhSplitterPanel index={0} style={{ background: "var(--xh-bg-subtle)" }}>
+        <span data-demo-block data-tone="neutral" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+      </XhSplitterPanel>
+      <XhSplitterResizeTrigger index={0} />
+      <XhSplitterPanel index={1} style={{ background: "var(--xh-bg-brand-subtle)" }}>
+        <span data-demo-block data-tone="brand" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+      </XhSplitterPanel>
+    </XhSplitterRoot>
+  );
+}
 ```
 
 ```html
@@ -224,6 +318,50 @@ const inner = [
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhSplitterPanel,
+  XhSplitterResizeTrigger,
+  XhSplitterRoot,
+} from "@xihan-ui/react";
+
+const outer = [
+  { id: "aside", min: 15, max: 50 },
+  { id: "workbench", min: 30 },
+];
+const inner = [
+  { id: "editor", min: 20 },
+  { id: "console", min: 15 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSplitterRoot panels={outer} style={{ inlineSize: "min(640px, 100%)", blockSize: "240px" }}>
+      <XhSplitterPanel index={0} style={{ background: "var(--xh-bg-subtle)" }}>
+        <span data-demo-block data-tone="neutral" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+      </XhSplitterPanel>
+      <XhSplitterResizeTrigger index={0} />
+      <XhSplitterPanel index={1}>
+        <XhSplitterRoot
+          panels={inner}
+          orientation="vertical"
+          style={{ inlineSize: "100%", blockSize: "100%" }}
+        >
+          <XhSplitterPanel index={0} style={{ background: "var(--xh-bg-brand-subtle)" }}>
+            <span data-demo-block data-tone="brand" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+          </XhSplitterPanel>
+          <XhSplitterResizeTrigger index={0} />
+          <XhSplitterPanel index={1} style={{ background: "var(--xh-bg-subtle)" }}>
+            <span data-demo-block data-tone="info" style={{ "--xh-demo-block-block-size": "calc(100% - 24px)", "margin": "12px" } as CSSProperties} />
+          </XhSplitterPanel>
+        </XhSplitterRoot>
+      </XhSplitterPanel>
+    </XhSplitterRoot>
+  );
+}
+```
+
 ```html
 <xh-splitter
   panels='[{"id":"aside","min":15,"max":50},{"id":"workbench","min":30}]'
@@ -269,11 +407,8 @@ const inner = [
 
 ### 特性
 
-- 支持水平、垂直和嵌套分栏。
-- 支持最小/最大尺寸和面板折叠。
-- 支持方向键、Shift、Enter 和 Escape。
-- 双击分隔条折叠它一侧可折叠的面板，再双击回到折叠前的尺寸；键盘上是 Enter。两侧都可折叠时先管前一块，有折叠着的先展开它。
-- 调整中和调整结束分别提供回调。
+- 支持嵌套分栏。
+- 双击分隔条折叠它一侧可折叠的面板，再双击回到折叠前的尺寸；折叠哪一侧与键盘的 Enter 相同。
 
 ### 组合
 
@@ -286,7 +421,6 @@ const inner = [
 
 ### 反模式
 
-- 不要用于固定比例布局。
 - 不要缩小分隔条的交互区域。
 
 ## API 参考
@@ -296,8 +430,8 @@ const inner = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-splitter>` |
-| Vue 组件 | `XhSplitterPanel` `XhSplitterResizeTrigger` `XhSplitterRoot` |
-| 组合式函数 | `useSplitter` |
+| Vue / React 组件 | `XhSplitterPanel` `XhSplitterResizeTrigger` `XhSplitterRoot` |
+| Vue 组合式函数 | `useSplitter` |
 | 状态机 | `splitterMachine` |
 | 皮肤 | `@xihan-ui/styles/splitter.css` |
 
@@ -331,7 +465,7 @@ const inner = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -414,9 +548,9 @@ const inner = [
 | `resize-trigger` | `aria-disabled` | 'true' \| 'false' |
 | `resize-trigger` | `aria-label` | translations.resizeTrigger(boundary, Math.max(0, last… |
 | `resize-trigger` | `aria-orientation` | 'horizontal' \| 'vertical' |
-| `resize-trigger` | `aria-valuemax` | String(panel.max) |
-| `resize-trigger` | `aria-valuemin` | String(panel.min) |
-| `resize-trigger` | `aria-valuenow` | String(panel.size) |
+| `resize-trigger` | `aria-valuemax` | 数值 |
+| `resize-trigger` | `aria-valuemin` | 数值 |
+| `resize-trigger` | `aria-valuenow` | 数值 |
 | `resize-trigger` | `role` | 'separator' |
 
 ## 样式参考
@@ -436,16 +570,16 @@ const inner = [
 | `root` | `data-animating` | ''（条件成立时才出现） |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
 | `root` | `data-dragging` | ''（条件成立时才出现） |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `panel` | `data-collapsed` | ''（条件成立时才出现） |
 | `panel` | `data-disabled` | ''（条件成立时才出现） |
 | `panel` | `data-dragging` | ''（条件成立时才出现） |
-| `panel` | `data-index` | String(panel.index) |
-| `panel` | `data-orientation` | props.orientation |
+| `panel` | `data-index` | 数值 |
+| `panel` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `resize-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `resize-trigger` | `data-dragging` | ''（条件成立时才出现） |
-| `resize-trigger` | `data-index` | String(boundary) |
-| `resize-trigger` | `data-orientation` | props.orientation |
+| `resize-trigger` | `data-index` | 数值 |
+| `resize-trigger` | `data-orientation` | 'horizontal' \| 'vertical' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

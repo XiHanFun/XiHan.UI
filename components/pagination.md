@@ -26,6 +26,15 @@ import { XhPaginationRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPaginationRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhPaginationRoot count={196} pageSize={10} />;
+}
+```
+
 ```html
 <xh-pagination
   id="pagination-basic"
@@ -42,11 +51,17 @@ import { XhPaginationRoot } from "@xihan-ui/vue";
 
 `data-scope="pagination"`：**`root`** · `summary` · `jumper` · `first-trigger` · `prev-trigger` · `next-trigger` · `last-trigger` · **`item`** · `ellipsis-trigger` · `page-size-select` · `positioner` · `content`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+给了 `pageSizeOptions` 时最前面先铺每页条数控制器（只用缺省档位、没写 `pageSizeOptions` 时不铺），然后是上一页、按当前页折叠后的页码序列（被折叠的一段是省略位）、下一页，翻页后按页码复用节点。翻页钮与省略位不放内容，字形由皮肤画。
+
+标准结构不铺的部件：`summary` · `jumper` · `first-trigger` · `last-trigger` · `positioner` · `content`。
+
 ## 示例
 
-### 尺寸
+### 尺寸与状态
 
-适配不同的界面密度
+size 适配不同的界面密度；disabled 让数据加载期间整组不可操作，当前页仍标得出
 
 ```vue
 <script setup lang="ts">
@@ -66,11 +81,11 @@ const sizes = [
 </script>
 
 <template>
-  <div style="inline-size: min(720px, 100%); display: grid; gap: 16px">
+  <div style="inline-size: min(720px, 100%); display: grid; gap: var(--xh-space-4)">
     <div
       v-for="s in sizes"
       :key="s.label"
-      style="display: flex; align-items: center; gap: 12px"
+      style="display: flex; align-items: center; gap: var(--xh-space-3)"
     >
       <span style="inline-size: 40px; flex: none; color: var(--xh-fg-muted)">{{ s.label }}</span>
       <XhPaginationRoot
@@ -88,13 +103,86 @@ const sizes = [
         <XhPaginationNextTrigger />
       </XhPaginationRoot>
     </div>
+
+    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+      <span style="inline-size: 40px; flex: none; color: var(--xh-fg-muted)">禁用</span>
+      <XhPaginationRoot
+        v-slot="{ pages }"
+        :count="196"
+        :page-size="10"
+        :default-page="3"
+        disabled
+      >
+        <XhPaginationPrevTrigger />
+        <template v-for="(p, i) in pages" :key="`${p}-${i}`">
+          <XhPaginationEllipsisTrigger v-if="p === 'ellipsis'" />
+          <XhPaginationItem v-else :value="p">{{ p }}</XhPaginationItem>
+        </template>
+        <XhPaginationNextTrigger />
+      </XhPaginationRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPaginationEllipsisTrigger,
+  XhPaginationItem,
+  XhPaginationNextTrigger,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+} from "@xihan-ui/react";
+
+const sizes = [
+  { value: "sm", label: "小" },
+  { value: undefined, label: "中" },
+  { value: "lg", label: "大" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(720px, 100%)", display: "grid", gap: "var(--xh-space-4)" }}>
+      {sizes.map(s => (
+        <div key={s.label} style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
+          <span style={{ inlineSize: "40px", flex: "none", color: "var(--xh-fg-muted)" }}>{s.label}</span>
+          <XhPaginationRoot count={200} pageSize={10} defaultPage={4} size={s.value}>
+            {({ pages }) => (
+              <>
+                <XhPaginationPrevTrigger />
+                {pages.map((p, i) => (p === "ellipsis"
+                  ? <XhPaginationEllipsisTrigger key={`${p}-${i}`} />
+                  : <XhPaginationItem key={`${p}-${i}`} value={p}>{p}</XhPaginationItem>))}
+                <XhPaginationNextTrigger />
+              </>
+            )}
+          </XhPaginationRoot>
+        </div>
+      ))}
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-3)" }}>
+        <span style={{ inlineSize: "40px", flex: "none", color: "var(--xh-fg-muted)" }}>禁用</span>
+        <XhPaginationRoot count={196} pageSize={10} defaultPage={3} disabled>
+          {({ pages }) => (
+            <>
+              <XhPaginationPrevTrigger />
+              {pages.map((p, i) => (p === "ellipsis"
+                ? <XhPaginationEllipsisTrigger key={`${p}-${i}`} />
+                : <XhPaginationItem key={`${p}-${i}`} value={p}>{p}</XhPaginationItem>))}
+              <XhPaginationNextTrigger />
+            </>
+          )}
+        </XhPaginationRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div id="pagination-size" style="inline-size: min(720px, 100%); display: grid; gap: 16px">
-  <div style="display: flex; align-items: center; gap: 12px">
+<div id="pagination-size" style="inline-size: min(720px, 100%); display: grid; gap: var(--xh-space-4)">
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
     <span style="inline-size: 40px; flex: none; color: var(--xh-fg-muted)">小</span>
     <xh-pagination count="200" page-size="10" default-page="4" size="sm">
       <nav data-xh-part="root">
@@ -111,7 +199,7 @@ const sizes = [
     </xh-pagination>
   </div>
 
-  <div style="display: flex; align-items: center; gap: 12px">
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
     <span style="inline-size: 40px; flex: none; color: var(--xh-fg-muted)">中</span>
     <xh-pagination count="200" page-size="10" default-page="4">
       <nav data-xh-part="root">
@@ -128,9 +216,26 @@ const sizes = [
     </xh-pagination>
   </div>
 
-  <div style="display: flex; align-items: center; gap: 12px">
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
     <span style="inline-size: 40px; flex: none; color: var(--xh-fg-muted)">大</span>
     <xh-pagination count="200" page-size="10" default-page="4" size="lg">
+      <nav data-xh-part="root">
+        <button data-xh-part="prev-trigger"></button>
+        <button data-xh-part="item" value="1">1</button>
+        <button data-xh-part="item" value="2">2</button>
+        <button data-xh-part="item" value="3">3</button>
+        <button data-xh-part="item" value="4">4</button>
+        <button data-xh-part="item" value="5">5</button>
+        <button data-xh-part="ellipsis-trigger" side="end"></button>
+        <button data-xh-part="item" value="20">20</button>
+        <button data-xh-part="next-trigger"></button>
+      </nav>
+    </xh-pagination>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+    <span style="inline-size: 40px; flex: none; color: var(--xh-fg-muted)">禁用</span>
+    <xh-pagination count="196" page-size="10" default-page="3" disabled>
       <nav data-xh-part="root">
         <button data-xh-part="prev-trigger"></button>
         <button data-xh-part="item" value="1">1</button>
@@ -205,6 +310,37 @@ const page = ref(2);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPaginationNextTrigger,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [page, setPage] = useState(2);
+
+  return (
+    <XhPaginationRoot
+      page={page}
+      onPageChange={details => setPage(details.page)}
+      count={1000}
+      pageSize={10}
+    >
+      {({ page: current, totalPages }) => (
+        <>
+          <XhPaginationPrevTrigger />
+          <span>{`${current} / ${totalPages}`}</span>
+          <XhPaginationNextTrigger />
+        </>
+      )}
+    </XhPaginationRoot>
+  );
+}
+```
+
 ```html
 <xh-pagination
   id="pagination-simple"
@@ -263,6 +399,35 @@ import {
     <XhPaginationJumper placeholder="页码" />
   </XhPaginationRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPaginationEllipsisTrigger,
+  XhPaginationItem,
+  XhPaginationJumper,
+  XhPaginationNextTrigger,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPaginationRoot count={1000} pageSize={10} defaultPage={5}>
+      {({ pages }) => (
+        <>
+          <XhPaginationPrevTrigger />
+          {pages.map((p, i) => (p === "ellipsis"
+            ? <XhPaginationEllipsisTrigger key={`${p}-${i}`} />
+            : <XhPaginationItem key={`${p}-${i}`} value={p}>{p}</XhPaginationItem>))}
+          <XhPaginationNextTrigger />
+          <XhPaginationJumper placeholder="页码" />
+        </>
+      )}
+    </XhPaginationRoot>
+  );
+}
 ```
 
 ```html
@@ -351,6 +516,49 @@ const translations = {
     <XhPaginationNextTrigger />
   </XhPaginationRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPaginationEllipsisTrigger,
+  XhPaginationItem,
+  XhPaginationNextTrigger,
+  XhPaginationPageSizeSelect,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+  XhPaginationSummary,
+} from "@xihan-ui/react";
+
+const translations = {
+  pageSizeOption: (size: number) => `${size} 条 / 页`,
+  summary: (start: number, end: number, total: number) => `第 ${start}-${end} 条，共 ${total} 条`,
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPaginationRoot
+      count={196}
+      defaultPageSize={10}
+      pageSizeOptions={[10, 20, 50]}
+      defaultPage={8}
+      translations={translations}
+    >
+      {({ pages }) => (
+        <>
+          <XhPaginationSummary />
+          <XhPaginationPageSizeSelect />
+
+          <XhPaginationPrevTrigger />
+          {pages.map((p, i) => (p === "ellipsis"
+            ? <XhPaginationEllipsisTrigger key={`${p}-${i}`} />
+            : <XhPaginationItem key={`${p}-${i}`} value={p}>{p}</XhPaginationItem>))}
+          <XhPaginationNextTrigger />
+        </>
+      )}
+    </XhPaginationRoot>
+  );
+}
 ```
 
 ```html
@@ -454,6 +662,47 @@ import {
     </XhPaginationPositioner>
   </XhPaginationRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPaginationContent,
+  XhPaginationEllipsisTrigger,
+  XhPaginationItem,
+  XhPaginationNextTrigger,
+  XhPaginationPositioner,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPaginationRoot
+      count={2000}
+      pageSize={10}
+      defaultPage={100}
+    >
+      {({ pageItems }) => (
+        <>
+          <XhPaginationPrevTrigger />
+          {pageItems.map((item, i) => (item.type === "ellipsis"
+            ? <XhPaginationEllipsisTrigger key={`${item.type}-${i}`} side={item.side} />
+            : <XhPaginationItem key={`${item.type}-${i}`} value={item.value}>{item.value}</XhPaginationItem>))}
+          <XhPaginationNextTrigger />
+
+          <XhPaginationPositioner>
+            <XhPaginationContent>
+              {({ pages }) => pages.map(p => (
+                <XhPaginationItem key={p} value={p}>{p}</XhPaginationItem>
+              ))}
+            </XhPaginationContent>
+          </XhPaginationPositioner>
+        </>
+      )}
+    </XhPaginationRoot>
+  );
+}
 ```
 
 ```html
@@ -571,6 +820,41 @@ const page = ref(37);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPaginationFirstTrigger,
+  XhPaginationLastTrigger,
+  XhPaginationNextTrigger,
+  XhPaginationPrevTrigger,
+  XhPaginationRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [page, setPage] = useState(37);
+
+  return (
+    <XhPaginationRoot
+      page={page}
+      onPageChange={details => setPage(details.page)}
+      count={1000}
+      pageSize={10}
+    >
+      {({ page: current, totalPages }) => (
+        <>
+          <XhPaginationFirstTrigger />
+          <XhPaginationPrevTrigger />
+          <span>{`${current} / ${totalPages}`}</span>
+          <XhPaginationNextTrigger />
+          <XhPaginationLastTrigger />
+        </>
+      )}
+    </XhPaginationRoot>
+  );
+}
+```
+
 ```html
 <xh-pagination
   id="pagination-edges"
@@ -604,55 +888,6 @@ const page = ref(37);
 </script>
 ```
 
-### 整组禁用
-
-数据加载期间整组不可操作，当前页仍标得出
-
-```vue
-<script setup lang="ts">
-import {
-  XhPaginationEllipsisTrigger,
-  XhPaginationItem,
-  XhPaginationNextTrigger,
-  XhPaginationPrevTrigger,
-  XhPaginationRoot,
-} from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhPaginationRoot
-    v-slot="{ pages }"
-    :count="196"
-    :page-size="10"
-    :default-page="3"
-    disabled
-  >
-    <XhPaginationPrevTrigger />
-    <template v-for="(p, i) in pages" :key="`${p}-${i}`">
-      <XhPaginationEllipsisTrigger v-if="p === 'ellipsis'" />
-      <XhPaginationItem v-else :value="p">{{ p }}</XhPaginationItem>
-    </template>
-    <XhPaginationNextTrigger />
-  </XhPaginationRoot>
-</template>
-```
-
-```html
-<xh-pagination count="196" page-size="10" default-page="3" disabled>
-  <nav data-xh-part="root">
-    <button data-xh-part="prev-trigger"></button>
-    <button data-xh-part="item" value="1">1</button>
-    <button data-xh-part="item" value="2">2</button>
-    <button data-xh-part="item" value="3">3</button>
-    <button data-xh-part="item" value="4">4</button>
-    <button data-xh-part="item" value="5">5</button>
-    <button data-xh-part="ellipsis-trigger" side="end"></button>
-    <button data-xh-part="item" value="20">20</button>
-    <button data-xh-part="next-trigger"></button>
-  </nav>
-</xh-pagination>
-```
-
 ## 设计指引
 
 ### 何时使用
@@ -667,20 +902,16 @@ import {
 
 ### 特性
 
-- `count` 表示总条数，`pageSize` 表示每页条数。
-- `siblingCount` 控制当前页两侧展示的页码数量。
-- 支持首页、上一页、下一页、末页、跳页、每页数量与可展开省略位。
 - 更改 `pageSize` 后自动重算总页数并校正当前页。
-- `disabled` 让整组不可交互（例如数据加载中）：翻页钮、页码与省略位都是原生 disabled，不可聚焦、不接指针与键盘，跳页输入框与每页条数下拉一并禁用，已摊开的省略位收起；当前页仍以淡底标出，位置不丢。
+- 禁用时当前页仍以淡底标出，位置不丢。
 - 每页条数控制器在分页行里按内容定宽，不取字段缺省宽；跳页框是字段外壳，静息描边、悬停与聚焦换边、越界的页码判校验失败，都与其它字段同一副样子。
 
 ### 组合
 
-- 不写结构时照标准结构铺：上一页、按当前页折叠后的页码序列（被折叠的一段是省略位）、下一页，翻页后按页码复用节点。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 root）时生成的节点出自同一个结构函数；翻页钮与省略位不放内容，字形由皮肤画。下面这些按需部件不在标准结构里，要用时整棵手写。
 - `summary` 显示当前结果范围。
 - `jumper` 用于输入页码并按 Enter 跳转。
-- `page-size-select` 提供每页数量选择。
-- `first-trigger` / `last-trigger` 按需放在 `prev-trigger` 之前、`next-trigger` 之后，一步跳到首页 / 末页；到头那一侧原生 disabled。不写内容时皮肤画双箭头。
+- 手写结构时 `page-size-select` 提供每页数量选择，放在哪由作者定。
+- `first-trigger` / `last-trigger` 按需放在 `prev-trigger` 之前、`next-trigger` 之后，一步跳到首页 / 末页。不写内容时皮肤画双箭头。
 
 ### 最佳实践
 
@@ -690,7 +921,6 @@ import {
 ### 反模式
 
 - 不要将 `count` 当作总页数。
-- 不要在结果很少时使用分页。
 
 ## API 参考
 
@@ -699,8 +929,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-pagination>` |
-| Vue 组件 | `XhPaginationContent` `XhPaginationEllipsisTrigger` `XhPaginationFirstTrigger` `XhPaginationItem` `XhPaginationJumper` `XhPaginationLastTrigger` `XhPaginationNextTrigger` `XhPaginationPageSizeSelect` `XhPaginationPositioner` `XhPaginationPrevTrigger` `XhPaginationRoot` `XhPaginationSummary` |
-| 组合式函数 | `usePagination` |
+| Vue / React 组件 | `XhPaginationContent` `XhPaginationEllipsisTrigger` `XhPaginationFirstTrigger` `XhPaginationItem` `XhPaginationJumper` `XhPaginationLastTrigger` `XhPaginationNextTrigger` `XhPaginationPageSizeSelect` `XhPaginationPositioner` `XhPaginationPrevTrigger` `XhPaginationRoot` `XhPaginationSummary` |
+| Vue 组合式函数 | `usePagination` |
 | 状态机 | `paginationMachine` |
 | 皮肤 | `@xihan-ui/styles/pagination.css` |
 
@@ -729,12 +959,12 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `page-change` | `PaginationPageChangeDetails` | 页码变化；detail 为 `{ page: number, pageSize: number }` |
-| `page-size-change` | `` | 每页条数变化；detail 为 `{ pageSize: number, page: number }`，页码是换算后的 |
+| `page-size-change` | — | 每页条数变化；detail 为 `{ pageSize: number, page: number }`，页码是换算后的 |
 
 ### 插槽
 
@@ -787,6 +1017,7 @@ import {
 | `page` | `number` | 当前页，恒在 [1, max(totalPages, 1)] 内。 |
 | `pageSize` | `number` |  |
 | `pageSizeOptions` | `number[]` | 可选的每页条数档位，默认 [10, 20, 50, 100]；已按升序去重并夹到至少 1。 |
+| `pageSizeSelectable` | `boolean` | 作者显式给了 pageSizeOptions：标准结构据此铺每页条数控制器，没给就只用缺省档位、不铺。 |
 | `count` | `number` |  |
 | `totalPages` | `number` |  |
 | `pages` | `PaginationPage[]` | 页码序列，作者按它渲染 item 与 ellipsis-trigger。 |
@@ -847,13 +1078,13 @@ import {
 | `prev-trigger` | `aria-label` | label.prevTrigger |
 | `next-trigger` | `aria-label` | label.nextTrigger |
 | `last-trigger` | `aria-label` | label.lastTrigger |
-| `item` | `aria-current` | 'page' \| undefined |
+| `item` | `aria-current` | 'page'（条件成立时才出现） |
 | `item` | `aria-label` | label.item(item.page) |
-| `ellipsis-trigger` | `aria-controls` | `content` 部件的 id \| undefined |
+| `ellipsis-trigger` | `aria-controls` | `content` 部件的 id（条件成立时才出现） |
 | `ellipsis-trigger` | `aria-expanded` | 'true' \| 'false' |
 | `ellipsis-trigger` | `aria-haspopup` | 'true' |
 | `ellipsis-trigger` | `aria-label` | label.ellipsis( (items.find(item =&gt; item.type === 'el… |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | label.ellipsis(folded.length) |
 | `content` | `role` | 'group' |
 
@@ -888,6 +1119,7 @@ import {
 | `first-trigger` | `data-xh-action-profile` | 'text' |
 | `first-trigger` | `data-xh-action-size` | props.size |
 | `first-trigger` | `data-xh-action-variant` | 'ghost' |
+| `first-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-xh-action-control` | '' |
@@ -895,6 +1127,7 @@ import {
 | `prev-trigger` | `data-xh-action-profile` | 'text' |
 | `prev-trigger` | `data-xh-action-size` | props.size |
 | `prev-trigger` | `data-xh-action-variant` | 'ghost' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
@@ -902,6 +1135,7 @@ import {
 | `next-trigger` | `data-xh-action-profile` | 'text' |
 | `next-trigger` | `data-xh-action-size` | props.size |
 | `next-trigger` | `data-xh-action-variant` | 'ghost' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `last-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `last-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `last-trigger` | `data-xh-action-control` | '' |
@@ -909,6 +1143,7 @@ import {
 | `last-trigger` | `data-xh-action-profile` | 'text' |
 | `last-trigger` | `data-xh-action-size` | props.size |
 | `last-trigger` | `data-xh-action-variant` | 'ghost' |
+| `last-trigger` | `data-xh-glyph` | '' |
 | `item` | `data-current` | ''（条件成立时才出现） |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
@@ -919,13 +1154,14 @@ import {
 | `item` | `data-xh-action-variant` | 'ghost' |
 | `ellipsis-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `ellipsis-trigger` | `data-pressed` | ''（条件成立时才出现） |
-| `ellipsis-trigger` | `data-side` | props.side |
+| `ellipsis-trigger` | `data-side` | 'start' \| 'end' |
 | `ellipsis-trigger` | `data-state` | 'open' \| 'closed' |
 | `ellipsis-trigger` | `data-xh-action-control` | '' |
 | `ellipsis-trigger` | `data-xh-action-display` | 'always' |
 | `ellipsis-trigger` | `data-xh-action-profile` | 'text' |
 | `ellipsis-trigger` | `data-xh-action-size` | props.size |
 | `ellipsis-trigger` | `data-xh-action-variant` | 'ghost' |
+| `ellipsis-trigger` | `data-xh-glyph` | '' |
 | `page-size-select` | `data-empty` | ''（条件成立时才出现） |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
@@ -951,22 +1187,22 @@ import {
 | `--xh-pagination-content-p` | `content` | `padding` | `default` | `--xh-space-1` | pagination 的 content 部件 padding 覆盖槽。 |
 | `--xh-pagination-content-radius` | `content` | `border-radius` | `default` | `--xh-shape-overlay` | pagination 的 content 部件 border-radius 覆盖槽。 |
 | `--xh-pagination-content-shadow` | `content` | `box-shadow` | `default` | `--xh-elevation-floating` | pagination 的 content 部件 box-shadow 覆盖槽。 |
-| `--xh-pagination-ellipsis-trigger-fg` | `ellipsis-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-subtle` | pagination 的 ellipsis-trigger 部件 color 覆盖槽。 |
+| `--xh-pagination-ellipsis-trigger-fg` | `ellipsis-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-subtle` | pagination 的 ellipsis-trigger 部件 color 覆盖槽。 |
 | `--xh-pagination-font-size` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`jumper`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger`<br>`summary` | `font-size` | `default` | `--xh-_pagination-font-size` | pagination 的 ellipsis-trigger、first-trigger、item、jumper、last-trigger、next-trigger、prev-trigger、summary 部件 font-size 覆盖槽。 |
 | `--xh-pagination-gap` | `content`<br>`root` | `gap` | `default` | `--xh-space-1` | pagination 的 content、root 部件 gap 覆盖槽。 |
 | `--xh-pagination-icon-size` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`positioner`<br>`prev-trigger`<br>`root` | `--xh-icon-size` | `default`<br>`is([data-part='root'], [data-part='positioner'])`<br>`size=lg`<br>`size=sm` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、positioner、prev-trigger、root 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-pagination-item-bg` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-pagination-item-bg-active` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 background-color 覆盖槽。 |
+| `--xh-pagination-item-bg` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-pagination-item-bg-hover` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 background-color 覆盖槽。 |
+| `--xh-pagination-item-bg-pressed` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 background-color 覆盖槽。 |
 | `--xh-pagination-item-bg-selected` | `item` | `--xh-ink-surface`<br>`background-color` | `current`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_pagination-selected-bg` | pagination 的 item 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-pagination-item-bg-selected-active` | `item` | `background-color` | `current`<br>`disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_pagination-selected-bg-active` | pagination 的 item 部件 background-color 覆盖槽。 |
 | `--xh-pagination-item-bg-selected-hover` | `item` | `background-color` | `current`<br>`disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_pagination-selected-bg-hover` | pagination 的 item 部件 background-color 覆盖槽。 |
+| `--xh-pagination-item-bg-selected-pressed` | `item` | `background-color` | `current`<br>`disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_pagination-selected-bg-active` | pagination 的 item 部件 background-color 覆盖槽。 |
 | `--xh-pagination-item-border` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible` | `--xh-border-default` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-pagination-item-border-hover` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-border-strong` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 border-color 覆盖槽。 |
 | `--xh-pagination-item-border-selected` | `item` | `border`<br>`border-color` | `current`<br>`focus-visible` | `--xh-_pagination-selected-border` | pagination 的 item 部件 border、border-color 覆盖槽。 |
-| `--xh-pagination-item-border-selected-active` | `item` | `border-color` | `current`<br>`disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_pagination-selected-border` | pagination 的 item 部件 border-color 覆盖槽。 |
 | `--xh-pagination-item-border-selected-hover` | `item` | `border-color` | `current`<br>`disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_pagination-selected-border` | pagination 的 item 部件 border-color 覆盖槽。 |
-| `--xh-pagination-item-fg` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`jumper`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`xh-field-chrome` | `--xh-_action-variant-fg-rest`<br>`--xh-fg-default` | pagination 的 ellipsis-trigger、first-trigger、item、jumper、last-trigger、next-trigger、prev-trigger 部件 color 覆盖槽。 |
+| `--xh-pagination-item-border-selected-pressed` | `item` | `border-color` | `current`<br>`disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_pagination-selected-border` | pagination 的 item 部件 border-color 覆盖槽。 |
+| `--xh-pagination-item-fg` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`jumper`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`xh-field-chrome` | `--xh-_action-variant-fg-rest`<br>`--xh-fg-default` | pagination 的 ellipsis-trigger、first-trigger、item、jumper、last-trigger、next-trigger、prev-trigger 部件 color 覆盖槽。 |
 | `--xh-pagination-item-fg-selected` | `item` | `color` | `current`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_pagination-selected-fg` | pagination 的 item 部件 color 覆盖槽。 |
 | `--xh-pagination-item-font-weight` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger` | `font-weight` | `default` | `--xh-text-label-weight` | pagination 的 ellipsis-trigger、first-trigger、item、last-trigger、next-trigger、prev-trigger 部件 font-weight 覆盖槽。 |
 | `--xh-pagination-item-h` | `ellipsis-trigger`<br>`first-trigger`<br>`item`<br>`jumper`<br>`last-trigger`<br>`next-trigger`<br>`prev-trigger`<br>`summary` | `block-size`<br>`min-block-size` | `default`<br>`has([data-xh-field-input][data-xh-field-layout='multi-tag'])`<br>`has([data-xh-field-input][data-xh-field-layout='single-line'])`<br>`has([data-xh-field-input][data-xh-field-layout='textarea'])`<br>`xh-field-chrome`<br>`xh-field-input`<br>`xh-field-layout=multi-tag`<br>`xh-field-layout=single-line`<br>`xh-field-layout=textarea` | `--xh-_pagination-item-size` | pagination 的 ellipsis-trigger、first-trigger、item、jumper、last-trigger、next-trigger、prev-trigger、summary 部件 block-size、min-block-size 覆盖槽。 |

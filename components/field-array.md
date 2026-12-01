@@ -68,6 +68,65 @@ function setAt(index: number, next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldArrayAddTrigger,
+  XhFieldArrayItem,
+  XhFieldArrayItemAction,
+  XhFieldArrayItemContent,
+  XhFieldArrayItemDeleteTrigger,
+  XhFieldArrayRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [links, setLinks] = useState<string[]>(["https://xihan.fun", ""]);
+
+  // 行里的控件是作者自己的，值也由作者自己写回
+  function setAt(index: number, next: string): void {
+    setLinks(links.map((item, i) => (i === index ? next : item)));
+  }
+
+  return (
+    <XhFieldArrayRoot
+      value={links}
+      onValueChange={details => setLinks(details.value as string[])}
+      createItem={() => ""}
+      style={{ inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ items }) => (
+        <>
+          {/* key 用 items 给的 row.key：它跟着这一行走，不是下标 */}
+          {items.map(row => (
+            <XhFieldArrayItem key={row.key} index={row.index}>
+              <XhFieldArrayItemContent>
+                <XhTextFieldRoot
+                  placeholder="填一个链接"
+                  value={row.value as string}
+                  onValueChange={details => setAt(row.index, details.value)}
+                >
+                  <XhTextFieldControl>
+                    <XhTextFieldInput />
+                  </XhTextFieldControl>
+                </XhTextFieldRoot>
+              </XhFieldArrayItemContent>
+              <XhFieldArrayItemAction>
+                <XhFieldArrayItemDeleteTrigger />
+              </XhFieldArrayItemAction>
+            </XhFieldArrayItem>
+          ))}
+          <XhFieldArrayAddTrigger>+ 添加链接</XhFieldArrayAddTrigger>
+        </>
+      )}
+    </XhFieldArrayRoot>
+  );
+}
+```
+
 ```html
 <xh-field-array id="field-array-basic">
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 420px">
@@ -137,6 +196,12 @@ function setAt(index: number, next: string) {
 
 `data-scope="field-array"`：**`root`** · `table` · `header` · `column-header` · `item` · `item-label` · `item-content` · `item-cell` · `item-action` · `add-trigger` · `item-delete-trigger` · `item-drag-trigger` · `move-up-trigger` · `move-down-trigger`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+- 列表排布下每行是行号（`item-label`，第几行）、内容格与把手（开了 `reorderable` 时先是拖动、上移与下移，再是删除），表格排布下是表格本体里的表头（每列一个列头）与各行、行里每列一格；最后是新增把手，文字取 `translations.addTrigger`。
+- 每行的内容归作者：Vue 写 `item-content` 插槽（载荷 `{ item }`），表格排布写 `item-cell` 插槽（载荷 `{ item, column }`）；React 给 `renderItemContent(item)` / `renderItemCell(item, column)`；Web Components 在宿主的直接子节点上写 `slot="item-content:<行 key>"`，表格排布写 `slot="item-cell:<行 key>:<列 id>"`，元素把它挪进对应的格子，换序时内容跟着行走。没给内容的行就空着，不报缺部件。
+- Web Components 里行 key 从元素只读的 `items` 读（每项的 `key`，由组件分配、跟着这一行走）。`value-change` 同步派发、早于结构重铺，在它的处理函数里（受控时先写回 `value`）按 `items` 补上新行的内容，新行在同一帧就带上内容。删掉的行的内容先别删：原处淡出的替身克隆的是离场的那一行，内容要还在行里才带得上；行离场后它回到宿主、成为宿主的直接子节点，下一帧再把对不上 `items` 的删掉，不删会留在根的后面。
+
 ## 示例
 
 ### 数量限制
@@ -169,8 +234,8 @@ function setAt(index: number, next: string) {
   <XhFieldArrayRoot
     v-slot="{ items }"
     v-model:value="options"
-    :min="2"
-    :max="4"
+    :min-items="2"
+    :max-items="4"
     :create-item="() => ''"
     style="inline-size: 100%; max-inline-size: 420px"
   >
@@ -195,8 +260,67 @@ function setAt(index: number, next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldArrayAddTrigger,
+  XhFieldArrayItem,
+  XhFieldArrayItemAction,
+  XhFieldArrayItemContent,
+  XhFieldArrayItemDeleteTrigger,
+  XhFieldArrayRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [options, setOptions] = useState<string[]>(["红", "绿"]);
+
+  function setAt(index: number, next: string): void {
+    setOptions(options.map((item, i) => (i === index ? next : item)));
+  }
+
+  return (
+    <XhFieldArrayRoot
+      value={options}
+      onValueChange={details => setOptions(details.value as string[])}
+      minItems={2}
+      maxItems={4}
+      createItem={() => ""}
+      style={{ inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ items }) => (
+        <>
+          {items.map(row => (
+            <XhFieldArrayItem key={row.key} index={row.index}>
+              <XhFieldArrayItemContent>
+                <XhTextFieldRoot
+                  placeholder="填一个选项"
+                  value={row.value as string}
+                  onValueChange={details => setAt(row.index, details.value)}
+                >
+                  <XhTextFieldControl>
+                    <XhTextFieldInput />
+                  </XhTextFieldControl>
+                </XhTextFieldRoot>
+              </XhFieldArrayItemContent>
+              <XhFieldArrayItemAction>
+                <XhFieldArrayItemDeleteTrigger />
+              </XhFieldArrayItemAction>
+            </XhFieldArrayItem>
+          ))}
+          <XhFieldArrayAddTrigger>+ 添加选项</XhFieldArrayAddTrigger>
+        </>
+      )}
+    </XhFieldArrayRoot>
+  );
+}
+```
+
 ```html
-<xh-field-array id="field-array-bounds" min="2" max="4">
+<xh-field-array id="field-array-bounds" min-items="2" max-items="4">
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 420px">
     <button data-xh-part="add-trigger">+ 添加选项</button>
   </div>
@@ -289,7 +413,7 @@ function setAt(index: number, next: string) {
   <XhFieldArrayRoot
     v-slot="{ items }"
     v-model:value="steps"
-    movable
+    reorderable
     :create-item="() => ''"
     style="inline-size: 100%; max-inline-size: 420px"
   >
@@ -318,14 +442,79 @@ function setAt(index: number, next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldArrayAddTrigger,
+  XhFieldArrayItem,
+  XhFieldArrayItemAction,
+  XhFieldArrayItemContent,
+  XhFieldArrayItemDeleteTrigger,
+  XhFieldArrayItemDragTrigger,
+  XhFieldArrayMoveDownTrigger,
+  XhFieldArrayMoveUpTrigger,
+  XhFieldArrayRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [steps, setSteps] = useState<string[]>(["拉取代码", "安装依赖", "跑构建", "发布"]);
+
+  function setAt(index: number, next: string): void {
+    setSteps(steps.map((item, i) => (i === index ? next : item)));
+  }
+
+  return (
+    <XhFieldArrayRoot
+      value={steps}
+      onValueChange={details => setSteps(details.value as string[])}
+      reorderable
+      createItem={() => ""}
+      style={{ inlineSize: "100%", maxInlineSize: "420px" }}
+    >
+      {({ items }) => (
+        <>
+          {items.map(row => (
+            <XhFieldArrayItem key={row.key} index={row.index}>
+              <XhFieldArrayItemContent>
+                <span style={{ inlineSize: "1.5rem" }}>{`${row.index + 1}.`}</span>
+                <XhTextFieldRoot
+                  placeholder="这一步做什么"
+                  value={row.value as string}
+                  onValueChange={details => setAt(row.index, details.value)}
+                >
+                  <XhTextFieldControl>
+                    <XhTextFieldInput />
+                  </XhTextFieldControl>
+                </XhTextFieldRoot>
+              </XhFieldArrayItemContent>
+              <XhFieldArrayItemAction>
+                <XhFieldArrayItemDragTrigger />
+                <XhFieldArrayMoveUpTrigger />
+                <XhFieldArrayMoveDownTrigger />
+                <XhFieldArrayItemDeleteTrigger />
+              </XhFieldArrayItemAction>
+            </XhFieldArrayItem>
+          ))}
+          <XhFieldArrayAddTrigger>+ 添加一步</XhFieldArrayAddTrigger>
+        </>
+      )}
+    </XhFieldArrayRoot>
+  );
+}
+```
+
 ```html
-<xh-field-array id="field-array-movable" movable>
+<xh-field-array id="field-array-reorderable" reorderable>
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 420px">
     <button data-xh-part="add-trigger">+ 添加一步</button>
   </div>
 </xh-field-array>
 
-<template id="field-array-movable-row">
+<template id="field-array-reorderable-row">
   <div data-xh-part="item">
     <div data-xh-part="item-content">
       <span style="inline-size: 1.5rem"></span>
@@ -347,10 +536,10 @@ function setAt(index: number, next: string) {
 </template>
 
 <script type="module">
-  const host = document.getElementById("field-array-movable");
+  const host = document.getElementById("field-array-reorderable");
   const root = host.querySelector('[data-xh-part="root"]');
   const addTrigger = host.querySelector('[data-xh-part="add-trigger"]');
-  const template = document.getElementById("field-array-movable-row");
+  const template = document.getElementById("field-array-reorderable-row");
 
   let steps = ["拉取代码", "安装依赖", "跑构建", "发布"];
 
@@ -427,7 +616,7 @@ function patch(index: number, key: keyof Header, next: string) {
   <XhFieldArrayRoot
     v-slot="{ items }"
     v-model:value="headers"
-    movable
+    reorderable
     :create-item="() => ({ name: '', value: '' })"
     style="inline-size: 100%; max-inline-size: 480px"
   >
@@ -463,8 +652,90 @@ function patch(index: number, key: keyof Header, next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldArrayAddTrigger,
+  XhFieldArrayItem,
+  XhFieldArrayItemAction,
+  XhFieldArrayItemContent,
+  XhFieldArrayItemDeleteTrigger,
+  XhFieldArrayMoveDownTrigger,
+  XhFieldArrayMoveUpTrigger,
+  XhFieldArrayRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+interface Header {
+  name: string;
+  value: string;
+}
+
+export default function Demo(): ReactNode {
+  const [headers, setHeaders] = useState<Header[]>([
+    { name: "Accept", value: "application/json" },
+    { name: "X-Trace", value: "" },
+  ]);
+
+  function patch(index: number, key: keyof Header, next: string): void {
+    setHeaders(headers.map((row, i) => (i === index ? { ...row, [key]: next } : row)));
+  }
+
+  return (
+    <XhFieldArrayRoot
+      value={headers}
+      onValueChange={details => setHeaders(details.value as Header[])}
+      reorderable
+      createItem={() => ({ name: "", value: "" })}
+      style={{ inlineSize: "100%", maxInlineSize: "480px" }}
+    >
+      {({ items }) => (
+        <>
+          {items.map((row) => {
+            const header = row.value as Header;
+            return (
+              <XhFieldArrayItem key={row.key} index={row.index}>
+                <XhFieldArrayItemContent>
+                  <XhTextFieldRoot
+                    placeholder="字段名"
+                    value={header.name}
+                    onValueChange={details => patch(row.index, "name", details.value)}
+                  >
+                    <XhTextFieldControl>
+                      <XhTextFieldInput />
+                    </XhTextFieldControl>
+                  </XhTextFieldRoot>
+                  <XhTextFieldRoot
+                    placeholder="字段值"
+                    value={header.value}
+                    onValueChange={details => patch(row.index, "value", details.value)}
+                  >
+                    <XhTextFieldControl>
+                      <XhTextFieldInput />
+                    </XhTextFieldControl>
+                  </XhTextFieldRoot>
+                </XhFieldArrayItemContent>
+                <XhFieldArrayItemAction>
+                  <XhFieldArrayMoveUpTrigger />
+                  <XhFieldArrayMoveDownTrigger />
+                  <XhFieldArrayItemDeleteTrigger />
+                </XhFieldArrayItemAction>
+              </XhFieldArrayItem>
+            );
+          })}
+          <XhFieldArrayAddTrigger>+ 添加请求头</XhFieldArrayAddTrigger>
+        </>
+      )}
+    </XhFieldArrayRoot>
+  );
+}
+```
+
 ```html
-<xh-field-array id="field-array-object" movable>
+<xh-field-array id="field-array-object" reorderable>
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 480px">
     <button data-xh-part="add-trigger">+ 添加请求头</button>
   </div>
@@ -574,7 +845,7 @@ function setAt(index: number, next: string) {
   <XhFieldArrayRoot
     v-slot="{ items, insert, move }"
     v-model:value="steps"
-    movable
+    reorderable
     :create-item="() => ''"
     style="inline-size: 100%; max-inline-size: 480px"
   >
@@ -602,8 +873,70 @@ function setAt(index: number, next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhFieldArrayAddTrigger,
+  XhFieldArrayItem,
+  XhFieldArrayItemAction,
+  XhFieldArrayItemContent,
+  XhFieldArrayItemDeleteTrigger,
+  XhFieldArrayRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [steps, setSteps] = useState<string[]>(["拉取代码", "跑构建", "发布"]);
+
+  function setAt(index: number, next: string): void {
+    setSteps(steps.map((item, i) => (i === index ? next : item)));
+  }
+
+  return (
+    <XhFieldArrayRoot
+      value={steps}
+      onValueChange={details => setSteps(details.value as string[])}
+      reorderable
+      createItem={() => ""}
+      style={{ inlineSize: "100%", maxInlineSize: "480px" }}
+    >
+      {({ items, insert, move }) => (
+        <>
+          {items.map(row => (
+            <XhFieldArrayItem key={row.key} index={row.index}>
+              <XhFieldArrayItemContent>
+                <span style={{ inlineSize: "1.5rem" }}>{`${row.index + 1}.`}</span>
+                <XhTextFieldRoot
+                  placeholder="这一步做什么"
+                  value={row.value as string}
+                  onValueChange={details => setAt(row.index, details.value)}
+                >
+                  <XhTextFieldControl>
+                    <XhTextFieldInput />
+                  </XhTextFieldControl>
+                </XhTextFieldRoot>
+              </XhFieldArrayItemContent>
+              <XhFieldArrayItemAction>
+                <XhButton size="sm" variant="ghost" onClick={() => insert(row.index + 1)}>下方插入</XhButton>
+                <XhButton size="sm" variant="ghost" disabled={row.index === 0} onClick={() => move(row.index, 0)}>置顶</XhButton>
+                <XhFieldArrayItemDeleteTrigger />
+              </XhFieldArrayItemAction>
+            </XhFieldArrayItem>
+          ))}
+          <XhFieldArrayAddTrigger>+ 添加一步</XhFieldArrayAddTrigger>
+        </>
+      )}
+    </XhFieldArrayRoot>
+  );
+}
+```
+
 ```html
-<xh-field-array id="field-array-insert" movable>
+<xh-field-array id="field-array-insert" reorderable>
   <div data-xh-part="root" style="inline-size: 100%; max-inline-size: 480px">
     <button data-xh-part="add-trigger">+ 添加一步</button>
   </div>
@@ -811,6 +1144,152 @@ const expenses: Expense[] = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDateFieldControl,
+  XhDateFieldRoot,
+  XhDateFieldSegment,
+  XhDateFieldSegmentGroup,
+  XhFieldArrayAddTrigger,
+  XhFieldArrayColumnHeader,
+  XhFieldArrayHeader,
+  XhFieldArrayItem,
+  XhFieldArrayItemAction,
+  XhFieldArrayItemCell,
+  XhFieldArrayItemDeleteTrigger,
+  XhFieldArrayItemLabel,
+  XhFieldArrayRoot,
+  XhFieldArrayTable,
+  XhNumberFieldControl,
+  XhNumberFieldInput,
+  XhNumberFieldRoot,
+  XhSelectContent,
+  XhSelectControl,
+  XhSelectIndicator,
+  XhSelectItem,
+  XhSelectItemIndicator,
+  XhSelectItemText,
+  XhSelectList,
+  XhSelectPositioner,
+  XhSelectRoot,
+  XhSelectTrigger,
+  XhSelectValueText,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+
+interface Expense {
+  date: string;
+  category: string;
+  amount: string;
+  note: string;
+}
+
+const columns = [
+  { id: "date", label: "日期", width: "10rem" },
+  { id: "category", label: "类别", width: "8rem" },
+  { id: "amount", label: "金额", width: "8rem" },
+  { id: "note", label: "备注" },
+];
+
+const categories = [
+  { value: "travel", label: "差旅" },
+  { value: "meal", label: "餐饮" },
+  { value: "office", label: "办公" },
+];
+
+const expenses: Expense[] = [
+  { date: "2026-10-12", category: "travel", amount: "860", note: "往返高铁" },
+  { date: "2026-10-13", category: "meal", amount: "128", note: "" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFieldArrayRoot
+      layout="table"
+      columns={columns}
+      defaultValue={expenses}
+      createItem={() => ({ date: "", category: "", amount: "", note: "" })}
+      style={{ inlineSize: "100%" }}
+    >
+      {({ items }) => (
+        <>
+          <XhFieldArrayTable aria-label="费用明细">
+            <XhFieldArrayHeader>
+              {columns.map(column => <XhFieldArrayColumnHeader key={column.id} value={column.id} />)}
+            </XhFieldArrayHeader>
+            {items.map((row) => {
+              const expense = row.value as Expense;
+              const n = row.index + 1;
+              return (
+                <XhFieldArrayItem key={row.key} index={row.index}>
+                  <XhFieldArrayItemLabel>{n}</XhFieldArrayItemLabel>
+                  <XhFieldArrayItemCell value="date">
+                    <XhDateFieldRoot defaultValue={expense.date || undefined} locale="zh-CN">
+                      <XhDateFieldControl aria-label={`第 ${n} 笔日期`}>
+                        <XhDateFieldSegmentGroup>
+                          <XhDateFieldSegment index={0} />
+                          <span>/</span>
+                          <XhDateFieldSegment index={1} />
+                          <span>/</span>
+                          <XhDateFieldSegment index={2} />
+                        </XhDateFieldSegmentGroup>
+                      </XhDateFieldControl>
+                    </XhDateFieldRoot>
+                  </XhFieldArrayItemCell>
+                  <XhFieldArrayItemCell value="category">
+                    <XhSelectRoot defaultValue={expense.category ? [expense.category] : []} placeholder="选择">
+                      <XhSelectControl>
+                        <XhSelectTrigger aria-label={`第 ${n} 笔类别`}>
+                          <XhSelectValueText />
+                          <XhSelectIndicator />
+                        </XhSelectTrigger>
+                      </XhSelectControl>
+                      <XhSelectPositioner>
+                        <XhSelectContent>
+                          <XhSelectList>
+                            {categories.map(c => (
+                              <XhSelectItem key={c.value} value={c.value}>
+                                <XhSelectItemText>{c.label}</XhSelectItemText>
+                                <XhSelectItemIndicator />
+                              </XhSelectItem>
+                            ))}
+                          </XhSelectList>
+                        </XhSelectContent>
+                      </XhSelectPositioner>
+                    </XhSelectRoot>
+                  </XhFieldArrayItemCell>
+                  <XhFieldArrayItemCell value="amount">
+                    <XhNumberFieldRoot defaultValue={expense.amount} min={0}>
+                      <XhNumberFieldControl>
+                        <XhNumberFieldInput aria-label={`第 ${n} 笔金额`} />
+                      </XhNumberFieldControl>
+                    </XhNumberFieldRoot>
+                  </XhFieldArrayItemCell>
+                  <XhFieldArrayItemCell value="note">
+                    <XhTextFieldRoot defaultValue={expense.note}>
+                      <XhTextFieldControl>
+                        <XhTextFieldInput aria-label={`第 ${n} 笔备注`} />
+                      </XhTextFieldControl>
+                    </XhTextFieldRoot>
+                  </XhFieldArrayItemCell>
+                  <XhFieldArrayItemAction>
+                    <XhFieldArrayItemDeleteTrigger />
+                  </XhFieldArrayItemAction>
+                </XhFieldArrayItem>
+              );
+            })}
+          </XhFieldArrayTable>
+          <XhFieldArrayAddTrigger>+ 添加一笔</XhFieldArrayAddTrigger>
+        </>
+      )}
+    </XhFieldArrayRoot>
+  );
+}
+```
+
 ```html
 <xh-field-array id="field-array-table" layout="table">
   <div data-xh-part="root" style="inline-size: 100%">
@@ -985,6 +1464,37 @@ function setAt(index: number, next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhFieldArrayRoot, XhTextFieldRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [links, setLinks] = useState<string[]>(["https://xihan.fun", ""]);
+
+  // 行里的控件是作者自己的，值也由作者自己写回
+  function setAt(index: number, next: string): void {
+    setLinks(links.map((item, i) => (i === index ? next : item)));
+  }
+
+  return (
+    <XhFieldArrayRoot
+      value={links}
+      onValueChange={details => setLinks(details.value as string[])}
+      createItem={() => ""}
+      style={{ inlineSize: "100%", maxInlineSize: "420px" }}
+      renderItemContent={item => (
+        <XhTextFieldRoot
+          placeholder="填一个链接"
+          value={item.value as string}
+          onValueChange={details => setAt(item.index, details.value)}
+        />
+      )}
+    />
+  );
+}
+```
+
 ```html
 <xh-field-array id="field-array-generated" style="display: block; inline-size: 100%; max-inline-size: 420px"></xh-field-array>
 
@@ -1049,22 +1559,18 @@ function setAt(index: number, next: string) {
 
 ### 特性
 
-- `min` 与 `max` 限制行数。
-- `movable` 启用换序：每行有拖动把手（`item-drag-trigger`）与上移、下移两个把手。按住拖动把手把这一行拖到别处，其余各行实时让位，松手后它从松手处收进新位置，值按 `{ type: 'move', from, to }` 换位。拖动把手只接指针，不占 Tab 位、对读屏隐藏，键盘与读屏用上移、下移；拖动由 [排序](./sortable) 的状态机驱动，与它同一套让位、自动滚动与放下归位。删掉的行在原处淡出时照常拖别的行，淡出的替身不算一项。
-- `onValueChange`（事件名 `value-change`）的载荷带上这次是哪一种行变更：`mutation` 为 `{ type: 'insert', index }`、`{ type: 'remove', index }`、`{ type: 'move', from, to }` 或整份写值的 `{ type: 'replace', length }`（类型 `FormArrayMutation`）。值存在外部 store 的宿主据此迁移行级状态（强制设定、选项、校验进度），不必整份替换后丢掉。
-- `createItem` 设置新增行的初始值。
-- `insert(index, item?)` 在指定位置插入一行，后面的行往后挪；`move(from, to)` 一步挪到任意位置。两者与 `add` 同受 `max`、`movable` 与禁用约束。
+- `minItems` 与 `maxItems` 限制行数。
+- `reorderable` 启用换序：每行有拖动把手（`item-drag-trigger`）与上移、下移两个把手。按住拖动把手把这一行拖到别处，其余各行实时让位，松手后它从松手处收进新位置，值按 `{ type: 'move', from, to }` 换位。拖动由 [排序](./sortable) 的状态机驱动，与它同一套让位、自动滚动与放下归位。删掉的行在原处淡出时照常拖别的行，淡出的替身不算一项。
+- `onValueChange` 的载荷带上这次是哪一种行变更：`mutation` 为 `{ type: 'insert', index }`、`{ type: 'remove', index }`、`{ type: 'move', from, to }` 或整份写值的 `{ type: 'replace', length }`（类型 `FormArrayMutation`）。值存在外部 store 的宿主据此迁移行级状态（强制设定、选项、校验进度），不必整份替换后丢掉。
+- `insert(index, item?)` 在指定位置插入一行，后面的行往后挪；`move(from, to)` 一步挪到任意位置。两者与 `add` 同受 `max`、`reorderable` 与禁用约束。
 - 每行可以包含一个或多个字段。
-- `layout="table"` 换成表格排布：`table` 部件是 role=table，表头 `header` 与各行放在它里面，`add-trigger` 仍排在它之后；表头里一列一个 `column-header`，行里一列一个 `item-cell`，都用 `value` 写列 id。`columns` 给出列序、列头文字与列宽（数字按 px，字符串原样，不写按 1fr），表头与各行共用这一套列宽。列上写 `minWidth` 给出下限，这一列不再随容器压窄到它以下；各列下限之和超过容器时，表格本体横向滚动，表头与各行一起滚，行号（`item-label`）钉在起始侧、把手（`item-action`）钉在末端侧，紧挨滚动区的一侧只在确有内容被压住时画分隔线，与表格的冻结列一致。容器很窄时钉住的两侧会占掉滚动区的大半，中间的格子怎么滚都看不全：这时把 `stickyActions` 关掉，把手随行一起滚动、滚到末端才露出来，Tab 到把手时表格本体把它滚进来，行号仍钉住；钉住的把手与表格的冻结列一样带 `data-frozen="end"`，表头带 `data-frozen-actions`。格里的字段族控件铺满这一格，包了一层字段也一样，且不超出这一格：文本框的原生宽不会把它撑出这一列、压到相邻的格上。窄的属性面板里放多列时给文字列写上 `minWidth`。不带键盘模型，Tab 依次经过各格里的控件与把手；横向放不下时表格本体也进 Tab 序列（`tabindex=0`），一行都没有、行里没有能聚焦的控件时键盘照样停得上去，用方向键横向滚动。放进字段时字段的标签接到表格上，不在字段里时在表格上写 `aria-label`。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：列表排布下每行是行号（`item-label`，第几行）、内容格与把手（开了 `movable` 时先是拖动、上移与下移，再是删除），表格排布下是表格本体里的表头（每列一个列头）与各行、行里每列一格；最后是新增把手，文字取 `translations.addTrigger`。每行的内容归作者：Vue 写 `item-content` 插槽（载荷 `{ item }`），表格排布写 `item-cell` 插槽（载荷 `{ item, column }`）；React 给 `renderItemContent(item)` / `renderItemCell(item, column)`；Web Components 在宿主的直接子节点上写 `slot="item-content:<行 key>"`，表格排布写 `slot="item-cell:<行 key>:<列 id>"`，元素把它挪进对应的格子，换序时内容跟着行走。没给内容的行就空着，不报缺部件。
-- Web Components 里行 key 从元素只读的 `items` 读（每项的 `key`，由组件分配、跟着这一行走）。`value-change` 同步派发、早于结构重铺，在它的处理函数里（受控时先写回 `value`）按 `items` 补上新行的内容，新行在同一帧就带上内容。删掉的行的内容先别删：原处淡出的替身克隆的是离场的那一行，内容要还在行里才带得上；行离场后它回到宿主、成为宿主的直接子节点，下一帧再把对不上 `items` 的删掉，不删会留在根的后面。
-- 在 Form 中会同步迁移数组子字段的值、规则和错误。
+- `layout="table"` 换成表格排布：表头 `header` 与各行放在 `table` 部件里，`add-trigger` 仍排在它之后；表头里一列一个 `column-header`，行里一列一个 `item-cell`，都用 `value` 写列 id。`columns` 给出列序、列头文字与列宽，表头与各行共用这一套列宽。各列 `minWidth` 之和超过容器时，表格本体横向滚动，表头与各行一起滚，行号（`item-label`）钉在起始侧、把手（`item-action`）钉在末端侧，紧挨滚动区的一侧只在确有内容被压住时画分隔线，与表格的冻结列一致；钉住的把手带 `data-frozen="end"`，表头带 `data-frozen-actions`。容器很窄、钉住的两侧占掉滚动区大半时关掉 `stickyActions`，Tab 到把手时表格本体把它滚进来。格里的字段族控件铺满这一格，包了一层字段也一样，且不超出这一格：文本框的原生宽不会把它撑出这一列、压到相邻的格上。窄的属性面板里放多列时给文字列写上 `minWidth`。
 - 行的增删与移动有进退场：首次渲染时已有的行直接呈现，新增的行淡入，删掉的行在原处淡出，上移、下移与增删带来的换位滑到新位置。行照常按 `items` 渲染，删掉即卸载。
 
 ### 组合
 
 - 每一行放[表单字段](./field)，行内多个字段用行布局排列；整组挂在[表单](./form)下由它迁移值、规则与错误。
-- `movable` 自带拖动、上移、下移三个把手；跳到任意位置用 `move(from, to)` 接作者自己的按钮。
+- 跳到任意位置用 `move(from, to)` 接作者自己的按钮。
 
 ### 最佳实践
 
@@ -1084,8 +1590,8 @@ function setAt(index: number, next: string) {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-field-array>` |
-| Vue 组件 | `XhFieldArrayAddTrigger` `XhFieldArrayColumnHeader` `XhFieldArrayHeader` `XhFieldArrayItem` `XhFieldArrayItemAction` `XhFieldArrayItemCell` `XhFieldArrayItemContent` `XhFieldArrayItemDeleteTrigger` `XhFieldArrayItemDragTrigger` `XhFieldArrayItemLabel` `XhFieldArrayMoveDownTrigger` `XhFieldArrayMoveUpTrigger` `XhFieldArrayRoot` `XhFieldArrayTable` |
-| 组合式函数 | `useFieldArray` |
+| Vue / React 组件 | `XhFieldArrayAddTrigger` `XhFieldArrayColumnHeader` `XhFieldArrayHeader` `XhFieldArrayItem` `XhFieldArrayItemAction` `XhFieldArrayItemCell` `XhFieldArrayItemContent` `XhFieldArrayItemDeleteTrigger` `XhFieldArrayItemDragTrigger` `XhFieldArrayItemLabel` `XhFieldArrayMoveDownTrigger` `XhFieldArrayMoveUpTrigger` `XhFieldArrayRoot` `XhFieldArrayTable` |
+| Vue 组合式函数 | `useFieldArray` |
 | 状态机 | `fieldArrayMachine` |
 | 皮肤 | `@xihan-ui/styles/field-array.css` |
 
@@ -1095,16 +1601,16 @@ function setAt(index: number, next: string) {
 | --- | --- | --- | --- |
 | `value` | `unknown[]` |  | 受控数据数组；提供后由宿主决定，状态机不自行修改，只发 onValueChange。 |
 | `defaultValue` | `unknown[]` |  | 非受控初始数据数组。 |
-| `min` | `number` |  | 最少行数。到达该数值时删除把手不可按下。默认 0。 |
-| `max` | `number` |  | 最多行数。到达该数值时新增把手不可按下。默认不限。 |
+| `minItems` | `number` |  | 最少行数。到达该数值时删除把手不可按下。默认 0。 |
+| `maxItems` | `number` |  | 最多行数。到达该数值时新增把手不可按下。默认不限。 |
 | `createItem` | `() => unknown` |  | 新增一行时创建一个空项。未提供时插入 null。 |
-| `movable` | `boolean` |  | 是否显示换序把手。关闭（默认）时上移、下移与拖动三个把手一律收起。 拖动把手只接指针（键盘与读屏用上移、下移），由适配器接上 sortable 的机器（见 fieldArrayDragProps）。 |
+| `reorderable` | `boolean` |  | 是否显示换序把手。关闭（默认）时上移、下移与拖动三个把手一律收起。 拖动把手只接指针（键盘与读屏用上移、下移），由适配器接上 sortable 的机器（见 fieldArrayDragProps）。 |
 | `stickyActions` | `boolean` |  | 表格排布下行尾把手钉在末端侧（缺省 true）：表格区横向滚动时把手留在原处，其余格子从下面滑过。 关掉时把手随行一起滚动，滚到末端才露出来；钉住的两侧占掉滚动区大半、中间的格子怎么滚都看不全时关掉它。 行号总是钉在起始侧。 |
 | `ariaLabel` | `string` |  | 不显示出来的名字，写成 aria-label 落在与字段标签同一个部件上（表格本体）；只在表格排布下生效。 放进字段（字段接线）或渲染了 label 部件时名字以它们为准，aria-labelledby 盖过它。 |
 | `disabled` | `boolean` |  | 禁用：新增、删除、换序三路都不可按下。 |
 | `readOnly` | `boolean` |  | 只读：行数不可修改（新增、删除、换序都不可按下），行内的控件仍由作者自行设置只读。 |
 | `invalid` | `boolean` |  | 校验失败标注：写在根与每一行上。 |
-| `layout` | `FieldArrayLayout` |  | 排布，缺省 list。table 时 table 部件是 role=table，header 与各行是 role=row，item-label 是 rowheader， item-cell 与 item-action 是 cell；行里的字段一格一个 item-cell，item-content 在这种排布下不用。 不带键盘模型：Tab 依次经过每格里的控件与把手，与普通表单一致。窄屏横向滚动交给外层容器。 |
+| `layout` | `FieldArrayLayout` |  | 排布，缺省 list。table 时 table 部件是 role=table，header 与各行是 role=row，item-label 是 rowheader， item-cell 与 item-action 是 cell；行里的字段一格一个 item-cell，item-content 在这种排布下不用。 不带键盘模型：Tab 依次经过每格里的控件与把手，与普通表单一致。各列下限（columns 的 minWidth）之和超过容器时，表格区自己横向滚动。 |
 | `columns` | `FieldArrayColumn[]` |  | 表格排布的各列，只在 table 排布下生效；顺序即列序。 |
 | `name` | `FormPath` |  | 整份数组的表单字段名。嵌套在 Form 中时会自动接入其值、规则、错误与校验真源； 每一行经 `item.name` 获得显式数组 FormPath，不拼接字符串下标。 |
 | `translations` | `Partial<FieldArrayTranslations>` |  |  |
@@ -1123,7 +1629,7 @@ function setAt(index: number, next: string) {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1175,18 +1681,18 @@ function setAt(index: number, next: string) {
 | `disabled` | `boolean` |  |
 | `readOnly` | `boolean` |  |
 | `invalid` | `boolean` |  |
-| `movable` | `boolean` |  |
+| `reorderable` | `boolean` |  |
 | `stickyActions` | `boolean` | 表格排布下行尾把手钉在末端侧，见 stickyActions。 |
 | `dragging` | `boolean` | 正有一行被拖动把手拖着（接了拖动时才可能为真）。 |
 | `layout` | `FieldArrayLayout` |  |
 | `columns` | `FieldArrayColumn[]` | 表格排布的各列，原样取自 columns；没给时为空数组。 |
-| `atMin` | `boolean` | 已到下限：再删除会少于 min。 |
-| `atMax` | `boolean` | 已到上限：再新增会多于 max。 |
+| `atMin` | `boolean` | 已到下限：再删除会少于 minItems。 |
+| `atMax` | `boolean` | 已到上限：再新增会多于 maxItems。 |
 | `canAdd` | `boolean` |  |
 | `translations` | `FieldArrayTranslations` | 解析后的文案：作者给的 translations 盖在当前语言包上。 |
-| `setValue` | `(next: unknown[]) => void` | 整份替换，不受 min / max 约束。 |
-| `add` | `() => void` | 在末尾追加一行，数据由 createItem 造；受 max 约束。 |
-| `insert` | `(index: number, item?: unknown) => void` | 在 index 处插入一行（夹到 0 到行数之间，等于行数即追加），原来在这个位置及之后的行往后挪；受 max 约束。 给了 item 就用它作这一行的数据，缺省（undefined）由 createItem 造。嵌在 Form 里时，后面各行的值、规则与错误随之后移。 |
+| `setValue` | `(next: unknown[]) => void` | 整份替换，不受 minItems / maxItems 约束。 |
+| `add` | `() => void` | 在末尾追加一行，数据由 createItem 造；受 maxItems 约束。 |
+| `insert` | `(index: number, item?: unknown) => void` | 在 index 处插入一行（夹到 0 到行数之间，等于行数即追加），原来在这个位置及之后的行往后挪；受 maxItems 约束。 给了 item 就用它作这一行的数据，缺省（undefined）由 createItem 造。嵌在 Form 里时，后面各行的值、规则与错误随之后移。 |
 | `remove` | `(index: number) => void` |  |
 | `move` | `(from: number, to: number) => void` |  |
 | `moveUp` | `(index: number) => void` |  |
@@ -1222,21 +1728,24 @@ function setAt(index: number, next: string) {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `table` | `aria-label` | props.ariaLabel \| undefined |
-| `table` | `aria-rowcount` | count + 1 \| undefined |
-| `table` | `role` | 'table' \| undefined |
-| `header` | `aria-rowindex` | 1 \| undefined |
-| `header` | `role` | 'row' \| undefined |
-| `column-header` | `role` | 'columnheader' \| undefined |
-| `item` | `aria-rowindex` | item.index + 2 \| undefined |
-| `item` | `role` | 'row' \| undefined |
-| `item-label` | `role` | 'rowheader' \| undefined |
-| `item-cell` | `role` | 'cell' \| undefined |
-| `item-action` | `role` | 'cell' \| undefined |
+| `table` | `aria-label` | props.ariaLabel（条件成立时才出现） |
+| `table` | `aria-rowcount` | 数值（条件成立时才出现） |
+| `table` | `role` | 'table'（条件成立时才出现） |
+| `header` | `aria-rowindex` | 1（条件成立时才出现） |
+| `header` | `role` | 'row'（条件成立时才出现） |
+| `column-header` | `role` | 'columnheader'（条件成立时才出现） |
+| `item` | `aria-rowindex` | 数值（条件成立时才出现） |
+| `item` | `role` | 'row'（条件成立时才出现） |
+| `item-label` | `role` | 'rowheader'（条件成立时才出现） |
+| `item-cell` | `role` | 'cell'（条件成立时才出现） |
+| `item-action` | `role` | 'cell'（条件成立时才出现） |
 | `add-trigger` | `aria-disabled` | 'false' \| 'true' |
 | `item-delete-trigger` | `aria-disabled` | 'false' \| 'true' |
 | `item-delete-trigger` | `aria-label` | label.deleteItem(item.index + 1, count) |
 | `item-drag-trigger` | `aria-hidden` | 'true' |
+
+- 拖动把手不占 Tab 位、对读屏隐藏，键盘与读屏用上移、下移。
+- 表格排布横向放不下时表格本体也进 Tab 序列（`tabindex=0`），一行都没有、行里没有能聚焦的控件时键盘照样停得上去，用方向键横向滚动。放进字段时字段的标签接到表格上，不在字段里时在表格上写 `aria-label`。
 
 ## 样式参考
 
@@ -1260,8 +1769,8 @@ function setAt(index: number, next: string) {
 | `root` | `data-instant` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-layout` | 'table' \| 'list' |
-| `root` | `data-movable` | ''（条件成立时才出现） |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
+| `root` | `data-reorderable` | ''（条件成立时才出现） |
 | `table` | `data-at-max-horizontal` | ''（条件成立时才出现） |
 | `table` | `data-at-min-horizontal` | ''（条件成立时才出现） |
 | `table` | `data-layout` | 'table' \| 'list' |
@@ -1275,7 +1784,7 @@ function setAt(index: number, next: string) {
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-dragging` | dragged['data-dragging'] |
 | `item` | `data-first` | ''（条件成立时才出现） |
-| `item` | `data-index` | String(item.index) |
+| `item` | `data-index` | 数值 |
 | `item` | `data-invalid` | ''（条件成立时才出现） |
 | `item` | `data-last` | ''（条件成立时才出现） |
 | `item` | `data-layout` | 'table' \| 'list' |
@@ -1283,21 +1792,21 @@ function setAt(index: number, next: string) {
 | `item-label` | `data-at-max` | ''（条件成立时才出现） |
 | `item-label` | `data-at-min` | ''（条件成立时才出现） |
 | `item-label` | `data-disabled` | ''（条件成立时才出现） |
-| `item-label` | `data-index` | String(item.index) |
+| `item-label` | `data-index` | 数值 |
 | `item-label` | `data-invalid` | ''（条件成立时才出现） |
 | `item-label` | `data-layout` | 'table' \| 'list' |
 | `item-label` | `data-readonly` | ''（条件成立时才出现） |
 | `item-content` | `data-at-max` | ''（条件成立时才出现） |
 | `item-content` | `data-at-min` | ''（条件成立时才出现） |
 | `item-content` | `data-disabled` | ''（条件成立时才出现） |
-| `item-content` | `data-index` | String(item.index) |
+| `item-content` | `data-index` | 数值 |
 | `item-content` | `data-invalid` | ''（条件成立时才出现） |
 | `item-content` | `data-layout` | 'table' \| 'list' |
 | `item-content` | `data-readonly` | ''（条件成立时才出现） |
 | `item-cell` | `data-at-max` | ''（条件成立时才出现） |
 | `item-cell` | `data-at-min` | ''（条件成立时才出现） |
 | `item-cell` | `data-disabled` | ''（条件成立时才出现） |
-| `item-cell` | `data-index` | String(item.index) |
+| `item-cell` | `data-index` | 数值 |
 | `item-cell` | `data-invalid` | ''（条件成立时才出现） |
 | `item-cell` | `data-layout` | 'table' \| 'list' |
 | `item-cell` | `data-readonly` | ''（条件成立时才出现） |
@@ -1305,8 +1814,8 @@ function setAt(index: number, next: string) {
 | `item-action` | `data-at-max` | ''（条件成立时才出现） |
 | `item-action` | `data-at-min` | ''（条件成立时才出现） |
 | `item-action` | `data-disabled` | ''（条件成立时才出现） |
-| `item-action` | `data-frozen` | 'end' \| undefined |
-| `item-action` | `data-index` | String(item.index) |
+| `item-action` | `data-frozen` | 'end'（条件成立时才出现） |
+| `item-action` | `data-index` | 数值 |
 | `item-action` | `data-invalid` | ''（条件成立时才出现） |
 | `item-action` | `data-layout` | 'table' \| 'list' |
 | `item-action` | `data-readonly` | ''（条件成立时才出现） |
@@ -1320,7 +1829,7 @@ function setAt(index: number, next: string) {
 | `item-delete-trigger` | `data-at-max` | ''（条件成立时才出现） |
 | `item-delete-trigger` | `data-at-min` | ''（条件成立时才出现） |
 | `item-delete-trigger` | `data-disabled` | ''（条件成立时才出现） |
-| `item-delete-trigger` | `data-index` | String(item.index) |
+| `item-delete-trigger` | `data-index` | 数值 |
 | `item-delete-trigger` | `data-invalid` | ''（条件成立时才出现） |
 | `item-delete-trigger` | `data-layout` | 'table' \| 'list' |
 | `item-delete-trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -1330,11 +1839,12 @@ function setAt(index: number, next: string) {
 | `item-delete-trigger` | `data-xh-action-profile` | 'icon' |
 | `item-delete-trigger` | `data-xh-action-size` | 'xs' |
 | `item-delete-trigger` | `data-xh-action-variant` | 'ghost' |
+| `item-delete-trigger` | `data-xh-glyph` | '' |
 | `item-drag-trigger` | `data-at-max` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-at-min` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-dragging` | grip['data-dragging'] |
-| `item-drag-trigger` | `data-index` | String(item.index) |
+| `item-drag-trigger` | `data-index` | 数值 |
 | `item-drag-trigger` | `data-invalid` | ''（条件成立时才出现） |
 | `item-drag-trigger` | `data-layout` | 'table' \| 'list' |
 | `item-drag-trigger` | `data-pressed` | grip['data-pressed'] |
@@ -1350,12 +1860,14 @@ function setAt(index: number, next: string) {
 | `move-up-trigger` | `data-xh-action-profile` | 'icon' |
 | `move-up-trigger` | `data-xh-action-size` | 'xs' |
 | `move-up-trigger` | `data-xh-action-variant` | 'ghost' |
+| `move-up-trigger` | `data-xh-glyph` | '' |
 | `move-down-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `move-down-trigger` | `data-xh-action-control` | '' |
 | `move-down-trigger` | `data-xh-action-display` | 'always' |
 | `move-down-trigger` | `data-xh-action-profile` | 'icon' |
 | `move-down-trigger` | `data-xh-action-size` | 'xs' |
 | `move-down-trigger` | `data-xh-action-variant` | 'ghost' |
+| `move-down-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1365,15 +1877,15 @@ function setAt(index: number, next: string) {
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-field-array-action-gap` | `add-trigger`<br>`item-action` | `gap` | `default` | `--xh-space-1` | field-array 的 add-trigger、item-action 部件 gap 覆盖槽。 |
-| `--xh-field-array-add-bg` | `add-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | field-array 的 add-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-field-array-add-bg-active` | `add-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | field-array 的 add-trigger 部件 background-color 覆盖槽。 |
+| `--xh-field-array-add-bg` | `add-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | field-array 的 add-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-field-array-add-bg-hover` | `add-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | field-array 的 add-trigger 部件 background-color 覆盖槽。 |
-| `--xh-field-array-add-border` | `add-trigger` | `border` | `default` | `--xh-_action-variant-border-rest` | field-array 的 add-trigger 部件 border 覆盖槽。 |
+| `--xh-field-array-add-bg-pressed` | `add-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | field-array 的 add-trigger 部件 background-color 覆盖槽。 |
+| `--xh-field-array-add-border` | `add-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-rest` | field-array 的 add-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-field-array-add-border-disabled` | `add-trigger` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | field-array 的 add-trigger 部件 border-color 覆盖槽。 |
 | `--xh-field-array-add-border-hover` | `add-trigger` | `border-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-border-hover` | field-array 的 add-trigger 部件 border-color 覆盖槽。 |
-| `--xh-field-array-add-fg` | `add-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-brand` | field-array 的 add-trigger 部件 color 覆盖槽。 |
+| `--xh-field-array-add-fg` | `add-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-brand` | field-array 的 add-trigger 部件 color 覆盖槽。 |
 | `--xh-field-array-add-font-size` | `add-trigger` | `font-size` | `default` | `--xh-text-label-size` | field-array 的 add-trigger 部件 font-size 覆盖槽。 |
-| `--xh-field-array-add-height` | `add-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | field-array 的 add-trigger 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-field-array-add-h` | `add-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size` | field-array 的 add-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-field-array-add-px` | `add-trigger` | `padding-inline` | `default` | `--xh-_action-profile-padding-inline` | field-array 的 add-trigger 部件 padding-inline 覆盖槽。 |
 | `--xh-field-array-add-radius` | `add-trigger` | `border-radius` | `default` | `--xh-shape-control` | field-array 的 add-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-field-array-cell-control-h` | `item-action`<br>`item-cell`<br>`item-label` | `min-block-size` | `is([data-part='item-cell'], [data-part='item-label'], [data-part='item-action'])`<br>`layout=table` | `--xh-_field-array-cell-control-h` | field-array 的 item-action、item-cell、item-label 部件 min-block-size 覆盖槽。 |
@@ -1395,7 +1907,7 @@ function setAt(index: number, next: string) {
 | `--xh-field-array-item-gap` | `item` | `gap` | `default` | `--xh-space-2` | field-array 的 item 部件 gap 覆盖槽。 |
 | `--xh-field-array-item-label-fg` | `item-label` | `color` | `default` | `--xh-fg-muted` | field-array 的 item-label 部件 color 覆盖槽。 |
 | `--xh-field-array-item-label-font-size` | `item-label` | `font-size` | `default` | `--xh-text-secondary-size` | field-array 的 item-label 部件 font-size 覆盖槽。 |
-| `--xh-field-array-item-padding` | `item` | `padding` | `default` | `--xh-space-0` | field-array 的 item 部件 padding 覆盖槽。 |
+| `--xh-field-array-item-p` | `item` | `padding` | `default` | `--xh-space-0` | field-array 的 item 部件 padding 覆盖槽。 |
 | `--xh-field-array-item-radius` | `item` | `border-radius` | `default` | `--xh-shape-surface` | field-array 的 item 部件 border-radius 覆盖槽。 |
 | `--xh-field-array-item-shadow-dragging` | `item` | `box-shadow` | `dragging` | `--xh-elevation-lifted` | field-array 的 item 部件 box-shadow 覆盖槽。 |
 | `--xh-field-array-row-divider` | `header`<br>`item` | `border-block-end`<br>`border-block-start` | `layout=table` | `--xh-border-subtle` | field-array 的 header、item 部件 border-block-end、border-block-start 覆盖槽。 |
@@ -1403,10 +1915,10 @@ function setAt(index: number, next: string) {
 | `--xh-field-array-table-bg` | `item-action`<br>`item-label`<br>`table` | `background` | `is([data-part='item-label'], [data-part='item-action'])`<br>`layout=table` | `--xh-bg-surface` | field-array 的 item-action、item-label、table 部件 background 覆盖槽。 |
 | `--xh-field-array-table-border` | `table` | `border` | `layout=table` | `--xh-border-default` | field-array 的 table 部件 border 覆盖槽。 |
 | `--xh-field-array-table-radius` | `header`<br>`table` | `border-radius`<br>`border-start-end-radius`<br>`border-start-start-radius` | `layout=table` | `--xh-shape-surface` | field-array 的 header、table 部件 border-radius、border-start-end-radius、border-start-start-radius 覆盖槽。 |
-| `--xh-field-array-trigger-bg` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-field-array-trigger-bg-active` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 background-color 覆盖槽。 |
+| `--xh-field-array-trigger-bg` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-field-array-trigger-bg-hover` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 background-color 覆盖槽。 |
-| `--xh-field-array-trigger-fg` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `color` | `default` | `--xh-fg-muted` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 color 覆盖槽。 |
+| `--xh-field-array-trigger-bg-pressed` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 background-color 覆盖槽。 |
+| `--xh-field-array-trigger-fg` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 color 覆盖槽。 |
 | `--xh-field-array-trigger-fg-hover` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 color 覆盖槽。 |
 | `--xh-field-array-trigger-font-size` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 font-size 覆盖槽。 |
 | `--xh-field-array-trigger-radius` | `item-delete-trigger`<br>`item-drag-trigger`<br>`move-down-trigger`<br>`move-up-trigger` | `border-radius` | `default` | `--xh-shape-control` | field-array 的 item-delete-trigger、item-drag-trigger、move-down-trigger、move-up-trigger 部件 border-radius 覆盖槽。 |

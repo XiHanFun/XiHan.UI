@@ -48,6 +48,39 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { ArrowLeftIcon } from "@xihan-ui/icons";
+import {
+  XhButton,
+  XhIcon,
+  XhPageHeaderBackTrigger,
+  XhPageHeaderDescription,
+  XhPageHeaderExtra,
+  XhPageHeaderRoot,
+  XhPageHeaderTitle,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPageHeaderRoot variant="outline" style={{ inlineSize: "min(720px, 100%)" }}>
+      <XhPageHeaderBackTrigger
+        type="button"
+        aria-label="返回订单列表"
+      >
+        <XhIcon icon={ArrowLeftIcon} />
+      </XhPageHeaderBackTrigger>
+      <XhPageHeaderTitle>订单 SO-20260731-004</XhPageHeaderTitle>
+      <XhPageHeaderDescription>由赵一创建 · 今天 14:32 更新</XhPageHeaderDescription>
+      <XhPageHeaderExtra>
+        <XhButton variant="subtle">归档</XhButton>
+        <XhButton>编辑订单</XhButton>
+      </XhPageHeaderExtra>
+    </XhPageHeaderRoot>
+  );
+}
+```
+
 ```html
 <xh-page-header variant="outline">
   <div data-xh-part="root" style="inline-size: min(720px, 100%)">
@@ -88,6 +121,21 @@ import { XhButton, XhPageHeaderExtra, XhPageHeaderFooter, XhPageHeaderRoot, XhPa
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhPageHeaderExtra, XhPageHeaderFooter, XhPageHeaderRoot, XhPageHeaderTitle } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPageHeaderRoot split style={{ inlineSize: "min(720px, 100%)" }}>
+      <XhPageHeaderTitle>七月账单</XhPageHeaderTitle>
+      <XhPageHeaderExtra><XhButton variant="subtle">下载账单</XhButton></XhPageHeaderExtra>
+      <XhPageHeaderFooter>7 月 1 日至 7 月 31 日 · 128 笔 · 合计 ¥3,240.00</XhPageHeaderFooter>
+    </XhPageHeaderRoot>
+  );
+}
+```
+
 ```html
 <xh-page-header split>
   <div data-xh-part="root" style="inline-size: min(720px, 100%)">
@@ -98,7 +146,7 @@ import { XhButton, XhPageHeaderExtra, XhPageHeaderFooter, XhPageHeaderRoot, XhPa
 </xh-page-header>
 ```
 
-### 变体
+### 形态
 
 ghost 贴在页面底色上，outline 为带描边的独立面，subtle 淡底
 
@@ -121,6 +169,30 @@ const variants = [
     </XhPageHeaderRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhPageHeaderDescription, XhPageHeaderRoot, XhPageHeaderTitle } from "@xihan-ui/react";
+
+const variants = [
+  { variant: "ghost", label: "贴底", description: "融入页面背景" },
+  { variant: "outline", label: "描边", description: "使用带描边的独立内容面" },
+  { variant: "subtle", label: "淡底", description: "以淡底区分页头区域" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "12px", inlineSize: "min(720px, 100%)" }}>
+      {variants.map(v => (
+        <XhPageHeaderRoot key={v.label} variant={v.variant}>
+          <XhPageHeaderTitle>{v.label}</XhPageHeaderTitle>
+          <XhPageHeaderDescription>{v.description}</XhPageHeaderDescription>
+        </XhPageHeaderRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -179,6 +251,34 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAvatarFallback,
+  XhAvatarRoot,
+  XhPageHeaderBreadcrumb,
+  XhPageHeaderDescription,
+  XhPageHeaderMedia,
+  XhPageHeaderRoot,
+  XhPageHeaderTitle,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPageHeaderRoot variant="outline" style={{ inlineSize: "min(720px, 100%)" }}>
+      <XhPageHeaderBreadcrumb>工作台 / 客户 / Acme Inc.</XhPageHeaderBreadcrumb>
+      <XhPageHeaderMedia>
+        <XhAvatarRoot size="lg" tone="brand">
+          <XhAvatarFallback>A</XhAvatarFallback>
+        </XhAvatarRoot>
+      </XhPageHeaderMedia>
+      <XhPageHeaderTitle>Acme Inc.</XhPageHeaderTitle>
+      <XhPageHeaderDescription>企业客户 · 最近联系于昨天</XhPageHeaderDescription>
+    </XhPageHeaderRoot>
+  );
+}
+```
+
 ```html
 <xh-page-header variant="outline">
   <div data-xh-part="root" style="inline-size: min(720px, 100%)">
@@ -235,7 +335,7 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-page-header>` |
-| Vue 组件 | `XhPageHeaderBackTrigger` `XhPageHeaderBreadcrumb` `XhPageHeaderDescription` `XhPageHeaderExtra` `XhPageHeaderFooter` `XhPageHeaderMedia` `XhPageHeaderRoot` `XhPageHeaderTitle` |
+| Vue / React 组件 | `XhPageHeaderBackTrigger` `XhPageHeaderBreadcrumb` `XhPageHeaderDescription` `XhPageHeaderExtra` `XhPageHeaderFooter` `XhPageHeaderMedia` `XhPageHeaderRoot` `XhPageHeaderTitle` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/page-header.css` |
 
@@ -293,9 +393,9 @@ import {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-split` | ''（条件成立时才出现） |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost'（条件成立时才出现） |
 | `back-trigger` | `data-xh-action-control` | '' |
 | `back-trigger` | `data-xh-action-display` | 'always' |
 | `back-trigger` | `data-xh-action-profile` | 'icon' |
@@ -309,7 +409,7 @@ import {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-page-header-back-fg` | `back-trigger` | `color` | `default` | `--xh-fg-muted` | page-header 的 back-trigger 部件 color 覆盖槽。 |
+| `--xh-page-header-back-fg` | `back-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | page-header 的 back-trigger 部件 color 覆盖槽。 |
 | `--xh-page-header-back-fg-hover` | `back-trigger` | `color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | page-header 的 back-trigger 部件 color 覆盖槽。 |
 | `--xh-page-header-bg` | `root` | `background` | `variant=outline`<br>`variant=subtle` | `--xh-bg-subtle`<br>`--xh-bg-surface` | page-header 的 root 部件 background 覆盖槽。 |
 | `--xh-page-header-border` | `root` | `border`<br>`border-block-end` | `split`<br>`variant=ghost`<br>`variant=outline` | `--xh-border-default` | page-header 的 root 部件 border、border-block-end 覆盖槽。 |

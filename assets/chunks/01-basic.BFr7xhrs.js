@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`tags-input-basic`),t=document.getElementById(`tags-input-basic-value`);e.defaultValue=[`Vue`,`TypeScript`],e.addEventListener(`value-change`,e=>{t.textContent=e.detail.value.join(`、`)||`（无）`})}export{e as default};

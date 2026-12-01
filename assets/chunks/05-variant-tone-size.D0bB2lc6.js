@@ -1,0 +1,1 @@
+async function e(){for(let[e,t]of[[`accordion-variants`,[`shipping`]],[`accordion-tones`,[`open`]],[`accordion-sizes`,[`a`]]])for(let n of document.getElementById(e).querySelectorAll(`xh-accordion`))n.value=[...t],n.addEventListener(`value-change`,e=>{n.value=e.detail.value})}export{e as default};

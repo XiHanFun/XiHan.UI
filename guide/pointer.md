@@ -2,17 +2,17 @@
 
 # 指针原语
 
-`@xihan-ui/pointer` 收纳指针交互中容易出错的公共几何与生命周期。自研实现，零运行时依赖，整包压缩后 2.04 kB，分四层：
+`@xihan-ui/pointer` 收纳指针交互中容易出错的公共几何与生命周期。自研实现，零运行时依赖，分为以下几层：
 
 | 层 | 内容 |
 | --- | --- |
 | 指针会话 | 一根指针从按下到抬起的跟手、过滤与收尾 |
 | 多指会话与双指几何 | 同时跟住多根指针，以及两指的间距、中点、连线角度与相对起始那一刻的缩放 / 位移 / 转角 |
-| 拖放几何 | 排序落点投影、让位位移、激活阈值、边缘自动滚动 |
+| 拖放几何 | 排序落点投影、跨列表插入、让位位移、激活阈值、边缘自动滚动 |
 | 尺寸调整几何 | 八向边推动，带吸附步进、宽高比、上下限与容器夹取 |
 | 滚轮换算 | 按行、按页计量的滚动量折成像素 |
 
-后两层是纯函数：不涉及 DOM、不持有状态，输入几何、输出几何，因此可以在无 DOM 的用例中直接断言。
+拖放、尺寸调整与滚轮换算是纯函数：不涉及 DOM、不持有状态，输入几何、输出几何，因此可以在无 DOM 的用例中直接断言。
 
 ## 存在的原因
 
@@ -62,7 +62,7 @@ session.dispose(); // 移除监听，重复调用是安全的
 
 ## 使用的组件
 
-跟手期间的指针监听统一经过这一层，在用的组件：`slider` · `splitter` · `scrollbar` · `color-picker` · `image-cropper` · `floating-panel` · `float-button` · `dialog` · `signature-pad` · `carousel` · `calendar` · `image-viewer` · `sortable` · `resizable` · `table` · `tabs` · `tree`。
+跟手期间的指针监听统一经过这一层，在用的组件：`slider` · `switch` · `splitter` · `scrollbar` · `color-picker` · `image-cropper` · `floating-panel` · `float-button` · `dialog` · `signature-pad` · `carousel` · `calendar-range-picker` · `image-viewer` · `sortable` · `resizable` · `table` · `tabs` · `tree` · `cartesian-chart` · `graph-chart`。
 
 在状态机中的接法是把会话挂进拖动态的效应，效应拆卸时 `dispose`：状态一离开拖动态，监听自动移除：
 
@@ -88,19 +88,31 @@ effects: {
 `createMultiPointerSession` 同时跟随多根指针：`add()` 记录新按下的指针，`onChange` 在任何一根移动或抬起时回送当前全部触点（按落下先后排序），最后一根离开才触发 `onEnd`。
 
 ```ts
-import { createMultiPointerSession, pinchChange, pinchSnapshot } from "@xihan-ui/pointer";
+import type { PinchSnapshot } from "@xihan-ui/pointer";
+import { createMultiPointerSession, pinchChange, pinchSnapshot, resolveSessionDoc } from "@xihan-ui/pointer";
+
+let start: PinchSnapshot | null = null; // 双指起始那一刻的快照
 
 const session = createMultiPointerSession({
   doc: resolveSessionDoc(el),
   onChange: (points) => {
-    if (points.length < 2)
+    if (points.length < 2) {
+      start = null; // 退回单指时丢掉基准，下次凑齐两指重新记录
       return;
+    }
     const now = pinchSnapshot(points[0], points[1]);
+    start ??= now;
     const { scale, translate, rotate } = pinchChange(start, now);
   },
   onEnd: ({ reason }) => {
+    start = null;
     // reason 为 'pointercancel' 时应恢复原状，'pointerup' 才是落定
   },
+});
+
+// 按下不由会话接管：哪几根指针算数由调用方决定，在自己的 pointerdown 里交给会话
+el.addEventListener("pointerdown", (event) => {
+  session.add({ pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY });
 });
 ```
 
@@ -112,12 +124,13 @@ const session = createMultiPointerSession({
 
 ## 拖放几何
 
-四个纯函数，`sortable` / `table` / `tree` / `tabs` 的重排都建立在其上：
+以下纯函数，`sortable` / `table` / `tree` / `tabs` 的重排都建立在其上：
 
 | 导出 | 用途 |
 | --- | --- |
 | `projectSortable()` | 算出此刻的落点下标与每一项应让开的距离 |
 | `sortableOffsets()` | 只取让位位移 |
+| `projectInsertion()` / `insertionOffsets()` / `insertionSlot()` | 别的列表中的一项被拖入时：插入下标、插入点及其后各项的让位、拖入项落进的那一格（`sortable` 跨列表拖放使用） |
 | `shouldActivate()` / `DEFAULT_ACTIVATION_DISTANCE` | 本次位移是否足以开始拖动（默认 5px） |
 | `edgeScrollDelta()` / `DEFAULT_EDGE_THRESHOLD` / `DEFAULT_EDGE_SPEED` | 拖到容器边缘时应滚动的距离，速度随入侵深度线性上升 |
 | `moveItem()` | 先移除后插入的下标折算 |

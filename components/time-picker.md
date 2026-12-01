@@ -72,6 +72,66 @@ const value = ref<string[]>(["09:30"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerClearTrigger,
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerHiddenInput,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+  XhTimePickerTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["09:30"]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        name="meeting-time"
+        timeStep={{ minute: 15 }}
+      >
+        <XhTimePickerLabel>会议开始</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+          <XhTimePickerClearTrigger />
+          <XhTimePickerTrigger />
+        </XhTimePickerControl>
+        <XhTimePickerHiddenInput />
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span aria-live="polite" data-demo-output>
+        {`当前值：${value[0] ?? "（未填齐）"}`}
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-time-picker id="time-picker-basic" name="meeting-time" value="09:30" time-step='{"minute":15}'>
   <div data-xh-part="root">
@@ -147,6 +207,10 @@ const value = ref<string[]>(["09:30"]);
 
 `data-scope="time-picker"`：**`root`** · `label` · **`control`** · `tag-list` · `segment-group` · `segment` · **`trigger`** · `clear-trigger` · `positioner` · **`content`** · `preset-group` · `preset` · `column` · `item` · `footer` · `confirm-trigger` · `hidden-input`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、盒、表单影子、浮层：给了 `label` 才铺标题（原生 `label`）；盒里是段组（时、分、秒之间是冒号，挨着上下午段的是空格；多选时换成带删除钮的标签行）、清空钮（开着 `clearable` 才铺）与时钟钮；浮层里依次是快捷选项列（给了 `presets` 才铺）、按精度与小时制铺的各列，多选时再加底栏的「添加」（文字取 `translations.confirmTrigger`）。精度、小时制与选中变化时结构随之重铺。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
+
 ## 示例
 
 ### 按单位步长
@@ -198,6 +262,60 @@ const value = ref<string[]>(["09:30"]);
 
   <span data-demo-output>当前值：{{ value[0] ?? "（空）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerClearTrigger,
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["09:30"]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        timeStep={{ minute: 15 }}
+      >
+        <XhTimePickerLabel>预约时段</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+          <XhTimePickerClearTrigger />
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            {/* 时列 24 格装不下，方向键走到列尾它自己滚起来，滚的是那一列不是整个面板 */}
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -318,6 +436,65 @@ const value = ref<string[]>(["09:30"]);
 
   <span data-demo-output>值仍是 24 小时的串：{{ value[0] ?? "（空）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerClearTrigger,
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["09:30"]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        hourCycle={12}
+        locale="zh-CN"
+      >
+        <XhTimePickerLabel>提醒时间</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+            <XhTimePickerSegment segment="dayPeriod" />
+          </XhTimePickerSegmentGroup>
+          <XhTimePickerClearTrigger />
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            {/* 上下午列只在 12 小时制下出现；格子上的文字由组件按 locale 填 */}
+            <XhTimePickerColumn unit="dayPeriod">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`值仍是 24 小时的串：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -487,6 +664,64 @@ const value = ref<string[]>([]);
 
   <span data-demo-output>当前值：{{ value[0] ?? "（空）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerClearTrigger,
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        granularity="second"
+      >
+        <XhTimePickerLabel>执行时刻</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+            <span>:</span>
+            <XhTimePickerSegment segment="second" />
+          </XhTimePickerSegmentGroup>
+          <XhTimePickerClearTrigger />
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="second">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -673,13 +908,15 @@ const value = ref<string[]>([]);
 </script>
 ```
 
-### 禁用 / 只读 / 校验失败
+### 形态、语气、尺寸与状态
 
-禁用整条退出 Tab 序列，只读仍能展开浏览只是不可修改值，invalid 只改变标注
+variant 决定描边与底色的绘制方式、tone 决定使用哪族颜色、size 切换几何档，三者只落在 root，浮层中的格子一并随之变化；禁用整条退出 Tab 序列，只读仍能展开浏览只是不可修改值，invalid 只改变标注
 
 ```vue
 <script setup lang="ts">
+import type { ControlVariant, Size, Tone } from "@xihan-ui/core";
 import {
+  XhTimePickerClearTrigger,
   XhTimePickerColumn,
   XhTimePickerContent,
   XhTimePickerControl,
@@ -691,6 +928,10 @@ import {
   XhTimePickerSegmentGroup,
 } from "@xihan-ui/vue";
 
+const variants: ControlVariant[] = ["outline", "subtle", "ghost"];
+const tones: Tone[] = ["brand", "success", "danger"];
+const sizes: Size[] = ["sm", "md", "lg"];
+
 const states = [
   { label: "禁用", disabled: true, readOnly: false, invalid: false },
   { label: "只读", disabled: false, readOnly: true, invalid: false },
@@ -699,43 +940,182 @@ const states = [
 </script>
 
 <template>
-  <div style="display: grid; gap: 16px; justify-items: start">
-    <XhTimePickerRoot
-      v-for="s in states"
-      :key="s.label"
-      :disabled="s.disabled"
-      :read-only="s.readOnly"
-      :invalid="s.invalid"
-      default-value="09:30"
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <!-- 前三行一行只换一根轴，标题写的就是那一档的取值 -->
+    <div
+      v-for="(row, i) in [variants, tones, sizes]"
+      :key="i"
+      style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)"
     >
-      <XhTimePickerLabel>{{ s.label }}</XhTimePickerLabel>
-      <XhTimePickerControl>
-        <XhTimePickerSegmentGroup>
-          <XhTimePickerSegment segment="hour" />
-          <span>:</span>
-          <XhTimePickerSegment segment="minute" />
-        </XhTimePickerSegmentGroup>
-      </XhTimePickerControl>
-      <XhTimePickerPositioner>
-        <XhTimePickerContent>
-          <XhTimePickerColumn v-slot="{ options }" unit="hour">
-            <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
-          </XhTimePickerColumn>
-          <XhTimePickerColumn v-slot="{ options }" unit="minute">
-            <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
-          </XhTimePickerColumn>
-        </XhTimePickerContent>
-      </XhTimePickerPositioner>
-    </XhTimePickerRoot>
+      <XhTimePickerRoot
+        v-for="v in row"
+        :key="v"
+        :variant="i === 0 ? (v as ControlVariant) : undefined"
+        :tone="i === 1 ? (v as Tone) : undefined"
+        :size="i === 2 ? (v as Size) : undefined"
+        default-value="09:30"
+      >
+        <XhTimePickerLabel>{{ v }}</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+          <XhTimePickerClearTrigger />
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn v-slot="{ options }" unit="hour">
+              <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
+            </XhTimePickerColumn>
+            <XhTimePickerColumn v-slot="{ options }" unit="minute">
+              <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+    </div>
+
+    <!-- 末行切状态 -->
+    <div style="display: grid; gap: var(--xh-space-4); justify-items: start">
+      <XhTimePickerRoot
+        v-for="s in states"
+        :key="s.label"
+        :disabled="s.disabled"
+        :read-only="s.readOnly"
+        :invalid="s.invalid"
+        default-value="09:30"
+      >
+        <XhTimePickerLabel>{{ s.label }}</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn v-slot="{ options }" unit="hour">
+              <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
+            </XhTimePickerColumn>
+            <XhTimePickerColumn v-slot="{ options }" unit="minute">
+              <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ControlVariant, Size, Tone } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import {
+  XhTimePickerClearTrigger,
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+
+const variants: ControlVariant[] = ["outline", "subtle", "ghost"];
+const tones: Tone[] = ["brand", "success", "danger"];
+const sizes: Size[] = ["sm", "md", "lg"];
+
+const states = [
+  { label: "禁用", disabled: true, readOnly: false, invalid: false },
+  { label: "只读", disabled: false, readOnly: true, invalid: false },
+  { label: "校验失败", disabled: false, readOnly: false, invalid: true },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      {/* 前三行一行只换一根轴，标题写的就是那一档的取值 */}
+      {[variants, tones, sizes].map((row, i) => (
+        <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)" }}>
+          {row.map(v => (
+            <XhTimePickerRoot
+              key={v}
+              variant={i === 0 ? (v as ControlVariant) : undefined}
+              tone={i === 1 ? (v as Tone) : undefined}
+              size={i === 2 ? (v as Size) : undefined}
+              defaultValue="09:30"
+            >
+              <XhTimePickerLabel>{v}</XhTimePickerLabel>
+              <XhTimePickerControl>
+                <XhTimePickerSegmentGroup>
+                  <XhTimePickerSegment segment="hour" />
+                  <span>:</span>
+                  <XhTimePickerSegment segment="minute" />
+                </XhTimePickerSegmentGroup>
+                <XhTimePickerClearTrigger />
+              </XhTimePickerControl>
+              <XhTimePickerPositioner>
+                <XhTimePickerContent>
+                  <XhTimePickerColumn unit="hour">
+                    {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+                  </XhTimePickerColumn>
+                  <XhTimePickerColumn unit="minute">
+                    {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+                  </XhTimePickerColumn>
+                </XhTimePickerContent>
+              </XhTimePickerPositioner>
+            </XhTimePickerRoot>
+          ))}
+        </div>
+      ))}
+
+      {/* 末行切状态 */}
+      <div style={{ display: "grid", gap: "var(--xh-space-4)", justifyItems: "start" }}>
+        {states.map(s => (
+          <XhTimePickerRoot
+            key={s.label}
+            disabled={s.disabled}
+            readOnly={s.readOnly}
+            invalid={s.invalid}
+            defaultValue="09:30"
+          >
+            <XhTimePickerLabel>{s.label}</XhTimePickerLabel>
+            <XhTimePickerControl>
+              <XhTimePickerSegmentGroup>
+                <XhTimePickerSegment segment="hour" />
+                <span>:</span>
+                <XhTimePickerSegment segment="minute" />
+              </XhTimePickerSegmentGroup>
+            </XhTimePickerControl>
+            <XhTimePickerPositioner>
+              <XhTimePickerContent>
+                <XhTimePickerColumn unit="hour">
+                  {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+                </XhTimePickerColumn>
+                <XhTimePickerColumn unit="minute">
+                  {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+                </XhTimePickerColumn>
+              </XhTimePickerContent>
+            </XhTimePickerPositioner>
+          </XhTimePickerRoot>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div id="time-picker-state" style="display: grid; gap: 16px; justify-items: start"></div>
+<div id="time-picker-axes" style="display: flex; flex-direction: column; gap: var(--xh-space-6)"></div>
 
 <!-- 结构先收在模板里：列里的格子要在元素接线前就位，所以铺满了才入页 -->
-<template id="time-picker-state-shell">
+<template id="time-picker-axes-shell">
   <xh-time-picker default-value="09:30">
     <div data-xh-part="root">
       <label data-xh-part="label"></label>
@@ -745,6 +1125,7 @@ const states = [
           <span>:</span>
           <span data-xh-part="segment" segment="minute"></span>
         </div>
+        <button data-xh-part="clear-trigger"></button>
         <button data-xh-part="trigger"></button>
       </div>
       <div data-xh-part="positioner">
@@ -758,8 +1139,8 @@ const states = [
 </template>
 
 <script type="module">
-  const stage = document.getElementById("time-picker-state");
-  const shell = document.getElementById("time-picker-state-shell");
+  const stage = document.getElementById("time-picker-axes");
+  const shell = document.getElementById("time-picker-axes-shell");
 
   // 往一列里铺 count 格，值是两位补零的显示串
   function fill(column, count) {
@@ -771,20 +1152,41 @@ const states = [
     }
   }
 
+  function build(label, name, value, clearable) {
+    const node = shell.content.cloneNode(true);
+    node.querySelector("xh-time-picker").setAttribute(name, value);
+    node.querySelector('[data-xh-part="label"]').textContent = label;
+    if (!clearable) node.querySelector('[data-xh-part="clear-trigger"]').remove();
+    fill(node.querySelector('[unit="hour"]'), 24);
+    fill(node.querySelector('[unit="minute"]'), 60);
+    return node;
+  }
+
+  // 前三行一行只换一根轴，标题写的就是那一档的取值
+  const rows = [
+    { axis: "variant", values: ["outline", "subtle", "ghost"] },
+    { axis: "tone", values: ["brand", "success", "danger"] },
+    { axis: "size", values: ["sm", "md", "lg"] },
+  ];
+
+  for (const row of rows) {
+    const line = document.createElement("div");
+    line.style.cssText = "display: flex; flex-wrap: wrap; gap: var(--xh-space-4)";
+    for (const value of row.values) line.append(build(value, row.axis, value, true));
+    stage.append(line);
+  }
+
+  // 末行切状态
   const states = [
     { label: "禁用", flag: "disabled" },
     { label: "只读", flag: "read-only" },
     { label: "校验失败", flag: "invalid" },
   ];
 
-  for (const state of states) {
-    const node = shell.content.cloneNode(true);
-    node.querySelector("xh-time-picker").setAttribute(state.flag, "");
-    node.querySelector('[data-xh-part="label"]').textContent = state.label;
-    fill(node.querySelector('[unit="hour"]'), 24);
-    fill(node.querySelector('[unit="minute"]'), 60);
-    stage.append(node);
-  }
+  const line = document.createElement("div");
+  line.style.cssText = "display: grid; gap: var(--xh-space-4); justify-items: start";
+  for (const state of states) line.append(build(state.label, state.flag, "", false));
+  stage.append(line);
 </script>
 ```
 
@@ -837,6 +1239,62 @@ const value = ref<string[]>([]);
     手打进段位的时间不受裁剪限制，越界只被标注：{{ value[0] ?? "（空）" }}
   </span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        min="09:00"
+        max="18:00"
+        timeStep={{ minute: 30 }}
+      >
+        <XhTimePickerLabel>面谈时段</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            {/* 时列只剩 09 到 18；选到 18 时分列就只剩 00 */}
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>
+        {`手打进段位的时间不受裁剪限制，越界只被标注：${value[0] ?? "（空）"}`}
+      </span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -984,6 +1442,84 @@ function now() {
 
   <span data-demo-output>当前值：{{ value[0] ?? "（空）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 此刻的时分，两位补零
+function now(): string {
+  const d = new Date();
+  const h = `${d.getHours()}`.padStart(2, "0");
+  const m = `${d.getMinutes()}`.padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        timeStep={{ minute: 15 }}
+      >
+        {({ canClear, setValue: write, clear, setOpen }) => (
+          <>
+            <XhTimePickerLabel>提交时刻</XhTimePickerLabel>
+            <XhTimePickerControl>
+              <XhTimePickerSegmentGroup>
+                <XhTimePickerSegment segment="hour" />
+                <span>:</span>
+                <XhTimePickerSegment segment="minute" />
+              </XhTimePickerSegmentGroup>
+            </XhTimePickerControl>
+            <XhTimePickerPositioner>
+              {/* 面板默认把列横排，改成竖排才放得下下面这一排按钮 */}
+              <XhTimePickerContent style={{ flexDirection: "column", gap: "8px" }}>
+                <div style={{ display: "flex" }}>
+                  <XhTimePickerColumn unit="hour">
+                    {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+                  </XhTimePickerColumn>
+                  <XhTimePickerColumn unit="minute">
+                    {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+                  </XhTimePickerColumn>
+                </div>
+
+                <div
+                  style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}
+                  onKeyDown={event => event.stopPropagation()}
+                >
+                  <XhButton size="sm" variant="ghost" onClick={() => write([now()])}>此刻</XhButton>
+                  <XhButton size="sm" variant="ghost" disabled={!canClear} onClick={() => clear()}>
+                    清空
+                  </XhButton>
+                  <XhButton size="sm" onClick={() => setOpen(false)}>确定</XhButton>
+                </div>
+              </XhTimePickerContent>
+            </XhTimePickerPositioner>
+          </>
+        )}
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1170,6 +1706,81 @@ function snap(next: string) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 午休不接待
+const closed = [12, 13];
+
+// 列里只留通过谓词的那几格
+function bookable(options: readonly string[]): string[] {
+  return options.filter(o => !closed.includes(Number(o)));
+}
+
+// 落进午休的小时往后挪到最近一个可约的小时
+function snap(next: string): string {
+  if (next === "")
+    return next;
+  let hour = Number(next.slice(0, 2));
+  while (closed.includes(hour)) hour += 1;
+  return `${`${hour}`.padStart(2, "0")}${next.slice(2)}`;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["09:00"]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        timeStep={{ minute: 30 }}
+        min="09:00"
+        max="18:00"
+        onValueChange={details => setValue(details.value.map(snap))}
+      >
+        <XhTimePickerLabel>面谈时刻</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            {/* min / max 先裁一遍，这里再按自己的谓词裁一遍；格里的文案也自己写 */}
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => bookable(options).map(o => (
+                <XhTimePickerItem key={o} value={o}>
+                  {`${Number(o)} 点`}
+                </XhTimePickerItem>
+              ))}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-time-picker id="time-picker-predicate" time-step='{"minute":30}' min="09:00" max="18:00">
   <div data-xh-part="root">
@@ -1232,137 +1843,6 @@ function snap(next: string) {
 </script>
 ```
 
-### 三轴
-
-variant 决定描边与底色的绘制方式、tone 决定使用哪族颜色、size 切换几何档；三者只落在 root，浮层中的格子一并随之变化
-
-```vue
-<script setup lang="ts">
-import type { ControlVariant, Size, Tone } from "@xihan-ui/core";
-import {
-  XhTimePickerClearTrigger,
-  XhTimePickerColumn,
-  XhTimePickerContent,
-  XhTimePickerControl,
-  XhTimePickerItem,
-  XhTimePickerLabel,
-  XhTimePickerPositioner,
-  XhTimePickerRoot,
-  XhTimePickerSegment,
-  XhTimePickerSegmentGroup,
-} from "@xihan-ui/vue";
-
-const variants: ControlVariant[] = ["outline", "subtle", "ghost"];
-const tones: Tone[] = ["brand", "success", "danger"];
-const sizes: Size[] = ["sm", "md", "lg"];
-</script>
-
-<template>
-  <div style="display: flex; flex-direction: column; gap: 20px">
-    <div
-      v-for="(row, i) in [variants, tones, sizes]"
-      :key="i"
-      style="display: flex; flex-wrap: wrap; gap: 16px"
-    >
-      <XhTimePickerRoot
-        v-for="v in row"
-        :key="v"
-        :variant="i === 0 ? (v as ControlVariant) : undefined"
-        :tone="i === 1 ? (v as Tone) : undefined"
-        :size="i === 2 ? (v as Size) : undefined"
-        default-value="09:30"
-      >
-        <XhTimePickerLabel>{{ v }}</XhTimePickerLabel>
-        <XhTimePickerControl>
-          <XhTimePickerSegmentGroup>
-            <XhTimePickerSegment segment="hour" />
-            <span>:</span>
-            <XhTimePickerSegment segment="minute" />
-          </XhTimePickerSegmentGroup>
-          <XhTimePickerClearTrigger />
-        </XhTimePickerControl>
-        <XhTimePickerPositioner>
-          <XhTimePickerContent>
-            <XhTimePickerColumn v-slot="{ options }" unit="hour">
-              <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
-            </XhTimePickerColumn>
-            <XhTimePickerColumn v-slot="{ options }" unit="minute">
-              <XhTimePickerItem v-for="o in options" :key="o" :value="o" />
-            </XhTimePickerColumn>
-          </XhTimePickerContent>
-        </XhTimePickerPositioner>
-      </XhTimePickerRoot>
-    </div>
-  </div>
-</template>
-```
-
-```html
-<div id="time-picker-axes" style="display: flex; flex-direction: column; gap: 20px"></div>
-
-<!-- 结构先收在模板里：列里的格子要在元素接线前就位，所以铺满了才入页 -->
-<template id="time-picker-axes-shell">
-  <xh-time-picker default-value="09:30">
-    <div data-xh-part="root">
-      <label data-xh-part="label"></label>
-      <div data-xh-part="control">
-        <div data-xh-part="segment-group">
-          <span data-xh-part="segment" segment="hour"></span>
-          <span>:</span>
-          <span data-xh-part="segment" segment="minute"></span>
-        </div>
-        <button data-xh-part="clear-trigger"></button>
-        <button data-xh-part="trigger"></button>
-      </div>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <div data-xh-part="column" unit="hour"></div>
-          <div data-xh-part="column" unit="minute"></div>
-        </div>
-      </div>
-    </div>
-  </xh-time-picker>
-</template>
-
-<script type="module">
-  const stage = document.getElementById("time-picker-axes");
-  const shell = document.getElementById("time-picker-axes-shell");
-
-  // 往一列里铺 count 格，值是两位补零的显示串
-  function fill(column, count) {
-    for (let i = 0; i < count; i++) {
-      const item = document.createElement("div");
-      item.dataset.xhPart = "item";
-      item.setAttribute("value", String(i).padStart(2, "0"));
-      column.append(item);
-    }
-  }
-
-  // 一行只换一根轴，标题写的就是那一档的取值
-  const rows = [
-    { axis: "variant", values: ["outline", "subtle", "ghost"] },
-    { axis: "tone", values: ["brand", "success", "danger"] },
-    { axis: "size", values: ["sm", "md", "lg"] },
-  ];
-
-  for (const row of rows) {
-    const line = document.createElement("div");
-    line.style.display = "flex";
-    line.style.flexWrap = "wrap";
-    line.style.gap = "16px";
-    for (const value of row.values) {
-      const node = shell.content.cloneNode(true);
-      node.querySelector("xh-time-picker").setAttribute(row.axis, value);
-      node.querySelector('[data-xh-part="label"]').textContent = value;
-      fill(node.querySelector('[unit="hour"]'), 24);
-      fill(node.querySelector('[unit="minute"]'), 60);
-      line.append(node);
-    }
-    stage.append(line);
-  }
-</script>
-```
-
 ### 可选的触发按钮
 
 点击输入行本来就会展开，该按钮不是必需的；需要它是因为它才带 aria-haspopup / aria-expanded
@@ -1415,6 +1895,59 @@ const value = ref<string[]>(["09:30"]);
 
   <span data-demo-output>当前值：{{ value[0] ?? "（空）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerClearTrigger,
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+  XhTimePickerTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["09:30"]);
+
+  return (
+    <>
+      <XhTimePickerRoot value={value} onValueChange={details => setValue(details.value)}>
+        <XhTimePickerLabel>会议开始</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+          <XhTimePickerClearTrigger />
+          {/* 写上它多一个明写的入口；不写也照样能展开——点输入行即可，
+              键盘则在段上按 Alt+ArrowDown */}
+          <XhTimePickerTrigger aria-label="展开时间列" />
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1545,6 +2078,70 @@ const presets = computed(() => [
 
   <span data-demo-output>当前值：{{ value[0] ?? "（空）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { timePickerPresetNow } from "@xihan-ui/headless";
+import {
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerPresetGroup,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useMemo, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>([]);
+
+  // 时刻算一次就固定下来：connect 每帧都会跑一遍，把「此刻」放进渲染期会每帧算出新值
+  const presets = useMemo(() => [
+    { label: "此刻", value: timePickerPresetNow() },
+    { label: "上午 9 点", value: "09:00" },
+    { label: "午休", value: "12:00" },
+    { label: "下班", value: "18:00" },
+  ], []);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        presets={presets}
+        timeStep={{ minute: 15 }}
+      >
+        <XhTimePickerLabel>提交时刻</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            {/* 不写默认插槽就按 presets 数据自动铺；这一列自己吃方向键，不与时分那两列抢 */}
+            <XhTimePickerPresetGroup />
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -1692,6 +2289,66 @@ function isTimeUnavailable(option: string, unit: TimeColumnUnit, context: TimeUn
 </template>
 ```
 
+```tsx
+import type { TimeColumnUnit, TimeUnavailableContext } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhTimePickerColumn,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerSegment,
+  XhTimePickerSegmentGroup,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 判真的格子仍在列里、仍可聚焦，只是选不中；时列的值恒按 24 小时制给
+function isTimeUnavailable(option: string, unit: TimeColumnUnit, context: TimeUnavailableContext): boolean {
+  return unit === "minute" && context.hour === 9 && Number(option) < 30;
+}
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["09:30"]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        min="09:00"
+        max="18:00"
+        timeStep={{ minute: 15 }}
+        isTimeUnavailable={isTimeUnavailable}
+      >
+        <XhTimePickerLabel>到店时刻</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerSegmentGroup>
+            <XhTimePickerSegment segment="hour" />
+            <span>:</span>
+            <XhTimePickerSegment segment="minute" />
+          </XhTimePickerSegmentGroup>
+        </XhTimePickerControl>
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span data-demo-output>{`当前值：${value[0] ?? "（空）"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-time-picker id="time-picker-unavailable" min="09:00" max="18:00" time-step='{"minute":15}' default-value="09:30">
   <div data-xh-part="root">
@@ -1748,7 +2405,7 @@ function isTimeUnavailable(option: string, unit: TimeColumnUnit, context: TimeUn
 
 ### 多选成标签
 
-selectionMode="multiple" 时各列拼出的是草稿，按「添加」收进值、浮层不收，可以接着添；选中的时刻在输入行里排成标签，点叉或在展开钮上按退格摘掉
+multiple 时各列拼出的是草稿，按「添加」收进值、浮层不收，可以接着添；选中的时刻在输入行里排成标签，点叉或在展开钮上按退格摘掉
 
 ```vue
 <script setup lang="ts">
@@ -1776,7 +2433,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
   <XhTimePickerRoot
     v-model:value="value"
     name="reminders"
-    selection-mode="multiple"
+    multiple
     :time-step="{ minute: 15 }"
   >
     <XhTimePickerLabel>提醒时刻</XhTimePickerLabel>
@@ -1807,8 +2464,69 @@ const value = ref<string[]>(["09:00", "14:30"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTimePickerClearTrigger,
+  XhTimePickerColumn,
+  XhTimePickerConfirmTrigger,
+  XhTimePickerContent,
+  XhTimePickerControl,
+  XhTimePickerFooter,
+  XhTimePickerHiddenInput,
+  XhTimePickerItem,
+  XhTimePickerLabel,
+  XhTimePickerPositioner,
+  XhTimePickerRoot,
+  XhTimePickerTagList,
+  XhTimePickerTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState<string[]>(["09:00", "14:30"]);
+
+  return (
+    <>
+      <XhTimePickerRoot
+        value={value}
+        onValueChange={details => setValue(details.value)}
+        name="reminders"
+        multiple
+        timeStep={{ minute: 15 }}
+      >
+        <XhTimePickerLabel>提醒时刻</XhTimePickerLabel>
+        <XhTimePickerControl>
+          <XhTimePickerTagList />
+          <XhTimePickerClearTrigger />
+          <XhTimePickerTrigger />
+        </XhTimePickerControl>
+        <XhTimePickerHiddenInput />
+        <XhTimePickerPositioner>
+          <XhTimePickerContent>
+            <XhTimePickerColumn unit="hour">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerColumn unit="minute">
+              {({ options }) => options.map(o => <XhTimePickerItem key={o} value={o} />)}
+            </XhTimePickerColumn>
+            <XhTimePickerFooter>
+              <XhTimePickerConfirmTrigger>添加</XhTimePickerConfirmTrigger>
+            </XhTimePickerFooter>
+          </XhTimePickerContent>
+        </XhTimePickerPositioner>
+      </XhTimePickerRoot>
+
+      <span aria-live="polite" data-demo-output>
+        {`当前值：${value.join("、") || "（空）"}`}
+      </span>
+    </>
+  );
+}
+```
+
 ```html
-<xh-time-picker id="time-picker-multiple" name="reminders" selection-mode="multiple" time-step='{"minute":15}'>
+<xh-time-picker id="time-picker-multiple" name="reminders" multiple time-step='{"minute":15}'>
   <div data-xh-part="root">
     <label data-xh-part="label">提醒时刻</label>
     <div data-xh-part="control">
@@ -1915,23 +2633,22 @@ const value = ref<string[]>(["09:00", "14:30"]);
 
 ### 特性
 
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：标题（`label` 给文字，是原生 `label`），盒里的段组（时、分、秒之间是冒号，挨着上下午段的是空格；多选时换成带删除钮的标签行）、清空钮与日历钮，表单影子，浮层里依次是快捷选项列、按精度与小时制铺的各列，多选时再加底栏的「添加」（文字取 `translations.confirmTrigger`）。精度、小时制与选中变化时结构随之重铺。Web Components 里标题可以写在宿主的直接子节点上接管：`slot="label"`。
-- `timeStep` 按单位设定时、分、秒各列的步长（`{ minute: 15 }`）。
-- `max` 直接把界外的格从列中裁掉；分钟列还会随已选的小时再裁一次。
-- `isTimeUnavailable` 逐格判断可选性：时列按 24 小时制给值，第三个参数带已选的时与分，写得出「9 点只能选 30 分以后」。
+- 分钟列会随已选的小时再按 `min` / `max` 裁一次。
 - 浮层内可以放置“当前时刻”与确认按钮。
-- 值恒为 ISO 时间串数组：单选至多一项（还没填全时为空数组），宿主可以写裸串；`onValueChange` 的 `value` 恒为数组。
-- 多选（`selectionMode="multiple"`）时各列拼出的是草稿，按「添加」（`confirm-trigger`）收进值，浮层不收、草稿留着，改一列就能接着添；快捷选项点一下切换选中。草稿没填全、越界、已经选过或到了 `maxSelected` 时「添加」不可按。
+- 多选时按「添加」（`confirm-trigger`）后浮层不收、草稿留着，改一列就能接着添；快捷选项点一下切换选中。草稿没填全、越界或已经选过时「添加」也不可按。
 - 「添加」写在底栏（`footer`）里：底栏是浮层底部的通栏操作区，落在快捷选项列与各列下面独占一行，上沿一道分隔线、四周 8 的内衬；作者另放的说明文字排在行首、取弱化的说明档字，「添加」落在行尾。底栏里只有「添加」时，单选下它随「添加」一并收起，不留空栏。
-- 多选的选中值在输入行里排成标签（与[选择器](./select)多选同一套库内[标签](./tag)），按时刻升序：段位收起，展开钮常驻并成为键盘入口，在它上面按退格摘掉最后一个，点标签上的叉摘掉那一个；标签按 `locale` 与小时制排出（13:45、下午1:45），不截短、一行放不下就折行，超过 `maxTagCount`（默认 3）的折进 +N；表单一个选中值一份同名隐藏输入。
+- 多选的选中值在输入行里排成标签（与[选择器](./select)多选同一套库内[标签](./tag)），按时刻升序：段位收起，展开钮常驻并成为键盘入口，点标签上的叉摘掉那一个；标签按 `locale` 与小时制排出（13:45、下午1:45），不截短、一行放不下就折行，超过 `maxTagCount` 的折进 +N；表单一个选中值一份同名隐藏输入。
 - 触发器打开空值时焦点直接落到第一项；从输入段打开时继续保留键入焦点。
+- 打开时每一列都滚到选中的那一格；打开之后选中换了格的那几列平滑滚过去，减弱动效下直接到位。
 - 快捷选项与时/分/秒列都从当前值恢复持久选中，并在逻辑末端显示对号。
 - 悬停、键盘高亮与可见焦点使用中性实体底，与选中对号可以同时存在。数字格在左右保留等宽标记轨，选中和 RTL 都不会把数字推离中心。
 - 每列 64px 宽、七格整行高，格是 24px 高的通栏条；列底留白让末尾几格（23 时、55–59 分）也能滚到列顶，几列的选中落在同一行。快捷选项是淡底小钮，选中时在末端画对号。
-- 输入框走 Field Chrome 描边式；浮层为 floating 实体面（border-default + floating 海拔）；时分秒与快捷列各自接自绘条。
+- 输入框与其他字段同一副描边式外壳；浮层是实体面，默认描边加浮层海拔。
 - 浮层走弹层那一套进出场：按实际弹出方向短移、淡入放大，退场缩小淡出；减弱动效和增强对比度沿用主题设置。
 - 空值时显示时钟入口；有值且渲染了清空按钮时，指针落在盒上（或焦点在盒内）由清空按钮原位接替时钟图标，触屏上有值即接替；焦点正在时钟钮上时它不让位。
 - 聚焦边界与当前段位使用短过渡，不以瞬时跳色表达焦点。
+- 浮层收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`；再点一次时钟钮或输入行、在段位上按 Enter 报 `close-trigger`；点快捷选项随之收起报 `selection`（在列里挑时分秒不收起）；`setOpen(false)` 报 `programmatic`。展开时不带。
+- content 里的面板（快捷选项、时间列与底栏）缺省常驻、收起只隐藏。`lazyMount` / `unmountOnExit` 挂卸面板时，聚焦的格与选中值都记在机器里，不随面板丢掉；输入行、positioner 与 content 节点一向常驻。Web Components 生成的面板照同一规则增删；手写的面板写进 content 里一个 `<template>`，按同一规则克隆或撤走。
 
 ### 组合
 
@@ -1941,8 +2658,8 @@ const value = ref<string[]>(["09:00", "14:30"]);
 ### 最佳实践
 
 - 把不可选的时段裁掉而不是置灰，列更短、查找更快。
-- 打开时把浮层滚动到当前值。
 - 标准输入行应同时包含清空按钮与时钟图标触发器；单选时二者按值互斥显示，多选时都留着。参与表单时同时渲染隐藏输入。
+- 必选的字段关掉 `clearable`，去掉清空钮。
 - 自定义格内文案保持简短；选中对号由皮肤统一绘制，不在插槽内重复添加。
 - 多选时把「添加」放进底栏，不在 `content` 里另写带样式的包裹块。
 
@@ -1957,8 +2674,8 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-time-picker>` |
-| Vue 组件 | `XhTimePickerClearTrigger` `XhTimePickerColumn` `XhTimePickerConfirmTrigger` `XhTimePickerContent` `XhTimePickerControl` `XhTimePickerFooter` `XhTimePickerHiddenInput` `XhTimePickerItem` `XhTimePickerItemDeleteTrigger` `XhTimePickerLabel` `XhTimePickerOverflowTag` `XhTimePickerPositioner` `XhTimePickerPreset` `XhTimePickerPresetGroup` `XhTimePickerRoot` `XhTimePickerSegment` `XhTimePickerSegmentGroup` `XhTimePickerTag` `XhTimePickerTagLabel` `XhTimePickerTagList` `XhTimePickerTrigger` |
-| 组合式函数 | `useTimePicker` |
+| Vue / React 组件 | `XhTimePickerClearTrigger` `XhTimePickerColumn` `XhTimePickerConfirmTrigger` `XhTimePickerContent` `XhTimePickerControl` `XhTimePickerFooter` `XhTimePickerHiddenInput` `XhTimePickerItem` `XhTimePickerItemDeleteTrigger` `XhTimePickerLabel` `XhTimePickerOverflowTag` `XhTimePickerPositioner` `XhTimePickerPreset` `XhTimePickerPresetGroup` `XhTimePickerRoot` `XhTimePickerSegment` `XhTimePickerSegmentGroup` `XhTimePickerTag` `XhTimePickerTagLabel` `XhTimePickerTagList` `XhTimePickerTrigger` |
+| Vue 组合式函数 | `useTimePicker` |
 | 状态机 | `timePickerMachine` |
 | 皮肤 | `@xihan-ui/styles/time-picker.css` |
 
@@ -1970,7 +2687,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `ariaLabel` | `string` |  | 不显示出来的名字，写成 aria-label 落在与字段标签同一个部件上。 放进字段（字段接线）或渲染了 label 部件时名字以它们为准，aria-labelledby 盖过它。 |
 | `value` | `string \| string[]` |  | 受控值，ISO 时间串数组。提供即受控：cell 直读 prop，写入只发 onValueChange 不落内部值。 单选可写裸串，内部一律归一为数组（空串即空数组）。 |
 | `defaultValue` | `string \| string[]` |  |  |
-| `selectionMode` | `TimePickerSelectionMode` |  | 选择模式，默认 single。 |
+| `multiple` | `boolean` |  | 多选：各列拼出的是草稿，按「添加」收进值；缺省单选。 |
 | `maxSelected` | `number` |  | multiple 下最多选几个时刻：选满后「添加」不可按、快捷选项只能点掉已选的。非整数向下取整，小于 1 或不是有限数时不设上限。 |
 | `maxTagCount` | `number` |  | 多选时输入行最多摆几枚标签，其余折进 +N 那一枚；默认 3。 |
 | `open` | `boolean` |  | 展开态。提供即受控：内部不再自行修改，只发 onOpenChange。 |
@@ -1984,6 +2701,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `presets` | `TimePickerPreset[]` |  | 快捷选项（「当前时刻」「上午 9 点」等）。提供后浮层中多出一列，点击即整份写入值并收起。 时刻需计算后传入：连接层每帧求值，把当前时刻放进渲染期会每帧得出一个新结果。 无法解析或落在 min / max 之外的选项自动不可按下；带秒的时刻按 granularity 归一后再比较与写入。 |
 | `disabled` | `boolean` |  | 禁用：分段输入整组退出 Tab 序列、触发器使用原生 disabled，隐藏输入不参与提交。 |
 | `readOnly` | `boolean` |  | 只读：浮层照常展开、列表照常浏览，但值不可修改也不可清空。 |
+| `clearable` | `boolean` |  | 清空能力，默认开启：有值且改得动时露出清空按钮。 写 false 即关掉：清空按钮恒带 hidden 收起、标准结构不再铺它，api.clear() 也被拦下；段位上按退格逐段清值照旧。 |
 | `invalid` | `boolean` |  | 校验失败标注。 |
 | `required` | `boolean` |  | 必填标注（写入每段的 aria-required）。 |
 | `name` | `string` |  | 表单字段名；提供后隐藏输入才带 name，值随表单一并提交。 |
@@ -1991,9 +2709,11 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `variant` | `ControlVariant` |  | 形态：outline / subtle / ghost，决定输入行的描边与底色使用方式。默认 outline。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定聚焦与选中强调使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，输入行与浮层中的格子一并换档。 |
-| `placement` | `Placement` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom-start（起始缘与锚点对齐），空间不足时由定位引擎避让。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 |
-| `offset` | `number` |  |  |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
+| `lazyMount` | `boolean` |  | 第一次展开时才挂载 content 里的面板（快捷选项、时间列与底栏），默认 false。页面上时间选择器很多（表格每行一个）时， 收起态每个实例背着的整套时间列是挂载开销的大头。positioner 与 content 节点照旧常驻；聚焦的格与选中值归机器，不随面板挂卸丢掉。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的面板，默认 false；下次展开重新挂载。 |
 | `isTimeUnavailable` | `TimeUnavailablePredicate` |  | 逐值可选性。value 是两位补零的格值，时列恒按 24 小时制给出（12 小时制下也换算成真实的时）； unit 区分同一个 '30' 属于哪一列；context 带这份值里已选的时（24 小时制）与分， 写得出「9 点只能选 30 分以后」。date 与 index 在本组件恒为 null。 与 min / max 裁掉的值同等处理：判定为真的格子仍可聚焦，只是不可选中。 连续区间用 min / max 表达即可，该项留给每隔 15 分钟才可预约这类离散规则。 |
 | `translations` | `Partial<TimePickerTranslations>` |  | 段位读屏名的覆盖；未提供时取英文语言包里的语义名。 |
 | `onValueChange` | `(details: TimePickerValueChangeDetails) => void` |  | value 变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
@@ -2012,13 +2732,13 @@ const value = ref<string[]>(["09:00", "14:30"]);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `TimePickerValueChangeDetails` | 选中的时刻变化；detail 为 `{ value: string[] }`，单选至多一项 |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
-| `open-change` | `TimePickerOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `open-change` | `TimePickerOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 
 ### 插槽
 
@@ -2080,7 +2800,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | --- | --- | --- |
 | `open` | `boolean` |  |
 | `value` | `string[]` | 选中的时刻，ISO 时间串数组；单选至多一项，任一必填段为空时为空数组。 |
-| `selectionMode` | `TimePickerSelectionMode` |  |
+| `multiple` | `boolean` |  |
 | `draftValue` | `string` | 多选时浮层里拼着的草稿（填全了才有，否则空串）；单选时就是当前值。 |
 | `empty` | `boolean` | 没有选中值（单选时还没填全也算）。 |
 | `outOfRange` | `boolean` | 已填全但落在 min / max 之外。只是标注，不改写值。 |
@@ -2097,6 +2817,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `focusedItem` | `string \| null` |  |
 | `presets` | `readonly TimePickerPresetState[]` | 快捷选项逐条的状态，数据顺序。未提供 presets 时为空数组。 |
 | `canClear` | `boolean` | 清空按钮当前是否可按。 |
+| `clearable` | `boolean` | 清空能力是否开启（clearable 没写成 false）。 |
 | `canAdd` | `boolean` | 多选时「添加」此刻可按：草稿填全、在 min / max 之内、还没选过、也没到 maxSelected。 |
 | `tags` | `TimePickerTagMeta[]` | 多选时可见的标签（受 maxTagCount 截断），与 value 同序；单选恒为空数组。 |
 | `overflowCount` | `number` | 被 maxTagCount 折叠的标签数。 |
@@ -2108,7 +2829,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `isItemDisabled` | `(props: TimePickerItemProps) => boolean` | 落在 min / max 之外（或整个控件禁用）：仍在列表中，但不可选、方向键跳过。 |
 | `setOpen` | `(next: boolean) => void` |  |
 | `setValue` | `(next: string[]) => void` |  |
-| `clear` | `() => void` |  |
+| `clear` | `() => void` | 发起清空；关掉 clearable 时不生效，无条件清空用 setValue([])。 |
 | `add` | `() => void` | 多选：把草稿收进值（与按「添加」同一条路）。 |
 | `deselect` | `(value: string) => void` | 多选：摘掉一个选中值。 |
 | `getRootProps` | `() => T['element']` |  |
@@ -2132,6 +2853,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `getFooterProps` | `() => T['element']` | 浮层底部的操作区：放在 content 中、排在各列之后，「添加」钮通常写在这里；不进入任何集合的拥有关系，方向键也无法到达。 |
 | `getConfirmTriggerProps` | `() => T['button']` | 「添加」：多选时把浮层里拼好的草稿收进值，浮层不收起；单选时 hidden。文字由作者写。 |
 | `getHiddenInputProps` | `(props?: TimePickerHiddenInputProps) => T['input']` | 表单出口：一份 type=hidden 的原生输入，随表单提交 ISO 串。 多选时一个选中值一份同名输入：传 `{ value }` 产出那一份，不传是首个选中值那一份。 |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的面板此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -2177,27 +2899,27 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `control` | `aria-disabled` | 'true' \| 'false' |
 | `control` | `aria-invalid` | 'true' \| 'false' |
 | `control` | `aria-label` | props.ariaLabel |
-| `control` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `control` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `control` | `role` | 'group' |
 | `segment` | `aria-disabled` | 'true' \| 'false' |
 | `segment` | `aria-invalid` | 'true' \| 'false' |
 | `segment` | `aria-label` | translations[segment] |
 | `segment` | `aria-readonly` | 'true' \| 'false' |
 | `segment` | `aria-required` | 'true' \| 'false' |
-| `segment` | `aria-valuemax` | range.max |
-| `segment` | `aria-valuemin` | range.min |
-| `segment` | `aria-valuenow` | segmentNumber(draft, segment, hourCycle) |
+| `segment` | `aria-valuemax` | 数值 |
+| `segment` | `aria-valuemin` | 数值 |
+| `segment` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `segment` | `aria-valuetext` | timeSegmentText(draft, segment, { hourCycle, locale }) |
 | `segment` | `role` | 'spinbutton' |
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
 | `trigger` | `aria-label` | props.ariaLabel |
-| `trigger` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `trigger` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `clear-trigger` | `aria-label` | translations.clearTrigger |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | props.ariaLabel |
-| `content` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `content` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `content` | `aria-modal` | 'false' |
 | `content` | `role` | 'dialog' |
 | `preset-group` | `aria-disabled` | 'true' \| 'false' |
@@ -2239,27 +2961,27 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-empty` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
 | `control` | `data-state` | 'open' \| 'closed' |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
-| `control` | `data-xh-field-layout` | 'multi-tag' \| undefined |
+| `control` | `data-xh-field-layout` | 'multi-tag'（条件成立时才出现） |
 | `control` | `data-xh-field-size` | props.size |
 | `tag-list` | `data-disabled` | ''（条件成立时才出现） |
 | `tag-list` | `data-instant` | ''（条件成立时才出现） |
 | `tag-list` | `data-placeholder-shown` | ''（条件成立时才出现） |
-| `tag-list` | `data-placeholder-text` | props.placeholder \| undefined \| undefined |
+| `tag-list` | `data-placeholder-text` | props.placeholder（条件成立时才出现） |
 | `tag-list` | `data-xh-tag-list` | '' |
 | `segment-group` | `data-disabled` | ''（条件成立时才出现） |
 | `segment-group` | `data-invalid` | ''（条件成立时才出现） |
 | `segment-group` | `data-placeholder-shown` | ''（条件成立时才出现） |
-| `segment-group` | `data-placeholder-text` | props.placeholder \| undefined |
+| `segment-group` | `data-placeholder-text` | props.placeholder（条件成立时才出现） |
 | `segment-group` | `data-readonly` | ''（条件成立时才出现） |
 | `segment` | `data-disabled` | ''（条件成立时才出现） |
 | `segment` | `data-focus` | ''（条件成立时才出现） |
@@ -2274,6 +2996,7 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `trigger` | `data-xh-action-profile` | 'field-inset' |
 | `trigger` | `data-xh-action-size` | props.size |
 | `trigger` | `data-xh-action-variant` | 'ghost' |
+| `trigger` | `data-xh-glyph` | '' |
 | `clear-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `clear-trigger` | `data-xh-action-control` | '' |
 | `clear-trigger` | `data-xh-action-display` | 'has-value' |
@@ -2281,13 +3004,14 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `positioner` | `data-hidden` | ''（条件成立时才出现） |
 | `positioner` | `data-placement` | 定位引擎算出的实际落位 |
 | `positioner` | `data-positioned` | ''（条件成立时才出现） |
 | `positioner` | `data-size` | props.size |
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `positioner` | `data-tone` | props.tone |
-| `positioner` | `data-variant` | props.variant |
+| `positioner` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
 | `content` | `data-state` | 'open' \| 'closed' |
@@ -2314,7 +3038,8 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `confirm-trigger` | `data-xh-action-size` | 'xs' |
 | `confirm-trigger` | `data-xh-action-variant` | 'solid' |
 | `confirm-trigger` | `data-xh-ink-surface` | '' |
-| `overflow-tag` | `data-count` | String(overflowCount) |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
+| `overflow-tag` | `data-count` | 数值 |
 | `tag` | `data-value` | v |
 
 <!-- xh-component-tokens:start -->
@@ -2324,13 +3049,13 @@ const value = ref<string[]>(["09:00", "14:30"]);
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-time-picker-action-bg` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | time-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-time-picker-action-bg-active` | `clear-trigger`<br>`trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | time-picker 的 clear-trigger、trigger 部件 background-color 覆盖槽。 |
-| `--xh-time-picker-action-bg-hover` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open`<br>`xh-ink-surface` | `--xh-_action-variant-bg-hover` | time-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-time-picker-action-fg` | `clear-trigger`<br>`trigger` | `color` | `default` | `--xh-fg-field-clear`<br>`--xh-fg-muted` | time-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
-| `--xh-time-picker-action-fg-hover` | `clear-trigger`<br>`trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open` | `--xh-fg-default` | time-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
+| `--xh-time-picker-action-bg` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | time-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-time-picker-action-bg-hover` | `clear-trigger`<br>`trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`focus-visible`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open`<br>`xh-ink-surface` | `--xh-_action-variant-bg-hover` | time-picker 的 clear-trigger、trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-time-picker-action-bg-pressed` | `clear-trigger`<br>`trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | time-picker 的 clear-trigger、trigger 部件 background-color 覆盖槽。 |
+| `--xh-time-picker-action-fg` | `clear-trigger`<br>`trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear`<br>`--xh-fg-muted` | time-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
+| `--xh-time-picker-action-fg-hover` | `clear-trigger`<br>`trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`state=open` | `--xh-fg-default` | time-picker 的 clear-trigger、trigger 部件 color 覆盖槽。 |
 | `--xh-time-picker-action-font-size` | `clear-trigger`<br>`trigger` | `font-size` | `default` | `--xh-text-secondary-size` | time-picker 的 clear-trigger、trigger 部件 font-size 覆盖槽。 |
-| `--xh-time-picker-action-radius` | `clear-trigger`<br>`trigger` | `border-radius` | `default` | `--xh-shape-circle`<br>`--xh-shape-inset` | time-picker 的 clear-trigger、trigger 部件 border-radius 覆盖槽。 |
+| `--xh-time-picker-action-radius` | `clear-trigger`<br>`trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle`<br>`--xh-shape-inset` | time-picker 的 clear-trigger、trigger 部件 border-radius 覆盖槽。 |
 | `--xh-time-picker-action-size` | `clear-trigger`<br>`trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | time-picker 的 clear-trigger、trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-time-picker-column-divider` | `column`<br>`preset-group` | `border-inline-end`<br>`border-inline-start` | `default` | `--xh-material-solid-border` | time-picker 的 column、preset-group 部件 border-inline-end、border-inline-start 覆盖槽。 |
 | `--xh-time-picker-column-gap` | `column`<br>`item` | `gap`<br>`inset-block` | `default` | `--xh-space-2` | time-picker 的 column、item 部件 gap、inset-block 覆盖槽。 |
@@ -2338,15 +3063,15 @@ const value = ref<string[]>(["09:00", "14:30"]);
 | `--xh-time-picker-column-min-w` | `column` | `min-inline-size` | `default` | `--xh-overlay-time-column-w` | time-picker 的 column 部件 min-inline-size 覆盖槽。 |
 | `--xh-time-picker-column-px` | `column` | `padding-inline` | `default` | `--xh-space-1` | time-picker 的 column 部件 padding-inline 覆盖槽。 |
 | `--xh-time-picker-column-py` | `column` | `padding-block` | `default` | `--xh-space-1` | time-picker 的 column 部件 padding-block 覆盖槽。 |
-| `--xh-time-picker-confirm-trigger-bg` | `confirm-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | time-picker 的 confirm-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-time-picker-confirm-trigger-bg-active` | `confirm-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | time-picker 的 confirm-trigger 部件 background-color 覆盖槽。 |
+| `--xh-time-picker-confirm-trigger-bg` | `confirm-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | time-picker 的 confirm-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-time-picker-confirm-trigger-bg-hover` | `confirm-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | time-picker 的 confirm-trigger 部件 background-color 覆盖槽。 |
-| `--xh-time-picker-confirm-trigger-fg` | `confirm-trigger` | `color` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | time-picker 的 confirm-trigger 部件 color 覆盖槽。 |
+| `--xh-time-picker-confirm-trigger-bg-pressed` | `confirm-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | time-picker 的 confirm-trigger 部件 background-color 覆盖槽。 |
+| `--xh-time-picker-confirm-trigger-fg` | `confirm-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | time-picker 的 confirm-trigger 部件 color 覆盖槽。 |
 | `--xh-time-picker-confirm-trigger-font-size` | `confirm-trigger` | `font-size` | `default` | `--xh-text-caption-size` | time-picker 的 confirm-trigger 部件 font-size 覆盖槽。 |
 | `--xh-time-picker-confirm-trigger-h` | `confirm-trigger` | `block-size`<br>`inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | time-picker 的 confirm-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-time-picker-confirm-trigger-margin` | `confirm-trigger`<br>`content` | `margin` | `default` | `--xh-space-2` | time-picker 的 confirm-trigger、content 部件 margin 覆盖槽。 |
 | `--xh-time-picker-confirm-trigger-px` | `confirm-trigger` | `padding-inline` | `default` | `--xh-space-2` | time-picker 的 confirm-trigger 部件 padding-inline 覆盖槽。 |
-| `--xh-time-picker-confirm-trigger-radius` | `confirm-trigger` | `border-radius` | `default` | `--xh-shape-control` | time-picker 的 confirm-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-time-picker-confirm-trigger-radius` | `confirm-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-control` | time-picker 的 confirm-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-time-picker-confirm-trigger-shadow` | `confirm-trigger` | `box-shadow` | `default`<br>`disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `none` | time-picker 的 confirm-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-time-picker-content-bg` | `content` | `background` | `default` | `--xh-bg-surface` | time-picker 的 content 部件 background 覆盖槽。 |
 | `--xh-time-picker-content-border` | `content` | `border` | `default` | `--xh-border-default` | time-picker 的 content 部件 border 覆盖槽。 |

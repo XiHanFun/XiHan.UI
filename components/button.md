@@ -7,8 +7,8 @@
 <div class="xh-resource-links">
   <a href="https://github.com/XiHanFun/XiHan.UI/tree/dev/ui/packages/engine/headless/src/button" target="_blank" rel="noreferrer">Headless</a>
   <a href="https://github.com/XiHanFun/XiHan.UI/blob/dev/ui/packages/design/styles/css/button.css" target="_blank" rel="noreferrer">Styles</a>
-  <a href="https://github.com/XiHanFun/XiHan.UI/blob/dev/ui/packages/adapters/vue/src/components/button.ts" target="_blank" rel="noreferrer">Vue</a>
-  <a href="https://github.com/XiHanFun/XiHan.UI/blob/dev/ui/packages/adapters/react/src/components/button.tsx" target="_blank" rel="noreferrer">React</a>
+  <a href="https://github.com/XiHanFun/XiHan.UI/tree/dev/ui/packages/adapters/vue/src/components/button" target="_blank" rel="noreferrer">Vue</a>
+  <a href="https://github.com/XiHanFun/XiHan.UI/tree/dev/ui/packages/adapters/react/src/components/button" target="_blank" rel="noreferrer">React</a>
   <a href="https://github.com/XiHanFun/XiHan.UI/blob/dev/ui/packages/adapters/web-components/src/elements/button.ts" target="_blank" rel="noreferrer">Web Components</a>
 </div>
 
@@ -26,6 +26,17 @@ import { XhButton } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhButton>按钮</XhButton>
+  );
+}
+```
+
 ```html
 <xh-button>
   <button data-xh-part="root">按钮</button>
@@ -40,49 +51,9 @@ import { XhButton } from "@xihan-ui/vue";
 
 ## 示例
 
-### 变体
+### 形态、尺寸与状态
 
-设置按钮外观
-
-```vue
-<script setup lang="ts">
-import { XhButton } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhButton variant="solid">主要</XhButton>
-  <XhButton variant="subtle">次要</XhButton>
-  <XhButton variant="outline">线框</XhButton>
-  <XhButton variant="ghost">幽灵</XhButton>
-  <XhButton variant="dashed">虚线</XhButton>
-  <XhButton variant="link">链接</XhButton>
-</template>
-```
-
-```html
-<xh-button variant="solid">
-  <button data-xh-part="root">主要</button>
-</xh-button>
-<xh-button variant="subtle">
-  <button data-xh-part="root">次要</button>
-</xh-button>
-<xh-button variant="outline">
-  <button data-xh-part="root">线框</button>
-</xh-button>
-<xh-button variant="ghost">
-  <button data-xh-part="root">幽灵</button>
-</xh-button>
-<xh-button variant="dashed">
-  <button data-xh-part="root">虚线</button>
-</xh-button>
-<xh-button variant="link">
-  <button data-xh-part="root">链接</button>
-</xh-button>
-```
-
-### 尺寸
-
-小、中、大三档
+variant 设置按钮外观，size 分小、中、大三档，disabled 标出暂时不可执行的操作
 
 ```vue
 <script setup lang="ts">
@@ -90,22 +61,115 @@ import { XhButton } from "@xihan-ui/vue";
 </script>
 
 <template>
-  <XhButton size="sm">小尺寸</XhButton>
-  <XhButton>中尺寸</XhButton>
-  <XhButton size="lg">大尺寸</XhButton>
+  <div style="display: flex; flex-direction: column; align-items: center; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--xh-space-3)">
+      <XhButton variant="solid">主要</XhButton>
+      <XhButton variant="subtle">次要</XhButton>
+      <XhButton variant="outline">线框</XhButton>
+      <XhButton variant="ghost">幽灵</XhButton>
+      <XhButton variant="dashed">虚线</XhButton>
+      <XhButton variant="link">链接</XhButton>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--xh-space-3)">
+      <XhButton size="sm">小尺寸</XhButton>
+      <XhButton>中尺寸</XhButton>
+      <XhButton size="lg">大尺寸</XhButton>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--xh-space-3)">
+      <XhButton disabled>主要操作</XhButton>
+      <XhButton disabled variant="subtle">次要操作</XhButton>
+      <XhButton disabled variant="outline">线框按钮</XhButton>
+      <XhButton disabled variant="ghost">幽灵按钮</XhButton>
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton } from "@xihan-ui/react";
+
+const row = {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "var(--xh-space-3)",
+} as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--xh-space-4)" }}>
+      <div style={row}>
+        <XhButton variant="solid">主要</XhButton>
+        <XhButton variant="subtle">次要</XhButton>
+        <XhButton variant="outline">线框</XhButton>
+        <XhButton variant="ghost">幽灵</XhButton>
+        <XhButton variant="dashed">虚线</XhButton>
+        <XhButton variant="link">链接</XhButton>
+      </div>
+
+      <div style={row}>
+        <XhButton size="sm">小尺寸</XhButton>
+        <XhButton>中尺寸</XhButton>
+        <XhButton size="lg">大尺寸</XhButton>
+      </div>
+
+      <div style={row}>
+        <XhButton disabled>主要操作</XhButton>
+        <XhButton disabled variant="subtle">次要操作</XhButton>
+        <XhButton disabled variant="outline">线框按钮</XhButton>
+        <XhButton disabled variant="ghost">幽灵按钮</XhButton>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<xh-button size="sm">
-  <button data-xh-part="root">小尺寸</button>
-</xh-button>
-<xh-button>
-  <button data-xh-part="root">中尺寸</button>
-</xh-button>
-<xh-button size="lg">
-  <button data-xh-part="root">大尺寸</button>
-</xh-button>
+<div style="display: flex; flex-direction: column; align-items: center; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--xh-space-3)">
+    <xh-button variant="solid">
+      <button data-xh-part="root">主要</button>
+    </xh-button>
+    <xh-button variant="subtle">
+      <button data-xh-part="root">次要</button>
+    </xh-button>
+    <xh-button variant="outline">
+      <button data-xh-part="root">线框</button>
+    </xh-button>
+    <xh-button variant="ghost">
+      <button data-xh-part="root">幽灵</button>
+    </xh-button>
+    <xh-button variant="dashed">
+      <button data-xh-part="root">虚线</button>
+    </xh-button>
+    <xh-button variant="link">
+      <button data-xh-part="root">链接</button>
+    </xh-button>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--xh-space-3)">
+    <xh-button size="sm">
+      <button data-xh-part="root">小尺寸</button>
+    </xh-button>
+    <xh-button>
+      <button data-xh-part="root">中尺寸</button>
+    </xh-button>
+    <xh-button size="lg">
+      <button data-xh-part="root">大尺寸</button>
+    </xh-button>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--xh-space-3)">
+    <xh-button disabled><button data-xh-part="root">主要操作</button></xh-button>
+    <xh-button disabled variant="subtle"><button data-xh-part="root">次要操作</button></xh-button>
+    <xh-button disabled variant="outline"><button data-xh-part="root">线框按钮</button></xh-button>
+    <xh-button disabled variant="ghost"><button data-xh-part="root">幽灵按钮</button></xh-button>
+  </div>
+</div>
 ```
 
 ### 图标
@@ -128,6 +192,27 @@ import { XhButton, XhButtonLabel, XhButtonPrefix, XhButtonSuffix, XhIcon } from 
     <XhButtonSuffix><XhIcon :icon="ArrowRightIcon" /></XhButtonSuffix>
   </XhButton>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { ArrowRightIcon, PlusIcon } from "@xihan-ui/icons";
+import { XhButton, XhButtonLabel, XhButtonPrefix, XhButtonSuffix, XhIcon } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhButton>
+        <XhButtonPrefix><XhIcon icon={PlusIcon} /></XhButtonPrefix>
+        <XhButtonLabel>新建项目</XhButtonLabel>
+      </XhButton>
+      <XhButton variant="subtle">
+        <XhButtonLabel>下一步</XhButtonLabel>
+        <XhButtonSuffix><XhIcon icon={ArrowRightIcon} /></XhButtonSuffix>
+      </XhButton>
+    </>
+  );
+}
 ```
 
 ```html
@@ -171,6 +256,23 @@ import { XhButton, XhIcon } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { HeartIcon, SearchIcon } from "@xihan-ui/icons";
+import { XhButton, XhIcon } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhButton iconOnly aria-label="搜索"><XhIcon icon={SearchIcon} /></XhButton>
+      <XhButton iconOnly variant="subtle" aria-label="收藏"><XhIcon icon={HeartIcon} /></XhButton>
+      <XhButton iconOnly variant="outline" aria-label="搜索"><XhIcon icon={SearchIcon} /></XhButton>
+      <XhButton iconOnly variant="ghost" aria-label="收藏"><XhIcon icon={HeartIcon} /></XhButton>
+    </>
+  );
+}
+```
+
 ```html
 <xh-button icon-only>
   <button data-xh-part="root" aria-label="搜索">
@@ -204,43 +306,7 @@ import { XhButton, XhIcon } from "@xihan-ui/vue";
 
 ### 加载
 
-保留按钮标签并阻止重复操作
-
-```vue
-<script setup lang="ts">
-import { XhButton, XhButtonIndicator, XhButtonLabel } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhButton loading>
-    <XhButtonIndicator />
-    <XhButtonLabel>提交</XhButtonLabel>
-  </XhButton>
-  <XhButton loading variant="subtle">
-    <XhButtonIndicator />
-    <XhButtonLabel>处理中</XhButtonLabel>
-  </XhButton>
-</template>
-```
-
-```html
-<xh-button loading>
-  <button data-xh-part="root">
-    <span data-xh-part="indicator"></span>
-    <span data-xh-part="label">提交</span>
-  </button>
-</xh-button>
-<xh-button loading variant="subtle">
-  <button data-xh-part="root">
-    <span data-xh-part="indicator"></span>
-    <span data-xh-part="label">处理中</span>
-  </button>
-</xh-button>
-```
-
-### 异步操作
-
-点击后显示加载状态
+点击后进入 loading：保留按钮标签，完成前阻止重复操作
 
 ```vue
 <script setup lang="ts">
@@ -262,6 +328,29 @@ async function save() {
     <XhButtonLabel>保存</XhButtonLabel>
   </XhButton>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhButtonIndicator, XhButtonLabel } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [loading, setLoading] = useState(false);
+
+  async function save(): Promise<void> {
+    setLoading(true);
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    setLoading(false);
+  }
+
+  return (
+    <XhButton loading={loading} onClick={save}>
+      <XhButtonIndicator />
+      <XhButtonLabel>保存</XhButtonLabel>
+    </XhButton>
+  );
+}
 ```
 
 ```html
@@ -296,34 +385,19 @@ import { XhButton } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhButton } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhButton fullWidth>继续</XhButton>;
+}
+```
+
 ```html
 <xh-button full-width>
   <button data-xh-part="root">继续</button>
 </xh-button>
-```
-
-### 禁用
-
-暂时不可执行的操作
-
-```vue
-<script setup lang="ts">
-import { XhButton } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhButton disabled>主要操作</XhButton>
-  <XhButton disabled variant="subtle">次要操作</XhButton>
-  <XhButton disabled variant="outline">线框按钮</XhButton>
-  <XhButton disabled variant="ghost">幽灵按钮</XhButton>
-</template>
-```
-
-```html
-<xh-button disabled><button data-xh-part="root">主要操作</button></xh-button>
-<xh-button disabled variant="subtle"><button data-xh-part="root">次要操作</button></xh-button>
-<xh-button disabled variant="outline"><button data-xh-part="root">线框按钮</button></xh-button>
-<xh-button disabled variant="ghost"><button data-xh-part="root">幽灵按钮</button></xh-button>
 ```
 
 ### 链接
@@ -338,6 +412,15 @@ import { XhButton } from "@xihan-ui/vue";
 <template>
   <XhButton as="a" href="/introduction">了解更多</XhButton>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhButton as="a" href="/introduction">了解更多</XhButton>;
+}
 ```
 
 ```html
@@ -362,10 +445,9 @@ import { XhButton } from "@xihan-ui/vue";
 
 ### 特性
 
-- 支持四种变体、六种颜色和三种尺寸。
-- 缺省变体是品牌实心 `solid`，这是按钮独有的缺省；其余触发器缺省中性。
-- 支持文字、图标、图标加文字与全宽按钮。
-- `loading` 保留焦点并阻止重复操作。在途时钮宽不变：进入在途一个 micro 之后，加载环在钮正中淡入、原有内容同刻淡出留位；不到一个 micro 就结束的请求什么都不闪，退出在途时两者交叉淡回。
+- 形态（`variant`）、语气（`tone`）与三种尺寸（`size`）三轴组合。
+- 支持文字、图标（`iconOnly`）、图标加文字与全宽（`fullWidth`）按钮。
+- `loading` 保留焦点并阻止重复操作。在途时钮宽不变：进入在途片刻之后，加载环在钮正中淡入、原有内容同刻淡出留位；转瞬即逝的请求什么都不闪，退出在途时两者交叉淡回。在途期间不再随悬停与按下换面；减弱动效下环不转，改以静止的点线圆环表达在途。
 - `as="a"` 保留原生链接能力。
 - 应用设为 `data-material="liquid"` 时，实心按钮在细指针悬停的一刻有一道光沿描边扫过一次；光只走描边、不进面，文字对比不受影响。粗指针、减弱动效与强制色下不播。
 
@@ -378,12 +460,11 @@ import { XhButton } from "@xihan-ui/vue";
 ### 最佳实践
 
 - 每个视图只保留一个主要操作。
-- 图标按钮必须提供 `aria-label`。
+- 图标按钮必须有可及名：根上写 `aria-label`，或在按钮里放一段[视觉隐藏](./visually-hidden)的文字；开发期挂载后两样都没有会报 `button.missing-name`。
 - 加载时保留原有标签，避免按钮宽度变化。
 
 ### 反模式
 
-- 不要使用按钮模拟普通链接。
 - 不要在按钮中嵌套可聚焦元素。
 
 ## API 参考
@@ -393,7 +474,7 @@ import { XhButton } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-button>` |
-| Vue 组件 | `XhButton` `XhButtonIndicator` `XhButtonLabel` `XhButtonPrefix` `XhButtonSuffix` |
+| Vue / React 组件 | `XhButton` `XhButtonIndicator` `XhButtonLabel` `XhButtonPrefix` `XhButtonSuffix` |
 | 状态机 | `buttonMachine` |
 | 皮肤 | `@xihan-ui/styles/button.css` |
 
@@ -404,12 +485,10 @@ import { XhButton } from "@xihan-ui/vue";
 | `type` | `'button' \| 'submit' \| 'reset'` |  |  |
 | `disabled` | `boolean` |  |  |
 | `loading` | `boolean` |  | 加载态：用 aria-disabled + 拦截事件表达，保留焦点。 |
-| `variant` | `ButtonVariant` |  | 变体：solid / subtle / outline / ghost / dashed / link，默认 solid——只有 Button 缺省品牌实心，其余触发器缺省中性。 dashed 与 outline 同一套面、描边改虚线；link 是不铺面的文字钮，悬停与按下加下划线。 |
+| `variant` | `ButtonVariant` |  | 形态：solid / subtle / outline / ghost / dashed / link，默认 solid——只有 Button 缺省品牌实心，其余触发器缺省中性。 dashed 与 outline 同一套面、描边改虚线；link 是不铺面的文字钮，悬停与按下加下划线。 |
 | `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `size` | `Size` |  |  |
-| `iconOnly` | `boolean` |  | 仅图标：左右内边距清零、宽高相等。宽度跟随当前尺寸档的高度， 不必把档位写进行内样式。图标按钮没有可见文字，作者须自行提供可及名。 |
-| `ariaLabel` | `string` |  | 作者写在根节点上的可及名（aria-label / aria-labelledby）。 宿主只把它们转告连接层，用于判断图标按钮是否有名字；属性本身仍由宿主写入根节点。 |
-| `ariaLabelledby` | `string` |  |  |
+| `iconOnly` | `boolean` |  | 仅图标：左右内边距清零、宽高相等。宽度跟随当前尺寸档的高度， 不必把档位写进行内样式。图标按钮没有可见文字，作者须自行提供可及名： 根上写 aria-label / aria-labelledby，或在按钮里放一段视觉隐藏的文字。 |
 | `fullWidth` | `boolean` |  | 撑满行宽：表单末尾的提交按钮与移动端常用。 |
 | `as` | `ButtonElement` |  | 渲染的标签，默认 button。 写为 a 时不再产出 type 与原生 disabled（两者在链接上无效），禁用改由 aria-disabled 表达， 点击仍被拦截。href 由作者自行提供。 |
 
@@ -465,8 +544,8 @@ import { XhButton } from "@xihan-ui/vue";
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
-| `root` | `aria-disabled` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
+| `root` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `indicator` | `aria-hidden` | 'true' |
 | `prefix` | `aria-hidden` | 'true' |
 | `suffix` | `aria-hidden` | 'true' |
@@ -488,14 +567,14 @@ import { XhButton } from "@xihan-ui/vue";
 | `root` | `data-icon-only` | ''（条件成立时才出现） |
 | `root` | `data-loading` | ''（条件成立时才出现） |
 | `root` | `data-pressed` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' \| 'dashed' \| 'link' |
 | `root` | `data-xh-action-control` | '' |
 | `root` | `data-xh-action-display` | 'always' |
 | `root` | `data-xh-action-profile` | 'icon' \| 'text' |
-| `root` | `data-xh-action-size` | props.size |
-| `root` | `data-xh-action-variant` | props.variant |
+| `root` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `root` | `data-xh-action-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' \| 'dashed' \| 'link' |
 | `root` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `indicator` | `data-loading` | ''（条件成立时才出现） |
 | `indicator` | `data-xh-loading-ring` | 'overlay' |
@@ -508,8 +587,8 @@ import { XhButton } from "@xihan-ui/vue";
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-button-bg` | `root` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`loading`<br>`xh-ink-surface` | `--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-loading`<br>`--xh-_action-variant-bg-rest` | button 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-button-bg-active` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | button 的 root 部件 background-color 覆盖槽。 |
 | `--xh-button-bg-hover` | `root` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | button 的 root 部件 background-color 覆盖槽。 |
+| `--xh-button-bg-pressed` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | button 的 root 部件 background-color 覆盖槽。 |
 | `--xh-button-fg` | `root` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-loading`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | button 的 root 部件 color 覆盖槽。 |
 | `--xh-button-font-size` | `root` | `font-size` | `default` | `--xh-_action-profile-font-size` | button 的 root 部件 font-size 覆盖槽。 |
 | `--xh-button-font-weight` | `root` | `font-weight` | `default` | `--xh-text-label-weight` | button 的 root 部件 font-weight 覆盖槽。 |

@@ -31,6 +31,22 @@ import { XhSignaturePadControl, XhSignaturePadPath, XhSignaturePadRoot } from "@
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSignaturePadControl, XhSignaturePadPath, XhSignaturePadRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSignaturePadRoot style={{ maxInlineSize: "22rem" }}>
+      {/* 画布是 svg，笔迹全落在它里面那一条 path 上 */}
+      <XhSignaturePadControl>
+        <XhSignaturePadPath />
+      </XhSignaturePadControl>
+    </XhSignaturePadRoot>
+  );
+}
+```
+
 ```html
 <xh-signature-pad>
   <div data-xh-part="root" style="max-inline-size: 22rem">
@@ -47,6 +63,12 @@ import { XhSignaturePadControl, XhSignaturePadPath, XhSignaturePadRoot } from "@
 加粗的是必需部件。
 
 `data-scope="signature-pad"`：**`root`** · `label` · **`control`** · `guide` · **`path`** · `undo-trigger` · `redo-trigger` · `clear-trigger` · `status` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、画布（先基准线、后笔迹）、清空按钮、状态，给了 `name` 再带表单影子；清空按钮的字与状态句取 translations。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+
+标准结构不铺的部件：`undo-trigger` · `redo-trigger`。
 
 ## 示例
 
@@ -79,6 +101,34 @@ import {
     <XhSignaturePadClearTrigger>清空</XhSignaturePadClearTrigger>
   </XhSignaturePadRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhSignaturePadClearTrigger,
+  XhSignaturePadControl,
+  XhSignaturePadGuide,
+  XhSignaturePadLabel,
+  XhSignaturePadPath,
+  XhSignaturePadRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSignaturePadRoot
+      translations={{ label: "手写签名", clearTrigger: "清空签名" }}
+      style={{ maxInlineSize: "22rem" }}
+    >
+      <XhSignaturePadLabel>请在下方签名</XhSignaturePadLabel>
+      <XhSignaturePadControl>
+        <XhSignaturePadGuide />
+        <XhSignaturePadPath />
+      </XhSignaturePadControl>
+      <XhSignaturePadClearTrigger>清空</XhSignaturePadClearTrigger>
+    </XhSignaturePadRoot>
+  );
+}
 ```
 
 ```html
@@ -145,6 +195,51 @@ import {
     </div>
   </form>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhSignaturePadClearTrigger,
+  XhSignaturePadControl,
+  XhSignaturePadGuide,
+  XhSignaturePadHiddenInput,
+  XhSignaturePadLabel,
+  XhSignaturePadPath,
+  XhSignaturePadRoot,
+  XhSignaturePadStatus,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <form
+      style={{ display: "flex", flexDirection: "column", gap: "12px", maxInlineSize: "22rem" }}
+      onSubmit={event => event.preventDefault()}
+    >
+      <XhSignaturePadRoot
+        name="signature"
+        required
+        translations={{ clearTrigger: "清空签名", statusEmpty: "尚未签名", statusSigned: "已签名" }}
+      >
+        <XhSignaturePadLabel>验收签名（必填）</XhSignaturePadLabel>
+        <XhSignaturePadControl>
+          <XhSignaturePadGuide />
+          <XhSignaturePadPath />
+        </XhSignaturePadControl>
+        <XhSignaturePadClearTrigger>清空</XhSignaturePadClearTrigger>
+        {/* 画布是一张图，签没签只能从这块活区域听出来；签上与清空都会播报一次 */}
+        <XhSignaturePadStatus />
+        {/* 表单影子视觉隐藏，但 required 会拦住空签名的提交 */}
+        <XhSignaturePadHiddenInput />
+      </XhSignaturePadRoot>
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhButton type="submit" variant="solid">提交</XhButton>
+        <XhButton type="reset" variant="outline">重置</XhButton>
+      </div>
+    </form>
+  );
+}
 ```
 
 ```html
@@ -217,6 +312,32 @@ import { XhSignaturePadControl, XhSignaturePadGuide, XhSignaturePadPath, XhSigna
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSignaturePadControl, XhSignaturePadGuide, XhSignaturePadPath, XhSignaturePadRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxInlineSize: "22rem" }}>
+      {/* 默认：4px 恒定粗细，压感不参与 */}
+      <XhSignaturePadRoot>
+        <XhSignaturePadControl>
+          <XhSignaturePadGuide />
+          <XhSignaturePadPath />
+        </XhSignaturePadControl>
+      </XhSignaturePadRoot>
+      {/* 粗笔加重压感：起笔厚、划快了收细 */}
+      <XhSignaturePadRoot drawing={{ size: 10, thinning: 0.8 }}>
+        <XhSignaturePadControl>
+          <XhSignaturePadGuide />
+          <XhSignaturePadPath />
+        </XhSignaturePadControl>
+      </XhSignaturePadRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 16px; max-inline-size: 22rem">
   <!-- 默认：4px 恒定粗细，压感不参与 -->
@@ -284,6 +405,44 @@ const translations = { clearTrigger: "清空签名" };
     </XhSignaturePadRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhSignaturePadClearTrigger,
+  XhSignaturePadControl,
+  XhSignaturePadGuide,
+  XhSignaturePadLabel,
+  XhSignaturePadPath,
+  XhSignaturePadRoot,
+} from "@xihan-ui/react";
+
+// 钮上的字要包含在读屏名里：名字取 translations，给一句以可见字开头的中文
+const translations = { clearTrigger: "清空签名" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxInlineSize: "22rem" }}>
+      <XhSignaturePadRoot readOnly translations={translations}>
+        <XhSignaturePadLabel>只读</XhSignaturePadLabel>
+        <XhSignaturePadControl>
+          <XhSignaturePadGuide />
+          <XhSignaturePadPath />
+        </XhSignaturePadControl>
+        <XhSignaturePadClearTrigger>清空</XhSignaturePadClearTrigger>
+      </XhSignaturePadRoot>
+      <XhSignaturePadRoot disabled translations={translations}>
+        <XhSignaturePadLabel>禁用</XhSignaturePadLabel>
+        <XhSignaturePadControl>
+          <XhSignaturePadGuide />
+          <XhSignaturePadPath />
+        </XhSignaturePadControl>
+        <XhSignaturePadClearTrigger>清空</XhSignaturePadClearTrigger>
+      </XhSignaturePadRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -364,6 +523,50 @@ function onDrawEnd(details: { paths: string[]; svg: string }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhSignaturePadClearTrigger,
+  XhSignaturePadControl,
+  XhSignaturePadGuide,
+  XhSignaturePadPath,
+  XhSignaturePadRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [size, setSize] = useState(0);
+
+  return (
+    <>
+      <XhSignaturePadRoot
+        // 钮上的字要包含在读屏名里：名字取 translations，给一句以可见字开头的中文
+        translations={{ clearTrigger: "清空签名" }}
+        style={{ maxInlineSize: "22rem" }}
+        // 签名定稿才发一次：抬笔、清空与表单重置三条路径都会走到这里
+        onDrawEnd={details => setSize(details.svg.length)}
+      >
+        {({ empty }) => (
+          <>
+            <XhSignaturePadControl>
+              <XhSignaturePadGuide />
+              <XhSignaturePadPath />
+            </XhSignaturePadControl>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <XhSignaturePadClearTrigger>清空</XhSignaturePadClearTrigger>
+              {/* 空签名与「签了但很潦草」是两回事，前者应该在客户端就挡住 */}
+              <XhButton variant="solid" size="sm" disabled={empty}>提交</XhButton>
+            </div>
+          </>
+        )}
+      </XhSignaturePadRoot>
+      <span data-demo-output>{`SVG ${size} 字节`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-signature-pad id="xh-signature-export">
   <div data-xh-part="root" style="max-inline-size: 22rem">
@@ -430,6 +633,39 @@ const translations = { undoTrigger: "撤销上一笔", redoTrigger: "重做一�
     </div>
   </XhSignaturePadRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhSignaturePadClearTrigger,
+  XhSignaturePadControl,
+  XhSignaturePadGuide,
+  XhSignaturePadPath,
+  XhSignaturePadRedoTrigger,
+  XhSignaturePadRoot,
+  XhSignaturePadUndoTrigger,
+} from "@xihan-ui/react";
+
+// 钮上的字要包含在读屏名里：名字取 translations，给一句以可见字开头的中文
+const translations = { undoTrigger: "撤销上一笔", redoTrigger: "重做一笔", clearTrigger: "清空签名" };
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSignaturePadRoot translations={translations} style={{ maxInlineSize: "22rem" }}>
+      <XhSignaturePadControl>
+        <XhSignaturePadGuide />
+        <XhSignaturePadPath />
+      </XhSignaturePadControl>
+      <div style={{ display: "flex", gap: "var(--xh-space-2)" }}>
+        <XhSignaturePadUndoTrigger>撤销</XhSignaturePadUndoTrigger>
+        <XhSignaturePadRedoTrigger>重做</XhSignaturePadRedoTrigger>
+        {/* 清空也是一步：误清之后按撤销能把整份签名找回来 */}
+        <XhSignaturePadClearTrigger>清空</XhSignaturePadClearTrigger>
+      </div>
+    </XhSignaturePadRoot>
+  );
+}
 ```
 
 ```html
@@ -513,6 +749,56 @@ function onValueChange(details: { value: SignaturePadValue }) {
 </template>
 ```
 
+```tsx
+import type { SignaturePadStroke, SignaturePadValue } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhSignaturePadControl,
+  XhSignaturePadGuide,
+  XhSignaturePadPath,
+  XhSignaturePadRoot,
+  XhSignaturePadUndoTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+function line(points: [number, number][]): SignaturePadStroke {
+  return { points: points.map(([x, y]) => ({ x, y, pressure: 0.5 })) };
+}
+
+// 上一次存下的签名：逐笔的点加上当时的坐标系，画布宽窄不同也按比例铺开
+const saved: SignaturePadValue = {
+  surface: { width: 352, height: 141 },
+  strokes: [
+    line([[40, 90], [60, 60], [80, 50], [95, 70], [100, 95], [115, 70], [140, 55], [160, 80], [175, 95], [200, 70]]),
+    line([[215, 95], [240, 60], [260, 55], [270, 80], [290, 90], [312, 70]]),
+  ],
+};
+
+export default function Demo(): ReactNode {
+  const [strokes, setStrokes] = useState(saved.strokes.length);
+
+  return (
+    <>
+      <XhSignaturePadRoot
+        defaultValue={saved}
+        // 钮上的字要包含在读屏名里：名字取 translations，给一句以可见字开头的中文
+        translations={{ undoTrigger: "撤销上一笔" }}
+        style={{ maxInlineSize: "22rem" }}
+        // 定稿的数据原样存下即可，下次回显时交回 defaultValue
+        onValueChange={details => setStrokes(details.value.strokes.length)}
+      >
+        <XhSignaturePadControl>
+          <XhSignaturePadGuide />
+          <XhSignaturePadPath />
+        </XhSignaturePadControl>
+        <XhSignaturePadUndoTrigger>撤销</XhSignaturePadUndoTrigger>
+      </XhSignaturePadRoot>
+      <span data-demo-output>{`共 ${strokes} 笔`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-signature-pad id="xh-signature-restore">
   <div data-xh-part="root" style="max-inline-size: 22rem">
@@ -568,16 +854,16 @@ function onValueChange(details: { value: SignaturePadValue }) {
 - 笔迹是 SVG 填充路径，放大不模糊；每一笔是同一条路径上的一条子路径。
 - 第一笔落下时测量一次画布并固定这套坐标，画布的 `viewBox` 与导出的 SVG 都使用它：容器变宽变窄时，已有笔迹跟随缩放而不是停留在原像素上错位。清空后重新测量。
 - `drawing` 一组选项调整笔画外形：`size` 决定粗细，`thinning` 让粗细随压感变化，`simulatePressure` 决定压感取设备值还是按落笔速度计算。
-- 签名数据 `value` 是逐笔的点加上笔迹坐标系（`{ strokes, surface }`），无损：原样存下，编辑页交回 `defaultValue` 即回显，之后照常续写、撤销与重做；提供 `value` 即受控，定稿只经 `value-change` 送出。导出的 SVG 是它的一种画法，轮廓已偏移成填充面，读不回逐笔的点，所以回显要存数据而不是 SVG。
-- 撤销与重做以一步为单位：一笔、一次清空都是一步，误清之后撤销能找回整份签名。再落一笔或清空后重做栈作废；宿主从外面换了一份签名（受控写回另一条记录、换了 `defaultValue` 后重置）时撤销与重做栈一并作废。落笔途中不认撤销与重做。
-- 带 `name` 即参与表单提交，提交的是一份独立的 SVG 文档；表单重置回到 `defaultValue`（未提供时清空画布）并清掉撤销历史。
-- 笔迹变化时发出 `draw`，签名定稿时发出 `draw-end` 与 `value-change`：抬笔、清空、撤销、重做、表单重置都发出，落笔途中逐点只发 `draw`。按 `draw-end` 缓存待提交的 SVG 不会取到过期版本。
+- 签名数据 `value` 是逐笔的点加上笔迹坐标系（`{ strokes, surface }`），无损：交回 `defaultValue` 回显之后照常续写、撤销与重做。导出的 SVG 是它的一种画法，轮廓已偏移成填充面，读不回逐笔的点。
+- 撤销与重做以一步为单位，一笔、一次清空都是一步，误清之后撤销能找回整份签名。宿主从外面换了一份签名（受控写回另一条记录、换了 `defaultValue` 后重置）时撤销与重做栈一并作废；落笔途中不认撤销与重做。
+- 表单提交的是一份独立的 SVG 文档；表单重置时一并清掉撤销历史。
 - 指针划出画布甚至划出窗口都持续跟随，抬起即收笔；落笔的指针被捕获，手掌与第二根手指的移动不会续进这一笔。
-- 画布是一块字段外壳：静息不填底 + `--xh-border-control` 描边 + 4px 控件圆角、无影；落笔时描边加深，只读只换淡底，禁用退到 `--xh-border-default` + `--xh-bg-subtle`。画布按宽高比撑高，吃不下字段家族配方钉死的控件行高，因此外壳按同一套字段规则自绘。
+- 画布是一块字段外壳：静息字段底 + `--xh-border-control` 描边 + 控件圆角、无影；落笔时描边加深，只读只换淡底，禁用退到 `--xh-border-default` + `--xh-bg-subtle`。画布按宽高比撑高，不受控件行高约束。
 - 标签走字段标签档（14 / 500 / `--xh-fg-default`），贴画布 `--xh-space-1`；状态句是说明角色（13 / `--xh-fg-muted`）。
-- 清空按钮走 Action Control text 档 sm：缺省 `outline` 描边，白底承载阶梯悬停 100 → 按下 200，按下缩放并换底；空画布时只把静息前景压淡，按钮照常可按。
-- 撤销与重做按钮与清空按钮同一身份；没有可撤销、可重做的一步时投影 `aria-disabled` 与家族置灰面，焦点仍留在钮上。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，接着是画布（基准线与笔迹）、清空按钮与状态，给了 `name` 再带表单影子；清空按钮的字与状态句取 translations。撤销与重做按钮不在其中，要用时手写结构。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+- 清空按钮是 sm 尺寸的描边文字按钮，悬停与按下逐级换底；空画布时只把静息前景压淡，按钮照常可按。
+- 撤销与重做按钮与清空按钮同一副外观；没有可撤销、可重做的一步时置灰。
+- 画布这一族部件必须落在特定标签上，写错不报错，但画不出来：`control` 是 `<svg>`，`guide` 与 `path` 是 `control` 里的 `<line>` 与 `<path>`，`undo-trigger`、`redo-trigger`、`clear-trigger` 是原生 `<button>`，`hidden-input` 是原生 `<input>`。Vue 的 `XhSignaturePadGuide` 与 `XhSignaturePadPath` 同样要写在 `XhSignaturePadControl` 里：SVG 命名空间由这棵子树带下，移出去就成了 HTML 元素。`viewBox` 由组件写入，`control` 上不要再写。
+- `status` 部件里不必自己写字：节点为空时由适配器填入语言包里的文案，写了文字以作者的为准。
 
 ### 组合
 
@@ -585,27 +871,10 @@ function onValueChange(details: { value: SignaturePadValue }) {
 - 放入[表单](./form)，提供 `name` 后随表单提交与重置。
 - 与[对话框](./dialog)搭配做签名确认：确认按钮的可用状态读取 `empty`。
 
-### 节点形状是硬约束
-
-画布这一族部件必须落在特定标签上，写错不报错，但无法绘制：
-
-- `control` 必须是 `<svg>`；
-- `guide` 必须是 `control` 内的 `<line>`；
-- `path` 必须是 `control` 内的 `<path>`；
-- `undo-trigger`、`redo-trigger`、`clear-trigger` 必须是原生 `<button>`，`hidden-input` 必须是原生 `<input>`。
-
-`viewBox` 由组件写入，作者不要在 `control` 上再写。
-
-### 两个适配器的分工
-
-- Vue：`XhSignaturePadRoot` 的默认插槽给出 `value` / `empty` / `paths` / `drawing` / `canUndo` / `canRedo` / `statusText` 与 `toSvg()` / `clear()` / `undo()` / `redo()`，签名数据走 `v-model:value`；也可以用 `useSignaturePad()` 自行获取。`XhSignaturePadGuide` 与 `XhSignaturePadPath` 必须写在 `XhSignaturePadControl` 内：SVG 命名空间由该子树带下，移出后会成为 HTML 元素，无法绘制。
-- Web Components：结构由作者编写（Light DOM，不投影插槽）。`<xh-signature-pad>` 上有 `clear()`、`undo()`、`redo()`、`toSvg()` 与只读的 `empty` / `canUndo` / `canRedo`；`value` / `defaultValue` 是对象，只走 property。提交前取签名用 `toSvg()`，不需要缓存上一次 `draw-end`。
-- 两侧的 `status` 部件内都不需要自行写文字：节点为空时由适配器填入语言包里的文案；写了文字则以作者的为准。
-
 ### 最佳实践
 
 - 给清空按钮一句可见文字或稳定的图标语义，不只依靠一个叉。
-- 清空之后安置焦点：按钮被禁用或收起时焦点会回到 `<body>`，键盘用户每清空一次就丢失一次位置。要么让按钮始终可按（本组件的默认做法），要么清空后显式把焦点交给下一个落点。
+- 自定义清空按钮时不要在空画布上禁用或收起它，否则焦点会回到 `<body>`，键盘用户每清空一次就丢失一次位置；确需收起时，清空后显式把焦点交给下一个落点。
 - 提交前用 `empty` 拦截：空签名与潦草签名是两回事，前者应在客户端拦截。
 - 需要缓存待提交的 SVG 时按 `draw-end` 缓存：清空与表单重置同样会发出它，缓存不会停留在旧版本。不要嗅探清空按钮的点击。
 - 存储的是 SVG 文本，不是位图。需要位图时在服务端渲染，不在前端截屏。
@@ -614,7 +883,6 @@ function onValueChange(details: { value: SignaturePadValue }) {
 ### 反模式
 
 - 把画布做得很窄：手写需要面积，过窄的画布只会产生无法辨认的字迹。
-- 让签名成为唯一的确认方式却不提供替代路径，这是可达性问题。
 - 把签名图当作身份凭证。它证明的是有人在画布上书写过，不是书写者的身份。
 
 ## API 参考
@@ -624,8 +892,8 @@ function onValueChange(details: { value: SignaturePadValue }) {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-signature-pad>` |
-| Vue 组件 | `XhSignaturePadClearTrigger` `XhSignaturePadControl` `XhSignaturePadGuide` `XhSignaturePadHiddenInput` `XhSignaturePadLabel` `XhSignaturePadPath` `XhSignaturePadRedoTrigger` `XhSignaturePadRoot` `XhSignaturePadStatus` `XhSignaturePadUndoTrigger` |
-| 组合式函数 | `useSignaturePad` |
+| Vue / React 组件 | `XhSignaturePadClearTrigger` `XhSignaturePadControl` `XhSignaturePadGuide` `XhSignaturePadHiddenInput` `XhSignaturePadLabel` `XhSignaturePadPath` `XhSignaturePadRedoTrigger` `XhSignaturePadRoot` `XhSignaturePadStatus` `XhSignaturePadUndoTrigger` |
+| Vue 组合式函数 | `useSignaturePad` |
 | 状态机 | `signaturePadMachine` |
 | 皮肤 | `@xihan-ui/styles/signature-pad.css` |
 
@@ -651,14 +919,14 @@ function onValueChange(details: { value: SignaturePadValue }) {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `draw` | `SignaturePadDrawDetails` | 笔迹变化时通知一次（含清空、撤销、重做与表单重置）；detail 为 `{ paths: string[], path: string }` |
 | `draw-end` | `SignaturePadDrawEndDetails` | 签名定稿时通知一次（抬笔、清空、撤销、重做、表单重置）；detail 为 `{ paths: string[], svg: string }`，svg 可直接存储 |
 | `value-change` | `SignaturePadValueChangeDetails` | 签名数据定稿，时机同 draw-end；detail 为 `{ value: { strokes, surface } }`，可原样存下再赋回 defaultValue 回显 |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 
 ### 插槽
 
@@ -739,12 +1007,12 @@ function onValueChange(details: { value: SignaturePadValue }) {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `control` | `aria-label` | props.ariaLabel |
-| `control` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `control` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `control` | `role` | 'img' |
 | `guide` | `aria-hidden` | 'true' |
-| `undo-trigger` | `aria-disabled` | 'true' \| undefined |
+| `undo-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `undo-trigger` | `aria-label` | translations.undoTrigger |
-| `redo-trigger` | `aria-disabled` | 'true' \| undefined |
+| `redo-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `redo-trigger` | `aria-label` | translations.redoTrigger |
 | `clear-trigger` | `aria-label` | translations.clearTrigger |
 | `status` | `aria-atomic` | 'true' |
@@ -758,7 +1026,7 @@ function onValueChange(details: { value: SignaturePadValue }) {
 - 画布的名称来自 `label` 部件；未渲染标题时退回 `translations.label`。
 - 是否已签名由 `status` 部件播报。画布是 `role="img"`，名称固定，签名、清空、表单重置后读屏读出的都是同一句，用户无法确认笔迹是否保留。`status` 是 `role="status"` 的活动区域，值每变一次播报一次，文案使用 `translations.statusEmpty` / `translations.statusSigned`。要求签名的表单请渲染它。
 - 基准线是纯画面，带 `aria-hidden`，读屏不读。没有 `translations.guide` 文案：给装饰线命名只会增加无信息量的播报。
-- 撤销、重做与清空按钮都是原生 `<button>`，Enter / Space 由平台激活；按钮内只有图标时读屏读 `translations.undoTrigger` / `translations.redoTrigger` / `translations.clearTrigger`。
+- 撤销、重做与清空按钮都是原生 `<button>`；按钮内只有图标时读屏读 `translations.undoTrigger` / `translations.redoTrigger` / `translations.clearTrigger`。
 - 撤销、重做没东西可做时用 `aria-disabled` 而不是原生 `disabled`：刚把最后一笔撤掉的那颗钮若变成原生禁用，焦点会掉回 `<body>`，键盘用户每撤到头一次就丢失一次位置。整块禁用或只读时三颗按钮才走原生 `disabled`。
 
 ## 样式参考
@@ -831,13 +1099,13 @@ function onValueChange(details: { value: SignaturePadValue }) {
 | `--xh-signature-pad-border-drawing` | `control` | `border-color` | `drawing` | `--xh-border-control-focus` | signature-pad 的 control 部件 border-color 覆盖槽。 |
 | `--xh-signature-pad-border-hover` | `control` | `border-color` | `disabled`<br>`drawing`<br>`hover`<br>`invalid`<br>`not([data-disabled])`<br>`not([data-drawing])`<br>`not([data-invalid])`<br>`not([data-readonly])`<br>`readonly` | `--xh-border-strong` | signature-pad 的 control 部件 border-color 覆盖槽。 |
 | `--xh-signature-pad-clear-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-rest` | signature-pad 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-signature-pad-clear-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | signature-pad 的 clear-trigger 部件 background-color 覆盖槽。 |
 | `--xh-signature-pad-clear-bg-disabled` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | signature-pad 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-signature-pad-clear-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | signature-pad 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-signature-pad-clear-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | signature-pad 的 clear-trigger 部件 background-color 覆盖槽。 |
 | `--xh-signature-pad-clear-border` | `clear-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-focus-visible`<br>`--xh-_action-variant-border-rest` | signature-pad 的 clear-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-signature-pad-clear-border-hover` | `clear-trigger` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed` | signature-pad 的 clear-trigger 部件 border-color 覆盖槽。 |
 | `--xh-signature-pad-clear-fg` | `clear-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | signature-pad 的 clear-trigger 部件 color 覆盖槽。 |
-| `--xh-signature-pad-clear-fg-empty` | `clear-trigger` | `color` | `empty` | `--xh-fg-muted` | signature-pad 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-signature-pad-clear-fg-empty` | `clear-trigger` | `color` | `empty`<br>`focus-visible` | `--xh-fg-muted` | signature-pad 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-signature-pad-clear-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-_action-profile-font-size` | signature-pad 的 clear-trigger 部件 font-size 覆盖槽。 |
 | `--xh-signature-pad-clear-gap` | `clear-trigger` | `gap` | `default` | `--xh-_action-profile-gap` | signature-pad 的 clear-trigger 部件 gap 覆盖槽。 |
 | `--xh-signature-pad-clear-h` | `clear-trigger` | `block-size` | `default` | `--xh-_action-profile-visual-size` | signature-pad 的 clear-trigger 部件 block-size 覆盖槽。 |

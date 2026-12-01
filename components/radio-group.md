@@ -37,6 +37,28 @@ const plans = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRadioGroupRoot } from "@xihan-ui/react";
+
+const plans = [
+  { value: "free", label: "免费版" },
+  { value: "standard", label: "标准版" },
+  { value: "pro", label: "专业版" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadioGroupRoot
+      collection={plans}
+      defaultValue="standard"
+      label="套餐"
+      name="plan"
+    />
+  );
+}
+```
+
 ```html
 <xh-radio-group default-value="standard" name="plan">
   <div data-xh-part="root">
@@ -65,6 +87,10 @@ const plans = [
 加粗的是必需部件。
 
 `data-scope="radio-group"`：`root` · `label` · `thumb` · `item` · `item-icon` · `item-text` · `item-description` · `indicator` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+`label` 给标题文字，segmented 形态在条目之前铺滑块，每个条目带表单影子、圆圈、图标、文字与说明。Web Components 里标题与条目文字可以写在宿主的直接子节点上接管：`slot="label"`、`slot="item:<值>"`。
 
 ## 示例
 
@@ -99,6 +125,38 @@ const plan = ref<string | null>("free");
   <XhButton variant="outline" size="sm" @click="plan = null">清空</XhButton>
   <span data-demo-output>当前：{{ plan ?? "（未选）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhRadioGroupItem,
+  XhRadioGroupItemText,
+  XhRadioGroupLabel,
+  XhRadioGroupRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [plan, setPlan] = useState<string | null>("free");
+
+  return (
+    <>
+      <XhRadioGroupRoot value={plan} onValueChange={details => setPlan(details.value)}>
+        <XhRadioGroupLabel>套餐</XhRadioGroupLabel>
+        <XhRadioGroupItem value="free">
+          <XhRadioGroupItemText>免费版</XhRadioGroupItemText>
+        </XhRadioGroupItem>
+        <XhRadioGroupItem value="standard">
+          <XhRadioGroupItemText>标准版</XhRadioGroupItemText>
+        </XhRadioGroupItem>
+      </XhRadioGroupRoot>
+      <XhButton variant="outline" size="sm" onClick={() => setPlan(null)}>清空</XhButton>
+      <span data-demo-output>{`当前：${plan ?? "（未选）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -168,6 +226,28 @@ const sizes = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRadioGroupRoot } from "@xihan-ui/react";
+
+const sizes = [
+  { value: "sm", label: "小" },
+  { value: "md", label: "中" },
+  { value: "lg", label: "大" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadioGroupRoot
+      collection={sizes}
+      defaultValue="md"
+      label="尺寸"
+      orientation="horizontal"
+    />
+  );
+}
+```
+
 ```html
 <xh-radio-group default-value="md" orientation="horizontal">
   <div data-xh-part="root">
@@ -191,14 +271,23 @@ const sizes = [
 </xh-radio-group>
 ```
 
-### 禁用
+### 语气、尺寸与状态
 
-单项禁用后不可点击，方向键也跳过它；整组禁用则每一项都随之禁用
+tone 决定选中圆点使用哪族颜色；size 改变条目间距与字号，不写即默认中档；单项禁用后不可点击、方向键也跳过它，整组禁用则每一项都随之禁用
 
 ```vue
 <script setup lang="ts">
 import { XhRadioGroupRoot } from "@xihan-ui/vue";
 
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+const answers = [
+  { value: "yes", label: "选中" },
+  { value: "no", label: "未选" },
+];
+const sizePlans = [
+  { value: "free", label: "免费版" },
+  { value: "standard", label: "标准版" },
+];
 const plans = [
   { value: "free", label: "免费版" },
   { value: "pro", label: "专业版", disabled: true },
@@ -210,333 +299,299 @@ const openPlans = [
 </script>
 
 <template>
-  <XhRadioGroupRoot :collection="plans" default-value="free" label="单项禁用" />
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap">
+      <XhRadioGroupRoot
+        v-for="t in tones"
+        :key="t"
+        :collection="answers"
+        :label="t"
+        :tone="t"
+        default-value="yes"
+      />
+    </div>
 
-  <XhRadioGroupRoot
-    :collection="openPlans"
-    default-value="free"
-    disabled
-    label="整组禁用"
-  />
+    <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap; align-items: flex-start">
+      <XhRadioGroupRoot
+        :collection="sizePlans"
+        default-value="standard"
+        label="sm"
+        size="sm"
+      />
+
+      <XhRadioGroupRoot :collection="sizePlans" default-value="standard" label="缺省" />
+
+      <XhRadioGroupRoot
+        :collection="sizePlans"
+        default-value="standard"
+        label="lg"
+        size="lg"
+      />
+    </div>
+
+    <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap; align-items: flex-start">
+      <XhRadioGroupRoot :collection="plans" default-value="free" label="单项禁用" />
+
+      <XhRadioGroupRoot
+        :collection="openPlans"
+        default-value="free"
+        disabled
+        label="整组禁用"
+      />
+    </div>
+  </div>
 </template>
 ```
 
-```html
-<xh-radio-group default-value="free">
-  <div data-xh-part="root">
-    <span data-xh-part="label">单项禁用</span>
-    <div data-xh-part="item" value="free">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">免费版</span>
-    </div>
-    <div data-xh-part="item" value="pro" aria-disabled="true">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">专业版</span>
-    </div>
-  </div>
-</xh-radio-group>
-
-<xh-radio-group default-value="free" disabled>
-  <div data-xh-part="root">
-    <span data-xh-part="label">整组禁用</span>
-    <div data-xh-part="item" value="free">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">免费版</span>
-    </div>
-    <div data-xh-part="item" value="pro">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">专业版</span>
-    </div>
-  </div>
-</xh-radio-group>
-```
-
-### 颜色
-
-tone 决定选中圆点使用哪族颜色，六种语气各一组
-
-```vue
-<script setup lang="ts">
-import { XhRadioGroupRoot } from "@xihan-ui/vue";
+```tsx
+import type { ReactNode } from "react";
+import { XhRadioGroupRoot } from "@xihan-ui/react";
 
 const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
 const answers = [
   { value: "yes", label: "选中" },
   { value: "no", label: "未选" },
 ];
-</script>
-
-<template>
-  <div style="display: flex; gap: 32px; flex-wrap: wrap">
-    <XhRadioGroupRoot
-      v-for="t in tones"
-      :key="t"
-      :collection="answers"
-      :label="t"
-      :tone="t"
-      default-value="yes"
-    />
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; gap: 32px; flex-wrap: wrap">
-  <xh-radio-group tone="brand" default-value="yes">
-    <div data-xh-part="root">
-      <span data-xh-part="label">brand</span>
-      <div data-xh-part="item" value="yes">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">选中</span>
-      </div>
-      <div data-xh-part="item" value="no">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">未选</span>
-      </div>
-    </div>
-  </xh-radio-group>
-  <xh-radio-group tone="neutral" default-value="yes">
-    <div data-xh-part="root">
-      <span data-xh-part="label">neutral</span>
-      <div data-xh-part="item" value="yes">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">选中</span>
-      </div>
-      <div data-xh-part="item" value="no">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">未选</span>
-      </div>
-    </div>
-  </xh-radio-group>
-  <xh-radio-group tone="success" default-value="yes">
-    <div data-xh-part="root">
-      <span data-xh-part="label">success</span>
-      <div data-xh-part="item" value="yes">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">选中</span>
-      </div>
-      <div data-xh-part="item" value="no">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">未选</span>
-      </div>
-    </div>
-  </xh-radio-group>
-  <xh-radio-group tone="warning" default-value="yes">
-    <div data-xh-part="root">
-      <span data-xh-part="label">warning</span>
-      <div data-xh-part="item" value="yes">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">选中</span>
-      </div>
-      <div data-xh-part="item" value="no">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">未选</span>
-      </div>
-    </div>
-  </xh-radio-group>
-  <xh-radio-group tone="danger" default-value="yes">
-    <div data-xh-part="root">
-      <span data-xh-part="label">danger</span>
-      <div data-xh-part="item" value="yes">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">选中</span>
-      </div>
-      <div data-xh-part="item" value="no">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">未选</span>
-      </div>
-    </div>
-  </xh-radio-group>
-  <xh-radio-group tone="info" default-value="yes">
-    <div data-xh-part="root">
-      <span data-xh-part="label">info</span>
-      <div data-xh-part="item" value="yes">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">选中</span>
-      </div>
-      <div data-xh-part="item" value="no">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">未选</span>
-      </div>
-    </div>
-  </xh-radio-group>
-</div>
-```
-
-### 尺寸
-
-size 改变条目间距与字号，不写即默认中档
-
-```vue
-<script setup lang="ts">
-import { XhRadioGroupRoot } from "@xihan-ui/vue";
-
-const plans = [
+const sizePlans = [
   { value: "free", label: "免费版" },
   { value: "standard", label: "标准版" },
 ];
-</script>
-
-<template>
-  <div style="display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start">
-    <XhRadioGroupRoot
-      :collection="plans"
-      default-value="standard"
-      label="sm"
-      size="sm"
-    />
-
-    <XhRadioGroupRoot :collection="plans" default-value="standard" label="缺省" />
-
-    <XhRadioGroupRoot
-      :collection="plans"
-      default-value="standard"
-      label="lg"
-      size="lg"
-    />
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start">
-  <xh-radio-group default-value="standard" size="sm">
-    <div data-xh-part="root">
-      <span data-xh-part="label">sm</span>
-      <div data-xh-part="item" value="free">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">免费版</span>
-      </div>
-      <div data-xh-part="item" value="standard">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">标准版</span>
-      </div>
-    </div>
-  </xh-radio-group>
-
-  <xh-radio-group default-value="standard">
-    <div data-xh-part="root">
-      <span data-xh-part="label">缺省</span>
-      <div data-xh-part="item" value="free">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">免费版</span>
-      </div>
-      <div data-xh-part="item" value="standard">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">标准版</span>
-      </div>
-    </div>
-  </xh-radio-group>
-
-  <xh-radio-group default-value="standard" size="lg">
-    <div data-xh-part="root">
-      <span data-xh-part="label">lg</span>
-      <div data-xh-part="item" value="free">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">免费版</span>
-      </div>
-      <div data-xh-part="item" value="standard">
-        <input data-xh-part="hidden-input" />
-        <span data-xh-part="indicator"></span>
-        <span data-xh-part="item-text">标准版</span>
-      </div>
-    </div>
-  </xh-radio-group>
-</div>
-```
-
-### 数据驱动
-
-数据字段的命名由数据决定，映射为条目的值、文本与禁用即可
-
-```vue
-<script setup lang="ts">
-import { XhRadioGroupRoot } from "@xihan-ui/vue";
-import { computed, ref } from "vue";
-
-const level = ref<string | null>("p1");
-const levels = [
-  { code: "p0", text: "紧急", locked: false },
-  { code: "p1", text: "高", locked: false },
-  { code: "p2", text: "普通", locked: false },
-  { code: "p3", text: "低", locked: true },
+const plans = [
+  { value: "free", label: "免费版" },
+  { value: "pro", label: "专业版", disabled: true },
 ];
-const collection = computed(() =>
-  levels.map(lv => ({ value: lv.code, label: lv.text, disabled: lv.locked })),
-);
-</script>
+const openPlans = [
+  { value: "free", label: "免费版" },
+  { value: "pro", label: "专业版" },
+];
 
-<template>
-  <XhRadioGroupRoot
-    v-model:value="level"
-    :collection="collection"
-    label="优先级"
-    name="level"
-    orientation="horizontal"
-  />
-  <span data-demo-output>当前：{{ level ?? "（未选）" }}</span>
-</template>
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", gap: "var(--xh-space-8)", flexWrap: "wrap" }}>
+        {tones.map(t => (
+          <XhRadioGroupRoot
+            key={t}
+            collection={answers}
+            label={t}
+            tone={t}
+            defaultValue="yes"
+          />
+        ))}
+      </div>
+
+      <div style={{ display: "flex", gap: "var(--xh-space-8)", flexWrap: "wrap", alignItems: "flex-start" }}>
+        <XhRadioGroupRoot
+          collection={sizePlans}
+          defaultValue="standard"
+          label="sm"
+          size="sm"
+        />
+
+        <XhRadioGroupRoot collection={sizePlans} defaultValue="standard" label="缺省" />
+
+        <XhRadioGroupRoot
+          collection={sizePlans}
+          defaultValue="standard"
+          label="lg"
+          size="lg"
+        />
+      </div>
+
+      <div style={{ display: "flex", gap: "var(--xh-space-8)", flexWrap: "wrap", alignItems: "flex-start" }}>
+        <XhRadioGroupRoot collection={plans} defaultValue="free" label="单项禁用" />
+
+        <XhRadioGroupRoot
+          collection={openPlans}
+          defaultValue="free"
+          disabled
+          label="整组禁用"
+        />
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
-<!-- 数据里的 code 落成条目的 value，text 落成 item-text，locked 落成 aria-disabled -->
-<xh-radio-group id="radio-options" value="p1" name="level" orientation="horizontal">
-  <div data-xh-part="root">
-    <span data-xh-part="label">优先级</span>
-    <div data-xh-part="item" value="p0">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">紧急</span>
-    </div>
-    <div data-xh-part="item" value="p1">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">高</span>
-    </div>
-    <div data-xh-part="item" value="p2">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">普通</span>
-    </div>
-    <div data-xh-part="item" value="p3" aria-disabled="true">
-      <input data-xh-part="hidden-input" />
-      <span data-xh-part="indicator"></span>
-      <span data-xh-part="item-text">低</span>
-    </div>
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap">
+    <xh-radio-group tone="brand" default-value="yes">
+      <div data-xh-part="root">
+        <span data-xh-part="label">brand</span>
+        <div data-xh-part="item" value="yes">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">选中</span>
+        </div>
+        <div data-xh-part="item" value="no">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">未选</span>
+        </div>
+      </div>
+    </xh-radio-group>
+    <xh-radio-group tone="neutral" default-value="yes">
+      <div data-xh-part="root">
+        <span data-xh-part="label">neutral</span>
+        <div data-xh-part="item" value="yes">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">选中</span>
+        </div>
+        <div data-xh-part="item" value="no">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">未选</span>
+        </div>
+      </div>
+    </xh-radio-group>
+    <xh-radio-group tone="success" default-value="yes">
+      <div data-xh-part="root">
+        <span data-xh-part="label">success</span>
+        <div data-xh-part="item" value="yes">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">选中</span>
+        </div>
+        <div data-xh-part="item" value="no">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">未选</span>
+        </div>
+      </div>
+    </xh-radio-group>
+    <xh-radio-group tone="warning" default-value="yes">
+      <div data-xh-part="root">
+        <span data-xh-part="label">warning</span>
+        <div data-xh-part="item" value="yes">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">选中</span>
+        </div>
+        <div data-xh-part="item" value="no">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">未选</span>
+        </div>
+      </div>
+    </xh-radio-group>
+    <xh-radio-group tone="danger" default-value="yes">
+      <div data-xh-part="root">
+        <span data-xh-part="label">danger</span>
+        <div data-xh-part="item" value="yes">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">选中</span>
+        </div>
+        <div data-xh-part="item" value="no">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">未选</span>
+        </div>
+      </div>
+    </xh-radio-group>
+    <xh-radio-group tone="info" default-value="yes">
+      <div data-xh-part="root">
+        <span data-xh-part="label">info</span>
+        <div data-xh-part="item" value="yes">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">选中</span>
+        </div>
+        <div data-xh-part="item" value="no">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">未选</span>
+        </div>
+      </div>
+    </xh-radio-group>
   </div>
-</xh-radio-group>
-<span id="radio-options-readout" data-demo-output>当前：p1</span>
 
-<script type="module">
-  // 选中值由宿主写回元素，下面那行文字跟着走
-  const group = document.getElementById("radio-options");
-  const readout = document.getElementById("radio-options-readout");
-  group.addEventListener("value-change", (event) => {
-    group.value = event.detail.value;
-    readout.textContent = `当前：${group.value ?? "（未选）"}`;
-  });
-</script>
+  <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap; align-items: flex-start">
+    <xh-radio-group default-value="standard" size="sm">
+      <div data-xh-part="root">
+        <span data-xh-part="label">sm</span>
+        <div data-xh-part="item" value="free">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">免费版</span>
+        </div>
+        <div data-xh-part="item" value="standard">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">标准版</span>
+        </div>
+      </div>
+    </xh-radio-group>
+
+    <xh-radio-group default-value="standard">
+      <div data-xh-part="root">
+        <span data-xh-part="label">缺省</span>
+        <div data-xh-part="item" value="free">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">免费版</span>
+        </div>
+        <div data-xh-part="item" value="standard">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">标准版</span>
+        </div>
+      </div>
+    </xh-radio-group>
+
+    <xh-radio-group default-value="standard" size="lg">
+      <div data-xh-part="root">
+        <span data-xh-part="label">lg</span>
+        <div data-xh-part="item" value="free">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">免费版</span>
+        </div>
+        <div data-xh-part="item" value="standard">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">标准版</span>
+        </div>
+      </div>
+    </xh-radio-group>
+  </div>
+
+  <div style="display: flex; gap: var(--xh-space-8); flex-wrap: wrap; align-items: flex-start">
+    <xh-radio-group default-value="free">
+      <div data-xh-part="root">
+        <span data-xh-part="label">单项禁用</span>
+        <div data-xh-part="item" value="free">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">免费版</span>
+        </div>
+        <div data-xh-part="item" value="pro" aria-disabled="true">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">专业版</span>
+        </div>
+      </div>
+    </xh-radio-group>
+
+    <xh-radio-group default-value="free" disabled>
+      <div data-xh-part="root">
+        <span data-xh-part="label">整组禁用</span>
+        <div data-xh-part="item" value="free">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">免费版</span>
+        </div>
+        <div data-xh-part="item" value="pro">
+          <input data-xh-part="hidden-input" />
+          <span data-xh-part="indicator"></span>
+          <span data-xh-part="item-text">专业版</span>
+        </div>
+      </div>
+    </xh-radio-group>
+  </div>
+</div>
 ```
 
 ### 卡片
@@ -573,6 +628,37 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhRadioGroupItem,
+  XhRadioGroupItemDescription,
+  XhRadioGroupItemText,
+  XhRadioGroupLabel,
+  XhRadioGroupRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadioGroupRoot variant="card" defaultValue="team" style={{ maxInlineSize: "24rem" }}>
+      <XhRadioGroupLabel>套餐</XhRadioGroupLabel>
+      <XhRadioGroupItem value="personal">
+        <XhRadioGroupItemText>个人版</XhRadioGroupItemText>
+        <XhRadioGroupItemDescription>1 位成员，10 GB 存储</XhRadioGroupItemDescription>
+      </XhRadioGroupItem>
+      <XhRadioGroupItem value="team">
+        <XhRadioGroupItemText>团队版</XhRadioGroupItemText>
+        <XhRadioGroupItemDescription>最多 20 位成员，100 GB 存储</XhRadioGroupItemDescription>
+      </XhRadioGroupItem>
+      <XhRadioGroupItem value="enterprise">
+        <XhRadioGroupItemText>企业版</XhRadioGroupItemText>
+        <XhRadioGroupItemDescription>成员不限，按需扩容与专属支持</XhRadioGroupItemDescription>
+      </XhRadioGroupItem>
+    </XhRadioGroupRoot>
+  );
+}
+```
+
 ```html
 <xh-radio-group variant="card" default-value="team">
   <div data-xh-part="root" style="max-inline-size: 24rem">
@@ -601,7 +687,7 @@ import {
 
 ### 分段形态
 
-variant="segmented" 把一排短选项画成一条轨道，选中段由滑块标出，换段时滑块滑过去；缺省横排
+variant="segmented" 把一排短选项画成一条轨道，选中段由滑块标出，换段时滑块滑过去；缺省横排；加 fullWidth 使整组占满一行，各段等分剩余空间，长短不一的文字也能对齐
 
 ```vue
 <script setup lang="ts">
@@ -612,47 +698,6 @@ const ranges = [
   { value: "week", label: "周" },
   { value: "month", label: "月" },
 ];
-</script>
-
-<template>
-  <!-- 轨道里不排可见标题：label 在这一形态下只作可及名 -->
-  <XhRadioGroupRoot
-    variant="segmented"
-    :collection="ranges"
-    default-value="week"
-    label="时间粒度"
-  />
-</template>
-```
-
-```html
-<!-- 滑块写在段之前：它绝对定位，靠文档序让段压在它上面；轨道里不排可见标题，label 只作可及名 -->
-<!-- 段不要用原生 button：单选只认 Space 选中，按钮会把 Enter 也翻成点击 -->
-<xh-radio-group variant="segmented" default-value="week">
-  <div data-xh-part="root">
-    <span data-xh-part="label">时间粒度</span>
-    <span data-xh-part="thumb"></span>
-    <div data-xh-part="item" value="day">
-      <span data-xh-part="item-text">日</span>
-    </div>
-    <div data-xh-part="item" value="week">
-      <span data-xh-part="item-text">周</span>
-    </div>
-    <div data-xh-part="item" value="month">
-      <span data-xh-part="item-text">月</span>
-    </div>
-  </div>
-</xh-radio-group>
-```
-
-### 撑满行宽
-
-segmented 形态加 block 使整组占满一行，各段等分剩余空间，长短不一的文字也能对齐
-
-```vue
-<script setup lang="ts">
-import { XhRadioGroupRoot } from "@xihan-ui/vue";
-
 const modes = [
   { value: "auto", label: "自动" },
   { value: "manual", label: "手动" },
@@ -661,35 +706,105 @@ const modes = [
 </script>
 
 <template>
-  <div style="inline-size: 420px">
+  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--xh-space-6)">
+    <!-- 轨道里不排可见标题：label 在这一形态下只作可及名 -->
     <XhRadioGroupRoot
       variant="segmented"
-      block
-      :collection="modes"
-      default-value="auto"
-      label="执行方式"
+      :collection="ranges"
+      default-value="week"
+      label="时间粒度"
     />
+
+    <div style="inline-size: 420px">
+      <XhRadioGroupRoot
+        variant="segmented"
+        full-width
+        :collection="modes"
+        default-value="auto"
+        label="执行方式"
+      />
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhRadioGroupRoot } from "@xihan-ui/react";
+
+const ranges = [
+  { value: "day", label: "日" },
+  { value: "week", label: "周" },
+  { value: "month", label: "月" },
+];
+const modes = [
+  { value: "auto", label: "自动" },
+  { value: "manual", label: "手动" },
+  { value: "scheduled", label: "按计划执行" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--xh-space-6)" }}>
+      {/* 轨道里不排可见标题：label 在这一形态下只作可及名 */}
+      <XhRadioGroupRoot
+        variant="segmented"
+        collection={ranges}
+        defaultValue="week"
+        label="时间粒度"
+      />
+
+      <div style={{ inlineSize: "420px" }}>
+        <XhRadioGroupRoot
+          variant="segmented"
+          fullWidth
+          collection={modes}
+          defaultValue="auto"
+          label="执行方式"
+        />
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="inline-size: 420px">
-  <xh-radio-group variant="segmented" block default-value="auto">
+<!-- 滑块写在段之前：它绝对定位，靠文档序让段压在它上面；轨道里不排可见标题，label 只作可及名 -->
+<!-- 段不要用原生 button：单选只认 Space 选中，按钮会把 Enter 也翻成点击 -->
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--xh-space-6)">
+  <xh-radio-group variant="segmented" default-value="week">
     <div data-xh-part="root">
-      <span data-xh-part="label">执行方式</span>
+      <span data-xh-part="label">时间粒度</span>
       <span data-xh-part="thumb"></span>
-      <div data-xh-part="item" value="auto">
-        <span data-xh-part="item-text">自动</span>
+      <div data-xh-part="item" value="day">
+        <span data-xh-part="item-text">日</span>
       </div>
-      <div data-xh-part="item" value="manual">
-        <span data-xh-part="item-text">手动</span>
+      <div data-xh-part="item" value="week">
+        <span data-xh-part="item-text">周</span>
       </div>
-      <div data-xh-part="item" value="scheduled">
-        <span data-xh-part="item-text">按计划执行</span>
+      <div data-xh-part="item" value="month">
+        <span data-xh-part="item-text">月</span>
       </div>
     </div>
   </xh-radio-group>
+
+  <div style="inline-size: 420px">
+    <xh-radio-group variant="segmented" full-width default-value="auto">
+      <div data-xh-part="root">
+        <span data-xh-part="label">执行方式</span>
+        <span data-xh-part="thumb"></span>
+        <div data-xh-part="item" value="auto">
+          <span data-xh-part="item-text">自动</span>
+        </div>
+        <div data-xh-part="item" value="manual">
+          <span data-xh-part="item-text">手动</span>
+        </div>
+        <div data-xh-part="item" value="scheduled">
+          <span data-xh-part="item-text">按计划执行</span>
+        </div>
+      </div>
+    </xh-radio-group>
+  </div>
 </div>
 ```
 
@@ -725,6 +840,37 @@ import {
     </XhRadioGroupItem>
   </XhRadioGroupRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { LayoutGridIcon, ListIcon } from "@xihan-ui/icons";
+import {
+  XhIcon,
+  XhRadioGroupItem,
+  XhRadioGroupItemIcon,
+  XhRadioGroupItemText,
+  XhRadioGroupLabel,
+  XhRadioGroupRoot,
+  XhRadioGroupThumb,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhRadioGroupRoot variant="segmented" defaultValue="list">
+      <XhRadioGroupLabel>视图</XhRadioGroupLabel>
+      <XhRadioGroupThumb />
+      <XhRadioGroupItem value="list">
+        <XhRadioGroupItemIcon><XhIcon icon={ListIcon} /></XhRadioGroupItemIcon>
+        <XhRadioGroupItemText>列表</XhRadioGroupItemText>
+      </XhRadioGroupItem>
+      <XhRadioGroupItem value="grid">
+        <XhRadioGroupItemIcon><XhIcon icon={LayoutGridIcon} /></XhRadioGroupItemIcon>
+        <XhRadioGroupItemText>网格</XhRadioGroupItemText>
+      </XhRadioGroupItem>
+    </XhRadioGroupRoot>
+  );
+}
 ```
 
 ```html
@@ -765,26 +911,23 @@ import {
 ### 何时不用
 
 - 选项超过五六个时，使用[选择器](./select)。
-- 表达的是按钮的按下状态而不是一个字段值，或需要多选时，使用[切换按钮组](./toggle-group)：它没有 `name`、不参与表单，也没有滑块。
+- 表达的是按钮的按下状态而不是一个字段值，或需要多选时，使用[切换按钮组](./toggle-group)：它是一组可取消、可多选的按钮，没有单选组的语义，也没有滑块。
 - 切换的是同一块区域的几屏内容时，使用[标签页](./tabs)，它管理面板的显隐，不是一个值。
 - 可以多选时，使用[复选框组](./checkbox-group)。
 
 ### 特性
 
-- 整组只占一个 Tab 位，组内靠方向键移动，与原生单选组一致。
 - `hidden-input` 承担表单参与，宿主表单重置时选中值回落到 `defaultValue`。
-- `collection` 可数据驱动，也可以逐项编写；节点的 `description` 与 `icon` 自动铺出说明行与图标位。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，segmented 形态在条目之前铺滑块，每个条目带表单影子、圆圈、图标、文字与说明。Web Components 里标题与条目文字可以写在宿主的直接子节点上接管：`slot="label"`、`slot="item:<值>"`。
-- 圆圈是字段家族的控制盒：不填底、描边与无影，选中后以语气色圆点填充；整行接 Action Control row 档，悬停 / 按下换面不缩放，圆圈随行换到承载面阶梯的下一档。
+- 圆圈不填底、只有描边、不带投影，选中后以语气色圆点填充；整行悬停 / 按下只换面、不缩放，圆圈随行换到承载面阶梯的下一档。
 - `variant` 是结构形态，三种形态共用同一台状态机、同一张键盘表：
   - 缺省 `list` 是一列「圆圈 + 文案」的行。
   - `card` 把每个条目画成一张可点的描边卡（surface 圆角，白底承载阶梯悬停 100 → 按下 200），圆圈在卡的行首，整张卡是命中区。选中卡换品牌淡底（写了 `tone` 换语气淡底），与表格选中行、穿梭框选中项同一种标记，描边不换。竖排时卡片撑满一列，横排时各卡等分一行、放不下就折行。
-  - `segmented` 把条目画成一条与字段外壳同款的轨道（字段底 + 1px 字段描边、control 圆角、2px 内衬）里首尾相接的段，段与选中段的 `thumb` 部件嵌在轨道里、取 inset 圆角：滑块是一块品牌淡底（浅色 12%、深色 20%）的平面滑块，换段时滑过去；选中段字取品牌色、medium，悬停时滑块升一档（浅色 18%、深色 28%），禁用时退到 8% 淡底与浅品牌字；写了 `tone` 时滑块与字换成语气淡底与语气字（浅色 12% / 悬停 20%，深色 20% / 28%），禁用的选中段同样退到 8% 语气淡底、字往承载面兑一半。未选中段透明底、次级字色，悬停 100 → 按下 200，只换面不缩放；段横向内距 12px，段与段之间一道 1px × 14px 的分隔线，与选中段、悬停段相邻的那几道收起；这一形态不画圆圈，缺省横排，`block` 让整组撑满行宽、各段等分，一行排不下时折行。
+  - `segmented` 把条目画成一条与字段外壳同款的轨道（字段底 + 1px 字段描边、control 圆角、2px 内衬）里首尾相接的段，段与选中段的 `thumb` 部件嵌在轨道里、取 inset 圆角：滑块是一块实心主色的面，换段时滑过去；选中段的字反白、medium，悬停时滑块升一档，禁用时滑块与字一起压淡；写了 `tone` 时滑块换成对应语气的实心面。未选中段透明底、次级字色，悬停 100 → 按下 200，只换面不缩放；段横向内距 12px，段与段之间一道 1px × 14px 的分隔线，与选中段、悬停段相邻的那几道收起；这一形态不画圆圈，缺省横排，`fullWidth` 让整组撑满行宽、各段等分，一行排不下时折行。
 - 滑块的位置与尺寸由组件测量：只有换段时才滑，首次落位、窗口缩放、换上正式字体之类的重量直接到位，不拖尾；横排竖排、ltr 与 rtl 使用同一条规则。
-- `item-icon` 是文字前的图标位，对读屏隐藏，直径随尺寸档、颜色随条目；节点的 `icon` 字段写入图标文本，需要放置图形时手写部件，把图标组件或 svg 放进 `item-icon`。
-- `item-description` 是文案下方的说明行（13 / `--xh-fg-muted`），与文案一起构成条目的可及名；`collection` 里的 `description` 会自动铺出这一行。
+- `item-icon` 是文字前的图标位，直径随尺寸档、颜色随条目；放图标组件或 svg 时手写这个部件。
+- `item-description` 是文案下方的说明行（13 / `--xh-fg-muted`）；`collection` 里的 `description` 会自动铺出这一行。
 - 与[复选框](./checkbox)的不对称是有意的：一个复选框自身即成立（勾选同意条款），一个单选按钮自身不成立，因此复选框有独立组件、单选按钮没有。
-- 值可以是任意类型：`value`、`defaultValue` 与 `collection` 里交进来数字、对象都行，选中值是一个值或 `null`，`onValueChange`、`v-model`、插槽与 `renderItem` 拿到的是原值；Vue 与 React 按 `value` 或 `collection` 推断值的类型，两处对不上、`valueKey` 写错字段编译即报错。数字转成字符串当键，对象值给 `valueKey`（字段名或取值函数），同一个选项每次都是新对象（接口刚取回来）也认得出来，不给按对象身份认；键也是条目的 `data-value`与随表单提交的值。Vue 的 `h()` 推断不了泛型，那里按宽松的类型检查；Web Components 经 property 交值，写 `querySelector<XhRadioGroupElement<number>>("xh-radio-group")` 收窄。
+- 值可以是数字、对象等任意类型，规则同[选择器](./select#特性)：选中值是一个值或 `null`，对象值经 `valueKey` 取出的键随表单提交。
 
 ### 组合
 
@@ -793,7 +936,7 @@ import {
 
 ### 最佳实践
 
-- 提供默认选中项，除非“未选”本身有意义。
+- 提供默认选中项，除非“未选”本身有意义；选中之后还要能回到空值时，增加一项“不指定”。
 - 选项文字写完整，不依赖共同前缀省略。
 - 卡片里只放一两句说明，不放按钮、链接等第二个可点目标：整张卡是一次选择，内嵌的动作会与选择抢同一次点击。
 - segmented 形态各段文字长度尽量接近：长短悬殊时滑块滑动，整排宽度会跟着跳动。
@@ -804,9 +947,7 @@ import {
 ### 反模式
 
 - 单选组只有一个选项，用户无从选择。
-- 选项可以被取消选中：单选组一旦选中就不应回到空值，需要空值时增加一项“不指定”。
 - 把 segmented 形态当按钮组使用：段是一个值的几个取值，不是几个动作。触发动作使用[按钮组](./button-group)。
-- segmented 形态一行放七八段：那已经是下拉框，还占着整行宽度。
 
 ## API 参考
 
@@ -815,8 +956,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-radio-group>` |
-| Vue 组件 | `XhRadioGroupItem` `XhRadioGroupItemDescription` `XhRadioGroupItemIcon` `XhRadioGroupItemText` `XhRadioGroupLabel` `XhRadioGroupRoot` `XhRadioGroupThumb` |
-| 组合式函数 | `useRadioGroup` |
+| Vue / React 组件 | `XhRadioGroupItem` `XhRadioGroupItemDescription` `XhRadioGroupItemIcon` `XhRadioGroupItemText` `XhRadioGroupLabel` `XhRadioGroupRoot` `XhRadioGroupThumb` |
+| Vue 组合式函数 | `useRadioGroup` |
 | 状态机 | `radioGroupMachine` |
 | 皮肤 | `@xihan-ui/styles/radio-group.css` |
 
@@ -836,7 +977,7 @@ import {
 | `dir` | `Direction` |  | 文字方向，只改写左右方向键的语义与滑块的起始缘，上下键与之无关。 未提供时从根节点的计算样式读取（祖先链上的 dir 与 CSS direction 都计入），提供后以它为准。 |
 | `name` | `string` |  | 表单字段名。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
-| `block` | `boolean` |  | 撑满行宽，各段等分剩余空间；只在 segmented 形态下生效。 |
+| `fullWidth` | `boolean` |  | 撑满行宽，各段等分剩余空间；只在 segmented 形态下生效。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `variant` | `RadioGroupVariant` |  | 结构形态，默认 list；card 把每个条目画成一张可点的卡，segmented 画成轨道里的一排段。 |
@@ -858,7 +999,7 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -941,7 +1082,7 @@ import {
 | --- | --- | --- |
 | `root` | `aria-invalid` | 'true' \| 'false' |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `root` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `root` | `aria-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `aria-readonly` | 'true' \| 'false' |
 | `root` | `aria-required` | 'true' \| 'false' |
@@ -955,10 +1096,10 @@ import {
 | `hidden-input` | `aria-hidden` | 'true' |
 
 - 根节点是 `radiogroup`，每个条目是 `radio` 并显式报告 `aria-checked`；三种形态的语义相同，segmented 只是换了画法。
-- 焦点进组时落在已选中的条目上，没有选中项才落第一个；方向键移动焦点的同时选中。键盘按 APG 的单选组：Space 选中当前条目，Enter 与 Home / End 不归单选组管。
+- 键盘按 APG 的单选组，Home / End 不归单选组管。
 - 禁用的条目使用 `aria-disabled` 而不是原生 `disabled`：它仍可聚焦，仍是方向键的起点。
-- `label` 部件是组的可及名。segmented 形态的轨道里不排标题，`label` 部件在这一形态下视觉隐藏、只作可及名；需要可见标题时放进[表单字段](./field)，或给根节点写 `aria-label`。
-- 根节点只在 `label` 部件真渲染了时才输出 `aria-labelledby`；不写标题时给根节点写 `aria-label`。Vue / React 的 `label` 属性不论手写选项还是数据驱动都会铺出标题。
+- `label` 部件是组的可及名，根节点只在它真渲染了时才输出 `aria-labelledby`；不写标题时给根节点写 `aria-label`。Vue / React 的 `label` 属性不论手写选项还是数据驱动都会铺出标题。segmented 形态的轨道里不排标题，`label` 部件在这一形态下视觉隐藏、只作可及名；需要可见标题时放进[表单字段](./field)。
+- 说明行与文案一起构成条目的可及名。
 - 方向键只认落在条目或根节点自身上的按键：组里放着的数字框、下拉等行内编辑控件，它们的方向键照常移光标、换值，不会切换选项。
 - 圆圈与滑块都是纯装饰，对读屏隐藏；当前项由条目自身的选中态表达。
 
@@ -976,15 +1117,15 @@ import {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-block` | ''（条件成立时才出现） |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
+| `root` | `data-full-width` | ''（条件成立时才出现） |
 | `root` | `data-invalid` | ''（条件成立时才出现） |
 | `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-required` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'card' \| 'list' \| 'segmented' |
 | `thumb` | `data-instant` | ''（条件成立时才出现） |
 | `thumb` | `data-value` | context.get('value') |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
@@ -992,11 +1133,11 @@ import {
 | `item` | `data-pressed` | ''（条件成立时才出现） |
 | `item` | `data-readonly` | ''（条件成立时才出现） |
 | `item` | `data-state` | 'checked' \| 'unchecked' |
-| `item` | `data-xh-action-control` | undefined \| '' |
-| `item` | `data-xh-action-display` | undefined \| 'always' |
-| `item` | `data-xh-action-profile` | undefined \| 'row' |
-| `item` | `data-xh-action-size` | undefined \| 'xs' |
-| `item` | `data-xh-action-variant` | undefined \| 'outline' \| 'ghost' |
+| `item` | `data-xh-action-control` | ''（条件成立时才出现） |
+| `item` | `data-xh-action-display` | 'always'（条件成立时才出现） |
+| `item` | `data-xh-action-profile` | 'row'（条件成立时才出现） |
+| `item` | `data-xh-action-size` | 'xs'（条件成立时才出现） |
+| `item` | `data-xh-action-variant` | 'outline' \| 'ghost'（条件成立时才出现） |
 | `item` | `data-xh-choice-card` | ''（条件成立时才出现） |
 | `item-icon` | `data-disabled` | ''（条件成立时才出现） |
 | `item-icon` | `data-invalid` | ''（条件成立时才出现） |
@@ -1076,10 +1217,10 @@ import {
 | `--xh-radio-group-thumb-radius` | `thumb` | `border-radius` | `default` | `--xh-shape-inset` | radio-group 的 thumb 部件 border-radius 覆盖槽。 |
 | `--xh-radio-group-thumb-shadow` | `thumb` | `box-shadow` | `default` | `none` | radio-group 的 thumb 部件 box-shadow 覆盖槽。 |
 | `--xh-radio-group-track-bg` | `root` | `background` | `variant=segmented` | `--xh-bg-field` | radio-group 的 root 部件 background 覆盖槽。 |
-| `--xh-radio-group-track-bg-disabled` | `root` | `background` | `disabled`<br>`variant=segmented` | `--xh-bg-muted` | radio-group 的 root 部件 background 覆盖槽。 |
+| `--xh-radio-group-track-bg-disabled` | `root` | `background` | `disabled`<br>`variant=segmented` | `--xh-bg-subtle` | radio-group 的 root 部件 background 覆盖槽。 |
 | `--xh-radio-group-track-border` | `root` | `border` | `variant=segmented` | `--xh-border-control` | radio-group 的 root 部件 border 覆盖槽。 |
 | `--xh-radio-group-track-border-invalid` | `root` | `border-color` | `invalid`<br>`variant=segmented` | `--xh-border-invalid` | radio-group 的 root 部件 border-color 覆盖槽。 |
-| `--xh-radio-group-track-padding` | `item`<br>`root` | `inset-block-start`<br>`min-block-size`<br>`padding` | `@media (pointer: coarse)`<br>`orientation=horizontal`<br>`variant=segmented` | `--xh-space-0_5` | radio-group 的 item、root 部件 inset-block-start、min-block-size、padding 覆盖槽。 |
+| `--xh-radio-group-track-p` | `item`<br>`root` | `inset-block-start`<br>`min-block-size`<br>`padding` | `@media (pointer: coarse)`<br>`orientation=horizontal`<br>`variant=segmented` | `--xh-space-0_5` | radio-group 的 item、root 部件 inset-block-start、min-block-size、padding 覆盖槽。 |
 | `--xh-radio-group-track-radius` | `root` | `border-radius` | `variant=segmented` | `--xh-shape-control` | radio-group 的 root 部件 border-radius 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
@@ -1099,5 +1240,4 @@ import {
 
 皮肤用逻辑属性排布（`inline-start` 一族），`dir="rtl"` 下自动镜像；只认物理方向的量乘 `--xh-direction-sign` 换向，按就近的 `dir` 走。
 
-- 方向从 DOM 读取：整页或某个祖先声明了 `dir='rtl'`（或 CSS `direction`），左右方向键的语义与滑块的起始缘一起翻转，不需要再向组件传递。上下键不受影响。
-- `dir` 属性是显式覆盖：提供后以它为准，用于整页 ltr、局部 rtl 的场合。
+- 方向从 DOM 读取，左右方向键的语义与滑块的起始缘随祖先声明的书写方向一起翻转，不需要再向组件传递；整页 ltr、局部 rtl 时用 `dir` 显式覆盖。

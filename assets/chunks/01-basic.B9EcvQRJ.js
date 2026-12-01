@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`focus-trap-basic-open`),t=document.getElementById(`focus-trap-basic`),n=document.getElementById(`focus-trap-basic-done`);e.addEventListener(`click`,()=>{e.hidden=!0,t.hidden=!1,t.active=!0}),n.addEventListener(`click`,()=>{t.active=!1,t.hidden=!0,e.hidden=!1})}export{e as default};

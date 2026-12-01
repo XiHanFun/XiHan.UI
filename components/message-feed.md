@@ -57,6 +57,49 @@ const messages = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedItemLabel,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedScrollToEndTrigger,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+
+const messages = [
+  { id: "m1", role: "user" as const, who: "我", text: "这个组件负责什么？" },
+  { id: "m2", role: "assistant" as const, who: "助手", text: "集合语义、粘底跟随，以及一个统一的播报区。" },
+  { id: "m3", role: "user" as const, who: "我", text: "气泡样式呢？" },
+  { id: "m4", role: "assistant" as const, who: "助手", text: "气泡、头像、时间都由你自己写，按条目上的 data-role 出样式。" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 键盘：Tab 进来落在第一条，PageDown / PageUp 在消息之间走，Ctrl+End 一步走到流外
+    <XhMessageFeedRoot count={messages.length} style={{ blockSize: "260px" }}>
+      <XhMessageFeedViewport>
+        <XhMessageFeedList>
+          {messages.map((message, index) => (
+            <XhMessageFeedItem
+              key={message.id}
+              itemId={message.id}
+              itemIndex={index}
+              itemRole={message.role}
+            >
+              <XhMessageFeedItemLabel>{message.who}</XhMessageFeedItemLabel>
+              <div>{message.text}</div>
+            </XhMessageFeedItem>
+          ))}
+        </XhMessageFeedList>
+      </XhMessageFeedViewport>
+      <XhMessageFeedScrollToEndTrigger />
+    </XhMessageFeedRoot>
+  );
+}
+```
+
 ```html
 <!-- 键盘：Tab 进来落在第一条，PageDown / PageUp 在消息之间走，Ctrl+End 一步走到流外 -->
 <xh-message-feed count="4">
@@ -157,6 +200,70 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedList,
+  XhMessageFeedLiveRegion,
+  XhMessageFeedRoot,
+  XhMessageFeedScrollToEndTrigger,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [messages, setMessages] = useState([
+    { id: "m0", text: "第 1 条：往上翻一下，粘附会解除，右下角出现回到底部。" },
+  ]);
+  const [announcement, setAnnouncement] = useState("");
+  const [, setSticking] = useState(true);
+
+  // 效应里才起：模块顶层在服务端渲染时也执行，那里没有 window
+  useEffect(() => {
+    let timer = 0;
+    let n = 1;
+    function tick(): void {
+      n += 1;
+      const id = `m${n}`;
+      setMessages(list => [...list, { id, text: `第 ${n} 条：内容还在长。` }]);
+      setAnnouncement(`已收到 ${n} 条消息`);
+      if (n < 12)
+        timer = window.setTimeout(tick, 1200);
+    }
+    timer = window.setTimeout(tick, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <XhMessageFeedRoot
+      count={messages.length}
+      status="streaming"
+      style={{ blockSize: "220px" }}
+      onStickChange={details => setSticking(details.sticking)}
+    >
+      <XhMessageFeedViewport>
+        <XhMessageFeedList>
+          {messages.map((message, index) => (
+            <XhMessageFeedItem
+              key={message.id}
+              itemId={message.id}
+              itemIndex={index}
+              itemRole="assistant"
+            >
+              {message.text}
+            </XhMessageFeedItem>
+          ))}
+        </XhMessageFeedList>
+      </XhMessageFeedViewport>
+      <XhMessageFeedScrollToEndTrigger />
+      {/* 一份会话只该有这一个活区：每条消息各开一个会互相打断 */}
+      <XhMessageFeedLiveRegion>{announcement}</XhMessageFeedLiveRegion>
+    </XhMessageFeedRoot>
+  );
+}
+```
+
 ```html
 <xh-message-feed id="message-feed-sticky" count="1" status="streaming">
   <div data-xh-part="root" style="block-size: 220px">
@@ -251,6 +358,58 @@ const bubble = {
     <XhMessageFeedScrollToEndTrigger />
   </XhMessageFeedRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedItemLabel,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedScrollToEndTrigger,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+
+const messages = [
+  { id: "m1", role: "user" as const, who: "我", text: "帮我把上面那段改成三句话。" },
+  { id: "m2", role: "assistant" as const, who: "助手", text: "好的，三句话的版本如下，保留了原来的结论顺序。" },
+  { id: "m3", role: "user" as const, who: "我", text: "第二句再短一点。" },
+  { id: "m4", role: "assistant" as const, who: "助手", text: "已经把第二句压到十二个字，其余不动。" },
+];
+
+// 用户侧靠右成气泡，助手侧整行铺开
+const bubble = {
+  alignSelf: "flex-end",
+  maxInlineSize: "75%",
+  padding: "var(--xh-space-2) var(--xh-space-3)",
+  background: "var(--xh-bg-subtle)",
+  borderRadius: "var(--xh-shape-surface)",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMessageFeedRoot count={messages.length} style={{ blockSize: "260px" }}>
+      <XhMessageFeedViewport>
+        <XhMessageFeedList>
+          {messages.map((message, index) => (
+            <XhMessageFeedItem
+              key={message.id}
+              itemId={message.id}
+              itemIndex={index}
+              itemRole={message.role}
+              style={message.role === "user" ? bubble : undefined}
+            >
+              <XhMessageFeedItemLabel>{message.who}</XhMessageFeedItemLabel>
+              <div>{message.text}</div>
+            </XhMessageFeedItem>
+          ))}
+        </XhMessageFeedList>
+      </XhMessageFeedViewport>
+      <XhMessageFeedScrollToEndTrigger />
+    </XhMessageFeedRoot>
+  );
+}
 ```
 
 ```html
@@ -375,6 +534,97 @@ onBeforeUnmount(() => window.clearTimeout(timer));
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhMessageFeedItem,
+  XhMessageFeedItemLabel,
+  XhMessageFeedList,
+  XhMessageFeedLiveRegion,
+  XhMessageFeedPendingIndicator,
+  XhMessageFeedRoot,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+type Status = "idle" | "submitted" | "streaming" | "error";
+
+interface Message {
+  id: string;
+  role: "user" | "assistant";
+  who: string;
+  text: string;
+}
+
+const first: Message = { id: "m1", role: "user", who: "我", text: "帮我写一段开场白。" };
+
+export default function Demo(): ReactNode {
+  const [messages, setMessages] = useState<Message[]>([first]);
+  const [status, setStatus] = useState<Status>("idle");
+  // 播报只写整段最终文本：中途逐字写等于让读屏把同一段话越念越长
+  const [announcement, setAnnouncement] = useState("");
+
+  const timer = useRef(0);
+
+  function run(): void {
+    window.clearTimeout(timer.current);
+    setMessages([first]);
+    setAnnouncement("");
+    setStatus("submitted");
+
+    timer.current = window.setTimeout(() => {
+      setStatus("streaming");
+      setMessages([
+        first,
+        { id: "m2", role: "assistant", who: "助手", text: "好的，正在往下写…" },
+      ]);
+
+      timer.current = window.setTimeout(() => {
+        const text = "好的，这是一段开场白：欢迎来到曦寒设计系统。";
+        setMessages([first, { id: "m2", role: "assistant", who: "助手", text }]);
+        setStatus("idle");
+        // 一轮结束时一次性写进播报区
+        setAnnouncement(text);
+      }, 1200);
+    }, 600);
+  }
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      <XhMessageFeedRoot count={messages.length} status={status} style={{ blockSize: "200px" }}>
+        <XhMessageFeedViewport>
+          <XhMessageFeedList>
+            {messages.map((message, index) => (
+              <XhMessageFeedItem
+                key={message.id}
+                itemId={message.id}
+                itemIndex={index}
+                itemRole={message.role}
+                itemStreaming={status === "streaming" && index === messages.length - 1}
+              >
+                <XhMessageFeedItemLabel>{message.who}</XhMessageFeedItemLabel>
+                <div>{message.text}</div>
+              </XhMessageFeedItem>
+            ))}
+          </XhMessageFeedList>
+          <XhMessageFeedPendingIndicator />
+        </XhMessageFeedViewport>
+        <XhMessageFeedLiveRegion>{announcement}</XhMessageFeedLiveRegion>
+      </XhMessageFeedRoot>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <XhButton variant="solid" onClick={run}>跑一轮</XhButton>
+        <XhButton variant="outline" onClick={() => setStatus("error")}>置为 error</XhButton>
+        <span>{`status：${status}`}</span>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -540,6 +790,87 @@ function onStickChange(details: { atBottom: boolean; sticking: boolean }): void 
 </template>
 ```
 
+```tsx
+import type { MessageFeedStickChangeDetails } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedScrollToEndTrigger,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const maxPage = 3;
+
+export default function Demo(): ReactNode {
+  const [messages, setMessages] = useState(
+    Array.from({ length: 8 }, (_, i) => ({
+      id: `m${i + 1}`,
+      text: `第 ${i + 1} 条 · 先往上翻一段，再滚回底部`,
+    })),
+  );
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+
+  // 到了底、手上没在取、还有下一页，三条都满足才发起这一次加载
+  function onStickChange(details: MessageFeedStickChangeDetails): void {
+    if (!details.atBottom || loading || page >= maxPage)
+      return;
+    setLoading(true);
+    const next = page + 1;
+    window.setTimeout(() => {
+      setPage(next);
+      setMessages((list) => {
+        const base = list.length;
+        return [
+          ...list,
+          ...Array.from({ length: 4 }, (_, i) => ({
+            id: `m${base + i + 1}`,
+            text: `第 ${base + i + 1} 条 · 第 ${next} 页取回来的`,
+          })),
+        ];
+      });
+      setLoading(false);
+    }, 600);
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      {/* 提示行不是消息，摆在列表外面：条目必须是 list 的直接子节点 */}
+      <XhMessageFeedRoot
+        count={messages.length}
+        style={{ blockSize: "220px" }}
+        onStickChange={onStickChange}
+      >
+        <XhMessageFeedViewport>
+          <XhMessageFeedList>
+            {messages.map((message, index) => (
+              <XhMessageFeedItem
+                key={message.id}
+                itemId={message.id}
+                itemIndex={index}
+                itemRole="assistant"
+              >
+                {message.text}
+              </XhMessageFeedItem>
+            ))}
+          </XhMessageFeedList>
+        </XhMessageFeedViewport>
+        <XhMessageFeedScrollToEndTrigger />
+      </XhMessageFeedRoot>
+
+      <span>
+        {`已加载 ${messages.length} 条 · 第 ${page} / ${maxPage} 页`}
+        {loading ? "· 正在取下一页…" : null}
+        {!loading && page >= maxPage ? "· 没有更多了" : null}
+      </span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px">
   <!-- 提示行不是消息，摆在列表外面：条目必须是 list 的直接子节点 -->
@@ -673,6 +1004,77 @@ function onScroll(event: Event): void {
     </span>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode, UIEvent } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedScrollToEndTrigger,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+function makeRange(from: number, count: number): { id: string; text: string }[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `m${from + i}`,
+    text: `第 ${from + i} 条 · 会话记录`,
+  }));
+}
+
+export default function Demo(): ReactNode {
+  // 编号越小越早，取历史就是往前减
+  const [earliest, setEarliest] = useState(33);
+  const [messages, setMessages] = useState(() => makeRange(33, 8));
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+
+  // 离顶部不到 48px 就取上一页；条目是 list 的直接子节点，内容增高时滚动位置按锚点补偿
+  function onScroll(event: UIEvent<HTMLDivElement>): void {
+    const el = event.currentTarget;
+    if (el.scrollTop > 48 || loading || !hasMore)
+      return;
+    setLoading(true);
+    window.setTimeout(() => {
+      const size = Math.min(6, earliest - 1);
+      const next = earliest - size;
+      setEarliest(next);
+      setMessages(list => [...makeRange(next, size), ...list]);
+      setHasMore(next > 1);
+      setLoading(false);
+    }, 500);
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      <XhMessageFeedRoot count={messages.length} style={{ blockSize: "220px" }}>
+        <XhMessageFeedViewport onScroll={onScroll}>
+          <XhMessageFeedList>
+            {messages.map((message, index) => (
+              <XhMessageFeedItem
+                key={message.id}
+                itemId={message.id}
+                itemIndex={index}
+                itemRole="assistant"
+              >
+                {message.text}
+              </XhMessageFeedItem>
+            ))}
+          </XhMessageFeedList>
+        </XhMessageFeedViewport>
+        <XhMessageFeedScrollToEndTrigger />
+      </XhMessageFeedRoot>
+
+      <span>
+        {`已加载 ${messages.length} 条 · 最早到第 ${earliest} 条`}
+        {loading ? "· 正在取更早的…" : null}
+        {!loading && !hasMore ? "· 已经是最早的了" : null}
+      </span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -829,6 +1231,87 @@ function go(jump: (id: string) => void, id: string, label: string): void {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhMessageFeedItem,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const messages = Array.from({ length: 16 }, (_, i) => ({
+  id: `m${i + 1}`,
+  text: `第 ${i + 1} 条 · 会话记录`,
+}));
+
+export default function Demo(): ReactNode {
+  const [jumped, setJumped] = useState("（还没跳过）");
+
+  // 两个入口都收消息 id，与写在条目上的那个是同一个
+  function go(jump: (id: string) => void, id: string, label: string): void {
+    jump(id);
+    setJumped(label);
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "12px" }}>
+      <XhMessageFeedRoot count={messages.length} style={{ blockSize: "220px" }}>
+        {({ scrollToItem, focusItem }) => (
+          <>
+            <XhMessageFeedViewport>
+              <XhMessageFeedList>
+                {messages.map((message, index) => (
+                  <XhMessageFeedItem
+                    key={message.id}
+                    itemId={message.id}
+                    itemIndex={index}
+                    itemRole="assistant"
+                  >
+                    {message.text}
+                  </XhMessageFeedItem>
+                ))}
+              </XhMessageFeedList>
+            </XhMessageFeedViewport>
+
+            {/* 按钮栏排在视口下面，是 root 的直接子节点 */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", paddingBlockStart: "8px" }}>
+              {/* 只滚不动焦点：读者的键盘锚点留在原处 */}
+              <XhButton
+                variant="outline"
+                size="sm"
+                onClick={() => go(scrollToItem, "m1", "滚到了第 1 条")}
+              >
+                滚到第 1 条
+              </XhButton>
+              <XhButton
+                variant="outline"
+                size="sm"
+                onClick={() => go(scrollToItem, "m8", "滚到了第 8 条")}
+              >
+                滚到第 8 条
+              </XhButton>
+              {/* 连焦点一起挪过去：那一条随即成为 Tab 序列里的那个停靠位 */}
+              <XhButton
+                variant="ghost"
+                size="sm"
+                onClick={() => go(focusItem, "m16", "焦点落到了第 16 条")}
+              >
+                把焦点落到第 16 条
+              </XhButton>
+            </div>
+          </>
+        )}
+      </XhMessageFeedRoot>
+
+      <span>{jumped}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: grid; gap: 12px">
   <xh-message-feed id="message-feed-scroll-to" count="16">
@@ -948,6 +1431,49 @@ const rows = computed(() => messages.map((message, index) => ({
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedItemLabel,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedSeparator,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+import { Fragment } from "react";
+
+const messages = [
+  { id: "m1", day: "9 月 27 日", time: "21:40", role: "user" as const, who: "我", text: "明天的发布清单整理好了吗？" },
+  { id: "m2", day: "9 月 27 日", time: "21:41", role: "assistant" as const, who: "助手", text: "整理好了，一共 12 项，明早再核一遍。" },
+  { id: "m3", day: "今天", time: "09:02", role: "user" as const, who: "我", text: "开始核对吧。" },
+  { id: "m4", day: "今天", time: "09:02", role: "assistant" as const, who: "助手", text: "第 1 项：构建产物已上传。" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhMessageFeedRoot count={messages.length} style={{ blockSize: "280px" }}>
+      <XhMessageFeedViewport>
+        <XhMessageFeedList>
+          {messages.map((message, index) => (
+            <Fragment key={message.id}>
+              {/* 一天的第一条消息前面放一条分隔 */}
+              {(index === 0 || messages[index - 1]!.day !== message.day) && (
+                <XhMessageFeedSeparator>{message.day}</XhMessageFeedSeparator>
+              )}
+              <XhMessageFeedItem itemId={message.id} itemIndex={index} itemRole={message.role}>
+                <XhMessageFeedItemLabel>{`${message.who} · ${message.time}`}</XhMessageFeedItemLabel>
+                <div>{message.text}</div>
+              </XhMessageFeedItem>
+            </Fragment>
+          ))}
+        </XhMessageFeedList>
+      </XhMessageFeedViewport>
+    </XhMessageFeedRoot>
+  );
+}
+```
+
 ```html
 <xh-message-feed count="4">
   <div data-xh-part="root" style="block-size: 280px">
@@ -1033,6 +1559,66 @@ onBeforeUnmount(() => window.clearTimeout(timer));
     </XhMessageFeedScrollToEndTrigger>
   </XhMessageFeedRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhMessageFeedItem,
+  XhMessageFeedList,
+  XhMessageFeedRoot,
+  XhMessageFeedScrollToEndTrigger,
+  XhMessageFeedUnreadCount,
+  XhMessageFeedViewport,
+} from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+const initial = Array.from({ length: 8 }, (_, index) => ({
+  id: `m${index + 1}`,
+  text: index === 0 ? "第 1 条：往上翻，之后到的消息会记成未读。" : `第 ${index + 1} 条消息。`,
+}));
+
+export default function Demo(): ReactNode {
+  const [messages, setMessages] = useState(initial);
+
+  // 效应里才起：模块顶层在服务端渲染时也执行，那里没有 window
+  useEffect(() => {
+    let timer = 0;
+    let n = initial.length;
+    function tick(): void {
+      n += 1;
+      const id = `m${n}`;
+      const text = `第 ${n} 条消息。`;
+      setMessages(list => [...list, { id, text }]);
+      if (n < 30)
+        timer = window.setTimeout(tick, 2000);
+    }
+    timer = window.setTimeout(tick, 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <XhMessageFeedRoot count={messages.length} style={{ blockSize: "240px" }}>
+      <XhMessageFeedViewport>
+        <XhMessageFeedList>
+          {messages.map((message, index) => (
+            <XhMessageFeedItem
+              key={message.id}
+              itemId={message.id}
+              itemIndex={index}
+              itemRole="assistant"
+            >
+              {message.text}
+            </XhMessageFeedItem>
+          ))}
+        </XhMessageFeedList>
+      </XhMessageFeedViewport>
+      <XhMessageFeedScrollToEndTrigger>
+        <XhMessageFeedUnreadCount />
+      </XhMessageFeedScrollToEndTrigger>
+    </XhMessageFeedRoot>
+  );
+}
 ```
 
 ```html
@@ -1340,6 +1926,295 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ThreadSnapshot, ThreadStore, Transport, UIMessage } from "@xihan-ui/chat-stream";
+import type { ReactNode } from "react";
+import { asBlockKey, createThreadStore } from "@xihan-ui/chat-stream";
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  PencilIcon,
+  PlayIcon,
+  RefreshIcon,
+  RotateRightIcon,
+} from "@xihan-ui/icons";
+import {
+  XhButton,
+  XhClipboardRoot,
+  XhIcon,
+  XhMessageFeedItem,
+  XhMessageFeedItemLabel,
+  XhMessageFeedList,
+  XhMessageFeedPendingIndicator,
+  XhMessageFeedRoot,
+  XhMessageFeedViewport,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldLabel,
+  XhTextFieldRoot,
+  XhToolbarItem,
+  XhToolbarRoot,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+function textOf(message: UIMessage): string {
+  return message.parts.map(part => (part.type === "text" ? part.text : "")).join("");
+}
+function errorOf(message: UIMessage): string {
+  return message.parts.map(part => (part.type === "error" ? part.errorText : "")).join("");
+}
+
+// 演示用的传输：按提问拼一段回复逐字吐出。接真实后端时换成 createHttpSseTransport，
+// 请求里的 trigger 与 messageId 告诉服务端这一轮是新提问、重新生成、重试、编辑还是续写
+const drafts = [
+  (q: string) => `关于「${q}」：先确认范围，再列出依赖，最后逐项核对，每一步做完都留一条记录。`,
+  (q: string) => `换个角度看「${q}」：把不确定的部分先问清楚，其余照清单推进，卡住就回到第一步。`,
+  (q: string) => `简短版：围绕「${q}」，先做最小可行的那一步，再按反馈补齐。`,
+];
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(resolve, ms);
+    // 取消时不抛：传输按约定自己收手，结束方式由会话容器记为 aborted
+    signal.addEventListener("abort", () => {
+      window.clearTimeout(timer);
+      resolve();
+    }, { once: true });
+  });
+}
+
+function createDemoTransport(shouldFail: () => boolean): Transport {
+  // 每条回复本该写完的全文：续写从截断处接着吐
+  const fullText = new Map<string, string>([["a1", "发布前冻结改动、跑完回归，发布后盯住告警。"]]);
+  let replies = 0;
+  return {
+    async* stream(request, signal) {
+      await wait(400, signal);
+      if (signal.aborted)
+        return;
+      if (shouldFail()) {
+        yield { kind: "error", errorText: "网络中断，这一轮没有完成。", receivedTime: Date.now() };
+        return;
+      }
+      const last = request.messages[request.messages.length - 1]!;
+      let text: string;
+      if (request.trigger === "continue") {
+        text = (fullText.get(last.id) ?? "").slice(textOf(last).length);
+      }
+      else {
+        replies += 1;
+        const id = `reply-${replies}`;
+        text = drafts[(replies - 1) % drafts.length]!(textOf(last));
+        fullText.set(id, text);
+        yield { kind: "message-start", messageId: id, role: "assistant", receivedTime: Date.now() };
+      }
+      const block = asBlockKey("text");
+      yield { kind: "text-start", block, receivedTime: Date.now() };
+      for (let i = 0; i < text.length; i += 2) {
+        await wait(80, signal);
+        if (signal.aborted)
+          return;
+        yield { kind: "text-delta", block, delta: text.slice(i, i + 2), receivedTime: Date.now() };
+      }
+      yield { kind: "text-end", block, receivedTime: Date.now() };
+      yield { kind: "finish", receivedTime: Date.now() };
+    },
+  };
+}
+
+const followUps = ["发布前要冻结哪些改动？", "回滚预案怎么写？"];
+
+function Actions({ store, snapshot, message, index, onEdit }: {
+  store: ThreadStore;
+  snapshot: ThreadSnapshot;
+  message: UIMessage;
+  index: number;
+  onEdit: () => void;
+}): ReactNode {
+  const running = snapshot.status === "submitted" || snapshot.status === "streaming";
+  const last = index === snapshot.messages.length - 1;
+  const branch = snapshot.branches[message.id];
+  return (
+    <XhToolbarRoot size="sm" aria-label={message.role === "user" ? "提问操作" : "回复操作"}>
+      {/* 复制交给剪贴板：根的子函数给出 copy 与 copied，按钮仍是工具条的一项，方向键照常走到它 */}
+      {message.role === "assistant" && textOf(message) !== "" && (
+        <XhClipboardRoot value={textOf(message)}>
+          {({ copy, copied }) => (
+            <XhToolbarItem value="copy" type="button" onClick={copy}>
+              <XhIcon icon={copied ? CheckIcon : CopyIcon} />
+              {copied ? " 已复制" : " 复制"}
+            </XhToolbarItem>
+          )}
+        </XhClipboardRoot>
+      )}
+      {message.role === "assistant" && message.status !== "error" && (
+        <XhToolbarItem value="regenerate" type="button" disabled={running} onClick={() => store.regenerate(message.id)}>
+          <XhIcon icon={RefreshIcon} />
+          {" 重新生成"}
+        </XhToolbarItem>
+      )}
+      {message.role === "user" && (
+        <XhToolbarItem value="edit" type="button" disabled={running} onClick={onEdit}>
+          <XhIcon icon={PencilIcon} />
+          {" 编辑"}
+        </XhToolbarItem>
+      )}
+      {message.status === "error" && last && (
+        <XhToolbarItem value="retry" type="button" onClick={() => store.retry()}>
+          <XhIcon icon={RotateRightIcon} />
+          {" 重试"}
+        </XhToolbarItem>
+      )}
+      {message.status === "aborted" && last && (
+        <XhToolbarItem value="continue" type="button" onClick={() => store.continue(message.id)}>
+          <XhIcon icon={PlayIcon} />
+          {" 续写"}
+        </XhToolbarItem>
+      )}
+      {/* 分支切换：同一位置上有几条候选，就能在它们之间来回换 */}
+      {branch !== undefined && branch.count > 1 && (
+        <>
+          <XhToolbarItem
+            value="previous"
+            type="button"
+            aria-label="上一个版本"
+            disabled={running || branch.index === 0}
+            onClick={() => store.selectBranch(message.id, branch.index - 1)}
+          >
+            <XhIcon icon={ChevronLeftIcon} style={{ scale: "var(--xh-direction-sign) 1" }} />
+          </XhToolbarItem>
+          <span>{`${branch.index + 1} / ${branch.count}`}</span>
+          <XhToolbarItem
+            value="next"
+            type="button"
+            aria-label="下一个版本"
+            disabled={running || branch.index === branch.count - 1}
+            onClick={() => store.selectBranch(message.id, branch.index + 1)}
+          >
+            <XhIcon icon={ChevronRightIcon} style={{ scale: "var(--xh-direction-sign) 1" }} />
+          </XhToolbarItem>
+        </>
+      )}
+    </XhToolbarRoot>
+  );
+}
+
+export default function Demo(): ReactNode {
+  const [failNext, setFailNext] = useState(false);
+  const failRef = useRef(false);
+  const [store] = useState(() => createThreadStore({
+    transport: createDemoTransport(() => {
+      const fail = failRef.current;
+      failRef.current = false;
+      if (fail)
+        setFailNext(false);
+      return fail;
+    }),
+    messages: [
+      { id: "q1", role: "user", parts: [{ type: "text", text: "怎么准备一次发布？" }] },
+      { id: "a1", role: "assistant", status: "complete", parts: [{ type: "text", text: "发布前冻结改动、跑完回归，发布后盯住告警。" }] },
+    ],
+  }));
+  useEffect(() => () => store.dispose(), [store]);
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+
+  const asked = useRef(0);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const running = snapshot.status === "submitted" || snapshot.status === "streaming";
+
+  // 编辑：改写的那条留在原位，新写法成为同一位置上的另一个分支
+  function send(id: string): void {
+    if (draft.trim() !== "")
+      store.edit(id, draft.trim());
+    setEditing(null);
+  }
+
+  return (
+    <div style={{ display: "grid", gap: "12px", inlineSize: "100%" }}>
+      <XhMessageFeedRoot count={snapshot.messages.length} status={snapshot.status} style={{ blockSize: "360px" }}>
+        <XhMessageFeedViewport>
+          <XhMessageFeedList>
+            {snapshot.messages.map((message, index) => (
+              <XhMessageFeedItem
+                key={message.id}
+                itemId={message.id}
+                itemIndex={index}
+                itemRole={message.role === "user" ? "user" : "assistant"}
+                itemStreaming={message.status === "streaming"}
+              >
+                <XhMessageFeedItemLabel>{message.role === "user" ? "我" : "助手"}</XhMessageFeedItemLabel>
+                {editing === message.id
+                  ? (
+                      <div style={{ display: "grid", gap: "8px" }}>
+                        <XhTextFieldRoot value={draft} onValueChange={details => setDraft(details.value)}>
+                          <XhTextFieldLabel>改写这条提问</XhTextFieldLabel>
+                          <XhTextFieldControl>
+                            <XhTextFieldInput />
+                          </XhTextFieldControl>
+                        </XhTextFieldRoot>
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <XhButton size="sm" onClick={() => send(message.id)}>发送</XhButton>
+                          <XhButton size="sm" variant="ghost" onClick={() => setEditing(null)}>取消</XhButton>
+                        </div>
+                      </div>
+                    )
+                  : (
+                      <>
+                        <div>{textOf(message)}</div>
+                        {message.status === "error" && <div>{errorOf(message)}</div>}
+                        {message.status === "aborted" && <div>（已停止）</div>}
+                        {/* 动作条只在这条写完之后出现：生成中的那条没有可操作的内容 */}
+                        {message.status !== "streaming" && (
+                          <Actions
+                            store={store}
+                            snapshot={snapshot}
+                            message={message}
+                            index={index}
+                            onEdit={() => {
+                              setEditing(message.id);
+                              setDraft(textOf(message));
+                            }}
+                          />
+                        )}
+                      </>
+                    )}
+              </XhMessageFeedItem>
+            ))}
+          </XhMessageFeedList>
+          <XhMessageFeedPendingIndicator />
+        </XhMessageFeedViewport>
+      </XhMessageFeedRoot>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+        <XhButton
+          disabled={running}
+          onClick={() => {
+            store.submit(followUps[asked.current % followUps.length]!);
+            asked.current += 1;
+          }}
+        >
+          追问一句
+        </XhButton>
+        <XhButton variant="outline" disabled={!running} onClick={() => store.stop()}>停止</XhButton>
+        <XhButton
+          variant="ghost"
+          disabled={failNext}
+          onClick={() => {
+            failRef.current = true;
+            setFailNext(true);
+          }}
+        >
+          {failNext ? "下一轮会失败" : "让下一轮失败"}
+        </XhButton>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -1693,12 +2568,10 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 
 - 粘底跟随：内容增高时自动到底，用户上滚即解除，滚回底部阈值内自动恢复。向上插入历史消息时补偿滚动位置，视口不跳动。
 - “回到底部”只判断是否在底部，不判断粘附意图：粘附中但内容尚未追上时按钮不显示。
-- “回到底部”是 Action Control floating 档的圆钮，比消息流的 `size` 低一档、最低 sm（sm / md 时 32px，lg 时 40px）。
-- 整份消息列表只占一个 Tab 停靠位：`PageDown` / `PageUp` 在消息之间移动，`Ctrl+End` / `Ctrl+Home` 一步移到消息流之外（会话界面中通常是输入框）。
 - 消息内容全部由作者编写：气泡、头像、时间、动作条都不是本组件的部件。
 - 新生成的消息与出现的“回到底部”各带一段淡入位移；减弱动效由令牌层收敛，不需要另行关闭。
 - 已发送、等首个片段（`status` 为 `submitted`）时，放在列表之后的 `pending-indicator` 显示为一颗呼吸的圆点，首个片段到来即收起；它只给视觉看，进度由宿主写进播报区。减弱动效下圆点静止。
-- “回到底部”留空时皮肤绘制向下的字形，放入节点即替换为自定义图形；只放入 `unread-count` 时字形照旧。
+- “回到底部”是圆形浮层钮，留空时皮肤绘制向下的字形，放入节点即替换为自定义图形；只放入 `unread-count` 时字形照旧。
 - 未读数：离开底部期间 `count` 的增量累加成未读条数，回到底部即清零。把 `unread-count` 放进“回到底部”按钮里，它显示条数、没有未读时收起；条数同时写进按钮的可访问名，角标本身对读屏隐藏。
 - 按日期分隔：`separator` 与条目平级写在内容层里，显示“今天”“9 月 27 日”这类标注，对读屏隐藏；怎么分组由作者按消息时间决定，组件不解析日期。
 - 应用设为 `data-material="liquid"` 时，“回到底部”换成液态面：按下层换色调，按住时液面随手指形变。
@@ -1731,8 +2604,8 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-message-feed>` |
-| Vue 组件 | `XhMessageFeedItem` `XhMessageFeedItemLabel` `XhMessageFeedList` `XhMessageFeedLiveRegion` `XhMessageFeedPendingIndicator` `XhMessageFeedRoot` `XhMessageFeedScrollToEndTrigger` `XhMessageFeedSeparator` `XhMessageFeedUnreadCount` `XhMessageFeedViewport` |
-| 组合式函数 | `useMessageFeed` |
+| Vue / React 组件 | `XhMessageFeedItem` `XhMessageFeedItemLabel` `XhMessageFeedList` `XhMessageFeedLiveRegion` `XhMessageFeedPendingIndicator` `XhMessageFeedRoot` `XhMessageFeedScrollToEndTrigger` `XhMessageFeedSeparator` `XhMessageFeedUnreadCount` `XhMessageFeedViewport` |
+| Vue 组合式函数 | `useMessageFeed` |
 | 状态机 | `messageFeedMachine` |
 | 皮肤 | `@xihan-ui/styles/message-feed.css` |
 
@@ -1751,7 +2624,7 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -1784,8 +2657,8 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | props.status |
-| `pending-indicator` | props.status |
+| `root` | 'idle' \| 'submitted' \| 'error' \| 'streaming' |
+| `pending-indicator` | 'idle' \| 'submitted' \| 'error' \| 'streaming' |
 | `scroll-to-end-trigger` | 'hidden' \| 'visible' |
 
 以下名称仅用于内部状态机。
@@ -1847,10 +2720,10 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 | --- | --- | --- |
 | `list` | `aria-label` | translations.feed |
 | `list` | `role` | 'feed' |
-| `item` | `aria-label` | undefined \| itemLabel(item.index + 1, count ?? -1, item.role) |
-| `item` | `aria-labelledby` | scope.partId('message-feed', `item-label:${item.id}`) \| undefined |
-| `item` | `aria-posinset` | item.index + 1 |
-| `item` | `aria-setsize` | props.count |
+| `item` | `aria-label` | itemLabel(item.index + 1, count ?? -1, item.role)（条件成立时才出现） |
+| `item` | `aria-labelledby` | scope.partId('message-feed', `item-label:${item.id}`)（条件成立时才出现） |
+| `item` | `aria-posinset` | 数值 |
+| `item` | `aria-setsize` | 数值（条件成立时才出现） |
 | `item` | `role` | 'article' |
 | `separator` | `aria-hidden` | 'true' |
 | `pending-indicator` | `aria-hidden` | 'true' |
@@ -1859,7 +2732,7 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 | `live-region` | `aria-atomic` | 'true' |
 | `live-region` | `aria-live` | 'polite' |
 
-- `role=feed` 配 `role=article`，带 `aria-posinset` / `aria-setsize`；总数由 `count` 声明，不从 DOM 计数，虚拟化或分页时 DOM 中的条数不等于会话长度。
+- `role=feed` 配 `role=article`，带 `aria-posinset` / `aria-setsize`；总数由 `count` 声明，不从 DOM 计数：分批加载或截断历史时 DOM 中的条数不等于会话长度。
 - 集合语义落在内容层而不是最外层：`role=feed` 只识别 `role=article` 的子节点，而播报区与回到底部按钮都是最外层的子节点。最外层只作为 Tab 停靠点与键盘宿主。
 - 播报使用独立的原子区域：一份会话只应有一个活动区域，每条消息各开一个会互相打断。
 - 消息流本身不发 `aria-busy`：它会压制同一棵子树内播报区的播报。
@@ -1880,20 +2753,21 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-size` | props.size |
-| `root` | `data-state` | props.status |
+| `root` | `data-state` | 'idle' \| 'submitted' \| 'error' \| 'streaming' |
 | `list` | `data-instant` | ''（条件成立时才出现） |
-| `item` | `data-role` | item.role |
+| `item` | `data-role` | 'user' \| 'assistant' \| 'system'（条件成立时才出现） |
 | `item` | `data-streaming` | ''（条件成立时才出现） |
-| `pending-indicator` | `data-state` | props.status |
+| `pending-indicator` | `data-state` | 'idle' \| 'submitted' \| 'error' \| 'streaming' |
 | `scroll-to-end-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `scroll-to-end-trigger` | `data-state` | 'hidden' \| 'visible' |
 | `scroll-to-end-trigger` | `data-xh-action-control` | '' |
 | `scroll-to-end-trigger` | `data-xh-action-display` | 'always' |
 | `scroll-to-end-trigger` | `data-xh-action-profile` | 'floating' |
-| `scroll-to-end-trigger` | `data-xh-action-size` | floatingSizeBelow(prop('size')) |
+| `scroll-to-end-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
 | `scroll-to-end-trigger` | `data-xh-action-variant` | 'ghost' |
 | `scroll-to-end-trigger` | `data-xh-liquid` | '' |
 | `scroll-to-end-trigger` | `data-xh-material` | 'frosted' |
+| `live-region` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1909,7 +2783,7 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 | `--xh-message-feed-label-fg` | `item-label` | `color` | `default` | `--xh-fg-muted` | message-feed 的 item-label 部件 color 覆盖槽。 |
 | `--xh-message-feed-label-font-size` | `item-label` | `font-size` | `default` | `--xh-text-caption-size` | message-feed 的 item-label 部件 font-size 覆盖槽。 |
 | `--xh-message-feed-p` | `list`<br>`pending-indicator` | `margin-block-end`<br>`margin-inline-start`<br>`padding` | `default` | `--xh-_message-feed-p` | message-feed 的 list、pending-indicator 部件 margin-block-end、margin-inline-start、padding 覆盖槽。 |
-| `--xh-message-feed-pending-indicator-color` | `pending-indicator` | `background` | `default` | `--xh-fg-muted` | message-feed 的 pending-indicator 部件 background 覆盖槽。 |
+| `--xh-message-feed-pending-indicator-bg` | `pending-indicator` | `background` | `default` | `--xh-fg-muted` | message-feed 的 pending-indicator 部件 background 覆盖槽。 |
 | `--xh-message-feed-pending-indicator-radius` | `pending-indicator` | `border-radius` | `default` | `--xh-shape-circle` | message-feed 的 pending-indicator 部件 border-radius 覆盖槽。 |
 | `--xh-message-feed-pending-indicator-size` | `pending-indicator` | `block-size`<br>`inline-size` | `default` | `--xh-space-2` | message-feed 的 pending-indicator 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-message-feed-scroll-to-end-trigger-bg` | `scroll-to-end-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`disabled`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_material-bg`<br>`--xh-_material-bg-focus` | message-feed 的 scroll-to-end-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
@@ -1927,9 +2801,11 @@ const isLast = (index: number): boolean => index === snapshot.value.messages.len
 | `--xh-message-feed-unread-count-bg` | `unread-count` | `background` | `default` | `--xh-bg-brand` | message-feed 的 unread-count 部件 background 覆盖槽。 |
 | `--xh-message-feed-unread-count-fg` | `unread-count` | `color` | `default` | `--xh-fg-on-brand` | message-feed 的 unread-count 部件 color 覆盖槽。 |
 | `--xh-message-feed-unread-count-font-size` | `unread-count` | `font-size` | `default` | `--xh-text-caption-size` | message-feed 的 unread-count 部件 font-size 覆盖槽。 |
-| `--xh-message-feed-unread-count-px` | `unread-count` | `padding-inline` | `default` | `--xh-space-1` | message-feed 的 unread-count 部件 padding-inline 覆盖槽。 |
+| `--xh-message-feed-unread-count-font-weight` | `unread-count` | `font-weight` | `default` | `--xh-font-weight-medium` | message-feed 的 unread-count 部件 font-weight 覆盖槽。 |
+| `--xh-message-feed-unread-count-px` | `unread-count` | `padding-inline` | `default` | `--xh-space-0_5` | message-feed 的 unread-count 部件 padding-inline 覆盖槽。 |
 | `--xh-message-feed-unread-count-radius` | `unread-count` | `border-radius` | `default` | `--xh-shape-pill` | message-feed 的 unread-count 部件 border-radius 覆盖槽。 |
-| `--xh-message-feed-unread-count-size` | `unread-count` | `block-size`<br>`line-height`<br>`min-inline-size` | `default` | `--xh-space-4` | message-feed 的 unread-count 部件 block-size、line-height、min-inline-size 覆盖槽。 |
+| `--xh-message-feed-unread-count-ring` | `unread-count` | `border` | `default` | `--xh-bg-surface` | message-feed 的 unread-count 部件 border 覆盖槽。 |
+| `--xh-message-feed-unread-count-size` | `unread-count` | `block-size`<br>`min-inline-size` | `default` | `--xh-space-3` | message-feed 的 unread-count 部件 block-size、min-inline-size 覆盖槽。 |
 <!-- xh-component-tokens:end -->
 
 ### 动效

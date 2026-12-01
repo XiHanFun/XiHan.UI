@@ -32,6 +32,25 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/react";
+
+const cells = Array.from({ length: 4 }, (_, i) => i);
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPinInputRoot length={4} placeholder="·">
+      <XhPinInputLabel>验证码</XhPinInputLabel>
+      {/* 格间距长在格子自己身上，这层包裹只负责排成一行、不要再加 gap */}
+      <div style={{ display: "flex" }}>
+        {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+      </div>
+    </XhPinInputRoot>
+  );
+}
+```
+
 ```html
 <xh-pin-input length="4" placeholder="·">
   <div data-xh-part="root">
@@ -52,6 +71,12 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 加粗的是必需部件。
 
 `data-scope="pin-input"`：**`root`** · `label` · `group` · **`input`** · `separator` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、分段、表单影子：给了 `label` 才铺标题；一段 `group` 装下 `length` 个格子，每格写上自己的下标；给了 `name` 再带表单影子（`hidden-input`）。要分段（123-456）时手写结构。
+
+标准结构不铺的部件：`separator`。
 
 ## 示例
 
@@ -90,6 +115,45 @@ const submitted = ref("");
   </XhPinInputRoot>
   <span data-demo-output>填满时拿到：{{ submitted || "（未填满）" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPinInputHiddenInput,
+  XhPinInputInput,
+  XhPinInputLabel,
+  XhPinInputRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const cells = Array.from({ length: 6 }, (_, i) => i);
+
+export default function Demo(): ReactNode {
+  const [code, setCode] = useState<string[]>([]);
+  const [submitted, setSubmitted] = useState("");
+
+  return (
+    <>
+      <XhPinInputRoot
+        value={code}
+        onValueChange={details => setCode(details.value)}
+        length={6}
+        name="code"
+        placeholder="·"
+        otp
+        onValueComplete={details => setSubmitted(details.valueAsString)}
+      >
+        <XhPinInputLabel>短信验证码</XhPinInputLabel>
+        <div style={{ display: "flex" }}>
+          {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+        </div>
+        <XhPinInputHiddenInput />
+      </XhPinInputRoot>
+      <span data-demo-output>{`填满时拿到：${submitted || "（未填满）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -145,6 +209,33 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/react";
+
+const cells = Array.from({ length: 4 }, (_, i) => i);
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhPinInputRoot length={4} mask>
+        <XhPinInputLabel>支付密码（遮蔽）</XhPinInputLabel>
+        <div style={{ display: "flex" }}>
+          {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+        </div>
+      </XhPinInputRoot>
+
+      <XhPinInputRoot length={4} type="alphanumeric">
+        <XhPinInputLabel>兑换码（数字与字母）</XhPinInputLabel>
+        <div style={{ display: "flex" }}>
+          {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+        </div>
+      </XhPinInputRoot>
+    </>
+  );
+}
+```
+
 ```html
 <xh-pin-input length="4" mask>
   <div data-xh-part="root">
@@ -171,238 +262,16 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 </xh-pin-input>
 ```
 
-### 禁用与校验失败
+### 形态、语气、尺寸与状态
 
-disabled 使每格都带原生 disabled 且不参与提交，invalid 只做标注、照常可以修改
-
-```vue
-<script setup lang="ts">
-import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhPinInputRoot :length="4" :default-value="['1', '2', '3', '4']" disabled>
-    <XhPinInputLabel>禁用</XhPinInputLabel>
-    <div style="display: flex">
-      <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
-    </div>
-  </XhPinInputRoot>
-
-  <XhPinInputRoot :length="4" :default-value="['1', '2', '3', '4']" invalid>
-    <XhPinInputLabel>校验失败</XhPinInputLabel>
-    <div style="display: flex">
-      <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
-    </div>
-  </XhPinInputRoot>
-</template>
-```
-
-```html
-<xh-pin-input length="4" default-value="1234" disabled>
-  <div data-xh-part="root">
-    <label data-xh-part="label">禁用</label>
-    <div style="display: flex">
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-    </div>
-  </div>
-</xh-pin-input>
-
-<xh-pin-input length="4" default-value="1234" invalid>
-  <div data-xh-part="root">
-    <label data-xh-part="label">校验失败</label>
-    <div style="display: flex">
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-    </div>
-  </div>
-</xh-pin-input>
-```
-
-### 变体
-
-variant 只改变每格的颜色槽位，跳格与粘贴铺开的行为三档一致
+variant 只改变每格的颜色槽位，tone 决定使用哪族颜色、与 variant 正交，跳格与粘贴铺开的行为各档一致；每格的边长随 size 换档；disabled 使每格都带原生 disabled 且不参与提交，read-only 带原生 readonly、可聚焦可选中复制但不可修改，invalid 只做标注、照常可以修改
 
 ```vue
 <script setup lang="ts">
 import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue";
 
 const variants = ["outline", "subtle", "ghost"] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 20px">
-    <XhPinInputRoot v-for="v in variants" :key="v" :variant="v" :length="4" placeholder="·">
-      <XhPinInputLabel>{{ v }}</XhPinInputLabel>
-      <!-- 格间距长在格子自己身上，这层包裹只负责排成一行 -->
-      <div style="display: flex">
-        <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
-      </div>
-    </XhPinInputRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 20px">
-  <xh-pin-input variant="outline" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">outline</label>
-      <!-- 格间距长在格子自己身上，这层包裹只负责排成一行 -->
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-
-  <xh-pin-input variant="subtle" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">subtle</label>
-      <!-- 格间距长在格子自己身上，这层包裹只负责排成一行 -->
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-
-  <xh-pin-input variant="ghost" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">ghost</label>
-      <!-- 格间距长在格子自己身上，这层包裹只负责排成一行 -->
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-</div>
-```
-
-### 颜色
-
-tone 决定使用哪族颜色，与 variant 正交；这里固定 outline 只查看语气的差别
-
-```vue
-<script setup lang="ts">
-import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue";
-
 const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 20px">
-    <XhPinInputRoot
-      v-for="t in tones"
-      :key="t"
-      variant="outline"
-      :tone="t"
-      :length="4"
-      placeholder="·"
-    >
-      <XhPinInputLabel>{{ t }}</XhPinInputLabel>
-      <div style="display: flex">
-        <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
-      </div>
-    </XhPinInputRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 20px">
-  <xh-pin-input variant="outline" tone="brand" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">brand</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-
-  <xh-pin-input variant="outline" tone="neutral" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">neutral</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-
-  <xh-pin-input variant="outline" tone="success" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">success</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-
-  <xh-pin-input variant="outline" tone="warning" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">warning</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-
-  <xh-pin-input variant="outline" tone="danger" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">danger</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-
-  <xh-pin-input variant="outline" tone="info" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">info</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-pin-input>
-</div>
-```
-
-### 尺寸
-
-每格的边长随 size 换档，不传 size 即默认档
-
-```vue
-<script setup lang="ts">
-import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue";
 
 // 中间一档不写 size，用 undefined 表达
 const sizes = [
@@ -413,54 +282,347 @@ const sizes = [
 </script>
 
 <template>
-  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px">
-    <XhPinInputRoot v-for="s in sizes" :key="s.label" :size="s.size" :length="4" placeholder="·">
-      <XhPinInputLabel>{{ s.label }}</XhPinInputLabel>
-      <div style="display: flex">
-        <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
-      </div>
-    </XhPinInputRoot>
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+      <XhPinInputRoot v-for="v in variants" :key="v" :variant="v" :length="4" placeholder="·">
+        <XhPinInputLabel>{{ v }}</XhPinInputLabel>
+        <!-- 格间距长在格子自己身上，这层包裹只负责排成一行 -->
+        <div style="display: flex">
+          <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
+        </div>
+      </XhPinInputRoot>
+    </div>
+
+    <!-- 语气这一行固定 outline，只看语气的差别 -->
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+      <XhPinInputRoot
+        v-for="t in tones"
+        :key="t"
+        variant="outline"
+        :tone="t"
+        :length="4"
+        placeholder="·"
+      >
+        <XhPinInputLabel>{{ t }}</XhPinInputLabel>
+        <div style="display: flex">
+          <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
+        </div>
+      </XhPinInputRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-5)">
+      <XhPinInputRoot v-for="s in sizes" :key="s.label" :size="s.size" :length="4" placeholder="·">
+        <XhPinInputLabel>{{ s.label }}</XhPinInputLabel>
+        <div style="display: flex">
+          <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
+        </div>
+      </XhPinInputRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+      <XhPinInputRoot :length="4" :default-value="['1', '2', '3', '4']" disabled>
+        <XhPinInputLabel>禁用</XhPinInputLabel>
+        <div style="display: flex">
+          <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
+        </div>
+      </XhPinInputRoot>
+
+      <XhPinInputRoot :length="4" :default-value="['8', '1', '9', '2']" read-only>
+        <XhPinInputLabel>只读</XhPinInputLabel>
+        <div style="display: flex">
+          <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
+        </div>
+      </XhPinInputRoot>
+
+      <XhPinInputRoot :length="4" :default-value="['1', '2', '3', '4']" invalid>
+        <XhPinInputLabel>校验失败</XhPinInputLabel>
+        <div style="display: flex">
+          <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
+        </div>
+      </XhPinInputRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/react";
+
+const variants = ["outline", "subtle", "ghost"] as const;
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "大" },
+] as const;
+const cells = Array.from({ length: 4 }, (_, i) => i);
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-5)" }}>
+        {variants.map(v => (
+          <XhPinInputRoot key={v} variant={v} length={4} placeholder="·">
+            <XhPinInputLabel>{v}</XhPinInputLabel>
+            {/* 格间距长在格子自己身上，这层包裹只负责排成一行 */}
+            <div style={{ display: "flex" }}>
+              {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+            </div>
+          </XhPinInputRoot>
+        ))}
+      </div>
+
+      {/* 语气这一行固定 outline，只看语气的差别 */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-5)" }}>
+        {tones.map(t => (
+          <XhPinInputRoot
+            key={t}
+            variant="outline"
+            tone={t}
+            length={4}
+            placeholder="·"
+          >
+            <XhPinInputLabel>{t}</XhPinInputLabel>
+            <div style={{ display: "flex" }}>
+              {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+            </div>
+          </XhPinInputRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "var(--xh-space-5)" }}>
+        {sizes.map(s => (
+          <XhPinInputRoot key={s.label} size={s.size} length={4} placeholder="·">
+            <XhPinInputLabel>{s.label}</XhPinInputLabel>
+            <div style={{ display: "flex" }}>
+              {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+            </div>
+          </XhPinInputRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-5)" }}>
+        <XhPinInputRoot length={4} defaultValue={["1", "2", "3", "4"]} disabled>
+          <XhPinInputLabel>禁用</XhPinInputLabel>
+          <div style={{ display: "flex" }}>
+            {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+          </div>
+        </XhPinInputRoot>
+
+        <XhPinInputRoot length={4} defaultValue={["8", "1", "9", "2"]} readOnly>
+          <XhPinInputLabel>只读</XhPinInputLabel>
+          <div style={{ display: "flex" }}>
+            {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+          </div>
+        </XhPinInputRoot>
+
+        <XhPinInputRoot length={4} defaultValue={["1", "2", "3", "4"]} invalid>
+          <XhPinInputLabel>校验失败</XhPinInputLabel>
+          <div style={{ display: "flex" }}>
+            {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+          </div>
+        </XhPinInputRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px">
-  <xh-pin-input size="sm" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">小</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
+<div style="display: grid; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+    <xh-pin-input variant="outline" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">outline</label>
+        <!-- 格间距长在格子自己身上，这层包裹只负责排成一行 -->
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
       </div>
-    </div>
-  </xh-pin-input>
+    </xh-pin-input>
 
-  <xh-pin-input length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">默认</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
+    <xh-pin-input variant="subtle" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">subtle</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
       </div>
-    </div>
-  </xh-pin-input>
+    </xh-pin-input>
 
-  <xh-pin-input size="lg" length="4" placeholder="·">
-    <div data-xh-part="root">
-      <label data-xh-part="label">大</label>
-      <div style="display: flex">
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
-        <input data-xh-part="input" />
+    <xh-pin-input variant="ghost" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">ghost</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
       </div>
-    </div>
-  </xh-pin-input>
+    </xh-pin-input>
+  </div>
+
+  <!-- 语气这一行固定 outline，只看语气的差别 -->
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+    <xh-pin-input variant="outline" tone="brand" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">brand</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input variant="outline" tone="neutral" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">neutral</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input variant="outline" tone="success" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">success</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input variant="outline" tone="warning" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">warning</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input variant="outline" tone="danger" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">danger</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input variant="outline" tone="info" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">info</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--xh-space-5)">
+    <xh-pin-input size="sm" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">小</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <!-- 中间一档不写 size -->
+    <xh-pin-input length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">默认</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input size="lg" length="4" placeholder="·">
+      <div data-xh-part="root">
+        <label data-xh-part="label">大</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-5)">
+    <xh-pin-input length="4" default-value="1234" disabled>
+      <div data-xh-part="root">
+        <label data-xh-part="label">禁用</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input length="4" default-value="8192" read-only>
+      <div data-xh-part="root">
+        <label data-xh-part="label">只读</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+
+    <xh-pin-input length="4" default-value="1234" invalid>
+      <div data-xh-part="root">
+        <label data-xh-part="label">校验失败</label>
+        <div style="display: flex">
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-pin-input>
+  </div>
 </div>
 ```
 
@@ -483,6 +645,27 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
     </div>
   </XhPinInputRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/react";
+
+const head = [0, 1, 2];
+const tail = [3, 4, 5];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhPinInputRoot length={6} type="alphanumeric" placeholder="·">
+      <XhPinInputLabel>邀请码（3 + 3）</XhPinInputLabel>
+      <div style={{ display: "flex", alignItems: "center" }}>
+        {head.map(i => <XhPinInputInput key={`a${i}`} index={i} />)}
+        <span style={{ marginInline: "8px" }}>—</span>
+        {tail.map(i => <XhPinInputInput key={`b${i}`} index={i} />)}
+      </div>
+    </XhPinInputRoot>
+  );
+}
 ```
 
 ```html
@@ -532,6 +715,43 @@ function reset(clear: () => void) {
   </XhPinInputRoot>
   <span data-demo-output>{{ submitted ? `已提交：${submitted}` : "四格都填满才能提交" }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhButton, XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const cells = Array.from({ length: 4 }, (_, i) => i);
+
+export default function Demo(): ReactNode {
+  const [submitted, setSubmitted] = useState("");
+
+  function reset(clear: () => void): void {
+    clear();
+    setSubmitted("");
+  }
+
+  return (
+    <>
+      <XhPinInputRoot length={4} placeholder="·">
+        {({ complete, valueAsString, clear }) => (
+          <>
+            <XhPinInputLabel>兑换码</XhPinInputLabel>
+            <div style={{ display: "flex" }}>
+              {cells.map(i => <XhPinInputInput key={i} index={i} />)}
+            </div>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <XhButton size="sm" disabled={!complete} onClick={() => setSubmitted(valueAsString)}>提交</XhButton>
+              <XhButton variant="outline" size="sm" onClick={() => reset(clear)}>重填</XhButton>
+            </div>
+          </>
+        )}
+      </XhPinInputRoot>
+      <span data-demo-output>{submitted ? `已提交：${submitted}` : "四格都填满才能提交"}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -584,45 +804,6 @@ function reset(clear: () => void) {
 </script>
 ```
 
-### 只读
-
-格子带上原生 readonly，值受控且宿主不回写：可聚焦、可选中复制，不可修改
-
-```vue
-<script setup lang="ts">
-import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue";
-
-// 传了 value 就由宿主说了算，不回写值就恒定不变
-const code = ["8", "1", "9", "2"];
-</script>
-
-<template>
-  <XhPinInputRoot :length="4" :value="code" read-only>
-    <XhPinInputLabel>上一次的验证码</XhPinInputLabel>
-    <div style="display: flex">
-      <XhPinInputInput v-for="i in 4" :key="i" :index="i - 1" />
-    </div>
-  </XhPinInputRoot>
-  <span>点进任意一格可以选中复制，敲键盘与粘贴都改不动它。</span>
-</template>
-```
-
-```html
-<!-- 传了 value 就由宿主说了算，不回写值就恒定不变 -->
-<xh-pin-input length="4" value="8192" read-only>
-  <div data-xh-part="root">
-    <label data-xh-part="label">上一次的验证码</label>
-    <div style="display: flex">
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-      <input data-xh-part="input" />
-    </div>
-  </div>
-</xh-pin-input>
-<span>点进任意一格可以选中复制，敲键盘与粘贴都改不动它。</span>
-```
-
 ### 自定义准入字符
 
 pattern 是一段正则源码，逐个字符整格匹配；写法无效时退回 type 的准入表
@@ -650,6 +831,37 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
     </div>
   </XhPinInputRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/react";
+
+const six = Array.from({ length: 6 }, (_, i) => i);
+const four = Array.from({ length: 4 }, (_, i) => i);
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      {/* 十六进制：准入放宽到 A-F，type 也一并改成 alphanumeric，
+          否则移动端弹的还是数字键盘、那几个字母敲不进来 */}
+      <XhPinInputRoot length={6} type="alphanumeric" pattern="[0-9A-Fa-f]" placeholder="·">
+        <XhPinInputLabel>颜色值（十六进制）</XhPinInputLabel>
+        <div style={{ display: "flex" }}>
+          {six.map(i => <XhPinInputInput key={i} index={i} />)}
+        </div>
+      </XhPinInputRoot>
+
+      {/* 只收这四个字，粘贴整串时同样按它过滤 */}
+      <XhPinInputRoot length={4} type="alphanumeric" pattern="[上下左右]" placeholder="·">
+        <XhPinInputLabel>方向口令</XhPinInputLabel>
+        <div style={{ display: "flex" }}>
+          {four.map(i => <XhPinInputInput key={i} index={i} />)}
+        </div>
+      </XhPinInputRoot>
+    </>
+  );
+}
 ```
 
 ```html
@@ -696,14 +908,9 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 
 ### 特性
 
-- `otp` 开启后接入平台的验证码自动填充。
 - 按顺序录入：焦点落在第一个空格上，尚未轮到的格子既不可点击、也不是 Tab 停靠点；回退修改已填的格子照常可用，填满之后任一格都可修改。值被外部整份改写（如提交失败后清空）时，焦点若在组内即回到第一个空格。`readOnly` 与 `disabled` 不设此限制。
 - 粘贴整串时按格拆开填入。
-- `mask` 遮蔽字符，`type` 与 `pattern` 限制可输入的字符类别。
-- `onValueComplete` 在填满时发出一次，用于自动提交。
 - `group` 与 `separator` 把格子分段排列（123-456），下标仍按文档序计算。
-- `readOnly` 让格子只能查看与复制，`required` 为每格补上原生必填。
-- 不写结构时三端照同一份标准结构铺出标题、一段装下 `length` 个格子的分段，给了 `name` 再带表单影子；要分段（123-456）时手写结构。
 
 ### 组合
 
@@ -726,8 +933,8 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-pin-input>` |
-| Vue 组件 | `XhPinInputGroup` `XhPinInputHiddenInput` `XhPinInputInput` `XhPinInputLabel` `XhPinInputRoot` `XhPinInputSeparator` |
-| 组合式函数 | `usePinInput` |
+| Vue / React 组件 | `XhPinInputGroup` `XhPinInputHiddenInput` `XhPinInputInput` `XhPinInputLabel` `XhPinInputRoot` `XhPinInputSeparator` |
+| Vue 组合式函数 | `usePinInput` |
 | 状态机 | `pinInputMachine` |
 | 皮肤 | `@xihan-ui/styles/pin-input.css` |
 
@@ -760,7 +967,7 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -841,7 +1048,7 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-label` | props.ariaLabel |
-| `root` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `root` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `root` | `role` | 'group' |
 | `input` | `aria-invalid` | 'true' \| 'false' |
 | `input` | `aria-label` | label.input(index + 1, length) |
@@ -865,20 +1072,21 @@ import { XhPinInputInput, XhPinInputLabel, XhPinInputRoot } from "@xihan-ui/vue"
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `group` | `data-disabled` | ''（条件成立时才出现） |
 | `group` | `data-invalid` | ''（条件成立时才出现） |
 | `input` | `data-disabled` | ''（条件成立时才出现） |
 | `input` | `data-empty` | ''（条件成立时才出现） |
 | `input` | `data-focus` | ''（条件成立时才出现） |
-| `input` | `data-index` | String(index) |
+| `input` | `data-index` | 数值 |
 | `input` | `data-invalid` | ''（条件成立时才出现） |
 | `input` | `data-readonly` | ''（条件成立时才出现） |
-| `input` | `data-variant` | props.variant |
+| `input` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `input` | `data-xh-field-chrome` | '' |
 | `input` | `data-xh-field-size` | props.size |
 | `separator` | `data-disabled` | ''（条件成立时才出现） |
+| `hidden-input` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

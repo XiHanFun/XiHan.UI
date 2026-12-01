@@ -104,6 +104,93 @@ const translations = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTourArrow,
+  XhTourBackdrop,
+  XhTourCloseTrigger,
+  XhTourContent,
+  XhTourDescription,
+  XhTourNextTrigger,
+  XhTourPositioner,
+  XhTourPrevTrigger,
+  XhTourProgressIndicator,
+  XhTourProgressText,
+  XhTourRoot,
+  XhTourSkipTrigger,
+  XhTourSpotlight,
+  XhTourTitle,
+} from "@xihan-ui/react";
+
+const steps = [
+  {
+    id: "search",
+    target: "#tour-basic-search",
+    title: "全站搜索",
+    description: "按名称或编号找记录，支持拼音首字母。",
+    placement: "bottom" as const,
+  },
+  {
+    id: "filter",
+    target: "#tour-basic-filter",
+    title: "筛选",
+    description: "按状态与时间区间收窄结果，条件会记在本地。",
+    placement: "bottom" as const,
+  },
+  {
+    id: "export",
+    target: "#tour-basic-export",
+    title: "导出",
+    description: "导出当前筛选后的全部数据，走后台队列。",
+    placement: "bottom-end" as const,
+  },
+];
+
+const translations = {
+  close: "关闭",
+  progress: (step: number, count: number) => `第 ${step} 步，共 ${count} 步`,
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTourRoot steps={steps} translations={translations}>
+      {({ setOpen, lastStep }) => (
+        <>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <XhButton id="tour-basic-search" variant="outline">搜索</XhButton>
+            <XhButton id="tour-basic-filter" variant="outline">筛选</XhButton>
+            <XhButton id="tour-basic-export" variant="outline">导出</XhButton>
+            <XhButton variant="solid" onClick={() => setOpen(true)}>开始引导</XhButton>
+          </div>
+
+          <XhTourBackdrop />
+          <XhTourSpotlight />
+          <XhTourPositioner>
+            <XhTourContent>
+              <XhTourTitle />
+              <XhTourDescription />
+              <XhTourProgressText />
+              <XhTourProgressIndicator />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <XhTourPrevTrigger>上一步</XhTourPrevTrigger>
+                <XhTourNextTrigger>
+                  {lastStep ? "完成" : "下一步"}
+                </XhTourNextTrigger>
+                <XhTourSkipTrigger>跳过</XhTourSkipTrigger>
+              </div>
+              <XhTourCloseTrigger />
+              <XhTourArrow />
+            </XhTourContent>
+          </XhTourPositioner>
+        </>
+      )}
+    </XhTourRoot>
+  );
+}
+```
+
 ```html
 <xh-tour id="tour-basic">
   <div data-xh-part="root">
@@ -276,6 +363,82 @@ const translations = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTourArrow,
+  XhTourBackdrop,
+  XhTourCloseTrigger,
+  XhTourContent,
+  XhTourDescription,
+  XhTourNextTrigger,
+  XhTourPositioner,
+  XhTourPrevTrigger,
+  XhTourProgressText,
+  XhTourRoot,
+  XhTourSkipTrigger,
+  XhTourSpotlight,
+  XhTourTitle,
+} from "@xihan-ui/react";
+
+const steps = [
+  {
+    id: "welcome",
+    title: "欢迎",
+    description: "这一步没有 target，浮层落在屏幕正中。",
+  },
+  {
+    id: "inbox",
+    target: "#tour-centered-inbox",
+    title: "收件箱",
+    description: "锚定到元素上，箭头与高亮框一并出现。",
+  },
+  {
+    id: "done",
+    title: "就这些",
+    description: "最后一步同样不锚定，收个尾。",
+  },
+];
+
+const translations = {
+  close: "关闭",
+  progress: (step: number, count: number) => `第 ${step} 步，共 ${count} 步`,
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTourRoot steps={steps} spotlightPadding={12} translations={translations}>
+      {({ setOpen, lastStep }) => (
+        <>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <XhButton id="tour-centered-inbox" variant="outline">收件箱</XhButton>
+            <XhButton variant="solid" onClick={() => setOpen(true)}>开始引导</XhButton>
+          </div>
+
+          <XhTourBackdrop />
+          <XhTourSpotlight />
+          <XhTourPositioner>
+            <XhTourContent>
+              <XhTourTitle />
+              <XhTourDescription />
+              <XhTourProgressText />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <XhTourPrevTrigger>上一步</XhTourPrevTrigger>
+                <XhTourNextTrigger>{lastStep ? "完成" : "下一步"}</XhTourNextTrigger>
+                <XhTourSkipTrigger>跳过</XhTourSkipTrigger>
+              </div>
+              <XhTourCloseTrigger />
+              <XhTourArrow />
+            </XhTourContent>
+          </XhTourPositioner>
+        </>
+      )}
+    </XhTourRoot>
+  );
+}
+```
+
 ```html
 <xh-tour id="tour-centered" spotlight-padding="12">
   <div data-xh-part="root">
@@ -408,6 +571,69 @@ const translations = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTourArrow,
+  XhTourBackdrop,
+  XhTourCloseTrigger,
+  XhTourContent,
+  XhTourDescription,
+  XhTourNextTrigger,
+  XhTourPositioner,
+  XhTourPrevTrigger,
+  XhTourProgressText,
+  XhTourRoot,
+  XhTourSpotlight,
+  XhTourTitle,
+} from "@xihan-ui/react";
+
+const steps = [
+  { id: "left", target: "#tour-placement-left", title: "左侧入口", description: "浮层显示在目标下方。", placement: "bottom-start" as const },
+  { id: "center", target: "#tour-placement-center", title: "中间入口", description: "浮层显示在目标上方。", placement: "top" as const },
+  { id: "right", target: "#tour-placement-right", title: "右侧入口", description: "浮层显示在目标左侧。", placement: "left" as const },
+];
+
+const translations = {
+  close: "关闭",
+  progress: (step: number, count: number) => `第 ${step} 步，共 ${count} 步`,
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTourRoot steps={steps} translations={translations}>
+      {({ setOpen, lastStep }) => (
+        <>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <XhButton id="tour-placement-left" variant="outline">左侧</XhButton>
+            <XhButton id="tour-placement-center" variant="outline">中间</XhButton>
+            <XhButton id="tour-placement-right" variant="outline">右侧</XhButton>
+            <XhButton variant="solid" onClick={() => setOpen(true)}>查看定位</XhButton>
+          </div>
+
+          <XhTourBackdrop />
+          <XhTourSpotlight />
+          <XhTourPositioner>
+            <XhTourContent>
+              <XhTourTitle />
+              <XhTourDescription />
+              <XhTourProgressText />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <XhTourPrevTrigger>上一步</XhTourPrevTrigger>
+                <XhTourNextTrigger>{lastStep ? "完成" : "下一步"}</XhTourNextTrigger>
+              </div>
+              <XhTourCloseTrigger />
+              <XhTourArrow />
+            </XhTourContent>
+          </XhTourPositioner>
+        </>
+      )}
+    </XhTourRoot>
+  );
+}
+```
+
 ```html
 <xh-tour id="tour-placement">
   <div data-xh-part="root">
@@ -518,6 +744,65 @@ const translations = {
     </XhTourPositioner>
   </XhTourRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTourArrow,
+  XhTourCloseTrigger,
+  XhTourContent,
+  XhTourDescription,
+  XhTourNextTrigger,
+  XhTourPositioner,
+  XhTourPrevTrigger,
+  XhTourProgressText,
+  XhTourRoot,
+  XhTourSpotlight,
+  XhTourTitle,
+} from "@xihan-ui/react";
+
+const steps = [
+  { id: "search", target: "#tour-clear-search", title: "搜索", description: "输入关键词查找记录。" },
+  { id: "filter", target: "#tour-clear-filter", title: "筛选", description: "按状态收窄结果。" },
+];
+
+const translations = {
+  close: "关闭",
+  progress: (step: number, count: number) => `第 ${step} 步，共 ${count} 步`,
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTourRoot steps={steps} showBackdrop={false} translations={translations}>
+      {({ setOpen, lastStep }) => (
+        <>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <XhButton id="tour-clear-search" variant="outline">搜索</XhButton>
+            <XhButton id="tour-clear-filter" variant="outline">筛选</XhButton>
+            <XhButton variant="solid" onClick={() => setOpen(true)}>开始引导</XhButton>
+          </div>
+
+          <XhTourSpotlight />
+          <XhTourPositioner>
+            <XhTourContent>
+              <XhTourTitle />
+              <XhTourDescription />
+              <XhTourProgressText />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <XhTourPrevTrigger>上一步</XhTourPrevTrigger>
+                <XhTourNextTrigger>{lastStep ? "完成" : "下一步"}</XhTourNextTrigger>
+              </div>
+              <XhTourCloseTrigger />
+              <XhTourArrow />
+            </XhTourContent>
+          </XhTourPositioner>
+        </>
+      )}
+    </XhTourRoot>
+  );
+}
 ```
 
 ```html
@@ -631,6 +916,67 @@ const translations = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhTourArrow,
+  XhTourBackdrop,
+  XhTourCloseTrigger,
+  XhTourContent,
+  XhTourDescription,
+  XhTourNextTrigger,
+  XhTourPositioner,
+  XhTourPrevTrigger,
+  XhTourProgressText,
+  XhTourRoot,
+  XhTourSpotlight,
+  XhTourTitle,
+} from "@xihan-ui/react";
+
+const steps = [
+  { id: "search", target: "#tour-boundary-search", title: "搜索", description: "遮罩只盖这块区域，区域外照常可读可点。" },
+  { id: "create", target: "#tour-boundary-create", title: "新建", description: "高亮框裁在区域里。" },
+];
+
+const translations = {
+  close: "关闭",
+  progress: (step: number, count: number) => `第 ${step} 步，共 ${count} 步`,
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhTourRoot steps={steps} boundary="#tour-boundary-area" translations={translations}>
+      {({ setOpen, lastStep }) => (
+        <>
+          <div id="tour-boundary-area" style={{ display: "flex", flexWrap: "wrap", gap: "8px", padding: "16px", border: "1px solid var(--xh-border-default)", borderRadius: "4px" }}>
+            <XhButton id="tour-boundary-search" variant="outline">搜索</XhButton>
+            <XhButton id="tour-boundary-create" variant="outline">新建</XhButton>
+            <XhButton variant="solid" onClick={() => setOpen(true)}>开始引导</XhButton>
+          </div>
+
+          <XhTourBackdrop />
+          <XhTourSpotlight />
+          <XhTourPositioner>
+            <XhTourContent>
+              <XhTourTitle />
+              <XhTourDescription />
+              <XhTourProgressText />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <XhTourPrevTrigger>上一步</XhTourPrevTrigger>
+                <XhTourNextTrigger>{lastStep ? "完成" : "下一步"}</XhTourNextTrigger>
+              </div>
+              <XhTourCloseTrigger />
+              <XhTourArrow />
+            </XhTourContent>
+          </XhTourPositioner>
+        </>
+      )}
+    </XhTourRoot>
+  );
+}
+```
+
 ```html
 <xh-tour id="tour-boundary" boundary="#tour-boundary-area">
   <div data-xh-part="root">
@@ -699,14 +1045,14 @@ const translations = {
 
 - 聚光灯突出目标，`spotlightPadding` 控制留白。
 - 高亮框同步目标节点的实际圆角，直角与圆角目标保持各自轮廓。
-- `autoScroll` 自动将目标滚动到可见区域。
+- 气泡挂在目标 `placement` 那一侧，放不下就翻到对侧；两侧都放不下（目标贴着视口边，或像页面内容区那样几乎与视口等高）时，气泡盖住目标的一部分挪进视口，标题与按钮始终看得见。气泡高度与可用区域取小，正文在面内滚动。
 - 无目标步骤在视口中居中，适合开场与结束。
-- 步骤的 `target` 可以是 CSS 选择器、元素，或返回元素的函数（路由切换后才挂上的节点用函数最稳）。进入某一步时目标还没挂上，组件盯住文档等它出现，期间气泡不露面；等到了即滚进视口、定位并高亮，等满 `targetTimeout`（缺省 3000ms，0 即不等）仍没有，该步改在视口中居中呈现、不画高亮框与箭头，不再等待；之后目标才挂上来，调用 `remeasure()` 重新锚定。
-- `boundary` 把引导限在一块区域里（写法同步骤的 `target`）：遮罩只盖它，高亮框连同暗幕裁在它里面，居中步摆在它中间，气泡以它为界避让；区域外照常可读可点，焦点不困在气泡里，对话框也不标 `aria-modal`。引导途中区域里新开的层（如抽屉）排在引导之下，Esc 仍先收引导。嵌在页面里的编辑器、设计器这类局部界面用它。
+- 步骤的 `target` 可以是 CSS 选择器、元素，或返回元素的函数（路由切换后才挂上的节点用函数最稳）。目标等满 `targetTimeout` 仍没出现时，该步居中呈现、不画高亮框与箭头。
+- `boundary` 把引导限在一块区域里，高亮框连同暗幕裁在它里面。引导途中区域里新开的层（如抽屉）排在引导之下，Esc 仍先收引导。嵌在页面里的编辑器、设计器这类局部界面用它。
 - `showBackdrop=false` 关闭背景暗幕，但保留目标高亮环。
-- 支持受控步序、完成和跳过回调。
-- 气泡走 M4 sheet 三件套（1px 描边、不透明底、投影），与对话框同源；边界由描边承担，不只靠影分层。锚定步从贴着目标的那条边涨开入场，退场按 exit 档收拢。
-- 末行三颗按钮与角落的关闭按钮走 Action Control 家族配方：下一步是整条引导的主线动作，显式 solid 品牌实心；上一步为中性描边，跳过为无壳 ghost；关闭按钮为 icon 档 ghost 面。悬停与按下沿画布承载阶梯换底并 0.97 缩放，Space / Enter 与触屏按住期间投影 `data-pressed`。
+- 收起时 `onOpenChange` 带上关闭原因 `reason`：Escape 放弃报 `esc`，跳过钮与关闭钮报 `close-trigger`，开了 `closeOnInteractOutside` 时点在层外报 `interact-outside`，末步再走一步完成报 `selection`，`setOpen(false)` 与 `skip()` 报 `programmatic`；展开时不带。完成与放弃另有 `onComplete` / `onSkip`，`reason` 只回答「是怎么收起的」。
+- 气泡与对话框同一副面：1px 描边、不透明底、投影，边界由描边承担，不只靠影分层。锚定步从贴着目标的那条边涨开入场，退场时收拢淡出。
+- 末行三颗按钮与角落的关闭按钮与库里的其他按钮同一套外观：下一步是整条引导的主线动作，显式 solid 品牌实心；上一步为中性描边，跳过为无壳 ghost；关闭按钮是无底（ghost）的图标钮。悬停与按下逐级换底，触屏按住期间也投影 `data-pressed`。
 - 标题为 heading-3，说明文字为 13px 说明档；说明区是气泡里唯一让步的滚动面，滚到头不带动页面。进度圆点是 6px 正圆、点距 8px（与走马灯的分页点同一种语言），当前那颗拉成 20px 胶囊。
 
 ### 组合
@@ -723,7 +1069,7 @@ const translations = {
 ### 反模式
 
 - 不要强制用户完成引导。
-- 不要让目标长时间缺席：等待期间气泡不露面，超时后该步退成居中，引导就失去了指向。进入该步前先把目标渲染出来，或把步骤放在目标出现之后。
+- 不要让目标长时间缺席：超时后该步退成居中，引导就失去了指向。进入该步前先把目标渲染出来，或把步骤放在目标出现之后。
 
 ## API 参考
 
@@ -732,8 +1078,8 @@ const translations = {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tour>` |
-| Vue 组件 | `XhTourArrow` `XhTourBackdrop` `XhTourCloseTrigger` `XhTourContent` `XhTourDescription` `XhTourNextTrigger` `XhTourPositioner` `XhTourPrevTrigger` `XhTourProgressDot` `XhTourProgressIndicator` `XhTourProgressText` `XhTourRoot` `XhTourSkipTrigger` `XhTourSpotlight` `XhTourTitle` |
-| 组合式函数 | `useTour` |
+| Vue / React 组件 | `XhTourArrow` `XhTourBackdrop` `XhTourCloseTrigger` `XhTourContent` `XhTourDescription` `XhTourNextTrigger` `XhTourPositioner` `XhTourPrevTrigger` `XhTourProgressDot` `XhTourProgressIndicator` `XhTourProgressText` `XhTourRoot` `XhTourSkipTrigger` `XhTourSpotlight` `XhTourTitle` |
+| Vue 组合式函数 | `useTour` |
 | 状态机 | `tourMachine` |
 | 皮肤 | `@xihan-ui/styles/tour.css` |
 
@@ -777,11 +1123,11 @@ const translations = {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `open-change` | `TourOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `open-change` | `TourOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean, reason?: OverlayCloseReason }`，收起时带关闭原因 |
 | `value-change` | `TourValueChangeDetails` | 步序变化；detail 为 `{ value: number }` |
 | `complete` | `TourCompleteDetails` | 末步再按下一步；detail 为 `{ step: number }` |
 | `skip` | `TourSkipDetails` | 用户放弃（跳过按钮或 Escape）；detail 为 `{ step: number }` |
@@ -885,10 +1231,10 @@ const translations = {
 | --- | --- | --- |
 | `backdrop` | `aria-hidden` | 'true' |
 | `spotlight` | `aria-hidden` | 'true' |
-| `content` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
-| `content` | `aria-labelledby` | `title` 部件的 id \| undefined |
-| `content` | `aria-modal` | 'true' \| undefined |
+| `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
+| `content` | `aria-modal` | 'true'（条件成立时才出现） |
 | `content` | `role` | 'dialog' |
 | `progress-text` | `aria-live` | 'polite' |
 | `progress-indicator` | `aria-hidden` | 'true' |
@@ -912,7 +1258,7 @@ const translations = {
 | --- | --- | --- |
 | `root` | `data-empty` | ''（条件成立时才出现） |
 | `root` | `data-state` | 'open' \| 'closed' |
-| `root` | `data-step` | String(value) |
+| `root` | `data-step` | 数值 |
 | `backdrop` | `data-instant` | ''（条件成立时才出现） |
 | `backdrop` | `data-position` | 'anchored' \| 'center' |
 | `backdrop` | `data-state` | 'open' \| 'closed' |
@@ -928,13 +1274,13 @@ const translations = {
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-placement` | 定位引擎算出的实际落位 |
 | `content` | `data-state` | 'open' \| 'closed' |
-| `content` | `data-step` | String(value) |
-| `progress-text` | `data-step` | String(value) |
-| `progress-indicator` | `data-count` | String(count) |
-| `progress-indicator` | `data-step` | String(value) |
+| `content` | `data-step` | 数值 |
+| `progress-text` | `data-step` | 数值 |
+| `progress-indicator` | `data-count` | 数值 |
+| `progress-indicator` | `data-step` | 数值 |
 | `progress-dot` | `data-complete` | ''（条件成立时才出现） |
 | `progress-dot` | `data-current` | ''（条件成立时才出现） |
-| `progress-dot` | `data-index` | String(index) |
+| `progress-dot` | `data-index` | 数值 |
 | `prev-trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-state` | 'open' \| 'closed' |
@@ -965,6 +1311,7 @@ const translations = {
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `arrow` | `data-placement` | 定位引擎算出的实际落位 |
 
 <!-- xh-component-tokens:start -->
@@ -980,9 +1327,9 @@ const translations = {
 | `--xh-tour-backdrop-layer` | `backdrop` | `z-index` | `default` | `--xh-_layer` | tour 的 backdrop 部件 z-index 覆盖槽。 |
 | `--xh-tour-bg` | `arrow`<br>`content` | `background` | `default` | `--xh-material-elevated-bg` | tour 的 arrow、content 部件 background 覆盖槽。 |
 | `--xh-tour-border` | `arrow`<br>`content` | `border` | `default` | `--xh-material-elevated-border` | tour 的 arrow、content 部件 border 覆盖槽。 |
-| `--xh-tour-close-bg-active` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | tour 的 close-trigger 部件 background-color 覆盖槽。 |
 | `--xh-tour-close-bg-hover` | `close-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | tour 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-tour-close-fg` | `close-trigger` | `color` | `default` | `--xh-fg-muted` | tour 的 close-trigger 部件 color 覆盖槽。 |
+| `--xh-tour-close-bg-pressed` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | tour 的 close-trigger 部件 background-color 覆盖槽。 |
+| `--xh-tour-close-fg` | `close-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | tour 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-tour-close-fg-hover` | `close-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed` | tour 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-tour-close-radius` | `close-trigger` | `border-radius` | `default` | `--xh-shape-control` | tour 的 close-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-tour-close-size` | `close-trigger`<br>`content`<br>`title` | `block-size`<br>`inline-size`<br>`padding-inline-end` | `default`<br>`has([data-scope='tour'][data-part='close-trigger'])`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-h-sm` | tour 的 close-trigger、content、title 部件 block-size、inline-size、padding-inline-end 覆盖槽。 |
@@ -990,7 +1337,7 @@ const translations = {
 | `--xh-tour-description-font-size` | `description` | `font-size` | `default` | `--xh-text-secondary-size` | tour 的 description 部件 font-size 覆盖槽。 |
 | `--xh-tour-fg` | `content`<br>`root` | `color` | `default` | `--xh-fg-default`<br>`--xh-material-elevated-fg` | tour 的 content、root 部件 color 覆盖槽。 |
 | `--xh-tour-gap` | `content`<br>`description`<br>`title` | `gap`<br>`margin-block-start` | `default` | `--xh-space-2` | tour 的 content、description、title 部件 gap、margin-block-start 覆盖槽。 |
-| `--xh-tour-icon-size` | `close-trigger`<br>`content`<br>`next-trigger`<br>`prev-trigger`<br>`root`<br>`skip-trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md` | tour 的 close-trigger、content、next-trigger、prev-trigger、root、skip-trigger 部件 --xh-icon-size 覆盖槽。 |
+| `--xh-tour-icon-size` | `close-trigger`<br>`content`<br>`next-trigger`<br>`prev-trigger`<br>`root`<br>`skip-trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-xs` | tour 的 close-trigger、content、next-trigger、prev-trigger、root、skip-trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-tour-max-h` | `content` | `max-block-size` | `default` | `--xh-overlay-max-h` | tour 的 content 部件 max-block-size 覆盖槽。 |
 | `--xh-tour-max-w` | `content` | `max-inline-size` | `default` | `--xh-overlay-max-w-lg` | tour 的 content 部件 max-inline-size 覆盖槽。 |
 | `--xh-tour-next-bg` | `next-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-rest` | tour 的 next-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
@@ -998,7 +1345,7 @@ const translations = {
 | `--xh-tour-next-fg` | `next-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed`<br>`--xh-_action-variant-fg-rest` | tour 的 next-trigger 部件 color 覆盖槽。 |
 | `--xh-tour-next-shadow` | `next-trigger` | `box-shadow` | `default` | `none` | tour 的 next-trigger 部件 box-shadow 覆盖槽。 |
 | `--xh-tour-positioner-layer` | `positioner` | `z-index` | `default` | `--xh-_layer` | tour 的 positioner 部件 z-index 覆盖槽。 |
-| `--xh-tour-positioner-padding` | `positioner` | `padding` | `position=center` | `--xh-space-4` | tour 的 positioner 部件 padding 覆盖槽。 |
+| `--xh-tour-positioner-p` | `positioner` | `padding` | `position=center` | `--xh-space-4` | tour 的 positioner 部件 padding 覆盖槽。 |
 | `--xh-tour-progress-dot-bg` | `progress-dot` | `background` | `default` | `--xh-border-default` | tour 的 progress-dot 部件 background 覆盖槽。 |
 | `--xh-tour-progress-dot-bg-complete` | `progress-dot` | `background` | `complete` | `--xh-border-strong` | tour 的 progress-dot 部件 background 覆盖槽。 |
 | `--xh-tour-progress-dot-bg-current` | `progress-dot` | `background` | `current` | `--xh-bg-brand` | tour 的 progress-dot 部件 background 覆盖槽。 |

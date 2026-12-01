@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`text-field-search`),t=document.getElementById(`text-field-search-output`),n=0;e.addEventListener(`value-commit`,r=>{window.clearTimeout(n),e.loading=!0,t.textContent=`查询中…`;let i=r.detail.value.trim()||`全部成员`;n=window.setTimeout(()=>{e.loading=!1,t.textContent=`已查询：${i}`},800)})}export{e as default};

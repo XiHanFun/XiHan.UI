@@ -46,6 +46,45 @@ const command = "pnpm add @xihan-ui/vue @xihan-ui/styles";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { CheckIcon, ClipboardIcon } from "@xihan-ui/icons";
+import {
+  XhClipboardControl,
+  XhClipboardCopyTrigger,
+  XhClipboardIndicator,
+  XhClipboardInput,
+  XhClipboardLabel,
+  XhClipboardRoot,
+  XhIcon,
+} from "@xihan-ui/react";
+
+const command = "pnpm add @xihan-ui/react @xihan-ui/styles";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhClipboardRoot value={command}>
+      <XhClipboardLabel>安装命令</XhClipboardLabel>
+      <XhClipboardControl>
+        <XhClipboardInput />
+        <XhClipboardCopyTrigger>
+          <XhClipboardIndicator>
+            <XhIcon icon={ClipboardIcon} />
+            {" "}
+            复制
+          </XhClipboardIndicator>
+          <XhClipboardIndicator copied>
+            <XhIcon icon={CheckIcon} />
+            {" "}
+            已复制
+          </XhClipboardIndicator>
+        </XhClipboardCopyTrigger>
+      </XhClipboardControl>
+    </XhClipboardRoot>
+  );
+}
+```
+
 ```html
 <xh-clipboard value="pnpm add @xihan-ui/web-components @xihan-ui/styles">
   <div data-xh-part="root">
@@ -89,6 +128,31 @@ import { XhClipboardCopyTrigger, XhClipboardIndicator, XhClipboardRoot, XhIcon }
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { CheckIcon, ClipboardIcon } from "@xihan-ui/icons";
+import { XhClipboardCopyTrigger, XhClipboardIndicator, XhClipboardRoot, XhIcon } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhClipboardRoot value="https://xihan.dev">
+      <XhClipboardCopyTrigger>
+        <XhClipboardIndicator>
+          <XhIcon icon={ClipboardIcon} />
+          {" "}
+          复制链接
+        </XhClipboardIndicator>
+        <XhClipboardIndicator copied>
+          <XhIcon icon={CheckIcon} />
+          {" "}
+          已复制
+        </XhClipboardIndicator>
+      </XhClipboardCopyTrigger>
+    </XhClipboardRoot>
+  );
+}
+```
+
 ```html
 <xh-clipboard value="https://xihan.dev">
   <div data-xh-part="root">
@@ -100,38 +164,9 @@ import { XhClipboardCopyTrigger, XhClipboardIndicator, XhClipboardRoot, XhIcon }
 </xh-clipboard>
 ```
 
-### 变体
+### 形态与尺寸
 
-设置复制按钮的外观
-
-```vue
-<script setup lang="ts">
-import { XhClipboardCopyTrigger, XhClipboardIndicator, XhClipboardRoot } from "@xihan-ui/vue";
-
-const variants = ["solid", "subtle", "outline", "ghost"] as const;
-const labels = { solid: "实心", subtle: "浅色", outline: "线框", ghost: "幽灵" };
-</script>
-
-<template>
-  <XhClipboardRoot v-for="variant in variants" :key="variant" value="XiHan.UI" :variant="variant">
-    <XhClipboardCopyTrigger>
-      <XhClipboardIndicator>{{ labels[variant] }}</XhClipboardIndicator>
-      <XhClipboardIndicator copied>已复制</XhClipboardIndicator>
-    </XhClipboardCopyTrigger>
-  </XhClipboardRoot>
-</template>
-```
-
-```html
-<xh-clipboard value="XiHan.UI" variant="solid"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">实心</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
-<xh-clipboard value="XiHan.UI" variant="subtle"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">浅色</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
-<xh-clipboard value="XiHan.UI" variant="outline"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">线框</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
-<xh-clipboard value="XiHan.UI" variant="ghost"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">幽灵</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
-```
-
-### 尺寸
-
-使用小、中、大三档尺寸
+variant 设置复制按钮的外观，size 分小、中、大三档
 
 ```vue
 <script setup lang="ts">
@@ -143,29 +178,103 @@ import {
   XhClipboardRoot,
 } from "@xihan-ui/vue";
 
+const variants = ["solid", "subtle", "outline", "ghost"] as const;
+const labels = { solid: "实心", subtle: "浅色", outline: "线框", ghost: "幽灵" };
 const sizes = ["sm", "md", "lg"] as const;
 </script>
 
 <template>
-  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
-    <XhClipboardRoot v-for="size in sizes" :key="size" value="pnpm add @xihan-ui/vue" :size="size">
-      <XhClipboardControl>
-        <XhClipboardInput />
+  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--xh-space-6)">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-3)">
+      <XhClipboardRoot v-for="variant in variants" :key="variant" value="XiHan.UI" :variant="variant">
         <XhClipboardCopyTrigger>
-          <XhClipboardIndicator>复制</XhClipboardIndicator>
+          <XhClipboardIndicator>{{ labels[variant] }}</XhClipboardIndicator>
           <XhClipboardIndicator copied>已复制</XhClipboardIndicator>
         </XhClipboardCopyTrigger>
-      </XhClipboardControl>
-    </XhClipboardRoot>
+      </XhClipboardRoot>
+    </div>
+
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--xh-space-3)">
+      <XhClipboardRoot v-for="size in sizes" :key="size" value="pnpm add @xihan-ui/vue" :size="size">
+        <XhClipboardControl>
+          <XhClipboardInput />
+          <XhClipboardCopyTrigger>
+            <XhClipboardIndicator>复制</XhClipboardIndicator>
+            <XhClipboardIndicator copied>已复制</XhClipboardIndicator>
+          </XhClipboardCopyTrigger>
+        </XhClipboardControl>
+      </XhClipboardRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { ActionVariant, Size } from "@xihan-ui/core";
+import type { ReactNode } from "react";
+import {
+  XhClipboardControl,
+  XhClipboardCopyTrigger,
+  XhClipboardIndicator,
+  XhClipboardInput,
+  XhClipboardRoot,
+} from "@xihan-ui/react";
+
+const variants: { label: string; value: ActionVariant }[] = [
+  { label: "实心", value: "solid" },
+  { label: "浅色", value: "subtle" },
+  { label: "线框", value: "outline" },
+  { label: "幽灵", value: "ghost" },
+];
+
+const sizes: Size[] = ["sm", "md", "lg"];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--xh-space-3)" }}>
+        {variants.map(variant => (
+          <XhClipboardRoot key={variant.value} value="XiHan.UI" variant={variant.value}>
+            <XhClipboardCopyTrigger>
+              <XhClipboardIndicator>{variant.label}</XhClipboardIndicator>
+              <XhClipboardIndicator copied>已复制</XhClipboardIndicator>
+            </XhClipboardCopyTrigger>
+          </XhClipboardRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--xh-space-3)" }}>
+        {sizes.map(size => (
+          <XhClipboardRoot key={size} value="pnpm add @xihan-ui/react" size={size}>
+            <XhClipboardControl>
+              <XhClipboardInput />
+              <XhClipboardCopyTrigger>
+                <XhClipboardIndicator>复制</XhClipboardIndicator>
+                <XhClipboardIndicator copied>已复制</XhClipboardIndicator>
+              </XhClipboardCopyTrigger>
+            </XhClipboardControl>
+          </XhClipboardRoot>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
-  <xh-clipboard value="pnpm add @xihan-ui/web-components" size="sm"><div data-xh-part="root"><div data-xh-part="control"><input data-xh-part="input"/><button data-xh-part="copy-trigger"><span data-xh-part="indicator">复制</span><span data-xh-part="indicator" copied>已复制</span></button></div></div></xh-clipboard>
-  <xh-clipboard value="pnpm add @xihan-ui/web-components" size="md"><div data-xh-part="root"><div data-xh-part="control"><input data-xh-part="input"/><button data-xh-part="copy-trigger"><span data-xh-part="indicator">复制</span><span data-xh-part="indicator" copied>已复制</span></button></div></div></xh-clipboard>
-  <xh-clipboard value="pnpm add @xihan-ui/web-components" size="lg"><div data-xh-part="root"><div data-xh-part="control"><input data-xh-part="input"/><button data-xh-part="copy-trigger"><span data-xh-part="indicator">复制</span><span data-xh-part="indicator" copied>已复制</span></button></div></div></xh-clipboard>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--xh-space-6)">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--xh-space-3)">
+    <xh-clipboard value="XiHan.UI" variant="solid"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">实心</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
+    <xh-clipboard value="XiHan.UI" variant="subtle"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">浅色</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
+    <xh-clipboard value="XiHan.UI" variant="outline"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">线框</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
+    <xh-clipboard value="XiHan.UI" variant="ghost"><div data-xh-part="root"><button data-xh-part="copy-trigger"><span data-xh-part="indicator">幽灵</span><span data-xh-part="indicator" copied>已复制</span></button></div></xh-clipboard>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--xh-space-3)">
+    <xh-clipboard value="pnpm add @xihan-ui/web-components" size="sm"><div data-xh-part="root"><div data-xh-part="control"><input data-xh-part="input"/><button data-xh-part="copy-trigger"><span data-xh-part="indicator">复制</span><span data-xh-part="indicator" copied>已复制</span></button></div></div></xh-clipboard>
+    <xh-clipboard value="pnpm add @xihan-ui/web-components" size="md"><div data-xh-part="root"><div data-xh-part="control"><input data-xh-part="input"/><button data-xh-part="copy-trigger"><span data-xh-part="indicator">复制</span><span data-xh-part="indicator" copied>已复制</span></button></div></div></xh-clipboard>
+    <xh-clipboard value="pnpm add @xihan-ui/web-components" size="lg"><div data-xh-part="root"><div data-xh-part="control"><input data-xh-part="input"/><button data-xh-part="copy-trigger"><span data-xh-part="indicator">复制</span><span data-xh-part="indicator" copied>已复制</span></button></div></div></xh-clipboard>
+  </div>
 </div>
 ```
 
@@ -184,10 +293,9 @@ const sizes = ["sm", "md", "lg"] as const;
 ### 特性
 
 - 只读输入框在聚焦时自动选中文本。
-- 复制状态依次为 `idle`、`copying` 与 `copied`。写入在途时钮宽不变：一个 micro 之后加载环在钮正中淡入、原有内容同刻淡出留位，快速写入什么都不闪；落定后两者交叉淡回。
-- `timeout` 控制成功状态的停留时间。
-- 输入框、标签与状态提示均可按场景省略。
-- 复制按钮缺省是中性淡底 `subtle`，只有 `solid` 才是品牌实心；按下有统一的缩放与换底反馈。
+- 复制状态依次为 `idle`、`copying` 与 `copied`；写入在途时复制钮的表现与[进行中的按钮](./button#特性)相同。
+- 输入框与标签可按场景省略；状态提示（`status`）要渲染：复制成功的回执只经它读给读屏。
+- 复制按钮按下有统一的换底反馈。
 
 ### 组合
 
@@ -213,8 +321,8 @@ const sizes = ["sm", "md", "lg"] as const;
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-clipboard>` |
-| Vue 组件 | `XhClipboardControl` `XhClipboardCopyTrigger` `XhClipboardIndicator` `XhClipboardInput` `XhClipboardLabel` `XhClipboardRoot` `XhClipboardStatus` |
-| 组合式函数 | `useClipboard` |
+| Vue / React 组件 | `XhClipboardControl` `XhClipboardCopyTrigger` `XhClipboardIndicator` `XhClipboardInput` `XhClipboardLabel` `XhClipboardRoot` `XhClipboardStatus` |
+| Vue 组合式函数 | `useClipboard` |
 | 状态机 | `clipboardMachine` |
 | 皮肤 | `@xihan-ui/styles/clipboard.css` |
 
@@ -226,7 +334,7 @@ const sizes = ["sm", "md", "lg"] as const;
 | `value` | `string` |  | 要复制的文本；未提供时复制空串。 |
 | `timeout` | `number` |  | 复制成功后指示器保持多久（毫秒），默认 3000；&lt;=0 或非有限数表示不自动回落。 |
 | `disabled` | `boolean` |  | 禁用：复制按钮不可点击，作者调用 api.copy() 也无效（守卫在状态机层）。 |
-| `variant` | `ActionVariant` |  | 变体：solid / subtle / outline / ghost，默认 subtle（缺省中性淡底，solid 才品牌实心）。 |
+| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 subtle（缺省中性淡底，solid 才品牌实心）。 |
 | `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `translations` | `Partial<ClipboardTranslations>` |  |  |
@@ -235,7 +343,7 @@ const sizes = ["sm", "md", "lg"] as const;
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -317,11 +425,11 @@ const sizes = ["sm", "md", "lg"] as const;
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `input` | `aria-labelledby` | `label` 部件的 id \| undefined |
-| `copy-trigger` | `aria-busy` | 'true' \| undefined |
-| `copy-trigger` | `aria-disabled` | 'true' \| undefined |
+| `input` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
+| `copy-trigger` | `aria-busy` | 'true'（条件成立时才出现） |
+| `copy-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `copy-trigger` | `aria-label` | translations.copy |
-| `indicator` | `aria-hidden` | indicator.copied !== copied \|\| undefined |
+| `indicator` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `status` | `aria-atomic` | 'true' |
 | `status` | `aria-live` | 'polite' |
 | `status` | `role` | 'status' |
@@ -345,7 +453,7 @@ const sizes = ["sm", "md", "lg"] as const;
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'idle' \| 'copying' \| 'copied' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
 | `label` | `data-state` | 'idle' \| 'copying' \| 'copied' |
 | `control` | `data-state` | 'idle' \| 'copying' \| 'copied' |
 | `input` | `data-state` | 'idle' \| 'copying' \| 'copied' |
@@ -358,12 +466,13 @@ const sizes = ["sm", "md", "lg"] as const;
 | `copy-trigger` | `data-xh-action-display` | 'always' |
 | `copy-trigger` | `data-xh-action-profile` | 'text' |
 | `copy-trigger` | `data-xh-action-size` | props.size |
-| `copy-trigger` | `data-xh-action-variant` | props.variant |
+| `copy-trigger` | `data-xh-action-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
 | `copy-trigger` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 | `copy-trigger` | `data-xh-loading-ring` | 'overlay' |
 | `indicator` | `data-copied` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'idle' \| 'copying' \| 'copied' |
 | `status` | `data-state` | 'idle' \| 'copying' \| 'copied' |
+| `status` | `data-xh-visually-hidden` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -372,15 +481,15 @@ const sizes = ["sm", "md", "lg"] as const;
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-clipboard-control-active-layer` | `control`<br>`copy-trigger`<br>`input` | `z-index` | `focus-visible`<br>`focus-within`<br>`hover` | `1` | clipboard 的 control、copy-trigger、input 部件 z-index 覆盖槽。 |
 | `--xh-clipboard-control-gap` | `control` | `gap` | `default` | `0` | clipboard 的 control 部件 gap 覆盖槽。 |
+| `--xh-clipboard-control-layer-focus` | `control`<br>`copy-trigger`<br>`input` | `z-index` | `focus-visible`<br>`focus-within`<br>`hover` | `1` | clipboard 的 control、copy-trigger、input 部件 z-index 覆盖槽。 |
 | `--xh-clipboard-control-min-w` | `root` | `min-inline-size` | `has([data-scope='clipboard'][data-part='control'])` | `--xh-control-min-w` | clipboard 的 root 部件 min-inline-size 覆盖槽。 |
 | `--xh-clipboard-control-w` | `root` | `inline-size`<br>`min-inline-size` | `has([data-scope='clipboard'][data-part='control'])` | `--xh-control-w` | clipboard 的 root 部件 inline-size、min-inline-size 覆盖槽。 |
 | `--xh-clipboard-copy-trigger-attached-radius` | `control`<br>`copy-trigger` | `border-end-end-radius`<br>`border-start-end-radius` | `not(:first-child)` | `--xh-clipboard-input-radius` | clipboard 的 control、copy-trigger 部件 border-end-end-radius、border-start-end-radius 覆盖槽。 |
 | `--xh-clipboard-copy-trigger-bg` | `copy-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`loading`<br>`xh-ink-surface` | `--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-loading`<br>`--xh-_action-variant-bg-rest` | clipboard 的 copy-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-clipboard-copy-trigger-bg-active` | `copy-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | clipboard 的 copy-trigger 部件 background-color 覆盖槽。 |
 | `--xh-clipboard-copy-trigger-bg-disabled` | `copy-trigger` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | clipboard 的 copy-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-clipboard-copy-trigger-bg-hover` | `copy-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | clipboard 的 copy-trigger 部件 background-color 覆盖槽。 |
+| `--xh-clipboard-copy-trigger-bg-pressed` | `copy-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | clipboard 的 copy-trigger 部件 background-color 覆盖槽。 |
 | `--xh-clipboard-copy-trigger-border` | `control`<br>`copy-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible`<br>`not(:first-child)` | `--xh-_action-variant-border-focus-visible`<br>`--xh-_action-variant-border-rest`<br>`--xh-border-control` | clipboard 的 control、copy-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-clipboard-copy-trigger-border-disabled` | `copy-trigger` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | clipboard 的 copy-trigger 部件 border-color 覆盖槽。 |
 | `--xh-clipboard-copy-trigger-border-hover` | `control`<br>`copy-trigger` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not(:first-child)`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed`<br>`--xh-border-control-hover` | clipboard 的 control、copy-trigger 部件 border-color 覆盖槽。 |

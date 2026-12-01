@@ -56,6 +56,49 @@ const phases: ToolCallPhase[] = [
 </template>
 ```
 
+```tsx
+import type { ToolCallPhase } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhToolCallApproval,
+  XhToolCallContent,
+  XhToolCallIndicator,
+  XhToolCallLabel,
+  XhToolCallOutput,
+  XhToolCallRoot,
+  XhToolCallStatus,
+  XhToolCallTrigger,
+} from "@xihan-ui/react";
+
+const phases: ToolCallPhase[] = [
+  "input-streaming",
+  "input-available",
+  "awaiting-approval",
+  "output-available",
+  "output-error",
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      {phases.map(phase => (
+        <XhToolCallRoot key={phase} phase={phase}>
+          <XhToolCallTrigger>
+            <XhToolCallIndicator />
+            <XhToolCallLabel>search</XhToolCallLabel>
+            <XhToolCallStatus />
+          </XhToolCallTrigger>
+          <XhToolCallApproval>这一步要先经你批准。</XhToolCallApproval>
+          <XhToolCallContent>
+            <XhToolCallOutput>找到 3 条结果。</XhToolCallOutput>
+          </XhToolCallContent>
+        </XhToolCallRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 8px">
   <xh-tool-call phase="input-streaming">
@@ -200,6 +243,64 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 </template>
 ```
 
+```tsx
+import type { ToolCallPhase } from "@xihan-ui/headless";
+import type { ReactNode } from "react";
+import {
+  XhCodeViewCode,
+  XhCodeViewPre,
+  XhCodeViewRoot,
+  XhToolCallContent,
+  XhToolCallIndicator,
+  XhToolCallInput,
+  XhToolCallLabel,
+  XhToolCallRoot,
+  XhToolCallStatus,
+  XhToolCallTrigger,
+} from "@xihan-ui/react";
+import { useEffect, useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [phase, setPhase] = useState<ToolCallPhase>("input-streaming");
+  const [lastSource, setLastSource] = useState("");
+
+  // 三秒一轮：在跑 → 完成 → 在跑。效应只在客户端跑，服务端渲染时没有 window
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setPhase(current => (current === "input-streaming" ? "output-available" : "input-streaming"));
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <XhToolCallRoot phase={phase} onOpenChange={details => setLastSource(details.source)}>
+        <XhToolCallTrigger>
+          <XhToolCallIndicator />
+          <XhToolCallLabel>read_file</XhToolCallLabel>
+          <XhToolCallStatus />
+        </XhToolCallTrigger>
+        <XhToolCallContent>
+          <XhToolCallInput>
+            {/* 参数在流式期是半截 JSON，complete 接成「阶段不是参数在传」 */}
+            <XhCodeViewRoot
+              code="{ &quot;path&quot;: &quot;src/index.ts&quot; }"
+              lang="json"
+              complete={phase !== "input-streaming"}
+            >
+              <XhCodeViewPre>
+                <XhCodeViewCode />
+              </XhCodeViewPre>
+            </XhCodeViewRoot>
+          </XhToolCallInput>
+        </XhToolCallContent>
+      </XhToolCallRoot>
+      <p style={{ margin: 0 }}>{`上一次开合来自：${lastSource || "还没动过"}`}</p>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 8px">
   <xh-tool-call id="tool-call-auto" phase="input-streaming">
@@ -311,6 +412,72 @@ const calls = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhToolCallContent,
+  XhToolCallDuration,
+  XhToolCallIndicator,
+  XhToolCallLabel,
+  XhToolCallOutput,
+  XhToolCallRoot,
+  XhToolCallStatus,
+  XhToolCallSummary,
+  XhToolCallTrigger,
+} from "@xihan-ui/react";
+
+// 减号是 U+2212 而不是连字符：它与数字同宽，配等宽数位才不会左右挪
+const calls = [
+  {
+    name: "search",
+    summary: "{ \"query\": \"xihan ui 组件\" }",
+    startTime: 0,
+    endTime: 1240,
+    output: "找到 3 条结果。",
+  },
+  {
+    name: "apply_patch",
+    summary: "+12 −3 src/index.ts",
+    startTime: 0,
+    endTime: 420,
+    output: "已写入 1 个文件。",
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      {calls.map(call => (
+        <XhToolCallRoot
+          key={call.name}
+          phase="output-available"
+          startTime={call.startTime}
+          endTime={call.endTime}
+        >
+          {({ durationMs }) => (
+            <>
+              <XhToolCallTrigger>
+                <XhToolCallIndicator />
+                <XhToolCallLabel>{call.name}</XhToolCallLabel>
+                <XhToolCallSummary>{call.summary}</XhToolCallSummary>
+                <XhToolCallStatus />
+                {/* 秒数由宿主现场代入，连接层只交出毫秒数 */}
+                {durationMs !== undefined && (
+                  <XhToolCallDuration>{`${(durationMs / 1000).toFixed(1)}s`}</XhToolCallDuration>
+                )}
+              </XhToolCallTrigger>
+              <XhToolCallContent>
+                <XhToolCallOutput>{call.output}</XhToolCallOutput>
+              </XhToolCallContent>
+            </>
+          )}
+        </XhToolCallRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 8px">
   <xh-tool-call phase="output-available" start-time="0" end-time="1240">
@@ -409,6 +576,70 @@ const calls = [
     </XhAccordionRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAccordionContent,
+  XhAccordionHeader,
+  XhAccordionIndicator,
+  XhAccordionItem,
+  XhAccordionRoot,
+  XhAccordionTrigger,
+  XhToolCallContent,
+  XhToolCallIndicator,
+  XhToolCallLabel,
+  XhToolCallOutput,
+  XhToolCallRoot,
+  XhToolCallStatus,
+  XhToolCallSummary,
+  XhToolCallTrigger,
+} from "@xihan-ui/react";
+
+const calls = [
+  { name: "search", summary: "\"折叠动画\"", output: "找到 3 条结果。" },
+  { name: "read_file", summary: "src/tool-call.css", output: "读了 214 行。" },
+  { name: "apply_patch", summary: "+12 −3 src/tool-call.css", output: "已写入 1 个文件。" },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ width: "100%", maxWidth: "480px" }}>
+      <XhAccordionRoot defaultValue={["run"]}>
+        <XhAccordionItem value="run">
+          <XhAccordionHeader>
+            <XhAccordionTrigger>
+              <span>这一轮跑了的工具</span>
+              <span style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px" }}>
+                {/* 计数用等宽数位：数字变了也不会把指示器推着走 */}
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{`${calls.length} 个`}</span>
+                <XhAccordionIndicator />
+              </span>
+            </XhAccordionTrigger>
+          </XhAccordionHeader>
+          <XhAccordionContent>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {calls.map(call => (
+                <XhToolCallRoot key={call.name} phase="output-available">
+                  <XhToolCallTrigger>
+                    <XhToolCallIndicator />
+                    <XhToolCallLabel>{call.name}</XhToolCallLabel>
+                    <XhToolCallSummary>{call.summary}</XhToolCallSummary>
+                    <XhToolCallStatus />
+                  </XhToolCallTrigger>
+                  <XhToolCallContent>
+                    <XhToolCallOutput>{call.output}</XhToolCallOutput>
+                  </XhToolCallContent>
+                </XhToolCallRoot>
+              ))}
+            </div>
+          </XhAccordionContent>
+        </XhAccordionItem>
+      </XhAccordionRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -563,6 +794,80 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhToolCallContent,
+  XhToolCallIndicator,
+  XhToolCallLabel,
+  XhToolCallOutput,
+  XhToolCallRoot,
+  XhToolCallStatus,
+  XhToolCallTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <XhToolCallRoot phase="output-available" variant="outline">
+        <XhToolCallTrigger>
+          <XhToolCallIndicator />
+          <XhToolCallLabel>描边</XhToolCallLabel>
+          <XhToolCallStatus />
+        </XhToolCallTrigger>
+        <XhToolCallContent>
+          <XhToolCallOutput>找到 3 条结果。</XhToolCallOutput>
+        </XhToolCallContent>
+      </XhToolCallRoot>
+
+      <XhToolCallRoot phase="output-available" variant="ghost">
+        <XhToolCallTrigger>
+          <XhToolCallIndicator />
+          <XhToolCallLabel>无壳内联</XhToolCallLabel>
+          <XhToolCallStatus />
+        </XhToolCallTrigger>
+        <XhToolCallContent>
+          <XhToolCallOutput>找到 3 条结果。</XhToolCallOutput>
+        </XhToolCallContent>
+      </XhToolCallRoot>
+
+      <XhToolCallRoot phase="output-available" tone="success">
+        <XhToolCallTrigger>
+          <XhToolCallIndicator />
+          <XhToolCallLabel>成功语气</XhToolCallLabel>
+          <XhToolCallStatus />
+        </XhToolCallTrigger>
+        <XhToolCallContent>
+          <XhToolCallOutput>找到 3 条结果。</XhToolCallOutput>
+        </XhToolCallContent>
+      </XhToolCallRoot>
+
+      <XhToolCallRoot phase="output-available" size="sm">
+        <XhToolCallTrigger>
+          <XhToolCallIndicator />
+          <XhToolCallLabel>小档</XhToolCallLabel>
+          <XhToolCallStatus />
+        </XhToolCallTrigger>
+        <XhToolCallContent>
+          <XhToolCallOutput>找到 3 条结果。</XhToolCallOutput>
+        </XhToolCallContent>
+      </XhToolCallRoot>
+
+      <XhToolCallRoot phase="output-available" size="lg">
+        <XhToolCallTrigger>
+          <XhToolCallIndicator />
+          <XhToolCallLabel>大档</XhToolCallLabel>
+          <XhToolCallStatus />
+        </XhToolCallTrigger>
+        <XhToolCallContent>
+          <XhToolCallOutput>找到 3 条结果。</XhToolCallOutput>
+        </XhToolCallContent>
+      </XhToolCallRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-direction: column; gap: 8px">
   <xh-tool-call phase="output-available" variant="outline">
@@ -677,8 +982,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tool-call>` |
-| Vue 组件 | `XhToolCallApproval` `XhToolCallContent` `XhToolCallDuration` `XhToolCallError` `XhToolCallIndicator` `XhToolCallInput` `XhToolCallLabel` `XhToolCallOutput` `XhToolCallRoot` `XhToolCallStatus` `XhToolCallSummary` `XhToolCallTrigger` |
-| 组合式函数 | `useToolCall` |
+| Vue / React 组件 | `XhToolCallApproval` `XhToolCallContent` `XhToolCallDuration` `XhToolCallError` `XhToolCallIndicator` `XhToolCallInput` `XhToolCallLabel` `XhToolCallOutput` `XhToolCallRoot` `XhToolCallStatus` `XhToolCallSummary` `XhToolCallTrigger` |
+| Vue 组合式函数 | `useToolCall` |
 | 状态机 | `toolCallMachine` |
 | 皮肤 | `@xihan-ui/styles/tool-call.css` |
 
@@ -703,7 +1008,7 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -734,15 +1039,15 @@ import {
 | `root` | 'open' \| 'closed' |
 | `trigger` | 'open' \| 'closed' |
 | `indicator` | 'open' \| 'closed' |
-| `label` | props.phase |
-| `summary` | props.phase |
-| `status` | props.phase |
-| `duration` | props.phase |
-| `approval` | props.phase |
+| `label` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `summary` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `status` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `duration` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `approval` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
 | `content` | 'open' \| 'closed' |
-| `input` | props.phase |
-| `output` | props.phase |
-| `error` | props.phase |
+| `input` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `output` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `error` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -798,7 +1103,7 @@ import {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `trigger` | `aria-controls` | `content` 部件的 id |
-| `trigger` | `aria-describedby` | `error` 部件的 id \| undefined |
+| `trigger` | `aria-describedby` | `error` 部件的 id（条件成立时才出现） |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `indicator` | `aria-hidden` | 'true' |
 | `content` | `aria-labelledby` | `trigger` 部件的 id |
@@ -823,35 +1128,36 @@ import {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
-| `root` | `data-errored` | ''（条件成立时才出现） |
+| `root` | `data-error` | ''（条件成立时才出现） |
 | `root` | `data-loading` | ''（条件成立时才出现） |
 | `root` | `data-settled` | ''（条件成立时才出现） |
-| `root` | `data-size` | props.size |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `root` | `data-state` | 'open' \| 'closed' |
-| `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost'（条件成立时才出现） |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
 | `trigger` | `data-xh-action-control` | '' |
 | `trigger` | `data-xh-action-display` | 'always' |
 | `trigger` | `data-xh-action-profile` | 'disclosure-trigger' |
-| `trigger` | `data-xh-action-size` | props.size |
+| `trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
 | `trigger` | `data-xh-action-variant` | 'ghost' |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
 | `indicator` | `data-state` | 'open' \| 'closed' |
-| `label` | `data-state` | props.phase |
-| `summary` | `data-state` | props.phase |
-| `status` | `data-state` | props.phase |
-| `status` | `data-tone` | statusTone(phase) |
+| `indicator` | `data-xh-glyph` | '' |
+| `label` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `summary` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `status` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `status` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'（条件成立时才出现） |
 | `duration` | `data-loading` | ''（条件成立时才出现） |
-| `duration` | `data-state` | props.phase |
-| `approval` | `data-state` | props.phase |
+| `duration` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `approval` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-state` | 'open' \| 'closed' |
-| `input` | `data-state` | props.phase |
-| `output` | `data-state` | props.phase |
-| `error` | `data-state` | props.phase |
+| `input` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `output` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
+| `error` | `data-state` | 'input-streaming' \| 'input-available' \| 'awaiting-approval' \| 'output-available' \| 'output-error'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -862,7 +1168,7 @@ import {
 | --- | --- | --- | --- | --- | --- |
 | `--xh-tool-call-bg` | `root` | `background` | `default`<br>`variant=subtle` | `--xh-bg-subtle`<br>`--xh-bg-surface` | tool-call 的 root 部件 background 覆盖槽。 |
 | `--xh-tool-call-border` | `root` | `border` | `default` | `--xh-border-default` | tool-call 的 root 部件 border 覆盖槽。 |
-| `--xh-tool-call-border-error` | `root` | `border-color` | `errored`<br>`has([data-scope='tool-call'][data-state='output-error'])`<br>`state=output-error` | `--xh-border-invalid` | tool-call 的 root 部件 border-color 覆盖槽。 |
+| `--xh-tool-call-border-error` | `root` | `border-color` | `error`<br>`has([data-scope='tool-call'][data-state='output-error'])`<br>`state=output-error` | `--xh-border-invalid` | tool-call 的 root 部件 border-color 覆盖槽。 |
 | `--xh-tool-call-content-gap` | `content` | `gap` | `default` | `--xh-space-2` | tool-call 的 content 部件 gap 覆盖槽。 |
 | `--xh-tool-call-divider` | `approval`<br>`content` | `border-block-start` | `default` | `--xh-border-subtle` | tool-call 的 approval、content 部件 border-block-start 覆盖槽。 |
 | `--xh-tool-call-duration-fg` | `duration` | `color` | `default` | `--xh-fg-subtle` | tool-call 的 duration 部件 color 覆盖槽。 |
@@ -870,6 +1176,7 @@ import {
 | `--xh-tool-call-font-size` | `trigger` | `font-size` | `default` | `--xh-_tool-call-font-size` | tool-call 的 trigger 部件 font-size 覆盖槽。 |
 | `--xh-tool-call-icon-size` | `root`<br>`trigger` | `--xh-icon-size` | `default` | `--xh-_action-profile-glyph-size`<br>`--xh-glyph-size-md` | tool-call 的 root、trigger 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-tool-call-indicator-fg` | `indicator` | `color` | `default` | `--xh-fg-subtle` | tool-call 的 indicator 部件 color 覆盖槽。 |
+| `--xh-tool-call-indicator-size` | `indicator` | `--xh-icon-size` | `default` | `--xh-_tool-call-indicator` | tool-call 的 indicator 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-tool-call-label-font` | `label`<br>`summary` | `font-family` | `default` | `--xh-font-family-mono` | tool-call 的 label、summary 部件 font-family 覆盖槽。 |
 | `--xh-tool-call-label-font-weight` | `label` | `font-weight` | `default` | `--xh-text-label-weight` | tool-call 的 label 部件 font-weight 覆盖槽。 |
 | `--xh-tool-call-px` | `approval`<br>`content`<br>`trigger` | `padding-inline` | `default` | `--xh-_tool-call-px` | tool-call 的 approval、content、trigger 部件 padding-inline 覆盖槽。 |
@@ -899,7 +1206,7 @@ import {
 | `--xh-tool-call-tone-bar` | `root` | `box-shadow` | `tone` | `--xh-stroke-thick` | tool-call 的 root 部件 box-shadow 覆盖槽。 |
 | `--xh-tool-call-tone-fg` | `root` | `box-shadow` | `tone` | `--xh-_tone-soft` | tool-call 的 root 部件 box-shadow 覆盖槽。 |
 | `--xh-tool-call-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | tool-call 的 trigger 部件 background-color 覆盖槽。 |
-| `--xh-tool-call-trigger-fg` | `trigger` | `color` | `default` | `--xh-fg-default` | tool-call 的 trigger 部件 color 覆盖槽。 |
+| `--xh-tool-call-trigger-fg` | `trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-default` | tool-call 的 trigger 部件 color 覆盖槽。 |
 | `--xh-tool-call-trigger-gap` | `trigger` | `gap` | `default` | `--xh-space-2` | tool-call 的 trigger 部件 gap 覆盖槽。 |
 | `--xh-tool-call-trigger-radius` | `root`<br>`trigger` | `border-radius` | `variant=ghost` | `--xh-shape-control` | tool-call 的 root、trigger 部件 border-radius 覆盖槽。 |
 <!-- xh-component-tokens:end -->

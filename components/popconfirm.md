@@ -55,6 +55,46 @@ const answer = ref("还没答复");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopconfirmArrow,
+  XhPopconfirmCancelTrigger,
+  XhPopconfirmConfirmTrigger,
+  XhPopconfirmContent,
+  XhPopconfirmDescription,
+  XhPopconfirmPositioner,
+  XhPopconfirmRoot,
+  XhPopconfirmTitle,
+  XhPopconfirmTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [answer, setAnswer] = useState("还没答复");
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+      <XhPopconfirmRoot onConfirm={() => setAnswer("已删除")} onCancelPress={() => setAnswer("已取消")}>
+        <XhPopconfirmTrigger>删除这条记录</XhPopconfirmTrigger>
+        <XhPopconfirmPositioner>
+          <XhPopconfirmContent>
+            <XhPopconfirmTitle>删除后不可恢复</XhPopconfirmTitle>
+            <XhPopconfirmDescription>
+              这条记录连同它的附件一起清掉。
+            </XhPopconfirmDescription>
+            <XhPopconfirmCancelTrigger>取消</XhPopconfirmCancelTrigger>
+            <XhPopconfirmConfirmTrigger>删除</XhPopconfirmConfirmTrigger>
+            <XhPopconfirmArrow />
+          </XhPopconfirmContent>
+        </XhPopconfirmPositioner>
+      </XhPopconfirmRoot>
+      <span>{answer}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 16px">
   <xh-popconfirm id="popconfirm-basic">
@@ -92,6 +132,10 @@ const answer = ref("还没答复");
 加粗的是必需部件。
 
 `data-scope="popconfirm"`：**`root`** · **`trigger`** · `positioner` · **`content`** · `title` · `description` · **`confirm-trigger`** · **`cancel-trigger`** · `arrow`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+依次铺触发器、标题、说明、取消与确认两颗钮、箭头。触发器取 `trigger-text`（React 是 `trigger`）或 `trigger` 插槽，标题与说明取 `title`、`description` 或同名插槽，给了才铺；取消钮排在确认钮之前，展开时焦点先落在退路上；两颗钮的文字取 `cancelText` / `confirmText`，缺省取语言包里 `translations.popconfirm` 的 `cancel` / `ok`。Web Components 的标题文字写作 `title-text`，宿主上的全局 `title` 会出浏览器原生提示。
 
 ## 示例
 
@@ -134,6 +178,42 @@ const placements = ["top", "bottom", "left", "right"] as const;
     </XhPopconfirmRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopconfirmCancelTrigger,
+  XhPopconfirmConfirmTrigger,
+  XhPopconfirmContent,
+  XhPopconfirmDescription,
+  XhPopconfirmPositioner,
+  XhPopconfirmRoot,
+  XhPopconfirmTrigger,
+} from "@xihan-ui/react";
+
+const placements = ["top", "bottom", "left", "right"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      {placements.map(placement => (
+        <XhPopconfirmRoot key={placement} placement={placement}>
+          <XhPopconfirmTrigger>{placement}</XhPopconfirmTrigger>
+          <XhPopconfirmPositioner>
+            <XhPopconfirmContent>
+              <XhPopconfirmDescription>
+                要把这条移出列表吗？
+              </XhPopconfirmDescription>
+              <XhPopconfirmCancelTrigger>再想想</XhPopconfirmCancelTrigger>
+              <XhPopconfirmConfirmTrigger>移出</XhPopconfirmConfirmTrigger>
+            </XhPopconfirmContent>
+          </XhPopconfirmPositioner>
+        </XhPopconfirmRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -192,9 +272,9 @@ const placements = ["top", "bottom", "left", "right"] as const;
 </div>
 ```
 
-### 尺寸
+### 语气与尺寸
 
-size 改变面板的内边距与最大宽度，三个档位落在 content 上
+在 content 上写 data-tone，确认按钮随之换色，语气是共享的一层，不是本组件的 prop；size 改变面板的内边距与最大宽度，三个档位落在 content 上
 
 ```vue
 <script setup lang="ts">
@@ -209,86 +289,46 @@ import {
   XhPopconfirmTrigger,
 } from "@xihan-ui/vue";
 
+const tones = ["brand", "danger", "warning"] as const;
 const sizes = ["sm", "md", "lg"] as const;
 </script>
 
 <template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px">
-    <XhPopconfirmRoot v-for="size in sizes" :key="size" :size="size">
-      <XhPopconfirmTrigger>{{ size }}</XhPopconfirmTrigger>
-      <XhPopconfirmPositioner>
-        <XhPopconfirmContent>
-          <XhPopconfirmTitle>停用这个账号</XhPopconfirmTitle>
-          <XhPopconfirmDescription>
-            停用后该账号无法登录，已建立的会话会在下次刷新时失效。
-          </XhPopconfirmDescription>
-          <XhPopconfirmCancelTrigger>取消</XhPopconfirmCancelTrigger>
-          <XhPopconfirmConfirmTrigger>停用</XhPopconfirmConfirmTrigger>
-        </XhPopconfirmContent>
-      </XhPopconfirmPositioner>
-    </XhPopconfirmRoot>
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+      <XhPopconfirmRoot v-for="tone in tones" :key="tone" size="sm">
+        <XhPopconfirmTrigger>{{ tone }}</XhPopconfirmTrigger>
+        <XhPopconfirmPositioner>
+          <XhPopconfirmContent :data-tone="tone">
+            <XhPopconfirmDescription>确定要执行这一步吗？</XhPopconfirmDescription>
+            <XhPopconfirmCancelTrigger>取消</XhPopconfirmCancelTrigger>
+            <XhPopconfirmConfirmTrigger>确定</XhPopconfirmConfirmTrigger>
+          </XhPopconfirmContent>
+        </XhPopconfirmPositioner>
+      </XhPopconfirmRoot>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+      <XhPopconfirmRoot v-for="size in sizes" :key="size" :size="size">
+        <XhPopconfirmTrigger>{{ size }}</XhPopconfirmTrigger>
+        <XhPopconfirmPositioner>
+          <XhPopconfirmContent>
+            <XhPopconfirmTitle>停用这个账号</XhPopconfirmTitle>
+            <XhPopconfirmDescription>
+              停用后该账号无法登录，已建立的会话会在下次刷新时失效。
+            </XhPopconfirmDescription>
+            <XhPopconfirmCancelTrigger>取消</XhPopconfirmCancelTrigger>
+            <XhPopconfirmConfirmTrigger>停用</XhPopconfirmConfirmTrigger>
+          </XhPopconfirmContent>
+        </XhPopconfirmPositioner>
+      </XhPopconfirmRoot>
+    </div>
   </div>
 </template>
 ```
 
-```html
-<div style="display: flex; flex-wrap: wrap; gap: 16px">
-  <xh-popconfirm size="sm">
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">sm</button>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <h2 data-xh-part="title">停用这个账号</h2>
-          <p data-xh-part="description">
-            停用后该账号无法登录，已建立的会话会在下次刷新时失效。
-          </p>
-          <button data-xh-part="cancel-trigger">取消</button>
-          <button data-xh-part="confirm-trigger">停用</button>
-        </div>
-      </div>
-    </div>
-  </xh-popconfirm>
-
-  <xh-popconfirm size="md">
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">md</button>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <h2 data-xh-part="title">停用这个账号</h2>
-          <p data-xh-part="description">
-            停用后该账号无法登录，已建立的会话会在下次刷新时失效。
-          </p>
-          <button data-xh-part="cancel-trigger">取消</button>
-          <button data-xh-part="confirm-trigger">停用</button>
-        </div>
-      </div>
-    </div>
-  </xh-popconfirm>
-
-  <xh-popconfirm size="lg">
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">lg</button>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content">
-          <h2 data-xh-part="title">停用这个账号</h2>
-          <p data-xh-part="description">
-            停用后该账号无法登录，已建立的会话会在下次刷新时失效。
-          </p>
-          <button data-xh-part="cancel-trigger">取消</button>
-          <button data-xh-part="confirm-trigger">停用</button>
-        </div>
-      </div>
-    </div>
-  </xh-popconfirm>
-</div>
-```
-
-### 颜色
-
-在 content 上写 data-tone，确认按钮随之换色；语气是共享的一层，不是本组件的 prop
-
-```vue
-<script setup lang="ts">
+```tsx
+import type { ReactNode } from "react";
 import {
   XhPopconfirmCancelTrigger,
   XhPopconfirmConfirmTrigger,
@@ -296,68 +336,145 @@ import {
   XhPopconfirmDescription,
   XhPopconfirmPositioner,
   XhPopconfirmRoot,
+  XhPopconfirmTitle,
   XhPopconfirmTrigger,
-} from "@xihan-ui/vue";
+} from "@xihan-ui/react";
 
 const tones = ["brand", "danger", "warning"] as const;
-</script>
+const sizes = ["sm", "md", "lg"] as const;
 
-<template>
-  <div style="display: flex; flex-wrap: wrap; gap: 16px">
-    <XhPopconfirmRoot v-for="tone in tones" :key="tone" size="sm">
-      <XhPopconfirmTrigger>{{ tone }}</XhPopconfirmTrigger>
-      <XhPopconfirmPositioner>
-        <XhPopconfirmContent :data-tone="tone">
-          <XhPopconfirmDescription>确定要执行这一步吗？</XhPopconfirmDescription>
-          <XhPopconfirmCancelTrigger>取消</XhPopconfirmCancelTrigger>
-          <XhPopconfirmConfirmTrigger>确定</XhPopconfirmConfirmTrigger>
-        </XhPopconfirmContent>
-      </XhPopconfirmPositioner>
-    </XhPopconfirmRoot>
-  </div>
-</template>
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)" }}>
+        {tones.map(tone => (
+          <XhPopconfirmRoot key={tone} size="sm">
+            <XhPopconfirmTrigger>{tone}</XhPopconfirmTrigger>
+            <XhPopconfirmPositioner>
+              <XhPopconfirmContent data-tone={tone}>
+                <XhPopconfirmDescription>确定要执行这一步吗？</XhPopconfirmDescription>
+                <XhPopconfirmCancelTrigger>取消</XhPopconfirmCancelTrigger>
+                <XhPopconfirmConfirmTrigger>确定</XhPopconfirmConfirmTrigger>
+              </XhPopconfirmContent>
+            </XhPopconfirmPositioner>
+          </XhPopconfirmRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--xh-space-4)" }}>
+        {sizes.map(size => (
+          <XhPopconfirmRoot key={size} size={size}>
+            <XhPopconfirmTrigger>{size}</XhPopconfirmTrigger>
+            <XhPopconfirmPositioner>
+              <XhPopconfirmContent>
+                <XhPopconfirmTitle>停用这个账号</XhPopconfirmTitle>
+                <XhPopconfirmDescription>
+                  停用后该账号无法登录，已建立的会话会在下次刷新时失效。
+                </XhPopconfirmDescription>
+                <XhPopconfirmCancelTrigger>取消</XhPopconfirmCancelTrigger>
+                <XhPopconfirmConfirmTrigger>停用</XhPopconfirmConfirmTrigger>
+              </XhPopconfirmContent>
+            </XhPopconfirmPositioner>
+          </XhPopconfirmRoot>
+        ))}
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
-<div style="display: flex; flex-wrap: wrap; gap: 16px">
-  <xh-popconfirm size="sm">
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">brand</button>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content" data-tone="brand">
-          <p data-xh-part="description">确定要执行这一步吗？</p>
-          <button data-xh-part="cancel-trigger">取消</button>
-          <button data-xh-part="confirm-trigger">确定</button>
+<div style="display: grid; gap: var(--xh-space-4)">
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+    <xh-popconfirm size="sm">
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">brand</button>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content" data-tone="brand">
+            <p data-xh-part="description">确定要执行这一步吗？</p>
+            <button data-xh-part="cancel-trigger">取消</button>
+            <button data-xh-part="confirm-trigger">确定</button>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-popconfirm>
+    </xh-popconfirm>
 
-  <xh-popconfirm size="sm">
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">danger</button>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content" data-tone="danger">
-          <p data-xh-part="description">确定要执行这一步吗？</p>
-          <button data-xh-part="cancel-trigger">取消</button>
-          <button data-xh-part="confirm-trigger">确定</button>
+    <xh-popconfirm size="sm">
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">danger</button>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content" data-tone="danger">
+            <p data-xh-part="description">确定要执行这一步吗？</p>
+            <button data-xh-part="cancel-trigger">取消</button>
+            <button data-xh-part="confirm-trigger">确定</button>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-popconfirm>
+    </xh-popconfirm>
 
-  <xh-popconfirm size="sm">
-    <div data-xh-part="root">
-      <button data-xh-part="trigger">warning</button>
-      <div data-xh-part="positioner">
-        <div data-xh-part="content" data-tone="warning">
-          <p data-xh-part="description">确定要执行这一步吗？</p>
-          <button data-xh-part="cancel-trigger">取消</button>
-          <button data-xh-part="confirm-trigger">确定</button>
+    <xh-popconfirm size="sm">
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">warning</button>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content" data-tone="warning">
+            <p data-xh-part="description">确定要执行这一步吗？</p>
+            <button data-xh-part="cancel-trigger">取消</button>
+            <button data-xh-part="confirm-trigger">确定</button>
+          </div>
         </div>
       </div>
-    </div>
-  </xh-popconfirm>
+    </xh-popconfirm>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: var(--xh-space-4)">
+    <xh-popconfirm size="sm">
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">sm</button>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <h2 data-xh-part="title">停用这个账号</h2>
+            <p data-xh-part="description">
+              停用后该账号无法登录，已建立的会话会在下次刷新时失效。
+            </p>
+            <button data-xh-part="cancel-trigger">取消</button>
+            <button data-xh-part="confirm-trigger">停用</button>
+          </div>
+        </div>
+      </div>
+    </xh-popconfirm>
+
+    <xh-popconfirm size="md">
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">md</button>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <h2 data-xh-part="title">停用这个账号</h2>
+            <p data-xh-part="description">
+              停用后该账号无法登录，已建立的会话会在下次刷新时失效。
+            </p>
+            <button data-xh-part="cancel-trigger">取消</button>
+            <button data-xh-part="confirm-trigger">停用</button>
+          </div>
+        </div>
+      </div>
+    </xh-popconfirm>
+
+    <xh-popconfirm size="lg">
+      <div data-xh-part="root">
+        <button data-xh-part="trigger">lg</button>
+        <div data-xh-part="positioner">
+          <div data-xh-part="content">
+            <h2 data-xh-part="title">停用这个账号</h2>
+            <p data-xh-part="description">
+              停用后该账号无法登录，已建立的会话会在下次刷新时失效。
+            </p>
+            <button data-xh-part="cancel-trigger">取消</button>
+            <button data-xh-part="confirm-trigger">停用</button>
+          </div>
+        </div>
+      </div>
+    </xh-popconfirm>
+  </div>
 </div>
 ```
 
@@ -415,6 +532,61 @@ function onConfirm() {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhPopconfirmCancelTrigger,
+  XhPopconfirmConfirmTrigger,
+  XhPopconfirmContent,
+  XhPopconfirmDescription,
+  XhPopconfirmPositioner,
+  XhPopconfirmRoot,
+  XhPopconfirmTitle,
+  XhPopconfirmTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [result, setResult] = useState("尚未提交");
+
+  // 返回 Promise：兑现浮层才收；这里用定时器模拟服务端往返
+  function onConfirm(): Promise<void> {
+    setResult("提交中…");
+    return new Promise<void>((resolve) => {
+      window.setTimeout(() => {
+        setResult("已提交");
+        resolve();
+      }, 900);
+    });
+  }
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+      <XhPopconfirmRoot onConfirm={onConfirm}>
+        {({ pending }) => (
+          <>
+            <XhPopconfirmTrigger>提交审核</XhPopconfirmTrigger>
+            <XhPopconfirmPositioner>
+              <XhPopconfirmContent>
+                <XhPopconfirmTitle>提交后不能再改</XhPopconfirmTitle>
+                <XhPopconfirmDescription>
+                  这份稿件会立刻进入审核队列。
+                </XhPopconfirmDescription>
+                <XhPopconfirmCancelTrigger>再看看</XhPopconfirmCancelTrigger>
+                <XhPopconfirmConfirmTrigger>
+                  {pending ? "提交中…" : "提交"}
+                </XhPopconfirmConfirmTrigger>
+              </XhPopconfirmContent>
+            </XhPopconfirmPositioner>
+          </>
+        )}
+      </XhPopconfirmRoot>
+      <span>{result}</span>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 16px">
   <xh-popconfirm id="popconfirm-async">
@@ -453,6 +625,77 @@ function onConfirm() {
 </script>
 ```
 
+### props 写法
+
+不写结构时按标准结构铺：触发器、标题、说明与确认文字几个属性写出一个弹出确认；取消钮的文字缺省取语言包
+
+```vue
+<script setup lang="ts">
+import { XhPopconfirmRoot } from "@xihan-ui/vue";
+import { ref } from "vue";
+
+const answer = ref("还没答复");
+</script>
+
+<template>
+  <XhPopconfirmRoot
+    trigger-text="删除这条记录"
+    title="删除后不可恢复"
+    description="这条记录连同它的附件一起清掉。"
+    confirm-text="删除"
+    @confirm="answer = '已删除'"
+    @cancel-press="answer = '已取消'"
+  />
+  <span data-demo-output>答复：{{ answer }}</span>
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhPopconfirmRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [answer, setAnswer] = useState("还没答复");
+  return (
+    <>
+      <XhPopconfirmRoot
+        trigger="删除这条记录"
+        title="删除后不可恢复"
+        description="这条记录连同它的附件一起清掉。"
+        confirmText="删除"
+        onConfirm={() => setAnswer("已删除")}
+        onCancelPress={() => setAnswer("已取消")}
+      />
+      <span data-demo-output>{`答复：${answer}`}</span>
+    </>
+  );
+}
+```
+
+```html
+<xh-popconfirm
+  id="popconfirm-props"
+  trigger-text="删除这条记录"
+  title-text="删除后不可恢复"
+  description="这条记录连同它的附件一起清掉。"
+  confirm-text="删除"
+></xh-popconfirm>
+<span data-demo-output>答复：<span id="popconfirm-props-answer">还没答复</span></span>
+
+<script type="module">
+  // 两颗按钮各派一个事件，答复写进输出栏
+  const host = document.getElementById("popconfirm-props");
+  const answer = document.getElementById("popconfirm-props-answer");
+  host.addEventListener("confirm", () => {
+    answer.textContent = "已删除";
+  });
+  host.addEventListener("cancel-press", () => {
+    answer.textContent = "已取消";
+  });
+</script>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -466,14 +709,15 @@ function onConfirm() {
 
 ### 特性
 
-- 确认按钮支持同步返回和任意 thenable：调用业务前即占用事务，兑现后收起；同步抛错、`then` 读取失败或拒绝都会保持打开，并通过 `actionError` 与 `confirm-error` 原样暴露 `cause`。
-- pending 期间重复确认、触发器切换、`setOpen(false)`、Escape 与层外交互都不会关闭。取消仍可立即终止组件的等待并收起；它不假装取消业务 Promise，迟到的兑现或拒绝按事务票据丢弃。
+- 确认回调的 thenable 在 `then` 读取失败时与拒绝同样处理：保持打开，经 `actionError` 与 `confirm-error` 原样暴露 `cause`。
+- 挂起期间重复确认、触发器切换、`setOpen(false)` 与层外交互都不会关闭。取消仍可立即终止组件的等待并收起；它不假装取消业务 Promise，迟到的兑现或拒绝一律丢弃。
 - 受控宿主把 `open` 写为 `false` 属于事实状态，会终止当前确认事务；此后重新写为 `true` 是新会话，旧 thenable 的结算不会关闭它或写入错误。
-- 浮层是非模态 `dialog`：不捕获焦点、不锁定滚动、不隐藏页面其他内容。
-- 位置、尺寸、语气三轴。
-- 内容与箭头使用与 Popover 同源的 frosted 表面：实体底、1px 描边与一层浮层投影，内衬与尺寸档同 Popover；强制色模式由系统色接管边界。
-- 标题、说明与末行操作按固定节奏排布，长文案可在可用宽度内断行；标题 14px / medium，说明 14px 次级色、与标题相距 4px，末行两颗钮与上面的文字相距 16px、彼此相距 8px。触发器与两个按钮走 Action Control 家族配方：确认是本浮层的主要动作，显式 solid 实心（语气随 content 的 `data-tone`）；取消是中性次要出口，outline 描边；触发器为 text 档中性描边。三者的按压反馈、粗指针命中区与焦点环由配方给出，Space / Enter 与触屏按住期间投影 `data-pressed`。
-- pending 时确认钮宽不变：一个 micro 之后加载环在钮正中淡入、确认文案同刻淡出留位，快速落定什么都不闪；以 `aria-busy` / `aria-disabled` 报告状态，挂起时按钮不再响应 hover / active 换面，减弱动效下以静止点线圆环表达在途。
+- `lazyMount` / `unmountOnExit` 的挂卸规则与[气泡卡片](./popover)相同。
+- `crossOffset`、`flip` 与 `boundary` 原样交给定位引擎，不写就留给引擎缺省。
+- 位置、尺寸、语气三轴；语气由作者写在 content 的 `data-tone` 上，确认钮随之换色，取消钮不参与。
+- 内容与箭头的表面与[气泡卡片](./popover)同源：实体底、1px 描边与一层浮层投影，内衬与尺寸档同气泡卡片；强制色模式由系统色接管边界。
+- 标题、说明与末行操作按固定节奏排布，长文案可在可用宽度内断行；标题 14px / medium，说明 14px 次级色、与标题相距 4px，末行两颗钮与上面的文字相距 16px、彼此相距 8px。确认是本浮层的主要动作，显式 solid 实心；取消是中性次要出口，outline 描边；触发器是中性描边的文字钮。三者与[按钮](./button)同一套按压反馈、粗指针命中区与焦点环，触屏按住期间也投影 `data-pressed`。
+- 挂起时确认钮的在途表现与[进行中的按钮](./button#特性)相同。
 
 ### 组合
 
@@ -496,8 +740,8 @@ function onConfirm() {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-popconfirm>` |
-| Vue 组件 | `XhPopconfirmArrow` `XhPopconfirmCancelTrigger` `XhPopconfirmConfirmTrigger` `XhPopconfirmContent` `XhPopconfirmDescription` `XhPopconfirmPositioner` `XhPopconfirmRoot` `XhPopconfirmTitle` `XhPopconfirmTrigger` |
-| 组合式函数 | `usePopconfirm` |
+| Vue / React 组件 | `XhPopconfirmArrow` `XhPopconfirmCancelTrigger` `XhPopconfirmConfirmTrigger` `XhPopconfirmContent` `XhPopconfirmDescription` `XhPopconfirmPositioner` `XhPopconfirmRoot` `XhPopconfirmTitle` `XhPopconfirmTrigger` |
+| Vue 组合式函数 | `usePopconfirm` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/popconfirm.css` |
 
@@ -505,31 +749,41 @@ function onConfirm() {
 
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
+| `boundary` | `Element \| VirtualAnchor \| null` |  | 碰撞边界：浮层只在这块区域与视口的交集里摆，翻面、贴边挪位与可用空间都以交集为界。 收元素或带 getBoundingClientRect() 的对象；缺省只受视口与裁剪祖先约束。 |
 | `closeOnEscape` | `boolean` |  |  |
 | `closeOnInteractOutside` | `boolean` |  |  |
+| `crossOffset` | `number` |  | 交叉轴上再挪多少，缺省 0。正值往交叉轴的结束方向挪：落在上下两侧时往行内结束方向（RTL 下向左）， 落在左右两侧时往下；先于翻面与贴边挪位，箭头仍对着触发器中心。 |
 | `defaultOpen` | `boolean` |  |  |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。只改写浮层在行内轴上 start 与 end 的落点。 |
 | `disabled` | `boolean` |  | 浮层不可打开：触发器转原生 disabled，点按与命令式 setOpen(true) 都不展开；展开途中转为禁用即收起。 与 Tooltip、HoverCard 的 disabled 同名同义：关掉的是浮层这件事。受控写回 open 仍按宿主的意思来。 |
-| `offset` | `number` |  |  |
+| `flip` | `boolean` |  | 空间不足时翻到对侧，默认 true；false 时守着 placement 那一侧，交叉轴贴边挪位照旧。 |
+| `initialFocus` | `string` |  | 展开后先聚焦到 content 内匹配该选择器的元素；没给、或选择器不匹配时按 Tab 序列落到第一个可聚焦元素。 模态与非模态都生效：浮层展开时焦点总会进入 content。 |
+| `lazyMount` | `boolean` |  | 第一次打开时才挂载 content 里的内容，默认 false。页面上 Popover 很多（表格每行一个）时， 收起态每个实例背着的整份内容是挂载开销的大头。positioner 与 content 节点照旧常驻，trigger 的 aria-controls 始终指得到它。 |
+| `offset` | `number` |  | 浮层与锚点的间距（px），默认 8。 |
 | `onCancelPress` | `() => void` |  | 点击了取消按钮，随后浮层收起；挂起中的确认结果随之作废。Escape 与层外交互只发 onOpenChange，不发该回调。 |
 | `onConfirm` | `() => void \| PromiseLike<unknown>` |  | 点击了确认按钮。返回 thenable 即挂起确认门：浮层等待它兑现才收起、 确认按钮转圈且再次点击无效，拒绝则留在原地并报告确认错误。同步返回照常立即收起。 |
 | `onConfirmError` | `(details: PopconfirmConfirmErrorDetails) => void` |  | 确认回调同步抛出或 thenable 拒绝；details.cause 是未经包装的原始原因。 |
+| `onExitComplete` | `() => void` |  | 退场动画播完（或没有退场动画），且本层资源全部释放后通知；卸载和退场途中重开不通知。 |
 | `onOpenChange` | `(details: PopoverOpenChangeDetails) => void` |  | open 变化意图；受控时是唯一出口，非受控时随内部转移一并通知。 |
 | `open` | `boolean` |  |  |
 | `parts` | `TitleDescriptionParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 title 不在场时 content 不写 aria-labelledby，名字由作者在 content 上写 aria-label； description 不在场、或渲染了但读不出一句话（判断同 `hasNamingContent`）时不写 aria-describedby。 |
-| `placement` | `Placement` |  |  |
+| `placement` | `Placement` |  | 浮层相对锚点的首选落点，默认 bottom（居中对着锚点），空间不足时由定位引擎避让。 |
+| `restoreFocus` | `boolean` |  | 收起时把焦点归还给 trigger（给了元素锚点时归还给它），默认 true。 Tab 与层外交互收起时焦点已经去了别处，一向不抢回，与这个开关无关。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg，决定面板的内边距档位。 |
+| `translations` | `Partial<PopconfirmTranslations>` |  | 标准结构里两颗钮的缺省文字；手写部件时按钮文字是作者写在节点里的内容，不读它。 |
+| `unmountOnExit` | `boolean` |  | 收起动画播完后卸载 content 里的内容，默认 false；下次打开重新挂载，内容里的组件状态与输入随之丢掉。 |
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `open-change` | `PopoverOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
-| `confirm` | `` | 点击了确认按钮；随后浮层收起。异步门经 confirmAction 属性： 事件拿不到监听函数的返回值，给元素赋 `confirmAction = () =&gt; thenable` 即挂起确认门 （浮层等兑现才收、确认按钮转圈，拒绝留在原地），confirm 事件照发只作通知 |
+| `confirm` | — | 点击了确认按钮；随后浮层收起。异步门经 confirmAction 属性： 事件拿不到监听函数的返回值，给元素赋 `confirmAction = () =&gt; thenable` 即挂起确认门 （浮层等兑现才收、确认按钮转圈，拒绝留在原地），confirm 事件照发只作通知 |
 | `confirm-error` | `PopconfirmConfirmErrorDetails` | 确认动作同步抛出或 thenable 拒绝；detail 为 `{ cause }`，保留原始原因 |
-| `cancel-press` | `` | 点击了取消按钮；随后浮层收起。Escape 与层外交互只发 open-change |
+| `cancel-press` | — | 点击了取消按钮；随后浮层收起。Escape 与层外交互只发 open-change |
+| `exit-complete` | — | 退场动画播完、本层资源全部释放；卸载和退场途中重开不派发 |
 
 ### 插槽
 
@@ -538,6 +792,9 @@ function onConfirm() {
 | Vue 组件 | 插槽 | 载荷 | 说明 |
 | --- | --- | --- | --- |
 | `XhPopconfirmRoot` | `default` | `PopconfirmRootSlotProps` |  |
+| `XhPopconfirmRoot` | `trigger` | — | 触发按钮的内容，压过 trigger-text。 |
+| `XhPopconfirmRoot` | `title` | — | 标题，压过 title。 |
+| `XhPopconfirmRoot` | `description` | — | 说明，压过 description。 |
 
 ### React 适配器 props
 
@@ -546,6 +803,11 @@ function onConfirm() {
 | React 组件 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- | --- |
 | `XhPopconfirmPositioner` | `container` | `() => Element \| null` |  | 浮层挂载的容器；未提供时按全局配置，再未提供时挂载到 body。 |
+| `XhPopconfirmRoot` | `trigger` | `ReactNode` |  | 触发按钮的内容。 |
+| `XhPopconfirmRoot` | `title` | `ReactNode` |  | 标题：直接问这次操作。 |
+| `XhPopconfirmRoot` | `description` | `ReactNode` |  | 说明：讲后果。 |
+| `XhPopconfirmRoot` | `confirmText` | `string` |  | 确认钮的文字，缺省取语言包。 |
+| `XhPopconfirmRoot` | `cancelText` | `string` |  | 取消钮的文字，缺省取语言包。 |
 | `XhPopconfirmRoot` | `children` | `SlotChildren<PopconfirmRootSlotProps>` |  |  |
 
 ### 状态
@@ -580,6 +842,7 @@ function onConfirm() {
 | `getConfirmTriggerProps` | `() => T['button']` |  |
 | `getCancelTriggerProps` | `() => T['button']` |  |
 | `getArrowProps` | `() => T['element']` |  |
+| `isContentMounted` | `(present: boolean) => boolean` | content 里的内容此刻该不该挂载。`present` 是适配器的退场闸门：打开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没打开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner 与 content 节点不受它管，一向常驻。 |
 
 ## 无障碍
 
@@ -604,13 +867,16 @@ function onConfirm() {
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
-| `content` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
-| `content` | `aria-labelledby` | `title` 部件的 id \| undefined |
+| `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
 | `content` | `role` | 'dialog' |
-| `confirm-trigger` | `aria-busy` | 'true' \| undefined |
-| `confirm-trigger` | `aria-disabled` | 'true' \| undefined |
+| `confirm-trigger` | `aria-busy` | 'true'（条件成立时才出现） |
+| `confirm-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `arrow` | `aria-hidden` | 'true' |
+
+- 浮层是非模态 `dialog`：不捕获焦点、不锁定滚动、不隐藏页面其他内容。
+- 展开后焦点进入浮层；破坏性操作想先落在确认钮上时，用 `initialFocus` 指向它。
 
 ## 样式参考
 
@@ -678,9 +944,9 @@ function onConfirm() {
 | `--xh-popconfirm-bg` | `arrow`<br>`content` | `background` | `default`<br>`not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-bg`<br>`--xh-material-frosted-bg` | popconfirm 的 arrow、content 部件 background 覆盖槽。 |
 | `--xh-popconfirm-border` | `arrow`<br>`content` | `border` | `default`<br>`not([data-xh-action-control])`<br>`xh-material=frosted` | `--xh-_material-border`<br>`--xh-material-frosted-border` | popconfirm 的 arrow、content 部件 border 覆盖槽。 |
 | `--xh-popconfirm-cancel-bg` | `cancel-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `transparent` | popconfirm 的 cancel-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-popconfirm-cancel-bg-active` | `cancel-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-bg-subtle-hover` | popconfirm 的 cancel-trigger 部件 background-color 覆盖槽。 |
 | `--xh-popconfirm-cancel-bg-focus` | `cancel-trigger` | `background-color` | `focus-visible` | `--xh-popconfirm-cancel-bg` | popconfirm 的 cancel-trigger 部件 background-color 覆盖槽。 |
 | `--xh-popconfirm-cancel-bg-hover` | `cancel-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-bg-subtle` | popconfirm 的 cancel-trigger 部件 background-color 覆盖槽。 |
+| `--xh-popconfirm-cancel-bg-pressed` | `cancel-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-bg-subtle-hover` | popconfirm 的 cancel-trigger 部件 background-color 覆盖槽。 |
 | `--xh-popconfirm-cancel-border` | `cancel-trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-border-control` | popconfirm 的 cancel-trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-popconfirm-cancel-border-hover` | `cancel-trigger` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-border-control-hover` | popconfirm 的 cancel-trigger 部件 border-color 覆盖槽。 |
 | `--xh-popconfirm-cancel-fg` | `cancel-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-default` | popconfirm 的 cancel-trigger 部件 color 覆盖槽。 |

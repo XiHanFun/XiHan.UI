@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`popconfirm-props`),t=document.getElementById(`popconfirm-props-answer`);e.addEventListener(`confirm`,()=>{t.textContent=`已删除`}),e.addEventListener(`cancel-press`,()=>{t.textContent=`已取消`})}export{e as default};

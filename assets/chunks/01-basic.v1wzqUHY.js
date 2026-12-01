@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.DRrn0GJI.js";import{Na as i}from"./theme.D63gcbGn.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(r(),t(e(i),{label:`音量`,"default-value":[40],"large-step":10,name:`volume`,style:{"inline-size":`320px`}}))}});export{a as default};

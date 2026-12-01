@@ -81,6 +81,69 @@ const scrollEl = ref<HTMLElement | null>(null);
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhAnchorIndicator,
+  XhAnchorItem,
+  XhAnchorLink,
+  XhAnchorList,
+  XhAnchorRoot,
+} from "@xihan-ui/react";
+import { useRef } from "react";
+
+const sections = [
+  { value: "anchor-basic-overview", label: "概览" },
+  { value: "anchor-basic-install", label: "安装" },
+  { value: "anchor-basic-theme", label: "主题" },
+  { value: "anchor-basic-release", label: "发布" },
+];
+
+const layout: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "minmax(112px, 140px) minmax(0, 1fr)",
+  gap: "20px",
+  inlineSize: "min(640px, 100%)",
+  alignItems: "start",
+};
+
+const scroller: CSSProperties = {
+  blockSize: "240px",
+  overflow: "auto",
+  paddingInline: "12px",
+  borderRadius: "var(--xh-shape-surface)",
+  background: "var(--xh-bg-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={layout}>
+      <XhAnchorRoot target={() => scrollEl.current} smooth>
+        <XhAnchorList>
+          {sections.map(s => (
+            <XhAnchorItem key={s.value}>
+              <XhAnchorLink value={s.value}>{s.label}</XhAnchorLink>
+            </XhAnchorItem>
+          ))}
+          <XhAnchorIndicator />
+        </XhAnchorList>
+      </XhAnchorRoot>
+
+      <div ref={scrollEl} data-xh-scroll="" style={scroller}>
+        {sections.map(s => (
+          <div key={s.value} id={s.value} style={{ blockSize: "160px", paddingBlock: "12px" }}>
+            <strong>{s.label}</strong>
+            <p style={{ color: "var(--xh-fg-muted)" }}>{`${s.label}相关内容`}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div
   style="
@@ -156,6 +219,12 @@ const scrollEl = ref<HTMLElement | null>(null);
 加粗的是必需部件。
 
 `data-scope="anchor"`：**`root`** · **`list`** · **`item`** · **`link`** · `link-text` · `indicator`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+`nav` 里一个列表，每条一个 `li`，里面一条链接，`href` 由目标区块的 id 派生，列表末尾是滑动的指示条。只铺一层，嵌套目录与链接里的图标要用时手写结构。
+
+标准结构不铺的部件：`link-text`。
 
 ## 示例
 
@@ -241,6 +310,82 @@ const scrollEl = ref<HTMLElement | null>(null);
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhAnchorIndicator,
+  XhAnchorItem,
+  XhAnchorLink,
+  XhAnchorList,
+  XhAnchorRoot,
+} from "@xihan-ui/react";
+import { useRef } from "react";
+
+const sections = [
+  { value: "anchor-offset-a", label: "第一节" },
+  { value: "anchor-offset-b", label: "第二节" },
+  { value: "anchor-offset-c", label: "第三节" },
+];
+
+const layout: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "minmax(112px, 140px) minmax(0, 1fr)",
+  gap: "20px",
+  inlineSize: "min(640px, 100%)",
+  alignItems: "start",
+};
+
+const scroller: CSSProperties = {
+  position: "relative",
+  blockSize: "240px",
+  overflow: "auto",
+  borderRadius: "var(--xh-shape-surface)",
+  background: "var(--xh-bg-subtle)",
+};
+
+const stickyBar: CSSProperties = {
+  position: "sticky",
+  insetBlockStart: 0,
+  zIndex: 1,
+  blockSize: "44px",
+  display: "flex",
+  alignItems: "center",
+  paddingInline: "12px",
+  background: "var(--xh-bg-surface)",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+};
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={layout}>
+      <XhAnchorRoot target={() => scrollEl.current} offset={44} smooth>
+        <XhAnchorList>
+          {sections.map(s => (
+            <XhAnchorItem key={s.value}>
+              <XhAnchorLink value={s.value}>{s.label}</XhAnchorLink>
+            </XhAnchorItem>
+          ))}
+          <XhAnchorIndicator />
+        </XhAnchorList>
+      </XhAnchorRoot>
+
+      <div ref={scrollEl} data-xh-scroll="" style={scroller}>
+        <div style={stickyBar}>章节导航</div>
+
+        {sections.map(s => (
+          <div key={s.value} id={s.value} style={{ blockSize: "180px", padding: "12px" }}>
+            <strong>{s.label}</strong>
+            <p style={{ color: "var(--xh-fg-muted)" }}>{`${s.label}相关内容`}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -385,6 +530,61 @@ const scrollEl = ref<HTMLElement | null>(null);
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhAnchorIndicator,
+  XhAnchorItem,
+  XhAnchorLink,
+  XhAnchorList,
+  XhAnchorRoot,
+} from "@xihan-ui/react";
+import { useRef } from "react";
+
+const sections = [
+  { value: "anchor-h-overview", label: "概览" },
+  { value: "anchor-h-props", label: "属性" },
+  { value: "anchor-h-events", label: "事件" },
+  { value: "anchor-h-slots", label: "插槽" },
+];
+
+const scroller: CSSProperties = {
+  blockSize: "220px",
+  overflow: "auto",
+  paddingInline: "12px",
+  borderRadius: "var(--xh-shape-surface)",
+  background: "var(--xh-bg-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", inlineSize: "min(640px, 100%)" }}>
+      <XhAnchorRoot target={() => scrollEl.current} orientation="horizontal" smooth>
+        <XhAnchorList>
+          {sections.map(s => (
+            <XhAnchorItem key={s.value}>
+              <XhAnchorLink value={s.value}>{s.label}</XhAnchorLink>
+            </XhAnchorItem>
+          ))}
+          <XhAnchorIndicator />
+        </XhAnchorList>
+      </XhAnchorRoot>
+
+      <div ref={scrollEl} data-xh-scroll="" style={scroller}>
+        {sections.map(s => (
+          <div key={s.value} id={s.value} style={{ blockSize: "170px", paddingBlock: "12px" }}>
+            <strong>{s.label}</strong>
+            <p style={{ color: "var(--xh-fg-muted)" }}>{`${s.label}相关内容`}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -561,6 +761,115 @@ function isGroupActive(group: {
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhAnchorIndicator,
+  XhAnchorItem,
+  XhAnchorLink,
+  XhAnchorList,
+  XhAnchorRoot,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+const groups = [
+  {
+    value: "anchor-nested-guide",
+    label: "指南",
+    children: [
+      { value: "anchor-nested-install", label: "安装" },
+      { value: "anchor-nested-start", label: "快速开始" },
+    ],
+  },
+  {
+    value: "anchor-nested-api",
+    label: "接口",
+    children: [
+      { value: "anchor-nested-props", label: "属性" },
+      { value: "anchor-nested-events", label: "事件" },
+    ],
+  },
+];
+
+const sections = groups.flatMap(g => [{ value: g.value, label: g.label }, ...g.children]);
+
+const layout: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "minmax(128px, 160px) minmax(0, 1fr)",
+  gap: "20px",
+  inlineSize: "min(640px, 100%)",
+  alignItems: "start",
+};
+
+const scroller: CSSProperties = {
+  blockSize: "240px",
+  overflow: "auto",
+  paddingInline: "12px",
+  borderRadius: "var(--xh-shape-surface)",
+  background: "var(--xh-bg-subtle)",
+};
+
+const subList: CSSProperties = {
+  margin: 0,
+  padding: 0,
+  paddingInlineStart: "12px",
+  listStyle: "none",
+};
+
+export default function Demo(): ReactNode {
+  const [active, setActive] = useState<string | null>(null);
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  function isGroupActive(group: {
+    value: string;
+    children: readonly { value: string }[];
+  }): boolean {
+    return active === group.value || group.children.some(c => c.value === active);
+  }
+
+  return (
+    <div style={layout}>
+      <XhAnchorRoot
+        value={active}
+        target={() => scrollEl.current}
+        smooth
+        onValueChange={details => setActive(details.value)}
+      >
+        <XhAnchorList>
+          {groups.map(g => (
+            <XhAnchorItem key={g.value} style={{ flexDirection: "column", alignItems: "stretch" }}>
+              <XhAnchorLink
+                value={g.value}
+                style={isGroupActive(g) ? { color: "var(--xh-fg-brand)" } : undefined}
+              >
+                {g.label}
+              </XhAnchorLink>
+              <ul style={subList}>
+                {g.children.map(c => (
+                  <XhAnchorItem key={c.value}>
+                    <XhAnchorLink value={c.value}>{c.label}</XhAnchorLink>
+                  </XhAnchorItem>
+                ))}
+              </ul>
+            </XhAnchorItem>
+          ))}
+          <XhAnchorIndicator />
+        </XhAnchorList>
+      </XhAnchorRoot>
+
+      <div ref={scrollEl} data-xh-scroll="" style={scroller}>
+        {sections.map(s => (
+          <div key={s.value} id={s.value} style={{ blockSize: "140px", paddingBlock: "12px" }}>
+            <strong>{s.label}</strong>
+            <p style={{ color: "var(--xh-fg-muted)" }}>{`${s.label}相关内容`}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div
   style="
@@ -667,6 +976,168 @@ function isGroupActive(group: {
 </script>
 ```
 
+### 数据写法
+
+只给 collection、不写结构时按标准结构铺：一条一个链接，文字取 label，末尾带滑动的指示条
+
+```vue
+<script setup lang="ts">
+import { XhAnchorRoot } from "@xihan-ui/vue";
+import { ref } from "vue";
+
+const sections = [
+  { value: "anchor-data-overview", label: "概览" },
+  { value: "anchor-data-install", label: "安装" },
+  { value: "anchor-data-theme", label: "主题" },
+  { value: "anchor-data-release", label: "发布" },
+];
+
+const scrollEl = ref<HTMLElement | null>(null);
+</script>
+
+<template>
+  <div
+    style="
+      display: grid;
+      grid-template-columns: minmax(112px, 140px) minmax(0, 1fr);
+      gap: 20px;
+      inline-size: min(640px, 100%);
+      align-items: start;
+    "
+  >
+    <XhAnchorRoot :collection="sections" :target="scrollEl" smooth />
+
+    <div
+      ref="scrollEl"
+      data-xh-scroll
+      style="
+        block-size: 240px;
+        overflow: auto;
+        padding-inline: 12px;
+        border-radius: var(--xh-shape-surface);
+        background: var(--xh-bg-subtle);
+      "
+    >
+      <div
+        v-for="s in sections"
+        :id="s.value"
+        :key="s.value"
+        style="block-size: 160px; padding-block: 12px"
+      >
+        <strong>{{ s.label }}</strong>
+        <p style="color: var(--xh-fg-muted)">{{ s.label }}相关内容</p>
+      </div>
+    </div>
+  </div>
+</template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhAnchorRoot } from "@xihan-ui/react";
+import { useRef } from "react";
+
+const sections = [
+  { value: "anchor-data-overview", label: "概览" },
+  { value: "anchor-data-install", label: "安装" },
+  { value: "anchor-data-theme", label: "主题" },
+  { value: "anchor-data-release", label: "发布" },
+];
+
+const layout: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "minmax(112px, 140px) minmax(0, 1fr)",
+  gap: "20px",
+  inlineSize: "min(640px, 100%)",
+  alignItems: "start",
+};
+
+const scroller: CSSProperties = {
+  blockSize: "240px",
+  overflow: "auto",
+  paddingInline: "12px",
+  borderRadius: "var(--xh-shape-surface)",
+  background: "var(--xh-bg-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  const scrollEl = useRef<HTMLDivElement>(null);
+
+  return (
+    <div style={layout}>
+      <XhAnchorRoot collection={sections} target={() => scrollEl.current} smooth />
+
+      <div ref={scrollEl} data-xh-scroll="" style={scroller}>
+        {sections.map(s => (
+          <div key={s.value} id={s.value} style={{ blockSize: "160px", paddingBlock: "12px" }}>
+            <strong>{s.label}</strong>
+            <p style={{ color: "var(--xh-fg-muted)" }}>{`${s.label}相关内容`}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+```html
+<div
+  style="
+    display: grid;
+    grid-template-columns: minmax(112px, 140px) minmax(0, 1fr);
+    gap: 20px;
+    inline-size: min(640px, 100%);
+    align-items: start;
+  "
+>
+  <template id="anchor-data-nav">
+    <xh-anchor smooth></xh-anchor>
+  </template>
+
+  <div
+    id="anchor-data-scroll"
+    data-xh-scroll
+    style="
+      block-size: 240px;
+      overflow: auto;
+      padding-inline: 12px;
+      border-radius: var(--xh-shape-surface);
+      background: var(--xh-bg-subtle);
+    "
+  >
+    <div id="anchor-data-overview" style="block-size: 160px; padding-block: 12px">
+      <strong>概览</strong>
+      <p style="color: var(--xh-fg-muted)">概览相关内容</p>
+    </div>
+    <div id="anchor-data-install" style="block-size: 160px; padding-block: 12px">
+      <strong>安装</strong>
+      <p style="color: var(--xh-fg-muted)">安装相关内容</p>
+    </div>
+    <div id="anchor-data-theme" style="block-size: 160px; padding-block: 12px">
+      <strong>主题</strong>
+      <p style="color: var(--xh-fg-muted)">主题相关内容</p>
+    </div>
+    <div id="anchor-data-release" style="block-size: 160px; padding-block: 12px">
+      <strong>发布</strong>
+      <p style="color: var(--xh-fg-muted)">发布相关内容</p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  const template = document.getElementById("anchor-data-nav");
+  const anchor = template.content.firstElementChild;
+  anchor.collection = [
+    { value: "anchor-data-overview", label: "概览" },
+    { value: "anchor-data-install", label: "安装" },
+    { value: "anchor-data-theme", label: "主题" },
+    { value: "anchor-data-release", label: "发布" },
+  ];
+  anchor.target = document.getElementById("anchor-data-scroll");
+  template.replaceWith(anchor);
+</script>
+```
+
 ## 设计指引
 
 ### 何时使用
@@ -680,9 +1151,8 @@ function isGroupActive(group: {
 
 ### 特性
 
-- 支持页面或指定容器滚动：指定 `target` 后监听并滚动该容器，未指定时作用于页面；与[固钉](./affix)、[回到顶部](./back-top)同一个名字、同一种取值。
-- 支持滚动偏移、平滑滚动和当前项指示线：不放 `indicator` 部件时当前链接自带一条静态线（竖排贴起始缘、横排贴底边），放了部件则由部件滑动。
-- 支持水平、垂直和嵌套目录。
+- 指定 `target` 后监听并滚动该容器，未指定时作用于页面；与[固钉](./affix)、[回到顶部](./back-top)同一个名字、同一种取值。
+- 不放 `indicator` 部件时当前链接自带一条静态线（竖排贴起始缘、横排贴底边），放了部件则由部件滑动。
 
 ### 组合
 
@@ -696,7 +1166,6 @@ function isGroupActive(group: {
 ### 反模式
 
 - 目录层级不宜超过两级。
-- 不要用锚点切换独立视图。
 
 ## API 参考
 
@@ -705,8 +1174,8 @@ function isGroupActive(group: {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-anchor>` |
-| Vue 组件 | `XhAnchorIndicator` `XhAnchorItem` `XhAnchorLink` `XhAnchorLinkText` `XhAnchorList` `XhAnchorRoot` |
-| 组合式函数 | `useAnchor` |
+| Vue / React 组件 | `XhAnchorIndicator` `XhAnchorItem` `XhAnchorLink` `XhAnchorLinkText` `XhAnchorList` `XhAnchorRoot` |
+| Vue 组合式函数 | `useAnchor` |
 | 状态机 | `anchorMachine` |
 | 皮肤 | `@xihan-ui/styles/anchor.css` |
 
@@ -716,7 +1185,7 @@ function isGroupActive(group: {
 | --- | --- | --- | --- |
 | `value` | `string \| null` |  | 当前激活的锚点 id，给定即受控。 |
 | `defaultValue` | `string \| null` |  |  |
-| `collection` | `readonly string[]` |  | 目标区块的 id 清单，按文档序提供；未提供时按渲染出的 link 查询。 |
+| `collection` | `readonly AnchorNode[]` |  | 目录数据，按文档序提供：每条 `{ value, label }`，value 是目标区块的 id。 观察器按它查目标区块，未提供时按渲染出的 link 查询；不写结构时按它铺出标准结构，链接文字取 label（缺省回退为 id）。 |
 | `offset` | `number` |  | 判定线距滚动容器视口顶边的距离（px），默认 0。 |
 | `bounds` | `number` |  | 压线判定的容差（px），默认 1；区块顶边落在判定线下方该距离内仍视为越过。 |
 | `smooth` | `boolean` |  | 点击链接时平滑滚动到目标，默认 false。 |
@@ -727,9 +1196,18 @@ function isGroupActive(group: {
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `onValueChange` | `(details: AnchorValueChangeDetails) => void` |  | value 变化意图回调。 |
 
+### AnchorNode
+
+`collection` 的元素。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `value` | `string` | 是 | 目标区块的元素 id。 |
+| `label` | `string` |  | 链接文字；默认回退为 value。 |
+
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -762,6 +1240,7 @@ function isGroupActive(group: {
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
 | `value` | `string \| null` | 当前激活的锚点 id；没有区块越过判定线时为 null。 |
+| `collection` | `readonly AnchorNodeMeta[]` | 由 collection 推导的目录元信息，按数据顺序排列；未提供 collection 时为空数组。 |
 | `isActive` | `(value: string) => boolean` |  |
 | `setValue` | `(next: string \| null) => void` |  |
 | `getRootProps` | `() => T['element']` |  |
@@ -790,7 +1269,7 @@ function isGroupActive(group: {
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `aria-label` | resolveTranslations(ANCHOR_EN_US, prop('translations'… |
-| `link` | `aria-current` | 'location' \| undefined |
+| `link` | `aria-current` | 'location'（条件成立时才出现） |
 | `indicator` | `aria-hidden` | 'true' |
 
 ## 样式参考
@@ -807,10 +1286,10 @@ function isGroupActive(group: {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `list` | `data-orientation` | props.orientation |
+| `list` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `link` | `data-current` | ''（条件成立时才出现） |
 | `link` | `data-pressed` | ''（条件成立时才出现） |
 | `link` | `data-xh-collection-context` | 'nav' |
@@ -818,7 +1297,7 @@ function isGroupActive(group: {
 | `link` | `data-xh-collection-size` | props.size |
 | `link-text` | `data-xh-collection-slot` | 'text' |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
-| `indicator` | `data-orientation` | props.orientation |
+| `indicator` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `indicator` | `data-value` | context.get('value') |
 
 <!-- xh-component-tokens:start -->
@@ -832,7 +1311,7 @@ function isGroupActive(group: {
 | `--xh-anchor-font-size` | `link`<br>`root` | `font-size` | `default` | `--xh-_anchor-font-size` | anchor 的 link、root 部件 font-size 覆盖槽。 |
 | `--xh-anchor-gap` | `list` | `gap` | `default` | `--xh-space-1` | anchor 的 list 部件 gap 覆盖槽。 |
 | `--xh-anchor-gap-horizontal` | `list` | `gap` | `orientation=horizontal` | `--xh-space-2` | anchor 的 list 部件 gap 覆盖槽。 |
-| `--xh-anchor-indicator-color` | `indicator`<br>`link` | `background` | `current`<br>`default` | `--xh-_anchor-accent` | anchor 的 indicator、link 部件 background 覆盖槽。 |
+| `--xh-anchor-indicator-bg` | `indicator`<br>`link` | `background` | `current`<br>`default` | `--xh-_anchor-accent` | anchor 的 indicator、link 部件 background 覆盖槽。 |
 | `--xh-anchor-indicator-radius` | `indicator`<br>`link` | `border-radius` | `current`<br>`default` | `--xh-shape-pill` | anchor 的 indicator、link 部件 border-radius 覆盖槽。 |
 | `--xh-anchor-indicator-thickness` | `indicator`<br>`link`<br>`list` | `block-size`<br>`inline-size`<br>`inset-block-end`<br>`inset-inline-start` | `current`<br>`default`<br>`orientation=horizontal`<br>`orientation=vertical` | `--xh-stroke-thick` | anchor 的 indicator、link、list 部件 block-size、inline-size、inset-block-end、inset-inline-start 覆盖槽。 |
 | `--xh-anchor-leading` | `link`<br>`root` | `line-height` | `default` | `--xh-leading-normal` | anchor 的 link、root 部件 line-height 覆盖槽。 |

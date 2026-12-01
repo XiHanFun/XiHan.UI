@@ -30,6 +30,21 @@ import { XhIcon, XhToggle } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { HeartIcon } from "@xihan-ui/icons";
+import { XhIcon, XhToggle } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhToggle>
+      <XhIcon icon={HeartIcon} />
+      点赞
+    </XhToggle>
+  );
+}
+```
+
 ```html
 <xh-toggle>
   <button data-xh-part="root">
@@ -49,35 +64,144 @@ import { XhIcon, XhToggle } from "@xihan-ui/vue";
 
 ## 示例
 
-### 变体
+### 形态、尺寸与状态
 
-默认与幽灵外观
+variant 在默认与幽灵两种外观之间切换；size 提供三种尺寸，仅图标的按钮一起换档；禁用保留禁用前的按下状态
 
 ```vue
 <script setup lang="ts">
 import { HeartIcon } from "@xihan-ui/icons";
 import { XhIcon, XhToggle } from "@xihan-ui/vue";
+
+const rowStyle = "display: flex; align-items: center; gap: var(--xh-space-3)";
 </script>
 
 <template>
-  <XhToggle default-pressed><XhIcon :icon="HeartIcon" />默认</XhToggle>
-  <XhToggle variant="ghost"><XhIcon :icon="HeartIcon" />幽灵</XhToggle>
+  <div style="display: grid; gap: var(--xh-space-6)">
+    <div :style="rowStyle">
+      <XhToggle default-pressed><XhIcon :icon="HeartIcon" />默认</XhToggle>
+      <XhToggle variant="ghost"><XhIcon :icon="HeartIcon" />幽灵</XhToggle>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-4)">
+      <div :style="rowStyle">
+        <XhToggle size="sm"><XhIcon :icon="HeartIcon" />小</XhToggle>
+        <XhToggle><XhIcon :icon="HeartIcon" />中</XhToggle>
+        <XhToggle size="lg"><XhIcon :icon="HeartIcon" />大</XhToggle>
+      </div>
+      <div :style="rowStyle">
+        <XhToggle icon-only aria-label="小号点赞" size="sm"><XhIcon :icon="HeartIcon" /></XhToggle>
+        <XhToggle icon-only aria-label="中号点赞"><XhIcon :icon="HeartIcon" /></XhToggle>
+        <XhToggle icon-only aria-label="大号点赞" size="lg"><XhIcon :icon="HeartIcon" /></XhToggle>
+      </div>
+    </div>
+
+    <div :style="rowStyle">
+      <XhToggle disabled><XhIcon :icon="HeartIcon" />点赞</XhToggle>
+      <XhToggle disabled default-pressed><XhIcon :icon="HeartIcon" />点赞</XhToggle>
+    </div>
+  </div>
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { HeartIcon } from "@xihan-ui/icons";
+import { XhIcon, XhToggle } from "@xihan-ui/react";
+
+const rowStyle: CSSProperties = { display: "flex", alignItems: "center", gap: "var(--xh-space-3)" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)" }}>
+      <div style={rowStyle}>
+        <XhToggle defaultPressed>
+          <XhIcon icon={HeartIcon} />
+          默认
+        </XhToggle>
+        <XhToggle variant="ghost">
+          <XhIcon icon={HeartIcon} />
+          幽灵
+        </XhToggle>
+      </div>
+
+      <div style={{ display: "grid", gap: "var(--xh-space-4)" }}>
+        <div style={rowStyle}>
+          <XhToggle size="sm">
+            <XhIcon icon={HeartIcon} />
+            小
+          </XhToggle>
+          <XhToggle>
+            <XhIcon icon={HeartIcon} />
+            中
+          </XhToggle>
+          <XhToggle size="lg">
+            <XhIcon icon={HeartIcon} />
+            大
+          </XhToggle>
+        </div>
+        <div style={rowStyle}>
+          <XhToggle iconOnly aria-label="小号点赞" size="sm"><XhIcon icon={HeartIcon} /></XhToggle>
+          <XhToggle iconOnly aria-label="中号点赞"><XhIcon icon={HeartIcon} /></XhToggle>
+          <XhToggle iconOnly aria-label="大号点赞" size="lg"><XhIcon icon={HeartIcon} /></XhToggle>
+        </div>
+      </div>
+
+      <div style={rowStyle}>
+        <XhToggle disabled>
+          <XhIcon icon={HeartIcon} />
+          点赞
+        </XhToggle>
+        <XhToggle disabled defaultPressed>
+          <XhIcon icon={HeartIcon} />
+          点赞
+        </XhToggle>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<xh-toggle default-pressed>
-  <button data-xh-part="root">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"></path></svg>
-    默认
-  </button>
-</xh-toggle>
-<xh-toggle variant="ghost">
-  <button data-xh-part="root">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"></path></svg>
-    幽灵
-  </button>
-</xh-toggle>
+<div style="display: grid; gap: var(--xh-space-6)">
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+    <xh-toggle default-pressed>
+      <button data-xh-part="root">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>
+        默认
+      </button>
+    </xh-toggle>
+    <xh-toggle variant="ghost">
+      <button data-xh-part="root">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>
+        幽灵
+      </button>
+    </xh-toggle>
+  </div>
+
+  <div style="display: grid; gap: var(--xh-space-4)">
+    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+      <xh-toggle size="sm"><button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>小</button></xh-toggle>
+      <xh-toggle><button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>中</button></xh-toggle>
+      <xh-toggle size="lg"><button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>大</button></xh-toggle>
+    </div>
+    <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+      <xh-toggle icon-only size="sm"><button data-xh-part="root" aria-label="小号点赞"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg></button></xh-toggle>
+      <xh-toggle icon-only><button data-xh-part="root" aria-label="中号点赞"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg></button></xh-toggle>
+      <xh-toggle icon-only size="lg"><button data-xh-part="root" aria-label="大号点赞"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg></button></xh-toggle>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: var(--xh-space-3)">
+    <xh-toggle disabled>
+      <button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>点赞</button>
+    </xh-toggle>
+
+    <xh-toggle disabled default-pressed>
+      <button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>点赞</button>
+    </xh-toggle>
+  </div>
+</div>
 ```
 
 ### 仅图标
@@ -100,6 +224,25 @@ import { XhIcon, XhToggle } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { BookmarkIcon, HeartIcon } from "@xihan-ui/icons";
+import { XhIcon, XhToggle } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhToggle iconOnly aria-label="点赞">
+        <XhIcon icon={HeartIcon} />
+      </XhToggle>
+      <XhToggle iconOnly aria-label="收藏" variant="ghost">
+        <XhIcon icon={BookmarkIcon} />
+      </XhToggle>
+    </>
+  );
+}
+```
+
 ```html
 <xh-toggle icon-only>
   <button data-xh-part="root" aria-label="点赞">
@@ -114,73 +257,6 @@ import { XhIcon, XhToggle } from "@xihan-ui/vue";
       <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"></path>
     </svg>
   </button>
-</xh-toggle>
-```
-
-### 尺寸
-
-提供三种尺寸
-
-```vue
-<script setup lang="ts">
-import { HeartIcon } from "@xihan-ui/icons";
-import { XhIcon, XhToggle } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: grid; gap: 16px">
-    <div style="display: flex; align-items: center; gap: 12px">
-      <XhToggle size="sm"><XhIcon :icon="HeartIcon" />小</XhToggle>
-      <XhToggle><XhIcon :icon="HeartIcon" />中</XhToggle>
-      <XhToggle size="lg"><XhIcon :icon="HeartIcon" />大</XhToggle>
-    </div>
-    <div style="display: flex; align-items: center; gap: 12px">
-      <XhToggle icon-only aria-label="小号点赞" size="sm"><XhIcon :icon="HeartIcon" /></XhToggle>
-      <XhToggle icon-only aria-label="中号点赞"><XhIcon :icon="HeartIcon" /></XhToggle>
-      <XhToggle icon-only aria-label="大号点赞" size="lg"><XhIcon :icon="HeartIcon" /></XhToggle>
-    </div>
-  </div>
-</template>
-```
-
-```html
-<div style="display: grid; gap: 16px">
-  <div style="display: flex; align-items: center; gap: 12px">
-    <xh-toggle size="sm"><button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>小</button></xh-toggle>
-    <xh-toggle><button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>中</button></xh-toggle>
-    <xh-toggle size="lg"><button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>大</button></xh-toggle>
-  </div>
-  <div style="display: flex; align-items: center; gap: 12px">
-    <xh-toggle icon-only size="sm"><button data-xh-part="root" aria-label="小号点赞"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg></button></xh-toggle>
-    <xh-toggle icon-only><button data-xh-part="root" aria-label="中号点赞"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg></button></xh-toggle>
-    <xh-toggle icon-only size="lg"><button data-xh-part="root" aria-label="大号点赞"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg></button></xh-toggle>
-  </div>
-</div>
-```
-
-### 禁用
-
-保留禁用前的状态
-
-```vue
-<script setup lang="ts">
-import { HeartIcon } from "@xihan-ui/icons";
-import { XhIcon, XhToggle } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhToggle disabled><XhIcon :icon="HeartIcon" />点赞</XhToggle>
-  <XhToggle disabled default-pressed><XhIcon :icon="HeartIcon" />点赞</XhToggle>
-</template>
-```
-
-```html
-<xh-toggle disabled>
-  <button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>点赞</button>
-</xh-toggle>
-
-<xh-toggle disabled default-pressed>
-  <button data-xh-part="root"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C10.5 18.5 3 13.5 3 8.5C3 5.46 5.46 3 8.5 3C10.6 3 11.4 4.2 12 6.2C12.6 4.2 13.4 3 15.5 3C18.54 3 21 5.46 21 8.5C21 13.5 13.5 18.5 12 20.5Z"/></svg>点赞</button>
 </xh-toggle>
 ```
 
@@ -203,6 +279,27 @@ const pressed = ref(false);
     {{ pressed ? "已点赞" : "点赞" }}
   </XhToggle>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { HeartIcon } from "@xihan-ui/icons";
+import { XhIcon, XhToggle } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [pressed, setPressed] = useState(false);
+
+  return (
+    <XhToggle
+      pressed={pressed}
+      onPressedChange={details => setPressed(details.pressed)}
+    >
+      <XhIcon icon={HeartIcon} />
+      {pressed ? "已点赞" : "点赞"}
+    </XhToggle>
+  );
+}
 ```
 
 ```html
@@ -236,8 +333,8 @@ const pressed = ref(false);
 
 - 使用 `aria-pressed` 表达当前状态。
 - 支持受控和非受控状态。
-- 支持变体、颜色、尺寸、仅图标和全宽外观；缺省变体是中性淡底 `subtle`。
-- 按下态是实心主色配面上反白（与实心按钮、切换按钮组的选中段同一块面），悬停与按压走主色的深一档、再深一档；变体只决定未按下时的样子，`solid` 变体未按下时按 `ghost` 取面。
+- 支持形态、语气、尺寸、仅图标和全宽外观；缺省形态是中性淡底 `subtle`。
+- 按下态是实心主色配面上反白（与实心按钮、切换按钮组的选中段同一块面），悬停与按压走主色的深一档、再深一档；形态只决定未按下时的样子，`solid` 形态未按下时按 `ghost` 取面。
 - 禁用后保留当前按下状态。
 
 ### 组合
@@ -263,8 +360,8 @@ const pressed = ref(false);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-toggle>` |
-| Vue 组件 | `XhToggle` |
-| 组合式函数 | `useToggle` |
+| Vue / React 组件 | `XhToggle` |
+| Vue 组合式函数 | `useToggle` |
 | 状态机 | `toggleMachine` |
 | 皮肤 | `@xihan-ui/styles/toggle.css` |
 
@@ -275,7 +372,7 @@ const pressed = ref(false);
 | `pressed` | `boolean` |  |  |
 | `defaultPressed` | `boolean` |  |  |
 | `disabled` | `boolean` |  |  |
-| `variant` | `ActionVariant` |  | 变体：solid / subtle / outline / ghost，默认 subtle（缺省中性淡底）。 solid 只在按下（on）时才是品牌实心，未按下时按 ghost 取面；其余三档按下时一律品牌淡底。 |
+| `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 subtle（缺省中性淡底）。 solid 只在按下（on）时才是品牌实心，未按下时按 ghost 取面；其余三档按下时一律品牌淡底。 |
 | `tone` | `Tone` |  | 颜色：brand / neutral / success / warning / danger / info。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg |
 | `iconOnly` | `boolean` |  | 仅图标：左右内边距清零、宽高相等。宽度跟随当前尺寸档的高度， 不必把档位写进行内样式。图标按钮没有可见文字，作者须自行提供可及名。 |
@@ -284,7 +381,7 @@ const pressed = ref(false);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -362,12 +459,12 @@ const pressed = ref(false);
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'on' \| 'off' |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' \| 'solid' |
 | `root` | `data-xh-action-control` | '' |
 | `root` | `data-xh-action-display` | 'always' |
 | `root` | `data-xh-action-profile` | 'icon' \| 'text' |
 | `root` | `data-xh-action-size` | props.size |
-| `root` | `data-xh-action-variant` | 'solid' \| 'ghost' \| props.variant |
+| `root` | `data-xh-action-variant` | 'solid' \| 'ghost' \| 'outline' \| 'subtle' |
 | `root` | `data-xh-ink-surface` | ''（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
@@ -378,13 +475,13 @@ const pressed = ref(false);
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `--xh-toggle-bg` | `root` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-rest` | toggle 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-toggle-bg-active` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | toggle 的 root 部件 background-color 覆盖槽。 |
 | `--xh-toggle-bg-disabled` | `root` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`xh-ink-surface` | `--xh-_action-variant-bg-disabled` | toggle 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-toggle-bg-hover` | `root` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | toggle 的 root 部件 background-color 覆盖槽。 |
-| `--xh-toggle-bg-on` | `root` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`focus-visible`<br>`not([data-variant='solid'])`<br>`state=on`<br>`variant=solid`<br>`xh-ink-surface` | `--xh-_tone` | toggle 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-toggle-bg-on-active` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-variant='solid'])`<br>`pressed`<br>`state=on`<br>`variant=solid` | `--xh-_tone-active` | toggle 的 root 部件 background-color 覆盖槽。 |
-| `--xh-toggle-bg-on-disabled` | `root` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`not([data-variant='solid'])`<br>`state=on`<br>`variant=solid`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest`<br>`--xh-_toggle-bg-on` | toggle 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-toggle-bg-on` | `root` | `--xh-ink-surface`<br>`background-color` | `focus-visible`<br>`not([data-variant='solid'])`<br>`state=on`<br>`variant=solid`<br>`xh-ink-surface` | `--xh-_tone` | toggle 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-toggle-bg-on-disabled` | `root` | `--xh-ink-surface`<br>`background-color` | `disabled`<br>`not([data-variant='solid'])`<br>`state=on`<br>`variant=solid`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest`<br>`--xh-_tone-disabled` | toggle 的 root 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-toggle-bg-on-hover` | `root` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-variant='solid'])`<br>`state=on`<br>`variant=solid` | `--xh-_tone-hover` | toggle 的 root 部件 background-color 覆盖槽。 |
+| `--xh-toggle-bg-on-pressed` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-variant='solid'])`<br>`pressed`<br>`state=on`<br>`variant=solid` | `--xh-_tone-active` | toggle 的 root 部件 background-color 覆盖槽。 |
+| `--xh-toggle-bg-pressed` | `root` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | toggle 的 root 部件 background-color 覆盖槽。 |
 | `--xh-toggle-border` | `root` | `border`<br>`border-color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-focus-visible`<br>`--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed`<br>`--xh-_action-variant-border-rest` | toggle 的 root 部件 border、border-color 覆盖槽。 |
 | `--xh-toggle-border-disabled` | `root` | `border-color` | `disabled` | `--xh-_action-variant-border-disabled` | toggle 的 root 部件 border-color 覆盖槽。 |
 | `--xh-toggle-border-on` | `root` | `border`<br>`border-color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`not([data-variant='solid'])`<br>`pressed`<br>`state=on`<br>`variant=solid` | `--xh-_tone` | toggle 的 root 部件 border、border-color 覆盖槽。 |

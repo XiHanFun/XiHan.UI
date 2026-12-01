@@ -46,6 +46,42 @@ const value = ref("#3b82f6");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhColorFieldClearTrigger,
+  XhColorFieldControl,
+  XhColorFieldHiddenInput,
+  XhColorFieldInput,
+  XhColorFieldLabel,
+  XhColorFieldRoot,
+  XhColorFieldSwatch,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("#3b82f6");
+
+  return (
+    <>
+      <XhColorFieldRoot value={value} onValueChange={details => setValue(details.value)} name="accent" placeholder="#rrggbb" clearable>
+        <XhColorFieldLabel>主题色</XhColorFieldLabel>
+        <XhColorFieldControl>
+          <XhColorFieldSwatch />
+          <XhColorFieldInput />
+          <XhColorFieldClearTrigger />
+        </XhColorFieldControl>
+        <XhColorFieldHiddenInput />
+      </XhColorFieldRoot>
+      <span data-demo-output>
+        收下的值：
+        <code>{value || "（空）"}</code>
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-color-field id="color-field-basic" default-value="#3b82f6" name="accent" placeholder="#rrggbb" clearable>
   <div data-xh-part="root">
@@ -75,6 +111,10 @@ const value = ref("#3b82f6");
 加粗的是必需部件。
 
 `data-scope="color-field"`：**`root`** · `label` · `control` · `swatch` · **`input`** · `clear-trigger` · `hidden-input`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、盒、表单影子：给了 `label` 才铺标题；盒里依次是色块、输入框，开了 `clearable` 再铺清空按钮；给了 `name` 才带表单影子。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
 
 ## 示例
 
@@ -107,6 +147,39 @@ const value = ref("rgba(59, 130, 246, 0.5)");
   </XhColorFieldRoot>
   <span data-demo-output>收下的值：<code>{{ value || "（空）" }}</code></span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhColorFieldControl,
+  XhColorFieldInput,
+  XhColorFieldLabel,
+  XhColorFieldRoot,
+  XhColorFieldSwatch,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [value, setValue] = useState("rgba(59, 130, 246, 0.5)");
+
+  return (
+    <>
+      {/* 试着打 #3b82f680 或 hsl(217 91% 60% / 50%)，收下后都变成 rgba() */}
+      <XhColorFieldRoot value={value} onValueChange={details => setValue(details.value)} format="rgba" alpha placeholder="rgba(r, g, b, a)">
+        <XhColorFieldLabel>遮罩色</XhColorFieldLabel>
+        <XhColorFieldControl>
+          <XhColorFieldSwatch />
+          <XhColorFieldInput />
+        </XhColorFieldControl>
+      </XhColorFieldRoot>
+      <span data-demo-output>
+        收下的值：
+        <code>{value || "（空）"}</code>
+      </span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -159,6 +232,37 @@ import {
     </span>
   </XhColorFieldRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhColorFieldControl,
+  XhColorFieldInput,
+  XhColorFieldLabel,
+  XhColorFieldRoot,
+  XhColorFieldSwatch,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    // 试着打 tomato 再按回车：颜色关键字不在支持的写法里
+    <XhColorFieldRoot defaultValue="#e11d48" placeholder="#rrggbb">
+      {({ editing, invalid }) => (
+        <>
+          <XhColorFieldLabel>强调色</XhColorFieldLabel>
+          <XhColorFieldControl>
+            <XhColorFieldSwatch />
+            <XhColorFieldInput />
+          </XhColorFieldControl>
+          <span data-demo-output>
+            {invalid ? "这串字不是颜色：改一改，或按 Escape 放弃" : editing ? "回车或失焦收下" : "已收下"}
+          </span>
+        </>
+      )}
+    </XhColorFieldRoot>
+  );
+}
 ```
 
 ```html
@@ -250,6 +354,65 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhColorFieldClearTrigger,
+  XhColorFieldControl,
+  XhColorFieldInput,
+  XhColorFieldLabel,
+  XhColorFieldRoot,
+  XhColorFieldSwatch,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+      <XhColorFieldRoot defaultValue="#10b981" disabled>
+        <XhColorFieldLabel>禁用</XhColorFieldLabel>
+        <XhColorFieldControl>
+          <XhColorFieldSwatch />
+          <XhColorFieldInput />
+          <XhColorFieldClearTrigger />
+        </XhColorFieldControl>
+      </XhColorFieldRoot>
+      <XhColorFieldRoot defaultValue="#10b981" readOnly>
+        <XhColorFieldLabel>只读</XhColorFieldLabel>
+        <XhColorFieldControl>
+          <XhColorFieldSwatch />
+          <XhColorFieldInput />
+          <XhColorFieldClearTrigger />
+        </XhColorFieldControl>
+      </XhColorFieldRoot>
+      <XhColorFieldRoot defaultValue="#10b981" invalid clearable>
+        <XhColorFieldLabel>无效</XhColorFieldLabel>
+        <XhColorFieldControl>
+          <XhColorFieldSwatch />
+          <XhColorFieldInput />
+          <XhColorFieldClearTrigger />
+        </XhColorFieldControl>
+      </XhColorFieldRoot>
+      <XhColorFieldRoot defaultValue="#10b981" size="sm" clearable>
+        <XhColorFieldLabel>小号</XhColorFieldLabel>
+        <XhColorFieldControl>
+          <XhColorFieldSwatch />
+          <XhColorFieldInput />
+          <XhColorFieldClearTrigger />
+        </XhColorFieldControl>
+      </XhColorFieldRoot>
+      <XhColorFieldRoot defaultValue="#10b981" size="lg" clearable>
+        <XhColorFieldLabel>大号</XhColorFieldLabel>
+        <XhColorFieldControl>
+          <XhColorFieldSwatch />
+          <XhColorFieldInput />
+          <XhColorFieldClearTrigger />
+        </XhColorFieldControl>
+      </XhColorFieldRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
   <xh-color-field default-value="#10b981" disabled>
@@ -321,13 +484,11 @@ import {
 
 ### 特性
 
-- 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()` 与 `oklch()`，不支持颜色关键字；提交后按 `format`（hex / rgba / hsla / oklch）重写，`alpha` 决定是否带透明度。
-- 输入过程只保留草稿：值、色块与 `onValueChange` 都不变化，`data-editing` 标记正在编辑；回车或失焦提交，Escape 放弃草稿并回到规范文本。
+- 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()` 与 `oklch()`，不支持颜色关键字；`format` 可取 hex / rgba / hsla / oklch。
+- 输入过程只保留草稿：值、色块与 `onValueChange` 都不变化，`data-editing` 标记正在编辑；失焦与回车一样提交草稿。
 - 无法提交的草稿留在框内并标记为无效（`aria-invalid`、`data-invalid`），用户可以看到自己的输入；再次修改时移除标记。
-- 空串是合法的“无颜色”：`clearable` 开启清空按钮与 Escape 清空，空值时色块只绘制棋盘格。
-- 表单出口经 `hidden-input`：提交的是已确认的值，框内未提交的草稿不会随表单提交；提供 `name` 后才参与提交。
-- 视觉盒使用 Field Chrome，色块使用 Swatch 家族，清空按钮使用 Action Control 的 field-inset 档，与文本字段外观一致。
-- 不写结构时按标准结构铺出整套部件（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，盒里依次是色块、输入框与清空按钮（开了 `clearable` 才铺），给了 `name` 再带表单影子。Web Components 里标题可以写在宿主的直接子节点 `slot="label"` 上接管。
+- 空值时色块只绘制棋盘格。
+- 视觉盒与清空按钮与[文本字段](./text-field)外观一致，色块与[颜色色块](./color-swatch)同一副画法。
 
 ### 组合
 
@@ -352,8 +513,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-color-field>` |
-| Vue 组件 | `XhColorFieldClearTrigger` `XhColorFieldControl` `XhColorFieldHiddenInput` `XhColorFieldInput` `XhColorFieldLabel` `XhColorFieldRoot` `XhColorFieldSwatch` |
-| 组合式函数 | `useColorField` |
+| Vue / React 组件 | `XhColorFieldClearTrigger` `XhColorFieldControl` `XhColorFieldHiddenInput` `XhColorFieldInput` `XhColorFieldLabel` `XhColorFieldRoot` `XhColorFieldSwatch` |
+| Vue 组合式函数 | `useColorField` |
 | 状态机 | `colorFieldMachine` |
 | 皮肤 | `@xihan-ui/styles/color-field.css` |
 
@@ -383,12 +544,12 @@ import {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `ColorFieldValueChangeDetails` | 已接受的值变化；detail 为 `{ value: string }`，输入途中不发出 |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 
 ### 插槽
 
@@ -469,7 +630,7 @@ import {
 | `swatch` | `aria-hidden` | 'true' |
 | `input` | `aria-invalid` | 'true' \| 'false' |
 | `input` | `aria-label` | props.ariaLabel |
-| `input` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `input` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `input` | `aria-readonly` | 'true' \| 'false' |
 | `input` | `aria-required` | 'true' \| 'false' |
 | `clear-trigger` | `aria-label` | label.clearTrigger |
@@ -495,14 +656,14 @@ import {
 | `root` | `data-readonly` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-editing` | ''（条件成立时才出现） |
 | `control` | `data-empty` | ''（条件成立时才出现） |
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | props.size |
@@ -523,6 +684,7 @@ import {
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -531,13 +693,13 @@ import {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-color-field-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | color-field 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-color-field-action-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | color-field 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-color-field-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | color-field 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-color-field-action-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | color-field 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-color-field-action-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-field-clear` | color-field 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-color-field-action-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | color-field 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-color-field-action-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear` | color-field 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-color-field-action-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | color-field 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-color-field-action-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-_color-field-action-font-size` | color-field 的 clear-trigger 部件 font-size 覆盖槽。 |
-| `--xh-color-field-action-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-circle` | color-field 的 clear-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-color-field-action-radius` | `clear-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle` | color-field 的 clear-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-color-field-action-size` | `clear-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | color-field 的 clear-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-color-field-control-bg` | `control` | `background-color` | `xh-field-chrome` | `--xh-_field-variant-bg-rest` | color-field 的 control 部件 background-color 覆盖槽。 |
 | `--xh-color-field-control-bg-disabled` | `control` | `background-color` | `disabled`<br>`xh-field-chrome` | `--xh-_field-variant-bg-disabled` | color-field 的 control 部件 background-color 覆盖槽。 |

@@ -47,6 +47,38 @@ const count = ref(5);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhBadge, XhButton } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [count, setCount] = useState(5);
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+      <XhBadge count={count} tone="danger" label={`${count} 条未读`}>
+        <XhButton variant="outline">收件箱</XhButton>
+      </XhBadge>
+
+      <XhBadge count={128} max={99} tone="danger" label="128 条未读">
+        <XhButton variant="outline">通知</XhButton>
+      </XhBadge>
+
+      {/* 计数为 0 时整枚收起，宿主不必自己判 */}
+      <XhBadge count={0} tone="danger">
+        <XhButton variant="outline">已读完</XhButton>
+      </XhBadge>
+
+      <div style={{ display: "flex", gap: "8px" }}>
+        <XhButton size="sm" onClick={() => setCount(c => c + 1)}>+1</XhButton>
+        <XhButton size="sm" onClick={() => setCount(c => Math.max(0, c - 1))}>-1</XhButton>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 24px">
   <xh-badge id="badge-basic-inbox" count="5" tone="danger" label="5 条未读">
@@ -140,6 +172,46 @@ const corners = ["top-end", "top-start", "bottom-end", "bottom-start"] as const;
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarRoot, XhBadge, XhButton } from "@xihan-ui/react";
+
+const corners = ["top-end", "top-start", "bottom-end", "bottom-start"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+        <XhBadge dot tone="danger" label="有新消息">
+          <XhButton variant="outline">消息</XhButton>
+        </XhBadge>
+
+        {/* 在线状态点挂在头像右下角 */}
+        <XhBadge dot tone="success" placement="bottom-end" label="在线">
+          <XhAvatarRoot>
+            <XhAvatarFallback>曦</XhAvatarFallback>
+          </XhAvatarRoot>
+        </XhBadge>
+
+        <XhBadge dot tone="neutral" placement="bottom-end" label="离线">
+          <XhAvatarRoot>
+            <XhAvatarFallback>寒</XhAvatarFallback>
+          </XhAvatarRoot>
+        </XhBadge>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+        {corners.map(c => (
+          <XhBadge key={c} count={9} tone="danger" placement={c}>
+            <XhButton variant="outline">{c}</XhButton>
+          </XhBadge>
+        ))}
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -243,6 +315,36 @@ const sizes = ["sm", "md", "lg"] as const;
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhBadge, XhButton } from "@xihan-ui/react";
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+const sizes = ["sm", "md", "lg"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+        {tones.map(t => (
+          <XhBadge key={t} count={9} tone={t}>
+            <XhButton variant="outline">{t}</XhButton>
+          </XhBadge>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+        {sizes.map(s => (
+          <XhBadge key={s} count={88} tone="danger" size={s}>
+            <XhButton variant="outline">{s}</XhButton>
+          </XhBadge>
+        ))}
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -364,6 +466,43 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhAvatarFallback,
+  XhAvatarRoot,
+  XhBadgeIndicator,
+  XhBadgeRoot,
+  XhButton,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "32px" }}>
+      {/* 函数式 children 拿到算好的计数，单位由作者往后接 */}
+      <XhBadgeRoot count={12} tone="danger" label="12 条未读">
+        <XhButton variant="outline">收件箱</XhButton>
+        <XhBadgeIndicator>{({ text }) => `${text} 条`}</XhBadgeIndicator>
+      </XhBadgeRoot>
+
+      {/* 不吃 count 的一枚：角标里是一句短标记，不是数字 */}
+      <XhBadgeRoot tone="brand" label="有新功能">
+        <XhButton variant="outline">工作台</XhButton>
+        <XhBadgeIndicator>NEW</XhBadgeIndicator>
+      </XhBadgeRoot>
+
+      {/* showZero：计数归零也留在原地，报的是「这里确实是 0」而不是「这里没有角标」 */}
+      <XhBadgeRoot count={0} showZero tone="neutral" label="0 条待办">
+        <XhAvatarRoot>
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+        <XhBadgeIndicator />
+      </XhBadgeRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 32px">
   <!-- 作者自己写了内容就以内容为准，元素不再往里填计数 -->
@@ -420,6 +559,27 @@ import { XhAvatarFallback, XhAvatarRoot, XhBadge, XhButton } from "@xihan-ui/vue
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarRoot, XhBadge, XhButton } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+      <XhBadge dot pulse tone="danger" label="录制中">
+        <XhButton variant="outline">录制中</XhButton>
+      </XhBadge>
+
+      <XhBadge dot pulse tone="success" placement="bottom-end" label="通话中">
+        <XhAvatarRoot>
+          <XhAvatarFallback>曦</XhAvatarFallback>
+        </XhAvatarRoot>
+      </XhBadge>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="display: flex; align-items: center; gap: 24px">
   <xh-badge dot pulse tone="danger" label="录制中">
@@ -469,6 +629,32 @@ const inward = { "--xh-badge-offset-inline": "-4px", "--xh-badge-offset-block": 
     </XhBadge>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhAvatarFallback, XhAvatarRoot, XhBadge } from "@xihan-ui/react";
+
+// 正值朝行内末端、块末端挪；贴在右下角的点往里收就是两个负值
+const inward = { "--xh-badge-offset-inline": "-4px", "--xh-badge-offset-block": "-4px" } as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+      <XhBadge dot tone="success" placement="bottom-end" label="在线">
+        <XhAvatarRoot>
+          <XhAvatarFallback>默</XhAvatarFallback>
+        </XhAvatarRoot>
+      </XhBadge>
+
+      <XhBadge dot tone="success" placement="bottom-end" label="在线" style={inward}>
+        <XhAvatarRoot>
+          <XhAvatarFallback>收</XhAvatarFallback>
+        </XhAvatarRoot>
+      </XhBadge>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -551,7 +737,7 @@ const inward = { "--xh-badge-offset-inline": "-4px", "--xh-badge-offset-block": 
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-badge>` |
-| Vue 组件 | `XhBadge` `XhBadgeIndicator` `XhBadgeRoot` |
+| Vue / React 组件 | `XhBadge` `XhBadgeIndicator` `XhBadgeRoot` |
 | 状态机 | `badgeMachine` |
 | 皮肤 | `@xihan-ui/styles/badge.css` |
 
@@ -631,9 +817,9 @@ const inward = { "--xh-badge-offset-inline": "-4px", "--xh-badge-offset-block": 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `indicator` | `aria-label` | props.label |
-| `indicator` | `role` | 'status' \| undefined |
-| `glyph` | `aria-hidden` | glyph.change === 'leave' \|\| undefined |
-| `suffix` | `aria-hidden` | glyph.change === 'leave' \|\| undefined |
+| `indicator` | `role` | 'status'（条件成立时才出现） |
+| `glyph` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `suffix` | `aria-hidden` | 'true'（条件成立时才出现） |
 
 ## 样式参考
 
@@ -647,21 +833,21 @@ const inward = { "--xh-badge-offset-inline": "-4px", "--xh-badge-offset-block": 
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-placement` | props.placement |
+| `root` | `data-placement` | 'top-start' \| 'top-end' \| 'bottom-start' \| 'bottom-end' |
 | `indicator` | `data-animating` | ''（条件成立时才出现） |
 | `indicator` | `data-dot` | ''（条件成立时才出现） |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
-| `indicator` | `data-placement` | props.placement |
+| `indicator` | `data-placement` | 'top-start' \| 'top-end' \| 'bottom-start' \| 'bottom-end' |
 | `indicator` | `data-pulse` | ''（条件成立时才出现） |
 | `indicator` | `data-size` | props.size |
 | `indicator` | `data-state` | 'visible' \| 'hidden' |
-| `indicator` | `data-tone` | props.tone |
+| `indicator` | `data-tone` | 'brand' \| 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info' |
 | `glyph` | `data-from` | glyph.from |
-| `glyph` | `data-presence` | undefined \| glyph.change |
-| `glyph` | `data-roll` | 'up' \| 'down' \| undefined |
+| `glyph` | `data-presence` | 'enter' \| 'leave'（条件成立时才出现） |
+| `glyph` | `data-roll` | 'up' \| 'down'（条件成立时才出现） |
 | `suffix` | `data-from` | glyph.from |
-| `suffix` | `data-presence` | undefined \| glyph.change |
-| `suffix` | `data-roll` | 'up' \| 'down' \| undefined |
+| `suffix` | `data-presence` | 'enter' \| 'leave'（条件成立时才出现） |
+| `suffix` | `data-roll` | 'up' \| 'down'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

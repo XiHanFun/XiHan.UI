@@ -26,6 +26,15 @@ import { XhCheckbox } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckbox } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return <XhCheckbox name="updates" defaultChecked>接收产品更新</XhCheckbox>;
+}
+```
+
 ```html
 <xh-checkbox name="updates" default-checked>
   <label data-xh-part="label">
@@ -43,6 +52,12 @@ import { XhCheckbox } from "@xihan-ui/vue";
 加粗的是必需部件。
 
 `data-scope="checkbox"`：**`root`** · `indicator` · `hidden-input` · `label` · `text`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+方框里铺勾选标记，给了 `name` 再带一份表单影子。带文字时 `label` 包在方框外面：Vue / React 给了文字时自己包，Web Components 要手写 `label`、`root` 与 `text`。
+
+标准结构不铺的部件：`label` · `text`。
 
 ## 示例
 
@@ -63,6 +78,22 @@ const checked = ref<boolean | "indeterminate">("indeterminate");
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckbox } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [checked, setChecked] = useState<boolean | "indeterminate">("indeterminate");
+
+  return (
+    <XhCheckbox checked={checked} onCheckedChange={details => setChecked(details.checked)}>
+      选择全部
+    </XhCheckbox>
+  );
+}
+```
+
 ```html
 <xh-checkbox id="checkbox-tristate" checked="indeterminate">
   <label data-xh-part="label">
@@ -81,9 +112,9 @@ const checked = ref<boolean | "indeterminate">("indeterminate");
 </script>
 ```
 
-### 颜色
+### 语气、尺寸与状态
 
-tone 决定勾中后方框使用哪族颜色，因此这里都设为勾中
+tone 决定勾中后方框使用哪族颜色，因此这一行都设为勾中；size 适配不同的界面密度；disabled、readOnly 与 invalid 分别标出不可用、不可修改与必须处理
 
 ```vue
 <script setup lang="ts">
@@ -93,147 +124,139 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as co
 </script>
 
 <template>
-  <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
-    <XhCheckbox v-for="t in tones" :key="t" :tone="t" default-checked>{{ t }}</XhCheckbox>
+  <div style="display: grid; gap: var(--xh-space-6)">
+    <div style="display: flex; align-items: center; gap: var(--xh-space-4); flex-wrap: wrap">
+      <XhCheckbox v-for="t in tones" :key="t" :tone="t" default-checked>{{ t }}</XhCheckbox>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+      <XhCheckbox size="sm" default-checked>小</XhCheckbox>
+      <XhCheckbox default-checked>中</XhCheckbox>
+      <XhCheckbox size="lg" default-checked>大</XhCheckbox>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: var(--xh-space-4); flex-wrap: wrap">
+      <XhCheckbox disabled>禁用</XhCheckbox>
+      <XhCheckbox default-checked disabled>已选中且禁用</XhCheckbox>
+      <XhCheckbox default-checked read-only>只读</XhCheckbox>
+      <XhCheckbox invalid required>我同意服务条款</XhCheckbox>
+    </div>
   </div>
 </template>
 ```
 
-```html
-<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
-  <xh-checkbox tone="brand" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">brand</span>
-    </label>
-  </xh-checkbox>
-  <xh-checkbox tone="neutral" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">neutral</span>
-    </label>
-  </xh-checkbox>
-  <xh-checkbox tone="success" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">success</span>
-    </label>
-  </xh-checkbox>
-  <xh-checkbox tone="warning" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">warning</span>
-    </label>
-  </xh-checkbox>
-  <xh-checkbox tone="danger" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">danger</span>
-    </label>
-  </xh-checkbox>
-  <xh-checkbox tone="info" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">info</span>
-    </label>
-  </xh-checkbox>
-</div>
+```tsx
+import type { ReactNode } from "react";
+import { XhCheckbox } from "@xihan-ui/react";
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-4)", flexWrap: "wrap" }}>
+        {tones.map(t => (
+          <XhCheckbox key={t} tone={t} defaultChecked>{t}</XhCheckbox>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-4)" }}>
+        <XhCheckbox size="sm" defaultChecked>小</XhCheckbox>
+        <XhCheckbox defaultChecked>中</XhCheckbox>
+        <XhCheckbox size="lg" defaultChecked>大</XhCheckbox>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-4)", flexWrap: "wrap" }}>
+        <XhCheckbox disabled>禁用</XhCheckbox>
+        <XhCheckbox defaultChecked disabled>已选中且禁用</XhCheckbox>
+        <XhCheckbox defaultChecked readOnly>只读</XhCheckbox>
+        <XhCheckbox invalid required>我同意服务条款</XhCheckbox>
+      </div>
+    </div>
+  );
+}
 ```
 
-### 尺寸
-
-适配不同的界面密度
-
-```vue
-<script setup lang="ts">
-import { XhCheckbox } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: flex; align-items: center; gap: 16px">
-    <XhCheckbox size="sm" default-checked>小</XhCheckbox>
-    <XhCheckbox default-checked>中</XhCheckbox>
-    <XhCheckbox size="lg" default-checked>大</XhCheckbox>
+```html
+<div style="display: grid; gap: var(--xh-space-6)">
+  <div style="display: flex; align-items: center; gap: var(--xh-space-4); flex-wrap: wrap">
+    <xh-checkbox tone="brand" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">brand</span>
+      </label>
+    </xh-checkbox>
+    <xh-checkbox tone="neutral" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">neutral</span>
+      </label>
+    </xh-checkbox>
+    <xh-checkbox tone="success" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">success</span>
+      </label>
+    </xh-checkbox>
+    <xh-checkbox tone="warning" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">warning</span>
+      </label>
+    </xh-checkbox>
+    <xh-checkbox tone="danger" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">danger</span>
+      </label>
+    </xh-checkbox>
+    <xh-checkbox tone="info" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">info</span>
+      </label>
+    </xh-checkbox>
   </div>
-</template>
-```
 
-```html
-<div style="display: flex; align-items: center; gap: 16px">
-  <xh-checkbox size="sm" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">小</span>
-    </label>
-  </xh-checkbox>
-  <xh-checkbox default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">中</span>
-    </label>
-  </xh-checkbox>
-  <xh-checkbox size="lg" default-checked>
-    <label data-xh-part="label">
-      <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-      <span data-xh-part="text">大</span>
-    </label>
-  </xh-checkbox>
-</div>
-```
-
-### 禁用与只读
-
-区分不可用与不可修改状态
-
-```vue
-<script setup lang="ts">
-import { XhCheckbox } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: grid; gap: 12px">
-    <XhCheckbox disabled>禁用</XhCheckbox>
-    <XhCheckbox default-checked disabled>已选中且禁用</XhCheckbox>
-    <XhCheckbox default-checked read-only>只读</XhCheckbox>
+  <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+    <xh-checkbox size="sm" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">小</span>
+      </label>
+    </xh-checkbox>
+    <xh-checkbox default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">中</span>
+      </label>
+    </xh-checkbox>
+    <xh-checkbox size="lg" default-checked>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">大</span>
+      </label>
+    </xh-checkbox>
   </div>
-</template>
-```
 
-```html
-<div style="display: grid; gap: 12px">
-  <xh-checkbox disabled>
-    <label data-xh-part="label"><button data-xh-part="root"><span data-xh-part="indicator"></span></button><span data-xh-part="text">禁用</span></label>
-  </xh-checkbox>
-  <xh-checkbox default-checked disabled>
-    <label data-xh-part="label"><button data-xh-part="root"><span data-xh-part="indicator"></span></button><span data-xh-part="text">已选中且禁用</span></label>
-  </xh-checkbox>
-  <xh-checkbox default-checked read-only>
-    <label data-xh-part="label"><button data-xh-part="root"><span data-xh-part="indicator"></span></button><span data-xh-part="text">只读</span></label>
-  </xh-checkbox>
+  <div style="display: flex; align-items: center; gap: var(--xh-space-4); flex-wrap: wrap">
+    <xh-checkbox disabled>
+      <label data-xh-part="label"><button data-xh-part="root"><span data-xh-part="indicator"></span></button><span data-xh-part="text">禁用</span></label>
+    </xh-checkbox>
+    <xh-checkbox default-checked disabled>
+      <label data-xh-part="label"><button data-xh-part="root"><span data-xh-part="indicator"></span></button><span data-xh-part="text">已选中且禁用</span></label>
+    </xh-checkbox>
+    <xh-checkbox default-checked read-only>
+      <label data-xh-part="label"><button data-xh-part="root"><span data-xh-part="indicator"></span></button><span data-xh-part="text">只读</span></label>
+    </xh-checkbox>
+    <xh-checkbox invalid required>
+      <label data-xh-part="label">
+        <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
+        <span data-xh-part="text">我同意服务条款</span>
+      </label>
+    </xh-checkbox>
+  </div>
 </div>
-```
-
-### 校验状态
-
-标记必须处理的选项
-
-```vue
-<script setup lang="ts">
-import { XhCheckbox } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhCheckbox invalid required>我同意服务条款</XhCheckbox>
-</template>
-```
-
-```html
-<xh-checkbox invalid required>
-  <label data-xh-part="label">
-    <button data-xh-part="root"><span data-xh-part="indicator"></span></button>
-    <span data-xh-part="text">我同意服务条款</span>
-  </label>
-</xh-checkbox>
 ```
 
 ## 设计指引
@@ -252,11 +275,9 @@ import { XhCheckbox } from "@xihan-ui/vue";
 ### 特性
 
 - 支持选中、未选中与 `indeterminate` 状态。
-- 方框是字段家族的控制盒：不填底、描边与无影，勾中后以语气色填充，按下缩放并换底。勾上时勾从左往右描出并淡入，取消时倒擦淡出；全选与半选之间勾与横杠交叉缩放；减弱动效下只剩淡变。
-- `readOnly` 仍可聚焦并参与提交，`disabled` 不参与提交。
+- 方框与字段同属一类控制盒：不填底、描边与无影，勾中后以语气色填充，按下换底。勾上时勾从左往右描出并淡入，取消时倒擦淡出；全选与半选之间勾与横杠交叉缩放；减弱动效下只剩淡变。
+- `disabled` 不参与表单提交。
 - 标签、三档尺寸、校验状态和自定义指示器均使用同一状态动画。
-- `name` 与 `value` 通过隐藏字段参与原生表单。
-- 方框里的一段照标准结构铺：勾选标记，给了 `name` 再带一份表单影子；Vue / React 的组件与 Web Components 不写部件（或只写一颗原生按钮当 `root`）时生成的节点出自同一个结构函数。带文字时 label 包在方框外面，Web Components 要手写 label、root 与 text。
 
 ### 组合
 
@@ -280,8 +301,8 @@ import { XhCheckbox } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-checkbox>` |
-| Vue 组件 | `XhCheckbox` |
-| 组合式函数 | `useCheckbox` |
+| Vue / React 组件 | `XhCheckbox` |
+| Vue 组合式函数 | `useCheckbox` |
 | 状态机 | `checkboxMachine` |
 | 皮肤 | `@xihan-ui/styles/checkbox.css` |
 
@@ -304,7 +325,7 @@ import { XhCheckbox } from "@xihan-ui/vue";
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |

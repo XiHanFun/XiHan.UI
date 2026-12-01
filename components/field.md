@@ -32,6 +32,23 @@ import { XhFieldControl, XhFieldDescription, XhFieldLabel, XhFieldRoot } from "@
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhFieldControl, XhFieldDescription, XhFieldLabel, XhFieldRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFieldRoot style={{ inlineSize: "280px" }}>
+      <XhFieldLabel>邮箱</XhFieldLabel>
+      <XhFieldControl>
+        <input type="email" placeholder="you@example.com" />
+      </XhFieldControl>
+      <XhFieldDescription>用于接收账单与安全提醒</XhFieldDescription>
+    </XhFieldRoot>
+  );
+}
+```
+
 ```html
 <xh-field>
   <div data-xh-part="root" style="inline-size: 280px">
@@ -47,6 +64,10 @@ import { XhFieldControl, XhFieldDescription, XhFieldLabel, XhFieldRoot } from "@
 加粗的是必需部件。
 
 `data-scope="field"`：**`root`** · `label` · **`control`** · `description` · `error-text`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题、控件、说明、错误文案。控件原样放在标题之后，外面不包部件（Vue 是 `control` 插槽，React 是 `control` 属性，Web Components 是宿主直接子节点上的 `slot="control"`）；标题、说明、错误文案取 `label`、`description`、`errorText` 的文字，给了才铺，也可由同名插槽接管。`errorText` 给空串时照样铺错误文案并常挂，表单里由字段自取该项的错误。原生控件要标成 `control` 部件时手写结构。
 
 ## 示例
 
@@ -81,6 +102,41 @@ const invalid = computed(() => email.value !== "" && !email.value.includes("@"))
     <XhFieldErrorText>邮箱格式不正确</XhFieldErrorText>
   </XhFieldRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldDescription,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [email, setEmail] = useState("zhaifanhua");
+  // 无效与否由宿主判定，Field 只负责把这个结论铺成属性
+  const invalid = email !== "" && !email.includes("@");
+
+  return (
+    <XhFieldRoot invalid={invalid} required style={{ inlineSize: "280px" }}>
+      <XhFieldLabel>邮箱</XhFieldLabel>
+      <XhFieldControl>
+        <input
+          type="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={event => setEmail(event.target.value)}
+        />
+      </XhFieldControl>
+      <XhFieldDescription>用于接收账单与安全提醒</XhFieldDescription>
+      {/* 错误文案带 role=alert，翻转的那一刻读屏立即播报 */}
+      <XhFieldErrorText>邮箱格式不正确</XhFieldErrorText>
+    </XhFieldRoot>
+  );
+}
 ```
 
 ```html
@@ -131,6 +187,23 @@ import { XhFieldControl, XhFieldDescription, XhFieldLabel, XhFieldRoot } from "@
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhFieldControl, XhFieldDescription, XhFieldLabel, XhFieldRoot } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhFieldRoot disabled style={{ inlineSize: "280px" }}>
+      <XhFieldLabel>登录账号</XhFieldLabel>
+      <XhFieldControl>
+        <input defaultValue="zhaifanhua" disabled />
+      </XhFieldControl>
+      <XhFieldDescription>账号创建后不可更改</XhFieldDescription>
+    </XhFieldRoot>
+  );
+}
+```
+
 ```html
 <xh-field disabled>
   <div data-xh-part="root" style="inline-size: 280px">
@@ -170,6 +243,41 @@ import {
     <XhFieldErrorText style="grid-column-start: 2;">端口只能是数字</XhFieldErrorText>
   </XhFieldRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhFieldControl,
+  XhFieldDescription,
+  XhFieldErrorText,
+  XhFieldLabel,
+  XhFieldRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    // 第一列放标题，第二列放控件、说明与错误文案
+    <XhFieldRoot
+      invalid
+      style={{
+        display: "grid",
+        gridTemplateColumns: "72px 1fr",
+        alignItems: "center",
+        columnGap: "12px",
+        rowGap: "4px",
+        inlineSize: "360px",
+      }}
+    >
+      <XhFieldLabel>端口</XhFieldLabel>
+      <XhFieldControl>
+        <input defaultValue="abc" />
+      </XhFieldControl>
+      <XhFieldDescription style={{ gridColumnStart: 2 }}>留空表示使用默认端口</XhFieldDescription>
+      <XhFieldErrorText style={{ gridColumnStart: 2 }}>端口只能是数字</XhFieldErrorText>
+    </XhFieldRoot>
+  );
+}
 ```
 
 ```html
@@ -213,13 +321,9 @@ import {
 - 自动关联标签、说明、错误信息与控件。
 - `disabled`、`readOnly`、`invalid` 和 `required` 可传递给内部控件。
 - 说明和错误信息可以同时显示。
-- 控件的名字链与描述链只引用实际渲染了的标题、说明与错误文案：没写的部件、读不出一句话的说明（没有文字，或只有对读屏隐藏的内容，判断同 `hasNamingContent`）不留 id，引用不会落空；部件后补进来、说明补上内容时跟着接上。
 - `FieldControl` 默认将属性合并到唯一子节点。
-- 点标题把焦点交给控件；控件是弹出式触发钮（选择器、日期选择器等）时只聚焦、不开合，与原生 select 一致，浮层展开时点标题即收起。
-- 库内控件直接放进字段时，点标题按文档顺序找第一个此刻落得了焦的接线节点；被藏起的跳过（日期、时间选择器有值且指针落在盒上时清空钮顶替日历钮，触屏上有值即顶替），都落不了焦时交给控件里第一个可 Tab 的节点。
 - 字段的标签、说明、状态与控件 id 沿组件树（Web Components 沿 DOM 祖先链）交给子树里的库内控件。组合控件内嵌的输入（图标选择器里的搜索框、筛选框）不该被读成外层字段的名字时，包进 `XhFieldBoundary`（Web Components 为 `display: contents` 的 `<xh-field-boundary>`）：边界后面的控件不再继承外层字段与表单字段组。浮层内容经 Portal 搬到落点后已自动断开，放在弹出层、对话框里的输入框不归外层字段管。
 - 字段族控件（文本框、下拉、日期、数字等）放进字段即铺满字段宽，跟着表单的列走，不必再在根上写 `inline-size: 100%`；单独摆放时仍是 16rem 缺省宽。横排一行流（`layout="inline"`）的表单里字段按内容收，那一档仍取缺省宽。
-- 不写结构时按标准结构铺（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：次序是标题、控件、说明、错误文案。控件原样放在标题之后，外面不包部件（Vue 是 `control` 插槽，React 是 `control` 属性，Web Components 是宿主直接子节点上的 `slot="control"`）；标题、说明、错误文案取 `label`、`description`、`errorText` 的文字，给了才铺，也可由同名插槽接管。`errorText` 给空串时照样铺错误文案并常挂，表单里由字段自取该项的错误。原生控件要标成 `control` 部件时手写结构。
 
 ### 组合
 
@@ -230,7 +334,6 @@ import {
 
 ### 最佳实践
 
-- 使用持续可见的明确标签。
 - 把 `control` 标在真控件（`<input>`、`<textarea>`、`<select>`）上：描边式视觉盒按这个节点画，包一层再放真控件会在真控件外再套一层壳。
 - 说明文字简短且补充必要信息。
 - 错误信息应说明如何修正。
@@ -248,8 +351,8 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-field>` |
-| Vue 组件 | `XhFieldBoundary` `XhFieldControl` `XhFieldDescription` `XhFieldErrorText` `XhFieldLabel` `XhFieldRoot` |
-| 组合式函数 | `useField` |
+| Vue / React 组件 | `XhFieldBoundary` `XhFieldControl` `XhFieldDescription` `XhFieldErrorText` `XhFieldLabel` `XhFieldRoot` |
+| Vue 组合式函数 | `useField` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/field.css` |
 
@@ -260,7 +363,7 @@ import {
 | `controlId` | `string` |  | 控件 id；作者接管时以它为准。 |
 | `disabled` | `boolean` |  |  |
 | `invalid` | `boolean` |  | 校验失败态：控件上 aria-invalid=true，错误文案接入描述链并显示。 |
-| `parts` | `FieldRenderedParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 不在场的部件不进控件的名字链与描述链：指向不存在的 id 会被判为无效引用。 description 渲染了但读不出一句话（判断同 `hasNamingContent`）也按不在场处理。 control 不在场（库内控件直接放进字段）时 label 不写 for，点 label 由字段聚焦控件的焦点宿主。 |
+| `parts` | `FieldRenderedParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 不在场的部件不进控件的名字链与描述链：指向不存在的 id 会被判为无效引用。 description 渲染了但读不出一句话（没有可见的文字，也没有带名字的节点）也按不在场处理。 control 不在场（库内控件直接放进字段）时 label 不写 for，点 label 由字段聚焦控件的焦点宿主。 |
 | `readOnly` | `boolean` |  | 只读：控件上 aria-readonly=true。与 disabled 不同，只读仍可聚焦、仍参与提交。 |
 | `required` | `boolean` |  | 必填：控件上 aria-required=true。 |
 
@@ -325,12 +428,16 @@ import {
 | --- | --- | --- |
 | `control` | `aria-describedby` | [ rendered?.description === false ? null : ids.descri… |
 | `control` | `aria-invalid` | 'true' \| 'false' |
-| `control` | `aria-labelledby` | undefined \| `label` 部件的 id |
+| `control` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `control` | `aria-readonly` | 'true' \| 'false' |
 | `control` | `aria-required` | 'true' \| 'false' |
 | `error-text` | `aria-atomic` | 'true' |
 | `error-text` | `aria-live` | 'polite' |
 | `error-text` | `role` | 'status' |
+
+- 控件的名字链与描述链只引用实际渲染了的标题、说明与错误文案：没写的部件、读不出一句话的说明（没有文字，或只有对读屏隐藏的内容）不留 id，引用不会落空；部件后补进来、说明补上内容时跟着接上。
+- 点标题把焦点交给控件；控件是弹出式触发钮（选择器、日期选择器等）时只聚焦、不开合，与原生 select 一致，浮层展开时点标题即收起。
+- 库内控件直接放进字段时，点标题按文档顺序找第一个此刻落得了焦的接线节点；被藏起的跳过（日期、时间选择器有值且指针落在盒上时清空钮顶替日历钮，触屏上有值即顶替），都落不了焦时交给控件里第一个可 Tab 的节点。
 
 ## 样式参考
 
@@ -359,6 +466,7 @@ import {
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-size` | 'md' |
 | `description` | `data-disabled` | ''（条件成立时才出现） |
+| `error-text` | `data-xh-hidden-visible` | '' |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量

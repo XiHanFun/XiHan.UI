@@ -58,6 +58,48 @@ const links = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSankeyChartRoot } from "@xihan-ui/react";
+
+// 节点：身份、名字与分组，同一组同一个颜色
+const nodes = [
+  { id: "search", name: "搜索", group: "渠道" },
+  { id: "ads", name: "广告", group: "渠道" },
+  { id: "social", name: "社交", group: "渠道" },
+  { id: "home", name: "首页", group: "页面" },
+  { id: "list", name: "列表", group: "页面" },
+  { id: "detail", name: "详情", group: "页面" },
+  { id: "order", name: "下单", group: "结果" },
+  { id: "leave", name: "离开", group: "结果" },
+];
+
+// 流带：从哪个节点流到哪个节点、流了多少
+const links = [
+  { source: "search", target: "home", value: 3200 },
+  { source: "search", target: "list", value: 1800 },
+  { source: "ads", target: "home", value: 1500 },
+  { source: "ads", target: "detail", value: 900 },
+  { source: "social", target: "home", value: 1100 },
+  { source: "home", target: "list", value: 2600 },
+  { source: "home", target: "leave", value: 3200 },
+  { source: "list", target: "detail", value: 3100 },
+  { source: "list", target: "leave", value: 1300 },
+  { source: "detail", target: "order", value: 1700 },
+  { source: "detail", target: "leave", value: 2300 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSankeyChartRoot
+      nodes={nodes}
+      links={links}
+      caption="本周访客流向"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-sankey-chart id="sankey-chart-basic">
@@ -158,6 +200,47 @@ const links = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSankeyChartRoot } from "@xihan-ui/react";
+
+const nodes = [
+  { id: "search", name: "搜索", group: "渠道" },
+  { id: "ads", name: "广告", group: "渠道" },
+  { id: "social", name: "社交", group: "渠道" },
+  { id: "home", name: "首页", group: "页面" },
+  { id: "list", name: "列表", group: "页面" },
+  { id: "detail", name: "详情", group: "页面" },
+  { id: "order", name: "下单", group: "结果" },
+  { id: "leave", name: "离开", group: "结果" },
+];
+
+const links = [
+  { source: "search", target: "home", value: 3200 },
+  { source: "search", target: "list", value: 1800 },
+  { source: "ads", target: "home", value: 1500 },
+  { source: "ads", target: "detail", value: 900 },
+  { source: "social", target: "home", value: 1100 },
+  { source: "home", target: "list", value: 2600 },
+  { source: "home", target: "leave", value: 3200 },
+  { source: "list", target: "detail", value: 3100 },
+  { source: "list", target: "leave", value: 1300 },
+  { source: "detail", target: "order", value: 1700 },
+  { source: "detail", target: "leave", value: 2300 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSankeyChartRoot
+      nodes={nodes}
+      links={links}
+      orientation="vertical"
+      caption="本周访客流向"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-sankey-chart id="sankey-chart-vertical" orientation="vertical">
@@ -246,6 +329,47 @@ const links = [
     <template #caption>本周访客流向</template>
   </XhSankeyChartRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSankeyChartRoot } from "@xihan-ui/react";
+
+const nodes = [
+  { id: "search", name: "搜索", group: "渠道" },
+  { id: "ads", name: "广告", group: "渠道" },
+  { id: "social", name: "社交", group: "渠道" },
+  { id: "home", name: "首页", group: "页面" },
+  { id: "list", name: "列表", group: "页面" },
+  { id: "detail", name: "详情", group: "页面" },
+  { id: "order", name: "下单", group: "结果" },
+  { id: "leave", name: "离开", group: "结果" },
+];
+
+const links = [
+  { source: "search", target: "home", value: 3200 },
+  { source: "search", target: "list", value: 1800 },
+  { source: "ads", target: "home", value: 1500 },
+  { source: "ads", target: "detail", value: 900 },
+  { source: "social", target: "home", value: 1100 },
+  { source: "home", target: "list", value: 2600 },
+  { source: "home", target: "leave", value: 3200 },
+  { source: "list", target: "detail", value: 3100 },
+  { source: "list", target: "leave", value: 1300 },
+  { source: "detail", target: "order", value: 1700 },
+  { source: "detail", target: "leave", value: 2300 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSankeyChartRoot
+      nodes={nodes}
+      links={links}
+      linkColor="source"
+      caption="本周访客流向"
+    />
+  );
+}
 ```
 
 ```html
@@ -338,6 +462,47 @@ const links = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSankeyChartRoot } from "@xihan-ui/react";
+
+const nodes = [
+  { id: "search", name: "搜索", group: "渠道" },
+  { id: "ads", name: "广告", group: "渠道" },
+  { id: "social", name: "社交", group: "渠道" },
+  { id: "home", name: "首页", group: "页面" },
+  { id: "list", name: "列表", group: "页面" },
+  { id: "detail", name: "详情", group: "页面" },
+  { id: "order", name: "下单", group: "结果" },
+  { id: "leave", name: "离开", group: "结果" },
+];
+
+const links = [
+  { source: "search", target: "home", value: 3200 },
+  { source: "search", target: "list", value: 1800 },
+  { source: "ads", target: "home", value: 1500 },
+  { source: "ads", target: "detail", value: 900 },
+  { source: "social", target: "home", value: 1100 },
+  { source: "home", target: "list", value: 2600 },
+  { source: "home", target: "leave", value: 3200 },
+  { source: "list", target: "detail", value: 3100 },
+  { source: "list", target: "leave", value: 1300 },
+  { source: "detail", target: "order", value: 1700 },
+  { source: "detail", target: "leave", value: 2300 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSankeyChartRoot
+      nodes={nodes}
+      links={links}
+      linkColor="gradient"
+      caption="本周访客流向"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-sankey-chart id="sankey-chart-gradient" link-color="gradient">
@@ -414,6 +579,33 @@ const links = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSankeyChartRoot } from "@xihan-ui/react";
+
+// 节点从流带推断：源与目标写名字即可
+const links = [
+  { source: "煤炭", target: "发电", value: 420 },
+  { source: "天然气", target: "发电", value: 160 },
+  { source: "天然气", target: "供热", value: 90 },
+  { source: "水电", target: "发电", value: 130 },
+  { source: "发电", target: "工业", value: 340 },
+  { source: "发电", target: "居民", value: 210 },
+  { source: "发电", target: "损耗", value: 160 },
+  { source: "供热", target: "居民", value: 70 },
+  { source: "供热", target: "损耗", value: 20 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhSankeyChartRoot
+      links={links}
+      caption="年度能源流向（万吨标准煤）"
+    />
+  );
+}
+```
+
 ```html
 <div style="width: 100%">
   <xh-sankey-chart id="sankey-chart-links-only">
@@ -457,39 +649,34 @@ const links = [
 ### 何时不用
 
 - 只有一条线性的流程、每步只会留下或离开：用[漏斗图](./funnel-chart)，逐级转化率读得更清楚。
-- 流向成环（回流、循环引用）：桑基图只画有向无环的流，成环会报错；改用关系图。
+- 流向成环（回流、循环引用）：桑基图只画有向无环的流，成环会报错，拆掉回流又会让读者误以为流量在减少；改用[关系图](./graph-chart)。
 - 要比较几个相近的流量：宽度差一点很难看出来，改用条形图或表格。
 - 节点多到每列几十个：流带交织成一片，先按类别聚合。
 
 ### 特性
 
-- 数据是流带（`links`，每条写 `source`、`target` 与 `value`）；节点（`nodes`，每个写 `id`，可选 `name` 与 `group`）缺省按流带里出现的先后推断，名字即身份。成环、自环、端点不存在或节点重复时报 `chart.sankey-shape`，流量为负时报 `chart.negative-share`，根上写 `data-state="error"`。
-- 节点的值取流入与流出里较大的那个；节点分到哪一列由 `nodeAlign` 决定：`justify`（缺省）两端对齐、没有出边的节点贴到最后一列，`start` 靠源头，`end` 靠汇点，`center` 居中。列内次序缺省由布局按相连节点的位置排，`nodeSort="input"` 保持数据次序。
-- `orientation` 取 `horizontal`（缺省，自左而右）或 `vertical`（自上而下）。节点的厚度取组件槽 `--xh-sankey-chart-node-width`，同一列相邻节点至少隔一行字。
-- 颜色：节点按 `group` 第一次出现的先后分配分类色 1–8，没有分组时全部用色槽 1；多于 8 组时报 `chart.too-many-series`。流带缺省是半透明的中性色；`linkColor` 取 `source` / `target` 时用源或目标节点的颜色，取 `gradient` 时从源节点渐变到目标节点。
+- 颜色、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写桑基图自己的部分。
+- 不写 `nodes` 时节点按流带里出现的先后推断，名字即身份。成环、自环、端点不存在或节点重复时报 `chart.sankey-shape`，流量为负时报 `chart.negative-share`，根上写 `data-state="error"`。
+- 节点的值取流入与流出里较大的那个。`nodeAlign` 取 `justify`（缺省）时两端对齐、没有出边的节点贴到最后一列，`start` 靠源头，`end` 靠汇点，`center` 居中；列内次序缺省由布局按相连节点的位置排，`nodeSort="input"` 保持数据次序。
+- 缺省自左而右，`orientation="vertical"` 时自上而下。节点的厚度取组件槽 `--xh-sankey-chart-node-w`，同一列相邻节点至少隔一行字。
+- 节点按 `group` 第一次出现的先后分配分类色，没有分组时全部用色槽 1。流带缺省是半透明的中性色；`linkColor` 取 `source` / `target` 时用源或目标节点的颜色，取 `gradient` 时从源节点渐变到目标节点。
 - 名字写在节点侧面、列间的空当里：前半程写在下游一侧，后半程写在上游一侧，放不下时截断；一列里挨得太近的名字只留前一个，其余交给提示框与数据表。
-- 有两组及以上时显示图例，点图例项切换这一组的显隐：隐藏的节点与连着它们的流带不画，其余重新排布；悬停图例项时只留这一组。
-- 悬停节点时连着它的流带换成它的颜色，其余淡出到 `--xh-chart-dim-alpha`；提示框写合计与流入、流出的明细（各列前 6 条，多出来的合成「其他」）。悬停流带时只留它和两端，提示框写流量与它占源节点流出、占目标节点流入的比例。细的节点沿流向放宽到最小命中尺寸 `--xh-chart-hit-min`。
-- `format` 指定数值格式（数字格式或函数），提示框、可及名与数据表共用。
-- 多张图接到同一个受控的 `activeKey` 上时，节点按身份、流带按「源→目标」与其他图对齐。
-- `pending` 表示正在重新取数：保留上一帧、整体降低不透明度并在根上写 `aria-busy`。首次取数、手里还没有数据时，空态写 `translations.loadingText` 并转一个圈，取完仍没有流带才写 `emptyText`。
-- 首次出现时流带与节点一起淡入，数据晚于挂载到达（异步取数，或 Web Components 连上之后才赋 `data`）时同样播这段入场；之后的数据变化与图例切换从当前的位置与宽度插值到新布局，离开的节点与流带淡出后才移除。`animated={false}`（Web Components 写 `animated="false"`）关闭过渡；系统开了减弱动效或容器写了 `data-motion="reduce"` 时几何直接到位，只保留淡入淡出。
-- 三个适配器的作者侧写法不同，最终 DOM 一致：Vue 与 React 不写默认内容时铺开缺省结构（标题、图例、视口与绘图区、空态、提示框），提示框内容可由作用域插槽 / 函数式 children 替换；Web Components 侧作者写外壳（root、caption、legend、viewport 与其中空的 `<svg>` plot，可选 empty 与 tooltip），渐变、流带、节点、图例项与提示框的缺省内容由元素生成进去。
-- Web Components 侧的节点、流带与数值格式只走 JS property；流向、分列、列内次序、流带着色与 `active-key` 另有同名属性。宿主元素缺省是行内元素，放进 flex / grid 时要给它一个宽度。
+- 有两组及以上时显示图例；隐藏一组时连着它的流带一起不画，其余重新排布。
+- 悬停节点时连着它的流带换成它的颜色，其余淡出；提示框写合计与流入、流出的明细（各列前 6 条，多出来的合成「其他」）。悬停流带时只留它和两端，提示框写流量与它占源节点流出、占目标节点流入的比例。细的节点沿流向放宽到最小命中尺寸。
+- 多张图联动时节点按身份、流带按「源→目标」与其他图对齐。
+- 首次出现时流带与节点一起淡入；之后从当前的位置与宽度插值到新布局，离开的节点与流带淡出后才移除。
+- Web Components 侧另有同名属性的：流向、分列、列内次序、流带着色与 `active-key`。
 
 ### 最佳实践
 
 - 为图写标题：`caption` 是图的可访问名称，也要说明流的是什么、单位是什么。
 - 用分组给节点着色，把「在哪一步」或「属于哪一类」交给颜色，名字留给身份；分组不超过 8 个。
 - 流带缺省用中性色：颜色留给悬停时的强调；只有流向本身要按来源区分时才用 `linkColor="source"`。
-- 需要读出准确数字时，在旁边放一张[表格](./table)，或把 `api.table` 交给表格组件（Vue 与 React 从根的作用域插槽 / 函数式 children 取 `table`，Web Components 读元素的 `table`）。
 
 ### 反模式
 
-- 把有回流的数据硬画成桑基图：成环会报错，拆掉回流又会让读者误以为流量在减少。
 - 同一张图里流量差几个数量级：最细的流带只剩一根线，读者看不到，改为把小流合并或单独画。
 - 给每个节点一个颜色：颜色多到分不清，也没有表达任何分组。
-- 用提示框作为读取数值的唯一途径：提示框对读屏隐藏，数值要能从可及名、摘要或数据表读到。
 
 ## API 参考
 
@@ -498,14 +685,57 @@ const links = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-sankey-chart>` |
-| Vue 组件 | `XhSankeyChartCaption` `XhSankeyChartEmpty` `XhSankeyChartLegend` `XhSankeyChartPlot` `XhSankeyChartRoot` `XhSankeyChartTooltip` `XhSankeyChartViewport` |
-| 组合式函数 | `useSankeyChart` |
+| Vue / React 组件 | `XhSankeyChartCaption` `XhSankeyChartEmpty` `XhSankeyChartLegend` `XhSankeyChartPlot` `XhSankeyChartRoot` `XhSankeyChartTooltip` `XhSankeyChartViewport` |
+| Vue 组合式函数 | `useSankeyChart` |
 | 状态机 | `sankeyChartMachine` |
 | 皮肤 | `@xihan-ui/styles/sankey-chart.css` |
 
+### Props
+
+| 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `nodes` | `readonly SankeyNodeDatum[]` |  | 节点：身份、名字与分组；缺省按流带里出现的先后推断，没有名字与分组。 |
+| `links` | `readonly SankeyLinkDatum[]` |  | 流带：源、目标与流量。成环、自环、负值与不存在的节点都报错。 |
+| `orientation` | `SankeyOrientation` |  | 流向，缺省 horizontal。 |
+| `nodeAlign` | `SankeyNodeAlign` |  | 节点分列的方式，缺省 justify。 |
+| `linkColor` | `SankeyLinkColor` |  | 流带的颜色，缺省 neutral。 |
+| `nodeSort` | `SankeyNodeSort` |  | 列内次序，缺省 auto。 |
+| `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式：提示框、可及名与数据表共用。 |
+| `translations` | `Partial<SankeyChartTranslations>` |  |  |
+| `hiddenSeries` | `string[]` |  | 隐藏的系列（受控）；饼图的「系列」是扇区。 |
+| `defaultHiddenSeries` | `string[]` |  | 初始隐藏的系列（非受控）。 |
+| `onHiddenSeriesChange` | `(details: ChartHiddenSeriesChangeDetails) => void` |  | 图例切换显隐时通知。 |
+| `activeKey` | `ChartKey \| null` |  | 激活的自变量键（受控）。多张图接到同一份状态上时，十字准线与提示框随之联动： 两个量纲不共用一根 y 轴，而是两张图在同一个键上一起指示。 |
+| `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
+| `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
+| `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
+| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
+| `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
+
+### SankeyNodeDatum
+
+`nodes` 的元素。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `id` | `string` | 是 |  |
+| `name` | `string` |  | 显示的名字，缺省同 id。 |
+| `group` | `string` |  | 分组：同一组的节点同一个颜色，图例按组显隐。 |
+
+### SankeyLinkDatum
+
+`links` 的元素。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `source` | `string` | 是 |  |
+| `target` | `string` | 是 |  |
+| `value` | `number` | 是 |  |
+
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -532,24 +762,6 @@ const links = [
 
 | React 组件 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- | --- |
-| `XhSankeyChartRoot` | `nodes` | `readonly SankeyNodeDatum[]` |  | 节点：身份、名字与分组；缺省按流带里出现的先后推断。 |
-| `XhSankeyChartRoot` | `links` | `readonly SankeyLinkDatum[]` |  | 流带：源、目标与流量。 |
-| `XhSankeyChartRoot` | `orientation` | `SankeyOrientation` |  | 流向，缺省 horizontal。 |
-| `XhSankeyChartRoot` | `nodeAlign` | `SankeyNodeAlign` |  | 节点分列的方式，缺省 justify。 |
-| `XhSankeyChartRoot` | `linkColor` | `SankeyLinkColor` |  | 流带的颜色，缺省 neutral。 |
-| `XhSankeyChartRoot` | `nodeSort` | `SankeyNodeSort` |  | 列内次序，缺省 auto。 |
-| `XhSankeyChartRoot` | `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式。 |
-| `XhSankeyChartRoot` | `hiddenSeries` | `string[]` |  | 隐藏的分组（受控）。 |
-| `XhSankeyChartRoot` | `defaultHiddenSeries` | `string[]` |  | 初始隐藏的分组（非受控）。 |
-| `XhSankeyChartRoot` | `activeKey` | `ChartKey \| null` |  | 激活的键（受控）：与别的图联动时是节点的身份或「源→目标」。 |
-| `XhSankeyChartRoot` | `pending` | `boolean` |  | 数据重取中：保留上一帧、整体降低不透明度。 |
-| `XhSankeyChartRoot` | `animated` | `boolean` |  | 播放过渡动画，缺省 true；false 时直接画终态。 |
-| `XhSankeyChartRoot` | `locale` | `string` |  |  |
-| `XhSankeyChartRoot` | `translations` | `Partial<SankeyChartTranslations>` |  |  |
-| `XhSankeyChartRoot` | `onHiddenSeriesChange` | `SankeyChartProps['onHiddenSeriesChange']` |  |  |
-| `XhSankeyChartRoot` | `onActiveKeyChange` | `SankeyChartProps['onActiveKeyChange']` |  |  |
-| `XhSankeyChartRoot` | `onDatumActive` | `SankeyChartProps['onDatumActive']` |  |  |
-| `XhSankeyChartRoot` | `onDatumPress` | `SankeyChartProps['onDatumPress']` |  |  |
 | `XhSankeyChartRoot` | `caption` | `ReactNode` |  | 缺省结构里的标题内容。 |
 | `XhSankeyChartRoot` | `renderTooltip` | `(props: SankeyChartTooltipSlotProps) => ReactNode` |  | 缺省结构里的提示框内容。 |
 | `XhSankeyChartRoot` | `empty` | `ReactNode` |  | 缺省结构里的空态内容。 |
@@ -562,9 +774,9 @@ const links = [
 
 | 部件 | 取值 |
 | --- | --- |
-| `root` | 'error' \| undefined |
+| `root` | 'error'（条件成立时才出现） |
 | `tooltip` | 'visible' \| 'hidden' |
-| `empty` | 'loading' \| undefined |
+| `empty` | 'loading'（条件成立时才出现） |
 
 以下名称仅用于内部状态机。
 
@@ -643,7 +855,7 @@ const links = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
 | `legend` | `aria-label` | translations.legendLabel |
 | `legend` | `role` | 'toolbar' |
 | `legend-item` | `aria-pressed` | 'false' \| 'true' |
@@ -654,14 +866,11 @@ const links = [
 | `tooltip` | `aria-hidden` | 'true' |
 | `mark` | `aria-hidden` | 'true' |
 
-- 根是 `<figure>`，可访问名称来自 `caption`；不放标题时在根上写 `aria-label` 或 `aria-labelledby`。绘图区念同一个名字：有 caption 时引用它，没有时沿用根上的那一条。
-- 绘图区是 `role="graphics-document"`，`aria-describedby` 指向组件生成的摘要；每个节点是 `role="graphics-symbol"`，名称取 `translations.datumLabel`（缺省「名字, 流量」），务必按本地语言改写。流带对读屏隐藏，也不占焦点：它们的数据全部在数据表里。
-- 绘图区只占一个 Tab 位，焦点落在节点上：上下键在同一列里走，左右键沿流向跨到相邻的列，取与当前节点流量最大的相连节点，没有相连的就取位置最近的；竖排时两组键对调。Home / End 到第一列与最后一列。焦点环画在节点之外，只在键盘聚焦时出现。
-- 节点名、流带与焦点环一律 `aria-hidden`；提示框同样 `aria-hidden`。
-- 组件在根内生成一段摘要与一张数据表，视觉隐藏、对读屏可见：摘要写节点数、流带数、源头的流出合计与最大的一条流带（模板是 `translations.summary`）；数据表每条流带一行，源、目标与流量三列。
-- 图例是 `role="toolbar"`，每一项是 `<button aria-pressed>`，按下表示这一组可见；图例整体只占一个 Tab 位。
-- 颜色不是区分分组的唯一线索：节点的名字写在图上，图例写出分组名；强制色下节点画成系统色的面与描边。
-- 过渡只改画面：节点的名称、摘要与数据表在数据变化的那一刻就按新数据更新；收场中的节点 `aria-hidden`、不可聚焦。
+- 共用的根、绘图区、图例与数据表规则见[图表共用约定](../guide/charts#无障碍)。
+- 每个节点是 `role="graphics-symbol"`，名称缺省形如「名字, 流量」。流带对读屏隐藏，也不占焦点：它们的数据全部在数据表里。
+- 节点名与流带一律 `aria-hidden`。
+- 摘要写节点数、流带数、源头的流出合计与最大的一条流带；数据表每条流带一行，源、目标与流量三列。
+- 颜色之外，节点的名字写在图上，图例写出分组名。
 
 ## 样式参考
 
@@ -678,7 +887,7 @@ const links = [
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-loading` | ''（条件成立时才出现） |
-| `root` | `data-state` | 'error' \| undefined |
+| `root` | `data-state` | 'error'（条件成立时才出现） |
 | `root` | `data-xh-chart-part` | 'root' |
 | `caption` | `data-xh-chart-part` | 'caption' |
 | `legend` | `data-xh-chart-part` | 'legend' |
@@ -689,28 +898,28 @@ const links = [
 | `legend-item` | `data-xh-action-size` | 'xs' |
 | `legend-item` | `data-xh-action-variant` | 'ghost' |
 | `legend-item` | `data-xh-chart-part` | 'legend-item' |
-| `legend-item` | `data-xh-chart-pattern` | String(item.slot) |
-| `legend-item` | `data-xh-chart-slot` | String(item.slot) |
+| `legend-item` | `data-xh-chart-pattern` | 数值 |
+| `legend-item` | `data-xh-chart-slot` | 数值 |
 | `legend-swatch` | `data-xh-chart-part` | 'legend-swatch' |
 | `viewport` | `data-xh-chart-part` | 'viewport' |
 | `plot` | `data-xh-chart-part` | 'plot' |
-| `gradient-stop` | `data-xh-chart-slot` | String(at === 'from' ? gradient.from : gradient.to) |
-| `tooltip` | `data-placement` | 'top' \| 'bottom'-'right' \| 'left' \| undefined |
+| `gradient-stop` | `data-xh-chart-slot` | 数值 |
+| `tooltip` | `data-placement` | 'top' \| 'bottom'-'right' \| 'left'（条件成立时才出现） |
 | `tooltip` | `data-state` | 'visible' \| 'hidden' |
 | `tooltip` | `data-xh-chart-part` | 'tooltip' |
 | `tooltip-header` | `data-xh-chart-part` | 'tooltip-header' |
 | `tooltip-row` | `data-xh-chart-part` | 'tooltip-row' |
-| `tooltip-row` | `data-xh-chart-pattern` | undefined \| String(row.slot) |
-| `tooltip-row` | `data-xh-chart-slot` | undefined \| String(row.slot) |
+| `tooltip-row` | `data-xh-chart-pattern` | 数值（条件成立时才出现） |
+| `tooltip-row` | `data-xh-chart-slot` | 数值（条件成立时才出现） |
 | `tooltip-swatch` | `data-xh-chart-part` | 'tooltip-swatch' |
 | `tooltip-value` | `data-xh-chart-part` | 'tooltip-value' |
 | `tooltip-name` | `data-xh-chart-part` | 'tooltip-name' |
 | `empty` | `data-loading` | ''（条件成立时才出现） |
-| `empty` | `data-state` | 'loading' \| undefined |
+| `empty` | `data-state` | 'loading'（条件成立时才出现） |
 | `empty` | `data-xh-chart-part` | 'empty' |
 | `empty` | `data-xh-loading-ring` | '' |
 | `mark` | `data-dimmed` | ''（条件成立时才出现） |
-| `mark` | `data-xh-chart-part` | mark.part \| undefined |
+| `mark` | `data-xh-chart-part` | 'focus-ring'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -721,13 +930,13 @@ const links = [
 | --- | --- | --- | --- | --- | --- |
 | `--xh-sankey-chart-empty-gap` | `empty` | `gap` | `state=loading` | `--xh-space-2` | sankey-chart 的 empty 部件 gap 覆盖槽。 |
 | `--xh-sankey-chart-gap` | `root` | `gap` | `default` | `--xh-space-3` | sankey-chart 的 root 部件 gap 覆盖槽。 |
-| `--xh-sankey-chart-height` | `viewport` | `block-size` | `default` | `--xh-chart-height` | sankey-chart 的 viewport 部件 block-size 覆盖槽。 |
+| `--xh-sankey-chart-h` | `viewport` | `block-size` | `default` | `--xh-chart-height` | sankey-chart 的 viewport 部件 block-size 覆盖槽。 |
 | `--xh-sankey-chart-legend-gap` | `legend` | `gap` | `default` | `--xh-space-1` | sankey-chart 的 legend 部件 gap 覆盖槽。 |
 | `--xh-sankey-chart-legend-swatch-radius` | `legend-swatch` | `border-radius` | `default` | `--xh-shape-inset` | sankey-chart 的 legend-swatch 部件 border-radius 覆盖槽。 |
 | `--xh-sankey-chart-link-alpha` | `link` | `fill-opacity` | `default` | `--xh-chart-link-alpha` | sankey-chart 的 link 部件 fill-opacity 覆盖槽。 |
 | `--xh-sankey-chart-link-color` | `link` | `fill` | `default` | `--xh-chart-categorical-other` | sankey-chart 的 link 部件 fill 覆盖槽。 |
 | `--xh-sankey-chart-node-radius` | `root` | `--xh-_chart-metric-radius` | `default` | `--xh-shape-inset` | sankey-chart 的 root 部件 --xh-_chart-metric-radius 覆盖槽。 |
-| `--xh-sankey-chart-node-width` | `root` | `--xh-_chart-metric-bar-max` | `default` | `--xh-space-3` | sankey-chart 的 root 部件 --xh-_chart-metric-bar-max 覆盖槽。 |
+| `--xh-sankey-chart-node-w` | `root` | `--xh-_chart-metric-bar-max` | `default` | `--xh-space-3` | sankey-chart 的 root 部件 --xh-_chart-metric-bar-max 覆盖槽。 |
 | `--xh-sankey-chart-series-color` | `gradient-stop`<br>`legend-swatch`<br>`link`<br>`node`<br>`pattern-line`<br>`tooltip-swatch` | `background`<br>`border`<br>`fill`<br>`stop-color`<br>`stroke` | `@media (forced-colors: active)`<br>`@media print`<br>`mark=line`<br>`where([data-xh-chart-patterns])`<br>`xh-chart-pattern`<br>`xh-chart-pattern=1`<br>`xh-chart-pattern=2`<br>`xh-chart-pattern=3`<br>`xh-chart-pattern=4`<br>`xh-chart-pattern=5`<br>`xh-chart-pattern=6`<br>`xh-chart-pattern=7`<br>`xh-chart-pattern=8`<br>`xh-chart-patterns`<br>`xh-chart-slot`<br>`xh-chart-slot=1`<br>`xh-chart-slot=2`<br>`xh-chart-slot=3`<br>`xh-chart-slot=4`<br>`xh-chart-slot=5`<br>`xh-chart-slot=6`<br>`xh-chart-slot=7`<br>`xh-chart-slot=8` | `--xh-chart-categorical-1`<br>`--xh-chart-categorical-2`<br>`--xh-chart-categorical-3`<br>`--xh-chart-categorical-4`<br>`--xh-chart-categorical-5`<br>`--xh-chart-categorical-6`<br>`--xh-chart-categorical-7`<br>`--xh-chart-categorical-8` | sankey-chart 的 gradient-stop、legend-swatch、link、node、pattern-line、tooltip-swatch 部件 background、border、fill、stop-color、stroke 覆盖槽。 |
 | `--xh-sankey-chart-tooltip-gap` | `tooltip` | `gap` | `default` | `--xh-space-1` | sankey-chart 的 tooltip 部件 gap 覆盖槽。 |
 | `--xh-sankey-chart-tooltip-px` | `tooltip` | `padding-inline` | `default` | `--xh-surface-pad-sm` | sankey-chart 的 tooltip 部件 padding-inline 覆盖槽。 |
@@ -751,4 +960,3 @@ const links = [
 皮肤用逻辑属性排布（`inline-start` 一族），`dir="rtl"` 下自动镜像。
 
 - 绘图区不随文字方向镜像：横排时流向始终自左而右，右键始终是下游。
-- 图例、标题与提示框的内容随文字方向排列，图例的左右键跟随视觉次序翻转。

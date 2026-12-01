@@ -43,6 +43,34 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhInputGroupItem,
+  XhInputGroupRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhInputGroupRoot>
+      <XhInputGroupItem>
+        <svg aria-hidden="true" viewBox="0 0 20 20" style={{ inlineSize: "1em", blockSize: "1em" }}>
+          <path d="M2.5 5.5 10 10.75 17.5 5.5M4 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+        </svg>
+      </XhInputGroupItem>
+      <XhTextFieldRoot type="email" placeholder="name@example.com">
+        <XhTextFieldControl>
+          <XhTextFieldInput aria-label="邮箱地址" />
+        </XhTextFieldControl>
+      </XhTextFieldRoot>
+    </XhInputGroupRoot>
+  );
+}
+```
+
 ```html
 <xh-input-group>
   <div data-xh-part="root">
@@ -97,6 +125,30 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhInputGroupRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhInputGroupRoot>
+      <XhTextFieldRoot placeholder="搜索文档">
+        <XhTextFieldControl>
+          <XhTextFieldInput aria-label="搜索文档" />
+        </XhTextFieldControl>
+      </XhTextFieldRoot>
+      <XhButton variant="solid">搜索</XhButton>
+    </XhInputGroupRoot>
+  );
+}
+```
+
 ```html
 <xh-input-group>
   <div data-xh-part="root">
@@ -114,7 +166,7 @@ import {
 </xh-input-group>
 ```
 
-### 变体
+### 形态
 
 outline 画描边输入面，subtle 用淡底嵌入已有表面
 
@@ -150,6 +202,41 @@ import {
     </XhInputGroupRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhInputGroupItem,
+  XhInputGroupRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+      <XhInputGroupRoot variant="outline">
+        <XhInputGroupItem>¥</XhInputGroupItem>
+        <XhTextFieldRoot placeholder="描边表面">
+          <XhTextFieldControl>
+            <XhTextFieldInput inputMode="decimal" aria-label="描边金额" />
+          </XhTextFieldControl>
+        </XhTextFieldRoot>
+      </XhInputGroupRoot>
+
+      <XhInputGroupRoot variant="subtle">
+        <XhInputGroupItem>¥</XhInputGroupItem>
+        <XhTextFieldRoot placeholder="淡底表面">
+          <XhTextFieldControl>
+            <XhTextFieldInput inputMode="decimal" aria-label="淡底金额" />
+          </XhTextFieldControl>
+        </XhTextFieldRoot>
+      </XhInputGroupRoot>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -210,6 +297,31 @@ import {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhInputGroupItem,
+  XhInputGroupRoot,
+  XhTextFieldControl,
+  XhTextFieldInput,
+  XhTextFieldRoot,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhInputGroupRoot>
+      <XhInputGroupItem>https://</XhInputGroupItem>
+      <XhTextFieldRoot placeholder="xihan">
+        <XhTextFieldControl>
+          <XhTextFieldInput aria-label="站点地址" />
+        </XhTextFieldControl>
+      </XhTextFieldRoot>
+      <XhInputGroupItem>.dev</XhInputGroupItem>
+    </XhInputGroupRoot>
+  );
+}
+```
+
 ```html
 <xh-input-group>
   <div data-xh-part="root">
@@ -268,7 +380,7 @@ import {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-input-group>` |
-| Vue 组件 | `XhInputGroupItem` `XhInputGroupRoot` |
+| Vue / React 组件 | `XhInputGroupItem` `XhInputGroupRoot` |
 | 状态机 | 无，`connect` 直接由 props 算属性 |
 | 皮肤 | `@xihan-ui/styles/input-group.css` |
 
@@ -310,8 +422,8 @@ import {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-size` | props.size |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-size` | 'sm' \| 'md' \| 'lg'（条件成立时才出现） |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost'（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -325,7 +437,7 @@ import {
 | `--xh-input-group-bg-focus` | `root` | `background` | `focus-within` | `--xh-_input-group-bg-focus` | input-group 的 root 部件 background 覆盖槽。 |
 | `--xh-input-group-bg-hover` | `root` | `background` | `disabled`<br>`hover`<br>`invalid`<br>`not(:focus-within)`<br>`not(:has([data-xh-field-chrome]:is([data-disabled], [data-readonly])`<br>`readonly`<br>`xh-field-chrome` | `--xh-_input-group-bg-hover` | input-group 的 root 部件 background 覆盖槽。 |
 | `--xh-input-group-bg-invalid` | `root` | `background` | `has([data-invalid], [aria-invalid='true'])`<br>`invalid` | `--xh-bg-field-invalid` | input-group 的 root 部件 background 覆盖槽。 |
-| `--xh-input-group-bg-read-only` | `root` | `background` | `has(:where([data-xh-field-chrome][data-readonly])`<br>`readonly`<br>`xh-field-chrome` | `--xh-bg-subtle` | input-group 的 root 部件 background 覆盖槽。 |
+| `--xh-input-group-bg-readonly` | `root` | `background` | `has(:where([data-xh-field-chrome][data-readonly])`<br>`readonly`<br>`xh-field-chrome` | `--xh-bg-subtle` | input-group 的 root 部件 background 覆盖槽。 |
 | `--xh-input-group-border` | `root` | `border` | `default` | `--xh-_input-group-border` | input-group 的 root 部件 border 覆盖槽。 |
 | `--xh-input-group-border-disabled` | `root` | `border-color` | `disabled`<br>`has([data-xh-field-chrome][data-disabled])`<br>`xh-field-chrome` | `--xh-border-default` | input-group 的 root 部件 border-color 覆盖槽。 |
 | `--xh-input-group-border-focus` | `root` | `border-color`<br>`box-shadow` | `focus-within` | `--xh-_input-group-border-focus` | input-group 的 root 部件 border-color、box-shadow 覆盖槽。 |

@@ -67,6 +67,58 @@ const items = [{ src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/20
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageViewerCloseTrigger,
+  XhImageViewerContent,
+  XhImageViewerFlipHorizontalTrigger,
+  XhImageViewerFlipVerticalTrigger,
+  XhImageViewerImage,
+  XhImageViewerResetTrigger,
+  XhImageViewerRoot,
+  XhImageViewerRotateLeftTrigger,
+  XhImageViewerRotateRightTrigger,
+  XhImageViewerToolbar,
+  XhImageViewerTrigger,
+  XhImageViewerViewport,
+  XhImageViewerZoomInTrigger,
+  XhImageViewerZoomOutTrigger,
+} from "@xihan-ui/react";
+
+// 内联的示例图，省得示例依赖外部资源
+const items = [{ src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%23475569%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%2394a3b8%22/%3E%3C/svg%3E", alt: "雪山与云海" }];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageViewerRoot collection={items}>
+      <XhImageViewerTrigger>
+        <img
+          src={items[0]!.src}
+          alt={items[0]!.alt}
+          style={{ inlineSize: "160px", borderRadius: "var(--xh-shape-surface)", cursor: "zoom-in", display: "block" }}
+        />
+      </XhImageViewerTrigger>
+      <XhImageViewerContent>
+        <XhImageViewerViewport>
+          <XhImageViewerImage />
+        </XhImageViewerViewport>
+        <XhImageViewerToolbar>
+          <XhImageViewerZoomOutTrigger />
+          <XhImageViewerZoomInTrigger />
+          <XhImageViewerRotateLeftTrigger />
+          <XhImageViewerRotateRightTrigger />
+          <XhImageViewerFlipHorizontalTrigger />
+          <XhImageViewerFlipVerticalTrigger />
+          <XhImageViewerResetTrigger />
+        </XhImageViewerToolbar>
+        <XhImageViewerCloseTrigger />
+      </XhImageViewerContent>
+    </XhImageViewerRoot>
+  );
+}
+```
+
 ```html
 <xh-image-viewer id="image-viewer-basic">
   <button data-xh-part="trigger">
@@ -185,6 +237,89 @@ const items = [
     </XhImageViewerContent>
   </XhImageViewerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhImageImage,
+  XhImageRoot,
+  XhImageViewerCloseTrigger,
+  XhImageViewerContent,
+  XhImageViewerCounter,
+  XhImageViewerImage,
+  XhImageViewerNextTrigger,
+  XhImageViewerPrevTrigger,
+  XhImageViewerRoot,
+  XhImageViewerToolbar,
+  XhImageViewerViewport,
+  XhImageViewerZoomInTrigger,
+  XhImageViewerZoomOutTrigger,
+} from "@xihan-ui/react";
+
+// 内联的示例图，省得示例依赖外部资源
+const items = [
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%23475569%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%2394a3b8%22/%3E%3C/svg%3E", alt: "雪山" },
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%237c3aed%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%23c4b5fd%22/%3E%3C/svg%3E", alt: "暮色" },
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%23065f46%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%236ee7b7%22/%3E%3C/svg%3E", alt: "森林" },
+];
+
+const thumbStyle = {
+  "--xh-image-w": "120px",
+  "--xh-image-ratio": "4 / 3",
+  "cursor": "zoom-in",
+} as CSSProperties;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageViewerRoot collection={items}>
+      {({ setIndex, setOpen }) => (
+        <>
+          {/* 缩略图各自指定从第几张看起：先换下标再展开，一打开就是那一张；图片补上按钮角色，Enter 与 Space 也能打开 */}
+          <div style={{ display: "flex", gap: "8px" }}>
+            {items.map((item, i) => (
+              <XhImageRoot
+                key={item.src}
+                src={item.src}
+                alt={item.alt}
+                role="button"
+                tabIndex={0}
+                aria-label={`查看 ${item.alt}`}
+                style={thumbStyle}
+                onClick={() => {
+                  setIndex(i);
+                  setOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ")
+                    return;
+                  event.preventDefault();
+                  setIndex(i);
+                  setOpen(true);
+                }}
+              >
+                <XhImageImage />
+              </XhImageRoot>
+            ))}
+          </div>
+          <XhImageViewerContent>
+            <XhImageViewerViewport>
+              <XhImageViewerImage />
+            </XhImageViewerViewport>
+            <XhImageViewerCounter />
+            <XhImageViewerPrevTrigger />
+            <XhImageViewerNextTrigger />
+            <XhImageViewerToolbar>
+              <XhImageViewerZoomOutTrigger />
+              <XhImageViewerZoomInTrigger />
+            </XhImageViewerToolbar>
+            <XhImageViewerCloseTrigger />
+          </XhImageViewerContent>
+        </>
+      )}
+    </XhImageViewerRoot>
+  );
+}
 ```
 
 ```html
@@ -319,6 +454,67 @@ const translations = {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhImageViewerCloseTrigger,
+  XhImageViewerContent,
+  XhImageViewerCounter,
+  XhImageViewerImage,
+  XhImageViewerNextTrigger,
+  XhImageViewerPrevTrigger,
+  XhImageViewerRoot,
+  XhImageViewerViewport,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 内联的示例图，省得示例依赖外部资源
+const items = [
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%23475569%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%2394a3b8%22/%3E%3C/svg%3E", alt: "雪山" },
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%237c3aed%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%23c4b5fd%22/%3E%3C/svg%3E", alt: "暮色" },
+];
+
+const translations = {
+  close: "关闭",
+  prev: "上一张",
+  next: "下一张",
+  counter: (i: number, n: number) => `第 ${i} 张，共 ${n} 张`,
+};
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(1);
+
+  return (
+    <>
+      <XhImageViewerRoot
+        open={open}
+        onOpenChange={details => setOpen(details.open)}
+        index={index}
+        onIndexChange={details => setIndex(details.index)}
+        collection={items}
+        translations={translations}
+      >
+        <XhButton variant="solid" onClick={() => setOpen(true)}>
+          {`从第 ${index + 1} 张看起`}
+        </XhButton>
+        <XhImageViewerContent>
+          <XhImageViewerViewport>
+            <XhImageViewerImage />
+          </XhImageViewerViewport>
+          <XhImageViewerCounter />
+          <XhImageViewerPrevTrigger />
+          <XhImageViewerNextTrigger />
+          <XhImageViewerCloseTrigger />
+        </XhImageViewerContent>
+      </XhImageViewerRoot>
+      <span data-demo-output>{`open：${open} · index：${index}`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-image-viewer id="image-viewer-controlled" open="false" index="1">
   <xh-button variant="solid">
@@ -420,6 +616,46 @@ const items = [{ src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/20
     </XhImageViewerContent>
   </XhImageViewerRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhImageViewerCloseTrigger,
+  XhImageViewerContent,
+  XhImageViewerImage,
+  XhImageViewerResetTrigger,
+  XhImageViewerRoot,
+  XhImageViewerToolbar,
+  XhImageViewerTrigger,
+  XhImageViewerViewport,
+} from "@xihan-ui/react";
+
+// 内联的示例图，省得示例依赖外部资源
+const items = [{ src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%23334155%22/%3E%3Ccircle%20cx=%224%22%20cy=%223%22%20r=%221.4%22%20fill=%22%23fbbf24%22/%3E%3Cpath%20d=%22M0%209%205%204%2010%209z%22%20fill=%22%2364748b%22/%3E%3Cpath%20d=%22M7%209%2012%202%2016%209z%22%20fill=%22%2394a3b8%22/%3E%3C/svg%3E", alt: "山谷日落" }];
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageViewerRoot collection={items} minScale={0.5} maxScale={4}>
+      <XhImageViewerTrigger>
+        <img
+          src={items[0]!.src}
+          alt={items[0]!.alt}
+          style={{ inlineSize: "160px", borderRadius: "var(--xh-shape-surface)", cursor: "zoom-in", display: "block" }}
+        />
+      </XhImageViewerTrigger>
+      <XhImageViewerContent>
+        <XhImageViewerViewport>
+          <XhImageViewerImage />
+        </XhImageViewerViewport>
+        <XhImageViewerToolbar>
+          <XhImageViewerResetTrigger />
+        </XhImageViewerToolbar>
+        <XhImageViewerCloseTrigger />
+      </XhImageViewerContent>
+    </XhImageViewerRoot>
+  );
+}
 ```
 
 ```html
@@ -558,6 +794,137 @@ function blobOf(index: number): () => Promise<Blob> {
     </XhImageViewerContent>
   </XhImageViewerRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import { DownloadIcon } from "@xihan-ui/icons";
+import {
+  XhDownloadTrigger,
+  XhIcon,
+  XhImageImage,
+  XhImageRoot,
+  XhImageViewerCloseTrigger,
+  XhImageViewerContent,
+  XhImageViewerCounter,
+  XhImageViewerImage,
+  XhImageViewerNextTrigger,
+  XhImageViewerPrevTrigger,
+  XhImageViewerRoot,
+  XhImageViewerToolbar,
+  XhImageViewerViewport,
+  XhImageViewerZoomInTrigger,
+  XhImageViewerZoomOutTrigger,
+} from "@xihan-ui/react";
+
+// 内联的示例图，省得示例依赖外部资源
+const items = [
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%23475569%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%2394a3b8%22/%3E%3C/svg%3E", alt: "雪山" },
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%237c3aed%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%23c4b5fd%22/%3E%3C/svg%3E", alt: "暮色" },
+  { src: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%209%22%3E%3Crect%20width=%2216%22%20height=%229%22%20fill=%22%23065f46%22/%3E%3Cpath%20d=%22M0%209%206%203%2016%209z%22%20fill=%22%236ee7b7%22/%3E%3C/svg%3E", alt: "森林" },
+];
+
+// 下载时才把图片取成 Blob：点哪张下哪张
+function blobOf(index: number): () => Promise<Blob> {
+  return () => fetch(items[index]!.src).then(response => response.blob());
+}
+
+const thumbStyle = {
+  "--xh-image-w": "120px",
+  "--xh-image-ratio": "4 / 3",
+  "cursor": "zoom-in",
+} as CSSProperties;
+
+const railStyle = {
+  "--xh-image-w": "64px",
+  "--xh-image-ratio": "4 / 3",
+  "outlineOffset": "var(--xh-ring-offset)",
+  "cursor": "pointer",
+} as CSSProperties;
+
+// 缩略图是图片补上按钮角色，Enter 与 Space 也要能按
+function onPress(action: () => void): (event: KeyboardEvent<HTMLDivElement>) => void {
+  return (event) => {
+    if (event.key !== "Enter" && event.key !== " ")
+      return;
+    event.preventDefault();
+    action();
+  };
+}
+
+export default function Demo(): ReactNode {
+  return (
+    <XhImageViewerRoot collection={items}>
+      {({ index, setIndex, setOpen }) => (
+        <>
+          <div style={{ display: "flex", gap: "var(--xh-space-2)" }}>
+            {items.map((item, i) => {
+              // 先换下标再展开：一打开就是那一张
+              const view = (): void => {
+                setIndex(i);
+                setOpen(true);
+              };
+              return (
+                <XhImageRoot
+                  key={item.src}
+                  src={item.src}
+                  alt={item.alt}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`查看 ${item.alt}`}
+                  style={thumbStyle}
+                  onClick={view}
+                  onKeyDown={onPress(view)}
+                >
+                  <XhImageImage />
+                </XhImageRoot>
+              );
+            })}
+          </div>
+          <XhImageViewerContent>
+            <XhImageViewerViewport>
+              <XhImageViewerImage />
+            </XhImageViewerViewport>
+            <XhImageViewerCounter />
+            <XhImageViewerPrevTrigger />
+            <XhImageViewerNextTrigger />
+            {/* 下载按钮放进一层定位壳：落在左上角，与右上角的关闭钮对称 */}
+            <div style={{ position: "absolute", insetBlockStart: "var(--xh-space-6)", insetInlineStart: "var(--xh-space-6)", zIndex: 1 }}>
+              <XhDownloadTrigger data={blobOf(index)} fileName={`${items[index]!.alt}.svg`}>
+                <XhIcon icon={DownloadIcon} />
+                {" "}
+                下载
+              </XhDownloadTrigger>
+            </div>
+            <div style={{ position: "absolute", insetBlockEnd: "calc(var(--xh-space-6) * 3)", insetInline: 0, zIndex: 1, display: "flex", justifyContent: "center", gap: "var(--xh-space-2)" }}>
+              {items.map((item, i) => (
+                <XhImageRoot
+                  key={item.src}
+                  src={item.src}
+                  alt=""
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`第 ${i + 1} 张：${item.alt}`}
+                  aria-current={i === index ? "true" : undefined}
+                  style={{ ...railStyle, outline: i === index ? "var(--xh-ring-width) solid currentColor" : undefined, opacity: i === index ? 1 : 0.6 }}
+                  onClick={() => setIndex(i)}
+                  onKeyDown={onPress(() => setIndex(i))}
+                >
+                  <XhImageImage />
+                </XhImageRoot>
+              ))}
+            </div>
+            <XhImageViewerToolbar>
+              <XhImageViewerZoomOutTrigger />
+              <XhImageViewerZoomInTrigger />
+            </XhImageViewerToolbar>
+            <XhImageViewerCloseTrigger />
+          </XhImageViewerContent>
+        </>
+      )}
+    </XhImageViewerRoot>
+  );
+}
 ```
 
 ```html
@@ -722,8 +1089,8 @@ function blobOf(index: number): () => Promise<Blob> {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-image-viewer>` |
-| Vue 组件 | `XhImageViewerCloseTrigger` `XhImageViewerContent` `XhImageViewerCounter` `XhImageViewerFlipHorizontalTrigger` `XhImageViewerFlipVerticalTrigger` `XhImageViewerImage` `XhImageViewerNextTrigger` `XhImageViewerPrevTrigger` `XhImageViewerResetTrigger` `XhImageViewerRoot` `XhImageViewerRotateLeftTrigger` `XhImageViewerRotateRightTrigger` `XhImageViewerToolbar` `XhImageViewerTrigger` `XhImageViewerViewport` `XhImageViewerZoomInTrigger` `XhImageViewerZoomOutTrigger` |
-| 组合式函数 | `useImageViewer` |
+| Vue / React 组件 | `XhImageViewerCloseTrigger` `XhImageViewerContent` `XhImageViewerCounter` `XhImageViewerFlipHorizontalTrigger` `XhImageViewerFlipVerticalTrigger` `XhImageViewerImage` `XhImageViewerNextTrigger` `XhImageViewerPrevTrigger` `XhImageViewerResetTrigger` `XhImageViewerRoot` `XhImageViewerRotateLeftTrigger` `XhImageViewerRotateRightTrigger` `XhImageViewerToolbar` `XhImageViewerTrigger` `XhImageViewerViewport` `XhImageViewerZoomInTrigger` `XhImageViewerZoomOutTrigger` |
+| Vue 组合式函数 | `useImageViewer` |
 | 状态机 | `imageViewerMachine` |
 | 皮肤 | `@xihan-ui/styles/image-viewer.css` |
 
@@ -744,7 +1111,7 @@ function blobOf(index: number): () => Promise<Blob> {
 | `closeOnInteractOutside` | `boolean` |  | 点击遮罩（内容之外）关闭，默认 true。 |
 | `restoreFocus` | `boolean` |  |  |
 | `variant` | `OverlayBackdropVariant` |  | 遮罩形态：opaque / blur / transparent。写在 backdrop 上，只影响该层的底色与模糊。 |
-| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；翻页钮与关闭钮随它取控件高（28 / 32 / 36px 圆形）。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；翻页钮与关闭钮随它取控件高（28 / 32 / 36px 圆形，紧凑档各低 4px），工具条按钮不随它变。 |
 | `translations` | `Partial<ImageViewerTranslations>` |  |  |
 | `onOpenChange` | `(details: ImageViewerOpenChangeDetails) => void` |  | open 变化意图回调；受控时是唯一出口，非受控时随内部转移一并通知。 |
 | `onIndexChange` | `(details: ImageViewerIndexChangeDetails) => void` |  | 下标变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
@@ -760,7 +1127,7 @@ function blobOf(index: number): () => Promise<Blob> {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -884,11 +1251,11 @@ function blobOf(index: number): () => Promise<Blob> {
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
 | `backdrop` | `aria-hidden` | 'true' |
-| `content` | `aria-hidden` | !open \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-label` | currentItem?.alt |
 | `content` | `aria-modal` | 'true' |
 | `content` | `role` | 'dialog' |
-| `viewport` | `aria-busy` | imageStatus === 'loading' \|\| undefined |
+| `viewport` | `aria-busy` | 'true'（条件成立时才出现） |
 | `toolbar` | `aria-label` | label.toolbar |
 | `toolbar` | `role` | 'group' |
 | `counter` | `aria-live` | 'polite' |
@@ -913,7 +1280,7 @@ function blobOf(index: number): () => Promise<Blob> {
 | `backdrop` | `data-variant` | props.variant |
 | `positioner` | `data-positioned` | '' |
 | `positioner` | `data-state` | 'open' \| 'closed' |
-| `positioner` | `data-xh-backdrop` | undefined \| 'dark' |
+| `positioner` | `data-xh-backdrop` | 'dark'（条件成立时才出现） |
 | `content` | `data-instant` | ''（条件成立时才出现） |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-xh-ink` | 'light' |
@@ -935,57 +1302,67 @@ function blobOf(index: number): () => Promise<Blob> {
 | `zoom-in-trigger` | `data-xh-action-display` | 'always' |
 | `zoom-in-trigger` | `data-xh-action-profile` | 'icon' |
 | `zoom-in-trigger` | `data-xh-action-size` | 'xs' |
+| `zoom-in-trigger` | `data-xh-glyph` | '' |
 | `zoom-out-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `zoom-out-trigger` | `data-xh-action-control` | '' |
 | `zoom-out-trigger` | `data-xh-action-display` | 'always' |
 | `zoom-out-trigger` | `data-xh-action-profile` | 'icon' |
 | `zoom-out-trigger` | `data-xh-action-size` | 'xs' |
+| `zoom-out-trigger` | `data-xh-glyph` | '' |
 | `rotate-left-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `rotate-left-trigger` | `data-xh-action-control` | '' |
 | `rotate-left-trigger` | `data-xh-action-display` | 'always' |
 | `rotate-left-trigger` | `data-xh-action-profile` | 'icon' |
 | `rotate-left-trigger` | `data-xh-action-size` | 'xs' |
+| `rotate-left-trigger` | `data-xh-glyph` | '' |
 | `rotate-right-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `rotate-right-trigger` | `data-xh-action-control` | '' |
 | `rotate-right-trigger` | `data-xh-action-display` | 'always' |
 | `rotate-right-trigger` | `data-xh-action-profile` | 'icon' |
 | `rotate-right-trigger` | `data-xh-action-size` | 'xs' |
+| `rotate-right-trigger` | `data-xh-glyph` | '' |
 | `flip-horizontal-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `flip-horizontal-trigger` | `data-xh-action-control` | '' |
 | `flip-horizontal-trigger` | `data-xh-action-display` | 'always' |
 | `flip-horizontal-trigger` | `data-xh-action-profile` | 'icon' |
 | `flip-horizontal-trigger` | `data-xh-action-size` | 'xs' |
+| `flip-horizontal-trigger` | `data-xh-glyph` | '' |
 | `flip-vertical-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `flip-vertical-trigger` | `data-xh-action-control` | '' |
 | `flip-vertical-trigger` | `data-xh-action-display` | 'always' |
 | `flip-vertical-trigger` | `data-xh-action-profile` | 'icon' |
 | `flip-vertical-trigger` | `data-xh-action-size` | 'xs' |
+| `flip-vertical-trigger` | `data-xh-glyph` | '' |
 | `reset-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `reset-trigger` | `data-xh-action-control` | '' |
 | `reset-trigger` | `data-xh-action-display` | 'always' |
 | `reset-trigger` | `data-xh-action-profile` | 'icon' |
 | `reset-trigger` | `data-xh-action-size` | 'xs' |
+| `reset-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `prev-trigger` | `data-xh-action-control` | '' |
 | `prev-trigger` | `data-xh-action-display` | 'always' |
 | `prev-trigger` | `data-xh-action-profile` | 'floating' |
-| `prev-trigger` | `data-xh-action-size` | props.size |
+| `prev-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `prev-trigger` | `data-xh-glyph` | '' |
 | `prev-trigger` | `data-xh-liquid` | '' |
 | `next-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `next-trigger` | `data-xh-action-control` | '' |
 | `next-trigger` | `data-xh-action-display` | 'always' |
 | `next-trigger` | `data-xh-action-profile` | 'floating' |
-| `next-trigger` | `data-xh-action-size` | props.size |
+| `next-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `next-trigger` | `data-xh-glyph` | '' |
 | `next-trigger` | `data-xh-liquid` | '' |
-| `counter` | `data-count` | String(count) |
-| `counter` | `data-index` | String(index + 1) |
+| `counter` | `data-count` | 数值 |
+| `counter` | `data-index` | 数值 |
 | `counter` | `data-state` | 'open' \| 'closed' |
 | `counter` | `data-xh-liquid` | '' |
 | `close-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `close-trigger` | `data-xh-action-control` | '' |
 | `close-trigger` | `data-xh-action-display` | 'always' |
 | `close-trigger` | `data-xh-action-profile` | 'floating' |
-| `close-trigger` | `data-xh-action-size` | props.size |
+| `close-trigger` | `data-xh-action-size` | 'sm' \| 'md' \| 'lg' |
+| `close-trigger` | `data-xh-glyph` | '' |
 | `close-trigger` | `data-xh-liquid` | '' |
 
 <!-- xh-component-tokens:start -->
@@ -995,18 +1372,18 @@ function blobOf(index: number): () => Promise<Blob> {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-image-viewer-action-bg-active` | `close-trigger`<br>`content`<br>`next-trigger`<br>`prev-trigger`<br>`toolbar` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`material=liquid`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-_liquid-bg-pressed`<br>`--xh-bg-media-chrome-active`<br>`--xh-bg-subtle-hover` | image-viewer 的 close-trigger、content、next-trigger、prev-trigger、toolbar 部件 background-color 覆盖槽。 |
 | `--xh-image-viewer-action-bg-hover` | `close-trigger`<br>`content`<br>`next-trigger`<br>`prev-trigger`<br>`toolbar` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`material=liquid`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-_liquid-bg-hover`<br>`--xh-bg-media-chrome-hover`<br>`--xh-bg-subtle` | image-viewer 的 close-trigger、content、next-trigger、prev-trigger、toolbar 部件 background-color 覆盖槽。 |
+| `--xh-image-viewer-action-bg-pressed` | `close-trigger`<br>`content`<br>`next-trigger`<br>`prev-trigger`<br>`toolbar` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`material=liquid`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-_liquid-bg-pressed`<br>`--xh-bg-media-chrome-active`<br>`--xh-bg-subtle-hover` | image-viewer 的 close-trigger、content、next-trigger、prev-trigger、toolbar 部件 background-color 覆盖槽。 |
 | `--xh-image-viewer-backdrop-bg` | `backdrop` | `background` | `default` | `--xh-bg-overlay` | image-viewer 的 backdrop 部件 background 覆盖槽。 |
 | `--xh-image-viewer-backdrop-blur` | `backdrop` | `-webkit-backdrop-filter`<br>`backdrop-filter` | `variant=blur` | `--xh-overlay-backdrop-blur` | image-viewer 的 backdrop 部件 -webkit-backdrop-filter、backdrop-filter 覆盖槽。 |
 | `--xh-image-viewer-backdrop-layer` | `backdrop` | `z-index` | `default` | `--xh-_layer` | image-viewer 的 backdrop 部件 z-index 覆盖槽。 |
 | `--xh-image-viewer-chrome-bg` | `close-trigger`<br>`content`<br>`counter`<br>`next-trigger`<br>`prev-trigger`<br>`toolbar` | `--xh-ink-surface`<br>`background`<br>`background-color` | `default`<br>`disabled`<br>`focus-visible`<br>`material=liquid`<br>`where([data-material='liquid'])`<br>`xh-ink-surface`<br>`xh-liquid` | `--xh-_liquid-bg`<br>`--xh-bg-media-chrome`<br>`--xh-material-liquid-focus-surface` | image-viewer 的 close-trigger、content、counter、next-trigger、prev-trigger、toolbar 部件 --xh-ink-surface、background、background-color 覆盖槽。 |
-| `--xh-image-viewer-close-bg-active` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`material=liquid`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-_image-viewer-chrome-bg-active`<br>`--xh-_liquid-bg-pressed` | image-viewer 的 close-trigger 部件 background-color 覆盖槽。 |
 | `--xh-image-viewer-close-bg-hover` | `close-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`material=liquid`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-_image-viewer-chrome-bg-hover`<br>`--xh-_liquid-bg-hover` | image-viewer 的 close-trigger 部件 background-color 覆盖槽。 |
+| `--xh-image-viewer-close-bg-pressed` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`material=liquid`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-_image-viewer-chrome-bg-active`<br>`--xh-_liquid-bg-pressed` | image-viewer 的 close-trigger 部件 background-color 覆盖槽。 |
 | `--xh-image-viewer-close-fg` | `close-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`material=liquid`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-material-liquid-fg`<br>`currentColor` | image-viewer 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-image-viewer-close-radius` | `close-trigger` | `border-radius` | `default`<br>`material=liquid`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-shape-circle` | image-viewer 的 close-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-image-viewer-close-size` | `close-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=floating`<br>`xh-action-profile=icon` | `--xh-_image-viewer-nav-size` | image-viewer 的 close-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
-| `--xh-image-viewer-counter-padding` | `counter` | `padding` | `default` | `--xh-space-1` | image-viewer 的 counter 部件 padding 覆盖槽。 |
+| `--xh-image-viewer-counter-p` | `counter` | `padding` | `default` | `--xh-space-1` | image-viewer 的 counter 部件 padding 覆盖槽。 |
 | `--xh-image-viewer-counter-radius` | `counter` | `border-radius` | `default`<br>`material=liquid`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-image-viewer-overlay-radius` | image-viewer 的 counter 部件 border-radius 覆盖槽。 |
 | `--xh-image-viewer-error-fg` | `viewport` | `background-color` | `error` | `--xh-fg-danger` | image-viewer 的 viewport 部件 background-color 覆盖槽。 |
 | `--xh-image-viewer-fg` | `content` | `color` | `default` | `--xh-fg-on-media-chrome` | image-viewer 的 content 部件 color 覆盖槽。 |
@@ -1017,7 +1394,7 @@ function blobOf(index: number): () => Promise<Blob> {
 | `--xh-image-viewer-status-size` | `viewport` | `--xh-icon-size` | `default` | `--xh-glyph-size-lg` | image-viewer 的 viewport 部件 --xh-icon-size 覆盖槽。 |
 | `--xh-image-viewer-toolbar-bg` | `toolbar` | `--xh-ink-surface`<br>`background` | `default` | `--xh-_image-viewer-page-surface` | image-viewer 的 toolbar 部件 --xh-ink-surface、background 覆盖槽。 |
 | `--xh-image-viewer-toolbar-gap` | `toolbar` | `gap` | `default` | `--xh-space-1` | image-viewer 的 toolbar 部件 gap 覆盖槽。 |
-| `--xh-image-viewer-toolbar-padding` | `toolbar` | `padding` | `default` | `--xh-space-1_5` | image-viewer 的 toolbar 部件 padding 覆盖槽。 |
+| `--xh-image-viewer-toolbar-p` | `toolbar` | `padding` | `default` | `--xh-space-1_5` | image-viewer 的 toolbar 部件 padding 覆盖槽。 |
 | `--xh-image-viewer-toolbar-radius` | `toolbar` | `border-radius` | `default` | `--xh-_action-profile-radius` | image-viewer 的 toolbar 部件 border-radius 覆盖槽。 |
 | `--xh-image-viewer-toolbar-radius-outer` | `toolbar` | `border-radius` | `default`<br>`material=liquid`<br>`where([data-material='liquid'])`<br>`xh-liquid` | `--xh-image-viewer-overlay-radius` | image-viewer 的 toolbar 部件 border-radius 覆盖槽。 |
 <!-- xh-component-tokens:end -->

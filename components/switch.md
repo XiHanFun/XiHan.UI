@@ -27,6 +27,20 @@ import { XhSwitch } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSwitch } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <>
+      <XhSwitch />
+      <XhSwitch defaultChecked />
+    </>
+  );
+}
+```
+
 ```html
 <xh-switch>
   <button data-xh-part="root">
@@ -46,6 +60,12 @@ import { XhSwitch } from "@xihan-ui/vue";
 加粗的是必需部件。
 
 `data-scope="switch"`：**`root`** · `thumb` · `hidden-input` · `label` · `text`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+按钮里铺一个滑块，给了 `name` 再带一份表单影子。带文字时 `label` 包在按钮外面：Vue / React 给了文字时自己包，Web Components 要手写 `label`、`root` 与 `text`。
+
+标准结构不铺的部件：`label` · `text`。
 
 ## 示例
 
@@ -67,6 +87,29 @@ const checked = ref(true);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSwitch } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [checked, setChecked] = useState(true);
+
+  return (
+    <>
+      <XhSwitch
+        checked={checked}
+        onCheckedChange={details => setChecked(details.checked)}
+      />
+      <span data-demo-output>
+        当前：
+        {checked ? "开" : "关"}
+      </span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-switch id="switch-controlled" checked>
   <button data-xh-part="root">
@@ -86,38 +129,9 @@ const checked = ref(true);
 </script>
 ```
 
-### 禁用
+### 语气、尺寸与状态
 
-disabled 同时阻止指针与键盘，状态机收不到 TOGGLE
-
-```vue
-<script setup lang="ts">
-import { XhSwitch } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <XhSwitch disabled />
-  <XhSwitch disabled default-checked />
-</template>
-```
-
-```html
-<xh-switch disabled>
-  <button data-xh-part="root">
-    <span data-xh-part="thumb"></span>
-  </button>
-</xh-switch>
-
-<xh-switch disabled default-checked>
-  <button data-xh-part="root">
-    <span data-xh-part="thumb"></span>
-  </button>
-</xh-switch>
-```
-
-### 颜色
-
-tone 决定选中态轨道使用哪族颜色，因此这里都设为开
+tone 决定选中态轨道使用哪族颜色，因此这一行都设为开；size 同时缩放轨道与滑块，不写即默认档；disabled 同时阻止指针与键盘，状态机收不到 TOGGLE
 
 ```vue
 <script setup lang="ts">
@@ -127,121 +141,174 @@ const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as co
 </script>
 
 <template>
-  <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
-    <span v-for="t in tones" :key="t" style="display: inline-flex; align-items: center; gap: 6px">
-      <XhSwitch :tone="t" default-checked />
-      <span>{{ t }}</span>
-    </span>
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+    <div style="display: flex; align-items: center; gap: var(--xh-space-4); flex-wrap: wrap">
+      <span v-for="t in tones" :key="t" style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+        <XhSwitch :tone="t" default-checked />
+        <span>{{ t }}</span>
+      </span>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+      <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+        <XhSwitch size="sm" default-checked />
+        <span>小</span>
+      </span>
+      <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+        <XhSwitch default-checked />
+        <span>缺省</span>
+      </span>
+      <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+        <XhSwitch size="lg" default-checked />
+        <span>大</span>
+      </span>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+      <XhSwitch disabled />
+      <XhSwitch disabled default-checked />
+    </div>
   </div>
 </template>
 ```
 
-```html
-<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch tone="brand" default-checked>
-      <button data-xh-part="root">
-        <span data-xh-part="thumb"></span>
-      </button>
-    </xh-switch>
-    <span>brand</span>
-  </span>
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch tone="neutral" default-checked>
-      <button data-xh-part="root">
-        <span data-xh-part="thumb"></span>
-      </button>
-    </xh-switch>
-    <span>neutral</span>
-  </span>
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch tone="success" default-checked>
-      <button data-xh-part="root">
-        <span data-xh-part="thumb"></span>
-      </button>
-    </xh-switch>
-    <span>success</span>
-  </span>
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch tone="warning" default-checked>
-      <button data-xh-part="root">
-        <span data-xh-part="thumb"></span>
-      </button>
-    </xh-switch>
-    <span>warning</span>
-  </span>
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch tone="danger" default-checked>
-      <button data-xh-part="root">
-        <span data-xh-part="thumb"></span>
-      </button>
-    </xh-switch>
-    <span>danger</span>
-  </span>
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch tone="info" default-checked>
-      <button data-xh-part="root">
-        <span data-xh-part="thumb"></span>
-      </button>
-    </xh-switch>
-    <span>info</span>
-  </span>
-</div>
+```tsx
+import type { ReactNode } from "react";
+import { XhSwitch } from "@xihan-ui/react";
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+const itemStyle = { display: "inline-flex", alignItems: "center", gap: "var(--xh-space-2)" };
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--xh-space-6)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-4)", flexWrap: "wrap" }}>
+        {tones.map(t => (
+          <span key={t} style={itemStyle}>
+            <XhSwitch tone={t} defaultChecked />
+            <span>{t}</span>
+          </span>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-4)" }}>
+        <span style={itemStyle}>
+          <XhSwitch size="sm" defaultChecked />
+          <span>小</span>
+        </span>
+        <span style={itemStyle}>
+          <XhSwitch defaultChecked />
+          <span>缺省</span>
+        </span>
+        <span style={itemStyle}>
+          <XhSwitch size="lg" defaultChecked />
+          <span>大</span>
+        </span>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--xh-space-4)" }}>
+        <XhSwitch disabled />
+        <XhSwitch disabled defaultChecked />
+      </div>
+    </div>
+  );
+}
 ```
 
-### 尺寸
+```html
+<div style="display: flex; flex-direction: column; gap: var(--xh-space-6)">
+  <div style="display: flex; align-items: center; gap: var(--xh-space-4); flex-wrap: wrap">
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch tone="brand" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
+      <span>brand</span>
+    </span>
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch tone="neutral" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
+      <span>neutral</span>
+    </span>
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch tone="success" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
+      <span>success</span>
+    </span>
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch tone="warning" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
+      <span>warning</span>
+    </span>
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch tone="danger" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
+      <span>danger</span>
+    </span>
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch tone="info" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
+      <span>info</span>
+    </span>
+  </div>
 
-size 同时缩放轨道与滑块，不写即默认档
-
-```vue
-<script setup lang="ts">
-import { XhSwitch } from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: flex; align-items: center; gap: 16px">
-    <span style="display: inline-flex; align-items: center; gap: 6px">
-      <XhSwitch size="sm" default-checked />
+  <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch size="sm" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
       <span>小</span>
     </span>
-    <span style="display: inline-flex; align-items: center; gap: 6px">
-      <XhSwitch default-checked />
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
       <span>缺省</span>
     </span>
-    <span style="display: inline-flex; align-items: center; gap: 6px">
-      <XhSwitch size="lg" default-checked />
+    <span style="display: inline-flex; align-items: center; gap: var(--xh-space-2)">
+      <xh-switch size="lg" default-checked>
+        <button data-xh-part="root">
+          <span data-xh-part="thumb"></span>
+        </button>
+      </xh-switch>
       <span>大</span>
     </span>
   </div>
-</template>
-```
 
-```html
-<div style="display: flex; align-items: center; gap: 16px">
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch size="sm" default-checked>
+  <div style="display: flex; align-items: center; gap: var(--xh-space-4)">
+    <xh-switch disabled>
       <button data-xh-part="root">
         <span data-xh-part="thumb"></span>
       </button>
     </xh-switch>
-    <span>小</span>
-  </span>
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch default-checked>
+
+    <xh-switch disabled default-checked>
       <button data-xh-part="root">
         <span data-xh-part="thumb"></span>
       </button>
     </xh-switch>
-    <span>缺省</span>
-  </span>
-  <span style="display: inline-flex; align-items: center; gap: 6px">
-    <xh-switch size="lg" default-checked>
-      <button data-xh-part="root">
-        <span data-xh-part="thumb"></span>
-      </button>
-    </xh-switch>
-    <span>大</span>
-  </span>
+  </div>
 </div>
 ```
 
@@ -267,6 +334,29 @@ function onCheckedChange(details: { checked: boolean }) {
   <XhSwitch @checked-change="onCheckedChange" />
   <span data-demo-output>翻转 {{ times }} 次 · 最近落到 {{ last }}</span>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhSwitch } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [times, setTimes] = useState(0);
+  const [last, setLast] = useState("（还没动过）");
+
+  function onCheckedChange(details: { checked: boolean }): void {
+    setTimes(n => n + 1);
+    setLast(details.checked ? "开" : "关");
+  }
+
+  return (
+    <>
+      <XhSwitch onCheckedChange={onCheckedChange} />
+      <span data-demo-output>{`翻转 ${times} 次 · 最近落到 ${last}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -313,6 +403,29 @@ import { XhSwitch } from "@xihan-ui/vue";
     />
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhSwitch } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
+      {/* 只换开态轨道色 */}
+      <XhSwitch defaultChecked style={{ "--xh-switch-bg-checked": "#16a34a" } as CSSProperties} />
+
+      {/* 开关两态各给一色 */}
+      <XhSwitch style={{ "--xh-switch-bg": "#2080f0", "--xh-switch-bg-checked": "#d03050" } as CSSProperties} />
+
+      {/* 滑块也是一个令牌，可以和轨道拉开对比 */}
+      <XhSwitch
+        defaultChecked
+        style={{ "--xh-switch-bg-checked": "#1f2937", "--xh-switch-thumb": "#facc15" } as CSSProperties}
+      />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -387,6 +500,49 @@ const { api: markApi } = useSwitch({});
     </button>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { CheckIcon, XIcon } from "@xihan-ui/icons";
+import { useSwitch, XhIcon } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  const { api: trackApi } = useSwitch({ defaultChecked: true });
+  const { api: markApi } = useSwitch({});
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "24px", flexWrap: "wrap" }}>
+      {/* 文案与滑块同为轨道的直接子节点：开态文案在左、滑块在右，关态反过来 */}
+      <button
+        {...trackApi.getRootProps()}
+        style={{
+          inlineSize: "auto",
+          minInlineSize: "64px",
+          justifyContent: "space-between",
+          gap: "6px",
+          paddingInline: "8px",
+        }}
+      >
+        {trackApi.checked
+          ? <span style={{ fontSize: "12px", color: "var(--xh-fg-on-brand)" }}>开</span>
+          : null}
+        <span {...trackApi.getThumbProps()} style={{ translate: "none" }} />
+        {trackApi.checked ? null : <span style={{ fontSize: "12px" }}>关</span>}
+      </button>
+
+      {/* 滑块里也能放东西：属性来自 getThumbProps，内容照写不误 */}
+      <button {...markApi.getRootProps()}>
+        <span
+          {...markApi.getThumbProps()}
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "11px" }}
+        >
+          <XhIcon icon={markApi.checked ? CheckIcon : XIcon} />
+        </span>
+      </button>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -473,6 +629,33 @@ function onCheckedChange(details: { checked: boolean }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhSwitch } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [enabled, setEnabled] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  // 回执到达才写回 checked，中途开关停在旧值上
+  function onCheckedChange(details: { checked: boolean }): void {
+    setPending(true);
+    setTimeout(() => {
+      setEnabled(details.checked);
+      setPending(false);
+    }, 900);
+  }
+
+  return (
+    <>
+      <XhSwitch checked={enabled} loading={pending} onCheckedChange={onCheckedChange} />
+      <span data-demo-output>{pending ? "提交中…" : enabled ? "已开启" : "已关闭"}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-switch id="switch-async" checked="false">
   <button data-xh-part="root">
@@ -522,6 +705,30 @@ import { XhSwitch } from "@xihan-ui/vue";
     </span>
   </div>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhSwitch } from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+        <XhSwitch defaultChecked style={{ "--xh-shape-pill": "0" } as CSSProperties} />
+        <span>直角</span>
+      </span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+        <XhSwitch defaultChecked style={{ "--xh-shape-pill": "5px" } as CSSProperties} />
+        <span>圆角</span>
+      </span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+        <XhSwitch defaultChecked />
+        <span>缺省</span>
+      </span>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -585,6 +792,49 @@ function onSubmit(event: Event) {
 
   <span data-demo-output>表单收到：{{ submitted || "（尚未提交）" }}</span>
 </template>
+```
+
+```tsx
+import type { FormEvent, ReactNode } from "react";
+import { XhButton, XhSwitch } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [submitted, setSubmitted] = useState("");
+
+  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const keys = [...data.entries()].map(([k, v]) => `${k}=${v}`);
+    setSubmitted(keys.length ? keys.join("  ") : "（一个字段都没提交）");
+  }
+
+  return (
+    <>
+      <form style={{ display: "grid", gap: "12px" }} onSubmit={onSubmit}>
+        <label>
+          <XhSwitch name="notify" defaultChecked />
+          {" 接收通知（开着，提交 notify=on）"}
+        </label>
+        <label>
+          <XhSwitch name="beta" />
+          {" 加入内测（没开就整条不进 FormData）"}
+        </label>
+        {/* value 换掉默认的 on */}
+        <label>
+          <XhSwitch name="theme" value="dark" defaultChecked />
+          {" 深色主题（提交 theme=dark）"}
+        </label>
+
+        <div>
+          <XhButton type="submit" size="sm">提交</XhButton>
+        </div>
+      </form>
+
+      <span data-demo-output>{`表单收到：${submitted || "（尚未提交）"}`}</span>
+    </>
+  );
+}
 ```
 
 ```html
@@ -652,9 +902,7 @@ function onSubmit(event: Event) {
 
 ### 特性
 
-- `loading` 表达在途并锁住再次切换：按钮保持可聚焦，以 `aria-busy` 和滑块内指示器报告状态；受控宿主仍可写回 `checked` 完成事务，失败时保持原值。loading 不伪装为 disabled。
-- `readOnly` 与 `disabled` 分开：只读仍可聚焦。
-- 按钮里的一段照标准结构铺：一个滑块，给了 `name` 再带一份表单影子；Vue / React 的组件与 Web Components 不写部件（或只写一颗原生按钮当 `root`）时生成的节点出自同一个结构函数。带文字时 label 包在按钮外面，Web Components 要手写 label、root 与 text。
+- `loading` 期间受控宿主仍可写回 `checked` 完成事务，失败时保持原值。
 - 轨道保持实体表单控件：未选中使用中性底和明确内边界，选中使用实心语气色，只读选中回到中性底；不使用 backdrop 或透明材质。
 - 滑块是 raised 抬起面：surface-raised 底 + border-default 描边 + raised 影，无顶光；静息即抬起，悬停不再升档，按住时沿行进方向拉长并在释放时回圆。loading、只读与禁用不产生按压反馈。
 - 滑块可以拖：横向拖过中点松手即切换，拖出两端越拉越沉，松手后滑块带着松手速度落到那一端；纵向划动留给页面滚动，不拖的点按照常切换。
@@ -671,11 +919,6 @@ function onSubmit(event: Event) {
 - 异步提交时使用 `loading` 并保持受控，不先切换再回滚。
 - 自定义轨道与滑块颜色时同时验证未选中边界、选中底和聚焦环；只换一支底色可能让暗色主题失去边界。
 
-### 当前边界
-
-- `label` 目前只直接获得 disabled 状态，loading / readonly 光标需由皮肤读取内部 root；后续应由连接层把两轴同步到 label，移除关系选择器并让所有基线浏览器得到同一反馈。
-- React / Vue 的紧凑 `XhSwitch` 把默认插槽固定为轨道外标签，没有暴露轨道内容或 thumb 插槽；只有 Web Components 的 Light DOM 能为 thumb 写作者内容。三端支持开关内文案或自定义标记应以独立部件 API 一起补齐。
-
 ### 反模式
 
 - 开关切换后还需要点击“保存”，说明它应该是复选框。
@@ -688,8 +931,8 @@ function onSubmit(event: Event) {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-switch>` |
-| Vue 组件 | `XhSwitch` |
-| 组合式函数 | `useSwitch` |
+| Vue / React 组件 | `XhSwitch` |
+| Vue 组合式函数 | `useSwitch` |
 | 状态机 | `switchMachine` |
 | 皮肤 | `@xihan-ui/styles/switch.css` |
 
@@ -713,7 +956,7 @@ function onSubmit(event: Event) {
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -778,7 +1021,7 @@ function onSubmit(event: Event) {
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `aria-busy` | 'true' \| undefined |
+| `root` | `aria-busy` | 'true'（条件成立时才出现） |
 | `root` | `aria-checked` | 'true' \| 'false' |
 | `root` | `aria-invalid` | 'true' \| 'false' |
 | `root` | `aria-label` | props.ariaLabel |

@@ -14,113 +14,51 @@
 
 ## 用法
 
-在框中输入后按 Enter 落下一个标签；标签由作者按当前值渲染，每个标签自带 value 标识身份，预览与删除按钮就是库内的 tag
+只写根组件就按标准结构铺出标题与盒，标签按当前值铺；在框中输入后按 Enter 落下一个标签
 
 ```vue
 <script setup lang="ts">
-import {
-  XhTagsInputControl,
-  XhTagsInputInput,
-  XhTagsInputItem,
-  XhTagsInputItemDeleteTrigger,
-  XhTagsInputItemPreview,
-  XhTagsInputItemText,
-  XhTagsInputLabel,
-  XhTagsInputRoot,
-} from "@xihan-ui/vue";
+import { XhTagsInputRoot } from "@xihan-ui/vue";
 import { ref } from "vue";
 
 const tags = ref<string[]>(["Vue", "TypeScript"]);
 </script>
 
 <template>
-  <XhTagsInputRoot
-    v-slot="{ value }"
-    v-model:value="tags"
-    placeholder="回车落一个"
-  >
-    <XhTagsInputLabel>技术栈</XhTagsInputLabel>
-    <XhTagsInputControl>
-      <XhTagsInputItem v-for="t in value" :key="t" :value="t">
-        <XhTagsInputItemPreview>
-          <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
-          <XhTagsInputItemDeleteTrigger />
-        </XhTagsInputItemPreview>
-      </XhTagsInputItem>
-      <XhTagsInputInput />
-    </XhTagsInputControl>
-  </XhTagsInputRoot>
+  <XhTagsInputRoot v-model:value="tags" label="技术栈" placeholder="回车落一个" />
   <p data-demo-output>当前：{{ tags.length ? tags.join("、") : "（无）" }}</p>
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhTagsInputRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [tags, setTags] = useState<string[]>(["Vue", "TypeScript"]);
+  return (
+    <>
+      <XhTagsInputRoot value={tags} onValueChange={details => setTags(details.value)} label="技术栈" placeholder="回车落一个" />
+      <p data-demo-output>
+        当前：
+        {tags.length ? tags.join("、") : "（无）"}
+      </p>
+    </>
+  );
+}
+```
+
 ```html
-<xh-tags-input
-  id="tags-input-basic"
-  value="Vue,TypeScript"
-  placeholder="回车落一个"
->
-  <div data-xh-part="root">
-    <label data-xh-part="label">技术栈</label>
-    <div data-xh-part="control">
-      <div data-xh-part="item" value="Vue">
-        <div data-xh-part="item-preview">
-          <span data-xh-part="item-text">Vue</span>
-          <button data-xh-part="item-delete-trigger"></button>
-        </div>
-      </div>
-      <div data-xh-part="item" value="TypeScript">
-        <div data-xh-part="item-preview">
-          <span data-xh-part="item-text">TypeScript</span>
-          <button data-xh-part="item-delete-trigger"></button>
-        </div>
-      </div>
-      <input data-xh-part="input" />
-    </div>
-  </div>
-</xh-tags-input>
+<xh-tags-input id="tags-input-basic" label="技术栈" placeholder="回车落一个"></xh-tags-input>
 <p data-demo-output>当前：<span id="tags-input-basic-value">Vue、TypeScript</span></p>
 
 <script type="module">
-  const root = document.getElementById("tags-input-basic");
-  const control = root.querySelector('[data-xh-part="control"]');
-  const input = control.querySelector('[data-xh-part="input"]');
+  // 值是数组，只走属性；标签由组件按当前值铺
+  const field = document.getElementById("tags-input-basic");
   const readout = document.getElementById("tags-input-basic-value");
-
-  // 一个标签一个节点：外壳带 value 标识身份，里面是文本与删除按钮
-  function createTag(value) {
-    const item = document.createElement("div");
-    item.dataset.xhPart = "item";
-    item.setAttribute("value", value);
-    const preview = document.createElement("div");
-    preview.dataset.xhPart = "item-preview";
-    const text = document.createElement("span");
-    text.dataset.xhPart = "item-text";
-    text.textContent = value;
-    const remove = document.createElement("button");
-    remove.dataset.xhPart = "item-delete-trigger";
-    preview.append(text, remove);
-    item.append(preview);
-    return item;
-  }
-
-  // 按当前值增删标签节点，已经在的那份原地留着
-  function renderTags(values) {
-    const alive = new Map();
-    for (const el of control.querySelectorAll('[data-xh-part="item"]')) {
-      alive.set(el.getAttribute("value"), el);
-    }
-    for (const [value, el] of alive) {
-      if (!values.includes(value)) el.remove();
-    }
-    for (const value of values) {
-      if (!alive.has(value)) control.insertBefore(createTag(value), input);
-    }
-  }
-
-  root.addEventListener("value-change", (event) => {
-    root.value = event.detail.value;
-    renderTags(event.detail.value);
+  field.defaultValue = ["Vue", "TypeScript"];
+  field.addEventListener("value-change", (event) => {
     readout.textContent = event.detail.value.join("、") || "（无）";
   });
 </script>
@@ -132,11 +70,15 @@ const tags = ref<string[]>(["Vue", "TypeScript"]);
 
 `data-scope="tags-input"`：**`root`** · `label` · **`control`** · **`input`** · `item` · `item-input` · `clear-trigger` · `count` · `hidden-input`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+次序是标题（给了 `label` 才铺）、盒、计数与表单影子：盒里先是按当前值铺的标签，再是输入框，最后是清空按钮（关掉 `clearable` 时不铺）；开了 `editable` 每个标签带编辑框，开了 `showCount` 才铺计数。标签文本缺省就是它的值，Vue 的 `item` 插槽、React 的 `renderItem`、Web Components 宿主直接子节点上的 `slot="item:<值>"` 可以接管；标题在 Web Components 里用 `slot="label"` 接管。
+
 ## 示例
 
-### 上限与粘贴拆分
+### 断词符与上限
 
-add-on-paste 使粘贴进来的一串按分隔符拆为多个标签；达到 max 后再输入再粘贴都不能加入
+delimiter 给一组时其中任何一个都断词：半角逗号、全角逗号、分号都行；add-on-paste 使粘贴进来的一串照它们拆为多个标签，多行清单的换行也算；达到 maxTags 后再输入再粘贴都不能加入
 
 ```vue
 <script setup lang="ts">
@@ -154,16 +96,19 @@ import {
 import { ref } from "vue";
 
 const tags = ref<string[]>(["Vue"]);
+
+// 任何一个都断词；随表单提交的整串用第一个拼接
+const delimiters = [",", "，", ";", "\n"];
 </script>
 
 <template>
   <XhTagsInputRoot
     v-slot="{ value, count, atMax }"
     v-model:value="tags"
-    :max="4"
+    :max-tags="4"
     add-on-paste
-    delimiter=","
-    placeholder="试试粘贴 React,Svelte,Solid"
+    :delimiter="delimiters"
+    placeholder="试试粘贴 React，Svelte;Solid"
   >
     <XhTagsInputLabel>技术栈（最多 4 个）</XhTagsInputLabel>
     <XhTagsInputControl>
@@ -181,14 +126,66 @@ const tags = ref<string[]>(["Vue"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTagsInputClearTrigger,
+  XhTagsInputControl,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+// 任何一个都断词；随表单提交的整串用第一个拼接
+const delimiters = [",", "，", ";", "\n"];
+
+export default function Demo(): ReactNode {
+  const [tags, setTags] = useState<string[]>(["Vue"]);
+
+  return (
+    <XhTagsInputRoot
+      value={tags}
+      onValueChange={details => setTags(details.value)}
+      maxTags={4}
+      addOnPaste
+      delimiter={delimiters}
+      placeholder="试试粘贴 React，Svelte;Solid"
+    >
+      {({ value, count, atMax }) => (
+        <>
+          <XhTagsInputLabel>技术栈（最多 4 个）</XhTagsInputLabel>
+          <XhTagsInputControl>
+            {value.map(t => (
+              <XhTagsInputItem key={t} value={t}>
+                <XhTagsInputItemPreview>
+                  <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                  <XhTagsInputItemDeleteTrigger />
+                </XhTagsInputItemPreview>
+              </XhTagsInputItem>
+            ))}
+            <XhTagsInputInput />
+            <XhTagsInputClearTrigger />
+          </XhTagsInputControl>
+          <span data-demo-output>{`${count} / 4${atMax ? " · 已到上限" : ""}`}</span>
+        </>
+      )}
+    </XhTagsInputRoot>
+  );
+}
+```
+
 ```html
 <xh-tags-input
   id="tags-input-max"
   value="Vue"
-  max="4"
+  max-tags="4"
   add-on-paste
-  delimiter=","
-  placeholder="试试粘贴 React,Svelte,Solid"
+  placeholder="试试粘贴 React，Svelte;Solid"
 >
   <div data-xh-part="root">
     <label data-xh-part="label">技术栈（最多 4 个）</label>
@@ -211,6 +208,9 @@ const tags = ref<string[]>(["Vue"]);
   const control = root.querySelector('[data-xh-part="control"]');
   const input = control.querySelector('[data-xh-part="input"]');
   const count = document.getElementById("tags-input-max-count");
+
+  // 一组断词符只能走 property：属性里写不下数组。任何一个都断词，随表单提交的整串用第一个拼接
+  root.delimiter = [",", "，", ";", "\n"];
 
   // 一个标签一个节点：外壳带 value 标识身份，里面是文本与删除按钮
   function createTag(value) {
@@ -298,6 +298,57 @@ const tags = ref<string[]>(["前端", "组件库", "无障碍"]);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTagsInputControl,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemInput,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [tags, setTags] = useState<string[]>(["前端", "组件库", "无障碍"]);
+
+  return (
+    <>
+      <XhTagsInputRoot
+        value={tags}
+        onValueChange={details => setTags(details.value)}
+        editable
+        placeholder="回车落一个"
+      >
+        {({ value }) => (
+          <>
+            <XhTagsInputLabel>标签</XhTagsInputLabel>
+            <XhTagsInputControl>
+              {value.map(t => (
+                <XhTagsInputItem key={t} value={t}>
+                  <XhTagsInputItemPreview>
+                    <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                    <XhTagsInputItemDeleteTrigger />
+                  </XhTagsInputItemPreview>
+                  {/* 编辑框常挂不卸载，不编辑时由组件收起 */}
+                  <XhTagsInputItemInput />
+                </XhTagsInputItem>
+              ))}
+              <XhTagsInputInput />
+            </XhTagsInputControl>
+          </>
+        )}
+      </XhTagsInputRoot>
+      <p data-demo-output>{`当前：${tags.length ? tags.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tags-input
   id="tags-input-editable"
@@ -383,104 +434,9 @@ const tags = ref<string[]>(["前端", "组件库", "无障碍"]);
 </script>
 ```
 
-### 禁用与只读
+### 形态、语气、尺寸与状态
 
-disabled 整个控件退出 Tab 序列、标签一起置灰；read-only 仍可聚焦浏览，但不能加入也不能删除，删除按钮留在原地不可按下、标签不置灰
-
-```vue
-<script setup lang="ts">
-import {
-  XhTagsInputControl,
-  XhTagsInputInput,
-  XhTagsInputItem,
-  XhTagsInputItemDeleteTrigger,
-  XhTagsInputItemPreview,
-  XhTagsInputItemText,
-  XhTagsInputLabel,
-  XhTagsInputRoot,
-} from "@xihan-ui/vue";
-</script>
-
-<template>
-  <div style="display: flex; flex-direction: column; gap: 20px; max-inline-size: 420px">
-    <XhTagsInputRoot v-slot="{ value }" :default-value="['Vue', 'Vite']" disabled>
-      <XhTagsInputLabel>禁用</XhTagsInputLabel>
-      <XhTagsInputControl>
-        <XhTagsInputItem v-for="t in value" :key="t" :value="t">
-          <XhTagsInputItemPreview>
-            <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
-            <XhTagsInputItemDeleteTrigger />
-          </XhTagsInputItemPreview>
-        </XhTagsInputItem>
-        <XhTagsInputInput />
-      </XhTagsInputControl>
-    </XhTagsInputRoot>
-
-    <XhTagsInputRoot v-slot="{ value }" :default-value="['Vue', 'Vite']" read-only>
-      <XhTagsInputLabel>只读</XhTagsInputLabel>
-      <XhTagsInputControl>
-        <XhTagsInputItem v-for="t in value" :key="t" :value="t">
-          <XhTagsInputItemPreview>
-            <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
-            <XhTagsInputItemDeleteTrigger />
-          </XhTagsInputItemPreview>
-        </XhTagsInputItem>
-        <XhTagsInputInput />
-      </XhTagsInputControl>
-    </XhTagsInputRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-direction: column; gap: 20px; max-inline-size: 420px">
-  <xh-tags-input default-value="Vue,Vite" disabled>
-    <div data-xh-part="root">
-      <label data-xh-part="label">禁用</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <div data-xh-part="item" value="Vite">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vite</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input default-value="Vue,Vite" read-only>
-    <div data-xh-part="root">
-      <label data-xh-part="label">只读</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <div data-xh-part="item" value="Vite">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vite</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-</div>
-```
-
-### 变体
-
-variant 只改变控件的颜色槽位，标签的形态按控件的面派生：subtle 控件中是描边标签，其余是淡底标签；落下标签与删除标签的行为三档一致
+variant 只改变控件的颜色槽位，标签形态按控件的面派生（subtle 中是描边标签，其余是淡底标签）；tone 与 variant 正交；size 让控件高度、胶囊与输入文字一起换档；disabled 整个控件退出 Tab 序列、标签一起置灰，read-only 仍可聚焦浏览但不能加入也不能删除、标签不置灰
 
 ```vue
 <script setup lang="ts">
@@ -496,298 +452,8 @@ import {
 } from "@xihan-ui/vue";
 
 const variants = ["outline", "subtle", "ghost"] as const;
-</script>
-
-<template>
-  <div style="display: flex; flex-direction: column; gap: 20px; max-inline-size: 420px">
-    <XhTagsInputRoot
-      v-for="v in variants"
-      :key="v"
-      v-slot="{ value }"
-      :variant="v"
-      :default-value="['Vue', 'TypeScript']"
-      placeholder="回车落一个"
-    >
-      <XhTagsInputLabel>{{ v }}</XhTagsInputLabel>
-      <XhTagsInputControl>
-        <XhTagsInputItem v-for="t in value" :key="t" :value="t">
-          <XhTagsInputItemPreview>
-            <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
-            <XhTagsInputItemDeleteTrigger />
-          </XhTagsInputItemPreview>
-        </XhTagsInputItem>
-        <XhTagsInputInput />
-      </XhTagsInputControl>
-    </XhTagsInputRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: flex; flex-direction: column; gap: 20px; max-inline-size: 420px">
-  <xh-tags-input
-    variant="outline"
-    default-value="Vue,TypeScript"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">outline</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <div data-xh-part="item" value="TypeScript">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">TypeScript</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input
-    variant="subtle"
-    default-value="Vue,TypeScript"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">subtle</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <div data-xh-part="item" value="TypeScript">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">TypeScript</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input
-    variant="ghost"
-    default-value="Vue,TypeScript"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">ghost</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <div data-xh-part="item" value="TypeScript">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">TypeScript</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-</div>
-```
-
-### 颜色
-
-tone 决定使用哪族颜色，与 variant 正交；这里固定 outline 只查看语气的差别
-
-```vue
-<script setup lang="ts">
-import {
-  XhTagsInputControl,
-  XhTagsInputInput,
-  XhTagsInputItem,
-  XhTagsInputItemDeleteTrigger,
-  XhTagsInputItemPreview,
-  XhTagsInputItemText,
-  XhTagsInputLabel,
-  XhTagsInputRoot,
-} from "@xihan-ui/vue";
 
 const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
-</script>
-
-<template>
-  <div style="display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr))">
-    <XhTagsInputRoot
-      v-for="t in tones"
-      :key="t"
-      v-slot="{ value }"
-      variant="outline"
-      :tone="t"
-      :default-value="['标签']"
-      placeholder="回车落一个"
-    >
-      <XhTagsInputLabel>{{ t }}</XhTagsInputLabel>
-      <XhTagsInputControl>
-        <XhTagsInputItem v-for="v in value" :key="v" :value="v">
-          <XhTagsInputItemPreview>
-            <XhTagsInputItemText>{{ v }}</XhTagsInputItemText>
-            <XhTagsInputItemDeleteTrigger />
-          </XhTagsInputItemPreview>
-        </XhTagsInputItem>
-        <XhTagsInputInput />
-      </XhTagsInputControl>
-    </XhTagsInputRoot>
-  </div>
-</template>
-```
-
-```html
-<div style="display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr))">
-  <xh-tags-input
-    variant="outline"
-    tone="brand"
-    default-value="标签"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">brand</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="标签">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">标签</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input
-    variant="outline"
-    tone="neutral"
-    default-value="标签"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">neutral</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="标签">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">标签</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input
-    variant="outline"
-    tone="success"
-    default-value="标签"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">success</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="标签">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">标签</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input
-    variant="outline"
-    tone="warning"
-    default-value="标签"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">warning</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="标签">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">标签</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input
-    variant="outline"
-    tone="danger"
-    default-value="标签"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">danger</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="标签">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">标签</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-
-  <xh-tags-input
-    variant="outline"
-    tone="info"
-    default-value="标签"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">info</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="标签">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">标签</span>
-            <button data-xh-part="item-delete-trigger"></button>
-          </div>
-        </div>
-        <input data-xh-part="input" />
-      </div>
-    </div>
-  </xh-tags-input>
-</div>
-```
-
-### 尺寸
-
-控件高度、胶囊与输入文字一起换档，不传 size 即默认档
-
-```vue
-<script setup lang="ts">
-import {
-  XhTagsInputControl,
-  XhTagsInputInput,
-  XhTagsInputItem,
-  XhTagsInputItemDeleteTrigger,
-  XhTagsInputItemPreview,
-  XhTagsInputItemText,
-  XhTagsInputLabel,
-  XhTagsInputRoot,
-} from "@xihan-ui/vue";
 
 // 中间一档不写 size，用 undefined 表达
 const sizes = [
@@ -795,108 +461,593 @@ const sizes = [
   { size: undefined, label: "默认" },
   { size: "lg", label: "大" },
 ] as const;
+
+const columnStyle = "display: flex; flex-direction: column; gap: var(--xh-space-5); max-inline-size: 420px";
 </script>
 
 <template>
-  <div style="display: flex; flex-direction: column; gap: 20px; max-inline-size: 420px">
-    <XhTagsInputRoot
-      v-for="s in sizes"
-      :key="s.label"
-      v-slot="{ value }"
-      :size="s.size"
-      :default-value="['Vue', 'TypeScript']"
-      placeholder="回车落一个"
-    >
-      <XhTagsInputLabel>{{ s.label }}</XhTagsInputLabel>
-      <XhTagsInputControl>
-        <XhTagsInputItem v-for="t in value" :key="t" :value="t">
-          <XhTagsInputItemPreview>
-            <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
-            <XhTagsInputItemDeleteTrigger />
-          </XhTagsInputItemPreview>
-        </XhTagsInputItem>
-        <XhTagsInputInput />
-      </XhTagsInputControl>
-    </XhTagsInputRoot>
+  <div style="display: grid; gap: var(--xh-space-8)">
+    <div :style="columnStyle">
+      <XhTagsInputRoot
+        v-for="v in variants"
+        :key="v"
+        v-slot="{ value }"
+        :variant="v"
+        :default-value="['Vue', 'TypeScript']"
+        placeholder="回车落一个"
+      >
+        <XhTagsInputLabel>{{ v }}</XhTagsInputLabel>
+        <XhTagsInputControl>
+          <XhTagsInputItem v-for="t in value" :key="t" :value="t">
+            <XhTagsInputItemPreview>
+              <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
+              <XhTagsInputItemDeleteTrigger />
+            </XhTagsInputItemPreview>
+          </XhTagsInputItem>
+          <XhTagsInputInput />
+        </XhTagsInputControl>
+      </XhTagsInputRoot>
+    </div>
+
+    <div style="display: grid; gap: var(--xh-space-4); grid-template-columns: repeat(2, minmax(0, 1fr))">
+      <XhTagsInputRoot
+        v-for="t in tones"
+        :key="t"
+        v-slot="{ value }"
+        variant="outline"
+        :tone="t"
+        :default-value="['标签']"
+        placeholder="回车落一个"
+      >
+        <XhTagsInputLabel>{{ t }}</XhTagsInputLabel>
+        <XhTagsInputControl>
+          <XhTagsInputItem v-for="v in value" :key="v" :value="v">
+            <XhTagsInputItemPreview>
+              <XhTagsInputItemText>{{ v }}</XhTagsInputItemText>
+              <XhTagsInputItemDeleteTrigger />
+            </XhTagsInputItemPreview>
+          </XhTagsInputItem>
+          <XhTagsInputInput />
+        </XhTagsInputControl>
+      </XhTagsInputRoot>
+    </div>
+
+    <div :style="columnStyle">
+      <XhTagsInputRoot
+        v-for="s in sizes"
+        :key="s.label"
+        v-slot="{ value }"
+        :size="s.size"
+        :default-value="['Vue', 'TypeScript']"
+        placeholder="回车落一个"
+      >
+        <XhTagsInputLabel>{{ s.label }}</XhTagsInputLabel>
+        <XhTagsInputControl>
+          <XhTagsInputItem v-for="t in value" :key="t" :value="t">
+            <XhTagsInputItemPreview>
+              <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
+              <XhTagsInputItemDeleteTrigger />
+            </XhTagsInputItemPreview>
+          </XhTagsInputItem>
+          <XhTagsInputInput />
+        </XhTagsInputControl>
+      </XhTagsInputRoot>
+    </div>
+
+    <div :style="columnStyle">
+      <XhTagsInputRoot v-slot="{ value }" :default-value="['Vue', 'Vite']" disabled>
+        <XhTagsInputLabel>禁用</XhTagsInputLabel>
+        <XhTagsInputControl>
+          <XhTagsInputItem v-for="t in value" :key="t" :value="t">
+            <XhTagsInputItemPreview>
+              <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
+              <XhTagsInputItemDeleteTrigger />
+            </XhTagsInputItemPreview>
+          </XhTagsInputItem>
+          <XhTagsInputInput />
+        </XhTagsInputControl>
+      </XhTagsInputRoot>
+
+      <XhTagsInputRoot v-slot="{ value }" :default-value="['Vue', 'Vite']" read-only>
+        <XhTagsInputLabel>只读</XhTagsInputLabel>
+        <XhTagsInputControl>
+          <XhTagsInputItem v-for="t in value" :key="t" :value="t">
+            <XhTagsInputItemPreview>
+              <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
+              <XhTagsInputItemDeleteTrigger />
+            </XhTagsInputItemPreview>
+          </XhTagsInputItem>
+          <XhTagsInputInput />
+        </XhTagsInputControl>
+      </XhTagsInputRoot>
+    </div>
   </div>
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhTagsInputControl,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+
+const variants = ["outline", "subtle", "ghost"] as const;
+
+const tones = ["brand", "neutral", "success", "warning", "danger", "info"] as const;
+
+// 中间一档不写 size，用 undefined 表达
+const sizes = [
+  { size: "sm", label: "小" },
+  { size: undefined, label: "默认" },
+  { size: "lg", label: "大" },
+] as const;
+
+const columnStyle: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "var(--xh-space-5)",
+  maxInlineSize: "420px",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "grid", gap: "var(--xh-space-8)" }}>
+      <div style={columnStyle}>
+        {variants.map(v => (
+          <XhTagsInputRoot
+            key={v}
+            variant={v}
+            defaultValue={["Vue", "TypeScript"]}
+            placeholder="回车落一个"
+          >
+            {({ value }) => (
+              <>
+                <XhTagsInputLabel>{v}</XhTagsInputLabel>
+                <XhTagsInputControl>
+                  {value.map(t => (
+                    <XhTagsInputItem key={t} value={t}>
+                      <XhTagsInputItemPreview>
+                        <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                        <XhTagsInputItemDeleteTrigger />
+                      </XhTagsInputItemPreview>
+                    </XhTagsInputItem>
+                  ))}
+                  <XhTagsInputInput />
+                </XhTagsInputControl>
+              </>
+            )}
+          </XhTagsInputRoot>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gap: "var(--xh-space-4)", gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+        {tones.map(t => (
+          <XhTagsInputRoot
+            key={t}
+            variant="outline"
+            tone={t}
+            defaultValue={["标签"]}
+            placeholder="回车落一个"
+          >
+            {({ value }) => (
+              <>
+                <XhTagsInputLabel>{t}</XhTagsInputLabel>
+                <XhTagsInputControl>
+                  {value.map(v => (
+                    <XhTagsInputItem key={v} value={v}>
+                      <XhTagsInputItemPreview>
+                        <XhTagsInputItemText>{v}</XhTagsInputItemText>
+                        <XhTagsInputItemDeleteTrigger />
+                      </XhTagsInputItemPreview>
+                    </XhTagsInputItem>
+                  ))}
+                  <XhTagsInputInput />
+                </XhTagsInputControl>
+              </>
+            )}
+          </XhTagsInputRoot>
+        ))}
+      </div>
+
+      <div style={columnStyle}>
+        {sizes.map(s => (
+          <XhTagsInputRoot
+            key={s.label}
+            size={s.size}
+            defaultValue={["Vue", "TypeScript"]}
+            placeholder="回车落一个"
+          >
+            {({ value }) => (
+              <>
+                <XhTagsInputLabel>{s.label}</XhTagsInputLabel>
+                <XhTagsInputControl>
+                  {value.map(t => (
+                    <XhTagsInputItem key={t} value={t}>
+                      <XhTagsInputItemPreview>
+                        <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                        <XhTagsInputItemDeleteTrigger />
+                      </XhTagsInputItemPreview>
+                    </XhTagsInputItem>
+                  ))}
+                  <XhTagsInputInput />
+                </XhTagsInputControl>
+              </>
+            )}
+          </XhTagsInputRoot>
+        ))}
+      </div>
+
+      <div style={columnStyle}>
+        <XhTagsInputRoot defaultValue={["Vue", "Vite"]} disabled>
+          {({ value }) => (
+            <>
+              <XhTagsInputLabel>禁用</XhTagsInputLabel>
+              <XhTagsInputControl>
+                {value.map(t => (
+                  <XhTagsInputItem key={t} value={t}>
+                    <XhTagsInputItemPreview>
+                      <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                      <XhTagsInputItemDeleteTrigger />
+                    </XhTagsInputItemPreview>
+                  </XhTagsInputItem>
+                ))}
+                <XhTagsInputInput />
+              </XhTagsInputControl>
+            </>
+          )}
+        </XhTagsInputRoot>
+
+        <XhTagsInputRoot defaultValue={["Vue", "Vite"]} readOnly>
+          {({ value }) => (
+            <>
+              <XhTagsInputLabel>只读</XhTagsInputLabel>
+              <XhTagsInputControl>
+                {value.map(t => (
+                  <XhTagsInputItem key={t} value={t}>
+                    <XhTagsInputItemPreview>
+                      <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                      <XhTagsInputItemDeleteTrigger />
+                    </XhTagsInputItemPreview>
+                  </XhTagsInputItem>
+                ))}
+                <XhTagsInputInput />
+              </XhTagsInputControl>
+            </>
+          )}
+        </XhTagsInputRoot>
+      </div>
+    </div>
+  );
+}
+```
+
 ```html
-<div style="display: flex; flex-direction: column; gap: 20px; max-inline-size: 420px">
-  <xh-tags-input
-    size="sm"
-    default-value="Vue,TypeScript"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">小</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
+<div style="display: grid; gap: var(--xh-space-8)">
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-5); max-inline-size: 420px">
+    <xh-tags-input
+      variant="outline"
+      default-value="Vue,TypeScript"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">outline</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
           </div>
-        </div>
-        <div data-xh-part="item" value="TypeScript">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">TypeScript</span>
-            <button data-xh-part="item-delete-trigger"></button>
+          <div data-xh-part="item" value="TypeScript">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">TypeScript</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
           </div>
+          <input data-xh-part="input" />
         </div>
-        <input data-xh-part="input" />
       </div>
-    </div>
-  </xh-tags-input>
+    </xh-tags-input>
 
-  <xh-tags-input
-    default-value="Vue,TypeScript"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">默认</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
+    <xh-tags-input
+      variant="subtle"
+      default-value="Vue,TypeScript"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">subtle</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
           </div>
-        </div>
-        <div data-xh-part="item" value="TypeScript">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">TypeScript</span>
-            <button data-xh-part="item-delete-trigger"></button>
+          <div data-xh-part="item" value="TypeScript">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">TypeScript</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
           </div>
+          <input data-xh-part="input" />
         </div>
-        <input data-xh-part="input" />
       </div>
-    </div>
-  </xh-tags-input>
+    </xh-tags-input>
 
-  <xh-tags-input
-    size="lg"
-    default-value="Vue,TypeScript"
-    placeholder="回车落一个"
-  >
-    <div data-xh-part="root">
-      <label data-xh-part="label">大</label>
-      <div data-xh-part="control">
-        <div data-xh-part="item" value="Vue">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">Vue</span>
-            <button data-xh-part="item-delete-trigger"></button>
+    <xh-tags-input
+      variant="ghost"
+      default-value="Vue,TypeScript"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">ghost</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
           </div>
-        </div>
-        <div data-xh-part="item" value="TypeScript">
-          <div data-xh-part="item-preview">
-            <span data-xh-part="item-text">TypeScript</span>
-            <button data-xh-part="item-delete-trigger"></button>
+          <div data-xh-part="item" value="TypeScript">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">TypeScript</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
           </div>
+          <input data-xh-part="input" />
         </div>
-        <input data-xh-part="input" />
       </div>
-    </div>
-  </xh-tags-input>
+    </xh-tags-input>
+  </div>
+
+  <div style="display: grid; gap: var(--xh-space-4); grid-template-columns: repeat(2, minmax(0, 1fr))">
+    <xh-tags-input
+      variant="outline"
+      tone="brand"
+      default-value="标签"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">brand</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="标签">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">标签</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input
+      variant="outline"
+      tone="neutral"
+      default-value="标签"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">neutral</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="标签">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">标签</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input
+      variant="outline"
+      tone="success"
+      default-value="标签"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">success</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="标签">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">标签</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input
+      variant="outline"
+      tone="warning"
+      default-value="标签"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">warning</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="标签">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">标签</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input
+      variant="outline"
+      tone="danger"
+      default-value="标签"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">danger</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="标签">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">标签</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input
+      variant="outline"
+      tone="info"
+      default-value="标签"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">info</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="标签">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">标签</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-5); max-inline-size: 420px">
+    <xh-tags-input
+      size="sm"
+      default-value="Vue,TypeScript"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">小</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <div data-xh-part="item" value="TypeScript">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">TypeScript</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input
+      default-value="Vue,TypeScript"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">默认</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <div data-xh-part="item" value="TypeScript">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">TypeScript</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input
+      size="lg"
+      default-value="Vue,TypeScript"
+      placeholder="回车落一个"
+    >
+      <div data-xh-part="root">
+        <label data-xh-part="label">大</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <div data-xh-part="item" value="TypeScript">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">TypeScript</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: var(--xh-space-5); max-inline-size: 420px">
+    <xh-tags-input default-value="Vue,Vite" disabled>
+      <div data-xh-part="root">
+        <label data-xh-part="label">禁用</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <div data-xh-part="item" value="Vite">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vite</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+
+    <xh-tags-input default-value="Vue,Vite" read-only>
+      <div data-xh-part="root">
+        <label data-xh-part="label">只读</label>
+        <div data-xh-part="control">
+          <div data-xh-part="item" value="Vue">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vue</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <div data-xh-part="item" value="Vite">
+            <div data-xh-part="item-preview">
+              <span data-xh-part="item-text">Vite</span>
+              <button data-xh-part="item-delete-trigger"></button>
+            </div>
+          </div>
+          <input data-xh-part="input" />
+        </div>
+      </div>
+    </xh-tags-input>
+  </div>
 </div>
 ```
 
@@ -957,6 +1108,69 @@ function onSubmit(event: Event) {
     <span data-demo-output>表单收到：{{ submitted || "（还没提交）" }}</span>
   </form>
 </template>
+```
+
+```tsx
+import type { FormEvent, ReactNode } from "react";
+import {
+  XhButton,
+  XhTagsInputControl,
+  XhTagsInputHiddenInput,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [tags, setTags] = useState<string[]>(["Vue", "TypeScript"]);
+  const [submitted, setSubmitted] = useState("");
+
+  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setSubmitted(String(data.get("skills") ?? ""));
+  }
+
+  return (
+    <form
+      style={{ display: "flex", flexDirection: "column", gap: "12px", maxInlineSize: "420px" }}
+      onSubmit={onSubmit}
+    >
+      <XhTagsInputRoot
+        value={tags}
+        onValueChange={details => setTags(details.value)}
+        name="skills"
+        delimiter=","
+        placeholder="回车落一个"
+      >
+        {({ value }) => (
+          <>
+            <XhTagsInputLabel>技术栈</XhTagsInputLabel>
+            <XhTagsInputControl>
+              {value.map(t => (
+                <XhTagsInputItem key={t} value={t}>
+                  <XhTagsInputItemPreview>
+                    <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                    <XhTagsInputItemDeleteTrigger />
+                  </XhTagsInputItemPreview>
+                </XhTagsInputItem>
+              ))}
+              <XhTagsInputInput />
+            </XhTagsInputControl>
+            <XhTagsInputHiddenInput />
+          </>
+        )}
+      </XhTagsInputRoot>
+      <XhButton type="submit" variant="outline" style={{ alignSelf: "start" }}>提交</XhButton>
+      <span data-demo-output>{`表单收到：${submitted || "（还没提交）"}`}</span>
+    </form>
+  );
+}
 ```
 
 ```html
@@ -1103,6 +1317,66 @@ function onValueChange(details: { value: string[] }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTagsInputControl,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [tags, setTags] = useState<string[]>(["#vue"]);
+
+  // 统一成小写并补上井号，重复的那一份丢掉
+  function onValueChange(details: { value: string[] }): void {
+    const next: string[] = [];
+    for (const raw of details.value) {
+      const tag = raw.trim().toLowerCase();
+      const normalized = tag.startsWith("#") ? tag : `#${tag}`;
+      if (normalized !== "#" && !next.includes(normalized)) {
+        next.push(normalized);
+      }
+    }
+    setTags(next);
+  }
+
+  return (
+    <>
+      <XhTagsInputRoot
+        value={tags}
+        onValueChange={onValueChange}
+        placeholder="打 Vue 回车，落进去的是 #vue"
+      >
+        {({ value }) => (
+          <>
+            <XhTagsInputLabel>话题</XhTagsInputLabel>
+            <XhTagsInputControl>
+              {value.map(t => (
+                <XhTagsInputItem key={t} value={t}>
+                  <XhTagsInputItemPreview>
+                    <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                    <XhTagsInputItemDeleteTrigger />
+                  </XhTagsInputItemPreview>
+                </XhTagsInputItem>
+              ))}
+              <XhTagsInputInput />
+            </XhTagsInputControl>
+          </>
+        )}
+      </XhTagsInputRoot>
+      <p data-demo-output>{`当前：${tags.length ? tags.join("、") : "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tags-input
   id="tags-input-normalize"
@@ -1178,173 +1452,9 @@ function onValueChange(details: { value: string[] }) {
 </script>
 ```
 
-### 候选词一键添加
-
-根插槽给出 addValue 与 atMax：输入框之外再开一条添加标签的路径，上限同样受控
-
-```vue
-<script setup lang="ts">
-import {
-  XhButton,
-  XhTagsInputControl,
-  XhTagsInputInput,
-  XhTagsInputItem,
-  XhTagsInputItemDeleteTrigger,
-  XhTagsInputItemPreview,
-  XhTagsInputItemText,
-  XhTagsInputLabel,
-  XhTagsInputRoot,
-} from "@xihan-ui/vue";
-import { ref } from "vue";
-
-const suggestions = ["文档", "无障碍", "设计令牌", "组件库"];
-const tags = ref<string[]>(["文档"]);
-</script>
-
-<template>
-  <XhTagsInputRoot
-    v-slot="{ value, addValue, atMax }"
-    v-model:value="tags"
-    :max="3"
-    placeholder="回车落一个"
-  >
-    <XhTagsInputLabel>话题（最多 3 个）</XhTagsInputLabel>
-    <XhTagsInputControl>
-      <XhTagsInputItem v-for="t in value" :key="t" :value="t">
-        <XhTagsInputItemPreview>
-          <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
-          <XhTagsInputItemDeleteTrigger />
-        </XhTagsInputItemPreview>
-      </XhTagsInputItem>
-      <XhTagsInputInput />
-    </XhTagsInputControl>
-    <div style="display: flex; flex-wrap: wrap; gap: 8px">
-      <XhButton
-        v-for="s in suggestions"
-        :key="s"
-        size="sm"
-        variant="outline"
-        :disabled="atMax || value.includes(s)"
-        @click="addValue(s)"
-      >
-        {{ s }}
-      </XhButton>
-    </div>
-  </XhTagsInputRoot>
-</template>
-```
-
-```html
-<xh-tags-input
-  id="tags-input-suggest"
-  value="文档"
-  max="3"
-  placeholder="回车落一个"
->
-  <div data-xh-part="root">
-    <label data-xh-part="label">话题（最多 3 个）</label>
-    <div data-xh-part="control">
-      <div data-xh-part="item" value="文档">
-        <div data-xh-part="item-preview">
-          <span data-xh-part="item-text">文档</span>
-          <button data-xh-part="item-delete-trigger"></button>
-        </div>
-      </div>
-      <input data-xh-part="input" />
-    </div>
-  </div>
-</xh-tags-input>
-
-<!-- 输入框之外的那条路：一排候选钮，点一下就落一个标签 -->
-<div id="tags-input-suggest-picks" style="display: flex; flex-wrap: wrap; gap: 8px"></div>
-
-<script type="module">
-  const host = document.getElementById("tags-input-suggest");
-  const shell = host.querySelector('[data-xh-part="root"]');
-  const control = host.querySelector('[data-xh-part="control"]');
-  const input = control.querySelector('[data-xh-part="input"]');
-  const picks = document.getElementById("tags-input-suggest-picks");
-
-  const SUGGESTIONS = ["文档", "无障碍", "设计令牌", "组件库"];
-  let values = ["文档"];
-
-  // 一个标签一个节点：外壳带 value 标识身份，里面是文本与删除按钮
-  function createTag(value) {
-    const item = document.createElement("div");
-    item.dataset.xhPart = "item";
-    item.setAttribute("value", value);
-    const preview = document.createElement("div");
-    preview.dataset.xhPart = "item-preview";
-    const text = document.createElement("span");
-    text.dataset.xhPart = "item-text";
-    text.textContent = value;
-    const remove = document.createElement("button");
-    remove.dataset.xhPart = "item-delete-trigger";
-    preview.append(text, remove);
-    item.append(preview);
-    return item;
-  }
-
-  // 按当前值增删标签节点，已经在的那份原地留着
-  function renderTags(next) {
-    const alive = new Map();
-    for (const el of control.querySelectorAll('[data-xh-part="item"]')) {
-      alive.set(el.getAttribute("value"), el);
-    }
-    for (const [value, el] of alive) {
-      if (!next.includes(value)) el.remove();
-    }
-    for (const value of next) {
-      if (!alive.has(value)) control.insertBefore(createTag(value), input);
-    }
-  }
-
-  // 禁用写在 xh-button 上而不是里面那颗原生按钮上：原生 disabled 归元素自己打
-  const picked = SUGGESTIONS.map((suggestion) => {
-    const wrapper = document.createElement("xh-button");
-    wrapper.setAttribute("size", "sm");
-    wrapper.setAttribute("variant", "outline");
-    const button = document.createElement("button");
-    button.dataset.xhPart = "root";
-    button.textContent = suggestion;
-    wrapper.append(button);
-    wrapper.addEventListener("click", () => {
-      values = [...values, suggestion];
-      host.value = values;
-      renderTags(values);
-      paintPicks();
-    });
-    picks.append(wrapper);
-    return { suggestion, wrapper };
-  });
-
-  // 顶到上限这件事由组件报在 root 的 data-at-max 上，候选钮照它一起关掉
-  function paintPicks() {
-    const atMax = shell.hasAttribute("data-at-max");
-    for (const { suggestion, wrapper } of picked) {
-      wrapper.disabled = atMax || values.includes(suggestion);
-    }
-  }
-
-  host.addEventListener("value-change", (event) => {
-    values = event.detail.value;
-    host.value = values;
-    renderTags(values);
-    paintPicks();
-  });
-
-  // data-at-max 是接线之后才落到 DOM 上的，写完值等它变了再刷一遍
-  new MutationObserver(paintPicks).observe(shell, {
-    attributes: true,
-    attributeFilter: ["data-at-max"],
-  });
-  paintPicks();
-</script>
-```
-
 ### 外部触发的输入会话
 
-输入部件平时收起，按添加后才显示并聚焦；输入时提供候选，选中即落下标签，失焦按 blur-behavior 收尾
+输入部件平时收起，按添加后才显示并聚焦；输入时提供候选，点选经根插槽的 addValue 落下标签，到 atMax 时添加按钮转为禁用，失焦按 blur-behavior 收尾
 
 ```vue
 <script setup lang="ts">
@@ -1388,7 +1498,7 @@ function options(text: string): string[] {
   <XhTagsInputRoot
     v-slot="{ value, inputValue, addValue, setInputValue, atMax }"
     v-model:value="mails"
-    :max="4"
+    :max-tags="4"
     blur-behavior="add"
     placeholder="打前缀选后缀"
   >
@@ -1433,11 +1543,109 @@ function options(text: string): string[] {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { PlusIcon } from "@xihan-ui/icons";
+import {
+  XhButton,
+  XhIcon,
+  XhTagsInputControl,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+import { useEffect, useRef, useState } from "react";
+
+const domains = ["@qq.com", "@163.com", "@gmail.com"];
+
+// 候选：拿已经打出来的前缀拼几个完整地址
+function options(text: string): string[] {
+  const prefix = text.split("@")[0] ?? "";
+  return prefix ? domains.map(domain => prefix + domain) : [];
+}
+
+export default function Demo(): ReactNode {
+  const [mails, setMails] = useState<string[]>(["hi@xihan.dev"]);
+  const [typing, setTyping] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  // 输入框由外部按钮开合，露面后焦点要自己送进去
+  useEffect(() => {
+    if (typing) {
+      input.current?.focus();
+    }
+  }, [typing]);
+
+  return (
+    <XhTagsInputRoot
+      value={mails}
+      onValueChange={details => setMails(details.value)}
+      maxTags={4}
+      blurBehavior="add"
+      placeholder="打前缀选后缀"
+    >
+      {({ value, inputValue, addValue, setInputValue, atMax }) => (
+        <>
+          <XhTagsInputLabel>通知邮箱（最多 4 个）</XhTagsInputLabel>
+          <XhTagsInputControl>
+            {value.map(t => (
+              <XhTagsInputItem key={t} value={t}>
+                <XhTagsInputItemPreview>
+                  <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                  <XhTagsInputItemDeleteTrigger />
+                </XhTagsInputItemPreview>
+              </XhTagsInputItem>
+            ))}
+            {typing
+              ? <XhTagsInputInput ref={input} onBlur={() => setTyping(false)} />
+              : (
+                  <XhButton
+                    size="sm"
+                    variant="outline"
+                    disabled={atMax}
+                    onClick={() => setTyping(true)}
+                  >
+                    <XhIcon icon={PlusIcon} />
+                    添加
+                  </XhButton>
+                )}
+          </XhTagsInputControl>
+
+          {/* 候选面板是作者自己的节点：按下不放焦点，点完把框里的半截文本清掉 */}
+          {typing && options(inputValue).length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+              {options(inputValue).map(opt => (
+                <XhButton
+                  key={opt}
+                  size="sm"
+                  variant="outline"
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => {
+                    addValue(opt);
+                    setInputValue("");
+                  }}
+                >
+                  {opt}
+                </XhButton>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </XhTagsInputRoot>
+  );
+}
+```
+
 ```html
 <xh-tags-input
   id="tags-input-custom"
   value="hi@xihan.dev"
-  max="4"
+  max-tags="4"
   blur-behavior="add"
   placeholder="打前缀选后缀"
 >
@@ -1667,6 +1875,96 @@ function onValueChange(details: { value: string[] }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTagsInputControl,
+  XhTagsInputHiddenInput,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+import { useRef, useState } from "react";
+
+interface Option {
+  value: string;
+  label: string;
+}
+
+export default function Demo(): ReactNode {
+  // 显示名与标识的对照表由宿主自己拿着，组件只认标识
+  const [options, setOptions] = useState<Option[]>([
+    { value: "u-1", label: "张三" },
+    { value: "u-2", label: "李四" },
+    { value: "u-3", label: "王五" },
+  ]);
+
+  const [value, setValue] = useState<string[]>(["u-1"]);
+  const seq = useRef(0);
+
+  function labelOf(id: string): string {
+    return options.find(option => option.value === id)?.label ?? id;
+  }
+
+  // 组件报回来的是框里打的那串文本：同名的换成它的标识，没见过的现造一条对照
+  function onValueChange(details: { value: string[] }): void {
+    const known = [...options];
+    const next: string[] = [];
+    for (const raw of details.value) {
+      const hit
+        = known.find(option => option.value === raw)
+          ?? known.find(option => option.label === raw);
+      if (hit) {
+        if (!next.includes(hit.value)) {
+          next.push(hit.value);
+        }
+        continue;
+      }
+      seq.current += 1;
+      const created = { value: `u-new-${seq.current}`, label: raw };
+      known.push(created);
+      next.push(created.value);
+    }
+    setOptions(known);
+    setValue(next);
+  }
+
+  return (
+    <>
+      <XhTagsInputRoot
+        value={value}
+        onValueChange={onValueChange}
+        name="reviewers"
+        placeholder="打名字回车"
+      >
+        {({ value: tags }) => (
+          <>
+            <XhTagsInputLabel>评审人</XhTagsInputLabel>
+            <XhTagsInputControl>
+              {tags.map(t => (
+                <XhTagsInputItem key={t} value={t}>
+                  <XhTagsInputItemPreview>
+                    <XhTagsInputItemText>{labelOf(t)}</XhTagsInputItemText>
+                    <XhTagsInputItemDeleteTrigger />
+                  </XhTagsInputItemPreview>
+                </XhTagsInputItem>
+              ))}
+              <XhTagsInputInput />
+            </XhTagsInputControl>
+            <XhTagsInputHiddenInput />
+          </>
+        )}
+      </XhTagsInputRoot>
+      <p data-demo-output>{`提交出去的是标识：${value.join(",") || "（无）"} · 框里看到的是名字：${value.map(labelOf).join("、") || "（无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tags-input
   id="tags-input-option"
@@ -1825,6 +2123,71 @@ function onTagReject(details: { tags: { tag: string; reasons: string[] }[] }) {
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhTagsInputControl,
+  XhTagsInputInput,
+  XhTagsInputItem,
+  XhTagsInputItemDeleteTrigger,
+  XhTagsInputItemPreview,
+  XhTagsInputItemText,
+  XhTagsInputLabel,
+  XhTagsInputRoot,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const reasonText: Record<string, string> = {
+  "duplicate": "已经在列表里",
+  "invalid-email": "不是邮箱地址",
+};
+
+function validate(tag: string): string | null {
+  return /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(tag) ? null : "invalid-email";
+}
+
+export default function Demo(): ReactNode {
+  const [hint, setHint] = useState("");
+
+  function onTagReject(details: { tags: { tag: string; reasons: string[] }[] }): void {
+    setHint(details.tags
+      .map(({ tag, reasons }) => `${tag}：${reasons.map(r => reasonText[r] ?? r).join("、")}`)
+      .join("；"));
+  }
+
+  return (
+    <>
+      <XhTagsInputRoot
+        defaultValue={["ada@example.com"]}
+        validate={validate}
+        placeholder="输入邮箱后回车"
+        style={{ maxInlineSize: "420px" }}
+        onTagReject={onTagReject}
+        onValueChange={() => setHint("")}
+      >
+        {({ value }) => (
+          <>
+            <XhTagsInputLabel>收件人</XhTagsInputLabel>
+            <XhTagsInputControl>
+              {value.map(t => (
+                <XhTagsInputItem key={t} value={t}>
+                  <XhTagsInputItemPreview>
+                    <XhTagsInputItemText>{t}</XhTagsInputItemText>
+                    <XhTagsInputItemDeleteTrigger />
+                  </XhTagsInputItemPreview>
+                </XhTagsInputItem>
+              ))}
+              <XhTagsInputInput />
+            </XhTagsInputControl>
+          </>
+        )}
+      </XhTagsInputRoot>
+      <p data-demo-output>{`拒收：${hint || "（暂无）"}`}</p>
+    </>
+  );
+}
+```
+
 ```html
 <xh-tags-input id="tags-input-validate" default-value="ada@example.com" placeholder="输入邮箱后回车">
   <div data-xh-part="root" style="max-inline-size: 420px">
@@ -1900,100 +2263,6 @@ function onTagReject(details: { tags: { tag: string; reasons: string[] }[] }) {
 </script>
 ```
 
-### 一组断词符
-
-delimiter 给一组时其中任何一个都断词：半角逗号、全角逗号、分号都行，粘贴多行清单时换行也算；随表单提交的整串用第一个拼接
-
-```vue
-<script setup lang="ts">
-import {
-  XhTagsInputControl,
-  XhTagsInputInput,
-  XhTagsInputItem,
-  XhTagsInputItemDeleteTrigger,
-  XhTagsInputItemPreview,
-  XhTagsInputItemText,
-  XhTagsInputLabel,
-  XhTagsInputRoot,
-} from "@xihan-ui/vue";
-
-const delimiters = [",", "，", ";", "\n"];
-</script>
-
-<template>
-  <XhTagsInputRoot
-    v-slot="{ value }"
-    :delimiter="delimiters"
-    add-on-paste
-    placeholder="试试输入 北京，上海;广州"
-    style="max-inline-size: 420px"
-  >
-    <XhTagsInputLabel>城市</XhTagsInputLabel>
-    <XhTagsInputControl>
-      <XhTagsInputItem v-for="t in value" :key="t" :value="t">
-        <XhTagsInputItemPreview>
-          <XhTagsInputItemText>{{ t }}</XhTagsInputItemText>
-          <XhTagsInputItemDeleteTrigger />
-        </XhTagsInputItemPreview>
-      </XhTagsInputItem>
-      <XhTagsInputInput />
-    </XhTagsInputControl>
-  </XhTagsInputRoot>
-</template>
-```
-
-```html
-<xh-tags-input id="tags-input-delimiters" add-on-paste placeholder="试试输入 北京，上海;广州">
-  <div data-xh-part="root" style="max-inline-size: 420px">
-    <label data-xh-part="label">城市</label>
-    <div data-xh-part="control">
-      <input data-xh-part="input" />
-    </div>
-  </div>
-</xh-tags-input>
-
-<script type="module">
-  const root = document.getElementById("tags-input-delimiters");
-  const control = root.querySelector('[data-xh-part="control"]');
-  const input = control.querySelector('[data-xh-part="input"]');
-
-  // 一组断词符只能走 property：属性里写不下数组
-  root.delimiter = [",", "，", ";", "\n"];
-
-  // 一个标签一个节点：外壳带 value 标识身份，里面是文本与删除按钮
-  function createTag(value) {
-    const item = document.createElement("div");
-    item.dataset.xhPart = "item";
-    item.setAttribute("value", value);
-    const preview = document.createElement("div");
-    preview.dataset.xhPart = "item-preview";
-    const text = document.createElement("span");
-    text.dataset.xhPart = "item-text";
-    text.textContent = value;
-    const remove = document.createElement("button");
-    remove.dataset.xhPart = "item-delete-trigger";
-    preview.append(text, remove);
-    item.append(preview);
-    return item;
-  }
-
-  // 按当前值增删标签节点，已经在的那份原地留着
-  root.addEventListener("value-change", (event) => {
-    const values = event.detail.value;
-    const alive = new Map();
-    for (const el of control.querySelectorAll('[data-xh-part="item"]')) {
-      alive.set(el.getAttribute("value"), el);
-    }
-    for (const [value, el] of alive) {
-      if (!values.includes(value)) el.remove();
-    }
-    for (const value of values) {
-      if (!alive.has(value)) control.insertBefore(createTag(value), input);
-    }
-  });
-</script>
-```
-
 ## 设计指引
 
 ### 何时使用
@@ -2008,16 +2277,13 @@ const delimiters = [",", "，", ";", "\n"];
 
 ### 特性
 
-- 不写结构时按标准结构铺出标题、盒里按当前值铺的标签与输入框、清空按钮、计数与表单影子（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`），三端出自同一个结构函数：`label` 给标题文字，开了 `editable` 每个标签带编辑框，开了 `showCount` 才铺计数。标签文本缺省就是它的值，Vue 的 `item` 插槽、React 的 `renderItem`、Web Components 宿主直接子节点上的 `slot="item:<值>"` 可以接管；标题在 Web Components 里用 `slot="label"` 接管。
-- `delimiter` 与 `addOnPaste` 一起处理粘贴拆分；`delimiter` 给一组时其中任何一个都断词（如半角与全角逗号），提交串用第一个。
-- `validate` 逐个判定新标签，返回拒绝码即拒收：这一次提交整体不生效、文本留在框里；拒收的标签连同原因（重复、放不下或自定义码）经 `onTagReject` 报告。
+- 清空按钮缺省开着，一下清掉全部标签与文本；`clearable` 写 `false` 即关掉，逐个删除照旧可用。
+- `delimiter` 与 `addOnPaste` 一起处理粘贴拆分。
+- `validate` 逐个判定新标签；拒收的标签连同原因（重复、放不下或自定义码）经 `onTagReject` 报告。
 - 标签是一个集合：已有的标签再输入一次照常被消费、值不变，只报一笔 `duplicate`。
 - 每个标签都是库内的 tag：预览、文字与删除按钮就是它的 root、label 与 close-trigger，语气与尺寸随控件，形态按控件的面派生。
-- `editable` 让已有标签双击就地修改。
-- `max` 与 `allowOverflow` 成对：超出上限时拒绝还是标记。
-- 标签的值可以是对象，不限于字符串。
-- `showCount` 显示计数部件，数字取 `count` 与 `max`，达到上限与越界各换一档颜色。
-- `required` 经 `aria-required` 上报必填。
+- 标签的值恒为字符串；要显示对象的其它字段，按这个字符串去查自己的数据。
+- 计数顶到 `maxTags`（含越界）时换成警示色。
 - 标签增删有进退场：首次渲染时已有的标签直接呈现，新落下的淡入、同一批按到达顺序错开，删掉的在原处淡出，其余标签滑到新位置。标签照常按值渲染，删掉即卸载，不必为退场改写法。
 
 ### 组合
@@ -2029,11 +2295,6 @@ const delimiters = [",", "，", ";", "\n"];
 - 入库前统一规范化（去空白、转小写），否则同一个词会出现多份。
 - 说明使用哪个键成词，否则用户会持续输入空格。
 
-### 反模式
-
-- 不去重，同一个标签可以重复添加。
-- 标签无法删除。
-
 ## API 参考
 
 ### 产物
@@ -2041,8 +2302,8 @@ const delimiters = [",", "，", ";", "\n"];
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-tags-input>` |
-| Vue 组件 | `XhTagsInputClearTrigger` `XhTagsInputControl` `XhTagsInputCount` `XhTagsInputHiddenInput` `XhTagsInputInput` `XhTagsInputItem` `XhTagsInputItemDeleteTrigger` `XhTagsInputItemInput` `XhTagsInputItemPreview` `XhTagsInputItemText` `XhTagsInputLabel` `XhTagsInputRoot` |
-| 组合式函数 | `useTagsInput` |
+| Vue / React 组件 | `XhTagsInputClearTrigger` `XhTagsInputControl` `XhTagsInputCount` `XhTagsInputHiddenInput` `XhTagsInputInput` `XhTagsInputItem` `XhTagsInputItemDeleteTrigger` `XhTagsInputItemInput` `XhTagsInputItemPreview` `XhTagsInputItemText` `XhTagsInputLabel` `XhTagsInputRoot` |
+| Vue 组合式函数 | `useTagsInput` |
 | 状态机 | `tagsInputMachine` |
 | 皮肤 | `@xihan-ui/styles/tags-input.css` |
 
@@ -2056,12 +2317,13 @@ const delimiters = [",", "，", ";", "\n"];
 | `defaultValue` | `string[]` |  | 非受控初始标签集合。 |
 | `inputValue` | `string` |  | 受控输入文本；与 value 各自独立受控。 |
 | `defaultInputValue` | `string` |  | 非受控初始输入文本。 |
-| `max` | `number` |  | 标签数量上限。默认不限；写 0 表示不允许添加任何标签。 |
-| `allowOverflow` | `boolean` |  | 允许超过 max。 关闭（默认）：到达上限后本次输入整体不生效，文本原样留在框中，不静默丢弃。 开启：照常添加，只在 root / control 上输出 data-overflowing 供样式与提示使用。 |
+| `maxTags` | `number` |  | 标签数量上限。默认不限；写 0 表示不允许添加任何标签。 |
+| `allowOverflow` | `boolean` |  | 允许超过 maxTags。 关闭（默认）：到达上限后本次输入整体不生效，文本原样留在框中，不静默丢弃。 开启：照常添加，只在 root / control 上输出 data-overflowing 供样式与提示使用。 |
 | `disabled` | `boolean` |  |  |
 | `readOnly` | `boolean` |  |  |
 | `required` | `boolean` |  | 必填标注：经 aria-required 上报，星号由外层的字段壳绘制。 |
 | `invalid` | `boolean` |  |  |
+| `clearable` | `boolean` |  | 清空能力，默认开启：有标签或框里有文本、且可编辑时露出清空按钮。 写 false 即关掉：清空按钮恒带 hidden 收起、标准结构不再铺它，api.clear() 也被拦下；逐个删除照旧可用。 |
 | `showCount` | `boolean` |  | 显示计数部件：关闭时 count 部件带 hidden 收起。 |
 | `name` | `string` |  | 表单字段名；提供后 hidden-input 才带 name，此时整份标签按 delimiter 拼接为一串提交。 |
 | `placeholder` | `string` |  |  |
@@ -2081,12 +2343,12 @@ const delimiters = [",", "，", ";", "\n"];
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
 | `value-change` | `TagsInputValueChangeDetails` | 标签集合变化；detail 为 `{ value: string[] }` |
-| `clear` | `` | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
+| `clear` | — | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 | `input-value-change` | `TagsInputInputValueChangeDetails` | 输入文本变化；detail 为 `{ inputValue: string }` |
 | `tag-reject` | `TagsInputTagRejectDetails` | 提交里有标签没进集合（重复、到了上限或被 validate 拒收）；detail 为 `{ tags: { tag, reasons }[] }` |
 
@@ -2121,7 +2383,7 @@ const delimiters = [",", "，", ";", "\n"];
 
 **事件**：`VALUE.SET` · `TAG.ADD` · `VALUE.CLEAR` · `INPUT.CHANGE` · `INPUT.COMMIT` · `INPUT.BLUR` · `TAG.HIGHLIGHT` · `TAG.DELETE` · `TAG.EDIT` · `EDIT.CHANGE` · `EDIT.SUBMIT` · `EDIT.CANCEL` · `ITEM.FOCUS_LOST` · `FORM.RESET` · `PRESS.START` · `PRESS.END` · `LIST.TRACKED`
 
-**判据**：`canEdit` · `canEditTag` · `canDeleteWithPrev` · `hasHighlightTarget` · `canPress` · `isEditRejected` · `isBlurEditRejected`
+**判据**：`canEdit` · `canClear` · `canEditTag` · `canDeleteWithPrev` · `hasHighlightTarget` · `canPress` · `isEditRejected` · `isBlurEditRejected`
 
 ### connect API
 
@@ -2137,17 +2399,18 @@ const delimiters = [",", "，", ";", "\n"];
 | `readOnly` | `boolean` |  |
 | `required` | `boolean` |  |
 | `invalid` | `boolean` |  |
-| `max` | `number \| undefined` | 标签个数的上限；未设 max 时为 undefined，此时只渲染当前个数。 |
+| `maxTags` | `number \| undefined` | 标签个数的上限；未设 maxTags 时为 undefined，此时只渲染当前个数。 |
 | `showCount` | `boolean` | 计数部件当前是否显示（开启了 showCount）。 |
-| `atMax` | `boolean` | 已到达 max：无法再添加（allowOverflow 开启时只是提示，不拦截）。 |
-| `overflow` | `boolean` | 已超过 max（只有 allowOverflow 开启时才可能为真）。 |
+| `atMax` | `boolean` | 已到达 maxTags：无法再添加（allowOverflow 开启时只是提示，不拦截）。 |
+| `overflow` | `boolean` | 已超过 maxTags（只有 allowOverflow 开启时才可能为真）。 |
+| `clearable` | `boolean` | 清空能力是否开启（clearable 没写成 false）。 |
 | `highlightedValue` | `string \| null` | 光标停留的标签；不在标签间移动时为 null。 |
 | `editedValue` | `string \| null` | 正被就地改写的标签；不在编辑态时为 null。 |
-| `canClear` | `boolean` | 清空按钮当前是否可用（可编辑，且标签或输入文本至少有一项）。 |
-| `setValue` | `(next: string[]) => void` | 整份替换，去重去空白，不受 max 约束。 |
-| `addValue` | `(next: string) => void` | 追加一个标签，受 max、allowOverflow 与 validate 约束。 |
+| `canClear` | `boolean` | 清空按钮当前是否可用（开着 clearable、可编辑，且标签或输入文本至少有一项）。 |
+| `setValue` | `(next: string[]) => void` | 整份替换，去重去空白，不受 maxTags 约束。 |
+| `addValue` | `(next: string) => void` | 追加一个标签，受 maxTags、allowOverflow 与 validate 约束。 |
 | `deleteValue` | `(value: string) => void` |  |
-| `clear` | `() => void` |  |
+| `clear` | `() => void` | 发起清空意图，受 canClear 约束；无条件清空用 setValue([]) 与 setInputValue('')。 |
 | `setInputValue` | `(next: string) => void` |  |
 | `highlight` | `(value: string \| null) => void` | 把光标移到某个标签上；传 null 即交回输入框。 |
 | `edit` | `(value: string) => void` | 进入就地编辑；未开启 editable 时被守卫拦截。 |
@@ -2161,7 +2424,7 @@ const delimiters = [",", "，", ";", "\n"];
 | `getItemDeleteTriggerProps` | `(item: TagsInputItemProps) => T['button']` | 删除按钮：所在标签那份 tag 的 close-trigger，不占 Tab 位；禁用与只读时保留位置、原生 disabled。 |
 | `getItemInputProps` | `(item: TagsInputItemProps) => T['input']` |  |
 | `getClearTriggerProps` | `() => T['button']` |  |
-| `getCountProps` | `() => T['element']` | 计数部件：承载 count / max 两个数字，未开启 showCount 时带 hidden 收起。 |
+| `getCountProps` | `() => T['element']` | 计数部件：承载 count / maxTags 两个数字，未开启 showCount 时带 hidden 收起。 |
 | `getHiddenInputProps` | `() => T['input']` |  |
 
 ## 无障碍
@@ -2185,7 +2448,7 @@ const delimiters = [",", "，", ";", "\n"];
 | `Enter` | 已有标签被高亮, editable 开启 | 就地编辑这个标签，焦点进编辑框并整段选中 |
 | `Enter` | focus in item-input（就地编辑中） | 提交改写；改成空白等于删掉这个标签，改成另一个已有标签则并成一个。焦点交回输入框；被 validate 拒收时留在编辑框里 |
 | `Escape` | focus in item-input（就地编辑中） | 撤销这次改写，标签保持原样，焦点交回输入框 |
-| `Enter` / `Space` | held in clear-trigger, 有标签或框里有文本, not disabled/readOnly | 按住期间清空按钮投影 data-pressed，与指针 :active 同一副按压面；抬起或失焦撤下，清空后按钮藏起一并撤下。清空按钮不占 Tab 位，键盘这一路只在焦点落到它身上时有面 |
+| `Enter` / `Space` | held in clear-trigger, 有标签或框里有文本, clearable 未关, not disabled/readOnly | 按住期间清空按钮投影 data-pressed，与指针 :active 同一副按压面；抬起或失焦撤下，清空后按钮藏起一并撤下。清空按钮不占 Tab 位，键盘这一路只在焦点落到它身上时有面 |
 
 ### ARIA
 
@@ -2195,11 +2458,11 @@ const delimiters = [",", "，", ";", "\n"];
 | --- | --- | --- |
 | `control` | `aria-disabled` | 'true' \| 'false' |
 | `control` | `aria-label` | props.ariaLabel |
-| `control` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `control` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `control` | `role` | 'group' |
 | `input` | `aria-invalid` | 'true' \| 'false' |
 | `input` | `aria-label` | props.ariaLabel |
-| `input` | `aria-labelledby` | `label` 部件的 id \| undefined |
+| `input` | `aria-labelledby` | `label` 部件的 id（条件成立时才出现） |
 | `input` | `aria-required` | 'true' \| 'false' |
 | `item-input` | `aria-label` | label.editTagInput(item.value) |
 | `clear-trigger` | `aria-label` | label.clearTrigger |
@@ -2228,7 +2491,7 @@ const delimiters = [",", "，", ";", "\n"];
 | `root` | `data-required` | ''（条件成立时才出现） |
 | `root` | `data-size` | props.size |
 | `root` | `data-tone` | props.tone |
-| `root` | `data-variant` | props.variant |
+| `root` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `label` | `data-disabled` | ''（条件成立时才出现） |
 | `control` | `data-at-max` | ''（条件成立时才出现） |
 | `control` | `data-disabled` | ''（条件成立时才出现） |
@@ -2237,7 +2500,7 @@ const delimiters = [",", "，", ";", "\n"];
 | `control` | `data-invalid` | ''（条件成立时才出现） |
 | `control` | `data-overflowing` | ''（条件成立时才出现） |
 | `control` | `data-readonly` | ''（条件成立时才出现） |
-| `control` | `data-variant` | props.variant |
+| `control` | `data-variant` | 'outline' \| 'subtle' \| 'ghost' |
 | `control` | `data-xh-action-owner` | '' |
 | `control` | `data-xh-field-chrome` | '' |
 | `control` | `data-xh-field-layout` | 'multi-tag' |
@@ -2261,6 +2524,7 @@ const delimiters = [",", "，", ";", "\n"];
 | `clear-trigger` | `data-xh-action-profile` | 'field-inset' |
 | `clear-trigger` | `data-xh-action-size` | props.size |
 | `clear-trigger` | `data-xh-action-variant` | 'ghost' |
+| `clear-trigger` | `data-xh-glyph` | '' |
 | `count` | `data-at-max` | ''（条件成立时才出现） |
 | `count` | `data-disabled` | ''（条件成立时才出现） |
 
@@ -2271,13 +2535,13 @@ const delimiters = [",", "，", ";", "\n"];
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-tags-input-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | tags-input 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-tags-input-action-bg-active` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | tags-input 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-tags-input-action-bg` | `clear-trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-rest` | tags-input 的 clear-trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
 | `--xh-tags-input-action-bg-hover` | `clear-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | tags-input 的 clear-trigger 部件 background-color 覆盖槽。 |
-| `--xh-tags-input-action-fg` | `clear-trigger` | `color` | `default` | `--xh-fg-field-clear` | tags-input 的 clear-trigger 部件 color 覆盖槽。 |
+| `--xh-tags-input-action-bg-pressed` | `clear-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | tags-input 的 clear-trigger 部件 background-color 覆盖槽。 |
+| `--xh-tags-input-action-fg` | `clear-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-field-clear` | tags-input 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-tags-input-action-fg-hover` | `clear-trigger` | `color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-fg-default` | tags-input 的 clear-trigger 部件 color 覆盖槽。 |
 | `--xh-tags-input-action-font-size` | `clear-trigger` | `font-size` | `default` | `--xh-text-secondary-size` | tags-input 的 clear-trigger 部件 font-size 覆盖槽。 |
-| `--xh-tags-input-action-radius` | `clear-trigger` | `border-radius` | `default` | `--xh-shape-circle` | tags-input 的 clear-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-tags-input-action-radius` | `clear-trigger` | `border-radius` | `default`<br>`xh-action-profile=field-inset` | `--xh-shape-circle` | tags-input 的 clear-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-tags-input-action-size` | `clear-trigger` | `block-size`<br>`inline-size`<br>`min-inline-size` | `default`<br>`xh-action-profile=field-inset` | `--xh-_action-profile-visual-size` | tags-input 的 clear-trigger 部件 block-size、inline-size、min-inline-size 覆盖槽。 |
 | `--xh-tags-input-control-bg` | `control` | `background-color` | `xh-field-chrome` | `--xh-_field-variant-bg-rest` | tags-input 的 control 部件 background-color 覆盖槽。 |
 | `--xh-tags-input-control-bg-disabled` | `control` | `background-color` | `disabled`<br>`xh-field-chrome` | `--xh-_field-variant-bg-disabled` | tags-input 的 control 部件 background-color 覆盖槽。 |

@@ -62,6 +62,49 @@ const panels: Record<string, Array<{ href: string; title: string; description: s
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhNavigationMenuLink, XhNavigationMenuRoot } from "@xihan-ui/react";
+
+const entries = [
+  { value: "products", label: "产品" },
+  { value: "docs", label: "文档" },
+  { value: "resources", label: "资源" },
+];
+const panels: Record<string, Array<{ href: string; title: string; description: string }>> = {
+  products: [
+    { href: "#/products/headless", title: "无头内核", description: "框架无关的行为与状态" },
+    { href: "#/products/adapters", title: "多端适配器", description: "Vue、React 与 Web Components" },
+  ],
+  docs: [
+    { href: "#/docs/guide", title: "快速开始", description: "安装并创建第一个组件" },
+    { href: "#/docs/components", title: "组件文档", description: "浏览组件与 API" },
+  ],
+  resources: [
+    { href: "#/resources/themes", title: "主题", description: "令牌与视觉定制" },
+    { href: "#/resources/examples", title: "示例", description: "常见界面组合" },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(720px, 100%)", paddingBlockEnd: "180px" }}>
+      <XhNavigationMenuRoot
+        collection={entries}
+        renderPanel={node => panels[node.value]?.map(item => (
+          <XhNavigationMenuLink key={item.href} href={item.href} style={{ alignItems: "flex-start" }}>
+            <span style={{ display: "grid", gap: "2px" }}>
+              <strong>{item.title}</strong>
+              <span style={{ color: "var(--xh-fg-muted)" }}>{item.description}</span>
+            </span>
+          </XhNavigationMenuLink>
+        ))}
+      />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: min(720px, 100%); padding-block-end: 180px">
   <xh-navigation-menu style="display: contents">
@@ -82,6 +125,12 @@ const panels: Record<string, Array<{ href: string; title: string; description: s
 加粗的是必需部件。
 
 `data-scope="navigation-menu"`：**`root`** · **`list`** · **`item`** · `trigger` · `trigger-indicator` · `content` · `branch-trigger` · `branch-indicator` · `branch-content` · **`link`** · `indicator` · `viewport`
+
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+列表里一项一个 li，带 `href` 的入口是直达链接，其余是入口按钮（文字取 `label`）加紧跟其后的面板，面板按 `children` 铺链接与子级（开关里是文字与展开方向标记）；列表末尾是指示条。面板内容可由 `panel` 插槽整块接管（Web Components 用宿主直接子节点 `slot="panel:<值>"`）。
+
+标准结构不铺的部件：`trigger-indicator` · `viewport`。
 
 ## 示例
 
@@ -131,6 +180,46 @@ const panels: Record<string, Array<{ href: string; label: string }>> = {
     </XhNavigationMenuRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhNavigationMenuLink, XhNavigationMenuRoot } from "@xihan-ui/react";
+
+const entries = [
+  { value: "system", label: "系统管理" },
+  { value: "monitor", label: "运行监控" },
+  { value: "tool", label: "系统工具" },
+];
+
+const panels: Record<string, Array<{ href: string; label: string }>> = {
+  system: [
+    { href: "#/system/user", label: "用户" },
+    { href: "#/system/role", label: "角色" },
+  ],
+  monitor: [
+    { href: "#/monitor/online", label: "在线用户" },
+    { href: "#/monitor/job", label: "定时任务" },
+  ],
+  tool: [{ href: "#/tool/codegen", label: "代码生成" }],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(480px, 100%)", paddingBlockEnd: "40px" }}>
+      <XhNavigationMenuRoot
+        collection={entries}
+        orientation="vertical"
+        style={{ inlineSize: "180px" }}
+        renderPanel={node => panels[node.value]?.map(l => (
+          <XhNavigationMenuLink key={l.href} href={l.href}>
+            {l.label}
+          </XhNavigationMenuLink>
+        ))}
+      />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -206,6 +295,43 @@ const panels: Record<string, Array<{ href: string; label: string }>> = {
     </XhNavigationMenuRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhNavigationMenuLink, XhNavigationMenuRoot } from "@xihan-ui/react";
+
+const entries = [
+  { value: "products", label: "产品" },
+  { value: "docs", label: "文档" },
+  { value: "changelog", label: "更新日志", href: "#/changelog" },
+];
+
+const panels: Record<string, Array<{ href: string; label: string }>> = {
+  products: [
+    { href: "#/products/runtime", label: "运行时内核" },
+    { href: "#/products/vue", label: "Vue 适配器" },
+  ],
+  docs: [
+    { href: "#/docs/guide", label: "上手指南" },
+    { href: "#/docs/anatomy", label: "部件解剖" },
+  ],
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(640px, 100%)", paddingBlockEnd: "150px" }}>
+      <XhNavigationMenuRoot
+        collection={entries}
+        renderPanel={node => panels[node.value]?.map(l => (
+          <XhNavigationMenuLink key={l.href} href={l.href}>
+            {l.label}
+          </XhNavigationMenuLink>
+        ))}
+      />
+    </div>
+  );
+}
 ```
 
 ```html
@@ -310,6 +436,74 @@ const groups = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhNavigationMenuContent,
+  XhNavigationMenuItem,
+  XhNavigationMenuLink,
+  XhNavigationMenuList,
+  XhNavigationMenuRoot,
+  XhNavigationMenuTrigger,
+  XhNavigationMenuViewport,
+} from "@xihan-ui/react";
+
+const groups = [
+  {
+    value: "products",
+    label: "产品",
+    links: [
+      { href: "#/products/runtime", label: "运行时内核" },
+      { href: "#/products/vue", label: "Vue 适配器" },
+      { href: "#/products/wc", label: "Web Components 适配器" },
+    ],
+  },
+  {
+    value: "docs",
+    label: "文档",
+    links: [{ href: "#/docs/guide", label: "上手指南" }],
+  },
+  {
+    value: "about",
+    label: "关于",
+    links: [
+      { href: "#/about/team", label: "团队" },
+      { href: "#/about/contact", label: "联系我们" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(640px, 100%)", paddingBlockEnd: "180px" }}>
+      <XhNavigationMenuRoot>
+        <XhNavigationMenuList>
+          {groups.map(g => (
+            <XhNavigationMenuItem key={g.value}>
+              <XhNavigationMenuTrigger value={g.value}>
+                {g.label}
+              </XhNavigationMenuTrigger>
+            </XhNavigationMenuItem>
+          ))}
+        </XhNavigationMenuList>
+
+        <XhNavigationMenuViewport>
+          {groups.map(g => (
+            <XhNavigationMenuContent key={g.value} value={g.value}>
+              {g.links.map(l => (
+                <XhNavigationMenuLink key={l.href} href={l.href}>
+                  {l.label}
+                </XhNavigationMenuLink>
+              ))}
+            </XhNavigationMenuContent>
+          ))}
+        </XhNavigationMenuViewport>
+      </XhNavigationMenuRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: min(640px, 100%); padding-block-end: 180px">
   <xh-navigation-menu style="display: contents">
@@ -396,6 +590,54 @@ const entries = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhNavigationMenuRoot } from "@xihan-ui/react";
+
+const entries = [
+  {
+    value: "products",
+    label: "产品",
+    children: [
+      { value: "overview", label: "产品概览", href: "#/products" },
+      {
+        value: "adapters",
+        label: "框架适配器",
+        children: [
+          { value: "vue", label: "Vue", href: "#/products/vue" },
+          { value: "react", label: "React", href: "#/products/react" },
+          { value: "wc", label: "Web Components", href: "#/products/wc" },
+        ],
+      },
+      {
+        value: "tools",
+        label: "开发工具",
+        children: [
+          { value: "cli", label: "命令行", href: "#/products/cli" },
+          { value: "figma", label: "设计插件", href: "#/products/figma" },
+        ],
+      },
+    ],
+  },
+  {
+    value: "docs",
+    label: "文档",
+    children: [
+      { value: "guide", label: "上手指南", href: "#/docs/guide" },
+      { value: "components", label: "组件文档", href: "#/docs/components" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(640px, 100%)", paddingBlockEnd: "260px" }}>
+      <XhNavigationMenuRoot collection={entries} />
+    </div>
+  );
+}
+```
+
 ```html
 <div style="inline-size: min(640px, 100%); padding-block-end: 260px">
   <xh-navigation-menu style="display: contents">
@@ -446,14 +688,11 @@ const entries = [
 
 ### 特性
 
-- 支持横向和竖向排列、延迟展开与键盘导航。
-- 没有子级的入口可直接渲染为链接。
-- 不写结构时照标准结构铺：列表里一项一个 li，带 `href` 的入口是直达链接，其余是入口按钮（文字取 `label`）加紧跟其后的面板，面板按 `children` 铺链接与子级（开关里是文字与展开方向标记）；列表末尾是指示条。Vue / React 不写默认插槽与 Web Components 不写部件（或只写 root）时生成的节点出自同一个结构函数；面板内容可由 `panel` 插槽整块接管（Web Components 用宿主直接子节点 `slot="panel:<值>"`）。入口里的方向标记与共享面板外壳要手写结构时自己摆。
-- 面板里的条目可以再带一层子级：`branch-trigger` 展开紧跟其后的 `branch-content`，行尾的 `branch-indicator` 随之转向下方。同一张面板只展开一枝；子级是面板里的一段，不另起浮层、不动高度、不播展开动画。
+- 面板里的条目可以再带一层子级：`branch-trigger` 展开紧跟其后的 `branch-content`，行尾的 `branch-indicator` 随之转向下方。子级是面板里的一段，不另起浮层、不动高度、不播展开动画。
 - 每次展开面板都按当前页重新落定子级：当前页链接所在的那一枝展开，其余收起，打开面板就看得到自己在哪。
-- 给了 `collection` 又没写结构时，入口的 `children` 铺成面板，面板条目的 `children` 铺成一枝子级；子级里只放带 `href` 的链接，不再往下嵌套。`value` 全树唯一，不合法的嵌套当场报错。
+- `value` 全树唯一，不合法的嵌套当场报错。
 - `viewport` 可让所有面板在同一位置切换。
-- 当前链接使用 `aria-current="page"`，并自带一条静态指示线（横排的直达链接贴底边，竖排与面板里的链接贴起始缘）；`indicator` 部件指的是开着的面板，两者各说各的。
+- 当前链接自带一条静态指示线（横排的直达链接贴底边，竖排与面板里的链接贴起始缘）；`indicator` 部件指的是开着的面板，两者各说各的。
 
 ### 组合
 
@@ -463,7 +702,7 @@ const entries = [
 
 - Vue / React 的 `link`（直达链接与面板里的链接）缺省渲染 `<a>`，`href` 由作者写或取自 `collection`。接客户端路由时给 `XhNavigationMenuLink` 加 `asChild`，把路由链接放进去当唯一的子节点：部件属性与按压接线合到它渲出的元素上，跳转交给路由，点击后照常收起面板；子节点不是恰好一个元素时直接报错。
 - 当前页由作者按路由判定后写 `current`。
-- Web Components 不需要 asChild：`link` 本来就是作者写的节点，元素只往它身上写属性与监听、不替换它。路由库自己的链接元素，或自行拦截点击的 `<a>`，直接标 `data-xh-part="link"` 即可。
+- Web Components 不需要 `asChild`：路由库的链接元素或自行拦截点击的 `<a>` 直接标 `data-xh-part="link"`（与 Vue / React 的差异见[asChild 与事件取消](../adapters/#aschild-与事件取消)）。
 
 ```vue
 <XhNavigationMenuLink :current="route.path === '/docs'" as-child>
@@ -484,8 +723,7 @@ const entries = [
 
 ### 反模式
 
-- 不要在导航面板中放置表单或一次性命令。
-- 不要在窄屏中强行保留完整横向导航。
+- 不要在导航面板中放置表单。
 
 ## API 参考
 
@@ -494,8 +732,8 @@ const entries = [
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-navigation-menu>` |
-| Vue 组件 | `XhNavigationMenuBranchContent` `XhNavigationMenuBranchIndicator` `XhNavigationMenuBranchTrigger` `XhNavigationMenuContent` `XhNavigationMenuIndicator` `XhNavigationMenuItem` `XhNavigationMenuLink` `XhNavigationMenuList` `XhNavigationMenuRoot` `XhNavigationMenuTrigger` `XhNavigationMenuTriggerIndicator` `XhNavigationMenuViewport` |
-| 组合式函数 | `useNavigationMenu` |
+| Vue / React 组件 | `XhNavigationMenuBranchContent` `XhNavigationMenuBranchIndicator` `XhNavigationMenuBranchTrigger` `XhNavigationMenuContent` `XhNavigationMenuIndicator` `XhNavigationMenuItem` `XhNavigationMenuLink` `XhNavigationMenuList` `XhNavigationMenuRoot` `XhNavigationMenuTrigger` `XhNavigationMenuTriggerIndicator` `XhNavigationMenuViewport` |
+| Vue 组合式函数 | `useNavigationMenu` |
 | 状态机 | `navigationMenuMachine` |
 | 皮肤 | `@xihan-ui/styles/navigation-menu.css` |
 
@@ -507,8 +745,8 @@ const entries = [
 | `value` | `string \| null` |  | 当前展开项，提供即受控；null 表示全部收起。 |
 | `defaultValue` | `string \| null` |  |  |
 | `orientation` | `Orientation` |  | 方向键轴向，默认 horizontal。 |
-| `delayDuration` | `number` |  | 悬停 / 聚焦到 trigger 后等待多久才展开，默认 200ms。 |
-| `skipDelayDuration` | `number` |  | 收起之后的静默窗口，默认 300ms；窗口内再次触及任意 trigger 直接展开。 |
+| `openDelay` | `number` |  | 悬停 / 聚焦到 trigger 后等待多久才展开，默认 200ms。 |
+| `skipDelay` | `number` |  | 收起之后的静默窗口，默认 300ms；窗口内再次触及任意 trigger 直接展开。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
 | `disabled` | `boolean` |  | 整套导航禁用：所有入口都为 aria-disabled，面板不再展开。 |
@@ -532,7 +770,7 @@ const entries = [
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -577,7 +815,7 @@ const entries = [
 
 **状态**：`idle` · `opening` · `skipping`
 
-**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.delayDuration` · `after.skipDelayDuration` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS`
+**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS`
 
 **判据**：`hasValue` · `isCurrent` · `shouldKeepOpen` · `canPress`
 
@@ -616,11 +854,11 @@ const entries = [
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
 | `Enter` / `Space` | held on trigger / branch-trigger / link, 导航未禁用且条目未禁用 | 按住期间入口、子级开关或面板链接投影 data-pressed，与指针 :active 同一副按压面；抬起或失焦撤下，子级开关与链接随面板收起一并撤下。开合与激活语义照旧由这一次按键承担 |
-| `ArrowRight` / `ArrowDown` | focus in trigger, 按键与 orientation 同轴 | 焦点移到下一个 trigger（禁用项跳过、尽头按 loop 回绕）；随后的自动展开走 delayDuration |
+| `ArrowRight` / `ArrowDown` | focus in trigger, 按键与 orientation 同轴 | 焦点移到下一个 trigger（禁用项跳过、尽头按 loop 回绕）；随后的自动展开走 openDelay |
 | `ArrowLeft` / `ArrowUp` | focus in trigger, 按键与 orientation 同轴 | 焦点移到上一个 trigger |
 | `Home` | focus in trigger | 焦点移到首个可停留 trigger |
 | `End` | focus in trigger | 焦点移到末个可停留 trigger |
-| `Enter` / `Space` | focus in trigger, not disabled | 立即展开对应面板（不走 delayDuration）；面板是自动弹出来的那一次不收起，再按一次才收起 |
+| `Enter` / `Space` | focus in trigger, not disabled | 立即展开对应面板（不走 openDelay）；面板是自动弹出来的那一次不收起，再按一次才收起 |
 | `Enter` / `Space` | focus in branch-trigger, not disabled | 展开或收起面板里的这一枝子级，焦点留在开关上；同一张面板只展开一枝，展开这一枝时另一枝收起。子级紧跟在开关之后，展开后 Tab 走进去，收着时带 hidden 被整段跳过 |
 | `Escape` | focus in 展开的 branch-content | 只收起这一枝子级并把焦点归还它的 branch-trigger，面板仍开着；再按一次 Escape 才收起面板 |
 | `Escape` | open, 焦点不在展开的 branch-content 里 | 收起面板并把焦点归还对应 trigger；静默窗口内这一次归还不会把面板重新弹出来 |
@@ -637,7 +875,7 @@ const entries = [
 | `trigger` | `aria-disabled` | 'true' \| 'false' |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger-indicator` | `aria-hidden` | 'true' |
-| `content` | `aria-hidden` | !isOpen \|\| undefined |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `content` | `aria-labelledby` | `trigger` 部件的 id |
 | `content` | `role` | 'group' |
 | `branch-trigger` | `aria-controls` | `branch-content` 部件的 id |
@@ -646,12 +884,11 @@ const entries = [
 | `branch-indicator` | `aria-hidden` | 'true' |
 | `branch-content` | `aria-labelledby` | `branch-trigger` 部件的 id |
 | `branch-content` | `role` | 'group' |
-| `link` | `aria-current` | 'page' \| undefined |
+| `link` | `aria-current` | 'page'（条件成立时才出现） |
 | `indicator` | `aria-hidden` | 'true' |
-| `viewport` | `aria-hidden` | !open \|\| undefined |
+| `viewport` | `aria-hidden` | 'true'（条件成立时才出现） |
 
-- 子级开关是原生按钮，`aria-expanded` / `aria-controls` 指向子级；子级收着时带 `hidden`、被 Tab 整段跳过，展开后 Tab 顺着文档序走进去。
-- 焦点在子级里按 Escape 只收起这一枝、焦点回到它的开关，再按一次才收起面板。
+- 子级开关是原生按钮，`aria-expanded` / `aria-controls` 指向子级。
 
 ## 样式参考
 
@@ -667,24 +904,25 @@ const entries = [
 
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
-| `root` | `data-orientation` | props.orientation |
+| `root` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `root` | `data-tone` | props.tone |
-| `list` | `data-orientation` | props.orientation |
+| `list` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `trigger` | `data-disabled` | ''（条件成立时才出现） |
 | `trigger` | `data-in-path` | ''（条件成立时才出现） |
-| `trigger` | `data-orientation` | props.orientation |
+| `trigger` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `trigger` | `data-state` | 'open' \| 'closed' |
 | `trigger` | `data-xh-collection-context` | 'nav' |
 | `trigger` | `data-xh-collection-item` | '' |
 | `trigger` | `data-xh-collection-size` | props.size |
 | `trigger-indicator` | `data-disabled` | ''（条件成立时才出现） |
-| `trigger-indicator` | `data-orientation` | props.orientation |
+| `trigger-indicator` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `trigger-indicator` | `data-state` | 'open' \| 'closed' |
+| `trigger-indicator` | `data-xh-glyph` | '' |
 | `content` | `data-instant` | ''（条件成立时才出现） |
-| `content` | `data-orientation` | props.orientation |
+| `content` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-switching` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-disabled` | ''（条件成立时才出现） |
@@ -694,6 +932,7 @@ const entries = [
 | `branch-trigger` | `data-xh-collection-item` | '' |
 | `branch-trigger` | `data-xh-collection-size` | props.size |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
+| `branch-indicator` | `data-xh-glyph` | '' |
 | `branch-content` | `data-state` | 'open' \| 'closed' |
 | `link` | `data-current` | ''（条件成立时才出现） |
 | `link` | `data-pressed` | ''（条件成立时才出现） |
@@ -701,11 +940,11 @@ const entries = [
 | `link` | `data-xh-collection-item` | '' |
 | `link` | `data-xh-collection-size` | props.size |
 | `indicator` | `data-instant` | ''（条件成立时才出现） |
-| `indicator` | `data-orientation` | props.orientation |
+| `indicator` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `indicator` | `data-state` | 'open' \| 'closed' |
 | `indicator` | `data-value` | context.get('value') |
 | `viewport` | `data-instant` | ''（条件成立时才出现） |
-| `viewport` | `data-orientation` | props.orientation |
+| `viewport` | `data-orientation` | 'horizontal' \| 'vertical' |
 | `viewport` | `data-state` | 'open' \| 'closed' |
 
 <!-- xh-component-tokens:start -->
@@ -731,7 +970,7 @@ const entries = [
 | `--xh-navigation-menu-font-size` | `root`<br>`trigger` | `font-size` | `default` | `--xh-_navigation-menu-font-size` | navigation-menu 的 root、trigger 部件 font-size 覆盖槽。 |
 | `--xh-navigation-menu-gap` | `list` | `gap` | `default` | `--xh-space-1` | navigation-menu 的 list 部件 gap 覆盖槽。 |
 | `--xh-navigation-menu-icon-size` | `root` | `--xh-icon-size` | `default`<br>`size=lg`<br>`size=sm` | `--xh-glyph-size-lg`<br>`--xh-glyph-size-md`<br>`--xh-glyph-size-sm` | navigation-menu 的 root 部件 --xh-icon-size 覆盖槽。 |
-| `--xh-navigation-menu-indicator-color` | `indicator`<br>`link` | `background` | `current`<br>`default` | `--xh-_navigation-menu-accent` | navigation-menu 的 indicator、link 部件 background 覆盖槽。 |
+| `--xh-navigation-menu-indicator-bg` | `indicator`<br>`link` | `background` | `current`<br>`default` | `--xh-_navigation-menu-accent` | navigation-menu 的 indicator、link 部件 background 覆盖槽。 |
 | `--xh-navigation-menu-indicator-radius` | `indicator`<br>`link` | `border-radius` | `current`<br>`default` | `--xh-shape-pill` | navigation-menu 的 indicator、link 部件 border-radius 覆盖槽。 |
 | `--xh-navigation-menu-indicator-thickness` | `indicator`<br>`item`<br>`link`<br>`list` | `block-size`<br>`inline-size`<br>`inset-block-end` | `current`<br>`default`<br>`orientation=horizontal`<br>`orientation=vertical` | `--xh-stroke-thick` | navigation-menu 的 indicator、item、link、list 部件 block-size、inline-size、inset-block-end 覆盖槽。 |
 | `--xh-navigation-menu-layer` | `content`<br>`viewport` | `z-index` | `default` | `--xh-_layer` | navigation-menu 的 content、viewport 部件 z-index 覆盖槽。 |
@@ -744,8 +983,8 @@ const entries = [
 | `--xh-navigation-menu-link-px` | `branch-trigger`<br>`link` | `padding-inline` | `default` | `--xh-_navigation-menu-link-px` | navigation-menu 的 branch-trigger、link 部件 padding-inline 覆盖槽。 |
 | `--xh-navigation-menu-link-py` | `branch-trigger`<br>`link` | `padding-block` | `default` | `--xh-_navigation-menu-link-py` | navigation-menu 的 branch-trigger、link 部件 padding-block 覆盖槽。 |
 | `--xh-navigation-menu-link-radius` | `branch-trigger`<br>`link` | `border-radius` | `default` | `--xh-shape-control` | navigation-menu 的 branch-trigger、link 部件 border-radius 覆盖槽。 |
-| `--xh-navigation-menu-trigger-bg-active` | `trigger` | `background-color` | `in-path`<br>`xh-collection-context=nav` | `--xh-_navigation-menu-highlight-bg` | navigation-menu 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-navigation-menu-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`error`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-_navigation-menu-highlight-bg` | navigation-menu 的 trigger 部件 background-color 覆盖槽。 |
+| `--xh-navigation-menu-trigger-bg-open` | `trigger` | `background-color` | `in-path`<br>`xh-collection-context=nav` | `--xh-_navigation-menu-highlight-bg` | navigation-menu 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-navigation-menu-trigger-bg-pressed` | `trigger` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-bg-subtle-hover` | navigation-menu 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-navigation-menu-trigger-fg` | `trigger` | `color` | `default`<br>`xh-collection-context=nav` | `--xh-fg-muted` | navigation-menu 的 trigger 部件 color 覆盖槽。 |
 | `--xh-navigation-menu-trigger-font-weight` | `trigger` | `font-weight` | `default`<br>`xh-collection-context=nav` | `--xh-font-weight-regular` | navigation-menu 的 trigger 部件 font-weight 覆盖槽。 |

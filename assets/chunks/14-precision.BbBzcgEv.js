@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`number-field-precision`),t=document.getElementById(`number-field-precision-value`);e.addEventListener(`value-change`,n=>{e.value=n.detail.value,t.textContent=n.detail.value})}export{e as default};

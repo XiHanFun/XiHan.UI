@@ -42,6 +42,41 @@ const EDGES = ["e", "s", "se"] as const;
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const EDGES = ["e", "s", "se"] as const;
+
+export default function Demo(): ReactNode {
+  const [dimensions, setDimensions] = useState({ width: 260, height: 140 });
+
+  return (
+    <div style={{ padding: "12px" }}>
+      <XhResizableRoot
+        dimensions={dimensions}
+        onDimensionsChange={details => setDimensions(details.dimensions)}
+        minWidth={120}
+        minHeight={80}
+        maxWidth={480}
+        aria-label="可调整尺寸的占位区块"
+        style={{
+          borderRadius: "var(--xh-shape-surface)",
+          background: "var(--xh-bg-subtle)",
+          padding: "16px",
+        }}
+      >
+        <span data-demo-block data-tone="warning" style={{ "--xh-demo-block-block-size": "100%", "--xh-demo-block-min-block-size": "100%" } as CSSProperties} />
+        {EDGES.map(edge => (
+          <XhResizableHandle key={edge} edge={edge} />
+        ))}
+      </XhResizableRoot>
+    </div>
+  );
+}
+```
+
 ```html
 <div style="padding: 12px">
   <xh-resizable default-dimensions="260x140" edges="e,s,se" min-width="120" min-height="80" max-width="480" aria-label="可调整尺寸的占位区块">
@@ -89,6 +124,39 @@ const EDGES = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
     <XhResizableHandle v-for="edge in EDGES" :key="edge" :edge="edge" />
   </XhResizableRoot>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const EDGES = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
+
+export default function Demo(): ReactNode {
+  const [dimensions, setDimensions] = useState({ width: 240, height: 120 });
+
+  return (
+    <XhResizableRoot
+      dimensions={dimensions}
+      onDimensionsChange={details => setDimensions(details.dimensions)}
+      edges={[...EDGES]}
+      minWidth={120}
+      minHeight={80}
+      aria-label="支持全部边缘的占位区块"
+      style={{
+        borderRadius: "var(--xh-shape-surface)",
+        background: "var(--xh-bg-subtle)",
+        padding: "16px",
+      }}
+    >
+      <span data-demo-block data-tone="info" style={{ "--xh-demo-block-block-size": "100%", "--xh-demo-block-min-block-size": "100%" } as CSSProperties} />
+      {EDGES.map(edge => (
+        <XhResizableHandle key={edge} edge={edge} />
+      ))}
+    </XhResizableRoot>
+  );
+}
 ```
 
 ```html
@@ -148,6 +216,66 @@ const snapped = ref({ width: 240, height: 120 });
     </div>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+const EDGES = ["e", "s", "se"] as const;
+
+export default function Demo(): ReactNode {
+  const [ratio, setRatio] = useState({ width: 240, height: 135 });
+  const [snapped, setSnapped] = useState({ width: 240, height: 120 });
+
+  return (
+    <div style={{ display: "grid", gap: "24px" }}>
+      <div>
+        <p style={{ marginBottom: "8px" }}>16:9 宽高比</p>
+        <XhResizableRoot
+          dimensions={ratio}
+          onDimensionsChange={details => setRatio(details.dimensions)}
+          aspectRatio={16 / 9}
+          edges={[...EDGES]}
+          minWidth={160}
+          style={{
+            borderRadius: "var(--xh-shape-surface)",
+            background: "var(--xh-bg-subtle)",
+            padding: "16px",
+          }}
+        >
+          <span>{`${Math.round(ratio.width)} × ${Math.round(ratio.height)}`}</span>
+          {EDGES.map(edge => (
+            <XhResizableHandle key={edge} edge={edge} />
+          ))}
+        </XhResizableRoot>
+      </div>
+
+      <div>
+        <p style={{ marginBottom: "8px" }}>40px 步进</p>
+        <XhResizableRoot
+          dimensions={snapped}
+          onDimensionsChange={details => setSnapped(details.dimensions)}
+          step={40}
+          edges={[...EDGES]}
+          minWidth={120}
+          minHeight={80}
+          style={{
+            borderRadius: "var(--xh-shape-surface)",
+            background: "var(--xh-bg-subtle)",
+            padding: "16px",
+          }}
+        >
+          <span>{`${snapped.width} × ${snapped.height}`}</span>
+          {EDGES.map(edge => (
+            <XhResizableHandle key={edge} edge={edge} />
+          ))}
+        </XhResizableRoot>
+      </div>
+    </div>
+  );
+}
 ```
 
 ```html
@@ -231,6 +359,33 @@ import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/vue";
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/react";
+
+const EDGES = ["e", "s", "se"] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <XhResizableRoot
+      disabled
+      defaultDimensions={{ width: 240, height: 120 }}
+      aria-label="已锁定尺寸的占位区块"
+      style={{
+        borderRadius: "var(--xh-shape-surface)",
+        background: "var(--xh-bg-subtle)",
+        padding: "16px",
+      }}
+    >
+      <span data-demo-block data-tone="neutral" style={{ "--xh-demo-block-block-size": "100%", "--xh-demo-block-min-block-size": "100%" } as CSSProperties} />
+      {EDGES.map(edge => (
+        <XhResizableHandle key={edge} edge={edge} />
+      ))}
+    </XhResizableRoot>
+  );
+}
+```
+
 ```html
 <xh-resizable disabled default-dimensions="240x120" aria-label="已锁定尺寸的占位区块">
   <div
@@ -288,8 +443,8 @@ import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/vue";
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-resizable>` |
-| Vue 组件 | `XhResizableHandle` `XhResizableRoot` |
-| 组合式函数 | `useResizable` |
+| Vue / React 组件 | `XhResizableHandle` `XhResizableRoot` |
+| Vue 组合式函数 | `useResizable` |
 | 状态机 | `resizableMachine` |
 | 皮肤 | `@xihan-ui/styles/resizable.css` |
 
@@ -316,7 +471,7 @@ import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/vue";
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
@@ -393,7 +548,7 @@ import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/vue";
 | `handle` | `aria-disabled` | 'false' \| 'true' |
 | `handle` | `aria-label` | translations.handle(edge) |
 | `handle` | `aria-orientation` | 'horizontal' \| 'vertical' |
-| `handle` | `aria-valuenow` | Math.round(edge === 'n' \|\| edge === 's' ? dimensions.… |
+| `handle` | `aria-valuenow` | 数值 |
 | `handle` | `role` | 'separator' |
 
 ## 样式参考
@@ -411,10 +566,10 @@ import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/vue";
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-disabled` | ''（条件成立时才出现） |
-| `root` | `data-edge` | context.get('activeEdge') |
+| `root` | `data-edge` | 'n' \| 's' \| 'e' \| 'w' \| 'ne' \| 'nw' \| 'se' \| 'sw'（条件成立时才出现） |
 | `root` | `data-resizing` | ''（条件成立时才出现） |
 | `handle` | `data-disabled` | ''（条件成立时才出现） |
-| `handle` | `data-edge` | edge |
+| `handle` | `data-edge` | 'n' \| 's' \| 'e' \| 'w' \| 'ne' \| 'nw' \| 'se' \| 'sw' |
 | `handle` | `data-resizing` | ''（条件成立时才出现） |
 
 <!-- xh-component-tokens:start -->
@@ -428,8 +583,8 @@ import { XhResizableHandle, XhResizableRoot } from "@xihan-ui/vue";
 | `--xh-resizable-corner-inset` | `handle` | `inset-block-end`<br>`inset-block-start`<br>`inset-inline-end`<br>`inset-inline-start` | `edge=ne`<br>`edge=nw`<br>`edge=se`<br>`edge=sw` | `0` | resizable 的 handle 部件 inset-block-end、inset-block-start、inset-inline-end、inset-inline-start 覆盖槽。 |
 | `--xh-resizable-grip` | `handle` | `block-size`<br>`inline-size`<br>`inset-block`<br>`inset-inline` | `edge=e`<br>`edge=n`<br>`edge=s`<br>`edge=w` | `--xh-space-2` | resizable 的 handle 部件 block-size、inline-size、inset-block、inset-inline 覆盖槽。 |
 | `--xh-resizable-handle-bg` | `handle` | `background`<br>`border` | `default`<br>`edge=ne`<br>`edge=nw`<br>`edge=se`<br>`edge=sw`<br>`is([data-edge='ne'], [data-edge='nw'], [data-edge='se'], [data-edge='sw'])` | `--xh-fg-default` | resizable 的 handle 部件 background、border 覆盖槽。 |
-| `--xh-resizable-handle-bg-active` | `handle` | `background`<br>`border` | `edge=ne`<br>`edge=nw`<br>`edge=se`<br>`edge=sw`<br>`is([data-edge='ne'], [data-edge='nw'], [data-edge='se'], [data-edge='sw'])`<br>`resizing` | `--xh-bg-brand` | resizable 的 handle 部件 background、border 覆盖槽。 |
 | `--xh-resizable-handle-bg-hover` | `handle` | `background`<br>`border` | `edge=ne`<br>`edge=nw`<br>`edge=se`<br>`edge=sw`<br>`hover`<br>`is([data-edge='ne'], [data-edge='nw'], [data-edge='se'], [data-edge='sw'])` | `--xh-fg-default` | resizable 的 handle 部件 background、border 覆盖槽。 |
+| `--xh-resizable-handle-bg-resizing` | `handle` | `background`<br>`border` | `edge=ne`<br>`edge=nw`<br>`edge=se`<br>`edge=sw`<br>`is([data-edge='ne'], [data-edge='nw'], [data-edge='se'], [data-edge='sw'])`<br>`resizing` | `--xh-bg-brand` | resizable 的 handle 部件 background、border 覆盖槽。 |
 | `--xh-resizable-handle-radius` | `handle` | `border-radius` | `default` | `--xh-shape-pill` | resizable 的 handle 部件 border-radius 覆盖槽。 |
 | `--xh-resizable-indicator-inset` | `handle` | `inset-block-end`<br>`inset-block-start`<br>`inset-inline-end`<br>`inset-inline-start` | `edge=e`<br>`edge=n`<br>`edge=s`<br>`edge=w` | `0` | resizable 的 handle 部件 inset-block-end、inset-block-start、inset-inline-end、inset-inline-start 覆盖槽。 |
 | `--xh-resizable-indicator-length` | `handle` | `block-size`<br>`inline-size` | `edge=e`<br>`edge=n`<br>`edge=s`<br>`edge=w`<br>`is([data-edge='e'], [data-edge='w'])`<br>`is([data-edge='n'], [data-edge='s'])` | `--xh-space-8` | resizable 的 handle 部件 block-size、inline-size 覆盖槽。 |

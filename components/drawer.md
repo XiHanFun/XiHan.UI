@@ -35,13 +35,46 @@ import {
     <XhDrawerContent>
       <XhDrawerTitle>筛选条件</XhDrawerTitle>
       <XhDrawerDescription>
-        面板贴住右边，这是 side 的默认值。
+        面板贴住右边，这是 placement 的默认值。
       </XhDrawerDescription>
       <XhButton variant="solid" @click="setOpen(false)">应用并关闭</XhButton>
       <XhDrawerCloseTrigger />
     </XhDrawerContent>
   </XhDrawerRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerRoot,
+  XhDrawerTitle,
+  XhDrawerTrigger,
+} from "@xihan-ui/react";
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDrawerRoot translations={{ close: "关闭" }}>
+      {({ setOpen }) => (
+        <>
+          <XhDrawerTrigger>打开抽屉</XhDrawerTrigger>
+          <XhDrawerContent>
+            <XhDrawerTitle>筛选条件</XhDrawerTitle>
+            <XhDrawerDescription>
+              面板贴住右边，这是 placement 的默认值。
+            </XhDrawerDescription>
+            <XhButton variant="solid" onClick={() => setOpen(false)}>应用并关闭</XhButton>
+            <XhDrawerCloseTrigger />
+          </XhDrawerContent>
+        </>
+      )}
+    </XhDrawerRoot>
+  );
+}
 ```
 
 ```html
@@ -52,7 +85,7 @@ import {
     <div data-xh-part="positioner">
       <div data-xh-part="content">
         <h2 data-xh-part="title">筛选条件</h2>
-        <p data-xh-part="description">面板贴住右边，这是 side 的默认值。</p>
+        <p data-xh-part="description">面板贴住右边，这是 placement 的默认值。</p>
         <xh-button variant="solid">
           <button data-xh-part="root" data-dismiss>应用并关闭</button>
         </xh-button>
@@ -81,11 +114,17 @@ import {
 
 `data-scope="drawer"`：**`root`** · `trigger` · `backdrop` · `positioner` · **`content`** · `header` · `title` · `description` · `body` · `footer` · `confirm-trigger` · `cancel-trigger` · `close-trigger` · `resize-trigger`
 
+**标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
+
+- 页头取 `title`、`description`，触发器取触发器文字（Vue 是 `trigger-text`，React 是 `trigger`，Web Components 是 `title-text`、`description`、`trigger-text` 三个属性）；没给触发器文字也没写触发器插槽时不铺触发器，开合交给受控的 `open`。
+- 页脚铺取消与确定两颗钮；`actions` 换成只有确定（`alert`）或不铺（`none`），`confirmText` / `cancelText` 改字，缺省取语言包里 `translations.drawer` 的 `ok` / `cancel`。
+- 正文与整段页脚经 `body`、`footer` 插槽给出（React 是同名属性，Web Components 是 `slot="body"` / `slot="footer"` 的节点）；`resizable` 时 content 末尾补一根改尺把手。一个组件加三个 prop 就是一个确认抽屉。
+
 ## 示例
 
 ### 贴边方向
 
-side 只写为 data-side，面板贴在哪条边由皮肤按该值决定；root 与 content 报告的是同一条边
+placement 只写为 data-placement，面板贴在哪条边由皮肤按该值决定；root 与 content 报告的是同一条边
 
 ```vue
 <script setup lang="ts">
@@ -111,15 +150,15 @@ const sides = [
     <XhDrawerRoot
       v-for="s in sides"
       :key="s.value"
-      v-slot="{ side }"
-      :side="s.value"
+      v-slot="{ placement }"
+      :placement="s.value"
       :translations="{ close: '关闭' }"
     >
       <XhDrawerTrigger>{{ s.label }}</XhDrawerTrigger>
       <XhDrawerContent>
         <XhDrawerTitle>{{ s.label }}抽屉</XhDrawerTitle>
         <XhDrawerDescription>
-          当前 data-side 是 {{ side }}。
+          当前 data-placement 是 {{ placement }}。
         </XhDrawerDescription>
         <XhDrawerCloseTrigger />
       </XhDrawerContent>
@@ -128,58 +167,100 @@ const sides = [
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerRoot,
+  XhDrawerTitle,
+  XhDrawerTrigger,
+} from "@xihan-ui/react";
+
+const sides = [
+  { value: "left", label: "左侧" },
+  { value: "right", label: "右侧" },
+  { value: "top", label: "顶部" },
+  { value: "bottom", label: "底部" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+      {sides.map(s => (
+        <XhDrawerRoot key={s.value} placement={s.value} translations={{ close: "关闭" }}>
+          {({ placement }) => (
+            <>
+              <XhDrawerTrigger>{s.label}</XhDrawerTrigger>
+              <XhDrawerContent>
+                <XhDrawerTitle>{`${s.label}抽屉`}</XhDrawerTitle>
+                <XhDrawerDescription>
+                  {`当前 data-placement 是 ${placement}。`}
+                </XhDrawerDescription>
+                <XhDrawerCloseTrigger />
+              </XhDrawerContent>
+            </>
+          )}
+        </XhDrawerRoot>
+      ))}
+    </div>
+  );
+}
+```
+
 ```html
 <div id="drawer-sides" style="display: flex; flex-wrap: wrap; gap: 12px">
-  <xh-drawer side="left">
+  <xh-drawer placement="left">
     <div data-xh-part="root">
       <button data-xh-part="trigger">左侧</button>
       <div data-xh-part="backdrop"></div>
       <div data-xh-part="positioner">
         <div data-xh-part="content">
           <h2 data-xh-part="title">左侧抽屉</h2>
-          <p data-xh-part="description">当前 data-side 是 left。</p>
+          <p data-xh-part="description">当前 data-placement 是 left。</p>
           <button data-xh-part="close-trigger"></button>
         </div>
       </div>
     </div>
   </xh-drawer>
 
-  <xh-drawer side="right">
+  <xh-drawer placement="right">
     <div data-xh-part="root">
       <button data-xh-part="trigger">右侧</button>
       <div data-xh-part="backdrop"></div>
       <div data-xh-part="positioner">
         <div data-xh-part="content">
           <h2 data-xh-part="title">右侧抽屉</h2>
-          <p data-xh-part="description">当前 data-side 是 right。</p>
+          <p data-xh-part="description">当前 data-placement 是 right。</p>
           <button data-xh-part="close-trigger"></button>
         </div>
       </div>
     </div>
   </xh-drawer>
 
-  <xh-drawer side="top">
+  <xh-drawer placement="top">
     <div data-xh-part="root">
       <button data-xh-part="trigger">顶部</button>
       <div data-xh-part="backdrop"></div>
       <div data-xh-part="positioner">
         <div data-xh-part="content">
           <h2 data-xh-part="title">顶部抽屉</h2>
-          <p data-xh-part="description">当前 data-side 是 top。</p>
+          <p data-xh-part="description">当前 data-placement 是 top。</p>
           <button data-xh-part="close-trigger"></button>
         </div>
       </div>
     </div>
   </xh-drawer>
 
-  <xh-drawer side="bottom">
+  <xh-drawer placement="bottom">
     <div data-xh-part="root">
       <button data-xh-part="trigger">底部</button>
       <div data-xh-part="backdrop"></div>
       <div data-xh-part="positioner">
         <div data-xh-part="content">
           <h2 data-xh-part="title">底部抽屉</h2>
-          <p data-xh-part="description">当前 data-side 是 bottom。</p>
+          <p data-xh-part="description">当前 data-placement 是 bottom。</p>
           <button data-xh-part="close-trigger"></button>
         </div>
       </div>
@@ -215,7 +296,7 @@ const open = ref(false);
 </script>
 
 <template>
-  <XhDrawerRoot v-model:open="open" side="left" :translations="{ close: '关闭' }">
+  <XhDrawerRoot v-model:open="open" placement="left" :translations="{ close: '关闭' }">
     <XhButton variant="solid" @click="open = true">打开左侧抽屉</XhButton>
     <XhDrawerContent>
       <XhDrawerTitle>受控抽屉</XhDrawerTitle>
@@ -229,8 +310,46 @@ const open = ref(false);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerRoot,
+  XhDrawerTitle,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <XhDrawerRoot
+        open={open}
+        placement="left"
+        translations={{ close: "关闭" }}
+        onOpenChange={details => setOpen(details.open)}
+      >
+        <XhButton variant="solid" onClick={() => setOpen(true)}>打开左侧抽屉</XhButton>
+        <XhDrawerContent>
+          <XhDrawerTitle>受控抽屉</XhDrawerTitle>
+          <XhDrawerDescription>
+            这里没有 trigger，开合完全跟着外面那颗按钮与 open 走。
+          </XhDrawerDescription>
+          <XhDrawerCloseTrigger />
+        </XhDrawerContent>
+      </XhDrawerRoot>
+      <span data-demo-output>{`当前：${open ? "展开" : "收起"}`}</span>
+    </>
+  );
+}
+```
+
 ```html
-<xh-drawer id="drawer-controlled" open="false" side="left">
+<xh-drawer id="drawer-controlled" open="false" placement="left">
   <div data-xh-part="root">
     <xh-button id="drawer-controlled-open" variant="solid">
       <button data-xh-part="root">打开左侧抽屉</button>
@@ -312,6 +431,50 @@ const sizes = [
     </XhDrawerRoot>
   </div>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerRoot,
+  XhDrawerTitle,
+  XhDrawerTrigger,
+} from "@xihan-ui/react";
+
+// 中间档不传 size，缺省即中档
+const sizes = [
+  { key: "sm", size: "sm", label: "sm 薄" },
+  { key: "md", size: undefined, label: "缺省" },
+  { key: "lg", size: "lg", label: "lg 厚" },
+] as const;
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+      {sizes.map(s => (
+        <XhDrawerRoot key={s.key} size={s.size} translations={{ close: "关闭" }}>
+          {({ setOpen }) => (
+            <>
+              <XhDrawerTrigger>{s.label}</XhDrawerTrigger>
+              <XhDrawerContent>
+                <XhDrawerTitle>{`${s.label}抽屉`}</XhDrawerTitle>
+                <XhDrawerDescription>
+                  面板贴住右边，三档只有厚度不同。
+                </XhDrawerDescription>
+                <XhButton variant="solid" onClick={() => setOpen(false)}>关闭</XhButton>
+                <XhDrawerCloseTrigger />
+              </XhDrawerContent>
+            </>
+          )}
+        </XhDrawerRoot>
+      ))}
+    </div>
+  );
+}
 ```
 
 ```html
@@ -437,6 +600,60 @@ const records = Array.from({ length: 24 }, (_, i) => ({
 </template>
 ```
 
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhButton,
+  XhDrawerBody,
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerFooter,
+  XhDrawerHeader,
+  XhDrawerRoot,
+  XhDrawerTitle,
+  XhDrawerTrigger,
+} from "@xihan-ui/react";
+
+const records = Array.from({ length: 24 }, (_, i) => ({
+  id: i + 1,
+  text: `第 ${i + 1} 条操作记录`,
+}));
+
+const row: CSSProperties = {
+  margin: 0,
+  padding: "8px 0",
+  borderBlockEnd: "var(--xh-stroke-thin) solid var(--xh-border-subtle)",
+};
+
+export default function Demo(): ReactNode {
+  return (
+    <XhDrawerRoot translations={{ close: "关闭" }}>
+      {({ setOpen }) => (
+        <>
+          <XhDrawerTrigger>查看操作记录</XhDrawerTrigger>
+          <XhDrawerContent>
+            <XhDrawerHeader>
+              <XhDrawerTitle>操作记录</XhDrawerTitle>
+              <XhDrawerDescription>{`共 ${records.length} 条，往下翻。`}</XhDrawerDescription>
+            </XhDrawerHeader>
+            <XhDrawerBody>
+              {records.map(r => (
+                <p key={r.id} style={row}>{r.text}</p>
+              ))}
+            </XhDrawerBody>
+            <XhDrawerFooter>
+              <XhButton variant="solid" onClick={() => setOpen(false)}>看完了</XhButton>
+            </XhDrawerFooter>
+            <XhDrawerCloseTrigger />
+          </XhDrawerContent>
+        </>
+      )}
+    </XhDrawerRoot>
+  );
+}
+```
+
 ```html
 <xh-drawer id="drawer-scroll">
   <div data-xh-part="root">
@@ -536,6 +753,59 @@ function discard() {
     </XhDrawerContent>
   </XhDrawerRoot>
 </template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerRoot,
+  XhDrawerTitle,
+  XhDrawerTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  // 展开意图照单全收，收起意图先扣下来，等下面那两颗按钮表态
+  function onOpenChange(details: { open: boolean }): void {
+    setAsking(!details.open);
+    if (details.open)
+      setOpen(true);
+  }
+
+  function discard(): void {
+    setAsking(false);
+    setOpen(false);
+  }
+
+  return (
+    <XhDrawerRoot open={open} translations={{ close: "关闭" }} onOpenChange={onOpenChange}>
+      <XhDrawerTrigger>编辑草稿</XhDrawerTrigger>
+      <XhDrawerContent>
+        <XhDrawerTitle>编辑草稿</XhDrawerTitle>
+        <XhDrawerDescription>
+          这里假定草稿一直有未保存的改动，任何一次收起意图都要先问一句。
+        </XhDrawerDescription>
+        <p style={{ margin: 0 }}>
+          {asking ? "改动还没保存，确定丢掉吗？" : "试试按 Escape、点面板外，或者按右上角的叉。"}
+        </p>
+        {asking && (
+          <div style={{ display: "flex", gap: "8px" }}>
+            <XhButton variant="outline" onClick={() => setAsking(false)}>继续编辑</XhButton>
+            <XhButton variant="solid" onClick={discard}>丢弃并关闭</XhButton>
+          </div>
+        )}
+        <XhDrawerCloseTrigger />
+      </XhDrawerContent>
+    </XhDrawerRoot>
+  );
+}
 ```
 
 ```html
@@ -641,6 +911,50 @@ const panelSize = ref<number>();
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import {
+  XhButton,
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerResizeTrigger,
+  XhDrawerRoot,
+  XhDrawerTitle,
+  XhDrawerTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [panelSize, setPanelSize] = useState<number>();
+
+  return (
+    <XhDrawerRoot
+      resizable
+      panelSize={panelSize}
+      onPanelSizeChange={({ panelSize }) => setPanelSize(panelSize)}
+      minPanelSize={260}
+      maxPanelSize={560}
+      translations={{ close: "关闭", resizeTrigger: "调整抽屉宽度" }}
+    >
+      {({ setOpen }) => (
+        <>
+          <XhDrawerTrigger>打开可调宽的抽屉</XhDrawerTrigger>
+          <XhDrawerContent>
+            <XhDrawerTitle>字段设置</XhDrawerTitle>
+            <XhDrawerDescription>拖面板左边缘，或聚焦把手后按方向键；Home / End 推到最窄与最宽。</XhDrawerDescription>
+            <p style={{ margin: 0, color: "var(--xh-fg-muted)" }}>{`当前厚度：${panelSize ? `${panelSize} px` : "默认"}`}</p>
+            <XhButton variant="solid" onClick={() => setOpen(false)}>关闭</XhButton>
+            <XhDrawerCloseTrigger />
+            <XhDrawerResizeTrigger />
+          </XhDrawerContent>
+        </>
+      )}
+    </XhDrawerRoot>
+  );
+}
+```
+
 ```html
 <xh-drawer id="drawer-resize" resizable min-panel-size="260" max-panel-size="560">
   <div data-xh-part="root">
@@ -713,7 +1027,7 @@ const panel = ref<HTMLElement | null>(null);
       这块区域就是抽屉的容器：展开时遮罩只盖住它，页面其余部分照常可点。
     </p>
 
-    <XhDrawerRoot :container="panel ?? undefined" side="right" size="sm">
+    <XhDrawerRoot :container="panel ?? undefined" placement="right" size="sm">
       <XhDrawerTrigger>在这块区域里展开</XhDrawerTrigger>
       <XhDrawerContent>
         <XhDrawerTitle>局部抽屉</XhDrawerTitle>
@@ -729,6 +1043,58 @@ const panel = ref<HTMLElement | null>(null);
     不给 container 时问全局配置的 portalContainer，再没有才落 body——整屏抽屉与从前一模一样。
   </p>
 </template>
+```
+
+```tsx
+import type { CSSProperties, ReactNode } from "react";
+import {
+  XhDrawerCloseTrigger,
+  XhDrawerContent,
+  XhDrawerDescription,
+  XhDrawerRoot,
+  XhDrawerTitle,
+  XhDrawerTrigger,
+} from "@xihan-ui/react";
+import { useState } from "react";
+
+const box: CSSProperties = {
+  position: "relative",
+  overflow: "hidden",
+  blockSize: "200px",
+  padding: "16px",
+  border: "var(--xh-stroke-thin) solid var(--xh-border-default)",
+  borderRadius: "var(--xh-shape-surface)",
+};
+
+export default function Demo(): ReactNode {
+  // 容器要自己带 position，否则 absolute 会往上找到别的定位祖先
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+
+  return (
+    <>
+      <div ref={setPanel} style={box}>
+        <p style={{ margin: "0 0 12px" }}>
+          这块区域就是抽屉的容器：展开时遮罩只盖住它，页面其余部分照常可点。
+        </p>
+
+        <XhDrawerRoot container={() => panel} placement="right" size="sm">
+          <XhDrawerTrigger>在这块区域里展开</XhDrawerTrigger>
+          <XhDrawerContent>
+            <XhDrawerTitle>局部抽屉</XhDrawerTitle>
+            <XhDrawerDescription>
+              它贴的是这个容器的右沿，不是视口的右沿。
+            </XhDrawerDescription>
+            <XhDrawerCloseTrigger />
+          </XhDrawerContent>
+        </XhDrawerRoot>
+      </div>
+
+      <p style={{ fontSize: "13px" }}>
+        不给 container 时问全局配置的 portalContainer，再没有才落 body——整屏抽屉与从前一模一样。
+      </p>
+    </>
+  );
+}
 ```
 
 ```html
@@ -747,7 +1113,7 @@ const panel = ref<HTMLElement | null>(null);
     这块区域就是抽屉的容器：展开时遮罩只盖住它，页面其余部分照常可点。
   </p>
 
-  <xh-drawer id="drawer-contained" contained side="right" size="sm">
+  <xh-drawer id="drawer-contained" contained placement="right" size="sm">
     <div data-xh-part="root">
       <button data-xh-part="trigger">在这块区域里展开</button>
       <div data-xh-part="backdrop"></div>
@@ -802,6 +1168,29 @@ const applied = ref(0);
 </template>
 ```
 
+```tsx
+import type { ReactNode } from "react";
+import { XhDrawerRoot } from "@xihan-ui/react";
+import { useState } from "react";
+
+export default function Demo(): ReactNode {
+  const [applied, setApplied] = useState(0);
+
+  return (
+    <>
+      <XhDrawerRoot
+        trigger="筛选"
+        title="筛选条件"
+        body={<p>只看最近 30 天、状态为进行中的订单。</p>}
+        confirmText="应用"
+        onConfirm={() => setApplied(count => count + 1)}
+      />
+      <span data-demo-output>{`已应用 ${applied} 次`}</span>
+    </>
+  );
+}
+```
+
 ```html
 <xh-drawer id="drawer-props" trigger-text="筛选" title-text="筛选条件" confirm-text="应用">
   <p slot="body">只看最近 30 天、状态为进行中的订单。</p>
@@ -834,19 +1223,16 @@ const applied = ref(0);
 
 ### 特性
 
-- `side` 决定滑出方向；`contained` 让它只占据某个容器而不是整个视口。
-- 焦点进入时落在 `initialFocus`；没给时落在内容里第一个可聚焦的控件上，越过关闭钮与改尺把手（除它们之外没有可聚焦的才落在关闭钮上）。关闭后归还触发器。
-- `role` 写成 `alertdialog` 时内容是警示对话框：读屏用更强的语气，点外面不关。Web Components 侧的属性是 `dialog-role`：`role` 是 HTML 全局属性，写在宿主上宿主本身就成了对话框，连同里面的触发钮。
-- `modal=false` 时不渲染遮罩，定位层也不截获页面指针；页面可以与抽屉并行交互。展开期间切换 `modal`，滚动锁、背景失活与焦点陷阱会同步切换。
-- `resizable` 在朝向页面的那条边上放一根改尺把手（`resize-trigger`，role=separator）：拖动它面板沿贴边方向变宽（左右放置）或变高（上下放置），聚焦后方向键推一步（8px）、Shift 大步（40px）、Home / End 推到下限与上限。推向页面那一侧变厚：从右往左排版时 `right` 贴在屏幕左边，把手与推的方向一起翻过来。厚度夹在 `minPanelSize`（缺省 160）与 `maxPanelSize` 之间，且不超出视口（`contained` 时是所在容器）。`panelSize` / `defaultPanelSize` / `onPanelSizeChange` 走受控与非受控；没调过时面板按 `size` 档绘制。拖动走 `@xihan-ui/pointer` 的指针会话，步长与 Resizable 同一档。把手是 content 里的绝对定位节点，content 自己滚动（不用 body 段）时它会随内容滚走，长内容请放进 body。
-- 关闭时内容立即失活并退出可访问树；面板与遮罩全部完成退场后释放模态资源并发出 `onExitComplete` / `exit-complete`。退场中重开不会被旧完成关闭，卸载立即清理。
-- 内容第一次打开才挂载，缺省在退场动画播完后卸载、下次打开重新挂载。反复开合而内容又重时（设置面板、长表单）把 `unmountOnExit` 设为 false：打开过之后收起只隐藏——定位层以内联 `display: none` 收起、遮罩不留、Portal 视觉桥断开——面板里的组件状态、输入与滚动位置都留着，再打开不必重挂。Web Components 的作者节点一向常驻；写进 content 里一个 `<template>` 的内容按同一规则挂卸：第一次打开克隆，缺省退场播完撤走，`unmount-on-exit="false"` 时克隆一次之后常驻。
-- 关闭前可以拦截，例如有未保存改动时先确认。
-- 面板走 sheet 三件套（1px 描边、不透明底、lg 档投影），边界由描边承担，不只靠影分层；贴住视口的两个角不取圆角、朝向页面的两个角取 sheet 圆角（10px，与 Dialog 同一把尺），不叠渐变与顶光。分三段时头部是一条 48px 的带（紧凑档 44px），三段横向内衬 16px，正文纵 12、尾段纵 16，头下、尾上各一条贴边的 1px 内部分隔线；不分三段时标题行同样落在顶上那条 48px 带的中线上。入场是整面板从画外推入的大尺度位移，走 slide 时长与曲线，退场仍走 exit 档。
-- 触发器与关闭按钮走 Action Control 家族配方：触发器为 text 档中性描边，展开期间压住为悬停同档的中性面；关闭按钮为 icon 档 ghost 面，悬停与按下沿画布承载阶梯换底；Space / Enter 与触屏按住期间投影 `data-pressed`。关闭钮的叉 12px，距右 16px、落在头部带的中线上。标题取页面级面板标题档（heading-3）、正文色，说明文字为 13px 说明档。
+- `placement` 决定滑出方向；`contained` 让它只占据某个容器而不是整个视口。
+- `role` 写成 `alertdialog` 时点外面不关。Web Components 侧的属性是 `dialog-role`：`role` 是 HTML 全局属性，写在宿主上宿主本身就成了对话框，连同里面的触发钮。
+- `modal=false` 时定位层也不截获页面指针，页面可以与抽屉并行交互。
+- `resizable` 的改尺把手放在朝向页面的那条边上，推向页面那一侧变厚：从右往左排版时 `right` 贴在屏幕左边，把手与推的方向一起翻过来。`panelSize` / `defaultPanelSize` / `onPanelSizeChange` 走受控与非受控；步长与[可调尺寸](./resizable)一致。把手是 content 里的绝对定位节点，content 自己滚动（不用 body 段）时它会随内容滚走，长内容请放进 body。
+- 关闭时内容立即失活并退出可访问树；面板与遮罩全部完成退场后释放模态资源并发出 `onExitComplete` / `exit-complete`。退场中重开不会被旧完成关闭。
+- `unmountOnExit` 为 false 时，收起由定位层的内联 `display: none` 隐藏、遮罩不留。Web Components 的作者节点一向常驻；写进 content 里一个 `<template>` 的内容按同一规则挂卸：第一次打开克隆，缺省退场播完撤走，`unmount-on-exit="false"` 时克隆一次之后常驻。
+- 面板是实体面：1px 描边、不透明底、lg 档投影，边界由描边承担，不只靠影分层；贴住视口的两个角不取圆角、朝向页面的两个角取 10px 圆角（与[对话框](./dialog)同一把尺），不叠渐变与顶光。分三段时头部是一条 48px 的带（紧凑档 44px），三段横向内衬 16px，正文纵 12、尾段纵 16，头下、尾上各一条贴边的 1px 内部分隔线；不分三段时标题行同样落在顶上那条 48px 带的中线上。入场是整面板从画外推入的大尺度位移，走 `--xh-motion-duration-slide` 与 `--xh-motion-ease-slide`，退场走通用的退场时长与曲线。
+- 触发器是中性描边的文字钮，展开期间压住为悬停时的中性面；关闭钮是无底（ghost）的图标钮，与[按钮](./button)同一套悬停与按下换底，触屏按住期间也投影 `data-pressed`。关闭钮的叉 12px，距右 16px、落在头部带的中线上。标题取页面级面板标题档（heading-3）、正文色，说明文字为 13px 说明档。
 - Body 是模态滚动面：滚到头不带动页面，内容高度变化时保留稳定的滚动条空道；不用三段结构时 content 自身是唯一滚动层：直接子节点按各自的尺寸排开、不被纵向压缩（定高、overflow: hidden 的图表框也保持声明的高度），超出面板的部分整块滚动。
-- 不写子内容时按标准结构铺：`title`、`description` 与触发器文字给出页头与触发器（Vue 是 `trigger-text`，React 是 `trigger`，Web Components 是 `title-text`、`description`、`trigger-text` 三个属性），页脚铺取消与确定两颗钮；`actions` 换成只有确定（`alert`）或不铺（`none`），`confirmText` / `cancelText` 改字，缺省取语言包里 `translations.drawer` 的 `ok` / `cancel`。正文与整段页脚经 `body`、`footer` 插槽给出（React 是同名属性，Web Components 是 `slot="body"` / `slot="footer"` 的节点）。一个组件加三个 prop 就是一个确认抽屉。
-- 确定钮发 `confirm`：`onConfirm` 返回 Promise 时抽屉等它兑现才收起、确定钮转圈，期间 Escape 与点外面关不掉，拒绝则留在原地并发 `confirm-error`（Web Components 把异步动作交给 `confirmAction` 属性，`confirm` 事件只作通知）。取消钮发 `cancel-press` 并收起；关闭钮随时收得起，挂起中的确认随之作废。手写部件时 `XhDrawerConfirmTrigger` / `XhDrawerCancelTrigger` 是同一对按钮，组合写法照旧。
+- 确定钮可以挂起异步动作（React 经 `onConfirm`，Web Components 经 `confirmAction`）：挂起期间 Escape 与点外面关不掉，关闭钮随时收得起，挂起中的确认随之作废。手写部件时 `XhDrawerConfirmTrigger` / `XhDrawerCancelTrigger` 是同一对按钮，组合写法照旧。
 
 ### 组合
 
@@ -869,8 +1255,8 @@ const applied = ref(0);
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-drawer>` |
-| Vue 组件 | `XhDrawerBody` `XhDrawerCancelTrigger` `XhDrawerCloseTrigger` `XhDrawerConfirmTrigger` `XhDrawerContent` `XhDrawerDescription` `XhDrawerFooter` `XhDrawerHeader` `XhDrawerResizeTrigger` `XhDrawerRoot` `XhDrawerTitle` `XhDrawerTrigger` |
-| 组合式函数 | `useDrawer` |
+| Vue / React 组件 | `XhDrawerBody` `XhDrawerCancelTrigger` `XhDrawerCloseTrigger` `XhDrawerConfirmTrigger` `XhDrawerContent` `XhDrawerDescription` `XhDrawerFooter` `XhDrawerHeader` `XhDrawerResizeTrigger` `XhDrawerRoot` `XhDrawerTitle` `XhDrawerTrigger` |
+| Vue 组合式函数 | `useDrawer` |
 | 状态机 | `drawerMachine` |
 | 皮肤 | `@xihan-ui/styles/drawer.css` |
 
@@ -882,12 +1268,13 @@ const applied = ref(0);
 | `defaultOpen` | `boolean` |  |  |
 | `modal` | `boolean` |  | 是否启用模态约束，默认 true。false 时不提供遮罩，页面其余部分保持可交互； 展开期间可以切换，滚动锁、背景失活与焦点陷阱会同步更新。 |
 | `contained` | `boolean` |  | 浮层挂在局部容器中而不是视口：遮罩与定位层从 fixed 改为 absolute， 因此只覆盖该容器、不再覆盖整屏。 挂到哪个容器由适配器决定（Vue 由 root 的 container 决定，WC 本身是 Light DOM、 作者写在何处即在何处），这里只表达按局部容器绘制这一点。 |
-| `side` | `DrawerSide` |  | 滑出的边，默认 'right'。只影响输出的 data-side，不参与状态转移。 |
+| `placement` | `DrawerPlacement` |  | 滑出的边，默认 'right'。只影响输出的 data-placement，不参与状态转移。 |
 | `role` | `'dialog' \| 'alertdialog'` |  |  |
 | `closeOnEscape` | `boolean` |  |  |
 | `closeOnInteractOutside` | `boolean` |  |  |
 | `restoreFocus` | `boolean` |  |  |
-| `size` | `Size` |  | 尺寸：sm / md / lg。横向放置时影响面板宽度、纵向放置时影响面板高度，随 side 而定。 |
+| `initialFocus` | `string` |  | 展开后先聚焦到 content 内匹配该选择器的元素；选择器不匹配时回退为默认聚焦顺序。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg。横向放置时影响面板宽度、纵向放置时影响面板高度，随 placement 而定。 |
 | `variant` | `OverlayBackdropVariant` |  | 遮罩形态：opaque / blur / transparent。写在 backdrop 上，只影响该层的底色与模糊。 |
 | `unmountOnExit` | `boolean` |  | 收起动画播完后卸载内容，默认 true。内容总是第一次打开才挂载；设为 false 时此后收起只隐藏、不卸载， 再打开不重挂：内容里的组件状态、输入与滚动位置都留着，重开也不再付一遍挂载开销。 适合反复开合、内容又重（设置面板、长表单）的抽屉。 |
 | `parts` | `TitleDescriptionParts` |  | 作者实际渲染了哪些部件，由适配器统计；省略即按都在场处理（服务端直出与挂载前）。 title 不在场时 content 不写 aria-labelledby，名字由作者在 content 上写 aria-label； description 不在场、或渲染了但读不出一句话（判断同 `hasNamingContent`）时不写 aria-describedby。 |
@@ -903,16 +1290,16 @@ const applied = ref(0);
 
 ### 事件
 
-自定义元素将载荷放在 `detail`；Vue 使用同名 emit。
+自定义元素将载荷放在 `detail`；Vue 使用同名 emit；React 用 `on` 加驼峰事件名的回调（如 `open-change` 对应 `onOpenChange`），参数即载荷。
 
 | 事件 | 载荷 | 说明 |
 | --- | --- | --- |
-| `confirm` | `CustomEvent` | 点了确定钮；随后收起。异步门经 confirmAction 属性：事件拿不到监听函数的返回值， 给元素赋 `confirmAction = () =&gt; thenable` 即挂起确认门，confirm 事件照发只作通知 |
-| `confirm-error` | `CustomEvent` | 确认动作同步抛出或 thenable 拒绝；detail 为 `{ cause }`，保留原始原因 |
-| `cancel-press` | `CustomEvent` | 点了取消钮；随后收起。Escape、层外交互与关闭钮只发 open-change |
-| `exit-complete` | `CustomEvent` | 退出完成且本层资源已释放 |
-| `panel-size-change` | `CustomEvent` | 厚度变化意图；detail 为 `{ panelSize: number }` |
 | `open-change` | `DrawerOpenChangeDetails` | open 状态变化；detail 为 `{ open: boolean }` |
+| `confirm` | — | 点了确定钮；随后收起。异步门经 confirmAction 属性：事件拿不到监听函数的返回值， 给元素赋 `confirmAction = () =&gt; thenable` 即挂起确认门，confirm 事件照发只作通知 |
+| `confirm-error` | `DrawerConfirmErrorDetails` | 确认动作同步抛出或 thenable 拒绝；detail 为 `{ cause }`，保留原始原因 |
+| `cancel-press` | — | 点了取消钮；随后收起。Escape、层外交互与关闭钮只发 open-change |
+| `exit-complete` | — | 退出完成且本层资源已释放 |
+| `panel-size-change` | `DrawerPanelSizeChangeDetails` | 厚度变化意图；detail 为 `{ panelSize: number }` |
 
 ### 插槽
 
@@ -976,7 +1363,7 @@ const applied = ref(0);
 | `open` | `boolean` |  |
 | `panelSize` | `number \| null` | 当前厚度；没被调过、也没给初值时为 null。 |
 | `resizing` | `boolean` | 正在被指针调厚度。 |
-| `side` | `DrawerSide` | 已解析的滑出边（prop 未提供时是默认值），作者据此配置动画。 |
+| `placement` | `DrawerPlacement` | 已解析的滑出边（prop 未提供时是默认值），作者据此配置动画。 |
 | `pending` | `boolean` | 异步确认进行中：确认钮转圈、再次点击无效，Escape 与层外交互不收起抽屉。 |
 | `actionError` | `DrawerConfirmErrorDetails \| null` | 最近一次确认动作的错误；新确认或取消时清空。 |
 | `setOpen` | `(next: boolean) => void` | 确认异步挂起期间，收起只能经取消钮或关闭钮：程序与触发器的 setOpen(false) 无效。 |
@@ -1024,21 +1411,26 @@ const applied = ref(0);
 | `trigger` | `aria-controls` | `content` 部件的 id |
 | `trigger` | `aria-expanded` | 'true' \| 'false' |
 | `trigger` | `aria-haspopup` | 'dialog' |
-| `content` | `aria-describedby` | `description` 部件的 id \| undefined |
-| `content` | `aria-hidden` | !open \|\| undefined |
-| `content` | `aria-labelledby` | `title` 部件的 id \| undefined |
+| `backdrop` | `aria-hidden` | 'true' |
+| `content` | `aria-describedby` | `description` 部件的 id（条件成立时才出现） |
+| `content` | `aria-hidden` | 'true'（条件成立时才出现） |
+| `content` | `aria-labelledby` | `title` 部件的 id（条件成立时才出现） |
 | `content` | `aria-modal` | 'true' \| 'false' |
-| `content` | `role` | props.role |
-| `confirm-trigger` | `aria-busy` | 'true' \| undefined |
-| `confirm-trigger` | `aria-disabled` | 'true' \| undefined |
+| `content` | `role` | 'dialog' \| 'alertdialog' |
+| `confirm-trigger` | `aria-busy` | 'true'（条件成立时才出现） |
+| `confirm-trigger` | `aria-disabled` | 'true'（条件成立时才出现） |
 | `close-trigger` | `aria-label` | translations.close |
 | `resize-trigger` | `aria-controls` | `content` 部件的 id |
 | `resize-trigger` | `aria-label` | translations.resizeTrigger |
 | `resize-trigger` | `aria-orientation` | 'vertical' \| 'horizontal' |
-| `resize-trigger` | `aria-valuemax` | String(max) \| undefined |
-| `resize-trigger` | `aria-valuemin` | String(min) |
-| `resize-trigger` | `aria-valuenow` | String(now) \| undefined |
+| `resize-trigger` | `aria-valuemax` | 数值（条件成立时才出现） |
+| `resize-trigger` | `aria-valuemin` | 数值 |
+| `resize-trigger` | `aria-valuenow` | 数值（条件成立时才出现） |
 | `resize-trigger` | `role` | 'separator' |
+
+- 焦点进入时落在 `initialFocus`；没给时落在内容里第一个可聚焦的控件上，越过关闭钮与改尺把手（除它们之外没有可聚焦的才落在关闭钮上）。关闭后归还触发器。
+- `alertdialog` 让读屏用更强的语气念出内容。
+- 改尺把手是 `role=separator`。
 
 ## 样式参考
 
@@ -1055,7 +1447,7 @@ const applied = ref(0);
 | 部件 | 属性 | 值 |
 | --- | --- | --- |
 | `root` | `data-contained` | ''（条件成立时才出现） |
-| `root` | `data-side` | props.side |
+| `root` | `data-placement` | 'top' \| 'right' \| 'bottom' \| 'left' |
 | `root` | `data-size` | props.size |
 | `root` | `data-state` | 'open' \| 'closed' |
 | `trigger` | `data-pressed` | ''（条件成立时才出现） |
@@ -1074,8 +1466,8 @@ const applied = ref(0);
 | `positioner` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-contained` | ''（条件成立时才出现） |
 | `content` | `data-instant` | ''（条件成立时才出现） |
+| `content` | `data-placement` | 'top' \| 'right' \| 'bottom' \| 'left' |
 | `content` | `data-resizing` | ''（条件成立时才出现） |
-| `content` | `data-side` | props.side |
 | `content` | `data-size` | props.size |
 | `content` | `data-state` | 'open' \| 'closed' |
 | `confirm-trigger` | `data-loading` | ''（条件成立时才出现） |
@@ -1099,8 +1491,9 @@ const applied = ref(0);
 | `close-trigger` | `data-xh-action-profile` | 'icon' |
 | `close-trigger` | `data-xh-action-size` | 'sm' |
 | `close-trigger` | `data-xh-action-variant` | 'ghost' |
+| `close-trigger` | `data-xh-glyph` | '' |
+| `resize-trigger` | `data-placement` | 'top' \| 'right' \| 'bottom' \| 'left' |
 | `resize-trigger` | `data-resizing` | ''（条件成立时才出现） |
-| `resize-trigger` | `data-side` | props.side |
 
 <!-- xh-component-tokens:start -->
 ### CSS 变量
@@ -1116,11 +1509,9 @@ const applied = ref(0);
 | `--xh-drawer-body-px` | `body` | `padding-inline` | `default` | `--xh-surface-px-sm` | drawer 的 body 部件 padding-inline 覆盖槽。 |
 | `--xh-drawer-body-py` | `body` | `padding-block` | `default` | `--xh-surface-py-sm` | drawer 的 body 部件 padding-block 覆盖槽。 |
 | `--xh-drawer-border` | `content` | `border` | `default` | `--xh-material-elevated-border` | drawer 的 content 部件 border 覆盖槽。 |
-| `--xh-drawer-close-bg-active` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | drawer 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-drawer-close-bg-focus` | `close-trigger` | `background-color` | `focus-visible` | `--xh-_action-variant-bg-focus-visible` | drawer 的 close-trigger 部件 background-color 覆盖槽。 |
 | `--xh-drawer-close-bg-hover` | `close-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | drawer 的 close-trigger 部件 background-color 覆盖槽。 |
-| `--xh-drawer-close-fg` | `close-trigger` | `color` | `default` | `--xh-fg-muted` | drawer 的 close-trigger 部件 color 覆盖槽。 |
-| `--xh-drawer-close-fg-focus` | `close-trigger` | `color` | `focus-visible` | `--xh-drawer-close-fg-hover` | drawer 的 close-trigger 部件 color 覆盖槽。 |
+| `--xh-drawer-close-bg-pressed` | `close-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | drawer 的 close-trigger 部件 background-color 覆盖槽。 |
+| `--xh-drawer-close-fg` | `close-trigger` | `color` | `default`<br>`focus-visible` | `--xh-fg-muted` | drawer 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-drawer-close-fg-hover` | `close-trigger` | `color` | `disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-fg-focus-visible`<br>`--xh-_action-variant-fg-hover`<br>`--xh-_action-variant-fg-pressed` | drawer 的 close-trigger 部件 color 覆盖槽。 |
 | `--xh-drawer-close-radius` | `close-trigger` | `border-radius` | `default` | `--xh-shape-control` | drawer 的 close-trigger 部件 border-radius 覆盖槽。 |
 | `--xh-drawer-close-size` | `close-trigger`<br>`content`<br>`title` | `block-size`<br>`inline-size`<br>`inset-block-start`<br>`padding-inline-end` | `default`<br>`has([data-scope='drawer'][data-part='close-trigger'])`<br>`xh-action-profile=icon` | `--xh-_action-profile-visual-size`<br>`--xh-control-h-sm` | drawer 的 close-trigger、content、title 部件 block-size、inline-size、inset-block-start、padding-inline-end 覆盖槽。 |
@@ -1140,24 +1531,24 @@ const applied = ref(0);
 | `--xh-drawer-layer` | `content`<br>`positioner` | `z-index` | `default` | `--xh-_layer` | drawer 的 content、positioner 部件 z-index 覆盖槽。 |
 | `--xh-drawer-px` | `content` | `padding-inline` | `contained`<br>`default` | `--xh-surface-px-sm` | drawer 的 content 部件 padding-inline 覆盖槽。 |
 | `--xh-drawer-py` | `content` | `padding-block-end`<br>`padding-block-start` | `contained`<br>`default` | `--xh-_drawer-header-pt`<br>`--xh-overlay-sheet-footer-py` | drawer 的 content 部件 padding-block-end、padding-block-start 覆盖槽。 |
-| `--xh-drawer-radius` | `content` | `border-end-end-radius`<br>`border-end-start-radius`<br>`border-start-end-radius`<br>`border-start-start-radius` | `side=bottom`<br>`side=left`<br>`side=right`<br>`side=top` | `--xh-shape-sheet` | drawer 的 content 部件 border-end-end-radius、border-end-start-radius、border-start-end-radius、border-start-start-radius 覆盖槽。 |
-| `--xh-drawer-resize-indicator-length` | `resize-trigger` | `block-size`<br>`inline-size` | `is([data-side='left'], [data-side='right'])`<br>`is([data-side='top'], [data-side='bottom'])`<br>`side=bottom`<br>`side=left`<br>`side=right`<br>`side=top` | `--xh-space-8` | drawer 的 resize-trigger 部件 block-size、inline-size 覆盖槽。 |
-| `--xh-drawer-resize-indicator-thickness` | `resize-trigger` | `block-size`<br>`inline-size` | `is([data-side='left'], [data-side='right'])`<br>`is([data-side='top'], [data-side='bottom'])`<br>`side=bottom`<br>`side=left`<br>`side=right`<br>`side=top` | `--xh-stroke-strong` | drawer 的 resize-trigger 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-drawer-radius` | `content` | `border-end-end-radius`<br>`border-end-start-radius`<br>`border-start-end-radius`<br>`border-start-start-radius` | `placement=bottom`<br>`placement=left`<br>`placement=right`<br>`placement=top` | `--xh-shape-sheet` | drawer 的 content 部件 border-end-end-radius、border-end-start-radius、border-start-end-radius、border-start-start-radius 覆盖槽。 |
+| `--xh-drawer-resize-indicator-length` | `resize-trigger` | `block-size`<br>`inline-size` | `is([data-placement='left'], [data-placement='right'])`<br>`is([data-placement='top'], [data-placement='bottom'])`<br>`placement=bottom`<br>`placement=left`<br>`placement=right`<br>`placement=top` | `--xh-space-8` | drawer 的 resize-trigger 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-drawer-resize-indicator-thickness` | `resize-trigger` | `block-size`<br>`inline-size` | `is([data-placement='left'], [data-placement='right'])`<br>`is([data-placement='top'], [data-placement='bottom'])`<br>`placement=bottom`<br>`placement=left`<br>`placement=right`<br>`placement=top` | `--xh-stroke-strong` | drawer 的 resize-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-drawer-resize-trigger-bg` | `resize-trigger` | `background` | `default` | `--xh-border-control` | drawer 的 resize-trigger 部件 background 覆盖槽。 |
-| `--xh-drawer-resize-trigger-bg-active` | `resize-trigger` | `background` | `resizing` | `--xh-bg-brand` | drawer 的 resize-trigger 部件 background 覆盖槽。 |
 | `--xh-drawer-resize-trigger-bg-hover` | `resize-trigger` | `background` | `hover` | `--xh-border-control-hover` | drawer 的 resize-trigger 部件 background 覆盖槽。 |
+| `--xh-drawer-resize-trigger-bg-resizing` | `resize-trigger` | `background` | `resizing` | `--xh-bg-brand` | drawer 的 resize-trigger 部件 background 覆盖槽。 |
 | `--xh-drawer-resize-trigger-radius` | `resize-trigger` | `border-radius` | `default` | `--xh-shape-pill` | drawer 的 resize-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-drawer-resize-trigger-size` | `resize-trigger` | `block-size`<br>`inline-size` | `side=bottom`<br>`side=left`<br>`side=right`<br>`side=top` | `--xh-space-2` | drawer 的 resize-trigger 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-drawer-resize-trigger-size` | `resize-trigger` | `block-size`<br>`inline-size` | `placement=bottom`<br>`placement=left`<br>`placement=right`<br>`placement=top` | `--xh-space-2` | drawer 的 resize-trigger 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-drawer-separator` | `content`<br>`footer`<br>`header` | `border-block-end`<br>`border-block-start` | `has([data-scope='drawer'][data-part='body'])` | `--xh-material-elevated-separator` | drawer 的 content、footer、header 部件 border-block-end、border-block-start 覆盖槽。 |
 | `--xh-drawer-shadow` | `content` | `box-shadow` | `default` | `--xh-material-elevated-shadow` | drawer 的 content 部件 box-shadow 覆盖槽。 |
-| `--xh-drawer-size` | `content` | `block-size`<br>`inline-size` | `side=bottom`<br>`side=left`<br>`side=right`<br>`side=top` | `--xh-_drawer-size` | drawer 的 content 部件 block-size、inline-size 覆盖槽。 |
+| `--xh-drawer-size` | `content` | `block-size`<br>`inline-size` | `placement=bottom`<br>`placement=left`<br>`placement=right`<br>`placement=top` | `--xh-_drawer-size` | drawer 的 content 部件 block-size、inline-size 覆盖槽。 |
 | `--xh-drawer-title-fg` | `title` | `color` | `default` | `--xh-fg-default` | drawer 的 title 部件 color 覆盖槽。 |
 | `--xh-drawer-title-font-size` | `title` | `font-size` | `default` | `--xh-text-heading-3-size` | drawer 的 title 部件 font-size 覆盖槽。 |
 | `--xh-drawer-title-font-weight` | `title` | `font-weight` | `default` | `--xh-text-heading-3-weight` | drawer 的 title 部件 font-weight 覆盖槽。 |
 | `--xh-drawer-trigger-bg` | `trigger` | `--xh-ink-surface`<br>`background-color` | `default`<br>`focus-visible`<br>`xh-ink-surface` | `--xh-_action-variant-bg-focus-visible`<br>`--xh-_action-variant-bg-rest` | drawer 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
-| `--xh-drawer-trigger-bg-active` | `trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | drawer 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-drawer-trigger-bg-hover` | `trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | drawer 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-drawer-trigger-bg-open` | `trigger` | `--xh-ink-surface`<br>`background-color` | `focus-visible`<br>`state=open`<br>`xh-ink-surface` | `--xh-bg-subtle` | drawer 的 trigger 部件 --xh-ink-surface、background-color 覆盖槽。 |
+| `--xh-drawer-trigger-bg-pressed` | `trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | drawer 的 trigger 部件 background-color 覆盖槽。 |
 | `--xh-drawer-trigger-border` | `trigger` | `border`<br>`border-color` | `default`<br>`focus-visible` | `--xh-_action-variant-border-focus-visible`<br>`--xh-_action-variant-border-rest` | drawer 的 trigger 部件 border、border-color 覆盖槽。 |
 | `--xh-drawer-trigger-border-hover` | `trigger` | `border-color` | `disabled`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-border-hover`<br>`--xh-_action-variant-border-pressed` | drawer 的 trigger 部件 border-color 覆盖槽。 |
 | `--xh-drawer-trigger-border-open` | `trigger` | `border`<br>`border-color` | `focus-visible`<br>`state=open` | `--xh-border-control-hover` | drawer 的 trigger 部件 border、border-color 覆盖槽。 |
