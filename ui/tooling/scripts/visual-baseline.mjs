@@ -144,6 +144,11 @@ args.push(
   `XH_RECORD=${record ? '1' : '0'}`,
 )
 
+// 性能档的容器限着核数与内存，turbo 却按缺省并发开工：九个包同时开建的那一波多次被整批中断（退出码 129）。
+// 构建并发收到与容器核数相当，同一时刻在建的包少了，内存峰值跟着降
+if (performanceMode)
+  args.push('-e', `XH_BUILD_CONCURRENCY=${performanceBudget.profile.containerCpuCores}`)
+
 // 校验模式对齐 CI：vitest 在 CI 下把 updateSnapshot 收成 none，缺基线时不再顺手补一张，
 // 而是直接判失败。没有这一条，「基线忘了提交」在本机是绿的、到 CI 才红。
 if (!update) {

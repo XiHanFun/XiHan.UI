@@ -97,7 +97,12 @@ echo "  装依赖耗时 $(($(date +%s) - INSTALL_STARTED)) 秒"
 
 step 构建
 # @xihan-ui/cli 的离线数据取自仓库根的 docs/，容器里只同步了 ui/，跑用例也用不上它
-pnpm exec turbo run build --filter='!@xihan-ui/cli'
+BUILD_ARGS=(run build --filter='!@xihan-ui/cli')
+# 宿主给容器限了核数时把并发一并传进来（见 visual-baseline.mjs）；没传就照 turbo 的缺省
+if [ -n "${XH_BUILD_CONCURRENCY:-}" ]; then
+  BUILD_ARGS+=(--concurrency="$XH_BUILD_CONCURRENCY")
+fi
+pnpm exec turbo "${BUILD_ARGS[@]}"
 
 step 跑用例
 # 工作副本留在卷上跨次运行，上一轮的差异图也留着。不先清掉的话，这一轮全绿也会
