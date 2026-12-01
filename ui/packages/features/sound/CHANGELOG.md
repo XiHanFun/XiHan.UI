@@ -1,5 +1,38 @@
 # @xihan-ui/sound
 
+## 6.0.0
+
+### Minor Changes
+
+- 86c04b4: **新增** `@xihan-ui/web-components/sound` 子入口：`withNotificationSound` / `withDialogSound` 给命令式服务配声，`bindSoundOnPress(element, value?)` 给单个元素配声（返回撤销函数），`getSoundPlayer` / `setSoundPlayer` 管共享播放器，与 Vue、React 的 sound 子入口同名同形。`@xihan-ui/sound` 是可选 peer，不用音效时不必安装。
+
+  `@xihan-ui/sound` **新增** `createSoundEntry()`：一个适配器入口一份共享播放器槽，服务配声与元素配声都接这只播放器、服务另接首次手势解锁。Vue 与 React 的 sound 子入口原先各写一份逐行相同的实现，现在三个入口共用这一份，导出名与行为不变。
+
+### Patch Changes
+
+- Updated dependencies [9f50e33]
+- Updated dependencies [dee22c1]
+- Updated dependencies [811bb32]
+- Updated dependencies [5537b56]
+- Updated dependencies [5ba3d59]
+- Updated dependencies [48040b7]
+- Updated dependencies [1fc27fc]
+- Updated dependencies [cea471e]
+- Updated dependencies [1025f14]
+- Updated dependencies [d67a674]
+- Updated dependencies [a1e6505]
+- Updated dependencies [e2518f7]
+- Updated dependencies [f0612bb]
+- Updated dependencies [4d9bfdf]
+- Updated dependencies [2a3dd33]
+- Updated dependencies [b343f29]
+- Updated dependencies [e1edb3a]
+- Updated dependencies [62a14c1]
+- Updated dependencies [1ccf30a]
+- Updated dependencies [3b4d4a6]
+- Updated dependencies [57e60da]
+  - @xihan-ui/core@6.0.0
+
 ## 5.7.1
 
 ### Patch Changes

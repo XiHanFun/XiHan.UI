@@ -1,5 +1,61 @@
 # @xihan-ui/tokens
 
+## 6.0.0
+
+### Major Changes
+
+- f6e3312: **破坏性** 删掉 `--xh-bg-muted` 与 `--xh-bg-muted-opaque`，并回 `--xh-bg-subtle` / `--xh-bg-subtle-opaque`。两支在浅色、深色档都与淡底同值（neutral 100 / 800），却在皮肤里一半当禁用面、一半当头部带与图标底，同一语义两个名字。库内的十一处用法已换过去，画面不变。
+
+  | 删掉的令牌             | 改写成                  |
+  | ---------------------- | ----------------------- |
+  | `--xh-bg-muted`        | `--xh-bg-subtle`        |
+  | `--xh-bg-muted-opaque` | `--xh-bg-subtle-opaque` |
+
+- 83c4c1f: **破坏性** 八个图表的取数在途从 `pending` 改叫 `loading`，与 Select、Table、Tree 等 19 个组件同一个名字；`pending` 只留给 Dialog、Drawer、Popconfirm 的确认门（异步确认进行中）。行为不变：首次取数、手里还没有数据时空态转圈，之后重取保留上一帧并淡下去，根上 `aria-busy`。
+
+  | 旧名                                                                                                                                       | 新名                                |
+  | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+  | CartesianChart、PieChart、FunnelChart、RadarChart、SankeyChart、GraphChart、HierarchyChart、Heatmap 的 `pending`（WC attribute `pending`） | `loading`（WC attribute `loading`） |
+  | 令牌 `--xh-chart-pending-alpha`                                                                                                            | `--xh-chart-loading-alpha`          |
+
+- 65009ea: **移除** 图表有序色阶令牌 `--xh-chart-ordinal-1` 至 `--xh-chart-ordinal-6`。库里没有组件消费它们：漏斗图的阶段一直取顺序色阶（`--xh-chart-sequential-start / -mid / -end`，第一段最深、逐段退到色阶的 30%，`palette` 可换色相）。自己的样式引用了这组令牌的，改用顺序色阶的三个锚点，或在主题里另行定义。
+
+### Minor Changes
+
+- b34834f: **改进** 头部带的底收成一支令牌：新增 `--xh-bg-header`（淡底的 55% 兑进承载面的实色，比表体里悬停与斑马纹用的淡底浅一档，吸顶时滚过去的行不会从它底下透出来）。Table 的表头、Transfer 的面板标头、Descriptions 描边档的标签格都取它——此前 Table 自己兑这一档，另两家取淡底本身，三处深浅不一；Transfer 标头与 Descriptions 标签格因此浅了一点。`--xh-table-header-bg`、`--xh-transfer-panel-header-bg`、`--xh-descriptions-label-bg` 照旧可改。
+- c5b3921: **改进** 区块与面板标题（heading-3）的行高收成一支令牌：新增 `--xh-text-heading-3-leading`（1.5，16px 一行的行框 24px）。Dialog、Drawer、Notification、Card、Alert、Fieldset 组标题、Descriptions、Tour 的标题都取它，此前分别是 1.25、1.5、1.625 与不写（继承宿主）。
+
+  - Card、Alert、Fieldset 组标题的行框从 20px 变成 24px，Descriptions 的从 26px 变成 24px，Tour 不再随宿主的行高走。
+  - Card 头部条的块向内衬缺省从 8px 收到 6px：条高仍由最小高给（46px，紧凑 40px），一行标题照旧竖向居中，紧凑档不会被更高的行框撑过 40px。
+  - `--xh-card-title-leading`、`--xh-alert-title-leading`、`--xh-notification-title-leading` 照旧可改。
+
+- 3fcaf01: **改进** 选中又禁用的面只有一个式子：选中面往承载面兑一半。新增语义令牌 `--xh-bg-brand-disabled`（品牌实心）与 `--xh-bg-brand-subtle-disabled`（品牌淡底），`--xh-bg-segment-selected-disabled` 改引前者、取值不变；语气面取语气层同式的一支，并出公开令牌 `--xh-tone-disabled`。Toggle、ToggleGroup、Toolbar 的按下又禁用，ImageCropper、JsonViewer 的品牌淡底开关禁用，RadioGroup segmented 的禁用选中段都改用它们——此前各皮肤手写混色，兑的中性底有淡底不透明档与承载面两种，同一种状态两种长相。按下又禁用的 Toggle、ToggleGroup、Toolbar 面比此前略浅一点。
+
+### Patch Changes
+
+- Updated dependencies [9f50e33]
+- Updated dependencies [dee22c1]
+- Updated dependencies [811bb32]
+- Updated dependencies [5537b56]
+- Updated dependencies [5ba3d59]
+- Updated dependencies [48040b7]
+- Updated dependencies [1fc27fc]
+- Updated dependencies [cea471e]
+- Updated dependencies [1025f14]
+- Updated dependencies [d67a674]
+- Updated dependencies [a1e6505]
+- Updated dependencies [e2518f7]
+- Updated dependencies [f0612bb]
+- Updated dependencies [4d9bfdf]
+- Updated dependencies [2a3dd33]
+- Updated dependencies [b343f29]
+- Updated dependencies [e1edb3a]
+- Updated dependencies [62a14c1]
+- Updated dependencies [1ccf30a]
+- Updated dependencies [3b4d4a6]
+- Updated dependencies [57e60da]
+  - @xihan-ui/core@6.0.0
+
 ## 5.7.1
 
 ### Patch Changes

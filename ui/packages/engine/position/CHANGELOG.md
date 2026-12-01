@@ -1,5 +1,37 @@
 # @xihan-ui/position
 
+## 6.0.0
+
+### Minor Changes
+
+- e1edb3a: **新增** 定位引擎的 `crossOffset`：沿交叉轴再挪一段，正值往结束方向（落在上下两侧时往行内结束方向，RTL 下向左；落在左右两侧时往下），算进原始落点、先于翻面与贴边挪位，箭头仍对着锚点中心。Popover、Popconfirm、HoverCard、Tooltip 随之外露同名 prop，Web Components 属性为 `cross-offset`。与 `placement`、`offset` 一样在打开时读取。
+- 62a14c1: **新增** 定位选项 `overlap: { minSize }`：浮层翻面之后仍放不下、落定那一侧的主轴空间又不到 `minSize` 时，不再守着那一侧伸出视口，改为沿主轴挪进可用区域、盖住锚点的一部分；开了 `size` 时，这时回报的可用空间按可用区域的整条主轴算，浮层与它取小即可整块留在视口里。`placement` 仍报落定的那一侧。缺省不开，既有浮层行为不变：菜单与列表盖住触发器，按下后松手会落在条目上误选。
+
+### Patch Changes
+
+- Updated dependencies [9f50e33]
+- Updated dependencies [dee22c1]
+- Updated dependencies [811bb32]
+- Updated dependencies [5537b56]
+- Updated dependencies [5ba3d59]
+- Updated dependencies [48040b7]
+- Updated dependencies [1fc27fc]
+- Updated dependencies [cea471e]
+- Updated dependencies [1025f14]
+- Updated dependencies [d67a674]
+- Updated dependencies [a1e6505]
+- Updated dependencies [e2518f7]
+- Updated dependencies [f0612bb]
+- Updated dependencies [4d9bfdf]
+- Updated dependencies [2a3dd33]
+- Updated dependencies [b343f29]
+- Updated dependencies [e1edb3a]
+- Updated dependencies [62a14c1]
+- Updated dependencies [1ccf30a]
+- Updated dependencies [3b4d4a6]
+- Updated dependencies [57e60da]
+  - @xihan-ui/core@6.0.0
+
 ## 5.7.1
 
 ### Patch Changes

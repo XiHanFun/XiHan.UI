@@ -1,5 +1,510 @@
 # @xihan-ui/styles
 
+## 6.0.0
+
+### Major Changes
+
+- f6e3312: **破坏性** 删掉 `--xh-bg-muted` 与 `--xh-bg-muted-opaque`，并回 `--xh-bg-subtle` / `--xh-bg-subtle-opaque`。两支在浅色、深色档都与淡底同值（neutral 100 / 800），却在皮肤里一半当禁用面、一半当头部带与图标底，同一语义两个名字。库内的十一处用法已换过去，画面不变。
+
+  | 删掉的令牌             | 改写成                  |
+  | ---------------------- | ----------------------- |
+  | `--xh-bg-muted`        | `--xh-bg-subtle`        |
+  | `--xh-bg-muted-opaque` | `--xh-bg-subtle-opaque` |
+
+- 83c4c1f: **破坏性** 八个图表的取数在途从 `pending` 改叫 `loading`，与 Select、Table、Tree 等 19 个组件同一个名字；`pending` 只留给 Dialog、Drawer、Popconfirm 的确认门（异步确认进行中）。行为不变：首次取数、手里还没有数据时空态转圈，之后重取保留上一帧并淡下去，根上 `aria-busy`。
+
+  | 旧名                                                                                                                                       | 新名                                |
+  | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+  | CartesianChart、PieChart、FunnelChart、RadarChart、SankeyChart、GraphChart、HierarchyChart、Heatmap 的 `pending`（WC attribute `pending`） | `loading`（WC attribute `loading`） |
+  | 令牌 `--xh-chart-pending-alpha`                                                                                                            | `--xh-chart-loading-alpha`          |
+
+- d152239: **破坏性** Citation 预览卡上收起钮的部件从 `dismiss-trigger` 改叫 `close-trigger`，与 Alert、Dialog、Popover、Tag 等收起一个面的按钮同名；它收起的是预览卡，之后还会再打开，不是从集合里删掉条目。
+
+  | 旧名                                                                   | 新名                                              |
+  | ---------------------------------------------------------------------- | ------------------------------------------------- |
+  | 部件 `dismiss-trigger`（WC 作者结构 `data-xh-part="dismiss-trigger"`） | `close-trigger`（`data-xh-part="close-trigger"`） |
+  | `api.getDismissTriggerProps()`                                         | `api.getCloseTriggerProps()`                      |
+  | `--xh-citation-dismiss-trigger-radius`                                 | `--xh-citation-close-trigger-radius`              |
+
+- 75f76b0: **破坏性** CodeView 的文件名从 `filename` 改叫 `fileName`（多词驼峰，与 DownloadTrigger 一致），部件 `filename` 随之改成 `file-name`，连带部件组件、取值方法与覆盖槽。
+
+  | 旧名                                            | 新名                                              |
+  | ----------------------------------------------- | ------------------------------------------------- |
+  | `filename`（WC attribute `filename`）           | `fileName`（Vue 模板与 WC attribute `file-name`） |
+  | 部件 `filename`（WC `data-xh-part="filename"`） | `file-name`                                       |
+  | `XhCodeViewFilename`、`XhCodeViewFilenameProps` | `XhCodeViewFileName`、`XhCodeViewFileNameProps`   |
+  | `api.filename`、`api.getFilenameProps()`        | `api.fileName`、`api.getFileNameProps()`          |
+  | `--xh-code-view-filename-fg`                    | `--xh-code-view-file-name-fg`                     |
+
+- 1435717: **破坏性** Drawer 贴哪条边从 `side` 改叫 `placement`，与 26 个组件的方位同一个名字；投影到 root 与 content 上的 `data-side` 随之改成 `data-placement`（`data-side` 在 DiffView、Transfer、Pagination 里各指别的东西）。取值不变：`'top' | 'right' | 'bottom' | 'left'`，缺省 `right`。
+
+  | 旧名                                                   | 新名                                           |
+  | ------------------------------------------------------ | ---------------------------------------------- |
+  | `side`（WC attribute `side`）                          | `placement`（WC attribute `placement`）        |
+  | 根插槽与 Api 上的 `side`                               | `placement`                                    |
+  | 类型 `DrawerSide`、常量 `DRAWER_DEFAULT_SIDE`          | `DrawerPlacement`、`DRAWER_DEFAULT_PLACEMENT`  |
+  | 自写样式里的 `[data-scope='drawer'][data-side='left']` | `[data-scope='drawer'][data-placement='left']` |
+
+- 1a44fc8: **破坏性** Editable 的「输入框宽度跟着内容走」从 `autoResize` 改叫 `autoSize`，与 TextField、ExpressionInput 同一个词；投影到输入框上的 `data-auto-resize` 随之改成同名的 `data-auto-size`。
+
+  | 旧名                                                     | 新名                                      |
+  | -------------------------------------------------------- | ----------------------------------------- |
+  | `autoResize`（WC attribute `auto-resize`）               | `autoSize`（WC attribute `auto-size`）    |
+  | 自写样式里的 `[data-scope='editable'][data-auto-resize]` | `[data-scope='editable'][data-auto-size]` |
+
+- a66f10f: **破坏性** Grid 的列数从 `cols` 改叫 `columns`，与 Descriptions、Masonry、Form、Table、Heatmap、MatrixCode、FieldArray 同一个词；投影的 `data-cols` 与逐档的 `data-cols-sm / -md / -lg / -xl` 随之改成 `data-columns` 一族（与 Form 的网格排布一致）。取值不变：1 至 12 的整数，或按断点写的对象。
+
+  | 旧名                                                                | 新名                                                         |
+  | ------------------------------------------------------------------- | ------------------------------------------------------------ |
+  | `cols`（WC attribute `cols`）                                       | `columns`（WC attribute `columns`）                          |
+  | 类型 `GridCols`、`GridColsByBreakpoint`                             | `GridColumns`、`GridColumnsByBreakpoint`                     |
+  | 自写样式里的 `[data-scope='grid'][data-cols='3']`、`[data-cols-md]` | `[data-scope='grid'][data-columns='3']`、`[data-columns-md]` |
+
+- 98e36bb: **破坏性** Grid 的格线与 Table 的列间竖线从 `ruled` 改叫 `split`：Layout、List、PageHeader 画分隔线都叫 `split`，这两处投影的也早就是 `data-split`，只有 prop 名没跟上。
+
+  | 旧名                                           | 新名                            |
+  | ---------------------------------------------- | ------------------------------- |
+  | Grid、Table 的 `ruled`（WC attribute `ruled`） | `split`（WC attribute `split`） |
+  | `--xh-grid-ruled-padding`                      | `--xh-grid-split-padding`       |
+
+- 1cfa7ae: **破坏性** 面板角上的关闭钮七处同一把尺：Popover、Tour、FloatingPanel、Alert 的叉从随档的 16px 收到 12px（`--xh-glyph-size-xs`），与 Dialog、Drawer、Notification 卡片一致，比钮的随档字形低一档。钮的视觉盒与命中区不变。
+
+  聚焦与按下的长相由悬停那一档推出来：聚焦是透明底加悬停字色，按下是换底加悬停字色，不再单开覆盖槽。删掉的七个槽：
+
+  | 删掉的槽                                                                                  | 改写成                                                      |
+  | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+  | `--xh-dialog-close-bg-focus`、`--xh-drawer-close-bg-focus`、`--xh-popover-close-bg-focus` | 不再提供：聚焦面恒为透明，焦点由库的聚焦环表出              |
+  | `--xh-dialog-close-fg-focus`、`--xh-drawer-close-fg-focus`、`--xh-popover-close-fg-focus` | 同名的 `-close-fg-hover`：聚焦与悬停同一个字色              |
+  | `--xh-floating-panel-action-fg-active`                                                    | `--xh-floating-panel-action-fg-hover`：按下与悬停同一个字色 |
+
+  要让叉回到 16px，在组件上写 `--xh-<组件>-icon-size`（如 `--xh-popover-icon-size: var(--xh-glyph-size-sm)`）。
+
+- 06beca7: **破坏性** RadioGroup segmented 形态撑满行宽的开关从 `block` 改叫 `fullWidth`，与 Button、ButtonGroup、Toggle、ToggleGroup 同一个名字；投影的 `data-block` 随之改成 `data-full-width`。
+
+  | 旧名                                                  | 新名                                          |
+  | ----------------------------------------------------- | --------------------------------------------- |
+  | `block`（Vue / React）                                | `fullWidth`（Vue 模板 `full-width`）          |
+  | Web Components attribute `block`                      | `full-width`                                  |
+  | 自写样式里的 `[data-scope='radio-group'][data-block]` | `[data-scope='radio-group'][data-full-width]` |
+
+- 03bb893: **破坏性** 覆盖槽的属性后缀收成一套：内衬 `-p / -px`（原 `-padding`），尺寸 `-w / -h / -min-*`（原 `-width`、`-height`、`-block-size`、`-inline-size`），字重 `-font-weight`（原 `-weight`），行距 `-leading`（原 `-line-height`），线粗 `-thickness`（原 `-line-width`、`-link-width`），只读 `-readonly`（原 `-read-only`）；分隔线、指示条、引导线这类线类部件的颜色按落到的属性改叫 `-bg` / `-border` / `-fg`。系列、连线、填充这类数据色与图形色的 `-color` 不变；`-group-spacing`（组与组之间）与已有的 `-group-gap`（组内）意思不同，不并。计算样式不变，只是名字；`check-component-tokens` 从此拦住少数派后缀。
+
+  共 66 支：
+
+  | 旧名                                        | 新名                                     |
+  | ------------------------------------------- | ---------------------------------------- |
+  | `--xh-anchor-indicator-color`               | `--xh-anchor-indicator-bg`               |
+  | `--xh-approval-pending-indicator-color`     | `--xh-approval-pending-indicator-bg`     |
+  | `--xh-button-group-outline-color`           | `--xh-button-group-outline-border`       |
+  | `--xh-button-group-separator-color`         | `--xh-button-group-separator-bg`         |
+  | `--xh-cartesian-chart-height`               | `--xh-cartesian-chart-h`                 |
+  | `--xh-cartesian-chart-legend-scale-width`   | `--xh-cartesian-chart-legend-scale-w`    |
+  | `--xh-cartesian-chart-line-width`           | `--xh-cartesian-chart-line-thickness`    |
+  | `--xh-cascader-group-separator-color`       | `--xh-cascader-group-separator-border`   |
+  | `--xh-code-view-keyword-weight`             | `--xh-code-view-keyword-font-weight`     |
+  | `--xh-code-view-line-height`                | `--xh-code-view-leading`                 |
+  | `--xh-combobox-group-separator-color`       | `--xh-combobox-group-separator-border`   |
+  | `--xh-context-menu-separator-color`         | `--xh-context-menu-separator-bg`         |
+  | `--xh-dialog-positioner-padding`            | `--xh-dialog-positioner-p`               |
+  | `--xh-diff-view-keyword-weight`             | `--xh-diff-view-keyword-font-weight`     |
+  | `--xh-diff-view-line-height`                | `--xh-diff-view-leading`                 |
+  | `--xh-field-array-add-height`               | `--xh-field-array-add-h`                 |
+  | `--xh-field-array-item-padding`             | `--xh-field-array-item-p`                |
+  | `--xh-filter-builder-add-height`            | `--xh-filter-builder-add-h`              |
+  | `--xh-filter-builder-guide-color`           | `--xh-filter-builder-guide-border`       |
+  | `--xh-funnel-chart-height`                  | `--xh-funnel-chart-h`                    |
+  | `--xh-graph-chart-height`                   | `--xh-graph-chart-h`                     |
+  | `--xh-graph-chart-link-width`               | `--xh-graph-chart-link-thickness`        |
+  | `--xh-grid-split-padding`                   | `--xh-grid-split-p`                      |
+  | `--xh-hierarchy-chart-height`               | `--xh-hierarchy-chart-h`                 |
+  | `--xh-hierarchy-chart-legend-scale-width`   | `--xh-hierarchy-chart-legend-scale-w`    |
+  | `--xh-image-viewer-counter-padding`         | `--xh-image-viewer-counter-p`            |
+  | `--xh-image-viewer-toolbar-padding`         | `--xh-image-viewer-toolbar-p`            |
+  | `--xh-input-group-bg-read-only`             | `--xh-input-group-bg-readonly`           |
+  | `--xh-layout-content-padding`               | `--xh-layout-content-p`                  |
+  | `--xh-layout-footer-padding`                | `--xh-layout-footer-p`                   |
+  | `--xh-layout-sider-padding`                 | `--xh-layout-sider-p`                    |
+  | `--xh-log-ansi-bold-weight`                 | `--xh-log-ansi-bold-font-weight`         |
+  | `--xh-log-line-height`                      | `--xh-log-leading`                       |
+  | `--xh-marquee-block-size`                   | `--xh-marquee-h`                         |
+  | `--xh-menu-separator-color`                 | `--xh-menu-separator-bg`                 |
+  | `--xh-menubar-separator-color`              | `--xh-menubar-separator-bg`              |
+  | `--xh-message-feed-pending-indicator-color` | `--xh-message-feed-pending-indicator-bg` |
+  | `--xh-navigation-menu-indicator-color`      | `--xh-navigation-menu-indicator-bg`      |
+  | `--xh-pie-chart-height`                     | `--xh-pie-chart-h`                       |
+  | `--xh-question-flow-padding`                | `--xh-question-flow-p`                   |
+  | `--xh-question-flow-step-padding`           | `--xh-question-flow-step-px`             |
+  | `--xh-radar-chart-height`                   | `--xh-radar-chart-h`                     |
+  | `--xh-radar-chart-line-width`               | `--xh-radar-chart-line-thickness`        |
+  | `--xh-radio-group-track-padding`            | `--xh-radio-group-track-p`               |
+  | `--xh-reasoning-rail-width`                 | `--xh-reasoning-rail-thickness`          |
+  | `--xh-sankey-chart-height`                  | `--xh-sankey-chart-h`                    |
+  | `--xh-sankey-chart-node-width`              | `--xh-sankey-chart-node-w`               |
+  | `--xh-select-group-separator-color`         | `--xh-select-group-separator-border`     |
+  | `--xh-separator-color`                      | `--xh-separator-bg`                      |
+  | `--xh-side-nav-indicator-color`             | `--xh-side-nav-indicator-fg`             |
+  | `--xh-skeleton-rect-block-size`             | `--xh-skeleton-rect-min-h`               |
+  | `--xh-skeleton-text-block-size`             | `--xh-skeleton-text-h`                   |
+  | `--xh-sparkline-height`                     | `--xh-sparkline-h`                       |
+  | `--xh-sparkline-line-width`                 | `--xh-sparkline-line-thickness`          |
+  | `--xh-sparkline-width`                      | `--xh-sparkline-w`                       |
+  | `--xh-spinner-label-weight`                 | `--xh-spinner-label-font-weight`         |
+  | `--xh-steps-content-min-inline-size`        | `--xh-steps-content-min-w`               |
+  | `--xh-steps-item-min-inline-size`           | `--xh-steps-item-min-w`                  |
+  | `--xh-table-resize-width`                   | `--xh-table-resize-w`                    |
+  | `--xh-tabs-indicator-color`                 | `--xh-tabs-indicator-bg`                 |
+  | `--xh-tabs-separator-color`                 | `--xh-tabs-separator-bg`                 |
+  | `--xh-toggle-group-outline-color`           | `--xh-toggle-group-outline-border`       |
+  | `--xh-toggle-group-separator-color`         | `--xh-toggle-group-separator-bg`         |
+  | `--xh-toolbar-separator-color`              | `--xh-toolbar-separator-bg`              |
+  | `--xh-tour-positioner-padding`              | `--xh-tour-positioner-p`                 |
+  | `--xh-typography-prose-pre-padding`         | `--xh-typography-prose-pre-p`            |
+
+- 719c7a9: **破坏性** 覆盖槽的状态后缀 `-active` 退役：它在公开槽里同时指「按下」「展开路径」与「当前项」三件事，还与 `-pressed` 并存。现在一词一义：按下 `-pressed`、展开路径 `-open`、当前项 `-current`，拖动中、调尺寸中、刻度已过、已筛选、取色中各用自己的词；Toolbar 开关条目「开着」的 `-pressed` 改成与 Toggle 一致的 `-on`，按下才是 `-pressed`。计算样式不变，只是名字。`check-component-tokens` 从此拦住新的 `-active`。
+
+  共 116 支：
+
+  | 旧名                                                 | 新名                                                  |
+  | ---------------------------------------------------- | ----------------------------------------------------- |
+  | `--xh-alert-close-bg-active`                         | `--xh-alert-close-bg-pressed`                         |
+  | `--xh-back-top-bg-active`                            | `--xh-back-top-bg-pressed`                            |
+  | `--xh-button-bg-active`                              | `--xh-button-bg-pressed`                              |
+  | `--xh-calendar-picker-cell-bg-selected-active`       | `--xh-calendar-picker-cell-bg-selected-pressed`       |
+  | `--xh-calendar-range-picker-cell-bg-selected-active` | `--xh-calendar-range-picker-cell-bg-selected-pressed` |
+  | `--xh-carousel-indicator-bg-active`                  | `--xh-carousel-indicator-bg-current`                  |
+  | `--xh-carousel-indicator-bg-selected-active`         | `--xh-carousel-indicator-bg-selected-pressed`         |
+  | `--xh-carousel-trigger-bg-active`                    | `--xh-carousel-trigger-bg-pressed`                    |
+  | `--xh-cascader-action-bg-active`                     | `--xh-cascader-action-bg-pressed`                     |
+  | `--xh-cascader-item-active-font-weight`              | `--xh-cascader-item-font-weight-open`                 |
+  | `--xh-cascader-item-bg-active`                       | `--xh-cascader-item-bg-open`                          |
+  | `--xh-citation-index-active-bg`                      | `--xh-citation-index-bg-current`                      |
+  | `--xh-citation-index-active-fg`                      | `--xh-citation-index-fg-current`                      |
+  | `--xh-clipboard-control-active-layer`                | `--xh-clipboard-control-layer-focus`                  |
+  | `--xh-clipboard-copy-trigger-bg-active`              | `--xh-clipboard-copy-trigger-bg-pressed`              |
+  | `--xh-color-field-action-bg-active`                  | `--xh-color-field-action-bg-pressed`                  |
+  | `--xh-color-picker-action-bg-active`                 | `--xh-color-picker-action-bg-pressed`                 |
+  | `--xh-color-picker-action-border-active`             | `--xh-color-picker-action-border-picking`             |
+  | `--xh-color-picker-confirm-trigger-bg-active`        | `--xh-color-picker-confirm-trigger-bg-pressed`        |
+  | `--xh-combobox-action-bg-active`                     | `--xh-combobox-action-bg-pressed`                     |
+  | `--xh-context-menu-item-bg-active`                   | `--xh-context-menu-item-bg-open`                      |
+  | `--xh-date-field-action-bg-active`                   | `--xh-date-field-action-bg-pressed`                   |
+  | `--xh-date-picker-action-bg-active`                  | `--xh-date-picker-action-bg-pressed`                  |
+  | `--xh-date-picker-confirm-trigger-bg-active`         | `--xh-date-picker-confirm-trigger-bg-pressed`         |
+  | `--xh-date-range-picker-action-bg-active`            | `--xh-date-range-picker-action-bg-pressed`            |
+  | `--xh-date-range-picker-confirm-trigger-bg-active`   | `--xh-date-range-picker-confirm-trigger-bg-pressed`   |
+  | `--xh-dialog-close-bg-active`                        | `--xh-dialog-close-bg-pressed`                        |
+  | `--xh-download-trigger-bg-active`                    | `--xh-download-trigger-bg-pressed`                    |
+  | `--xh-drawer-close-bg-active`                        | `--xh-drawer-close-bg-pressed`                        |
+  | `--xh-drawer-resize-trigger-bg-active`               | `--xh-drawer-resize-trigger-bg-resizing`              |
+  | `--xh-drawer-trigger-bg-active`                      | `--xh-drawer-trigger-bg-pressed`                      |
+  | `--xh-editable-trigger-bg-active`                    | `--xh-editable-trigger-bg-pressed`                    |
+  | `--xh-field-array-add-bg-active`                     | `--xh-field-array-add-bg-pressed`                     |
+  | `--xh-field-array-trigger-bg-active`                 | `--xh-field-array-trigger-bg-pressed`                 |
+  | `--xh-file-upload-clear-bg-active`                   | `--xh-file-upload-clear-bg-pressed`                   |
+  | `--xh-file-upload-delete-bg-active`                  | `--xh-file-upload-delete-bg-pressed`                  |
+  | `--xh-file-upload-trigger-bg-active`                 | `--xh-file-upload-trigger-bg-pressed`                 |
+  | `--xh-filter-builder-add-bg-active`                  | `--xh-filter-builder-add-bg-pressed`                  |
+  | `--xh-filter-builder-delete-bg-active`               | `--xh-filter-builder-delete-bg-pressed`               |
+  | `--xh-float-button-bg-active`                        | `--xh-float-button-bg-pressed`                        |
+  | `--xh-floating-panel-action-bg-active`               | `--xh-floating-panel-action-bg-pressed`               |
+  | `--xh-floating-panel-action-bg-on-active`            | `--xh-floating-panel-action-bg-on-pressed`            |
+  | `--xh-form-submit-bg-active`                         | `--xh-form-submit-bg-pressed`                         |
+  | `--xh-form-submit-border-active`                     | `--xh-form-submit-border-pressed`                     |
+  | `--xh-form-trigger-bg-active`                        | `--xh-form-trigger-bg-pressed`                        |
+  | `--xh-image-viewer-action-bg-active`                 | `--xh-image-viewer-action-bg-pressed`                 |
+  | `--xh-image-viewer-close-bg-active`                  | `--xh-image-viewer-close-bg-pressed`                  |
+  | `--xh-infinite-scroll-load-more-bg-active`           | `--xh-infinite-scroll-load-more-bg-pressed`           |
+  | `--xh-json-viewer-row-bg-active`                     | `--xh-json-viewer-row-bg-pressed`                     |
+  | `--xh-layout-sider-trigger-bg-active`                | `--xh-layout-sider-trigger-bg-pressed`                |
+  | `--xh-marquee-trigger-bg-active`                     | `--xh-marquee-trigger-bg-pressed`                     |
+  | `--xh-menu-item-bg-active`                           | `--xh-menu-item-bg-open`                              |
+  | `--xh-menu-trigger-bg-active`                        | `--xh-menu-trigger-bg-open`                           |
+  | `--xh-menubar-item-bg-active`                        | `--xh-menubar-item-bg-open`                           |
+  | `--xh-menubar-trigger-bg-active`                     | `--xh-menubar-trigger-bg-open`                        |
+  | `--xh-navigation-menu-trigger-bg-active`             | `--xh-navigation-menu-trigger-bg-open`                |
+  | `--xh-notification-action-bg-active`                 | `--xh-notification-action-bg-pressed`                 |
+  | `--xh-notification-close-bg-active`                  | `--xh-notification-close-bg-pressed`                  |
+  | `--xh-number-field-trigger-bg-active`                | `--xh-number-field-trigger-bg-pressed`                |
+  | `--xh-pagination-item-bg-active`                     | `--xh-pagination-item-bg-pressed`                     |
+  | `--xh-pagination-item-bg-selected-active`            | `--xh-pagination-item-bg-selected-pressed`            |
+  | `--xh-pagination-item-border-selected-active`        | `--xh-pagination-item-border-selected-pressed`        |
+  | `--xh-password-input-trigger-bg-active`              | `--xh-password-input-trigger-bg-pressed`              |
+  | `--xh-popconfirm-cancel-bg-active`                   | `--xh-popconfirm-cancel-bg-pressed`                   |
+  | `--xh-popover-close-bg-active`                       | `--xh-popover-close-bg-pressed`                       |
+  | `--xh-prompt-input-send-bg-active`                   | `--xh-prompt-input-send-bg-pressed`                   |
+  | `--xh-prompt-input-stop-bg-active`                   | `--xh-prompt-input-stop-bg-pressed`                   |
+  | `--xh-question-flow-submit-bg-active`                | `--xh-question-flow-submit-bg-pressed`                |
+  | `--xh-resizable-handle-bg-active`                    | `--xh-resizable-handle-bg-resizing`                   |
+  | `--xh-scrollbar-thumb-bg-active`                     | `--xh-scrollbar-thumb-bg-dragging`                    |
+  | `--xh-select-action-bg-active`                       | `--xh-select-action-bg-pressed`                       |
+  | `--xh-side-nav-row-bg-active`                        | `--xh-side-nav-row-bg-current`                        |
+  | `--xh-side-nav-row-fg-active`                        | `--xh-side-nav-row-fg-current`                        |
+  | `--xh-side-nav-row-font-weight-active`               | `--xh-side-nav-row-font-weight-current`               |
+  | `--xh-signature-pad-clear-bg-active`                 | `--xh-signature-pad-clear-bg-pressed`                 |
+  | `--xh-slider-tick-border-active`                     | `--xh-slider-tick-border-passed`                      |
+  | `--xh-slider-tick-border-active-disabled`            | `--xh-slider-tick-border-passed-disabled`             |
+  | `--xh-slider-tick-label-fg-active`                   | `--xh-slider-tick-label-fg-passed`                    |
+  | `--xh-sortable-drag-bg-active`                       | `--xh-sortable-drag-bg-pressed`                       |
+  | `--xh-steps-title-fg-active`                         | `--xh-steps-title-fg-current`                         |
+  | `--xh-table-drag-fg-active`                          | `--xh-table-drag-fg-dragging`                         |
+  | `--xh-table-filter-fg-active`                        | `--xh-table-filter-fg-filtered`                       |
+  | `--xh-table-resize-fg-active`                        | `--xh-table-resize-fg-resizing`                       |
+  | `--xh-table-row-drag-fg-active`                      | `--xh-table-row-drag-fg-dragging`                     |
+  | `--xh-table-sort-fg-active`                          | `--xh-table-sort-fg-pressed`                          |
+  | `--xh-tabs-drag-fg-active`                           | `--xh-tabs-drag-fg-dragging`                          |
+  | `--xh-tabs-trigger-bg-active`                        | `--xh-tabs-trigger-bg-current`                        |
+  | `--xh-tabs-trigger-bg-active-hover`                  | `--xh-tabs-trigger-bg-current-hover`                  |
+  | `--xh-tabs-trigger-border-active`                    | `--xh-tabs-trigger-border-current`                    |
+  | `--xh-tabs-trigger-fg-active`                        | `--xh-tabs-trigger-fg-current`                        |
+  | `--xh-tabs-trigger-font-weight-active`               | `--xh-tabs-trigger-font-weight-current`               |
+  | `--xh-tabs-trigger-shadow-active`                    | `--xh-tabs-trigger-shadow-current`                    |
+  | `--xh-tag-close-bg-active`                           | `--xh-tag-close-bg-pressed`                           |
+  | `--xh-tags-input-action-bg-active`                   | `--xh-tags-input-action-bg-pressed`                   |
+  | `--xh-text-field-action-bg-active`                   | `--xh-text-field-action-bg-pressed`                   |
+  | `--xh-time-field-action-bg-active`                   | `--xh-time-field-action-bg-pressed`                   |
+  | `--xh-time-picker-action-bg-active`                  | `--xh-time-picker-action-bg-pressed`                  |
+  | `--xh-time-picker-confirm-trigger-bg-active`         | `--xh-time-picker-confirm-trigger-bg-pressed`         |
+  | `--xh-time-range-picker-action-bg-active`            | `--xh-time-range-picker-action-bg-pressed`            |
+  | `--xh-timer-control-bg-active`                       | `--xh-timer-control-bg-pressed`                       |
+  | `--xh-timer-control-shadow-active`                   | `--xh-timer-control-shadow-pressed`                   |
+  | `--xh-toggle-bg-active`                              | `--xh-toggle-bg-pressed`                              |
+  | `--xh-toggle-bg-on-active`                           | `--xh-toggle-bg-on-pressed`                           |
+  | `--xh-toggle-group-item-bg-active`                   | `--xh-toggle-group-item-bg-pressed`                   |
+  | `--xh-toggle-group-item-bg-on-active`                | `--xh-toggle-group-item-bg-on-pressed`                |
+  | `--xh-toolbar-item-bg-active`                        | `--xh-toolbar-item-bg-pressed`                        |
+  | `--xh-toolbar-item-bg-pressed`                       | `--xh-toolbar-item-bg-on`                             |
+  | `--xh-toolbar-item-bg-pressed-active`                | `--xh-toolbar-item-bg-on-pressed`                     |
+  | `--xh-toolbar-item-bg-pressed-disabled`              | `--xh-toolbar-item-bg-on-disabled`                    |
+  | `--xh-toolbar-item-bg-pressed-hover`                 | `--xh-toolbar-item-bg-on-hover`                       |
+  | `--xh-toolbar-item-fg-pressed`                       | `--xh-toolbar-item-fg-on`                             |
+  | `--xh-tour-close-bg-active`                          | `--xh-tour-close-bg-pressed`                          |
+  | `--xh-transfer-trigger-bg-active`                    | `--xh-transfer-trigger-bg-pressed`                    |
+  | `--xh-transfer-trigger-shadow-active`                | `--xh-transfer-trigger-shadow-pressed`                |
+  | `--xh-tree-drag-fg-active`                           | `--xh-tree-drag-fg-dragging`                          |
+  | `--xh-tree-select-action-bg-active`                  | `--xh-tree-select-action-bg-pressed`                  |
+
+- 0edf6f1: **改名** Statistic 的涨跌段把 `data-direction` 改为 `data-trend`（取值照旧 `up` / `down` / `flat`），与它的 prop `trend` 同名；`data-direction` 只留给 Marquee 的滚动方向，两件事不再共用一个属性名。自己写了 `[data-direction]` 涨跌样式的皮肤要改成 `[data-trend]`。
+
+  **改名** FilterBuilder 条件取值区的 `data-shape` 改为 `data-operand`（取值照旧 `none` / `single` / `range` / `list`）：`data-shape` 只留给 Skeleton 与 ImageCropper 的几何形状。
+
+- 4e0b68c: **破坏性** 删掉改过名的覆盖槽与子路径留下的旧名兜底（6.0.0 到期）：
+
+  | 已删的旧名                                                                                                                                           | 改用                               |
+  | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+  | `--xh-listbox-item-indicator-fg`、`--xh-tree-item-indicator-fg`、`--xh-combobox-item-indicator-fg`、`--xh-tree-select-item-indicator-fg`（对号颜色） | 各自的 `--xh-<组件>-item-check-fg` |
+  | `--xh-text-field-control-max-h`（自动高度的上限）                                                                                                    | `--xh-text-field-input-max-h`      |
+  | 子路径 `@xihan-ui/styles/undefined.css`                                                                                                              | `@xihan-ui/styles/not-defined.css` |
+
+  Cascader 的 `--xh-cascader-item-indicator-fg` 不是旧名：搜索结果的对号照样读它，保留。
+
+- b764519: **破坏性** Tabs 的形态值 `segment` 改叫 `segmented`，与 RadioGroup 那一档同一种外观同一个词（轨道里滑动的滑块标出当前段）。
+
+  | 旧写法                                                     | 新写法                                          |
+  | ---------------------------------------------------------- | ----------------------------------------------- |
+  | `variant="segment"`                                        | `variant="segmented"`                           |
+  | 自写样式里的 `[data-scope='tabs'][data-variant='segment']` | `[data-scope='tabs'][data-variant='segmented']` |
+
+### Minor Changes
+
+- b10bff6: **新增** `aspect-ratio` 组件（宽高比）：按 `ratio`（宽 ÷ 高，缺省 1）留出一块盒宽随容器、高由比例算出的区域，直接子元素铺满它，图片与视频按 `cover` 裁切填满；Web Components 的 `ratio` 特性写法同 CSS 的 `<ratio>`（`16/9`）。
+- 93bfc65: **新增** CalendarPicker 与 CalendarRangePicker 加 `size`（sm / md / lg，缺省 md 与原来一致）：列宽下限与星期行高取 `control-h-*`，日期与星期的字号取 `control-font-*`；lg 档的日期格圆取 `chip-h-lg`、标题栏的翻页钮与年月钮升到 Action Control sm 档。sm 档的日期格圆仍是 24，不低于细指针命中下限。嵌在 DatePicker / DateRangePicker 面板里的日历不随字段档。
+- 4851088: **调整** GridList 与 Transfer 的勾选方框改得与 Checkbox、CheckboxGroup、Tree、TreeSelect、Listbox、Cascader 同一副：GridList 行首方框静息描边由 `--xh-border-control` 改取 `--xh-border-strong`，指针落在行上时没勾的方框描边升到 `--xh-border-control-hover`，禁用的行方框退到 `--xh-border-default` 描边 + `--xh-bg-subtle` 淡底、勾取禁用前景；Transfer 指针落在条目或全选格上时，没勾的方框描边同样升一档。
+
+  **新增** 覆盖槽 `--xh-grid-list-row-indicator-border-hover`、`--xh-grid-list-row-indicator-border-disabled`、`--xh-grid-list-row-indicator-bg-disabled`、`--xh-grid-list-row-indicator-fg-disabled` 与 `--xh-transfer-checkbox-border-hover`。
+
+- 8ebefd7: **改进** 集合里的分组标题与组间隔全家一种长相。
+
+  - 分组标题一律说明档 12px、中等字重、所在面的次要字色（frosted 浮层上取材质的 muted）：Menu、ContextMenu、Menubar 的字重从常规升到中等；Cascader、Command、SideNav 的字色从 `--xh-fg-subtle` 换成 `--xh-fg-muted`、字重升到中等——`--xh-fg-subtle` 留给占位字与禁用标签，拿来画标题会与禁用的条目分不开。
+  - 组与组之间：浮层里的候选面板画线，Combobox 与 Cascader 跟 Select 一样在后继分组顶上画一道面内分隔线、线下留 6px；页内的 Listbox、Transfer 与 Command 不画线，只留 6px（Command 从 8px 收到 6px）。
+  - 新增使用者槽：`--xh-combobox-group-separator-color`、`--xh-cascader-group-separator-color`（分组分隔线的颜色），SideNav 的分组标题补上 `--xh-side-nav-group-label-fg`、`-font-size`、`-font-weight`，与别家一样可改。
+
+- 644e633: **新增** Container（容器）：把页面内容收进居中限宽的版心。`maxWidth` 取 `sm` / `md` / `lg` / `xl` 四档，与同名断点同宽；`full` 不限宽，只保留左右内衬；缺省 `lg`，根上的 `data-max-width` 缺省档也写出。
+
+  - 最大宽度含左右内衬；内衬窄屏 16px，视口达到 `sm` 断点起 24px。
+  - 公开槽 `--xh-container-max-w`、`--xh-container-px` 写入后覆盖全部档位与视口档。
+  - Vue / React 为 `XhContainer`；Web Components 为 `<xh-container max-width="…">`，作者写 `data-xh-part="root"` 的节点，宿主由皮肤设为 `display: contents`。
+  - headless 导出 `connectContainer`、`containerAnatomy`、`containerKeyboard`、`containerMeta` 与类型 `ContainerProps`、`ContainerApi`、`ContainerMaxWidth`。
+
+- a10748d: **新增** 对话框的全屏形态 `fullscreen`：面板铺满视口——定位层只留安全区那一段内衬，面板撑满它；贴住视口的边不取圆角、不画描边与投影，进退场只淡变。分了 header / body / footer 三段时头尾定在原处、正文吃掉剩下的高度。宽度档 `size` 与 `draggable` 在这一档不生效。面板靠 `positioner` 拉满：Vue / React 的 Content 自带这一层，Web Components 要写 `positioner` 部件。`positioner` 与 `content` 新增状态属性 `data-fullscreen`。
+- 9fe211a: **调整** Accordion、Collapsible、Reasoning、ToolCall 标题栏里的展开箭头改取指示符档，与树、树选择的展开箭头同一把尺：sm / md / lg 三档分别取 `--xh-control-indicator-sm / md / lg`（舒适密度 12 / 16 / 20px，紧凑密度 10 / 14 / 18px）。此前 Accordion 与 Collapsible 三档都是 16px、不随密度变，Reasoning 与 ToolCall 取图标档、md 档是 18px。
+
+  **新增** 四个组件各一支覆盖槽 `--xh-<组件>-indicator-size`，单独调箭头用它。`--xh-<组件>-icon-size` 从此只管作者放进来的图标，改它不再带动箭头；原先用它调箭头的改写成新槽。
+
+- 66468dd: **新增** FileUpload 加 `size`（sm / md / lg，缺省 md 与原来一致）：选择文件钮取 Action Control 同档，列表行的文件名字号取 `control-font-*`；清空钮（独立动作钮）与逐条删除钮不随档。
+- c949426: **新增** 焦点圈定 FocusTrap（`XhFocusTrap` / `<xh-focus-trap>`）：`active`（缺省 true）期间焦点留在区域里，激活时移到第一个可聚焦元素、一个都没有时落到区域本身，Tab 走到两端回绕，被拉到外面时拉回，停用或卸载时还给激活前的持有者。`loop`、`autoFocus`、`restoreFocus` 三个开关缺省都是 true。开在里面的浮层、压在上面的对话框打开期间它暂停；它不收 Escape，放在对话框里时 Escape 仍然关掉对话框。
+- b34834f: **改进** 头部带的底收成一支令牌：新增 `--xh-bg-header`（淡底的 55% 兑进承载面的实色，比表体里悬停与斑马纹用的淡底浅一档，吸顶时滚过去的行不会从它底下透出来）。Table 的表头、Transfer 的面板标头、Descriptions 描边档的标签格都取它——此前 Table 自己兑这一档，另两家取淡底本身，三处深浅不一；Transfer 标头与 Descriptions 标签格因此浅了一点。`--xh-table-header-bg`、`--xh-transfer-panel-header-bg`、`--xh-descriptions-label-bg` 照旧可改。
+- c5b3921: **改进** 区块与面板标题（heading-3）的行高收成一支令牌：新增 `--xh-text-heading-3-leading`（1.5，16px 一行的行框 24px）。Dialog、Drawer、Notification、Card、Alert、Fieldset 组标题、Descriptions、Tour 的标题都取它，此前分别是 1.25、1.5、1.625 与不写（继承宿主）。
+
+  - Card、Alert、Fieldset 组标题的行框从 20px 变成 24px，Descriptions 的从 26px 变成 24px，Tour 不再随宿主的行高走。
+  - Card 头部条的块向内衬缺省从 8px 收到 6px：条高仍由最小高给（46px，紧凑 40px），一行标题照旧竖向居中，紧凑档不会被更高的行框撑过 40px。
+  - `--xh-card-title-leading`、`--xh-alert-title-leading`、`--xh-notification-title-leading` 照旧可改。
+
+- a2fb07d: **新增** 图片的 `fit`、`lazy` 与 `preview`。
+
+  - `fit`：图片在盒子里的铺法，取值与 CSS `object-fit` 同名（`cover` / `contain` / `fill` / `none` / `scale-down`），落成 image 部件上的 `data-fit`。没写时照旧由 `--xh-image-fit` 决定、缺省 `cover`；写了就压过那个变量。
+  - `lazy`：进入视口附近才去取图，交给浏览器原生的 `loading="lazy"`。等着取图期间图片元素不再带 `hidden`（收起的图片浏览器永远不会去取），由皮肤叠在图位上保持透明，占位与回退内容照常顶着；载好那一刻才淡入，取不到照样收起、回退内容顶上。以前在 image 部件上直接写 `loading="lazy"` 的图片永远停在加载中，改用 `lazy`。
+  - `preview`：点击图片打开大图预览（一台图片预览，工具条带缩放、旋转、翻转与归零，外加关闭钮）。开了以后 root 是一颗按钮（`role="button"`、`tabindex="0"`、`aria-haspopup="dialog"`、`data-interactive`），Enter / Space 也能打开，预览层关上后焦点回到图片；键盘聚焦时环画在盖满图位的一层上，占位层盖不住它。写成 `{ src }` 时预览层看另一张图（缩略图给小图、预览给原图）。Web Components 的 `<xh-image preview>` 在 root 之后自己生成那台 `<xh-image-viewer>`，作者不写它的部件，它的 `open-change` 不冒出图片；对象写法经 property 赋值。
+  - Headless 的 `ImageApi` 新增 `previewable`、`previewOpen`、`previewItem` 与 `setPreviewOpen`；键盘表新增 Tab 与 Enter / Space 两行。
+
+- ab49513: **改进** 列表框（`selectionMode="multiple"`）与级联选择（`multiple`）的多选改为行首勾选框，与树、树选择一致：行尾对号看不出是多选，点一下本想换选这一项，结果是又勾上了一项。勾选框排在一行的最前面（在 `item-prefix` 的图标、头像之前），级联半选在方框里画横杠；方框与勾由勾选标记配方画，静息 strong 描边透明底，勾上与半选填品牌实心面。列表框的单选与 `extended`、级联选择的单选仍是行尾对号；级联选择的搜索候选是整条路径的一行，仍在行尾标勾。
+
+  - `item-indicator` 在多选时投影 `data-xh-check-mark`、`data-xh-check-mark-profile="box"`，集合槽由 `indicator` 换成 `check-lead`；不改结构，手写的部件写在行里哪一格都会排到最前面。
+  - 集合行家族网格再多一列 `check-lead`（`prefix` 之前）：行首是内容（图标、头像）时勾选框落这一列，行首是结构性前导（树的展开箭头）时仍落 `prefix` 之后的 `check` 列；这两列只在带勾选框的行里才有，没有勾选框的行照旧是五列。
+  - 新增覆盖槽：`--xh-listbox-item-checkbox-*` 与 `--xh-cascader-item-checkbox-*`（`border`、`border-hover`、`bg`、`bg-checked`、`fg`、`radius`、`border-disabled`、`bg-disabled`）。
+  - `listbox.css` 与 `cascader.css` 单独引入时多带一份勾选标记配方（`family/check-mark.css`），体积各涨约 2 kB。
+
+- dbf54e6: **变更** 浏览器按标签给的缺省外观改由基线层（`xihan.reset`）统一收掉，库节点的样子不再取决于它渲染成什么标签、在哪个浏览器里：外边距、内衬、描边、圆角、底色归零，字色与字体改成继承，原生外观一律 `appearance: none`；链接不带下划线，列表不带项目符号，表格不带格间隙，字段集不带按内容撑开的最小宽度。只作用于带 `data-scope` 的库节点，特指度为零，皮肤与配方的任何声明都压得住，宿主页面自己的元素不受影响。
+
+  看得出来的变化：
+
+  - 库里渲染成 `<button>` 的部件此前仍是原生外观（`appearance: auto`），字色在皮肤没写时是浏览器的系统色，深色主题下不跟着换。现在一律是库自己的样子，字色继承。作者自己写的 `<button data-xh-part="…">`、`<a data-xh-part="…">` 同样如此。
+  - 图片裁切的缩放与旋转两根滑杆此前直接用浏览器的原生滑杆，各家浏览器各是一副样子。现在按库里滑块的样子自己画：细槽加品牌描边的圆拇指，聚焦环画在拇指上，禁用态退成中性色；行为仍归原生 `range`。`--xh-image-cropper-slider-accent` 现在是拇指描边的颜色；轨道与拇指的圆角可用新增的 `--xh-image-cropper-slider-track-radius`、`--xh-image-cropper-slider-thumb-radius` 覆盖。滑杆的输入盒高 24px（细指针命中下限），粗指针下放大到 44px。
+  - 搜索框自带的清除钮、Edge 密码框自带的显示密码钮改在这一层收（此前在字段配方里）。
+
+  皮肤体积：`reset.css` 从 1687 涨到 2033 字节（上面这组基线规则），`image-cropper.css` 从 10016 涨到 12954 字节（两家引擎的轨道、拇指与聚焦环各写一遍）。
+
+- 12f8ea7: **改进** 锚定弹层一律从贴着锚点的那条边放大。此前只有 Popover、HoverCard、Popconfirm、Tour、Citation 按落位取缩放原点，Menu 族、Select、Combobox、TreeSelect、Cascader、Mention、ExpressionInput、日期 / 时间 / 颜色面板、Pagination 省略页码面板、Tooltip 与 SideNav 折叠态的弹出分支都从中心点放大。现在落位到原点的映射收进一份定位层公共层（`@xihan-ui/styles/overlay-origin.css`，全量入口已含）：主轴按落定的那一侧，交叉轴按对齐（start / end 从那一端涨开，上下两侧随书写方向）。只影响进出场那一两百毫秒，静止的画面不变。
+- d49b23c: **改进** 集合与浮层的占位态（空、加载、错误）收进一份家族配方，十三个组件一副样子。
+
+  - 连接层在占位部件上新投影 `data-xh-placeholder="empty | loading | error"`；排版、次要字色、加载环那一格、露面淡入与收起由 `family/placeholder.css` 统一给，各皮肤只把原有的使用者槽桥到 `--xh-placeholder-*`。原有的 `--xh-<c>-empty-*`、`-loading-*`、`-error-*`、`-state-*` 槽照旧可写。
+  - 统一后的取值：单行行距（Tree、GridList 此前是正文行距 1.5，占位比别家高出一截）；内容居中；Cascader 的占位字色从 `--xh-fg-subtle` 换成 `--xh-fg-muted`（subtle 留给占位字与禁用标签）；Table 的占位字号随表格尺寸档取，不再从宿主继承。
+  - Select 取数失败的提示前补上一枚警示字形（危险色），错误不只靠颜色读出。
+  - Cascader 每列定高，占位仍撑到一列的高度，是登记的例外。
+
+- f443f13: **新增** `presence` 组件（进出场）：让一块内容按 `present` 出现与消失，退场动画真的播完才藏起、撤下内容，之后发 `exit-complete`（React 为 `onExitComplete`）；中途改回在场时取消退场、从此刻的不透明度接着淡入，首帧就在场的直接呈现。`lazyMount`（缺省开）让内容第一次在场才挂载，`unmountOnExit`（缺省开）让它退场播完即卸载，关掉后只藏起 root、内容留着。皮肤缺省一段只动不透明度的淡入淡出，`--xh-presence-enter-animation` / `--xh-presence-exit-animation` 各收一整条 `animation` 简写，可关掉或换成自己的关键帧。Web Components 里内容写进 root 里的 `<template>` 时挂载即克隆、卸载即丢弃，没写模板时卸载只是把节点暂时摘下、再在场时原样放回。只管「在不在」与等动画，不带角色与按键；随触发器开合的内容仍用 Collapsible，浮层仍用 Dialog、Popover 这类自带进出场的组件。
+- e627916: **改进** 次级标注（计数、序号）统一取次要字色：Transfer 面板标头的计数与 QuestionFlow 的题号从 `--xh-fg-subtle` 换成 `--xh-fg-muted`，与 TagsInput、TextField 的计数一致——subtle 留给占位字与禁用标签。MessageFeed 回到底部钮上的未读数不再自画一枚 16px 的胶囊，改取 Badge 的 sm 档：14px 盒、1px 承载面色描边、12px 中等字重。新增使用者槽 `--xh-message-feed-unread-count-ring`（描边色）与 `--xh-message-feed-unread-count-font-weight`。
+- 3fcaf01: **改进** 选中又禁用的面只有一个式子：选中面往承载面兑一半。新增语义令牌 `--xh-bg-brand-disabled`（品牌实心）与 `--xh-bg-brand-subtle-disabled`（品牌淡底），`--xh-bg-segment-selected-disabled` 改引前者、取值不变；语气面取语气层同式的一支，并出公开令牌 `--xh-tone-disabled`。Toggle、ToggleGroup、Toolbar 的按下又禁用，ImageCropper、JsonViewer 的品牌淡底开关禁用，RadioGroup segmented 的禁用选中段都改用它们——此前各皮肤手写混色，兑的中性底有淡底不透明档与承载面两种，同一种状态两种长相。按下又禁用的 Toggle、ToggleGroup、Toolbar 面比此前略浅一点。
+- a54aa70: **新增** 加载指示器的遮罩形态：`overlay` 包住一块内容，等待时在内容上盖一层承载面色的遮罩、转圈居中（缺省竖排），内容报 `aria-busy`，遮罩露面后点不到也聚焦不到；`fullscreen` 让遮罩盖满视口，层级与模态层相同。新增 `loading`（缺省为真）：改成 false 时转圈藏起、遮罩撤下，改回 true 时重新计 `delay`，请求在 `delay` 之前回来遮罩就不出现。
+
+  - 解剖新增 `container`、`content`、`mask` 三个部件，只在遮罩形态下出现；Vue / React 的 `XhSpinner` 打上 `overlay` 后自己铺出这副结构，写了 `label` 时转圈下方显示这段文案；Web Components 由作者在 Light DOM 里写出同一副结构。
+  - 覆盖槽：`--xh-spinner-mask-bg`、`--xh-spinner-mask-p`、`--xh-spinner-layer`。
+
+- 346c370: **新增** 家族配方补齐子路径：`@xihan-ui/styles/check-mark.css`、`collection-nest.css`、`glyph.css`、`menu-choice.css`、`placeholder.css`，自己写部件时可以按需引入对号、嵌套集合、兜底字形、菜单选择指示与占位配方。`family/` 下的每一份配方从此都有子路径，门禁逐份核对。
+- 6b74634: **新增** 表格数据驱动模式补上服务端取数、每页条数、列筛选形态与单元格省略。
+
+  - `remote`（自定义元素写 `remote`）：`data` 就是服务端排好、筛好、切好的这一页，表格原样铺出，不再自己排序、筛选与切页；排序钮、筛选菜单与分页照常可点，只改写状态并发出 `onSortChange` / `onFilterValueChange` / `onPageChange` / `onPageSizeChange`。`recordCount`（`record-count`）是服务端报的总条数，开了 `pagination` 时页数按它算，缺省取 `data` 的条数。连接层 API 新增 `remote`。
+  - 每页条数：`pageSizeOptions` 交给表后分页作档位，`pageSize` 改为可受控、配 `defaultPageSize`（`default-page-size`）与 `onPageSizeChange`（事件 `page-size-change`，Vue 另有 `update:pageSize`）；换档时页码按改档前的第一条换算。连接层 API 新增 `pageSizeOptions` 与 `setPageSize`。
+  - 列的 `filterMode`：缺省 `multiple` 照旧是勾选型菜单；`single` 换成单选型菜单，选完即收起，再选一次已选的那一项撤掉这一列的筛选；`custom` 把列头上筛选那一格交给作者——Vue 的 `filter` 插槽、React 的 `renderFilter`、自定义元素宿主直接子节点上的 `slot="filter:<列 id>"`，参数是 `TableFilterSlotData`（`column`、`value`、`setValue`、`label`）；`<xh-table>` 新增 `setFilter(列 id, 值)` 方法。
+  - 列的 `truncate`：格子单行省略并写 `data-truncate`，指针移进被裁掉的格子时把全文交给原生提示（`title`），移出即撤。
+
+- 9bb5cab: **新增** 标签页补齐多页签场景的几项能力：
+
+  - 新增钮：`addable` 让标签带之后露出 `add-trigger` 部件（Vue / React 的 `XhTabsAddTrigger`），点按或在钮上按 Enter / Space 发出 `tab-add`（`onTabAdd`，没有载荷）。库不建标签，新标签由数据源追加、写回 `collection`，要选中它就一并写回 `value`；焦点留在新增钮上，新标签被写回为选中值时接过整组的 Tab 停靠点。它与「更多」钮一样在 tablist 之外、自占一个 Tab 位，不写内容时画一枚加号，可及名取新增的 `translations.addTrigger`（缺省 `Add tab`）。
+  - 逐条的可关闭与图标：`collection` 的条目新增 `closable` 与 `icon`。条目上的 `closable` 压过整组的 `closable`（整组可关时能把某一条固定住，整组不可关时能单独放开某一条），不能关的标签收起关闭钮，Delete / Backspace 也不发 `tab-close`；`icon` 在标准结构里铺在标签文字之前，「更多」下拉里的那一项同样带上它。`api.collection` 的条目元信息随之多出 `closable`（条目没写为 `null`）与 `icon`。
+  - 标签带落位：`placement`（`start` | `end`，缺省 `start`）决定标签带落在面板之前还是之后，轴向仍由 `orientation` 定——横排上 / 下，竖排行首侧 / 行尾侧。只换版面，不改 DOM 序；`line` 档的基线与指示线、`card` 档的指示条随之换到朝向面板 / 背离面板的那一边。root 与 indicator 上新增状态属性 `data-placement`。
+  - 标签平分：`fullWidth` 让横排的 `line` / `card` 标签按标签带的宽度平分（`segmented` 本就平分），root 上投影 `data-full-width`。
+
+- b8ed89b: **新增** 文本字段的回车提交 `onValueCommit`（Vue 为 `value-commit` 事件，Web Components 派发 `value-commit`）：单行输入框里按回车发出，带当前值，写了 `mask` 时另带 `unmaskedValue`。输入法组合期间的回车不算，多行宿主里回车是换行不发，禁用、只读与按住不放的连发都不发；回车的缺省行为照旧，放在表单里仍触发隐式提交。键盘表新增 `text-field.kbd.commit`。
+
+  **新增** 文本字段的在途态 `loading`：输入框报告 `aria-busy`，根与盒带 `data-loading`，盒里输入框之后新增的 `loading` 部件（Vue / React 为 `XhTextFieldLoading`）露出一枚加载环，直径取控件内图标档，对读屏隐藏；在途不算禁用，照常输入与回车。不写结构时开了 `loading` 才铺，排在清空按钮之前。新增覆盖槽 `--xh-text-field-loading-fg`、`--xh-text-field-loading-duration`。连接层 API 新增 `loading` 与 `getLoadingProps`。
+
+- 42cbbb4: **新增** 树的可勾选模式 `checkable`：勾选与选中各管一件事。行首勾选框与空格键只改勾选集合 `checkedValue`（批量删除、批量授权），点行与确认键照 `selectionMode` 选中（单选即当前项，用来看详情），点行空白处不再顺带勾选。
+
+  - 新 prop：`checkable`、`checkedValue`（受控）、`defaultCheckedValue`；新事件 `checked-value-change`（Vue 另有 `update:checkedValue`，React 为 `onCheckedValueChange`）。
+  - `cascade` 与 `checkedStrategy` 在 `checkable` 下作用在勾选集合上，选中集合照朴素规则走。
+  - api 与插槽作用域新增 `checkable`、`checkedValue`、`isChecked`、`setCheckedValue`、`toggleChecked`；`isIndeterminate` 在 `checkable` 下看勾选集合。
+  - 树项用 `aria-checked` 报勾选、`aria-selected` 报选中；勾选框不占 Tab 位，点它焦点落在所在的行上，不冒泡成行的点击。
+  - 行首已是勾选框，选中（当前项）改由品牌淡底行面表达：这一档的行走集合家族的页内持久集合语境（`data-xh-collection-context="page"`）。
+  - 不开 `checkable` 时行为不变：`multiple` 档的点行本身就是勾选，适合纯勾选清单。
+
+- bee6e7b: **改进** 树（`selectionMode="multiple"`）与树选择（`multiple`）的多选改为行首勾选框，不再在行尾打勾：行尾对号看不出是多选，点一下本想换选这一项，结果是又勾上了一项。勾选框排在展开箭头之后、文字之前，分支行同样摆一枚，级联半选在方框里画横杠；方框与勾由勾选标记配方画，与 Checkbox 同一副样子（静息 strong 描边透明底，勾上与半选填品牌实心面，条目的语气不改它）。单选与树的 `extended` 档照旧是行尾对号。
+
+  - `item-indicator` 在多选时投影 `data-xh-check-mark`（`checked` / `indeterminate` / `unchecked`）、`data-xh-check-mark-profile="box"`，集合槽由 `indicator` 换成 `check`；不改结构，手写的部件写在行里哪一格都会排到前面。
+  - 集合行家族网格多一列 `check`（`prefix` 之后、`text` 之前），只在带勾选框的行里才有，没有勾选框的行照旧是五列。
+  - 新增覆盖槽：`--xh-tree-item-checkbox-*` 与 `--xh-tree-select-item-checkbox-*`（`border`、`border-hover`、`bg`、`bg-checked`、`fg`、`radius`、`border-disabled`、`bg-disabled`）。
+  - `tree.css` 与 `tree-select.css` 单独引入时多带一份勾选标记配方（`family/check-mark.css`），体积分别涨约 3 kB 与 2 kB。
+
+- 00fddd4: **新增** 视觉隐藏组件 `VisuallyHidden`（Vue / React 的 `XhVisuallyHidden`，Web Components 的 `<xh-visually-hidden>`）：包住的内容在屏幕上看不见、读屏照读，仍留在无障碍树、布局与表单里，用来给同名链接补上下文、把只靠样式传达的意思写成文字。与 `hidden`、`display: none` 不同，内容不被拿出无障碍树；与 `aria-label` 不同，藏起来的是真实的文字节点，放在任何元素里都读得到。
+
+  - 新增 `focusable`（缺省为假）：里面的链接或按钮获得焦点时整段撤掉隐藏、回到正常排版，焦点离开再藏回去，给「跳到正文」这类跳转链接用；根上落 `data-focusable`。显出来的样子与聚焦环都归里面那个可聚焦元素，组件不另铺面。
+  - 解剖只有 `root`，渲染为行内的 `span`；Web Components 由作者写 `data-xh-part="root"` 的行内容器，元素不改动其中的节点。没有状态机、事件与文案。
+  - 皮肤 `visually-hidden.css` 的藏法与工具类 `.xh-visually-hidden` 是同一组声明；工具类照旧可用，给不经组件渲染的节点用。
+
+### Patch Changes
+
+- 88ed510: **修正** 键盘聚焦动作钮时只加焦点环，不再换面。皮肤只给了静息态的底色、字色或描边时，聚焦那一刻原先会跳回形态缺省：字段里的清空钮与增减钮、页头返回钮、Tabs 的关闭钮、分页省略钮等次级字色的钮一聚焦就变深；打开中的日期 / 时间选择器触发器与 Citation 触发器一聚焦就丢了打开面；Notification 卡片里的动作钮一聚焦就换了底。现在 Action Control 配方在 focus-visible 下先读静息态的桥接槽；皮肤或作者另写了 `--xh-action-*-focus-visible` 时仍以它为准，生成器也开始核对回落链只连形态矩阵里缺省同值的两态。
+
+  Alert 与 Notification 卡片的关闭钮按面板内关闭钮的约定，聚焦取悬停字色、底仍透明（与 Dialog、Drawer、Popover 一致）；它们原先聚焦时取到的是语气色。
+
+- 71d02b1: **修复** 基线层（`xihan.reset`）的两处：
+
+  - 库节点里的 `img` / `svg` / `video` / `canvas` 统一按块排，不再依赖宿主页面恰好带着一份全局重置。行内的替换元素坐在文字基线上，底下留着一条字降部的缝：Image 的图片、MatrixCode 的徽标在没有全局重置的页面上比容器矮几个像素。带 `hidden` 的不在此列；要随文排的由皮肤自己写。
+  - 无层产物 `index.unlayered.css` 里，基线层挪到一切样式规则之前。它此前按文件名夹在皮肤中间，排在它前面的零特指度规则与它同档、被它靠源序压掉——字段集里相邻字段之间的项距因此归零。现在它特指度最低、源序也最先，任何规则都压得过它。
+
+  `reset.css` 从 2033 涨到 2127 字节。
+
+- 8f51bfd: **调整** Action Control 与 Collection Item 两份家族配方的状态桥接槽加了回落链：皮肤没给某一态时先读链上的上游态，链上都没写才落这一态自己的缺省，皮肤只在确有差异的状态赋值。链只登记逐支核过的通道（Action Control 的高光与光标；Collection Item 选中 / 当前叠加态的对号色、字重、高亮面、字色，以及高亮与按下的光标），回落链写在配方 JSON 的 `fallbacks` 里。32 份皮肤与选择卡片配方里与上游态同值的 190 行状态赋值随之删去，各组件各状态的取值不变。
+- 8f51bfd: **调整** 删去 33 份皮肤里 157 行与 Action Control 配方缺省同值的复位赋值（`--xh-action-shadow-rest / -hover / -pressed: none`、`--xh-action-highlight-rest: transparent`，以及形态本就透明时的 `--xh-action-border-rest: transparent`）。这几支槽只写在投影了配方的部件自己身上、Action Control 之间不嵌套，没有祖先会把值传下来，不靠 `@property` 也取值不变。
+- 97f4946: **修复** 实心按钮悬停时落下一道 `--xh-elevation-raised` 的影：raised 自阴影收成三档起缺省取 sm，实心钮悬停也跟着抬了起来，与「实心钮是平面、层级只靠面色」不符，raised 也只给带描边的可抬起部件。现在各形态的按钮悬停都只换底色、不落影；要影的仍可写 `--xh-button-shadow` / `--xh-button-shadow-hover`。ButtonGroup 里那支关影的私有槽随之撤掉。
+- 4633def: **修正** 关系图、饼图、雷达图与桑基图在触控与触笔下按粗指针命中区（`--xh-control-hit-coarse`，44px）拾取，此前一律按 24px；桑基图比 24px 细的流带也朝外放宽到最小命中尺寸。直角坐标图列式数据的粗指针命中区改读同一条令牌，不再写死 44。图表皮肤在根上新增私有度量槽 `--xh-_chart-metric-hit-coarse`，图表度量多了 `hitCoarse` 一项。
+- 37e7f53: **破坏性** 按值着色的图表标记上「落在色阶哪一段」的状态属性从缩写 `data-seg` 改叫 `data-stop`（取值仍是 `low` / `high`），不与 DateField 的 `data-segment` 只差一截。CartesianChart、FunnelChart、HierarchyChart 的标记与提示框色块同改；自己写选择器读这一位的要跟着改。
+
+  | 旧名                       | 新名                        |
+  | -------------------------- | --------------------------- |
+  | `data-seg="low" \| "high"` | `data-stop="low" \| "high"` |
+
+- 7faa9ee: **修复** 集合行里的说明（第 2 行）与快捷键随尺寸档取字号，比同档主文字低一级：sm / md / lg 取 12 / 13 / 14px。此前一律钉在 13px，sm 行的说明与正文一样大、lg 行又差得太远。由 Collection Item 配方按条目的尺寸档给，Menu、ContextMenu、Menubar 与 GridList 的说明一并跟上；`--xh-<c>-item-description-font-size` 等槽照旧可改。
+- 695ae7d: **修复** Command 的面板圆角从浮层档（8px）改取 sheet 档（10px），与 Dialog 同一把尺：它带遮罩、宽度与 Dialog 同一组令牌，是一张模态面。Tour 的气泡贴着锚点，圆角仍留在浮层档。`--xh-command-radius` 照旧可改。
+- 357d580: **调整** 两处展开箭头随内容取时长与曲线：Table 的展开箭头与详情行的高度补间同时长（展开 `expand`、收起 `collapse`）、同一条 `disclosure` 曲线（原先 `nudge` 时长、`enter-strong` 曲线）；NavigationMenu 面板里的分支箭头随当场落定的子级取 `nudge` 时长、`disclosure` 曲线（原先曲线 `enter-strong`）。Select、Combobox、Cascader、TreeSelect 的下拉箭头、NavigationMenu 入口的面板标记与 FloatButton 的「+」随浮层转向，仍按原地形变取 `nudge` / `enter-strong`。
+- d72e7ca: **修复** 字段里的内嵌钮（清空、显示密码、展开、增减、就地编辑）悬停与按下时浮出的面不再贴着字段的聚焦环。钮的视觉盒上下各离字段盒沿 2px，正好是一个环宽，面铺满时就顶在环上：圆面像被环夹住，方面的圆角也与字段盒不同心。现在面比视觉盒内收一个环宽（`--xh-ring-width`），环之内再空出一个环宽；视觉盒与命中区不变，方面的圆角仍是内嵌档、与字段盒同心。由 Action Control 的 field-inset 档统一给，十七个字段组件一起生效。
+
+  - 新增桥接槽 `--xh-action-face-inset`：置 `0px` 撤掉内收。NumberField 叠放的增减钮自己定了四周内收，用的就是它；粗指针下横排的那两颗则跟随家族。
+  - 不再画描边的这一档把 `border-width` 清零，内收量只由内衬定。
+
+- 1e696c5: **修复** 字段输入框的三处原生干扰，都落在字段外壳的家族配方里，文本框、密码框、组合框等所有走这份配方的输入框一并生效：
+
+  - `type="search"` 的输入框不再带浏览器自带的清除钮（Chromium / Safari 在有值且悬停或聚焦时显示）。清空归组件自己的 `clear-trigger`，此前开了 `clearable` 的搜索框行尾会并排两个叉。
+  - 密码框不再带 Edge 自带的显示密码钮，此前与组件自己的显示钮并排成两只眼睛。
+  - 浏览器自动填充（密码管理器、表单历史的预览与填入）时，聚焦环在输入框那一段不再变细：盖掉浏览器底色的那块底此前铺到了输入框的上下沿，把环内侧那条线盖住了一半；现在上下各让出那条线的宽度。
+
+- 9b62111: **修复** FileUpload 的两处皮肤：拖放区的键盘聚焦描边读了继承来的语气色，放在带 `data-tone` 的面里会被染成语气色，现一律取 `--xh-border-control-focus`；根上的 `--xh-icon-size` 兜底取的是随文字号，作者放进来的图标比同档控件小一圈，现按 `size` 取控件内图标档（sm / md / lg 依次 `--xh-glyph-size-sm` / `md` / `lg`）。两支覆盖槽 `--xh-file-upload-dropzone-border-focus`、`--xh-file-upload-icon-size` 照旧可用。
+- 2b28498: **修复** 浮动面板（FloatingPanel）头部的横向内衬是 12px，正文是 16px，标题的左缘比正文靠外 4px。头部改取与正文同一支 `--xh-surface-px-sm`（16px，紧凑 12px），两条起始线对齐，与 Dialog、Drawer、Card 三段同一内衬的做法一致。要保留原先的 12px，设 `--xh-floating-panel-header-px`。
+- b4b9ce5: **调整** 部件没写内容时皮肤画的兜底字形（关闭钮的叉、翻页与展开箭头、选中对号等）改由家族配方 `family/glyph.css` 统一画：连接层在这些部件上投影 `data-xh-glyph`，配方给字形的盒、基线微调、`currentColor` 填色与遮罩，皮肤只在要画的那一态写 `content: ''`，并把字形令牌交给私有槽 `--xh-_glyph-mark`，各皮肤里逐字重复的那段画法随之删去，字形的尺寸、位置与颜色不变。
+- bcd2cde: **破坏性** GridList 的行与行内部件改用布尔 `data-selected` 表达选中，与 Table、Tree、TagGroup 的行一致；此前写的是 `data-state="checked" | "unchecked"`，和删掉的行退场用的 `data-state="closed"` 挤在同一个属性上。行首的勾选标记照旧走 `data-state="checked"`。自己写选择器读行选中态的，把 `[data-state='checked']` 换成 `[data-selected]`。
+
+  | 旧写法                                    | 新写法                        |
+  | ----------------------------------------- | ----------------------------- |
+  | 行 `data-state="checked"` / `"unchecked"` | `data-selected`（选中时出现） |
+
+- 9d5e7f6: **调整** 部件的收起态改由公共层 `hidden.css` 统一给：带 `data-scope` 与 `data-part` 的节点写着 `hidden` 就不显示，规则排在全部皮肤之后、特异度 (0,5,0)，压得过皮肤里给部件写的 `display`。138 份皮肤里各自补的 558 条 `<部件>[hidden] { display: none }` 随之删掉，计算样式不变。字段与字段集的错误文案带着 `hidden` 仍要留着那一行，连接层给它投影 `data-xh-hidden-visible` 退出这条规则。新增导出 `@xihan-ui/styles/hidden.css`，主入口与 Vite 插件都会带上它；只引单份皮肤文件的，要把它一起引入。
+- 0435b06: **修复** 图片裁切：按住裁切框的把手（或键盘 Tab 到它）时，整张图连同裁切框朝左上挪几个像素、右边和下边露出一条底色，看上去像图片缩小了一圈，松手也不回来。把手骑在裁切框的边界上，框贴着图片边缘时有一半伸出视口；视口此前用 `overflow: hidden`，仍是滚动容器，把手一拿到焦点浏览器就把视口滚过去。现在改用 `overflow: clip`，不可滚，圆角照样裁。
+- bd21fc7: **修复** InputGroup 里的实心按钮静息时不再被组壳的描边压出一圈暗边。组壳的描边画在盖住各段的一层上，半透明的中性色压在有颜色的面上，按钮的上、下与外侧发暗，看上去比旁边的输入区高出一个像素。现在未禁用的实心按钮压在描边之上，面铺到组的外沿，与悬停时一致；禁用的退成中性面，组壳的外轮廓在它那一段照旧画着。
+- 476e9ef: **调整** 字段标签的行距统一由公共层 `label.css` 给：Select、Combobox、Cascader、TreeSelect、Mention、DatePicker、DateRangePicker、TimePicker、TimeRangePicker、Clipboard 进了公共层的名单，皮肤不再各写一条；CheckboxGroup 与 RadioGroup 去掉与公共层重复的那一条。公共层的禁用字色只留给没有覆盖槽的 ColorPicker，Rating、SignaturePad、Slider 各自皮肤里的那一条本就压过它。计算样式不变。
+- d3dec6b: **破坏性** Log 的两个状态属性改名，免得与只差词尾的同族属性混淆：ANSI 暗淡段（SGR 2）从 `data-dim` 改叫 `data-faint`（与图表、Tour 的 `data-dimmed` 只差一个词尾，意思却不同）；接了虚拟滚动的视口从 `data-virtualized` 改叫 `data-xh-virtualized`，与 Listbox、Transfer 同一个名字。自己写选择器读这两位的要跟着改。
+
+  | 旧名                             | 新名                  |
+  | -------------------------------- | --------------------- |
+  | segment 上的 `data-dim`          | `data-faint`          |
+  | viewport 上的 `data-virtualized` | `data-xh-virtualized` |
+
+- 930ab24: **修正** 只引 `@xihan-ui/styles/markdown-stream.css` 这一份时，视觉隐藏的配方没有跟着来：皮肤头上的 `@import './visually-hidden.css'` 写在一个 `@layer` 块之后，按规范整条作废。现在挪到文件最前；`check-style-entries` 也开始拦「@import 写在规则之后」。
+- 077c393: **修正** 菜单族单选条目的标记统一画对号：Menu 的单选条目原先画一颗圆点，ContextMenu 与 Menubar 虽然画了对号，但单选那枚的四角被圆形圆角裁掉了。现在三者都与勾选条目画同一枚对号，由菜单选择配方统一绘制；ContextMenu 与 Menubar 皮肤里重复的那一段已删除。普通条目里的空标记位不再画对号（与 Menu 一致：标记位只用于勾选与单选条目）。
+- d9cb2cb: **修复** Menu、ContextMenu、Menubar 的分隔线与条目的面齐平，上下各留 2px。此前三份皮肤绕过了 Collection Item 配方，线的两端又各缩进 12px，比悬停面短出两截，读起来是一段装饰而不是分段。现在几何、颜色与强制色档都由配方画，三份皮肤只把 `--xh-<c>-separator-thickness / -my / -radius / -color` 桥到配方的 `--xh-collection-separator-*`，原有的槽照旧可写。
+- 7ce5316: **调整** 几处动效按角色取时长与曲线：Avatar 的回退内容、Image 的占位层与回退内容在图片载好时以 `exit` 时长与曲线淡出（占位层退场，与 Skeleton 同一做法，原先取的是 `enter`）；Citation 行内预览的展开与收起两支都走 `disclosure` 曲线（原先展开 `enter-strong`、收起 `exit`）；CodeView 折叠箭头的转向随当场落定的行取 `nudge` 时长、`disclosure` 曲线，两个方向同一档（原先展开 `expand`、收起 `collapse`，曲线 `enter-strong`）。
+- 3f9c40b: **修正** 表格行、网格列表行里放的集合（Listbox、Tabs、原地渲染的菜单等）不再继承行的面、字色、字号与光标。行把这些值写成 Collection Item 的桥接槽挂在自己身上，自定义属性会继承，格子里的条目原先照单全收：在选中行里铺一块行的实色底，光标落回 `default`。现在 Collection Item 配方为这两处宿主另生成一份复位（只由 Table 与 GridList 的皮肤引入，别的皮肤不背这一块），在嵌套的条目上把家族读的公开槽复位成未定义，里层条目落回自己的缺省；皮肤与作者写在条目自己身上的槽照常生效。
+- 02febec: **修复** 列表型候选面板的底栏统一取说明档 13px 与所在面的次要字色：Cascader 的底栏此前随尺寸档取控件字号（md 14px），与条目一样大；Command 的底栏此前取 12px，比别家小一档。Select 与 TreeSelect 本就如此。`--xh-cascader-footer-font-size`、`--xh-command-footer-font-size` 照旧可改。
+- a83bdc6: **调整** 面内分隔线改取分隔令牌，不再取描边档：Command 的搜索框下划线与底栏上沿取 `--xh-material-elevated-separator`，Cascader 的搜索框下划线与底栏上沿取 `--xh-material-solid-separator`，List 开了 `split` 时条目之间的分隔线取 `--xh-border-subtle`。与对话框、抽屉、树选择、穿梭框、侧边导航的同类分隔线同一档，线比原先浅一档；`--xh-command-input-border`、`--xh-command-footer-border`、`--xh-cascader-search-divider`、`--xh-cascader-footer-border`、`--xh-list-divider` 照旧可覆盖。
+- 241d050: **修正** DatePicker、DateRangePicker 与 TimePicker 的浮层底栏只放了确认钮（或「添加」）、而它按状态收起时，底栏又会留一条空栏了（没开 `showTime` 的日期选择、单选的时间选择）。这是统一收起态公共层那一版带出来的回退：底栏「随唯一的子项一并让位」那条规则写的是 `:has(> …[hidden]:only-child)`，被误当成收起态的兜底删掉了。现在恢复这三条；`check-hidden-override` 只认 `[hidden]` 写在部件自己身上的规则，不再把 `:has()` 里的子节点状态算进去。
+- 52c47b6: **修复** 浮层内与小面标题（14px 中等字重）统一取紧凑行距与所在面的前景：Popover、HoverCard、Citation 预览的标题此前没写行高、随宿主走，EmptyState 的标题此前取正文行距 1.5（lg 档升到区块标题时随之取 `--xh-text-heading-3-leading`）；HoverCard 的标题字色从 `--xh-fg-default` 换成磨砂浮层的材质前景，与 Popover、Popconfirm 同一支，强制色与高对比度档下跟着材质换成系统色。Dialog、Drawer 的说明补上正文行距，不再随宿主走。
+- 0c3f44f: **修复** 拖起的那一项与停下来的不定态，透明度只取状态令牌：Sortable 拖起的那一项从 0.9 改取 `--xh-state-dragging-opacity`（0.6，与 Table、Tabs、Tree 拖起的那一项一致），Progress 减弱动效档里不定态的静态条改引同一支令牌（取值不变）。`--xh-sortable-item-opacity-dragging` 照旧可改。
+- a62539c: **修复** 语气色画成细线与色条时取保证 3:1 的那一档：Progress 的填充（线形与环形）、Spinner 的弧与三点、Approval 待决时的语气描边此前取裸主色，浅色档下的 warning 只有 2.70:1，现在与 LoadingBar、Timeline、ToolCall 色条一样取按主题兜过底的那一档（浅色 warning 取 700），缺省品牌色不变。Icon 描边框写了语气时的描边从兑了底色的 40% 档改取控件描边档，与 Tag 的描边档一致。
+- a8aeaac: **破坏性** ToolCall 根上「这次调用跑砸了」的状态属性从 `data-errored` 改叫 `data-error`，与 Cascader、Tree、TreeSelect、ImageViewer 的失败态同一个名字；只差一个词尾的两个名字容易写错。`api.errored` 不变。自己写选择器读这一位的要跟着改。
+
+  | 旧名                     | 新名         |
+  | ------------------------ | ------------ |
+  | root 上的 `data-errored` | `data-error` |
+
+- 63d92bb: **新增** 树选择的多选上限 `maxSelected`（自定义元素写 `max-selected`），只在不开 `cascade` 时生效：级联勾选一次带上整枝，对外值的条数又随收敛策略变，上限在那里没有唯一的算法。选满后没选中的节点转 `aria-disabled`、点击与确认键都选不进去；与选择器不同的是，这些节点方向键与连打检索照样落得上去、分支照常展开（展开箭头不带禁用面，光标仍是 pointer）——里面可能有要点掉的已选项。已选的照旧可以点掉，点掉一个即腾出名额。只拦用户这一路的加选，`setValue` 与受控值原样收下；非整数向下取整，小于 1 时不设上限，单选下不生效。连接层 API 新增 `maxSelected`。
+- c18545c: **修复** 树选择（TreeSelect）候选面板里的行比 Select 的选项矮一截：sm 档 27.5px 对 32px，md 档 33px 对 36px，两个下拉并排时一高一矮。树选择的面板同样是锚定浮层里的集合，现在按档定高，与 Select、Combobox、Cascader 同一把尺（32 / 36 / 40px，紧凑 28 / 32 / 36px）；带说明的行照常撑高。新增覆盖槽 `--xh-tree-select-item-h`。
+- c8edcd3: **调整** 视觉隐藏的部件由连接层投影库内标记 `data-xh-visually-hidden`：Approval、Log、MarkdownStream、MessageFeed、QuestionFlow、Sortable、Table、Tabs、Tree 的 `live-region`，Clipboard、JsonViewer 的 `status`，DiffView 的 `change-label`，ColorPicker、DateField、FileUpload、PinInput、TimeField、TimePicker、TimeRangePicker、ToggleGroup 的 `hidden-input`。`visually-hidden.css` 的配方同时认这个标记，上面 20 份皮肤改为引入它，不再各带一份拷贝；计算样式不变。
+- Updated dependencies [f6e3312]
+- Updated dependencies [83c4c1f]
+- Updated dependencies [b34834f]
+- Updated dependencies [c5b3921]
+- Updated dependencies [65009ea]
+- Updated dependencies [3fcaf01]
+  - @xihan-ui/tokens@6.0.0
+
 ## 5.7.1
 
 ### Patch Changes

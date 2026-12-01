@@ -1,5 +1,737 @@
 # @xihan-ui/vue
 
+## 6.0.0
+
+### Major Changes
+
+- 321cc54: **破坏性** Vue 与 React 的部件上下文统一成「读钩子全部公开、提供方一律不出包」：上下文只由库内部件提供，自行编写的部件放进现成组件后用读钩子取所在组件的 `api` 与部件身份，两端读钩子同名。
+
+  - Vue 不再导出 54 个 `provide*`：`provideAffix`、`provideApproval`、`provideAvatarGroup`、`provideBackTop`、`provideCitation`、`provideCitationSource`、`provideColorField`、`provideColorSlider`、`provideColorSwatchPicker`、`provideContextMenuSub`、`provideDescriptions`、`provideDiffView`、`provideExpressionInput`、`provideField`、`provideFieldArray`、`provideFieldArrayItem`、`provideFlex`、`provideFloatButton`、`provideGrid`、`provideImageViewer`、`provideInfiniteScroll`、`provideInputGroup`、`provideLayout`、`provideList`、`provideLog`、`provideMarkdownStream`、`provideMarquee`、`provideMatrixCode`、`provideMention`、`provideMentionItem`、`provideMenu`、`provideMenuGroup`、`provideMenuSub`、`provideMenubarSub`、`provideMessageFeed`、`provideMessageFeedItem`、`provideNotification`、`provideNotificationItem`、`providePageHeader`、`providePopconfirm`、`providePromptInput`、`provideQuestionFlow`、`provideReasoning`、`provideResizable`、`provideScrollbar`、`provideSideNav`、`provideSideNavNode`、`provideSortable`、`provideStatistic`、`provideTimeline`、`provideTimelineItem`、`provideToolCall`、`provideTypography`、`provideWatermark`。全局配置的 `provideXhConfig` 照旧导出；要让子树不再继承外层字段，用 `XhFieldBoundary` 或 `clearFieldContext()`。
+  - React 不再导出 `FieldProvider`、`NotificationProvider`、`NotificationItemProvider`。断开外层字段改用 `XhFieldBoundary`。
+  - Vue 的读钩子改成与 React 同名：
+
+  | 旧名              | 新名                     |
+  | ----------------- | ------------------------ |
+  | `useTimelineItem` | `useTimelineItemContext` |
+
+  - **新增** Vue 补导出其余各部件的读钩子（如 `useAccordionContext`、`useAccordionItemContext`、`useSelectItemContext`），ExpressionInput 补上条目读钩子 `useExpressionInputItemContext`；React 补导出 `useButtonGroupContext`、`useCascaderContentContext`、`useColorPickerTagContext`、`useDatePickerTagContext`、`useDateRangePickerColumnGroupContext`、`useDateRangePickerSegmentGroupContext`、`useDateRangePickerTimeColumnContext`、`useFormContext`、`useOptionalFormContext`、`useOptionalFormField`、`useSideNavGroupContext`、`useSideNavItemContext`、`useTimePickerTagContext`、`useTreeSelectContentContext`。两端各 205 个，名字一一对应。
+
+- 6e75a6b: **破坏性** 组合式函数第二个参数（交给机器的那组回调）的类型统一以 `Notifiers` 结尾，与图表的 `CartesianChartNotifiers`、Dialog 的 `DialogActionNotifiers` 和 headless 的 `PopconfirmNotifiers` 同一个后缀。
+
+  | 旧名                           | 新名                      |
+  | ------------------------------ | ------------------------- |
+  | `ApprovalCallbacks`（Vue）     | `ApprovalNotifiers`       |
+  | `EditableCallbacks`（Vue）     | `EditableNotifiers`       |
+  | `FormCallbacks`（Vue、React）  | `FormNotifiers`           |
+  | `PromptInputCallbacks`（Vue）  | `PromptInputNotifiers`    |
+  | `QuestionFlowCallbacks`（Vue） | `QuestionFlowNotifiers`   |
+  | `JsonViewerToolEvents`（Vue）  | `JsonViewerToolNotifiers` |
+
+- 4c4bce1: **新增** Vue 为每个组件导出 props 类型 `Xh<组件名>Props`（1256 个），名字与 React 一一对应：组件在模板与 `h()` 里接受的 props，含 `emits` 对应的 `on*` 监听与 `class`、`style`、`key`、`ref`。选中值随类型收窄的根组件带类型参数，缺省与 React 相同：`XhSelectRootProps<V>`、`XhComboboxRootProps<V>`、`XhListboxRootProps<V>`、`XhCheckboxGroupRootProps<V>`、`XhRadioGroupRootProps<V>`、`XhToggleGroupRootProps<V, M>`、`XhTableRootProps<TRow>`、`XhFormRootProps<TValues>`、`XhFormFieldGroupProps<TValues, P>`、`XhFormErrorSummaryItemProps<TValues, P>`。这些类型由组件定义推导而来，SFC 的 `defineProps<…>()` 解析不了，用于标注 `h()` 的参数、算好的 props 对象或配置项。
+
+  **新增** React 补导出 165 个写了却没从入口导出的 props 类型（Cascader、Combobox、Command、Listbox、Select、TreeSelect 的各部件等），每个组件都有同名的 `Xh*Props`。
+
+  **破坏性** React 撤掉几个部件共用的类型名，改用各部件同名的类型：
+
+  | 旧名                            | 新名                                                                                                                |
+  | ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+  | `XhCitationSourcePartProps`     | `XhCitationSourceIndexProps`、`XhCitationSourceTitleProps`、`XhCitationSourceMetaProps`                             |
+  | `XhGridListRowPartProps`        | `XhGridListRowContentProps`、`XhGridListRowTextProps`、`XhGridListRowDescriptionProps`、`XhGridListRowActionsProps` |
+  | `XhImageViewerToolTriggerProps` | `XhImageViewerZoomInTriggerProps` 等十个工具按钮各自的类型                                                          |
+  | `XhTransferPanelProps`          | `XhTransferSourcePanelProps`、`XhTransferTargetPanelProps`                                                          |
+
+  **破坏性（只涉及类型）** Vue 有 28 个部件原来由工厂函数生成，类型是宽的 `DefineComponent`：模板里写错属性名、漏写必填的 `value` 都查不出来。现在按各自的 props 精确推断：`XhMenuItem`、`XhMenuCheckboxItem`、`XhMenuRadioItem` 与 ContextMenu、Menubar 的同名三种条目要求写 `value`（字符串），`XhGridListRow*` 的五个行内部件、`XhImageViewer*Trigger` 的十个工具按钮、`XhExpressionInputItem*` 的四个条目部件也按各自的 props 检查。运行时行为不变。
+
+- 6210ac5: **破坏性** CalendarRangePicker 与 DateRangePicker 的「区间可以跨过不可选的日子」从 `allowsNonContiguousRanges` 改叫 `allowNonContiguousRanges`：全库需要宾语的能力开关都写成 `allowX`（`allowCustomValue`、`allowOverflow`、`allowRowDrop`），只有这一处多了个 s。
+
+  | 旧名                                                                       | 新名                                                                                |
+  | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+  | `allowsNonContiguousRanges`（WC attribute `allows-non-contiguous-ranges`） | `allowNonContiguousRanges`（Vue 模板与 WC attribute `allow-non-contiguous-ranges`） |
+
+- c60876a: **改动** Anchor 的 `collection` 改为只收 `{ value, label? }` 对象（`value` 是目标区块的 id，`label` 缺省回退为 id），不再收 id 字符串：原来写 `['intro', 'usage']` 的改成 `[{ value: 'intro' }, { value: 'usage' }]`。
+
+  **新增** 只给 `collection` 时按标准结构铺出目录：`nav` 里一个列表，每条一个链接，末尾是指示条；观察器照旧按这份清单查目标区块。headless 新增 `anchorStructure`、`AnchorNode`、`AnchorNodeMeta` 与 api 的 `collection`。
+
+- 6c29d33: **破坏性** Approval 的超时从 `timeoutMs` 改叫 `timeout`：全库四十多个毫秒时长都不带单位后缀（Clipboard 的 `timeout`、Notification 的 `duration`、Tooltip 的 `openDelay`），只有它带。单位仍是毫秒，不设就不计时。
+
+  | 旧名                                     | 新名                                |
+  | ---------------------------------------- | ----------------------------------- |
+  | `timeoutMs`（WC attribute `timeout-ms`） | `timeout`（WC attribute `timeout`） |
+
+- fbfbfc8: **破坏性** AvatarGroup 的展示上限从 `max` 改叫 `maxVisible`，与 Notification 的 `maxVisible` 同名；根上照旧写 `data-max`，裁剪与计数仍由作者完成。
+
+  | 旧名                        | 新名                                                  |
+  | --------------------------- | ----------------------------------------------------- |
+  | `max`（WC attribute `max`） | `maxVisible`（Vue 模板与 WC attribute `max-visible`） |
+
+- 83c4c1f: **破坏性** 八个图表的取数在途从 `pending` 改叫 `loading`，与 Select、Table、Tree 等 19 个组件同一个名字；`pending` 只留给 Dialog、Drawer、Popconfirm 的确认门（异步确认进行中）。行为不变：首次取数、手里还没有数据时空态转圈，之后重取保留上一帧并淡下去，根上 `aria-busy`。
+
+  | 旧名                                                                                                                                       | 新名                                |
+  | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+  | CartesianChart、PieChart、FunnelChart、RadarChart、SankeyChart、GraphChart、HierarchyChart、Heatmap 的 `pending`（WC attribute `pending`） | `loading`（WC attribute `loading`） |
+  | 令牌 `--xh-chart-pending-alpha`                                                                                                            | `--xh-chart-loading-alpha`          |
+
+- 54ad5e7: **破坏性** CheckboxGroup 的选中数上下限从 `min / max` 改叫 `minSelected / maxSelected`，与 Select、Combobox、Cascader、TreeSelect、QuestionFlow 的选中数上限同名；裸 `min / max` 留给 NumberField、Slider 这类数值的上下限。
+
+  | 旧名                        | 新名                                                    |
+  | --------------------------- | ------------------------------------------------------- |
+  | `min`（WC attribute `min`） | `minSelected`（Vue 模板与 WC attribute `min-selected`） |
+  | `max`（WC attribute `max`） | `maxSelected`（Vue 模板与 WC attribute `max-selected`） |
+
+- d152239: **破坏性** Citation 预览卡上收起钮的部件从 `dismiss-trigger` 改叫 `close-trigger`，与 Alert、Dialog、Popover、Tag 等收起一个面的按钮同名；它收起的是预览卡，之后还会再打开，不是从集合里删掉条目。
+
+  | 旧名                                                                   | 新名                                              |
+  | ---------------------------------------------------------------------- | ------------------------------------------------- |
+  | 部件 `dismiss-trigger`（WC 作者结构 `data-xh-part="dismiss-trigger"`） | `close-trigger`（`data-xh-part="close-trigger"`） |
+  | `api.getDismissTriggerProps()`                                         | `api.getCloseTriggerProps()`                      |
+  | `--xh-citation-dismiss-trigger-radius`                                 | `--xh-citation-close-trigger-radius`              |
+
+- c39733b: **破坏性** CodeView 折叠态的变化回调从 `onClampToggle` 改叫 `onClampedChange`：受控值叫 `clamped`，它的变化事件就该是 `on<值>Change`，与全库 `value / onValueChange`、`open / onOpenChange` 同形。
+
+  | 旧名                                                           | 新名                                                                 |
+  | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+  | `onClampToggle`（Vue `@clamp-toggle`，WC 事件 `clamp-toggle`） | `onClampedChange`（Vue `@clamped-change`，WC 事件 `clamped-change`） |
+  | 类型 `CodeViewClampToggleDetails`                              | `CodeViewClampedChangeDetails`                                       |
+
+- 75f76b0: **破坏性** CodeView 的文件名从 `filename` 改叫 `fileName`（多词驼峰，与 DownloadTrigger 一致），部件 `filename` 随之改成 `file-name`，连带部件组件、取值方法与覆盖槽。
+
+  | 旧名                                            | 新名                                              |
+  | ----------------------------------------------- | ------------------------------------------------- |
+  | `filename`（WC attribute `filename`）           | `fileName`（Vue 模板与 WC attribute `file-name`） |
+  | 部件 `filename`（WC `data-xh-part="filename"`） | `file-name`                                       |
+  | `XhCodeViewFilename`、`XhCodeViewFilenameProps` | `XhCodeViewFileName`、`XhCodeViewFileNameProps`   |
+  | `api.filename`、`api.getFilenameProps()`        | `api.fileName`、`api.getFileNameProps()`          |
+  | `--xh-code-view-filename-fg`                    | `--xh-code-view-file-name-fg`                     |
+
+- 1435717: **破坏性** Drawer 贴哪条边从 `side` 改叫 `placement`，与 26 个组件的方位同一个名字；投影到 root 与 content 上的 `data-side` 随之改成 `data-placement`（`data-side` 在 DiffView、Transfer、Pagination 里各指别的东西）。取值不变：`'top' | 'right' | 'bottom' | 'left'`，缺省 `right`。
+
+  | 旧名                                                   | 新名                                           |
+  | ------------------------------------------------------ | ---------------------------------------------- |
+  | `side`（WC attribute `side`）                          | `placement`（WC attribute `placement`）        |
+  | 根插槽与 Api 上的 `side`                               | `placement`                                    |
+  | 类型 `DrawerSide`、常量 `DRAWER_DEFAULT_SIDE`          | `DrawerPlacement`、`DRAWER_DEFAULT_PLACEMENT`  |
+  | 自写样式里的 `[data-scope='drawer'][data-side='left']` | `[data-scope='drawer'][data-placement='left']` |
+
+- 1a44fc8: **破坏性** Editable 的「输入框宽度跟着内容走」从 `autoResize` 改叫 `autoSize`，与 TextField、ExpressionInput 同一个词；投影到输入框上的 `data-auto-resize` 随之改成同名的 `data-auto-size`。
+
+  | 旧名                                                     | 新名                                      |
+  | -------------------------------------------------------- | ----------------------------------------- |
+  | `autoResize`（WC attribute `auto-resize`）               | `autoSize`（WC attribute `auto-size`）    |
+  | 自写样式里的 `[data-scope='editable'][data-auto-resize]` | `[data-scope='editable'][data-auto-size]` |
+
+- 9dcc6f9: **破坏性** Cascader 与 FloatButton 的展开方式从枚举 `expandTrigger: 'click' | 'hover'` 改成布尔 `expandOnHover`，与 Menu 的 `openOnHover`、Combobox 的 `openOnClick`、Tree 的 `expandOnClick` 同构。缺省仍是点击展开；类型 `CascaderExpandTrigger`、`FloatButtonExpandTrigger` 一并删掉。
+
+  | 旧写法                                                           | 新写法                                                       |
+  | ---------------------------------------------------------------- | ------------------------------------------------------------ |
+  | `expandTrigger="hover"`（WC attribute `expand-trigger="hover"`） | `expandOnHover`（Vue 模板与 WC attribute `expand-on-hover`） |
+  | `expandTrigger="click"` / 不写                                   | 不写                                                         |
+
+- 8d11354: **破坏性** FieldArray 的行数上下限从 `min / max` 改叫 `minItems / maxItems`：条数上下限一律叫 `<min|max><对象>`，裸 `min / max` 留给数值的上下限（行里常放的 NumberField 就用它们，同一段模板里两种意思挨着最容易写错）。
+
+  | 旧名                        | 新名                                              |
+  | --------------------------- | ------------------------------------------------- |
+  | `min`（WC attribute `min`） | `minItems`（Vue 模板与 WC attribute `min-items`） |
+  | `max`（WC attribute `max`） | `maxItems`（Vue 模板与 WC attribute `max-items`） |
+
+- 091fa9e: **破坏性** FieldArray 的换序开关从 `movable` 改叫 `reorderable`，与 Tabs 的 `reorderable`、Table 的 `rowReorderable`、Tree 的 `nodeReorderable` 同一个词；根上的状态属性随之改名。
+
+  | 旧名                                | 新名                                        |
+  | ----------------------------------- | ------------------------------------------- |
+  | `movable`（WC attribute `movable`） | `reorderable`（WC attribute `reorderable`） |
+  | `api.movable`                       | `api.reorderable`                           |
+  | `data-movable`                      | `data-reorderable`                          |
+
+- 2b3a6e2: **破坏性** FileUpload 接不接受拖放的布尔开关从 `allowDrop` 改叫 `droppable`：`allow<对象>Drop` 留给 Table、Tree 那种「这一次落点许不许」的校验函数，同名不同型容易写错。缺省仍是 true。
+
+  | 旧名                                     | 新名                                    |
+  | ---------------------------------------- | --------------------------------------- |
+  | `allowDrop`（WC attribute `allow-drop`） | `droppable`（WC attribute `droppable`） |
+
+- a66f10f: **破坏性** Grid 的列数从 `cols` 改叫 `columns`，与 Descriptions、Masonry、Form、Table、Heatmap、MatrixCode、FieldArray 同一个词；投影的 `data-cols` 与逐档的 `data-cols-sm / -md / -lg / -xl` 随之改成 `data-columns` 一族（与 Form 的网格排布一致）。取值不变：1 至 12 的整数，或按断点写的对象。
+
+  | 旧名                                                                | 新名                                                         |
+  | ------------------------------------------------------------------- | ------------------------------------------------------------ |
+  | `cols`（WC attribute `cols`）                                       | `columns`（WC attribute `columns`）                          |
+  | 类型 `GridCols`、`GridColsByBreakpoint`                             | `GridColumns`、`GridColumnsByBreakpoint`                     |
+  | 自写样式里的 `[data-scope='grid'][data-cols='3']`、`[data-cols-md]` | `[data-scope='grid'][data-columns='3']`、`[data-columns-md]` |
+
+- 98e36bb: **破坏性** Grid 的格线与 Table 的列间竖线从 `ruled` 改叫 `split`：Layout、List、PageHeader 画分隔线都叫 `split`，这两处投影的也早就是 `data-split`，只有 prop 名没跟上。
+
+  | 旧名                                           | 新名                            |
+  | ---------------------------------------------- | ------------------------------- |
+  | Grid、Table 的 `ruled`（WC attribute `ruled`） | `split`（WC attribute `split`） |
+  | `--xh-grid-ruled-padding`                      | `--xh-grid-split-padding`       |
+
+- 8435b23: **破坏性** ButtonGroup 与 ToggleGroup 自动在相邻项之间画分隔线的开关从 `separators` 改叫 `split`，与 Layout、List、PageHeader、Grid、Table 画分隔线的 `split` 同一个名字。缺省仍是开着。
+
+  | 旧名                                      | 新名                            |
+  | ----------------------------------------- | ------------------------------- |
+  | `separators`（WC attribute `separators`） | `split`（WC attribute `split`） |
+  | `api.separators`                          | `api.split`                     |
+
+- b81f4e2: **破坏性** 悬停开合的延时统一叫 `openDelay / closeDelay`，接替窗口叫 `skipDelay`。此前 Tooltip、HoverCard、Citation、Pagination 用 `openDelay / closeDelay`，Menu 用 `hoverOpenDelay / hoverCloseDelay`，NavigationMenu 用 `delayDuration`，接替窗口带着 `…Duration` 后缀。
+
+  | 组件                                               | 旧名                                                                                | 新名                                                          |
+  | -------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+  | Menu                                               | `hoverOpenDelay` / `hoverCloseDelay`（WC `hover-open-delay` / `hover-close-delay`） | `openDelay` / `closeDelay`（WC `open-delay` / `close-delay`） |
+  | NavigationMenu                                     | `delayDuration`（WC `delay-duration`）                                              | `openDelay`（WC `open-delay`）                                |
+  | Tooltip、TooltipProvider、Citation、NavigationMenu | `skipDelayDuration`（WC `skip-delay-duration`）                                     | `skipDelay`（WC `skip-delay`）                                |
+
+- 5f53ffb: **破坏性** InfiniteScroll「该取下一页了」的通知从 `onLoad` 改叫 `onLoadMore`：旧名与原生 `load` 事件同名，Web Components 上列表里图片冒泡上来的 `load` 会混进来，React 的根也因此占掉了原生 `onLoad`。
+
+  | 旧名                                    | 新名                                                  |
+  | --------------------------------------- | ----------------------------------------------------- |
+  | `onLoad`（Vue `@load`，WC 事件 `load`） | `onLoadMore`（Vue `@load-more`，WC 事件 `load-more`） |
+
+- 2741fa7: **破坏性** Kbd 暂停监听的开关从正向的 `enabled`（缺省 true）改成 `disabled`（缺省 false）：全库其余 76 个组件都用 `disabled`，只有它反着写。`api.enabled` 仍报「监听此刻是否生效」（开了 `register` 且没写 `disabled`）。
+
+  | 旧写法                                              | 新写法                                |
+  | --------------------------------------------------- | ------------------------------------- |
+  | `enabled={false}`（WC attribute `enabled="false"`） | `disabled`（WC attribute `disabled`） |
+  | 不写 / `enabled`                                    | 不写                                  |
+
+- 9f13144: **破坏性** Kbd 的热键事件改成一词写法 `hotkey`，与 `@xihan-ui/core/hotkey` 的 `formatHotkey`、`matchesHotkey`、`HotkeySegment` 一致。
+
+  | 旧名                           | 新名       |
+  | ------------------------------ | ---------- |
+  | `onHotKey`（React / headless） | `onHotkey` |
+  | Vue `@hot-key`                 | `@hotkey`  |
+  | Web Components 事件 `hot-key`  | `hotkey`   |
+
+- 3786a5b: **破坏性** Layout 侧栏跨过断点的通知从 `onSiderBreakpoint` 改叫 `onSiderBreakpointChange`：变化事件一律 `on<X>Change`，旧名与 `siderBreakpoint` 这个 prop 只差一个 on，读起来像在设断点。`siderBreakpoint` 与它的 attribute `sider-breakpoint` 不变。
+
+  | 旧名                                                                       | 新名                                                                                           |
+  | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+  | `onSiderBreakpoint`（Vue `@sider-breakpoint`，WC 事件 `sider-breakpoint`） | `onSiderBreakpointChange`（Vue `@sider-breakpoint-change`，WC 事件 `sider-breakpoint-change`） |
+  | 类型 `LayoutSiderBreakpointDetails`                                        | `LayoutSiderBreakpointChangeDetails`                                                           |
+
+- d790f83: **破坏性** LoadingBar 的起步值从 `minimum` 改叫 `startValue`：它是开始加载时先跳到的那个进度（缺省 8），不是下限，`minimum` 读起来像全库通用的 `min`。命令式服务的入参同名改。
+
+  | 旧名                                                        | 新名                                                     |
+  | ----------------------------------------------------------- | -------------------------------------------------------- |
+  | `minimum`（WC attribute `minimum`）                         | `startValue`（Vue 模板与 WC attribute `start-value`）    |
+  | `createLoadingBarService({ minimum })`                      | `createLoadingBarService({ startValue })`                |
+  | 常量 `LOADING_BAR_MINIMUM`、函数 `resolveLoadingBarMinimum` | `LOADING_BAR_START_VALUE`、`resolveLoadingBarStartValue` |
+
+- 72841ec: **破坏性** Notification 每个位置最多同时显示几条从 `max` 改叫 `maxVisible`：它是展示上限，不是数值上限，条数上限一律叫 `max<对象>`。根组件、命令式服务的入参与预设缺省值一并改。
+
+  | 旧名                                          | 新名                                                        |
+  | --------------------------------------------- | ----------------------------------------------------------- |
+  | `max`（WC attribute `max`）                   | `maxVisible`（Vue 模板与 WC attribute `max-visible`）       |
+  | `createNotificationService({ max })`          | `createNotificationService({ maxVisible })`                 |
+  | `NOTIFICATION_PRESETS.card.max`、`.toast.max` | `NOTIFICATION_PRESETS.card.maxVisible`、`.toast.maxVisible` |
+
+- 1c07792: **破坏性** 可选读钩子统一用前缀写法，与 `useOptionalFormContext`、`useOptionalTableRowContext` 等同形：
+
+  | 旧名                             | 新名                             |
+  | -------------------------------- | -------------------------------- |
+  | `useNotificationContextOptional` | `useOptionalNotificationContext` |
+
+- dced220: **破坏性** DatePicker、TimePicker、ColorPicker、CalendarPicker 的多选开关从 `selectionMode: 'single' | 'multiple'` 改成布尔 `multiple`，与 Select、Combobox、Cascader、TreeSelect 一致：只有单 / 多两档的字段用 `multiple`，能关掉选择或另有 extended 档的集合（Listbox、Tree、Table、GridList、TagGroup）才用 `selectionMode`。
+
+  | 旧写法                                                                                    | 新写法               |
+  | ----------------------------------------------------------------------------------------- | -------------------- |
+  | `selectionMode="multiple"`（Vue / React）                                                 | `multiple`           |
+  | `selection-mode="multiple"`（Web Components）                                             | `multiple`           |
+  | `selectionMode="single"`                                                                  | 去掉（缺省单选）     |
+  | Api 上的 `api.selectionMode === 'multiple'`                                               | `api.multiple`       |
+  | 类型 `CalendarPickerSelectionMode`、`TimePickerSelectionMode`、`ColorPickerSelectionMode` | 删掉，改用 `boolean` |
+
+- be93df4: **破坏性** QuestionFlow 题目的单选 / 多选从 `type` 改叫 `selectMode`，与它投影的 `data-select-mode` 同名；`type` 在全库是原生含义或别的东西，这里一名多义。取值不变：`single`（缺省）、`multiple`。
+
+  | 旧名                    | 新名                     |
+  | ----------------------- | ------------------------ |
+  | 题目字段 `type`         | `selectMode`             |
+  | 类型 `QuestionFlowType` | `QuestionFlowSelectMode` |
+
+- 632de81: **破坏性** QuestionFlow 题目上的多选上下限改名，与 CalendarPicker、ColorPicker、DatePicker、TimePicker 的 `maxSelected` 同一个词。
+
+  | 旧名（`questions[].…`） | 新名          |
+  | ----------------------- | ------------- |
+  | `maxSelections`         | `maxSelected` |
+  | `minSelections`         | `minSelected` |
+
+- 06beca7: **破坏性** RadioGroup segmented 形态撑满行宽的开关从 `block` 改叫 `fullWidth`，与 Button、ButtonGroup、Toggle、ToggleGroup 同一个名字；投影的 `data-block` 随之改成 `data-full-width`。
+
+  | 旧名                                                  | 新名                                          |
+  | ----------------------------------------------------- | --------------------------------------------- |
+  | `block`（Vue / React）                                | `fullWidth`（Vue 模板 `full-width`）          |
+  | Web Components attribute `block`                      | `full-width`                                  |
+  | 自写样式里的 `[data-scope='radio-group'][data-block]` | `[data-scope='radio-group'][data-full-width]` |
+
+- 68f2c8c: **破坏性** Rating「再点一次清零」从 `allowClear` 改叫 `clearable`，与 TextField、ColorField、FormatInput 的 `clearable` 同一个词：单词能说清的能力开关用 `-able`。缺省仍是开着，写 `clearable={false}` 关掉。
+
+  | 旧名                                       | 新名                                    |
+  | ------------------------------------------ | --------------------------------------- |
+  | `allowClear`（WC attribute `allow-clear`） | `clearable`（WC attribute `clearable`） |
+
+- e4e3d2b: **破坏性** Scrollbar 与 ScrollArea 的显示时机从 `type` 改叫 `revealMode`，与它投影的 `data-reveal-mode` 同名：`type` 在 Button、TextField 里是原生含义，这里一名多义。取值不变（`auto`、`always`、`scroll`、`hover`、`scroll-hover`）。
+
+  | 旧名                          | 新名                                                  |
+  | ----------------------------- | ----------------------------------------------------- |
+  | `type`（WC attribute `type`） | `revealMode`（Vue 模板与 WC attribute `reveal-mode`） |
+  | `api.type`                    | `api.revealMode`                                      |
+  | 类型 `ScrollbarType`          | `ScrollbarRevealMode`                                 |
+  | 常量 `SCROLLBAR_DEFAULT_TYPE` | `SCROLLBAR_DEFAULT_REVEAL_MODE`                       |
+
+- b764519: **破坏性** Tabs 的形态值 `segment` 改叫 `segmented`，与 RadioGroup 那一档同一种外观同一个词（轨道里滑动的滑块标出当前段）。
+
+  | 旧写法                                                     | 新写法                                          |
+  | ---------------------------------------------------------- | ----------------------------------------------- |
+  | `variant="segment"`                                        | `variant="segmented"`                           |
+  | 自写样式里的 `[data-scope='tabs'][data-variant='segment']` | `[data-scope='tabs'][data-variant='segmented']` |
+
+- 2ffdd87: **破坏性** TagsInput 的标签个数上限从 `max` 改叫 `maxTags`：条数上限一律叫 `max<对象>`（`maxSelected`、`maxFiles`、`maxItems`），裸 `max` 留给数值的上限。API 与计数插槽里的同名字段一并改。
+
+  | 旧名                        | 新名                                            |
+  | --------------------------- | ----------------------------------------------- |
+  | `max`（WC attribute `max`） | `maxTags`（Vue 模板与 WC attribute `max-tags`） |
+  | `api.max`、计数插槽的 `max` | `api.maxTags`、计数插槽的 `maxTags`             |
+
+- cb27cec: **破坏性** Timer 的起点与终点从 `startMs / targetMs` 改叫 `startValue / targetValue`：它们与受控的 `value` 是同一种读数（毫秒），全库的时长与读数都不带单位后缀。单位仍是毫秒。
+
+  | 旧名                                   | 新名                                                    |
+  | -------------------------------------- | ------------------------------------------------------- |
+  | `startMs`（WC attribute `start-ms`）   | `startValue`（Vue 模板与 WC attribute `start-value`）   |
+  | `targetMs`（WC attribute `target-ms`） | `targetValue`（Vue 模板与 WC attribute `target-value`） |
+
+- 8af2087: **破坏性** Timestamp 的呈现方式从 `type` 改叫 `display`（`format` 已是自定义格式串，不能同名），根上的状态属性随之从 `data-format` 改叫 `data-display`。取值不变：`date`、`datetime`（缺省）、`relative`。
+
+  | 旧名                          | 新名                                |
+  | ----------------------------- | ----------------------------------- |
+  | `type`（WC attribute `type`） | `display`（WC attribute `display`） |
+  | 类型 `TimestampType`          | `TimestampDisplay`                  |
+  | `data-format`                 | `data-display`                      |
+
+- 10fb573: **破坏性** ToggleGroup 的「能不能点成无选中」从反义的 `disallowEmpty`（缺省 false）改成肯定写法 `allowEmpty`（缺省 true）：布尔 prop 用肯定命名，全库没有别的 `disallowX`。要保留至少一个选中项，写 `allowEmpty={false}`。
+
+  | 旧写法                                           | 新写法                                                                                      |
+  | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+  | `disallowEmpty`（WC attribute `disallow-empty`） | `allowEmpty={false}`（Vue 模板 `:allow-empty="false"`，WC attribute `allow-empty="false"`） |
+  | 不写                                             | 不写（等同 `allowEmpty`，缺省可清空）                                                       |
+
+- 14ce44c: **破坏性** Tree 的勾选集合改名：`checkedValue` 改 `checked`，与同一组件里的 `selection` 同构。Table、Tree、Transfer 这类同时有选中、勾选、展开几套集合的数据视图保留 `selection` 指选中那一套，写进了约定。
+
+  | 旧名                                               | 新名                              |
+  | -------------------------------------------------- | --------------------------------- |
+  | `checkedValue` / `defaultCheckedValue`             | `checked` / `defaultChecked`      |
+  | `onCheckedValueChange`                             | `onCheckedChange`                 |
+  | Vue `v-model:checked-value`                        | `v-model:checked`                 |
+  | Web Components 事件 `checked-value-change`         | `checked-change`                  |
+  | Api 的 `api.checkedValue`、`api.setCheckedValue()` | `api.checked`、`api.setChecked()` |
+  | 类型 `TreeCheckedValueChangeDetails`               | `TreeCheckedChangeDetails`        |
+
+- 67c9cad: **破坏性** Tree 的拖动重排开关与落点校验改名，与 Table 的 `rowReorderable` / `allowRowDrop`、Tabs 的 `reorderable` 同一套说法：开关叫 `<对象>Reorderable`，校验函数叫 `allow<对象>Drop`。节点数据上的 `draggable: false` 不变。
+
+  | 旧名                                                        | 新名                                                            |
+  | ----------------------------------------------------------- | --------------------------------------------------------------- |
+  | `nodeDraggable`（Vue 模板与 WC attribute `node-draggable`） | `nodeReorderable`（Vue 模板与 WC attribute `node-reorderable`） |
+  | `allowDrop`                                                 | `allowNodeDrop`                                                 |
+
+- bc8c149: **破坏性** Virtualizer 的主轴方向从布尔 `horizontal` 改成 `orientation: 'vertical' | 'horizontal'`（缺省 vertical），与其余 27 个组件的轴向同一个写法；Api 上的 `horizontal` 随之改成已解析的 `orientation`。投影的 `data-orientation` 不变。
+
+  | 旧写法                                     | 新写法                             |
+  | ------------------------------------------ | ---------------------------------- |
+  | `horizontal`（Vue / React / WC attribute） | `orientation="horizontal"`         |
+  | `api.horizontal`                           | `api.orientation === 'horizontal'` |
+
+- eb9d421: **破坏性** Vue 的 Slider 刻度插槽参数类型从 `SliderTickGroupTickSlotProps` 改叫 `SliderTickSlotProps`，与 React 同名。
+
+  | 旧名                           | 新名                  |
+  | ------------------------------ | --------------------- |
+  | `SliderTickGroupTickSlotProps` | `SliderTickSlotProps` |
+
+### Minor Changes
+
+- 5af5544: **新增** 两端补齐组件级钩子：Vue 导出 `useAlert`、`useEmptyState`、`useSkeleton`、`useSpinner` 及其 `AlertContext`、`EmptyStateContext`、`SkeletonContext`、`SpinnerContext` 类型；React 新增 `useIcon` 与 `IconContext`，XhIcon 改由它取 `api`。
+- 4e6e9e1: **新增** 警告提示的标准结构：不写结构时（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`）照 `alertStructure` 铺出图标、文本列、操作区与关闭钮，只写 `title` 与 `description` 两个属性就是一条完整的提示。文本列恒铺，里面给了标题、说明才铺对应一段，root 的名字与描述只指向铺出来的那几段；图标与操作区来自 `indicator`、`action` 插槽（React 是同名属性，可以是任意节点）；写了 `closable` 才在末尾铺关闭钮，不写不替你添一颗叉。Web Components 的标题文字写作 `title-text`（宿主上的全局 `title` 会出浏览器原生提示），插槽内容写在宿主直接子节点的 `slot="<名>"` 上。
+
+  React 的 `XhAlertRoot` 与 Vue 的 `XhAlertRoot` 上的 `title` 从此是标题内容，不再作为原生 `title` 特性落到根节点上。
+
+- b10bff6: **新增** `aspect-ratio` 组件（宽高比）：按 `ratio`（宽 ÷ 高，缺省 1）留出一块盒宽随容器、高由比例算出的区域，直接子元素铺满它，图片与视频按 `cover` 裁切填满；Web Components 的 `ratio` 特性写法同 CSS 的 `<ratio>`（`16/9`）。
+- 93bfc65: **新增** CalendarPicker 与 CalendarRangePicker 加 `size`（sm / md / lg，缺省 md 与原来一致）：列宽下限与星期行高取 `control-h-*`，日期与星期的字号取 `control-font-*`；lg 档的日期格圆取 `chip-h-lg`、标题栏的翻页钮与年月钮升到 Action Control sm 档。sm 档的日期格圆仍是 24，不低于细指针命中下限。嵌在 DatePicker / DateRangePicker 面板里的日历不随字段档。
+- 768f072: **新增** Cascader 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的各列与搜索框第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响。触发器里的选中文字与标签照旧按 `collection` 算，positioner、content 与空态、在途两个占位一向常驻。Web Components 写作 `lazy-mount` / `unmount-on-exit`：生成的列照同一规则增删，手写的列写进 content 里一个 `<template>`。
+- 51ede69: **新增** 级联选择的多选上限 `maxSelected`（自定义元素写 `max-selected`），只在不开 `cascade` 时生效，理由同树选择。选满后没选中的叶子转 `aria-disabled`、点击与确认键都选不进去，但方向键照样落得上去；分支照常铺开子列——`changeOnSelect` 下它只是不落值、勾选框降级，行不换禁用面。搜索结果是平铺的列表，没选中的候选按禁用处理。已选的照旧可以点掉，点掉一条即腾出名额。只拦用户这一路的加选，`setValue` 与受控值原样收下；非整数向下取整，小于 1 时不设上限，单选下不生效。连接层 API 新增 `maxSelected`。
+- 1c13f95: **新增** 引用的预览收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`；再点一次同一处引用、按预览上的关闭钮报 `close-trigger`；`hover` 档里指针离开、等过 `closeDelay` 报 `hover`，焦点离开引用与卡片、点在卡片外报 `interact-outside`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- d43e8b4: **ColorPicker 的清空钮接入按压通道：Space / Enter 与触屏按住投影 `data-pressed`，与指针 `:active` 同一副按压面。** 清空钮的属性表改用共享的 `clearTriggerProps`，与下拉、日期与时间选择器等内嵌清空钮同一份；按住途中值被清空、改成多选或常驻形态、`clearable` 写成 `false` 时随之松开。浮层收起只松开取色按钮，不碰字段盒里的清空钮。
+
+  **破坏性：`ColorPickerSchema` 的按压通道改为带键。** context `pressed` 由 `boolean` 改为 `ColorPickerPressedKey | null`（`'clear' | 'eye-dropper'`）；事件 `PRESS.START` / `PRESS.END` 必须带 `key`，`PRESS.START` 可带 `disabled`；新增守卫 `canPress`，新增导出类型 `ColorPickerPressedKey`。直接向机器派发按压事件或读 `pressed` 的使用者需按新形状改写。三端公开 props、事件与部件不变。
+
+- c97b505: **新增** 颜色选择器的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即收起清空按钮：单选有值也不露、标准结构不再铺它，`setValue([])` 照旧清回未选。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- 275d535: **新增** 颜色选择器的浮层收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`，再点一次触发钮报 `close-trigger`，`setOpen(false)` 报 `programmatic`；展开时不带。此前消解层回报的原因被丢掉，层外点击与 Escape 分不出来。
+- 256fd9b: **新增** ColorPicker 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的面板（色域、滑块、通道输入与色板）第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响，`inline` 常驻形态下两项都不起作用。工作色、选中值与最近使用色都记在机器里，不随面板挂卸丢掉。Web Components 写作 `lazy-mount` / `unmount-on-exit`：生成的面板照同一规则增删，手写的面板写进 content 里一个 `<template>`。
+- 73f4f1f: **新增** 组合框收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`；点在列表外、焦点离开组件报 `interact-outside`；Tab 报 `tab`；再点触发钮、Alt+↑、没有可确认的候选时按 Enter 报 `close-trigger`；单选选中候选、`allowCustomValue` 下回车收下输入串报 `selection`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- a222d90: **新增** Combobox 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的候选第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响。输入框、content 与空态、在途两个占位一向常驻；展开那一刻候选还没挂上时先不判空，空态不会闪一下。打开前的选中文字按 `collection` 算，没给 `collection` 时退回值本身。Web Components 写作 `lazy-mount` / `unmount-on-exit`：按数据铺的候选照同一规则增删，手写的候选写进 content 里一个 `<template>`。
+- 675f371: **新增** 组合框的多选上限 `maxSelected`（自定义元素写 `max-selected`），与选择器同一条规则：选满后没选中的候选按禁用处理——转 `aria-disabled`，方向键跳过，点击与确认键都加不进去；`allowCustomValue` 下回车也造不出新的一项，输入串原样留着。已选的照旧可以去掉（标签删除钮、退格、再点一次），去掉一个即腾出名额。只拦用户这一路的加选，`setValue` 与受控值原样收下；非整数向下取整，小于 1 时不设上限，单选下不生效。连接层 API 新增 `maxSelected`。
+- b7edbe6: **新增** 全局配置的组件级缺省 `defaults`：按组件名分桶，如 `{ 'text-field': { variant: 'subtle', clearable: true }, button: { tone: 'neutral' } }`。实例没写的 prop 取这里的值，优先于应用级的 `size` 与 `locale`；嵌套的 `provideXhConfig` / `XhConfigProvider` / `<xh-config>` 按组件逐键合并，内层胜出。没写过的布尔 prop 同样取得到缺省：Vue 不被裸 `Boolean` 的 `false` 挡住，Web Components 不被交给状态机前收成的 `false` 挡住。只收外观与行为开关，`value`、`default*` 初值、`on*` 回调与 `translations` 写在这里不生效。
+
+  - `<xh-config>` 新增 property `defaults`（对象只能经 property 设置）。
+  - headless 导出 `componentDefault` 与类型 `XhComponentDefaults`；`fillXhConfigDefaults` / `withXhConfigBase` 多一个可选参数 `isSet`，由适配器告诉它作者写没写过某个 prop。
+  - Vue / React 的 `withXhConfig` 组件名参数放宽为任意字符串；Highlight 三端补接全局配置，Vue 的 Reasoning / ToolCall 的形态与语气改从合并后的配置读取。
+
+- 644e633: **新增** Container（容器）：把页面内容收进居中限宽的版心。`maxWidth` 取 `sm` / `md` / `lg` / `xl` 四档，与同名断点同宽；`full` 不限宽，只保留左右内衬；缺省 `lg`，根上的 `data-max-width` 缺省档也写出。
+
+  - 最大宽度含左右内衬；内衬窄屏 16px，视口达到 `sm` 断点起 24px。
+  - 公开槽 `--xh-container-max-w`、`--xh-container-px` 写入后覆盖全部档位与视口档。
+  - Vue / React 为 `XhContainer`；Web Components 为 `<xh-container max-width="…">`，作者写 `data-xh-part="root"` 的节点，宿主由皮肤设为 `display: contents`。
+  - headless 导出 `connectContainer`、`containerAnatomy`、`containerKeyboard`、`containerMeta` 与类型 `ContainerProps`、`ContainerApi`、`ContainerMaxWidth`。
+
+- 8456a78: **新增** ContextMenu 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的条目第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响，子菜单随父层的条目一起挂卸。Web Components 写作 `lazy-mount` / `unmount-on-exit`：按数据铺的条目照同一规则增删，手写的条目写进 content 里一个 `<template>`。
+- 885e714: **新增** 日期输入的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即关掉清空能力：有值也不露清空按钮、标准结构不再铺它，`api.clear()` 也被拦下，段位上按退格逐段清值照旧。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- 04a2f53: **新增** 日期选择器的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即关掉清空能力：有值也不露清空按钮、标准结构不再铺它，`api.clear()` 也被拦下，段位上按退格逐段清值照旧。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- b3017a1: **新增** 日期选择器的浮层收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`；再点一次日历钮或输入行、在段位上按 Enter、按确认钮报 `close-trigger`；选中日期或快捷选项随之收起报 `selection`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- c83491d: **新增** DatePicker 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的面板（日历、快捷选项、时间列与底栏）第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响。日历的翻页、聚焦日与选中值都记在机器里，不随面板挂卸丢掉；输入行、positioner 与 content 节点一向常驻。Web Components 写作 `lazy-mount` / `unmount-on-exit`：生成的面板照同一规则增删，手写的面板写进 content 里一个 `<template>`。
+- fd7fbeb: **新增** 日期范围选择器的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即关掉清空能力：有值也不露清空按钮、标准结构不再铺它，`api.clear()` 也被拦下，段位上按退格逐段清值照旧。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- 9dbed3e: **新增** 日期范围选择器的浮层收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`；再点一次日历钮或输入行、在段位上按 Enter、按确认钮报 `close-trigger`；在日历上落下终点或点快捷选项随之收起报 `selection`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- a8545c5: **新增** DateRangePicker 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的面板（两张日历、快捷选项、时间列与底栏）第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响。日历的翻页、聚焦日与选中值都记在机器里，不随面板挂卸丢掉；两组输入行、positioner 与 content 节点一向常驻。Web Components 写作 `lazy-mount` / `unmount-on-exit`：生成的面板照同一规则增删，手写的面板写进 content 里一个 `<template>`。
+- 2abcb20: **新增** Descriptions 新增 `collection`（条目字段 `value`、`label`、`content`、`span`；`value` 是条目身份），只给它时按标准结构在 `dl` 里一组一格铺出 `dt` / `dd`；取值可由 Vue 的 `value` 插槽、React 的 `renderValue`、Web Components 的 `slot="value:<身份>"` 接管，头部照旧经 `header`。headless 新增 `descriptionsStructure`、`DescriptionsNode`、`DescriptionsNodeMeta`、`DescriptionsStructureOptions` 与 api 的 `collection`。
+- a10748d: **新增** 对话框的全屏形态 `fullscreen`：面板铺满视口——定位层只留安全区那一段内衬，面板撑满它；贴住视口的边不取圆角、不画描边与投影，进退场只淡变。分了 header / body / footer 三段时头尾定在原处、正文吃掉剩下的高度。宽度档 `size` 与 `draggable` 在这一档不生效。面板靠 `positioner` 拉满：Vue / React 的 Content 自带这一层，Web Components 要写 `positioner` 部件。`positioner` 与 `content` 新增状态属性 `data-fullscreen`。
+- 8930471: **新增** 抽屉（Drawer）补上 `initialFocus`（`<xh-drawer>` 的 `initial-focus`）：展开后先把焦点落到面板里匹配这个选择器的元素上，匹配不到时回到缺省顺序。文档一直写着这一项，对话框也早就有，抽屉的契约与三端却都没有入口可写。
+- eb6587d: **新增** 就地编辑的 `required`：根带 `data-required`，输入框带 `aria-required`，放进表单字段时从字段继承必填。不写原生 `required`：预览态的输入框收着，浏览器的必填提示落不到收起的节点上，空值的拦截交给表单的校验规则。连接层 API 新增 `required`。
+- ad9704e: **新增** 空状态的标准结构：不写结构时（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`）照 `emptyStateStructure` 铺出插画、图标、标题、说明与操作，给了哪段才铺哪段，只写 `title` 与 `description` 两个属性就是一块完整的空状态。标题与说明取 `title`、`description` 或同名插槽，插画、图标与操作区来自 `media`、`indicator`、`action` 插槽（React 是同名属性，可以是任意节点）。Web Components 的标题文字写作 `title-text`（宿主上的全局 `title` 会出浏览器原生提示），插槽内容写在宿主直接子节点的 `slot="<名>"` 上。
+
+  React 的 `XhEmptyStateRoot` 与 Vue 的 `XhEmptyStateRoot` 上的 `title` 从此是标题内容，不再作为原生 `title` 特性落到根节点上。
+
+- 552591a: **新增** 表达式输入的补全列表收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`；点在补全列表外、焦点离开输入框报 `interact-outside`；Tab 与 Shift+Tab 报 `tab`；没有高亮的补全时按 Enter 报 `close-trigger`；Enter 或 Tab 接受补全报 `selection`。补全随正文与光标自动收起（光标挪出名字、没有匹配、开始输入法组合、改写正文）不是一次关闭手势，与 `close()` 一样报 `programmatic`。展开时不带。
+- 66468dd: **新增** FileUpload 加 `size`（sm / md / lg，缺省 md 与原来一致）：选择文件钮取 Action Control 同档，列表行的文件名字号取 `control-font-*`；清空钮（独立动作钮）与逐条删除钮不随档。
+- d415bbc: **新增** 浮动面板收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Esc 报 `esc`，关闭钮与再点一次触发器报 `close-trigger`，`setOpen(false)` 报 `programmatic`；展开时不带。
+- c949426: **新增** 焦点圈定 FocusTrap（`XhFocusTrap` / `<xh-focus-trap>`）：`active`（缺省 true）期间焦点留在区域里，激活时移到第一个可聚焦元素、一个都没有时落到区域本身，Tab 走到两端回绕，被拉到外面时拉回，停用或卸载时还给激活前的持有者。`loop`、`autoFocus`、`restoreFocus` 三个开关缺省都是 true。开在里面的浮层、压在上面的对话框打开期间它暂停；它不收 Escape，放在对话框里时 Escape 仍然关掉对话框。
+- e5ee1ce: **新增** 网格列表的 `actionOnClick`（Web Components 为 `action-on-click`）：打开后点行触发行主操作（`action` 事件，比如看详情），选择只由行首方框与 Space 改变，一边勾选一批行做批量操作、一边点开某一行看详情。行首方框自己接点击、不冒泡成行的点击，方框不占 Tab 位，点它时焦点落在所在的行上；Shift + 点击仍是扩选。不开时行为不变：点行是选择，Enter 是行主操作。
+- 5ccaf52: **新增** 悬停卡片收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：指针移开、等过 `closeDelay` 报 `hover`；焦点离开触发器与卡片、点在卡片外报 `interact-outside`；Escape 报 `esc`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- a2fb07d: **新增** 图片的 `fit`、`lazy` 与 `preview`。
+
+  - `fit`：图片在盒子里的铺法，取值与 CSS `object-fit` 同名（`cover` / `contain` / `fill` / `none` / `scale-down`），落成 image 部件上的 `data-fit`。没写时照旧由 `--xh-image-fit` 决定、缺省 `cover`；写了就压过那个变量。
+  - `lazy`：进入视口附近才去取图，交给浏览器原生的 `loading="lazy"`。等着取图期间图片元素不再带 `hidden`（收起的图片浏览器永远不会去取），由皮肤叠在图位上保持透明，占位与回退内容照常顶着；载好那一刻才淡入，取不到照样收起、回退内容顶上。以前在 image 部件上直接写 `loading="lazy"` 的图片永远停在加载中，改用 `lazy`。
+  - `preview`：点击图片打开大图预览（一台图片预览，工具条带缩放、旋转、翻转与归零，外加关闭钮）。开了以后 root 是一颗按钮（`role="button"`、`tabindex="0"`、`aria-haspopup="dialog"`、`data-interactive`），Enter / Space 也能打开，预览层关上后焦点回到图片；键盘聚焦时环画在盖满图位的一层上，占位层盖不住它。写成 `{ src }` 时预览层看另一张图（缩略图给小图、预览给原图）。Web Components 的 `<xh-image preview>` 在 root 之后自己生成那台 `<xh-image-viewer>`，作者不写它的部件，它的 `open-change` 不冒出图片；对象写法经 property 赋值。
+  - Headless 的 `ImageApi` 新增 `previewable`、`previewOpen`、`previewItem` 与 `setPreviewOpen`；键盘表新增 Tab 与 Enter / Space 两行。
+
+- 4b2c093: **新增** 提及收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`；点在候选外、焦点离开输入框报 `interact-outside`；Tab 报 `tab`；没有可提交的候选时按 Enter 报 `close-trigger`；选中候选报 `selection`。候选随正文与光标自动收起（打了空格、删掉触发符、光标挪出、改写正文）不是一次关闭手势，与 `close()` 一样报 `programmatic`。展开时不带。
+- 67c3056: **新增** 提及的 `required`：输入框带原生 `required` 与 `aria-required`，空着时拦下表单提交；放进表单字段时从字段继承必填，原来传不进去的必填态现在生效。
+- d16328b: **新增** Menu 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的条目第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响，子菜单随父层的条目一起挂卸。键盘展开时条目当帧挂上，焦点照旧落到首项或末项。Web Components 写作 `lazy-mount` / `unmount-on-exit`：按数据铺的条目照同一规则增删，手写的条目写进 content 里一个 `<template>`。必需部件写在部件直属的 `<template>` 里时不再报 `wc.missing-part`。
+- b343f29: **新增** 组件库的控件认作者写的原生 `<fieldset disabled>`：落在里面时与写在 Fieldset 上的 `disabled`、全局配置里的作用域禁用走同一条路，整套按禁用处理（禁用面、`aria-disabled`、不响应交互），首个 `<legend>` 里的不算，撤掉 fieldset 的 `disabled` 即恢复。此前浏览器只禁用了里面的原生按钮与输入框，组件库的控件不变灰，滑块、取色区这类非原生节点还能操作。不吃作用域禁用的滚动条照旧不受影响。
+
+  fieldset 里的原生按钮、输入框与隐藏输入仍由浏览器停用，组件不在它们身上另写 `disabled`：撤掉 fieldset 的 `disabled` 当场就能聚焦、随表单提交，与原生 fieldset 一样同步，不必等组件重渲；`aria-disabled` 与禁用面随组件重渲跟上。条目自己的禁用、组件自己写的 `disabled`、作用域禁用照常写；Portal 出去的浮层内容不在 fieldset 里，同样照写。字段、表单、按钮组往下交的禁用不带 fieldset 的那一份，里面的控件各自认得出来。
+
+  - core：新增 `isInDisabledFieldset(node)` 与 `observeDisabledFieldset(node, onChange)`，判法与浏览器判原生表单控件相同。
+  - headless：`fillXhConfigDefaults` 与 `withXhConfigBase` 新增参数 `fieldset`（组件落在禁用的原生 fieldset 里），禁用只因它时另作标记；新增 `disabledByFieldset(prop)` 读这个标记，connect 据此决定原生控件上的 `disabled`。
+  - Web Components：沿祖先链解析配置时认出禁用的原生 fieldset，fieldset 开关 `disabled` 时叫醒子树重渲；元素本身在 fieldset 里时单独交给配置合并，搬进 Portal 的浮层内容按作用域禁用。
+  - Vue：声明了 `disabled` 的组件在挂载后从根节点往上判，没有 `disabled` 的组件不带这份判定。`useFieldContext()` 拿到的字段上下文新增 `disabledForControls`。
+  - React：`useMachine` 新增选项 `fieldset`（交 `useFieldsetDisabled`）与 `host`（组件在文档里的节点，浮层类为触发钮）；声明了 `disabled` 的组件已接好。`useFieldContext()` 拿到的字段上下文新增 `disabledForControls`。
+
+  **修复** `<xh-grid-list>`、`<xh-navigation-menu>`、`<xh-citation>` 经作用域禁用（或实例上的 `disabled`）禁用后再解禁，条目仍停在禁用：解禁那一帧把自己写回的 `aria-disabled` / `disabled` 当成了作者的声明。现在区分作者写的与自己写回的，解禁即恢复。
+
+- b2225e1: **新增** 数字字段的声明式格式化 `formatOptions` 与 `locale`：选项原样交给 `Intl.NumberFormat`（分组、货币、百分比、单位、紧凑记数），与统计数值的同名选项同一口径，`locale` 不写时取全局配置的语言，再没有按宿主语言。输入框失焦时显示格式化文字，聚焦编辑时换回可编辑的原值；值、`onValueChange` 与表单提交始终是原值，读屏经 `aria-valuetext` 念格式化文字。给了 `formatOptions` 时 `name` 从输入框挪到新增的 `hidden-input` 部件（Vue / React 为 `XhNumberFieldHiddenInput`），提交的是原值；不写结构时组件自己铺这份表单出口。选项不合法时当场报错。Web Components 的 `formatOptions` 只能经 property 设置。
+
+  **新增** 数字字段的 `precision`：提交时保留几位小数，步进、取端点与失焦写回的值按十进制四舍五入（一半时远离零）并补齐，非受控初值同样按它写一遍，用户正在输入时不动；夹进 [0, 20]，不给时不取整。与 `format` 同在时先取整再交给 `format`；`formatOptions` 没写小数位时显示的位数跟它走。连接层 API 新增 `displayValue`（Web Components 元素上同名只读属性）与 `getHiddenInputProps`。
+
+- e1edb3a: **新增** 定位引擎的 `crossOffset`：沿交叉轴再挪一段，正值往结束方向（落在上下两侧时往行内结束方向，RTL 下向左；落在左右两侧时往下），算进原始落点、先于翻面与贴边挪位，箭头仍对着锚点中心。Popover、Popconfirm、HoverCard、Tooltip 随之外露同名 prop，Web Components 属性为 `cross-offset`。与 `placement`、`offset` 一样在打开时读取。
+- 84a6895: **新增** Popover、Popconfirm、HoverCard、Tooltip 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的内容第一次打开时才挂载、之后常驻，`unmountOnExit` 让它在退场动画播完后卸载、下次打开重新挂载；两项缺省都是 false，现有用法不受影响。positioner 与 content 节点一向常驻。Web Components 写作 `lazy-mount` / `unmount-on-exit`，按 content 里一个 `<template>` 的内容挂卸，没写模板的作者节点照旧常驻。
+- 84a6895: **新增** Popover、Popconfirm、HoverCard、Tooltip 的定位微调：`flip` 为 false 时守着 `placement` 那一侧不再自动翻面，`boundary` 给一块碰撞边界（元素或带 `getBoundingClientRect()` 的对象），两项原样交给定位引擎。Popover 的 `anchor` 增收虚拟锚点（带 `getBoundingClientRect()` 的对象，如指针落点、文本选区），浮层按它给的矩形落位，收起时焦点归还给触发器。Web Components 的 `boundary` 与 `anchor` 只走 property，`flip` 是属性。
+- 2539fa7: **新增** Pagination 的标准结构在作者给了 `pageSizeOptions` 时最前面铺每页条数控制器（只用缺省档位时照旧不铺）；api 新增 `pageSizeSelectable`。Table 内建分页给了 `pageSizeOptions` 时随之出现每页条数下拉。
+- 84a6895: **新增** Popover 与 Popconfirm 的焦点与退场开关：`initialFocus` 给一个选择器，展开后焦点落在 content 里匹配它的元素上（不匹配时照旧落到第一个可聚焦元素），`restoreFocus` 为 false 时收起不归还焦点（缺省 true）；退场动画播完、层与焦点域等资源全部释放后发出 `onExitComplete`（Vue / Web Components 为 `exit-complete` 事件），退场途中重开与卸载不发。Web Components 写作 `initial-focus`、`restore-focus`。
+- f443f13: **新增** `presence` 组件（进出场）：让一块内容按 `present` 出现与消失，退场动画真的播完才藏起、撤下内容，之后发 `exit-complete`（React 为 `onExitComplete`）；中途改回在场时取消退场、从此刻的不透明度接着淡入，首帧就在场的直接呈现。`lazyMount`（缺省开）让内容第一次在场才挂载，`unmountOnExit`（缺省开）让它退场播完即卸载，关掉后只藏起 root、内容留着。皮肤缺省一段只动不透明度的淡入淡出，`--xh-presence-enter-animation` / `--xh-presence-exit-animation` 各收一整条 `animation` 简写，可关掉或换成自己的关键帧。Web Components 里内容写进 root 里的 `<template>` 时挂载即克隆、卸载即丢弃，没写模板时卸载只是把节点暂时摘下、再在场时原样放回。只管「在不在」与等动画，不带角色与按键；随触发器开合的内容仍用 Collapsible，浮层仍用 Dialog、Popover 这类自带进出场的组件。
+- f589a16: **新增** Select、Combobox 的触底加载 `onLoadMore`（Vue `@load-more`，Web Components `load-more` 事件）：浮层里的列表滚到末端时请求下一页，开了虚拟化时认视口。只在跨进末端那一下派发，停在末端不重复；在途、取数失败（Select）、禁用时不派发；新一页接上、内容变长之后再滚到底才派发下一次。内容不溢出时不派发，取下一页期间照旧只报 `aria-busy`。
+- 0259f02: **新增** 选择器的多选上限 `maxSelected`（自定义元素写 `max-selected`），与日期、时间、颜色选择器的同名属性同一条规则：选满后没选中的条目按禁用处理——转 `aria-disabled`，方向键与连打检索跳过，点击与确认键都加不进去；已选的照旧可以点掉，点掉一个即腾出名额。只拦用户这一路的加选，`setValue` 与受控值原样收下；非整数向下取整，小于 1 时不设上限，单选下不生效。连接层 API 新增 `maxSelected`（生效的上限，没有时为 `null`）。
+- 64dbb4b: **新增** Select 的 `unmountOnExit`：列表内容在退场动画播完后卸载、下次展开重新挂载，缺省 false，现有用法不受影响。content 节点一向常驻；收起之后的连打按 `collection` 算，没给 `collection` 时条目不在页面上的那段时间里连打不生效、换了值选中文字退回值本身。Web Components 写作 `unmount-on-exit`：按数据铺的条目照同一规则增删，手写的条目写进 list 里一个 `<template>`。
+
+  **破坏性** headless 的 `SelectApi.isContentMounted()` 改为收退场闸门的 `isContentMounted(present)`，与其他浮层一致；`selectStructure` 不再读 api 的这一项，改由选项 `contentMounted` 交进来。直接用 headless 自己接线的，把适配器的退场闸门（展开中或收起动画还没播完为真）传给 `isContentMounted`。
+
+- be6e4c1: **新增** SideNav 只给 `collection` 时按标准结构铺出整棵导航树：叶子是 `item` 里的 `link`，带 `children` 的是分支（行按钮与子层），折叠成图标栏后顶层分支的子层外面套定位层；入口新增 `icon` 字段，给了即在行文字前铺一枚 Icon。headless 新增 `sideNavStructure` 与 api 的 `collection`。
+- a54aa70: **新增** 加载指示器的遮罩形态：`overlay` 包住一块内容，等待时在内容上盖一层承载面色的遮罩、转圈居中（缺省竖排），内容报 `aria-busy`，遮罩露面后点不到也聚焦不到；`fullscreen` 让遮罩盖满视口，层级与模态层相同。新增 `loading`（缺省为真）：改成 false 时转圈藏起、遮罩撤下，改回 true 时重新计 `delay`，请求在 `delay` 之前回来遮罩就不出现。
+
+  - 解剖新增 `container`、`content`、`mask` 三个部件，只在遮罩形态下出现；Vue / React 的 `XhSpinner` 打上 `overlay` 后自己铺出这副结构，写了 `label` 时转圈下方显示这段文案；Web Components 由作者在 Light DOM 里写出同一副结构。
+  - 覆盖槽：`--xh-spinner-mask-bg`、`--xh-spinner-mask-p`、`--xh-spinner-layer`。
+
+- 7083152: **新增** 统计数值直接收数值：`value` 按 `locale` 与 `formatOptions` 格式化后显示在值部件里，不必再自己拼千分位、小数位与货币符号。`formatOptions` 原样交给 `Intl.NumberFormat`（小数位、分组、货币、百分比、单位、紧凑记数），不写时按该语言的缺省，分组打开、至多三位小数，选项不合法时当场报错；`locale` 不写时取全局配置的语言，再没有按宿主语言。`null` 与不给同义，不会铺成 0。值部件里写了内容就照写的显示，不覆盖，原来手写数值的用法不受影响。Web Components 的 `formatOptions` 只能经 property 设置。连接层 API 新增 `valueText`。
+
+  **新增** 统计数值的标准结构：不写结构时（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`）照 `statisticStructure` 铺出标签、前缀、值、后缀与涨跌，给了哪段才铺哪段。标签取 `label` 或同名插槽，前后缀来自 `prefix`、`suffix` 插槽（React 是同名属性），涨跌给了 `trend` 或新增的 `trendText`（Web Components 写作 `trend-text`）才铺，比数文字写在里面。
+
+- e5992a9: **新增** Steps 只给 `collection` 时按标准结构铺出整条步骤条（Vue 不写默认插槽、React 不给 children、Web Components 不写部件或只写 `root`）：每步一个条目，触发器里是序号圆点、标题与说明，之后是连接线；走过的步圆点留空交给皮肤画对号，`variant="dot"` 一律留空，`readOnly` 时触发器铺成 `div`。headless 新增 `stepsStructure` 与 api 的 `variant`。
+
+  **修复** 只给 `collection`、不写 `count` 时，状态机的步序上界也取 `collection` 的长度；此前点哪一步、前进后退都被夹回 0。
+
+- 138b2ee: **新增** 表格的 `defaultExpandAll`（自定义元素写 `default-expand-all`），与树同一套规则：一挂上就展开全部可展开的行——有子行的，与声明了 `expandable` 的详情行；数据是后取的（挂载时 `rows` 还是空的）就等第一份数据到了再展开，只此一次。同时给了 `defaultExpandedValue` 时以它为准，受控时无效。运行中用 `expandAll()` / `collapseAll()`：连接层 API 上有，Vue 默认插槽与 React 函数式 children 的载荷里有，`<xh-table>` 是同名方法。`@xihan-ui/headless` 另导出 `expandableTableRows(rows)`，受控时把它的结果写进 `expandedValue` 即全部展开。
+- 6b74634: **新增** 表格数据驱动模式补上服务端取数、每页条数、列筛选形态与单元格省略。
+
+  - `remote`（自定义元素写 `remote`）：`data` 就是服务端排好、筛好、切好的这一页，表格原样铺出，不再自己排序、筛选与切页；排序钮、筛选菜单与分页照常可点，只改写状态并发出 `onSortChange` / `onFilterValueChange` / `onPageChange` / `onPageSizeChange`。`recordCount`（`record-count`）是服务端报的总条数，开了 `pagination` 时页数按它算，缺省取 `data` 的条数。连接层 API 新增 `remote`。
+  - 每页条数：`pageSizeOptions` 交给表后分页作档位，`pageSize` 改为可受控、配 `defaultPageSize`（`default-page-size`）与 `onPageSizeChange`（事件 `page-size-change`，Vue 另有 `update:pageSize`）；换档时页码按改档前的第一条换算。连接层 API 新增 `pageSizeOptions` 与 `setPageSize`。
+  - 列的 `filterMode`：缺省 `multiple` 照旧是勾选型菜单；`single` 换成单选型菜单，选完即收起，再选一次已选的那一项撤掉这一列的筛选；`custom` 把列头上筛选那一格交给作者——Vue 的 `filter` 插槽、React 的 `renderFilter`、自定义元素宿主直接子节点上的 `slot="filter:<列 id>"`，参数是 `TableFilterSlotData`（`column`、`value`、`setValue`、`label`）；`<xh-table>` 新增 `setFilter(列 id, 值)` 方法。
+  - 列的 `truncate`：格子单行省略并写 `data-truncate`，指针移进被裁掉的格子时把全文交给原生提示（`title`），移出即撤。
+
+- 9bb5cab: **新增** 标签页补齐多页签场景的几项能力：
+
+  - 新增钮：`addable` 让标签带之后露出 `add-trigger` 部件（Vue / React 的 `XhTabsAddTrigger`），点按或在钮上按 Enter / Space 发出 `tab-add`（`onTabAdd`，没有载荷）。库不建标签，新标签由数据源追加、写回 `collection`，要选中它就一并写回 `value`；焦点留在新增钮上，新标签被写回为选中值时接过整组的 Tab 停靠点。它与「更多」钮一样在 tablist 之外、自占一个 Tab 位，不写内容时画一枚加号，可及名取新增的 `translations.addTrigger`（缺省 `Add tab`）。
+  - 逐条的可关闭与图标：`collection` 的条目新增 `closable` 与 `icon`。条目上的 `closable` 压过整组的 `closable`（整组可关时能把某一条固定住，整组不可关时能单独放开某一条），不能关的标签收起关闭钮，Delete / Backspace 也不发 `tab-close`；`icon` 在标准结构里铺在标签文字之前，「更多」下拉里的那一项同样带上它。`api.collection` 的条目元信息随之多出 `closable`（条目没写为 `null`）与 `icon`。
+  - 标签带落位：`placement`（`start` | `end`，缺省 `start`）决定标签带落在面板之前还是之后，轴向仍由 `orientation` 定——横排上 / 下，竖排行首侧 / 行尾侧。只换版面，不改 DOM 序；`line` 档的基线与指示线、`card` 档的指示条随之换到朝向面板 / 背离面板的那一边。root 与 indicator 上新增状态属性 `data-placement`。
+  - 标签平分：`fullWidth` 让横排的 `line` / `card` 标签按标签带的宽度平分（`segmented` 本就平分），root 上投影 `data-full-width`。
+
+- ad56008: **新增** 标签组的 `name`：选中值按逗号拼成一串随表单提交，一枚都没选时是空串，同时给了 `required` 时没选就拦下表单提交。表单出口是新增的 `hidden-input` 部件（Vue / React 为 `XhTagGroupHiddenInput`），一份视觉隐藏的文本输入；不写结构时给了 `name` 才铺。所在表单重置时选中集合回到 `defaultValue`。连接层 API 新增 `getHiddenInputProps`。
+- 35a06a9: **新增** 标签输入的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即关掉清空能力，清空按钮恒收起、标准结构不再铺它，`api.clear()` 也被拦下，逐个删除照旧可用。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- b8ed89b: **新增** 文本字段的回车提交 `onValueCommit`（Vue 为 `value-commit` 事件，Web Components 派发 `value-commit`）：单行输入框里按回车发出，带当前值，写了 `mask` 时另带 `unmaskedValue`。输入法组合期间的回车不算，多行宿主里回车是换行不发，禁用、只读与按住不放的连发都不发；回车的缺省行为照旧，放在表单里仍触发隐式提交。键盘表新增 `text-field.kbd.commit`。
+
+  **新增** 文本字段的在途态 `loading`：输入框报告 `aria-busy`，根与盒带 `data-loading`，盒里输入框之后新增的 `loading` 部件（Vue / React 为 `XhTextFieldLoading`）露出一枚加载环，直径取控件内图标档，对读屏隐藏；在途不算禁用，照常输入与回车。不写结构时开了 `loading` 才铺，排在清空按钮之前。新增覆盖槽 `--xh-text-field-loading-fg`、`--xh-text-field-loading-duration`。连接层 API 新增 `loading` 与 `getLoadingProps`。
+
+- db11ace: **新增** 文本框的掩码 `mask`：`9` 收数字、`a` 收字母、`*` 收字母或数字，其余字符是分隔符，按到那一位时自动补上（`\` 转义）。值是排好的串，`onValueChange` 另带去掉分隔符的 `unmaskedValue`，API 新增 `unmaskedValue` 与 `maskComplete`；光标落在排好之后的位置，只收数字的掩码请移动端弹数字键盘。headless 另导出 `applyTextFieldMask`，宿主要在别处按同一个掩码排值时直接用它。
+- a360732: **新增** 时间输入的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即关掉清空能力：有值也不露清空按钮，`api.clear()` 也被拦下，段位上按退格逐段清值照旧。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- 0ddb634: **新增** 时间选择器的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即关掉清空能力：有值也不露清空按钮、标准结构不再铺它，`api.clear()` 也被拦下，段位上按退格逐段清值照旧。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- 359951d: **新增** 时间选择器的浮层收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`；再点一次时钟钮或输入行、在段位上按 Enter 报 `close-trigger`；点快捷选项随之收起报 `selection`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- 61850ee: **新增** TimePicker 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的面板（快捷选项、时间列与底栏）第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响。聚焦的格与选中值都记在机器里，不随面板挂卸丢掉；输入行、positioner 与 content 节点一向常驻。Web Components 写作 `lazy-mount` / `unmount-on-exit`：生成的面板照同一规则增删，手写的面板写进 content 里一个 `<template>`。
+- 6298221: **新增** 时间范围选择器的 `clearable` 开关，缺省开启，现有用法不变：写 `false` 即关掉清空能力：有值也不露清空按钮、标准结构不再铺它，`api.clear()` 也被拦下，段位上按退格逐段清值照旧。Web Components 写 `clearable="false"`。连接层 API 新增 `clearable`。
+- 64dd9cb: **新增** 时间范围选择器的浮层收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 报 `esc`，点在浮层外或焦点移出浮层报 `interact-outside`；再点一次时钟钮或输入行、在段位上按 Enter 报 `close-trigger`；点快捷选项随之收起报 `selection`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- f41789f: **新增** TimeRangePicker 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的面板（快捷选项、起止两套时间列与底栏）第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响。聚焦的格与选中值都记在机器里，不随面板挂卸丢掉；输入行、positioner 与 content 节点一向常驻。Web Components 写作 `lazy-mount` / `unmount-on-exit`：生成的面板照同一规则增删，手写的面板写进 content 里一个 `<template>`。
+- 9a09466: **新增** Timeline 新增 `collection`（条目字段 `value`（条目身份）、`label`、`time`、`datetime`、`title`、`description`、`tone`），只给它时按标准结构铺出事件流：每条一个 `li`，依次是坐标列、圆点、连线与内容，给了哪项才铺哪一块，`datetime` 写成 `<time>` 的机读时间。headless 新增 `timelineStructure`、`TimelineNode`、`TimelineNodeMeta` 与 api 的 `collection`。
+- 95391ee: **新增** 文字提示收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：指针移开、等过 `closeDelay` 与同组另一处提示露面把它顶掉报 `hover`；焦点离开、点在提示外报 `interact-outside`；按下触发器报 `close-trigger`；Escape 报 `esc`；`setOpen(false)` 报 `programmatic`。展开时不带。
+- 84a6895: **新增** Tooltip 与 Popconfirm 的标准结构：不写结构时（Vue 不写默认插槽、React 不给 children、Web Components 不写部件，Popconfirm 也可以只写 `root`）照 `tooltipStructure` / `popconfirmStructure` 铺出整套部件。Tooltip 只写 `trigger-text`（React 是 `trigger`）与 `content` 就是一条提示，content 里铺 `text` 与箭头；Popconfirm 写 `trigger-text`、`title`、`description` 与 `confirmText` / `cancelText`，铺出标题、说明、取消在确认之前的两颗钮与箭头，按钮文字缺省取新增的 `translations.popconfirm`（`ok` / `cancel`）。插槽内容写在同名插槽（React 是同名属性，Web Components 是宿主直接子节点上的 `slot="<名>"`）；Web Components 的 Popconfirm 标题写作 `title-text`。
+
+  React 与 Vue 的 `XhPopconfirmRoot` 上的 `title` 从此是标题内容，不再作为原生 `title` 特性落到根节点上。
+
+- 5dd2ded: **新增** 漫游引导收起时 `onOpenChange`（事件 `open-change`）带上关闭原因 `reason`：Escape 放弃报 `esc`，跳过钮与关闭钮报 `close-trigger`，开了 `closeOnInteractOutside` 时点在层外报 `interact-outside`，末步再走一步完成报 `selection`，`setOpen(false)` 与 `skip()` 报 `programmatic`；展开时不带。
+- 42cbbb4: **新增** 树的可勾选模式 `checkable`：勾选与选中各管一件事。行首勾选框与空格键只改勾选集合 `checkedValue`（批量删除、批量授权），点行与确认键照 `selectionMode` 选中（单选即当前项，用来看详情），点行空白处不再顺带勾选。
+
+  - 新 prop：`checkable`、`checkedValue`（受控）、`defaultCheckedValue`；新事件 `checked-value-change`（Vue 另有 `update:checkedValue`，React 为 `onCheckedValueChange`）。
+  - `cascade` 与 `checkedStrategy` 在 `checkable` 下作用在勾选集合上，选中集合照朴素规则走。
+  - api 与插槽作用域新增 `checkable`、`checkedValue`、`isChecked`、`setCheckedValue`、`toggleChecked`；`isIndeterminate` 在 `checkable` 下看勾选集合。
+  - 树项用 `aria-checked` 报勾选、`aria-selected` 报选中；勾选框不占 Tab 位，点它焦点落在所在的行上，不冒泡成行的点击。
+  - 行首已是勾选框，选中（当前项）改由品牌淡底行面表达：这一档的行走集合家族的页内持久集合语境（`data-xh-collection-context="page"`）。
+  - 不开 `checkable` 时行为不变：`multiple` 档的点行本身就是勾选，适合纯勾选清单。
+
+- afe3952: **新增** 树与树选择的 `defaultExpandAll`（自定义元素写 `default-expand-all`）：一挂上就展开全部已有子项的分支；数据是后取的（挂载时 `collection` 还是空的）就等第一份数据到了再展开，只此一次。还没取回子项的懒分支不算在内，不会一挂上把每个懒分支都请求一遍；同时给了 `defaultExpandedValue` 时以它为准，受控时无效。运行中用 `expandAll()` / `collapseAll()`：连接层 API 上有，Vue 默认插槽与 React 函数式 children 的载荷里有，`<xh-tree>` / `<xh-tree-select>` 是同名方法。`@xihan-ui/headless` 另导出 `expandableBranches(collection)`，受控时把它的结果写进 `expandedValue` 即全部展开。
+- d452379: **新增** 树的关键词过滤 `filterText`（自定义元素写 `filter-text`）与 `filter`：检索词非空时树按它裁到只剩命中的那几枝——命中的节点连同整棵子树留下，祖先保留并自动展开；搜索里的展开单独记，不改写 `expandedValue`，清空检索词即回到原来的展开态。匹配规则缺省是标签大小写不敏感包含，`filter` 可换。手写的整棵树里没命中的节点由连接层带 `hidden` 收起，标准结构只铺留下的那几枝；一枝都没命中时空态露面。搜索时节点不可拖。连接层 API 与插槽载荷新增 `searching`，`@xihan-ui/headless` 新增类型 `TreeFilter`。此前要自己裁 `collection`、重铺标记并另记一份展开集合，现在把输入框的值交给 `filterText` 即可。
+- c7eaa76: **新增** TreeSelect 的 `lazyMount` / `unmountOnExit`：`lazyMount` 让 content 里的树与搜索框第一次展开时才挂载、之后常驻，`unmountOnExit` 让它们在退场动画播完后卸载、下次展开重新挂载；两项缺省都是 false，现有用法不受影响，展开状态记在机器里、不随卸载丢掉。触发器里的选中文字与标签照旧按 `collection` 算，positioner、content 与空态、在途两个占位一向常驻。Web Components 写作 `lazy-mount` / `unmount-on-exit`：生成的树照同一规则增删，手写的树写进 content 里一个 `<template>`。
+- 63d92bb: **新增** 树选择的多选上限 `maxSelected`（自定义元素写 `max-selected`），只在不开 `cascade` 时生效：级联勾选一次带上整枝，对外值的条数又随收敛策略变，上限在那里没有唯一的算法。选满后没选中的节点转 `aria-disabled`、点击与确认键都选不进去；与选择器不同的是，这些节点方向键与连打检索照样落得上去、分支照常展开（展开箭头不带禁用面，光标仍是 pointer）——里面可能有要点掉的已选项。已选的照旧可以点掉，点掉一个即腾出名额。只拦用户这一路的加选，`setValue` 与受控值原样收下；非整数向下取整，小于 1 时不设上限，单选下不生效。连接层 API 新增 `maxSelected`。
+- 57e60da: **新增** 当前断点：core 的 `observeBreakpoint({ onChange })` 读断点令牌 `--xh-breakpoint-*`、每档按 `min-width` 建一条媒体查询，返回 `current`（`base` / `sm` / `md` / `lg` / `xl`），只在跨档时通知，缺令牌时报错；`@xihan-ui/vue/behavior` 与 `@xihan-ui/react/behavior` 新增 `useBreakpoint()`，挂载前（含服务端渲染）为 `base`。Web Components 与原生脚本直接用 `observeBreakpoint`。
+- 00fddd4: **新增** 视觉隐藏组件 `VisuallyHidden`（Vue / React 的 `XhVisuallyHidden`，Web Components 的 `<xh-visually-hidden>`）：包住的内容在屏幕上看不见、读屏照读，仍留在无障碍树、布局与表单里，用来给同名链接补上下文、把只靠样式传达的意思写成文字。与 `hidden`、`display: none` 不同，内容不被拿出无障碍树；与 `aria-label` 不同，藏起来的是真实的文字节点，放在任何元素里都读得到。
+
+  - 新增 `focusable`（缺省为假）：里面的链接或按钮获得焦点时整段撤掉隐藏、回到正常排版，焦点离开再藏回去，给「跳到正文」这类跳转链接用；根上落 `data-focusable`。显出来的样子与聚焦环都归里面那个可聚焦元素，组件不另铺面。
+  - 解剖只有 `root`，渲染为行内的 `span`；Web Components 由作者写 `data-xh-part="root"` 的行内容器，元素不改动其中的节点。没有状态机、事件与文案。
+  - 皮肤 `visually-hidden.css` 的藏法与工具类 `.xh-visually-hidden` 是同一组声明；工具类照旧可用，给不经组件渲染的节点用。
+
+### Patch Changes
+
+- 323a38b: **内部整理** Dialog、Command、Popover、Popconfirm、Progress、Skeleton、Separator 在 Vue（Skeleton 与 Separator 另有 React）里写死的行为默认值与 headless 的缺省重复，改为不给、交给 headless 决定，默认值只剩一处真源。现在的取值两边一致，行为不变。ScrollArea 滚动条部件的轴向与分页省略位的一侧是部件级参数，两端一致，照旧。
+- 8f2629a: 三端命令式服务（对话框、通知、加载条）缺 `document` 或挂载目标不对时的报错，以及 Web Components 响应式基类的声明错误，与其余报错一样以 `[xh]` 开头。
+- 40ce3ad: 三个适配器的 `dependencies` 不再列出源码里没有引用的 `@xihan-ui/viz` 与 `@xihan-ui/motion`；两者照旧随 `@xihan-ui/headless` 一起装上，使用者不必改动。
+- 40522fd: Dialog、Drawer、Command 的遮罩与 ImageViewer、Tour 一样自己带 `aria-hidden="true"`：遮罩是纯装饰，从打开的第一帧起就不进可及树，不再等模态层把面板以外的内容藏起时才顺带藏它。三端在受控打开那一帧的属性因此一致。
+- 9f50e33: **变更** 仅图标按钮（`iconOnly`）的缺名提醒改到挂载后读真实节点：根上的 `aria-label` / `aria-labelledby` / `title`，或按钮里除去 `aria-hidden` 的部分有文字（放一段视觉隐藏的文字即可），都算有名字。提醒改走诊断通道，新码 `button.missing-name`，生产构建不报。headless 的 `ButtonSchema` 撤掉只为这条提醒而设的 `ariaLabel` / `ariaLabelledby` 两个 prop，属性本身照旧由宿主写在根节点上。
+- 85e919e: **内部整理** 七个图表的无障碍等价物（一句摘要加一张视觉隐藏的数据表）三端各收成一份家族共用件，原先每端七份逐字相同。Web Components 那份取直角坐标图原有的增量写法：数据表按位置复用行与单元格、文字变了才写，饼图、雷达图等六个图表随之在流式追加时也不再整张重建，读屏的浏览缓冲不被整个换掉；产出的 DOM 不变。
+- 6e8dbf4: **修复** `<xh-color-picker>` 挂载时就展开（`default-open` / 受控 `open`）时，焦点落到了浮层里第一个原生可聚焦的数值框或取色按钮上，而不是取色区拇指；Vue / React 本来就落在拇指上。元素先建机器、后写属性，建焦点域那一刻拇指还没有 `tabindex`，按「第一个可聚焦的控件」现找就先落到了原生控件上。现在机器把落点显式交给取色区拇指，没接住就等宿主提交后再试，三端落点一致。
+
+  **新增** `ColorPickerRefs.getAreaThumbEl`：取色区拇指节点，三端适配器各自接上；没有取色区的结构给 `null`，焦点照旧落到浮层里第一个可聚焦的控件。
+
+- b87191f: **修正** 几处与实现不符的说明文字：Rating 的键盘说明写明开着 `clearable`（缺省开）时在最小档再按减键会清零；Combobox 的键盘说明补上给了 `filter` 时由组件按输入串筛选；Tabs 形态的取值写成 `segmented`；FieldArray 的 `layout` 写明各列下限之和超过容器时表格区自己横向滚动；TimeRangePicker 的 `lazyMount` 不再提并不存在的底栏；GraphChart 的 `view` 写明关掉 `zoom` 时视图回到原样；Field、Fieldset 的 `parts` 不再引用内部函数名。BackTop、FloatButton、Carousel、ColorSwatch、ButtonGroup 的说明去掉内部代号，Carousel 在 React 与 Web Components 里的尺寸说明与 headless 一致。
+- 811bb32: **新增** asChild 与部件属性合并用的几样小工具：`isRoleMarker` / `withoutRoleMarkers`（角色标记与挂载类让位给节点自己的解剖）、`chainCancelable` / `unlessPrevented`（作者的处理器先跑，它 `preventDefault` 了部件的就不跑）、`eventNameOf` / `normalizeEventKey`（处理器键换成事件名、两种大小写归成一种）与 `withoutUndefined`。三端原先各写一份，Web Components 那份的文件头写着「三端落到节点上的属性逐字一样」，这条约束现在由同一份代码保证，行为不变。
+- e2518f7: **新增** 三个适配器运行时共用的几样小件：`createLazyChunk(load, onLoaded?)`（按需块：只取一次、失败不缓存、首次交互预取不报错）、`createServiceFormResetBridge(getService, getNode)`（宿主表单重置转成机器的 `FORM.RESET`，机器已启动才发）、`createFixedIdGenerator(base)`（基名由宿主给定的 id 生成器），以及 `@xihan-ui/core/metadata` 的 `startRuntimeHost(name, version, { banner? })`（登记宿主、dev 下核对锁步版本，同一适配器只做一次）。浮层滚动条的按需块加载器、表单重置桥的三个回调、宿主登记与锁步核对、id 模板原先三端各写一份，现在都建在这几样上，行为不变。
+- 88b4a08: DatePicker 开了 `showTime` 时，带着已选值展开面板、或由快捷选项与命令式写值时，聚焦日只取选中值的日期段：原先整串日期时间（如 `2026-07-15T10:30`）写进聚焦日，与日历按日期比对格子的口径不一致。
+- 63c4773: **修复** 格式化输入（FormatInput）放进表单字段后，读屏念不到字段的说明与错误文案：组根自己带着一条描述链（解析失败时指向提示，平时为空），在 Vue 与 React 里把字段给的那条顶掉了。现在字段的说明、错误文案与控件自己的提示拼在同一条描述链上，字段的在前，与 Web Components 一致。
+
+  这条合并改在字段接线的公共入口上，库里所有放进字段的控件都走它；文件上传的隐藏输入框因此也带上了字段的说明（Web Components 原本就带）。
+
+- e062807: **新增** `scrollbarStanding(service, props?)` 与 `scrollbarsShareCorner(services, axisCount, props?)`：自绘滚动条常驻在场的判定（没有交给原生滚动，且常显或内容溢出），以及两条轴都在场时各自让出交叉口那一格。三端的滚动面宿主原先各写一份，现在共用这一份，行为不变。
+- 0d1801d: **新增** 命令式服务的命令面：`notificationServiceCommands(controller, afterCommand?)` 给出通知服务的 `create`、`update`、`dismiss`、四个语气糖、`loading` 与 `promise` 三态；`dialogServiceCommands(controller, defaults)` 给出确认框服务的 `confirm` 与四个告知框，`dialogServiceConfirmSpec` 是 confirm 与 prompt 共用的那份请求拼装（语气缺省 brand、按钮文案没给就取服务的）。`NotificationCreateOptions` / `NotificationMessageOptions` / `NotificationPromiseOptions` 一并由 headless 给出，三端照旧同名转出。三端的服务原先各写一份逐字相同的门面，现在共用这一份，公开的服务接口与行为不变。
+- 3f70c7f: **内部整理** 组合框与提及的候选集合合并上报（同一拍里进出的候选只给机器送一个 `ITEMS.SYNC`）两端各两份逐行相同，收进各自 runtime 的 `createItemsSync` / `useItemsSync`。各端的合并时机照旧：Vue 等 `nextTick`，React 合到下一个微任务，Web Components 随每次接线报一次。行为不变。
+- bb252e4: **修复** 日志（Log）的 `threshold` 三端都没接到状态机上：类型与文档里有这一项，适配器的属性表里却没有，写多少都按缺省的 64px 判「是否在底部」。现在 `XhLogRoot` 与 `<xh-log>` 都收 `threshold`（距底部多少 px 仍算在底部），与消息流（MessageFeed）的同名属性一致。
+- a14a4b4: Menu 持有焦点的条目离开 DOM 时，与 ContextMenu 同一套重挑：指针打开的菜单（本次意图为 none）也就地落到首个可停留条目上，不再留空；此前没有锚点时收到的离场通知按误报处理，不再凭空补一个锚点。
+- 0881cf1: **内部整理** 对话框与抽屉在 headless 跑同一台机器，三端的适配器原先各写两份逐行对应的骨架（确认事务、浮层与退场闸门、视口租约、引用注入与离场收尾）。现在 Vue / React 各有一个共用的 `useModalSurface`，`useDialog` / `useDrawer` 照旧导出、签名不变；Web Components 的两个元素建在共同的基类上，属性、事件、部件与公开成员在元素清单里逐字不变。行为不变。
+- fa604a3: **修正** React 里 label、表格标题、代码视图文件名这类可选部件的在场登记提前到 layout effect，与标题、说明的登记同一时机：根在浏览器绘制之前就重渲一次，客户端第一次画出来就带上 `aria-labelledby`，不再先画一帧没有名字的控件。服务端直出那一帧照旧没有这一步，名字在水合之后补上；Vue 在部件的 setup 里同步登记，直出就带着。两端各 36 处手写的登记改用同一对工具函数，行为之外不变。
+- ecdec7e: **修复** 模态的 Popover（`modal`）在 Vue 与 Web Components 里锁的是页面，没有读配置里的 `scrollRoot`：宿主把滚动搬进内容容器时页面本身不滚，这把锁是空操作，浮层开着照样能把底下的内容滚走。现在与 Dialog、Drawer、Command 以及 React 的 Popover 一致，锁配置给的那一层（Web Components 沿祖先链取最近的 `<xh-config>`）。
+- 1ccf30a: **新增** `createCell`：受控 / 非受控桥的读写规则收进 core，内置运行时与 Vue、React、Web Components 三端的 `cell` 都改用它，只各自交出值的容器与通知方式。
+
+  **修复** 四份实现的写入次序不一致：响应跟引用、报告跟 `isEqual`。非受控时写进内容一样的另一份（清空时 `[]` 换成另一份 `[]`），React 与 Web Components 现在也落下新引用并刷新一次，盯引用的监听（日历区间据此作废挑到一半的起点）三端一致；此前 React 写入了却不刷新，Web Components 直接丢掉。按 `isEqual` 真变了才报 `onChange`，与原来相同。
+
+- 3b4d4a6: **新增** `@xihan-ui/core/presence` 的 `createExitGate`：退场闸门（presence 租约、退场节点的 CSS 探测对账、首次展开等浮层按需块）收进 core。Vue 的 `useOverlayExit`、React 的 `useOverlay` / `useOverlayExit` 与 Web Components 的浮层元素都改用它，各端只管几时调 `track` / `update`，行为不变。
+- 86c04b4: **新增** `@xihan-ui/web-components/sound` 子入口：`withNotificationSound` / `withDialogSound` 给命令式服务配声，`bindSoundOnPress(element, value?)` 给单个元素配声（返回撤销函数），`getSoundPlayer` / `setSoundPlayer` 管共享播放器，与 Vue、React 的 sound 子入口同名同形。`@xihan-ui/sound` 是可选 peer，不用音效时不必安装。
+
+  `@xihan-ui/sound` **新增** `createSoundEntry()`：一个适配器入口一份共享播放器槽，服务配声与元素配声都接这只播放器、服务另接首次手势解锁。Vue 与 React 的 sound 子入口原先各写一份逐行相同的实现，现在三个入口共用这一份，导出名与行为不变。
+
+- 0edf6f1: **改名** Statistic 的涨跌段把 `data-direction` 改为 `data-trend`（取值照旧 `up` / `down` / `flat`），与它的 prop `trend` 同名；`data-direction` 只留给 Marquee 的滚动方向，两件事不再共用一个属性名。自己写了 `[data-direction]` 涨跌样式的皮肤要改成 `[data-trend]`。
+
+  **改名** FilterBuilder 条件取值区的 `data-shape` 改为 `data-operand`（取值照旧 `none` / `single` / `range` / `list`）：`data-shape` 只留给 Skeleton 与 ImageCropper 的几何形状。
+
+- f986dc1: **修复** 步骤条一块面板（`content`）都不写时（只当进度条用、只给 `collection` 的标准结构），触发器不再带指向不存在节点的 `aria-controls`。面板由三端按实际渲染统计后经新的 `parts` 交给连接层，面板挂上之前（服务端直出、首帧）照旧按有面板写。
+- 2ef7491: **调整** 部件放错位置时的报错两端统一成同一句、都带 `[xh]` 前缀：React 原先写「XhTextField 的部件要放在 XhTextFieldRoot 里」，现在与 Vue 一致写「[xh] TextField 部件必须用在 XhTextFieldRoot 内」。组件的上下文模块两端都改为建在一个严格上下文工厂上（Vue 照旧用 `Symbol.for` 的注入键），`use*Context` 读钩子的名字、类型与行为不变。
+- 142b7c0: **修复** Nuxt 模块注册视觉环境插件模板时改用 `filename` 字段：旧别名 `fileName` 新版 Nuxt 已不认，生成类型时报 NUXT_B8011。
+- cbe51b5: **修复** 服务端直出的页面水合后浮层错乱：同页有多个浮层（下拉、树选择、弹出层等）时，打开其中一个看不到选项，控制台不断报 `insertBefore` 的 `NotFoundError`。服务端没有运行时的浮层容器，正文只能 teleport 进 body，客户端的落点却是那个容器。Vue 在空落点里水合时，每个实例都去认领前一个实例的标记，几个实例共用一份 DOM。现在 Portal 在服务端与水合那一帧就地输出，挂载后再搬到正式落点，与 React 的服务端就地输出一致；纯客户端挂载照旧直接落在落点。
+- 0623e33: **变更** 浮层组件的运行时配置、消隐层登记、退场闸门与落点解析收进内部的 `useOverlay` / `useOverlayLayer`，与 React 的 `useOverlay` 同一套，24 个组件改用它，公开 API 与行为不变。登记项每次登记时现求；滚动锁统一按全局配置的 `scrollRoot` 找真正在滚的那层（原先只有对话框、抽屉、命令面板、图片查看器与气泡卡片传了它，其余浮层不加滚动锁，不受影响）。
+- Updated dependencies [4e6e9e1]
+- Updated dependencies [6210ac5]
+- Updated dependencies [c60876a]
+- Updated dependencies [6c29d33]
+- Updated dependencies [b10bff6]
+- Updated dependencies [fbfbfc8]
+- Updated dependencies [40522fd]
+- Updated dependencies [9f50e33]
+- Updated dependencies [93bfc65]
+- Updated dependencies [768f072]
+- Updated dependencies [51ede69]
+- Updated dependencies [dee22c1]
+- Updated dependencies [4633def]
+- Updated dependencies [37e7f53]
+- Updated dependencies [83c4c1f]
+- Updated dependencies [54ad5e7]
+- Updated dependencies [1c13f95]
+- Updated dependencies [d152239]
+- Updated dependencies [c39733b]
+- Updated dependencies [75f76b0]
+- Updated dependencies [d43e8b4]
+- Updated dependencies [c97b505]
+- Updated dependencies [275d535]
+- Updated dependencies [6e8dbf4]
+- Updated dependencies [256fd9b]
+- Updated dependencies [73f4f1f]
+- Updated dependencies [a222d90]
+- Updated dependencies [675f371]
+- Updated dependencies [b87191f]
+- Updated dependencies [b7edbe6]
+- Updated dependencies [644e633]
+- Updated dependencies [8456a78]
+- Updated dependencies [811bb32]
+- Updated dependencies [5537b56]
+- Updated dependencies [5ba3d59]
+- Updated dependencies [48040b7]
+- Updated dependencies [1fc27fc]
+- Updated dependencies [cea471e]
+- Updated dependencies [1025f14]
+- Updated dependencies [d67a674]
+- Updated dependencies [a1e6505]
+- Updated dependencies [e2518f7]
+- Updated dependencies [f0612bb]
+- Updated dependencies [885e714]
+- Updated dependencies [04a2f53]
+- Updated dependencies [b3017a1]
+- Updated dependencies [88b4a08]
+- Updated dependencies [c83491d]
+- Updated dependencies [fd7fbeb]
+- Updated dependencies [9dbed3e]
+- Updated dependencies [a8545c5]
+- Updated dependencies [2abcb20]
+- Updated dependencies [a10748d]
+- Updated dependencies [8930471]
+- Updated dependencies [1435717]
+- Updated dependencies [1a44fc8]
+- Updated dependencies [eb6587d]
+- Updated dependencies [ad9704e]
+- Updated dependencies [9dcc6f9]
+- Updated dependencies [552591a]
+- Updated dependencies [8d11354]
+- Updated dependencies [091fa9e]
+- Updated dependencies [ffe127e]
+- Updated dependencies [2b3a6e2]
+- Updated dependencies [66468dd]
+- Updated dependencies [7660490]
+- Updated dependencies [d415bbc]
+- Updated dependencies [4d9bfdf]
+- Updated dependencies [c949426]
+- Updated dependencies [b4b9ce5]
+- Updated dependencies [a66f10f]
+- Updated dependencies [e5ee1ce]
+- Updated dependencies [3e4ddb1]
+- Updated dependencies [bcd2cde]
+- Updated dependencies [98e36bb]
+- Updated dependencies [8435b23]
+- Updated dependencies [38d423e]
+- Updated dependencies [e062807]
+- Updated dependencies [0d1801d]
+- Updated dependencies [4e0cb0c]
+- Updated dependencies [9d5e7f6]
+- Updated dependencies [5ccaf52]
+- Updated dependencies [b81f4e2]
+- Updated dependencies [a2fb07d]
+- Updated dependencies [4548510]
+- Updated dependencies [5f53ffb]
+- Updated dependencies [84bd0bb]
+- Updated dependencies [2741fa7]
+- Updated dependencies [9f13144]
+- Updated dependencies [2a3dd33]
+- Updated dependencies [3786a5b]
+- Updated dependencies [ab49513]
+- Updated dependencies [d790f83]
+- Updated dependencies [d3dec6b]
+- Updated dependencies [8d7948c]
+- Updated dependencies [4b2c093]
+- Updated dependencies [67c3056]
+- Updated dependencies [a14a4b4]
+- Updated dependencies [d16328b]
+- Updated dependencies [b343f29]
+- Updated dependencies [72841ec]
+- Updated dependencies [f45a6e5]
+- Updated dependencies [b2225e1]
+- Updated dependencies [2c53cb2]
+- Updated dependencies [e1edb3a]
+- Updated dependencies [84a6895]
+- Updated dependencies [84a6895]
+- Updated dependencies [2539fa7]
+- Updated dependencies [dced220]
+- Updated dependencies [793221b]
+- Updated dependencies [d49b23c]
+- Updated dependencies [84a6895]
+- Updated dependencies [62a14c1]
+- Updated dependencies [f443f13]
+- Updated dependencies [2d2b5bc]
+- Updated dependencies [be93df4]
+- Updated dependencies [632de81]
+- Updated dependencies [06beca7]
+- Updated dependencies [68f2c8c]
+- Updated dependencies [a807f06]
+- Updated dependencies [e4e3d2b]
+- Updated dependencies [f589a16]
+- Updated dependencies [0259f02]
+- Updated dependencies [64dbb4b]
+- Updated dependencies [1ccf30a]
+- Updated dependencies [3b4d4a6]
+- Updated dependencies [be6e4c1]
+- Updated dependencies [86c04b4]
+- Updated dependencies [a54aa70]
+- Updated dependencies [0edf6f1]
+- Updated dependencies [7083152]
+- Updated dependencies [f986dc1]
+- Updated dependencies [e5992a9]
+- Updated dependencies [138b2ee]
+- Updated dependencies [6b74634]
+- Updated dependencies [9bb5cab]
+- Updated dependencies [b764519]
+- Updated dependencies [ad56008]
+- Updated dependencies [35a06a9]
+- Updated dependencies [2ffdd87]
+- Updated dependencies [b8ed89b]
+- Updated dependencies [db11ace]
+- Updated dependencies [a360732]
+- Updated dependencies [0ddb634]
+- Updated dependencies [359951d]
+- Updated dependencies [61850ee]
+- Updated dependencies [6298221]
+- Updated dependencies [64dd9cb]
+- Updated dependencies [f41789f]
+- Updated dependencies [9a09466]
+- Updated dependencies [cb27cec]
+- Updated dependencies [8af2087]
+- Updated dependencies [10fb573]
+- Updated dependencies [a8aeaac]
+- Updated dependencies [95391ee]
+- Updated dependencies [84a6895]
+- Updated dependencies [5dd2ded]
+- Updated dependencies [753baa1]
+- Updated dependencies [42cbbb4]
+- Updated dependencies [14ce44c]
+- Updated dependencies [afe3952]
+- Updated dependencies [d452379]
+- Updated dependencies [bee6e7b]
+- Updated dependencies [4b20bf0]
+- Updated dependencies [67c9cad]
+- Updated dependencies [c7eaa76]
+- Updated dependencies [63d92bb]
+- Updated dependencies [57e60da]
+- Updated dependencies [bc8c149]
+- Updated dependencies [c8edcd3]
+- Updated dependencies [00fddd4]
+  - @xihan-ui/headless@6.0.0
+  - @xihan-ui/core@6.0.0
+  - @xihan-ui/pointer@6.0.0
+  - @xihan-ui/position@6.0.0
+  - @xihan-ui/sound@6.0.0
+  - @xihan-ui/backgrounds@6.0.0
+  - @xihan-ui/code-highlight@6.0.0
+  - @xihan-ui/expression@6.0.0
+
 ## 5.7.1
 
 ### Patch Changes

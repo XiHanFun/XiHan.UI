@@ -1,5 +1,34 @@
 # @xihan-ui/backgrounds
 
+## 6.0.0
+
+### Patch Changes
+
+- Updated dependencies [9f50e33]
+- Updated dependencies [dee22c1]
+- Updated dependencies [811bb32]
+- Updated dependencies [5537b56]
+- Updated dependencies [5ba3d59]
+- Updated dependencies [48040b7]
+- Updated dependencies [1fc27fc]
+- Updated dependencies [cea471e]
+- Updated dependencies [1025f14]
+- Updated dependencies [d67a674]
+- Updated dependencies [a1e6505]
+- Updated dependencies [e2518f7]
+- Updated dependencies [f0612bb]
+- Updated dependencies [4d9bfdf]
+- Updated dependencies [2a3dd33]
+- Updated dependencies [d55d2e1]
+- Updated dependencies [b343f29]
+- Updated dependencies [e1edb3a]
+- Updated dependencies [62a14c1]
+- Updated dependencies [1ccf30a]
+- Updated dependencies [3b4d4a6]
+- Updated dependencies [57e60da]
+  - @xihan-ui/core@6.0.0
+  - @xihan-ui/motion@6.0.0
+
 ## 5.7.1
 
 ### Patch Changes

@@ -1,5 +1,65 @@
 # @xihan-ui/core
 
+## 6.0.0
+
+### Major Changes
+
+- 5537b56: **破坏性** core 里启动横幅的五个导出把品牌名写成 `XiHanUI`，与 Vue 的 `XiHanUI`、`XiHanUIResolver`，styles 的 `XiHanUIStyles` 同一种大小写。
+
+  | 旧名                                          | 新名                                          |
+  | --------------------------------------------- | --------------------------------------------- |
+  | `xihanUiBanner`（`@xihan-ui/core/vite`）      | `xihanUIBanner`                               |
+  | `getXiHanUiBanner`、`printXiHanUiBanner`      | `getXiHanUIBanner`、`printXiHanUIBanner`      |
+  | `XiHanUiBannerOptions`、`XiHanUiBannerPlugin` | `XiHanUIBannerOptions`、`XiHanUIBannerPlugin` |
+
+- 48040b7: **破坏性** 删掉没有任何实现与使用者的虚拟滚动端口类型 `VirtualizerPort`、`VirtualizerOptions`、`VirtualItem`。虚拟滚动用 headless 的 `CollectionVirtualizer` 与各组件的 `virtual` 选项。
+
+### Minor Changes
+
+- 9f50e33: **变更** 仅图标按钮（`iconOnly`）的缺名提醒改到挂载后读真实节点：根上的 `aria-label` / `aria-labelledby` / `title`，或按钮里除去 `aria-hidden` 的部分有文字（放一段视觉隐藏的文字即可），都算有名字。提醒改走诊断通道，新码 `button.missing-name`，生产构建不报。headless 的 `ButtonSchema` 撤掉只为这条提醒而设的 `ariaLabel` / `ariaLabelledby` 两个 prop，属性本身照旧由宿主写在根节点上。
+- 811bb32: **新增** asChild 与部件属性合并用的几样小工具：`isRoleMarker` / `withoutRoleMarkers`（角色标记与挂载类让位给节点自己的解剖）、`chainCancelable` / `unlessPrevented`（作者的处理器先跑，它 `preventDefault` 了部件的就不跑）、`eventNameOf` / `normalizeEventKey`（处理器键换成事件名、两种大小写归成一种）与 `withoutUndefined`。三端原先各写一份，Web Components 那份的文件头写着「三端落到节点上的属性逐字一样」，这条约束现在由同一份代码保证，行为不变。
+- 5ba3d59: **新增** `createResizeObserver(win, callback)`：元素所属的窗口有 ResizeObserver 就建一个，没有给 `null`。Table、Virtualizer、Scrollbar、Truncate、QuestionFlow、FieldArray、MarkdownStream、图表与滑动指示条等十余处各写的探测改用它，行为不变。ExpressionInput 原先判的是全局的 ResizeObserver，现在按输入框所属的窗口建，放在 iframe 里也能随尺寸重量。
+- 1fc27fc: **新增** `hasCommandModifier(event)`：按键带没带 Ctrl、Meta 或 Alt（Shift 不算）。Headless 里四十多处「带了命令修饰键就让给浏览器与读屏」的判定统一改用它，行为不变。
+- cea471e: **破坏性** `isTypingTarget`（按键落点是不是正在打字的地方）从 `@xihan-ui/headless` 挪到 `@xihan-ui/core/hotkey`，与 `matchesHotkey`、`formatHotkey` 同一个子入口：自己装快捷键监听时这几个总是一起用，不必为了它再引 headless。判据不变。
+
+  | 旧写法                                                | 新写法                                                   |
+  | ----------------------------------------------------- | -------------------------------------------------------- |
+  | `import { isTypingTarget } from '@xihan-ui/headless'` | `import { isTypingTarget } from '@xihan-ui/core/hotkey'` |
+
+- 1025f14: **新增** `inlineArrowKeys(dir)`：层级导航「往里一层 / 往外一层」的两个方向键，ltr 下右进左退，rtl 下对调。Cascader、Tree、TreeSelect、JsonViewer、Table、SideNav、Menu、Transfer 里各自算的那一对统一改用它，行为不变。
+- d67a674: **新增** `cachedDateTimeFormat`、`cachedNumberFormat`、`cachedRelativeTimeFormat`：Intl 格式化器按「语言 + 选项」复用，每类上限 256 份，满了丢最早的；构造失败照样抛、不进表。core 的日期格式化与 `ZonedDateTime#toLocaleString`，以及 Heatmap、NumberAnimation、Statistic、Timestamp、时间选择族与直角坐标图原先各自的缓存或每次新建，都改走这一套；原先三张没有上限的表随之收住。
+- a1e6505: **新增** `createPullTrackers()`：拉式 track 的登记与比对（依赖按 `Object.is` 比对、回调抛错时这次变化留给下一轮补跑、多项抛错合成 `AggregateError`）。React 与 Web Components 的运行时原先各写一份逐行相同的实现，现在共用这一份，行为不变。
+- e2518f7: **新增** 三个适配器运行时共用的几样小件：`createLazyChunk(load, onLoaded?)`（按需块：只取一次、失败不缓存、首次交互预取不报错）、`createServiceFormResetBridge(getService, getNode)`（宿主表单重置转成机器的 `FORM.RESET`，机器已启动才发）、`createFixedIdGenerator(base)`（基名由宿主给定的 id 生成器），以及 `@xihan-ui/core/metadata` 的 `startRuntimeHost(name, version, { banner? })`（登记宿主、dev 下核对锁步版本，同一适配器只做一次）。浮层滚动条的按需块加载器、表单重置桥的三个回调、宿主登记与锁步核对、id 模板原先三端各写一份，现在都建在这几样上，行为不变。
+- f0612bb: **新增** `matchTypeaheadIndex(count, from, query, textAt, skip?)`：连打检索的匹配规则，与条目是 DOM 节点还是数据无关（普通前缀允许命中当前项，同一字符连打从下一项轮换，不分大小写、去掉首尾空白）。`matchTypeahead` 与 headless 虚拟集合按数据条目的检索原先各写一遍这条规则，现在都建在它上面，行为不变。
+- 2a3dd33: **新增** 层的 `passesEscape`：登记了它的层不收 Escape，Escape 越过它交给下面最近一个收 Escape 的层；栈里只剩这类层时，Escape 照常落到页面的 Escape 兜底。给只管焦点、自己不消解的层用（焦点圈定），放进对话框里时 Escape 仍然关掉对话框。
+- b343f29: **新增** 组件库的控件认作者写的原生 `<fieldset disabled>`：落在里面时与写在 Fieldset 上的 `disabled`、全局配置里的作用域禁用走同一条路，整套按禁用处理（禁用面、`aria-disabled`、不响应交互），首个 `<legend>` 里的不算，撤掉 fieldset 的 `disabled` 即恢复。此前浏览器只禁用了里面的原生按钮与输入框，组件库的控件不变灰，滑块、取色区这类非原生节点还能操作。不吃作用域禁用的滚动条照旧不受影响。
+
+  fieldset 里的原生按钮、输入框与隐藏输入仍由浏览器停用，组件不在它们身上另写 `disabled`：撤掉 fieldset 的 `disabled` 当场就能聚焦、随表单提交，与原生 fieldset 一样同步，不必等组件重渲；`aria-disabled` 与禁用面随组件重渲跟上。条目自己的禁用、组件自己写的 `disabled`、作用域禁用照常写；Portal 出去的浮层内容不在 fieldset 里，同样照写。字段、表单、按钮组往下交的禁用不带 fieldset 的那一份，里面的控件各自认得出来。
+
+  - core：新增 `isInDisabledFieldset(node)` 与 `observeDisabledFieldset(node, onChange)`，判法与浏览器判原生表单控件相同。
+  - headless：`fillXhConfigDefaults` 与 `withXhConfigBase` 新增参数 `fieldset`（组件落在禁用的原生 fieldset 里），禁用只因它时另作标记；新增 `disabledByFieldset(prop)` 读这个标记，connect 据此决定原生控件上的 `disabled`。
+  - Web Components：沿祖先链解析配置时认出禁用的原生 fieldset，fieldset 开关 `disabled` 时叫醒子树重渲；元素本身在 fieldset 里时单独交给配置合并，搬进 Portal 的浮层内容按作用域禁用。
+  - Vue：声明了 `disabled` 的组件在挂载后从根节点往上判，没有 `disabled` 的组件不带这份判定。`useFieldContext()` 拿到的字段上下文新增 `disabledForControls`。
+  - React：`useMachine` 新增选项 `fieldset`（交 `useFieldsetDisabled`）与 `host`（组件在文档里的节点，浮层类为触发钮）；声明了 `disabled` 的组件已接好。`useFieldContext()` 拿到的字段上下文新增 `disabledForControls`。
+
+  **修复** `<xh-grid-list>`、`<xh-navigation-menu>`、`<xh-citation>` 经作用域禁用（或实例上的 `disabled`）禁用后再解禁，条目仍停在禁用：解禁那一帧把自己写回的 `aria-disabled` / `disabled` 当成了作者的声明。现在区分作者写的与自己写回的，解禁即恢复。
+
+- e1edb3a: **新增** 定位引擎的 `crossOffset`：沿交叉轴再挪一段，正值往结束方向（落在上下两侧时往行内结束方向，RTL 下向左；落在左右两侧时往下），算进原始落点、先于翻面与贴边挪位，箭头仍对着锚点中心。Popover、Popconfirm、HoverCard、Tooltip 随之外露同名 prop，Web Components 属性为 `cross-offset`。与 `placement`、`offset` 一样在打开时读取。
+- 62a14c1: **新增** 定位选项 `overlap: { minSize }`：浮层翻面之后仍放不下、落定那一侧的主轴空间又不到 `minSize` 时，不再守着那一侧伸出视口，改为沿主轴挪进可用区域、盖住锚点的一部分；开了 `size` 时，这时回报的可用空间按可用区域的整条主轴算，浮层与它取小即可整块留在视口里。`placement` 仍报落定的那一侧。缺省不开，既有浮层行为不变：菜单与列表盖住触发器，按下后松手会落在条目上误选。
+- 1ccf30a: **新增** `createCell`：受控 / 非受控桥的读写规则收进 core，内置运行时与 Vue、React、Web Components 三端的 `cell` 都改用它，只各自交出值的容器与通知方式。
+
+  **修复** 四份实现的写入次序不一致：响应跟引用、报告跟 `isEqual`。非受控时写进内容一样的另一份（清空时 `[]` 换成另一份 `[]`），React 与 Web Components 现在也落下新引用并刷新一次，盯引用的监听（日历区间据此作废挑到一半的起点）三端一致；此前 React 写入了却不刷新，Web Components 直接丢掉。按 `isEqual` 真变了才报 `onChange`，与原来相同。
+
+- 3b4d4a6: **新增** `@xihan-ui/core/presence` 的 `createExitGate`：退场闸门（presence 租约、退场节点的 CSS 探测对账、首次展开等浮层按需块）收进 core。Vue 的 `useOverlayExit`、React 的 `useOverlay` / `useOverlayExit` 与 Web Components 的浮层元素都改用它，各端只管几时调 `track` / `update`，行为不变。
+- 57e60da: **新增** 当前断点：core 的 `observeBreakpoint({ onChange })` 读断点令牌 `--xh-breakpoint-*`、每档按 `min-width` 建一条媒体查询，返回 `current`（`base` / `sm` / `md` / `lg` / `xl`），只在跨档时通知，缺令牌时报错；`@xihan-ui/vue/behavior` 与 `@xihan-ui/react/behavior` 新增 `useBreakpoint()`，挂载前（含服务端渲染）为 `base`。Web Components 与原生脚本直接用 `observeBreakpoint`。
+
+### Patch Changes
+
+- dee22c1: **修复** 机器状态格的缺省值写 `null` 时，初值落成了 `undefined`：取初值用的 `defaultValue ?? value` 把 `null` 当成没给。现在缺省为 `null` 且没受控时就从 `null` 起，与类型声明一致；受控时照旧由宿主的值起。可见的后果是 SignaturePad 一笔没写就清空、或宿主攥着值时表单重置，会多派一次 `onDraw`（`path` 为空串），现已不再派发。
+- 4d9bfdf: **修复** 陷焦点的区域（对话框、焦点圈定、模态气泡卡片等）里最后一个控件带提示时，键盘 Tab 过去提示随聚焦打开、压在层栈上面，再按 Tab 焦点就走到区域外面。焦点域的暂停改成只把焦点让给压在上面的那些层：焦点还在本域里时照常回绕，落到既不在本域、也不在上面那些层里的地方照样拉回。
+- Updated dependencies [d55d2e1]
+  - @xihan-ui/motion@6.0.0
+
 ## 5.7.1
 
 ### Patch Changes
