@@ -3,7 +3,7 @@
   "type": "module",
   "version": "6.0.1",
   "private": true,
-  "packageManager": "pnpm@11.7.0",
+  "packageManager": "pnpm@12.25.1",
   "description": "XiHan.UI 文档站：框架无关的设计系统运行时，提供 Vue、React 与 Web Components 三端适配器。",
   "author": {
     "name": "XiHanFun"

@@ -45,7 +45,7 @@ jobs:
       - name: 安装 Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       # 文档站以 link: 引用 ui/packages/adapters/vue 与 ui/packages/design/styles，示例要渲染就得先有 dist
       - name: 安装组件库依赖

@@ -2,7 +2,7 @@
   "name": "xihan-ui-example-nuxt",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@11.7.0",
+  "packageManager": "pnpm@12.25.1",
   "description": "XiHan.UI 的 Nuxt 示例：只装 @xihan-ui/vue/nuxt 模块，组件、皮肤与首帧主题都由模块接好。",
   "scripts": {
     "dev": "nuxt dev",
