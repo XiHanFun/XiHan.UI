@@ -63,4 +63,4 @@ catalog:
   # —— 语言 / 运行时（Vue 侧锁 TS 6：TS 7 无公开编译器 API，vue-tsc 暂不可用）——
   turbo: ^2.11.8
   typescript: ^6.0.3
-  vite: ^8.3.4
+  vite: ^8.4.0
