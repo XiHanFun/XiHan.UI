@@ -84,7 +84,7 @@ rsync -a --delete \
   --exclude=.git \
   --exclude=.turbo \
   --exclude=dist \
-  --exclude=.vitest-attachments \
+  --exclude=.vitest \
   /host/ "$WORK/"
 
 step 装依赖
@@ -107,7 +107,7 @@ pnpm exec turbo "${BUILD_ARGS[@]}"
 step 跑用例
 # 工作副本留在卷上跨次运行，上一轮的差异图也留着。不先清掉的话，这一轮全绿也会
 # 把上一轮的红图原样拷出去，看图的人分不清是哪一轮的。
-rm -rf "$WORK/packages/adapters/vue/.vitest-attachments"
+rm -rf "$WORK/packages/adapters/vue/.vitest/attachments"
 VITEST_CONFIG=vitest.browser.config.ts
 if [ "${XH_MODE:-baseline}" = "performance" ]; then
   VITEST_CONFIG=vitest.performance.config.ts
@@ -133,7 +133,7 @@ trap fail ERR
 
 step 回拷
 SHOTS="$WORK/packages/adapters/vue/tests/browser/__screenshots__"
-ATTACH="$WORK/packages/adapters/vue/.vitest-attachments"
+ATTACH="$WORK/packages/adapters/vue/.vitest/attachments"
 
 if [ "${XH_UPDATE:-0}" = "1" ] && [ -d /out ]; then
   if [ -d "$SHOTS" ]; then
@@ -179,9 +179,9 @@ echo ""
 if [ "$TEST_CODE" -ne 0 ]; then
   echo "[visual-baseline] ✗ 挂在这一步：跑用例（退出码 ${TEST_CODE}）"
   if [ "${XH_MODE:-baseline}" = "performance" ]; then
-    echo "  视觉性能预算未通过。真实报告在 packages/adapters/vue/.vitest-attachments/visual-performance.json。"
+    echo "  视觉性能预算未通过。真实报告在 packages/adapters/vue/.vitest/attachments/visual-performance.json。"
   else
-    echo "  截图与基线对不上。差异图在 packages/adapters/vue/.vitest-attachments 下，"
+    echo "  截图与基线对不上。差异图在 packages/adapters/vue/.vitest/attachments 下，"
     echo "  逐张看过、确认是有意的视觉改动之后，再用 --update 重出基线。"
   fi
 else

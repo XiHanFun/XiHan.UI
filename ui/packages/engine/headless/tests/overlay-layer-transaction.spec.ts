@@ -459,7 +459,7 @@ describe('浮层资源初始化事务', () => {
       expect(underlay).not.toBeNull()
       expect(underlay!.getAttribute('aria-hidden')).toBe('true')
       expect(underlay!.style.position).toBe('fixed')
-      expect(underlay!.style.inset).toBe('0')
+      expect(underlay!.style.inset).toBe('0px')
       expect(underlay!.style.zIndex).toBe('-1')
       // 定位层皮肤是 pointer-events:none，底板自己写回 auto 才拦得住指针
       expect(underlay!.style.pointerEvents).toBe('auto')

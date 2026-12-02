@@ -16,51 +16,58 @@ allowBuilds:
 # 版本基线截至 2026-07，与消费方 XiHan.BasicApp/frontend 已验证组合对齐。
 catalog:
   '@antfu/eslint-config': ^9.5.1
-  '@arethetypeswrong/cli': ^0.18.0
+  '@arethetypeswrong/cli': ^0.18.5
   # —— 发布 / 门禁 ——
-  '@changesets/cli': ^2.31.0
+  '@changesets/cli': ^3.1.0
   # —— 提交规范 ——
-  '@commitlint/cli': ^19.8.0
-  '@commitlint/config-conventional': ^19.8.0
+  '@commitlint/cli': ^21.3.0
+  '@commitlint/config-conventional': ^21.3.0
   # —— Web Components 端 ——
   '@custom-elements-manifest/analyzer': ^0.11.0
   # 只供 @xihan-ui/web-components 的差分判据对拍自研基类，不进任何包的运行时依赖
   '@lit/reactive-element': 2.1.2
-  '@size-limit/preset-small-lib': ^12.1.0
-  '@types/node': ^24.10.0
+  # size-limit 14 的 preset-small-lib 改用 rolldown，rolldown 不再打包 CSS（CSS 预算条目要内联 @import 才量得准），这里直接装 esbuild + file 两个插件
+  '@size-limit/esbuild': ^14.3.0
+  '@size-limit/file': ^14.3.0
+  '@types/node': ^26.6.11
   # —— 框架适配器 ——
-  vue: ^3.5.44
-  '@vue/test-utils': ^2.5.1
-  vue-tsc: ^3.3.13
+  vue: ^3.5.46
+  '@vue/test-utils': ^2.6.0
+  vue-tsc: ^3.3.14
   # React 端只支持 19：inert 是真布尔属性、for 会透传、ref 是普通 prop，
   # 这三件直接决定三家适配器的 DOM 能不能逐字一样
-  react: ^19.3.0
-  react-dom: ^19.3.0
-  '@types/react': ^19.3.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
-  '@testing-library/react': ^16.3.0
+  '@testing-library/react': ^16.3.3
   # 只供 @xihan-ui/markdown 的一致率棘轮读官方用例（CC-BY-SA-4.0），不进任何包的运行时依赖
   commonmark-spec: 0.31.2
   # —— 构建 ——
-  tsdown: ~0.22.0
-  '@vitejs/plugin-vue': ^6.0.8
+  tsdown: ~0.23.8
+  '@vitejs/plugin-vue': ^6.1.1
   # —— 质量 ——
-  eslint: ^10.12.0
-  oxlint: ^1.88.0
-  dependency-cruiser: ^18.6.0
+  eslint: ^10.16.0
+  oxlint: ^1.96.0
+  dependency-cruiser: ^18.9.0
   # —— 测试 ——
-  vitest: ^4.1.11
-  '@vitest/coverage-v8': ^4.1.11
-  jsdom: ^27.0.0
+  vitest: ^5.1.2
+  '@vitest/coverage-v8': ^5.1.2
+  jsdom: ^31.0.1
   # —— 真实浏览器测试：无障碍与视觉时序断言只在 Chromium 里跑，jsdom 不参与 ——
-  '@vitest/browser': ^4.1.11
-  '@vitest/browser-playwright': ^4.1.11
+  '@vitest/browser': ^5.1.2
+  '@vitest/browser-playwright': ^5.1.2
   playwright: ^1.62.0
-  axe-core: ^4.14.0
+  axe-core: ^4.14.1
   publint: ^0.3.25
-  size-limit: ^12.1.0
-  stylelint: ^16.19.0
-  # —— 语言 / 运行时（Vue 侧锁 TS 6：TS 7 无公开编译器 API，vue-tsc 暂不可用）——
-  turbo: ^2.11.8
+  size-limit: ^14.3.0
+  stylelint: ^18.1.0
+  # —— 语言 / 运行时（锁 TS 6：TS 7 无公开编译器 API，vue-tsc 与 typescript-eslint 暂不支持）——
+  turbo: ^2.11.13
   typescript: ^6.0.3
-  vite: ^8.3.4
+  vite: ^8.4.1
+
+minimumReleaseAgeExclude:
+  - rolldown-plugin-dts@0.30.3
+  - tsdown@0.23.8
+  - vite@8.4.1

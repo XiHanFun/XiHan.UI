@@ -4,12 +4,18 @@
 // 把光标移过去；格式化、复制、只读、重新打开从头写起，以及内置命令 edit-json。
 import type { JsonValue } from '@xihan-ui/core/json'
 import type { DesignerIssueItem, DesignerJsonEditorEventMap, XhDesignerIssuesElement, XhDesignerJsonEditorElement } from '../src'
+import { loadOverlayKit } from '@xihan-ui/core'
 import { setXhConfig } from '@xihan-ui/web-components'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineDesignerShell, DESIGNER_COMMANDS_EN_US, DESIGNER_JSON_EDITOR_EN_US, DESIGNER_SHELL_COMMANDS, designerShellCommands } from '../src'
 import { designerShellZhCN } from '../src/locale'
 
 defineDesignerShell()
+
+// 浮层按需块先取齐：没到之前对话框停在隐藏态，jsdom 不让隐藏元素拿焦点，光标定位的断言就落空
+beforeAll(async () => {
+  await loadOverlayKit()
+})
 
 afterEach(() => {
   document.body.innerHTML = ''

@@ -57,7 +57,7 @@ interface TrialMetric {
 
 const budget = budgetSource as Omit<typeof budgetSource, 'limits'> & { limits: Limits | null }
 const RECORD_ONLY = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_VISUAL_PERFORMANCE_RECORD === '1'
-const REPORT_FILE = '.vitest-attachments/visual-performance.json'
+const REPORT_FILE = '.vitest/attachments/visual-performance.json'
 const PORTAL_ROOT_ID = 'xh-portal-root'
 const STYLE_ID = 'xh-visual-performance-style'
 const STAGE_ID = 'xh-visual-performance-stage'

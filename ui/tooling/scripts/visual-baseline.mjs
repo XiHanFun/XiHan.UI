@@ -38,7 +38,7 @@ const DEFAULT_PERFORMANCE_SPEC = 'tests/browser/visual-performance.spec.ts'
 const uiRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const vuePkg = join(uiRoot, ADAPTERS.vue.root)
 const shotsDir = join(vuePkg, 'tests/browser/__screenshots__')
-const attachDir = join(vuePkg, '.vitest-attachments')
+const attachDir = join(vuePkg, '.vitest/attachments')
 
 const argv = process.argv.slice(2)
 
@@ -54,7 +54,7 @@ if (argv.includes('--help') || argv.includes('-h')) {
   pnpm visual:performance --record 只采样并输出报告，不判预算
 
 默认只跑 ${DEFAULT_SPEC}。
-校验失败时差异图落在 packages/adapters/vue/.vitest-attachments 下。
+校验失败时差异图落在 packages/adapters/vue/.vitest/attachments 下。
 `.trim())
   process.exit(0)
 }
@@ -198,7 +198,7 @@ if (run.status !== 0) {
 
 console.log('')
 if (performanceMode) {
-  console.log('[visual-performance] ✓ 真实采样报告已写入 packages/adapters/vue/.vitest-attachments/visual-performance.json')
+  console.log('[visual-performance] ✓ 真实采样报告已写入 packages/adapters/vue/.vitest/attachments/visual-performance.json')
 }
 else if (update) {
   console.log('[visual-baseline] ✓ 基线已写回 packages/adapters/vue/tests/browser/__screenshots__')

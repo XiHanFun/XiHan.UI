@@ -32,8 +32,13 @@ function spread(el: HTMLElement, props: Record<string, unknown>): void {
       }
       continue
     }
-    if (key === 'style' || raw === undefined || raw === null || raw === false)
+    if (key === 'style')
       continue
+    // 值落空的属性要摘掉：否则上一轮留下的 hidden / inert 还挂在节点上，焦点与可见性就跟着错
+    if (raw === undefined || raw === null || raw === false) {
+      el.removeAttribute(key)
+      continue
+    }
     el.setAttribute(key, String(raw))
   }
 }

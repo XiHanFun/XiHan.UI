@@ -2,9 +2,9 @@
 // 悬停到这一行或焦点进了视口才显出来；评论容器在代码下方、同一格里，文字按正文折行。
 // 透明度、位置与折行只有真实布局量得出来。
 import type { App } from 'vue'
-import { userEvent } from '@vitest/browser/context'
 import { computeTextDiff } from '@xihan-ui/headless'
 import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { createApp, h } from 'vue'
 import { XhDiffViewBody, XhDiffViewRoot, XhDiffViewViewport } from '../../src'
 import '@xihan-ui/tokens/tokens.css'

@@ -2,7 +2,7 @@
 // M4 100 万点 → 1000 px ≤ 8 ms；分块极值首次全段 ≤ 8 ms、之后区间查询 ≤ 50 µs；
 // K 线 100 万根合并 ≤ 12 ms；散点 100 万点稀疏 ≤ 20 ms；逐行追加 100 万次（容量 10 万）≤ 150 ms。
 
-import { bench, describe } from 'vitest'
+import { describe, it } from 'vitest'
 import { bucketOhlc, bucketSize, createColumnStore, createExtentIndex, decimateLine, thinPoints } from '../../src/columns'
 import { seeded } from '../helpers/property'
 
@@ -29,9 +29,12 @@ const scatterY = new Float64Array(N).map(() => random() * 400)
 const k = 1000 / (time[N - 1]! - time[0]!)
 const toPixel = (t: number): number => (t - time[0]!) * k
 
+// 一条用例登记一个基准，基准名取用例名（Vitest 5 的 bench 是用例上下文里的夹具）
 describe('按像素降采样', () => {
-  bench('按像素列：100 万点 → 1000 px（M4）', () => {
-    decimateLine(time, value, 0, N, toPixel)
+  it('按像素列：100 万点 → 1000 px（M4）', async ({ bench, task }) => {
+    await bench(task.name, () => {
+      decimateLine(time, value, 0, N, toPixel)
+    }).run()
   })
 })
 
@@ -39,28 +42,38 @@ describe('分块极值', () => {
   const store = createColumnStore({ fields: ['v'], columns: { v: value } })
   const warm = createExtentIndex(store, 'v')
   warm.extent(0, N)
-  bench('首次全段：100 万点', () => {
-    createExtentIndex(store, 'v').extent(0, N)
+  it('首次全段：100 万点', async ({ bench, task }) => {
+    await bench(task.name, () => {
+      createExtentIndex(store, 'v').extent(0, N)
+    }).run()
   })
-  bench('建好之后的区间查询', () => {
-    warm.extent(123_457, 876_543)
+  it('建好之后的区间查询', async ({ bench, task }) => {
+    await bench(task.name, () => {
+      warm.extent(123_457, 876_543)
+    }).run()
   })
 })
 
 describe('合并与稀疏', () => {
   const size = bucketSize(N, 1000, 3)
-  bench('合并 K 线：100 万根按 2 的幂一组', () => {
-    bucketOhlc(open, high, low, close, 0, N, size)
+  it('合并 K 线：100 万根按 2 的幂一组', async ({ bench, task }) => {
+    await bench(task.name, () => {
+      bucketOhlc(open, high, low, close, 0, N, size)
+    }).run()
   })
-  bench('散点：100 万点按 2px 格稀疏', () => {
-    thinPoints(scatterX, scatterY, 0, N, v => v, v => v, { x: 0, y: 0, width: 1000, height: 400 })
+  it('散点：100 万点按 2px 格稀疏', async ({ bench, task }) => {
+    await bench(task.name, () => {
+      thinPoints(scatterX, scatterY, 0, N, v => v, v => v, { x: 0, y: 0, width: 1000, height: 400 })
+    }).run()
   })
 })
 
 describe('流式追加', () => {
-  bench('逐行追加 100 万次，容量 10 万', () => {
-    const store = createColumnStore({ fields: ['t', 'v'], capacity: 100_000 })
-    for (let i = 0; i < N; i++)
-      store.append({ t: i, v: i })
-  }, { iterations: 3 })
+  it('逐行追加 100 万次，容量 10 万', async ({ bench, task }) => {
+    await bench(task.name, () => {
+      const store = createColumnStore({ fields: ['t', 'v'], capacity: 100_000 })
+      for (let i = 0; i < N; i++)
+        store.append({ t: i, v: i })
+    }).run({ iterations: 3 })
+  })
 })

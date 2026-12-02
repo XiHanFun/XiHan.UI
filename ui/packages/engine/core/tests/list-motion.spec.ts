@@ -75,7 +75,13 @@ function stubExitAnimation(): () => void {
     if ((el as HTMLElement).dataset?.state !== 'closed')
       return style
     return new Proxy(style, {
-      get: (target, key) => (key === 'animationName' ? 'xh-fade-out' : Reflect.get(target, key)),
+      get(target, key) {
+        if (key === 'animationName')
+          return 'xh-fade-out'
+        // jsdom 的 CSSStyleDeclaration 方法会核对 this，经代理调用时要绑回原对象
+        const value = Reflect.get(target, key)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
     })
   })
   Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
@@ -574,7 +580,14 @@ describe('沿 transform 换位', () => {
       const style = original(el, pseudo)
       if (el !== last)
         return style
-      return new Proxy(style, { get: (target, key) => (key === 'transform' ? 'matrix(1, 0, 0, 1, 0, 40)' : Reflect.get(target, key)) })
+      return new Proxy(style, {
+        get(target, key) {
+          if (key === 'transform')
+            return 'matrix(1, 0, 0, 1, 0, 40)'
+          const value = Reflect.get(target, key)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
     })
     const tail = item('tail')
     const calls = stubAnimate(tail)

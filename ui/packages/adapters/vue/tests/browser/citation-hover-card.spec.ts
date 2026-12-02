@@ -3,8 +3,8 @@
 // 卡片的落点、正文是否被推开只有真实布局量得出来。
 import type { CitationSource } from '@xihan-ui/headless'
 import type { App } from 'vue'
-import { userEvent } from '@vitest/browser/context'
 import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { createApp, h, nextTick } from 'vue'
 import { XhCitationPositioner, XhCitationPreview, XhCitationRoot, XhCitationText, XhCitationTrigger } from '../../src'
 import '@xihan-ui/tokens/tokens.css'

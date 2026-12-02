@@ -81,7 +81,7 @@
       ".git",
       ".turbo",
       ".vitepress",
-      ".vitest-attachments",
+      ".vitest",
       "__screenshots__",
       "dist",
       "node_modules",

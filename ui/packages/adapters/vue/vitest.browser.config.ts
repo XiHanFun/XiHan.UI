@@ -78,7 +78,7 @@ export default defineConfig({
           include: SERIAL_SPECS,
           maxWorkers: 1,
           sequence: { groupOrder: 2 },
-          browser: { fileParallelism: false },
+          fileParallelism: false,
         },
       },
     ],

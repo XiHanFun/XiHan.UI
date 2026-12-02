@@ -80,8 +80,9 @@ for (const dir of await packageDirs()) {
     catch {
       continue
     }
-    // `export { a, b as c }` 与 `export declare const x` 两种形态
-    for (const m of dts.matchAll(/^export \{([^}]*)\}/gm)) {
+    // `export { a, b as c }`、`export type { a }` 与 `export declare const x` 三种形态
+    // （tsdown 0.23 起，纯类型的转导出在产物里写成 `export type { … }`）
+    for (const m of dts.matchAll(/^export (?:type )?\{([^}]*)\}/gm)) {
       for (const piece of m[1].split(',')) {
         const name = piece.trim().split(/\s+as\s+/).pop()?.trim()
         if (name && name !== 'type')

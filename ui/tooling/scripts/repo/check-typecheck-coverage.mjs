@@ -18,7 +18,7 @@ import process from 'node:process'
 import { exists, listFiles, listPackages, matchesAny, projectsOf, readJson } from '../lib/tsconfig.mjs'
 
 const ROOT_NODE_PROJECT = 'tsconfig.node.json'
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', 'coverage', '.vitest-attachments'])
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', 'coverage', '.vitest'])
 const SOURCE = /\.(?:ts|tsx|mts|cts)$/
 const DECLARATION = /\.d\.(?:ts|mts|cts)$/
 

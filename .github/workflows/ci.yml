@@ -255,7 +255,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: visual-diffs-${{ matrix.id }}
-          path: ui/packages/adapters/*/.vitest-attachments/**
+          path: ui/packages/adapters/*/.vitest/attachments/**
           # 落点是点开头的目录，upload-artifact 默认跳过隐藏文件，不开这个开关会报
           # 「No files were found」而一张图都不带出来
           include-hidden-files: true
