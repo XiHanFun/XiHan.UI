@@ -252,7 +252,7 @@ jobs:
       # artifact 名按分片区分：同一轮里重名的 artifact 会让后传的那片上传失败。
       - name: Upload visual diffs
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: visual-diffs-${{ matrix.id }}
           path: ui/packages/adapters/*/.vitest-attachments/**
