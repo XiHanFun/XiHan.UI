@@ -151,7 +151,7 @@ pnpm visual:baseline --update   # 生成 / 更新基线并写回库里
 
 校验模式下基线目录不挂载进容器，容器无法写入。修改基线只能显式使用 `--update`。
 
-比对失败时，实际截图与差异图输出到 `packages/adapters/vue/.vitest-attachments/`（不入库）。CI 上同一批文件由失败的那一片作为 `visual-diffs-<分片>` artifact 输出（如 `visual-diffs-vue-2`），可下载逐张查看。
+比对失败时，实际截图与差异图输出到 `packages/adapters/vue/.vitest/attachments/`（不入库）。CI 上同一批文件由失败的那一片作为 `visual-diffs-<分片>` artifact 输出（如 `visual-diffs-vue-2`），可下载逐张查看。
 
 ### 本地运行方式与固定失败项
 
@@ -161,7 +161,7 @@ pnpm visual:baseline --update   # 生成 / 更新基线并写回库里
 
 修改皮肤的工作方式：
 
-- 本地 `pnpm visual:baseline` 查看本次改动影响的截图，差异图在 `.vitest-attachments/` 下逐张打开；
+- 本地 `pnpm visual:baseline` 查看本次改动影响的截图，差异图在 `.vitest/attachments/` 下逐张打开；
 - PR 的判据是 CI 的 `browser` job（按包与分片铺成矩阵），本地 `pnpm test:browser` 的固定失败项可以忽略；
 - CI 失败时先下载对应分片的 `visual-diffs-<分片>` artifact 查看，确认是有意的视觉改动，再 `pnpm visual:baseline --update` 重新生成基线并提交。
 
@@ -178,7 +178,7 @@ pnpm visual:baseline --update   # 生成 / 更新基线并写回库里
 ## 视觉样板性能预算
 
 `pnpm visual:performance` 在与像素基线相同的 Playwright Linux 镜像中运行真实 Chromium，并把报告写到
-`ui/packages/adapters/vue/.vitest-attachments/visual-performance.json`。这条用例不另建展示页：它直接复用
+`ui/packages/adapters/vue/.vitest/attachments/visual-performance.json`。这条用例不另建展示页：它直接复用
 `visual-baseline.spec.ts` 的 Dialog `variant="blur"` 夹具与 800×520 视口，在对话框后方逐帧移动固定渐变背景，
 让 `backdrop-filter` 参与真实合成。默认透明与 `data-transparency="reduce"` 交替采样，避免先后顺序把机器热态集中到某一档。
 

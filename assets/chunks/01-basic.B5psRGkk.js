@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.DRrn0GJI.js";import{Js as i}from"./theme.0hwIxJg_.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(r(),t(e(i),{label:`密码`,placeholder:`请输入密码`,translations:{visibilityTriggerShow:`显示密码`,visibilityTriggerHide:`隐藏密码`,capsLockOn:`大写锁定已打开`,strengthMeter:`密码强度`}}))}});export{a as default};
