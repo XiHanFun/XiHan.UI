@@ -29,8 +29,10 @@ try {
   const packageManagerCli = process.env.npm_execpath
   if (!packageManagerCli)
     throw new Error('无法定位 pnpm CLI；请通过 pnpm test 运行生产契约')
-  const built = run(process.execPath, [
-    packageManagerCli,
+  // pnpm 12 起是原生可执行文件，npm_execpath 指向二进制，直接运行；JS 入口仍交给当前 Node
+  const viaNode = /\.[cm]?js$/i.test(packageManagerCli)
+  const built = run(viaNode ? process.execPath : packageManagerCli, [
+    ...(viaNode ? [packageManagerCli] : []),
     'exec',
     'tsdown',
     'tests/production/machine-implementation-entry.ts',
