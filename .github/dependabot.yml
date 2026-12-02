@@ -1,0 +1,26 @@
+# 依赖自动更新：npm 每月一查、Actions 每周一查，限制并发 PR 数量避免刷屏。
+# 版本号以仓库手工的依赖升级提交为准（ui/pnpm-workspace.yaml 的 catalog），Dependabot 只负责发现与提醒。
+# 版本更新的 PR 开到 dev：main 与 preview 只接收从 dev 快进的发版提交。
+# 安全更新不受 target-branch 管，只开到默认分支 main：收到后关掉，在 dev 上手工升级。
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/ui"
+    target-branch: "dev"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
