@@ -1,16 +1,65 @@
 # 声音层
 
-`@xihan-ui/sound` 是一层纯 Web Audio 的程序化 UI 音效：零音频文件、零第三方依赖、框架无关。点击、成功、报错等提示音不是加载 MP3，而是在播放瞬间用振荡器与噪声实时合成：整个包比一个音频文件更小。
-
-它是独立的：不依赖任何适配器，任何框架（或无框架）都可直接安装使用。
+`@xihan-ui/sound` 是一层纯 Web Audio 的程序化界面音效：不带任何音频文件、零第三方依赖、框架无关。点击、成功、报错这些提示音不是加载 MP3，而是在播放的那一刻用振荡器与噪声现场合成。它不依赖任何适配器，任何框架（或不用框架）都可以直接装来用；三个适配器另有 `sound` 子入口，负责给命令式服务和单个元素配声。
 
 下面的示例会实际发声，建议先调低音量。
 
 <XhDemo src="sound/01-play" />
 
-## 声音是配方，不是文件
+## 概念
 
-一段声音是一份可 JSON 序列化的声明式配方（`SoundSpec`）：若干并行发声层，每层一条增益包络，可带音高包络、滤波与混响送出；要循环播放的再带一个循环周期 `period`。
+### 为什么用合成而不是音频文件
+
+| 做法 | 代价 |
+| --- | --- |
+| 每个提示音一个音频文件 | 要下载、要缓存；换一套风格得换一批文件；音量、长短改起来要重新导出 |
+| 程序化合成（本包） | 声音的丰富程度受限于振荡器与噪声能做出的东西，不适合人声、音乐片段 |
+
+界面音效本来就短、本来就是简单的音色，合成正合适：一段声音只是一份几百字节的数据，换主题就是换一组数据，调音界面可以直接编辑它。
+
+[Web Audio API](https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Audio_API) 是浏览器内置的音频处理图：一个 `AudioContext` 里接着若干节点（振荡器、增益、滤波器、混响），声音沿着连线流到扬声器。本包把这张图藏在播放器后面，对外只暴露「播放哪个名字」。
+
+### 包络
+
+一段声音的响度和音高随时间怎么变，用**包络**描述：一串 `{ time, value }` 控制点，相邻两点之间线性或指数过渡。敲击声是「极快起音、指数衰减」，铃声是「持续一段再淡出」。包络的一般概念见[维基百科：包络](https://zh.wikipedia.org/wiki/%E5%8C%85%E7%BB%9C)。
+
+### 什么时候该有声音
+
+声音默认是打扰。适合发声的是用户需要「听见」才不会错过的时刻：
+
+| 适合 | 不适合 |
+| --- | --- |
+| 后台到达的消息与通知、来电与回铃 | 每次悬停、每次输入 |
+| 长任务完成或失败 | 页面加载、普通导航 |
+| 需要确认的危险操作弹出 | 加载中的过渡状态 |
+| 游戏化、儿童类、展示类界面的按键反馈 | 信息密集的后台业务页的每个按钮 |
+
+把开关和音量交给用户、并且持久化，是应用的责任；播放器负责让开关随时生效。
+
+## 安装
+
+```bash
+pnpm add @xihan-ui/sound
+```
+
+## 快速开始
+
+```ts
+import { createSoundPlayer } from "@xihan-ui/sound";
+
+const sound = createSoundPlayer();
+
+button.addEventListener("click", () => sound.play("click"));
+sound.play("success");
+```
+
+播放器的音频上下文惰性创建：第一次真正发声时才创建，从不发声的页面不为它付出任何代价。服务端渲染或没有 Web Audio 的环境里所有调用静默退化为空操作，`isAudioSupported()` 返回 `false`，调用方不需要条件守卫。
+
+## 详细用法
+
+### 声音是配方，不是文件
+
+一段声音是一份可以 JSON 序列化的声明式配方 `SoundSpec`：若干并行发声层，每层一条增益包络，可带音高包络、滤波与混响送出；要循环播放的再带一个周期 `period`。
 
 ```ts
 import type { SoundSpec } from "@xihan-ui/sound";
@@ -32,29 +81,57 @@ const ding: SoundSpec = {
 };
 ```
 
-配方是纯数据，这带来三点：主题可以整套替换、用户配置可以持久化再回放、调音界面可以直接编辑它，例如：
+配方的全部字段：
+
+| 位置 | 字段 | 说明 |
+| --- | --- | --- |
+| `SoundSpec` | `layers` | 并行发声的层 |
+| | `space` | 混响送出量 0~1，省略为纯干声 |
+| | `gain` | 整段增益 0~1，省略为 1 |
+| | `period` | 循环时相邻两遍起点的间隔（秒），省略即首尾相接 |
+| 振荡器层 | `kind: "oscillator"`、`wave` | 波形：`sine` `square` `sawtooth` `triangle` |
+| | `frequency` | 音高包络（Hz），只有一个点就是恒定音高 |
+| 噪声层 | `kind: "noise"`、`color` | `white` 或 `pink`，省略为 `white` |
+| 两种层都有 | `gain` | 增益包络 0~1 |
+| | `delay` | 相对整段起点的启动偏移（秒） |
+| | `filter` | 双二阶滤波：`type` 为 `lowpass` `highpass` `bandpass` `notch` `peaking`；`frequency` 是数值或包络（包络即扫频）；`q` 品质因数；`gain` 为 `peaking` 型的增益（dB） |
+| 包络点 | `time`、`value`、`curve` | 相对发声起点的秒数、该时刻要到达的值、从上一点过来的曲线（`linear` 或 `exp`，省略为 `linear`） |
+
+配方是纯数据，所以主题可以整套替换、用户配置可以存起来再回放、调音界面可以直接编辑它：
 
 <XhDemo src="sound/04-designer" />
 
-播放前配方一律经过一道钳制（`clampSpec`）：越界钳住、类型不符回落、未知形态丢弃，异常数据不会导致播放失败，也不会产出刺耳或超长的声音。
+#### 钳制
 
-## 语义名与主题
+播放前配方一律经过 `clampSpec`：越界钳住、类型不对回落、未知形态丢弃。异常数据不会让播放失败，也不会产出刺耳或超长的声音。具体的边界都导出成了常量：
+
+| 常量 | 值 | 管什么 |
+| --- | --- | --- |
+| `MAX_LAYERS` | 16 | 层数上限，多出的丢弃 |
+| `MAX_ENVELOPE_POINTS` | 64 | 每条包络的点数上限；点按时间排序 |
+| `MAX_TIME` | 4 | 包络点与 `delay` 的时间上限（秒） |
+| `FREQ_MIN` / `FREQ_MAX` | 1 / 20000 | 频率范围（Hz） |
+| `MIN_PERIOD` / `MAX_PERIOD` | 0.05 / 8 | 循环周期范围（秒） |
+
+此外增益与 `space` 钳到 0~1；未知波形回落为 `sine`，未知层类型与滤波类型丢弃；滤波缺频率时取 1000Hz，`q` 钳到 0.0001~100，`gain` 钳到 ±40dB。`specDuration(spec)` 算整段时长（各层 `delay` 加上增益包络最后一点的时间，取最大），`specPeriod(spec)` 算循环周期（写了 `period` 用它，否则等于时长，且不短于 `MIN_PERIOD`）。
+
+### 语义名与主题
 
 主题把语义名映射到配方。内置 16 个语义名：
 
 `click` `tap` `toggle-on` `toggle-off` `open` `close` `success` `error` `warning` `info` `notification` `send` `receive` `complete` `ring` `ringback`
 
-其中 `ring`（来电）与 `ringback`（回铃，等对方接听）是给[循环播放](#循环播放)用的长音，配方带循环周期；其余都是一次性的提示音。`receive`（收到消息）与 `notification`（站内通知）在每套主题里都刻意拉开：同一个界面里两者常常前后脚到，得一听就分得出来。
+`BUILTIN_SOUND_NAMES` 是这份清单，`BuiltinSoundName` 是对应的类型。`ring`（来电）与 `ringback`（回铃，等对方接听）是给[循环播放](#循环播放)用的长音，配方带循环周期；其余都是一次性的提示音。`receive`（收到消息）与 `notification`（站内通知）在每套主题里都刻意拉开：同一个界面里两者常常前后脚到，得一听就分得出来。
 
 内置三套主题，每套都覆盖全部语义名：
 
 | 主题 | 性格 |
 | --- | --- |
 | `defaultSoundTheme` | 清亮乐音系：C 大调琶音、高频短敲、适度混响 |
-| `minimalSoundTheme` | 短促干净、无混响，整段不超过 0.3 秒，只标记事件不渲染情绪 |
-| `softSoundTheme` | 低音区正弦、慢起音、厚混响，提示可被听见但不惊扰 |
+| `minimalSoundTheme` | 短促干净、无混响，每一声都不超过 0.3 秒，只标记事件不渲染情绪 |
+| `softSoundTheme` | 低音区正弦、慢起音、厚混响，提示能被听见但不惊扰 |
 
-自定义主题即普通对象展开：
+自定义主题就是普通对象展开。`defineSoundTheme` 与 `defineSoundSpec` 只是带类型提示的原样返回：
 
 ```ts
 import { defaultSoundTheme, defineSoundTheme } from "@xihan-ui/sound";
@@ -62,31 +139,40 @@ import { defaultSoundTheme, defineSoundTheme } from "@xihan-ui/sound";
 const mine = defineSoundTheme({
   ...defaultSoundTheme,
   click: ding, // 替换一个，其余沿用
+  coin: ding, // 也可以加自己的语义名
 });
 ```
 
-## 基础用法
+播放主题里没有的名字只会产出一条诊断警告，不会抛错。
 
-```ts
-import { createSoundPlayer, softSoundTheme } from "@xihan-ui/sound";
+### 播放器
 
-const sound = createSoundPlayer({
-  volume: 0.5, // 主音量 0..1
-  enabled: true, // 接入用户偏好，不替最终用户决定
-  throttle: 50, // 同名声音的最小重触发间隔（毫秒）
-});
+<SoundPlayerDiagram caption="play 依次检查开关、名字、节流与解锁，任一关不过就静默返回；声音经这一声的增益、混响、主音量与压缩器到达扬声器" />
 
-sound.play("success");
-sound.play("click", { volume: 0.5 }); // 单次音量系数
-sound.play(ding); // 配方对象直接播放，不经过主题
+`createSoundPlayer(options)` 的选项：
 
-sound.setTheme(softSoundTheme);
-sound.setVolume(0.3);
-sound.setEnabled(false);
-sound.dispose();
-```
+| 选项 | 缺省 | 说明 |
+| --- | --- | --- |
+| `theme` | `defaultSoundTheme` | 主题 |
+| `volume` | 0.5 | 主音量 0~1 |
+| `enabled` | `true` | 是否发声。接到用户偏好上，别替用户决定 |
+| `throttle` | 50 | 同名声音的最小重触发间隔（毫秒），防止连点时叠成一团 |
 
-## 循环播放
+方法：
+
+| 方法 | 说明 |
+| --- | --- |
+| `play(nameOrSpec, { volume }?)` | 播放语义名或直接播放一份配方；`volume` 是本次的系数，叠乘在配方增益与主音量之上。直接传配方不参与节流 |
+| `loop(nameOrSpec, { volume }?)` | 循环播放，返回 `{ stop }`，见下文 |
+| `unlock()` | 在用户手势里调用，提前解锁音频上下文 |
+| `setEnabled(enabled)` / `isEnabled()` | 开关；关掉时丢弃待补发的那一声，并停下全部循环 |
+| `setVolume(volume)` | 改主音量，越界钳制，0.02 秒平滑过渡，不会咔哒一声 |
+| `setTheme(theme)` | 换主题 |
+| `dispose()` | 关闭音频上下文、释放全部节点；之后再 `play` 会重新建立 |
+
+所有声音最后都经过一个动态压缩器再到扬声器，几个提示音叠在一起也不会爆音。
+
+### 循环播放
 
 来电铃声、回铃这类声音要一直响到事情有结果（接听、挂断、超时），用 `loop`：返回一个句柄，调 `stop` 才停。
 
@@ -107,33 +193,46 @@ const ring: SoundSpec = {
 };
 ```
 
-- 每一遍提前在音频时钟上排好，计时器只负责往后续排：后台页签的计时器被浏览器放慢到一秒一次也不断档，页面最小化时来电照样连着响；
-- `stop` 让正在响的那一遍淡出，排好还没响的几遍不再出声；
+- 每一遍提前在音频时钟上排好（提前 2.5 秒），计时器每 250 毫秒往后续排一次：后台页签的计时器被浏览器放慢到一秒一次也不断档，页面最小化时来电照样连着响；
+- `stop` 让正在响的那一遍淡出，排好还没响的几遍不再出声，重复调用没有副作用；
 - 上下文被挂起时不排，等恢复了从头响，不会把错过的几遍一口气补出来；
-- `setEnabled(false)` 与 `dispose()` 停下正在响的全部循环；循环不参与同名节流。
+- `setEnabled(false)` 与 `dispose()` 停下正在响的全部循环；调用 `loop` 时开关是关的，返回一个什么都不做的句柄；循环不参与同名节流。
 
-音频上下文惰性创建：首次实际播放时才创建，从不发声的页面不为它付出任何代价。SSR 或没有 Web Audio 的环境中所有调用静默退化为空操作，不需要条件守卫。
+### 自动播放策略
 
-## 在 Vue 中使用
+浏览器要求用户先与页面交互，音频上下文才允许发声，见 [MDN：自动播放指南](https://developer.mozilla.org/zh-CN/docs/Web/Media/Guides/Autoplay)。播放器的处理：
 
-Vue 侧的适配放在单独的子入口 `@xihan-ui/vue/sound`，两种用法：给命令式反馈服务配声，或给单个元素配声。
+- 点击、切换这类手势触发的声音天然合规：手势本身已解锁上下文；
+- 上下文仍被挂起时，只保留最近一声待发，恢复后补发这一声（超过 3 秒没解锁就作废），不会把积压的提示音一次全部播出；
+- 通知这类非手势触发的声音，需要在任意一次用户手势里先调 `sound.unlock()` 提前解锁。
 
-### 给通知与确认框配声
+```ts
+// 应用入口：首次交互时解锁，之后推送来的通知就能发声
+window.addEventListener("pointerdown", () => sound.unlock(), { once: true });
+```
 
-`withNotificationSound` / `withDialogSound` 包装现有的服务，调用点不需修改：
+`attachDocumentSoundUnlock(unlock, target?)` 做的就是这件事：在 `document`（或传入的目标）上监听第一次 `pointerdown` 或 `keydown`，调一次 `unlock` 后自动撤掉监听，返回撤销函数；服务端渲染时返回空函数。
+
+### 在 Vue 中使用
+
+`@xihan-ui/vue/sound` 子入口提供两种用法：给命令式服务配声，给单个元素配声。
+
+#### 给通知与确认框配声
+
+`withNotificationSound` / `withDialogSound` 包装现有的服务，调用点不用改：
 
 ```ts
 import { createSoundPlayer, softSoundTheme } from "@xihan-ui/sound";
 import { createDialogService, createNotificationService } from "@xihan-ui/vue";
 import { setSoundPlayer, withDialogSound, withNotificationSound } from "@xihan-ui/vue/sound";
 
-// 更换主题、接入用户偏好；不设置时使用默认播放器
+// 换主题、接用户偏好；不设置时用默认播放器
 setSoundPlayer(createSoundPlayer({ theme: softSoundTheme, enabled: userPrefs.sound }));
 
 export const toast = withNotificationSound(createNotificationService({ preset: "toast" }));
 export const dialog = withDialogSound(createDialogService());
 
-toast.success("已保存"); // 视觉 + 听觉，返回值与原服务完全一致
+toast.success("已保存"); // 视觉加听觉，返回值与原服务相同
 await dialog.confirm({ title: "删除这条记录？" });
 ```
 
@@ -143,14 +242,15 @@ await dialog.confirm({ title: "删除这条记录？" });
 
 | 调用 | 声音 |
 | --- | --- |
-| `toast.info/success/warning/danger` | 同名语义声（`danger` 对应 `error`） |
+| `toast.info` / `success` / `warning` / `danger` | 同名语义声（`danger` 对应 `error`） |
 | `toast.loading` | 不发声（加载中只是过渡态） |
-| `toast.update(id, { tone })` | 新语气的声音，`loading: true` 仍开启时除外：上传完成时应发声，修改文案不应发声 |
+| `toast.create(options)` | 按 `options.loading` 与 `options.tone` 取声，都没写按 `info` |
+| `toast.update(id, options)` | 只在显式改了 `tone` 时发新语气的声；`loading: true` 仍开着时不发声。上传完成时该响，改文案不该响 |
 | `dialog.confirm` | `open` |
-| `dialog.info/success/warning/error` | 同名语义声 |
-| 关闭、消失 | 不发声 |
+| `dialog.info` / `success` / `warning` / `error` | 同名语义声 |
+| 关闭、消失、`dialog.prompt` | 不发声 |
 
-逐项改写，传 `null` 即该类静音：
+第二个参数可以逐项改写，传 `null` 即这一类静音：
 
 ```ts
 withNotificationSound(createNotificationService({ preset: "toast" }), {
@@ -158,119 +258,150 @@ withNotificationSound(createNotificationService({ preset: "toast" }), {
 });
 ```
 
-这两个服务挂在 body 下的独立应用中，无法获取组件树的注入：音效开关要么使用 `setSoundPlayer` 设置的播放器，要么通过 `options.player` 单独传入。
+| 选项 | 缺省 | 说明 |
+| --- | --- | --- |
+| `sounds` | 上表 | 通知的键是 `info` `success` `warning` `danger` `loading`，确认框的键是 `confirm` `info` `success` `warning` `error` |
+| `autoUnlock` | `true` | 首次用户手势时解锁音频上下文；通知常来自请求拦截器或推送，不解锁就发不出声 |
+| `player` | 共享播放器 | 这个服务单独用哪个播放器 |
 
-服务默认在首次用户手势时解锁音频上下文（`autoUnlock`），因为通知常来自请求拦截器或推送等非手势场景，不解锁则无法发声。
+包装后的服务 `dispose()` 时一并撤掉解锁监听。服务挂在独立的宿主里，拿不到组件树的注入，所以音效开关要么用 `setSoundPlayer` 设置的共享播放器，要么经 `player` 单独传入。
 
-### 给单个元素配声
+#### 给单个元素配声
 
 <XhDemo src="sound/03-directive" />
 
-指令挂在 `click` 上而不是 `pointerdown`：键盘按 Enter / Space 激活也应发声，按下后拖开取消的不应发声。带 `disabled` / `aria-disabled` / `data-disabled` 的元素不发声。
+`vSound` 指令的值可以省略（播 `click`）、写语义名，或写 `{ sound, volume, player }`。指令没有全局注册，在用到的组件里导入 `vSound` 即可。
 
-`@xihan-ui/sound` 是可选 peer：不安装时主入口不引用它，应用中不会多出音频引擎。
+- 监听挂在 `click` 上而不是 `pointerdown`：键盘按 Enter / Space 激活也该发声，按下后拖开取消的不该发声；
+- 带 `disabled`、`aria-disabled="true"` 或 `data-disabled` 的元素不发声；
+- 值变化时下一次点击就用新值，不用重新绑定。
 
-## 在 React 中使用
+`getSoundPlayer()` 取共享播放器（没有时建一个默认的），`setSoundPlayer(player)` 换成自己配置的（自动建的那只会被销毁）。
 
-React 侧的适配同样放在单独的子入口 `@xihan-ui/react/sound`。服务层与 Vue 完全同名同形：
+### 在 React 中使用
 
-```ts
-import { createDialogService, createNotificationService } from "@xihan-ui/react";
-import { setSoundPlayer, withDialogSound, withNotificationSound } from "@xihan-ui/react/sound";
-import { createSoundPlayer, softSoundTheme } from "@xihan-ui/sound";
+`@xihan-ui/react/sound` 的服务层与 Vue 同名同形：`getSoundPlayer`、`setSoundPlayer`、`withNotificationSound`、`withDialogSound`，默认映射与选项相同。
 
-// 更换主题、接入用户偏好；不设置时使用默认播放器
-setSoundPlayer(createSoundPlayer({ theme: softSoundTheme, enabled: userPrefs.sound }));
-
-export const toast = withNotificationSound(createNotificationService({ preset: "toast" }));
-export const dialog = withDialogSound(createDialogService());
-
-toast.success("已保存"); // 视觉 + 听觉，返回值与原服务完全一致
-await dialog.confirm({ title: "删除这条记录？" });
-```
-
-默认映射、逐项改写与 `autoUnlock` 的口径与上表一致：两侧包装的是同一份语义。
-
-给单个元素配声的方式不同：指令是 Vue 独有的介质，React 侧对应的是 `useSoundOnPress`，返回一个挂到元素 `ref` 上的回调：
+给单个元素配声用 `useSoundOnPress(value?)`，返回一个挂到元素 `ref` 上的回调：
 
 ```tsx
 import { useSoundOnPress } from "@xihan-ui/react/sound";
 
-<>
-  <button ref={useSoundOnPress()}>提交</button>
-  <button ref={useSoundOnPress("send")}>发送</button>
-  <div ref={useSoundOnPress({ sound: "toggle-on", volume: 0.6 })} />
-</>;
+export function Actions() {
+  return (
+    <>
+      <button type="button" ref={useSoundOnPress()}>提交</button>
+      <button type="button" ref={useSoundOnPress("send")}>发送</button>
+      <div ref={useSoundOnPress({ sound: "toggle-on", volume: 0.6 })} />
+    </>
+  );
+}
 ```
 
-监听同样挂在 `click` 上而不是 `pointerdown`：键盘按 Enter / Space 激活也应发声，按下后拖开取消的不应发声。带 `disabled` / `aria-disabled` / `data-disabled` 的元素不发声。
+传入的值在每次按下时读取：换语义名、音量、播放器都不必解绑重绑，ref 回调本身常驻。给库内组件配声时，把回调挂到它转发的 ref 上；组件不转发 ref 时，包一层自己的元素，声音随这次点击的冒泡触发。
 
-传入的值每次渲染时读取：更换语义名、音量、播放器都不必解绑重绑，按下时取当前值。ref 回调本身常驻，React 不会因重渲染反复解绑重绑。
+### 在 Web Components 中使用
 
-给库内组件配声时，把回调挂到它转发的 ref 上；组件不转发 ref 时，包一层自己的元素，声音随该次点击的冒泡触发。
-
-## 在 Web Components 中使用
-
-自定义元素这一侧的适配放在子入口 `@xihan-ui/web-components/sound`。服务层与 Vue、React 同名同形，包装的是 `@xihan-ui/web-components/services` 建出来的服务：
+`@xihan-ui/web-components/sound` 的服务层同样同名同形，包装的是 `@xihan-ui/web-components/services` 建出来的服务：
 
 ```ts
 import { createSoundPlayer, softSoundTheme } from "@xihan-ui/sound";
 import { createDialogService, createNotificationService } from "@xihan-ui/web-components/services";
 import { setSoundPlayer, withDialogSound, withNotificationSound } from "@xihan-ui/web-components/sound";
 
-// 更换主题、接入用户偏好；不设置时使用默认播放器
 setSoundPlayer(createSoundPlayer({ theme: softSoundTheme, enabled: userPrefs.sound }));
 
 export const toast = withNotificationSound(createNotificationService({ preset: "toast" }));
 export const dialog = withDialogSound(createDialogService());
 ```
 
-默认映射、逐项改写与 `autoUnlock` 的口径与上表一致。
-
-给单个元素配声用 `bindSoundOnPress`，返回撤销函数。挂到库内元素（如 `<xh-button>`）的宿主上即可，里面按钮的 click 冒泡上来就发声：
+给单个元素配声用 `bindSoundOnPress(element, value?)`，返回撤销函数。挂到库内元素（如 `<xh-button>`）的宿主上即可，里面按钮的点击冒泡上来就发声：
 
 ```ts
 import { bindSoundOnPress } from "@xihan-ui/web-components/sound";
 
-bindSoundOnPress(document.querySelector("#submit"));
-bindSoundOnPress(document.querySelector("#send"), "send");
+bindSoundOnPress(document.querySelector<HTMLElement>("#submit")!);
+bindSoundOnPress(document.querySelector<HTMLElement>("#send")!, "send");
 const off = bindSoundOnPress(panel, { sound: "toggle-on", volume: 0.6 });
 off(); // 撤掉监听
 ```
 
-监听同样挂在 `click` 上，禁用的元素不发声。值在绑定时定下，要换语义名或音量就撤掉重绑一次。
+这里的值在绑定时定下，要换语义名或音量就撤掉重绑一次。
 
-三个子入口各持一只共享播放器：同一页面里同时用了两种框架时，各自的 `setSoundPlayer` 只管自己这一侧。
+三个子入口各持一只共享播放器：同一个页面里同时用了两种框架时，各自的 `setSoundPlayer` 只管自己这一侧。`@xihan-ui/sound` 对适配器是可选 peer，不用这些子入口时应用里不会多出音频引擎。
 
-## 自动播放策略
-
-浏览器要求用户先与页面交互，音频上下文才允许发声。播放器的处理：
-
-- 点击、切换这类手势触发的声音天然合规：手势本身已解锁上下文；
-- 上下文仍被挂起时，只保留最近一声待发，恢复后补发该声，不会把积压的提示音一次全部播放；
-- 通知这类非手势的声音需要发声时，需在任意一次用户手势中先调用 `sound.unlock()` 提前解锁。
-
-```ts
-// 应用入口处：首次交互解锁，之后 SignalR 推送的通知即可发声
-window.addEventListener("pointerdown", () => sound.unlock(), { once: true });
-```
-
-声音默认是打扰。把 `enabled` 与音量接入用户偏好并持久化，优先提供关闭入口：这是应用的责任，播放器只负责让开关随时生效。
-
-## 调音
+### 调音
 
 三个包络工厂简化常用形状：
 
 ```ts
 import { flat, glide, strike } from "@xihan-ui/sound";
 
-strike(0.3, 0.005, 0.2); // 敲击：5ms 起音到 0.3，再 200ms 指数衰减
+strike(0.3, 0.005, 0.2); // 敲击：5ms 起音到 0.3，再 200ms 指数衰减到无声
 flat(880); // 恒定值（音高 880Hz）
-glide(440, 880, 0.12); // 滑音：120ms 从 440 滑到 880
+glide(440, 880, 0.12); // 滑音：120ms 从 440 指数滑到 880
 ```
 
-层可以叠加：琶音是几层错开 `delay` 的正弦，风声是一层扫频 lowpass 的噪声，按键是一层三角波加少量 highpass 白噪。配方可用的原料：振荡器四种波形、白噪与粉噪、双二阶滤波五型（`lowpass` `highpass` `bandpass` `notch` `peaking`）、共享混响总线，整包不到 6 kB。
+层可以叠加：琶音是几层错开 `delay` 的正弦，风声是一层扫频 `lowpass` 的噪声，按键是一层三角波加少量 `highpass` 白噪。可用的原料：振荡器四种波形、白噪与粉噪、双二阶滤波五型、一条共享混响总线。
 
-## 相关
+## 进阶与大型项目建议
 
-- [背景层](./backgrounds)：同为 `features/` 组的可选能力层，视觉对偶
+- **一个应用一只播放器**。用 `setSoundPlayer` 在入口设好，各处通过子入口取用；不要在组件里各自 `createSoundPlayer`，每只播放器都有自己的音频上下文。
+- **接用户偏好**。把开关与音量存在用户设置里，启动时传给 `createSoundPlayer`，用户改动时调 `setEnabled` 与 `setVolume`，立即生效。系统级的静音提示（比如会议中）也走 `setEnabled(false)`。
+- **语义名做成契约**。业务代码只写语义名（`send`、`receive`），不直接写配方。换风格就换主题，产品线之间共用一份主题文件。
+- **推送类声音先解锁**。消息、来电这类非手势声音，在应用入口用 `attachDocumentSoundUnlock` 或包装服务的 `autoUnlock` 处理好，否则第一条推送可能没声。
+- **服务端渲染**。播放器在服务端是空操作，不需要条件判断；但用户偏好要等客户端读到后再 `setEnabled`。
+- **测试**。在 Node 或测试环境里 `isAudioSupported()` 为 `false`，播放调用全部空转，不需要模拟 Web Audio。要断言「发了什么声」，给包装服务传一个自己写的 `player` 替身，记录 `play` 的参数即可。
+
+## 扩展与二次开发
+
+### 做调音界面
+
+配方是纯数据：界面编辑一份 `SoundSpec`，每次改动 `player.play(spec)` 试听（直接传配方不节流），保存时存 JSON，载入时经 `clampSpec` 兜底。上面的调音示例就是这么做的。
+
+### 给自己的服务配声
+
+内置的包装函数只认通知与确认框。别的命令式服务（比如自己的全局消息条）可以用框架无关的构件自己接：
+
+```ts
+import { attachDocumentSoundUnlock, createSoundServiceController } from "@xihan-ui/sound";
+import { getSoundPlayer } from "@xihan-ui/vue/sound";
+
+const controller = createSoundServiceController({
+  player: getSoundPlayer(),
+  defaults: { saved: "success", failed: "error", synced: null },
+  sounds: userOverrides, // 可选，逐项覆盖
+  attachUnlock: attachDocumentSoundUnlock, // 首次手势解锁；autoUnlock: false 可关
+});
+
+controller.play("saved"); // 映射为 null 的键不发声
+controller.dispose(); // 撤掉解锁监听，不销毁播放器
+```
+
+`withNotificationSoundService` 与 `withDialogSoundService` 是三个子入口底下共用的装饰器，接受任意形状符合 `NotificationSoundServicePort` / `DialogSoundServicePort` 的服务，返回同类型的新对象；`createSharedSoundPlayerController` 是共享播放器槽；`createSoundEntry` 把这几样打包成一个子入口的全部接线。自己为别的框架写适配时，照着这三个子入口的做法调 `createSoundEntry()` 即可。
+
+### 给元素配声的原语
+
+`resolveSoundPressOptions(value)` 把字符串简写、对象或空值统一成 `{ sound, volume?, player? }`（缺省 `sound` 为 `click`）；`isSoundTargetDisabled(element)` 按 `disabled`、`aria-disabled="true"`、`data-disabled` 判断禁用。自己写指令或钩子时用这两个，口径就与内置的一致。
+
+## 常见问题
+
+**页面加载后第一条通知没有声音？**
+音频上下文还没被用户手势解锁。包装服务默认会在首次手势时解锁；自己用播放器时调 `unlock()`。在用户交互之前到达的声音，浏览器本来就不允许播放。
+
+**快速连点只响了一声？**
+同名声音有 50 毫秒的节流，避免叠成一团。需要更密时调小 `throttle`。
+
+**换了 `setSoundPlayer`，Web Components 那边还是旧主题？**
+三个子入口各有一只共享播放器，分别设置。
+
+**`v-sound` 用了没反应？**
+检查元素是否带了禁用标记，以及播放器 `isEnabled()` 是否为 `true`；指令要在组件里导入，没有全局注册。
+
+## 延伸阅读
+
+- [命令式服务](/runtime/services)：被包装的通知与确认框服务
+- [背景层](./backgrounds)：同为可选能力层，视觉上的对应物
+- [MDN：Web Audio API](https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Audio_API)
+- [MDN：自动播放指南](https://developer.mozilla.org/zh-CN/docs/Web/Media/Guides/Autoplay)
+- [维基百科：包络](https://zh.wikipedia.org/wiki/%E5%8C%85%E7%BB%9C)
