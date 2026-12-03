@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import type { TreeSelectNode } from '@xihan-ui/headless'
-import type { App, Component } from 'vue'
+import type { SideNavNode, TreeSelectNode } from '@xihan-ui/headless'
+import type { App, Component, VNode } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineAsyncComponent, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { XhTreeSelectRoot } from '../src'
+import { XhSideNavRoot, XhTreeSelectRoot } from '../src'
 
 const CITIES: TreeSelectNode[] = [
   { value: 'east', label: '华东', children: [{ value: 'east-shanghai', label: '上海' }] },
@@ -118,6 +118,56 @@ describe('vue 浮层的服务端水合', () => {
       host.remove()
       for (const node of injected)
         node.parentNode?.removeChild(node)
+      document.getElementById('xh-portal-root')?.remove()
+    }
+  })
+
+  it('没传来源的浮层照常水合，来源锚点等客户端接管后才补上', async () => {
+    const collection: SideNavNode[] = [
+      { value: 'home', label: '首页', href: '#/home' },
+      { value: 'order', label: '订单', children: [{ value: 'order-list', label: '订单列表', href: '#/order/list' }] },
+    ]
+    // 折叠的侧栏导航：名称提示与子级浮层的 Portal 都不传来源
+    const view = (): VNode => h('main', null, [h(XhSideNavRoot, { collection, collapsed: true })])
+
+    vi.stubGlobal('document', undefined)
+    let html: string
+    try {
+      html = await renderToString(createSSRApp({ render: view }))
+    }
+    finally {
+      vi.unstubAllGlobals()
+    }
+    expect(html).not.toContain('data-xh-portal-source')
+
+    const host = document.createElement('div')
+    host.innerHTML = html
+    document.body.append(host)
+    const shells = [...host.querySelectorAll('[data-xh-portal-shell]')]
+    expect(shells.length).toBeGreaterThan(0)
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const captured: unknown[] = []
+    let app: App | null = createSSRApp({ render: view })
+    app.config.errorHandler = error => captured.push(error)
+
+    try {
+      app.mount(host)
+      await settle()
+      expect(captured).toEqual([])
+      expect(errors).not.toHaveBeenCalled()
+      expect(warnings).not.toHaveBeenCalled()
+      expect(host.querySelectorAll('template[data-xh-portal-source]')).toHaveLength(shells.length)
+      // 水合认领的那份外壳原样搬到正式落点，换锚点时没有重挂
+      for (const shell of shells)
+        expect(shell.parentElement?.id).toBe('xh-portal-root')
+    }
+    finally {
+      app?.unmount()
+      app = null
+      warnings.mockRestore()
+      errors.mockRestore()
+      host.remove()
       document.getElementById('xh-portal-root')?.remove()
     }
   })

@@ -6,7 +6,7 @@
 import type { Cleanup } from '@xihan-ui/core'
 import type { PropType, Ref, VNode } from 'vue'
 import { connectPortalVisualBridge } from '@xihan-ui/core'
-import { defineComponent, getCurrentInstance, h, inject, onBeforeUnmount, onMounted, ref, ssrContextKey, Teleport, watch } from 'vue'
+import { createCommentVNode, defineComponent, getCurrentInstance, h, inject, onBeforeUnmount, onMounted, ref, ssrContextKey, Teleport, watch } from 'vue'
 import { clearFieldContext } from '../components/field/context'
 
 /**
@@ -69,7 +69,9 @@ export const XhPortal = defineComponent({
     onBeforeUnmount(disconnect)
 
     return (): VNode | VNode[] => [
-      ...(props.source ? [] : [h('template', { 'ref': sourceRef, 'data-xh-portal-source': '' })]),
+      // 来源锚点在就地渲染那一帧用注释节点占位，挂载后换成 <template>：空的 <template> 水合不了，
+      // 占位让 Teleport 留在原来的位置上，换锚点时不重挂正文
+      ...(props.source ? [] : [inPlace.value ? createCommentVNode() : h('template', { 'ref': sourceRef, 'data-xh-portal-source': '' })]),
       h(Teleport, { to: props.to, disabled: props.disabled || inPlace.value }, [
         h('div', {
           'ref': shellRef,

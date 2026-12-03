@@ -7,7 +7,7 @@ import { XhDatePickerContent, XhDatePickerControl, XhDatePickerPositioner, XhDat
 import { XhPortal } from '../src/runtime/portal'
 
 describe('vue Portal 的服务端输出', () => {
-  it('就地输出 source、shell 与正文，落点里只留锚点', async () => {
+  it('就地输出 shell 与正文，来源锚点留给客户端，落点里只留锚点', async () => {
     const context: { teleports?: Record<string, string> } = {}
     const html = await renderToString(createSSRApp({
       render: () => h('main', null, [
@@ -15,7 +15,7 @@ describe('vue Portal 的服务端输出', () => {
       ]),
     }), context)
 
-    expect(html).toContain('data-xh-portal-source')
+    expect(html).not.toContain('data-xh-portal-source')
     expect(html).toContain('data-xh-portal-shell')
     expect(html).toContain('data-part="content"')
     expect(html.match(/正文/g)).toHaveLength(1)
