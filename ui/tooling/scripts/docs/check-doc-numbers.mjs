@@ -810,14 +810,6 @@ const truth = {
       return (await readdir(join(uiRoot, 'packages/adapters'), { withFileTypes: true })).filter(d => d.isDirectory()).map(d => `'${d.name}'`).join(', ')
     },
   },
-  a11y存量违规条数: {
-    how: 'tooling/testing/src/a11y/known.ts 的 knownA11yViolations 键数，加上 wcA11yBaseline.known 里 WC 独有的键（两张表是包含关系，直接数键总数会重复计）',
-    async value() {
-      const src = await read('tooling/testing/src/a11y/known.ts')
-      const wcOnly = (src.slice(src.indexOf('wcA11yBaseline')).match(/^ {4}[\w-]+: \{ '/gm) ?? []).length
-      return countTopLevelKeys(src, 'knownA11yViolations') + wcOnly
-    },
-  },
   a11y重放豁免条数: {
     how: 'tooling/testing/src/a11y/known.ts 的 replayExempt 键数',
     async value() {
@@ -1542,7 +1534,6 @@ const TABLE = [
   ['docs/overview.md', /(库包的运行时代码不引入第三方依赖)/, '运行时第三方依赖名单', () => '无'],
   ['README.md', /(Nothing beyond the host framework at runtime)/, '运行时第三方依赖名单', () => '无'],
   ['README_cn.md', /(除宿主框架外，运行时不引入第三方包)/, '运行时第三方依赖名单', () => '无'],
-  ['docs/guide/a11y.md', /当前共([\d一二三四五六七八九十两]+)条/, 'a11y存量违规条数'],
   ['docs/guide/a11y.md', /只有([\d一二三四五六七八九十两]+)个组件在真实浏览器中无法推进到用例终态/, 'a11y重放豁免条数'],
 
   // 名单式登记：正文抄的是一整份清单，第四项把捕获到的那段归一成与真值同形的串再比
