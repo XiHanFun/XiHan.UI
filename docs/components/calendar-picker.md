@@ -136,7 +136,7 @@ max-selected=3：选满后其余日子不可再加选，点掉一个即腾出名
 | `invalid` | `boolean` |  | 校验失败：根节点带 data-invalid。 |
 | `locale` | `string` |  | 决定周首日与月份/星期几的文案，不给按宿主语言，宿主也没有时按 en-US。 |
 | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与热力图同一套写法），非整数向下取整后按 7 取模。 不给按 locale：en-US 从星期日排起，zh-CN 从星期一排起。表头、每行的行首与 Home / End 都跟着它走； 周粒度挑的仍是 ISO 周（星期一到星期日），要让一行正好是一周，写 1。 |
-| `timeZone` | `string` |  | 判定「今天」与格式化文案用的时区，默认取宿主本地时区。 |
+| `timeZone` | `string` |  | 判定「今天」用的时区：今天的标记、没有值时首屏落在哪个月都按它算，默认取宿主本地时区。 |
 | `disabled` | `boolean` |  | 整张日历禁用：翻月按钮转原生 disabled，格子全转 aria-disabled，键盘与点击都不改值。 |
 | `readOnly` | `boolean` |  | 只读：翻月与移动焦点照常，只是选不动值。 |
 | `weekdayFormat` | `CalendarWeekdayFormat` |  | 表头缩写粒度，默认 narrow：中文是「一 二 三」、英文是「M T W」，七列在日期格的宽度里不挤； short（「周一」「Mon」）几乎占满格宽，七列挨在一起读不开。全称始终给读屏用。 |

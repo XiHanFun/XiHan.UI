@@ -130,7 +130,7 @@ export interface CalendarBaseProps {
    * 周粒度挑的仍是 ISO 周（星期一到星期日），要让一行正好是一周，写 1。
    */
   firstDayOfWeek?: number
-  /** 判定「今天」与格式化文案用的时区，默认取宿主本地时区。 */
+  /** 判定「今天」用的时区：今天的标记、没有值时首屏落在哪个月都按它算，默认取宿主本地时区。 */
   timeZone?: string
   /** 整张日历禁用：翻月按钮转原生 disabled，格子全转 aria-disabled，键盘与点击都不改值。 */
   disabled?: boolean

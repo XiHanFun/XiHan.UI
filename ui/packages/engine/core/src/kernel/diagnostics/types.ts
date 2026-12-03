@@ -38,7 +38,7 @@ export interface Diagnostics {
   subscribe: (handler: DiagnosticHandler) => Cleanup
   setLevel: (level: DiagnosticThreshold) => void
   getLevel: () => DiagnosticThreshold
-  /** 同一 code + scope + instanceId + part 是否只报一次。 */
+  /** 同一 code + scope + instanceId + part + message 是否只报一次。 */
   setDedupe: (on: boolean) => void
   /** 内建 console 输出开关。 */
   setConsoleOutput: (on: boolean) => void
