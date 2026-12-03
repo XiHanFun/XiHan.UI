@@ -290,6 +290,10 @@ export default function Demo(): ReactNode {
 - 复制富文本或图片。
 - 内容需要先编辑时，使用[文本字段](./text-field)。
 
+### 相近组件
+
+- [下载触发器](./download-trigger)：把文本或 Blob 存成本地文件，内容可以在点击时才取，不经系统剪贴板，也没有供核对的只读输入框；内容要留存成文件、或长到不适合粘贴时选它。
+
 ### 特性
 
 - 只读输入框在聚焦时自动选中文本。
@@ -411,9 +415,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)
+键盘行为沿用 HTML 标准里的[原生 `<button>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

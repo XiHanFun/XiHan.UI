@@ -2,7 +2,25 @@
 
 # 图表共用约定
 
-九个图表组件共用同一套颜色、纹理、交互、提示框、加载、过渡与无障碍规则。本页把这些规则写在一处，各组件页只写自己的差异。除非另行说明，下文说的「图表」指根为 `<figure>` 的七个：直角坐标图、饼图、雷达图、漏斗图、桑基图、关系图与层级图；热力图与迷你图的例外在相应各节末尾注明。
+所有图表组件共用同一套颜色、纹理、交互、提示框、加载、过渡与无障碍规则。本页把这些规则写在一处，各组件页只写自己的差异。
+
+除非另行说明，下文说的「图表」指根为 `<figure>` 的那几种：直角坐标图、饼图、雷达图、漏斗图、桑基图、关系图与层级图。热力图与迷你图的例外，在相应各节末尾注明。
+
+## 概念
+
+### 图表在库里怎样组成
+
+图表与其它组件一样分成 [headless](/concepts/headless) 与适配器两层，几何计算再交给一个独立的引擎包：
+
+- **headless 图表模型**：读作者给的数据与选项，算出坐标系、标记、图例、键盘焦点与过渡计划；从绘图区的计算样式读取组件槽（柱厚、线宽、字号、动效时长）再算几何。
+- **`@xihan-ui/viz` 引擎**：比例尺、刻度、数值格式、形状路径、布局、降采样与可及性模型，全部是纯函数，不碰 DOM，没有第三方依赖。
+- **适配器**：把模型交给 Vue、React 或 Web Components 渲染成 SVG（数据量大时数据层改画在画布上）。
+
+同一份模型有三个出口：看得见的画面、读屏读到的摘要与数据表、只给眼睛看的提示框。
+
+> 图：作者给数据，headless 借 viz 的纯函数算出图表模型，再分成绘图区、摘要与数据表、提示框三个出口
+
+### 选哪种图
 
 | 组件 | 看什么 |
 | --- | --- |
@@ -15,6 +33,180 @@
 | [层级图](../components/hierarchy-chart) | 层级数据中各部分的占比，逐层下钻 |
 | [热力图](../components/heatmap) | 网格上的强度分布：日历、月历或行列矩阵 |
 | [迷你图](../components/sparkline) | 随文排版的一段趋势形状 |
+
+几条选择建议：
+
+- 能用直角坐标图表达的，优先用它。长度与位置比角度和面积更容易读准：饼图的类目多于 6 个时，改用横向条形图。
+- 两个量纲（如金额与转化率）画两张联动的图，不在一张图里放第二根 y 轴。
+- 雷达图只适合少数几个实体；实体多了多边形互相遮挡，改用分面的条形图。
+
+### 取舍
+
+| 选择 | 选 A 的代价 | 选 B 的代价 | 建议 |
+| --- | --- | --- | --- |
+| SVG 与画布（`renderer`） | SVG：标记多时节点多，布局与过渡变慢 | 画布：不播几何过渡，样式要在绘制时读取 | 用缺省的 `auto`：标记少时用 SVG，超过阈值自动改用画布 |
+| 对象数组与列式数据 | 对象数组：几十万行时光是建对象就要花掉一帧以上 | 列式数据：只支持部分写法，数据要按列组织 | 几千行以内用对象数组；更多或要持续追加时用列式数据 |
+| 内建提示框与[文字提示](../components/tooltip) | 内建提示框：不进浮层引擎，不避让视口 | 文字提示：要自己挂在标记上 | 默认用内建提示框；需要避让视口时再换 |
+
+## 快速开始
+
+一个柱系列：`x` 取类目字段，`y` 取数值字段。Vue 与 React 不写默认内容时铺开缺省结构；Web Components 由作者写外壳，数据与系列只走 property：
+
+::: code-group
+
+```vue [Vue]
+<script setup lang="ts">
+import { XhCartesianChartRoot } from "@xihan-ui/vue";
+
+const sales = [
+  { month: "一月", amount: 1204 },
+  { month: "二月", amount: 986 },
+  { month: "三月", amount: 1530 },
+];
+</script>
+
+<template>
+  <XhCartesianChartRoot
+    :data="sales"
+    :series="[{ mark: 'bar', x: 'month', y: 'amount', name: '销售额' }]"
+  >
+    <template #caption>
+      月度销售额
+    </template>
+  </XhCartesianChartRoot>
+</template>
+```
+
+```tsx [React]
+import type { ReactNode } from "react";
+import { XhCartesianChartRoot } from "@xihan-ui/react";
+
+const sales = [
+  { month: "一月", amount: 1204 },
+  { month: "二月", amount: 986 },
+  { month: "三月", amount: 1530 },
+];
+
+export default function SalesChart(): ReactNode {
+  return (
+    <XhCartesianChartRoot
+      data={sales}
+      series={[{ mark: "bar", x: "month", y: "amount", name: "销售额" }]}
+      caption="月度销售额"
+    />
+  );
+}
+```
+
+```html [Web Components]
+<xh-cartesian-chart id="sales" style="display: block">
+  <figure data-xh-part="root">
+    <figcaption data-xh-part="caption">月度销售额</figcaption>
+    <div data-xh-part="legend"></div>
+    <div data-xh-part="viewport">
+      <svg data-xh-part="plot"></svg>
+      <div data-xh-part="empty"></div>
+    </div>
+    <div data-xh-part="tooltip"></div>
+  </figure>
+</xh-cartesian-chart>
+
+<script type="module">
+  const chart = document.getElementById("sales");
+  chart.data = [
+    { month: "一月", amount: 1204 },
+    { month: "二月", amount: 986 },
+    { month: "三月", amount: 1530 },
+  ];
+  chart.series = [{ mark: "bar", x: "month", y: "amount", name: "销售额" }];
+</script>
+```
+
+:::
+
+悬停或用方向键逐个查看数据：
+
+```vue
+<script setup lang="ts">
+import { XhCartesianChartRoot } from "@xihan-ui/vue";
+
+const sales = [
+  { month: "一月", amount: 1204 },
+  { month: "二月", amount: 986 },
+  { month: "三月", amount: 1530 },
+  { month: "四月", amount: 1382 },
+  { month: "五月", amount: 1745 },
+  { month: "六月", amount: 1618 },
+];
+</script>
+
+<template>
+  <!-- 不写默认插槽即铺开缺省结构：视口与绘图区、提示框、空态；一个系列时不出图例 -->
+  <XhCartesianChartRoot
+    :data="sales"
+    :series="[{ mark: 'bar', x: 'month', y: 'amount', name: '销售额' }]"
+  >
+    <template #caption>月度销售额</template>
+  </XhCartesianChartRoot>
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhCartesianChartRoot } from "@xihan-ui/react";
+
+const sales = [
+  { month: "一月", amount: 1204 },
+  { month: "二月", amount: 986 },
+  { month: "三月", amount: 1530 },
+  { month: "四月", amount: 1382 },
+  { month: "五月", amount: 1745 },
+  { month: "六月", amount: 1618 },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    // 不写 children 即铺开缺省结构：视口与绘图区、提示框、空态；一个系列时不出图例
+    <XhCartesianChartRoot
+      data={sales}
+      series={[{ mark: "bar", x: "month", y: "amount", name: "销售额" }]}
+      caption="月度销售额"
+    />
+  );
+}
+```
+
+```html
+<!-- 元素只认作者写的外壳：网格、坐标轴、柱与图例项由它按数据生成进 plot 与 legend -->
+<!-- 宿主元素缺省是行内元素，放进 flex / grid 时给它一个宽度，图才铺得开 -->
+<div style="width: 100%">
+  <xh-cartesian-chart id="cartesian-chart-basic">
+    <figure data-xh-part="root">
+      <figcaption data-xh-part="caption">月度销售额</figcaption>
+      <div data-xh-part="legend"></div>
+      <div data-xh-part="viewport">
+        <svg data-xh-part="plot"></svg>
+        <div data-xh-part="empty"></div>
+      </div>
+      <div data-xh-part="tooltip"></div>
+    </figure>
+  </xh-cartesian-chart>
+</div>
+
+<script type="module">
+  // 数据与系列是数组，只走 property
+  const chart = document.getElementById("cartesian-chart-basic");
+  chart.data = [
+    { month: "一月", amount: 1204 },
+    { month: "二月", amount: 986 },
+    { month: "三月", amount: 1530 },
+    { month: "四月", amount: 1382 },
+    { month: "五月", amount: 1745 },
+    { month: "六月", amount: 1618 },
+  ];
+  chart.series = [{ mark: "bar", x: "month", y: "amount", name: "销售额" }];
+</script>
+```
 
 ## 数据与报错
 
@@ -29,7 +221,7 @@
 - 分类色：系列（饼图是扇区，雷达图是实体，关系图与桑基图是节点分组）按声明次序依次取分类色 1–8。隐藏、筛选、排序都不重新分配，同一个类目在不同图里保持同色；直角坐标图的 `slot` 可以把系列固定在某一色槽。
 - 没有第 9 色：分类系列多于 8 个时报 `chart.too-many-series`，先合并成「其他」或拆成几张图。散点、气泡、雷达这类任意两个标记都可能挨着的形态，只有前 3 个色槽保证两两分得开。
 - 语气色：颜色本身带好坏含义（收入与支出、达标与超标）时改写 `tone`，改用语气色，并在旁边用文字说明好坏。同一张图不混用分类色与语气色。
-- 按值着色：直角坐标图按值着色的散点、层级图的 `colorBy="value"` 与漏斗图的阶段取单色相的色阶，`palette` 把色阶换到基础色板里同名的色相上（十二个色相加 `gray`）。热力图的 `palette` 用同一组色相名。
+- 按值着色：直角坐标图按值着色的散点、层级图的 `colorBy="value"` 与漏斗图的阶段取单色相的色阶，`palette` 把色阶换到基础色板里同名的色相上（`red`、`orange`、`amber`、`yellow`、`lime`、`green`、`teal`、`cyan`、`blue`、`indigo`、`purple`、`pink` 与 `gray`）。热力图的 `palette` 用同一组色相名。
 - 涨跌：K 线、瀑布、柱的 `trend` 与迷你图的盈亏形态取 `--xh-chart-rise` / `--xh-chart-fall`，缺省绿涨红跌；在主题里对调两支令牌即换成红涨绿跌，写法见[涨跌与图表家具](../design/colors#涨跌与图表家具)。
 - 配色方案：在任意祖先上写 `data-xh-chart-palette`（`categorical` / `monochrome` / `brand` / `muted`），把分类色槽与色块内文字整套换掉，写在 `<html>` 上全站生效，见[配色方案](../design/colors#配色方案)。
 - 不提供任意颜色的 prop：要换某个系列的颜色，覆盖系列部件上的组件槽 `--xh-<组件>-series-color`。
@@ -108,7 +300,7 @@
 
 ## 本地化与数值格式
 
-- `locale` 决定数字、日期格式与内建文案的语言；未提供时按宿主语言。
+- `locale` 决定数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言不跟它走，由 `translations` 与全局语言包决定。
 - `translations` 逐条覆盖内建文案（摘要模板、可及名模板、空态与加载文字、图例名称等），没给的条目取当前语言包，见[国际化](./i18n)。
 - `format` 指定数值格式（`NumberFormatSpec` 或函数）：提示框、标签、可及名与数据表共用这一份。直角坐标图的格式写在坐标轴上，其余图表写在根上。饼图的占比与漏斗图的转化率固定写成一位小数的百分数。
 
@@ -151,9 +343,90 @@
 - `renderer` 决定数据层画在哪：`svg` 每根柱、每个点一个节点，`canvas` 画在一块画布上，缺省 `auto` 在逐个成节点的标记超过 3000 个时改用画布。画布模式下坐标轴、网格、参考带与十字准线在画布下面的垫层里，注释、标签、激活的点与焦点环仍在最上面的 SVG 绘图区。画布的颜色、线宽、纹理与淡出读绘图区里同部件的计算样式，主题、暗色、强制色、打印与作者对系列色的覆盖照样生效。画布上不播几何过渡，数据更新直接画终态，整块画布随有无数据淡入淡出。
 - 画布与列式数据下读屏听到的与 SVG 模式相同：焦点落在锚点数据的 SVG 焦点代理上，名称、方向键与提示框一致。列式数据的数据表在不超过 500 行时逐行写出，超过时按自变量区间聚合成不超过 100 行，每行写区间与每个系列在区间里的范围，表题按 `translations.aggregatedCaption` 注明聚合方式。
 
-## 相关
+## 图表引擎
+
+图表的几何计算都在 `@xihan-ui/viz` 里。它是适配器的依赖，装适配器时一并安装；要在自己的代码里直接 import，需要把它列进项目依赖，版本与适配器同号。
+
+自己画一张库里没有的图、在服务端预先计算刻度、或者给表格格式化与图表一致的数值时，可以直接调用它：
+
+```ts
+import { createNumberFormat, roundToTotal, scaleBand, scaleLinear } from "@xihan-ui/viz";
+
+const x = scaleBand({ domain: ["一月", "二月", "三月"], range: [0, 300], paddingInner: 0.2 });
+const y = scaleLinear({ domain: [0, 87], range: [200, 0] }).nice();
+
+y.domain; // [0, 90]：两端取整到刻度上
+y.ticks(5); // [0, 20, 40, 60, 80]
+x.map("二月"); // 二月那根柱的起点（像素）
+x.bandwidth; // 柱宽（像素）
+
+createNumberFormat("zh-CN", { notation: "compact" })(123456789); // '1.2亿'
+roundToTotal([33.333, 33.333, 33.334], 100, 0); // [33, 33, 34]：取整后的和仍是 100
+```
+
+比例尺是对象而不是函数：`map` 把值换成像素，`invert` 把像素换回值。参数不合法时抛 `VizError`，用 `isVizError(error)` 判断，`error.code` 是稳定的错误码，例如对数比例尺的定义域含 0 时是 `XH_VIZ_LOG_DOMAIN`。
+
+包入口与子路径：
+
+| 入口 | 内容 |
+| --- | --- |
+| `@xihan-ui/viz` | 比例尺（线性、幂、对数、对称对数、时间、类目、分档、顺序与发散色阶）、刻度、数值与时间格式、形状路径、坐标轴布局、统计（箱线五数、核密度、回归、移动平均、瀑布）、降采样、拾取、文字测量与折行、过渡计划、可及性模型（摘要、数据表、键盘遍历）、色板校验 |
+| `@xihan-ui/viz/columns` | 列式数据仓与流式追加、按像素降采样、K 线与柱的合并、散点稀疏、像素网格拾取 |
+| `@xihan-ui/viz/canvas` | 画布绘制的原语：类型化数组上的路径、与 CSS 一致的颜色解析和色阶查找表 |
+| `@xihan-ui/viz/graph` | 力导、环形与分层有向图布局，直角连线路由，拓扑序与找环 |
+| `@xihan-ui/viz/hierarchy` | 层级节点、按父 id 组树、矩形树图、分区（冰柱与旭日）、圆堆积、树与树状图 |
+| `@xihan-ui/viz/sankey` | 桑基布局 |
+
+关系、层级与桑基布局走子路径，不从包入口导出：只画直角坐标图的应用不需要为它们付出体积。
+
+## 大型项目建议
+
+- **配色在主题里统一。** 全站的配色方案写在 `<html>` 的 `data-xh-chart-palette` 上；涨跌方向在主题里对调 `--xh-chart-rise` / `--xh-chart-fall`。不要在各个页面里逐图改色。
+- **数值格式集中定义。** 金额、百分比、紧凑记数各定义一份 `NumberFormatSpec`，图表的 `format` 与表格列共用，摘要、提示框与数据表读到的数字就一致。
+- **同一类目保持同色。** 色槽按声明次序分配，隐藏、筛选、排序都不重新分配。多张图展示同一组类目时，系列按同样的次序声明；需要固定时用直角坐标图的 `slot`。
+- **看板联动用受控的 `activeKey`。** 几张图接到同一份 `activeKey` 上一起指示；缩放联动接同一份受控窗口。
+- **大数据走列式数据仓。** 实时行情、监控曲线用 `createColumnStore` 持续追加，配合 `capacity` 做滑动窗口，不要每来一笔就换一整个对象数组。
+- **服务端渲染。** 服务端与首帧只输出空的绘图区，图例、摘要与数据表服务端即输出；给图表容器留好高度（组件槽 `--xh-<组件>-h`），首屏不跳动。
+- **CI 里订阅诊断。** `chart.*` 码报出的问题（类目过多、字段不存在、混用色类）都在[诊断通道](./diagnostics)里，测试中订阅即可拦下。
+
+## 扩展与二次开发
+
+- **换某个系列的颜色**：图表不提供任意颜色的 prop。覆盖系列部件上的组件槽 `--xh-<组件>-series-color`，例如直角坐标图是 `--xh-cartesian-chart-series-color`。
+- **改几何**：柱的厚度上限、线宽、点的直径、刻度标签字号都是组件槽，改写组件槽就能改变几何，不需要布局属性。
+- **自定义提示框内容**：Vue 与 React 用作用域插槽 / 函数式 children 替换提示框内容；Web Components 在外壳里写 `tooltip` 部件。内容应与数据的可访问名称一致，不写名称里没有的信息。
+- **可见的数据表**：把 `api.table` 交给[表格](../components/table)组件，列名与数值格式与图同一份。
+- **画库里没有的图**：用 `@xihan-ui/viz` 的比例尺、刻度与形状算出几何，自己渲染 SVG；可及性模型（`buildSummaryModel`、`buildTableModel`、`buildTraversal`）可以帮你生成摘要、数据表与键盘遍历次序。
+
+## 常见问题
+
+**图在 flex 或 grid 容器里很窄？**
+
+Web Components 的宿主元素缺省是行内元素，放进 flex / grid 时给它一个宽度（例如 `display: block` 或 `inline-size: 100%`）。
+
+**整张图不画，根上是 `data-state="error"`？**
+
+输入不合法。订阅[诊断通道](./diagnostics)查看 `chart.*` 码，常见的有分类系列多于 8 个、对数轴定义域含 0、占比类图表出现负值。
+
+**加了第 9 个系列，颜色不够？**
+
+分类色只有 8 个色槽。先把小类合并成「其他」，或者拆成几张图。
+
+**数据更新时没有过渡？**
+
+数据层标记多于 1000 个、画布模式、`animated={false}`、系统开启减弱动效时，都不做几何插值。
+
+**怎样让读屏用户也能读到数值？**
+
+组件已经在根的末尾生成视觉隐藏的摘要与数据表，不需要额外处理。任何数值都不能只靠提示框传达。
+
+## 延伸阅读
 
 - [数据色板](../design/colors#数据色板)：分类、顺序、发散与涨跌色的取值与门槛
 - [动效](../design/motion)：入场与更新的时长角色
 - [组件家族与模式](../design/patterns)：占位态等跨组件的模式
 - [诊断通道](./diagnostics)：`chart.*` 码的订阅方式
+- [国际化](./i18n)：`locale` 与 `translations`
+- [W3C：WAI-ARIA Graphics Module](https://www.w3.org/TR/graphics-aria-1.0/)：`graphics-document`、`graphics-object`、`graphics-symbol` 角色
+- [W3C WAI：复杂图像](https://www.w3.org/WAI/tutorials/images/complex/)：图表的文字替代
+- [MDN：SVG](https://developer.mozilla.org/zh-CN/docs/Web/SVG)
+- [MDN：Canvas API](https://developer.mozilla.org/zh-CN/docs/Web/API/Canvas_API)

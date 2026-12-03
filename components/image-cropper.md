@@ -835,6 +835,11 @@ export default function Demo(): ReactNode {
 - 仅浏览或缩放图片：使用[图片预览](./image-viewer)。
 - 仅选择文件：使用[文件上传](./file-upload)。
 
+### 相近组件
+
+- [图片预览](./image-viewer)：缩放、旋转、翻转只为看清，关掉即止，不产出值；本组件的缩放、旋转与翻转同样作用在图上，但值是源图自然像素里的裁切矩形。只看大图时选它。
+- [文件上传](./file-upload)：选文件、拖放与上传，不改动图片内容；本组件在一张已有的图上框选区域。先拿到图片时选它，两者常串起来用。
+
 ### 特性
 
 - 使用源图自然像素记录裁切矩形。
@@ -993,9 +998,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

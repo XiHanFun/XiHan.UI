@@ -881,6 +881,11 @@ export default function Demo(): ReactNode {
 - 需要查看月份或星期信息时，使用[日期选择器](./date-picker)。
 - 只需要时间不需要日期时，使用[时间字段](./time-field)。
 
+### 相近组件
+
+- [日期选择器](./date-picker)：输入行同样是分段日期框，另带日历钮与浮层日历，还有快捷选项（`presets`）、多选与时间列（`showTime`）；本组件只能逐段键入。要看着月份和星期挑日子时选它。
+- [时间字段](./time-field)：同样逐段键入，但只有时、分、秒（12 小时制多一个上下午段），没有日期段；本组件的 `granularity` 取 `hour` / `minute` / `second` 时连日期带时刻一起录。只要时刻时选它。
+
 ### 特性
 
 - `granularity` 可取 day / hour / minute / second，录入日期或日期时间。
@@ -1022,9 +1027,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[数值调节钮（Spinbutton）模式](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

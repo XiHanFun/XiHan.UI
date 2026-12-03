@@ -1295,6 +1295,13 @@ export default function Demo(): ReactNode {
 - 用户已知颜色串并直接输入时，使用[颜色字段](./color-field)。
 - 只展示一个颜色时，使用[颜色色块](./color-swatch)。
 
+### 相近组件
+
+- [颜色字段](./color-field)：一行可键入的颜色串加框首色块，没有浮层与取色区，无法解析的输入留在框里标为无效；用户已知颜色串、直接输入时选它。
+- [颜色滑块](./color-slider)：只调一个通道（`channel`），轨道画出这一通道的渐变；本组件浮层里的色相与透明度两条滑块就是内嵌的颜色滑块。页面上常驻、只调一个分量时选它。
+- [颜色色块选择器](./color-swatch-picker)：只在固定色板里点一块；本组件的 `swatches` 色板就是内嵌的颜色色块选择器，此外还能自由调色。颜色只许取自固定色板时选它。
+- [颜色色块](./color-swatch)：只画一块颜色、不接受点击；本组件触发按钮上那一块就是它。只展示颜色时选它。
+
 ### 特性
 
 - 工作色始终是 HSVA：取色面两轴是饱和度与明度，纯黑与灰度处的色相由锚点保持，拖到黑色再拉回时色相不丢失。
@@ -1517,9 +1524,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

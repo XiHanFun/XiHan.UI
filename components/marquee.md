@@ -724,6 +724,10 @@ export default function Demo(): ReactNode {
 - 内容重要且必须被读到：滚动文字阅读费力，且会滚走。
 - 需要用户处理的通知使用[警告提示](./alert)。
 
+### 相近组件
+
+- [走马灯](./carousel)：一次停在一屏，按页翻，带翻页钮与分页点；本组件连续不停地滚，没有页，`speed` 按每秒像素计。每一屏都要停下来看清时选它。
+
 ### 特性
 
 - `autoFill` 自动重复内容铺满容器，接缝处不留空。
@@ -817,9 +821,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

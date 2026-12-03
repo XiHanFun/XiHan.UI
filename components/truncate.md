@@ -258,6 +258,10 @@ export default function Demo(): ReactNode {
 - 价格、编号与错误原因等必须完整显示的内容。
 - 长篇正文；使用[排印](./typography)组织阅读层级。
 
+### 相近组件
+
+- [折叠区域](./collapsible)：整块内容由触发器收起或展开，收起时内容完全隐藏，而文本截断收起时仍留着前几行与省略号，`expandable` 的展开钮只在真被裁掉时出现；收起的是一整段区块、或不需要预览开头时选它。
+
 ### 特性
 
 - `lines` 控制单行或多行截断。
@@ -366,9 +370,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

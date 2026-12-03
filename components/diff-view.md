@@ -1321,6 +1321,10 @@ export default function Demo(): ReactNode {
 - 只展示一段代码时，使用[代码视图](./code-view)。
 - 展示 AI 提议的数据编辑并逐条取舍时，使用带多选的[表格](./table)。
 
+### 相近组件
+
+- [代码视图](./code-view)：只呈现一份代码，带行号、指定行高亮、超长折叠、按语法块折叠与可选的语法着色，没有增删标记；只展示一段代码、或要指出其中几行时选它。
+
 ### 特性
 
 - 两个入口归一到同一个模型：`computeTextDiff(before, after)` 用两版全文计算，`parseUnifiedPatch(patch)` 解析补丁；组件只接受模型。
@@ -1480,9 +1484,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

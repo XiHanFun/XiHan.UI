@@ -469,6 +469,11 @@ export default function Demo(): ReactNode {
 - 数值频繁变化时，每次都滚动会使用户读不到稳定值。
 - 精确的金额或编号，用户需要读取而不是感知趋势。
 
+### 相近组件
+
+- [统计数值](./statistic)：带标签、前后缀与涨跌的静态指标，本组件常放在它的值位里；只要一个不动的数时选它。
+- [计时器](./timer)：数字随时间流逝变化，可以开始、暂停、继续与归零；本组件只从 `from` 滚到 `to`，滚完即停。秒表、倒计时选它。
+
 ### 特性
 
 - `precision` 小数位、`separator` 分组符，每一帧都按同一个位数铺字，数字不会在滚动中忽长忽短。
@@ -574,9 +579,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#status)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`status` 角色](https://www.w3.org/TR/wai-aria-1.2/#status)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

@@ -986,6 +986,12 @@ export default function Demo(): ReactNode {
 - 数据是多行同构的记录时，使用[表格](./table)。
 - 只有一两对时，直接书写。
 
+### 相近组件
+
+- [表格](./table)：多条同构记录，每条一行、字段按列对齐，可以排序与选择；本组件是一条记录的若干对标签与值（`dt` / `dd`）。数据有许多条时选它。
+- [列表](./list)：一列同构条目，每条是一个对象（媒体、标题、描述与操作位），不是一对标签与值；通知、文件、成员这类条目选它。
+- [JSON 视图](./json-viewer)：原样展开任意嵌套的 JSON，键名与值按类型着色，可以逐层折叠；数据是嵌套的原始结构、给开发者看时选它。
+
 ### 特性
 
 - 语义是 `dt` / `dd`，组件只提供身份与排版。
@@ -1083,9 +1089,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

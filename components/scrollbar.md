@@ -592,6 +592,10 @@ export default function Demo(): ReactNode {
 - 需要完整的滚动容器时，使用[滚动区域](./scroll-area)。
 - 只需调整原生滚动条宽度时，优先使用 CSS。
 
+### 相近组件
+
+- [滚动区域](./scroll-area)：自带视口、内容层与滚动条，视口带 `tabindex="0"`，没有可聚焦内容时键盘也能停进去滚动，另有可滚动边缘的渐隐形态与 `scrollTo`，而滚动条只给一个已有的滚动容器补上自绘的轨道与滑块，容器本身不动；从零搭一块可滚动区域时选它。
+
 ### 特性
 
 - 支持五种显示时机，默认在滚动或悬停时显示。
@@ -728,9 +732,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

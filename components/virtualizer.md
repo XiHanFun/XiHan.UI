@@ -1638,6 +1638,11 @@ export default function Demo(): ReactNode {
 - 条目只有几十上百条时，虚拟化带来的复杂度不值得。
 - 需要浏览器的页内查找命中所有条目时，未渲染的条目无法被搜索。
 
+### 相近组件
+
+- [无限滚动](./infinite-scroll)：滚到末端时请求下一批，取回的条目都留在 DOM 里；本组件不取数，只渲染窗口内的几十条。两者常叠用：一个管取数，一个管渲染。
+- [滚动区域](./scroll-area)：只换一副自绘滚动条，内容全部渲染；条目不多、只想统一滚动条外观时选它。
+
 ### 特性
 
 - `scrollContainer` 为 `window` 或 `ancestor` 时，列表在滚动容器里的起点每次滚动都重量，页头折叠、上方内容加载完都跟得上；`ancestor` 适合组合进自己会滚的容器（表格根节点）。
@@ -1755,9 +1760,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

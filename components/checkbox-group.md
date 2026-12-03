@@ -663,6 +663,13 @@ export default function Demo(): ReactNode {
 - 选项较多或需要搜索时，使用[选择器](./select)的多选或[穿梭框](./transfer)。
 - 选项互斥时，使用[单选组](./radio-group)。
 
+### 相近组件
+
+- [单选组](./radio-group)：同样把选项全部铺开、同样有 `variant="card"`，但值只有一个，选中后点不掉；选项互斥时选它。
+- [列表框](./listbox)：`selectionMode="multiple"` 也是常驻的多选列表，但整组只占一个 Tab 位、方向键在条目间移动，不参与表单提交，也没有全选与上下限；本组件每个条目各占一个 Tab 位，选中值随表单提交。选项是页面上的一块列表而不是表单字段时选它。
+- [穿梭框](./transfer)：未选与已选分成左右两栏，两栏都能搜索、分页，勾选后再移到另一侧；本组件在一列里直接勾选。候选多、要同时看着未选与已选时选它。
+- [选择器](./select)：`multiple` 时选项收在浮层里，已选项在触发器里排成标签，超出 `maxTagCount` 折成 +N；选项多到一屏铺不下时选它。
+
 ### 特性
 
 - 全选触发器自动计算全选与半选状态。
@@ -816,9 +823,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[复选框（Checkbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

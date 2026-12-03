@@ -2885,6 +2885,13 @@ export default function Demo(): ReactNode {
 - 选择一段起止时，使用[日期范围选择器](./date-range-picker)。
 - 只需要时间时，使用[时间选择器](./time-picker)。
 
+### 相近组件
+
+- [日期字段](./date-field)：只有分段日期框，没有日历钮与浮层，`granularity` 取 `day` 到 `second`；本组件的 `granularity` 取 `day` 到 `year`，时刻靠 `showTime` 的时间列。已知确切日期、只用键盘录入时选它。
+- [日历选择器](./calendar-picker)：日历网格常驻页面，没有输入行，格子里能放日程，没有 `name`、不随表单提交；本组件的日历收在浮层里。页面上要一直看着日历时选它。
+- [日期范围选择器](./date-range-picker)：输入行是起止两组段位，值是两端 `[start, end]`，浮层里是范围日历；本组件的 `multiple` 选的是若干互不相连的日期。要一段连续区间时选它。
+- [时间选择器](./time-picker)：输入行只有时刻段，浮层里是时、分、秒几列，值只有时刻；本组件开 `showTime` 后日历旁多出同样的时间列，值是日期加时刻。只要时刻时选它。
+
 ### 特性
 
 - `granularity` 支持 day / week / month / quarter / year。
@@ -3144,9 +3151,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)
+键盘约定参照 WAI-ARIA APG 模态对话框（Modal Dialog）模式下的[「日期选择对话框」示例](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

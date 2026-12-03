@@ -911,9 +911,15 @@ export default function Demo(): ReactNode {
 ### 何时不用
 
 - 选项超过五六个时，使用[选择器](./select)。
-- 表达的是按钮的按下状态而不是一个字段值，或需要多选时，使用[切换按钮组](./toggle-group)：它是一组可取消、可多选的按钮，没有单选组的语义，也没有滑块。
+- 表达的是按钮的按下状态而不是一个字段值，或需要多选时，使用[切换按钮组](./toggle-group)：它是一组可取消、可多选的按钮，没有滑块。
 - 切换的是同一块区域的几屏内容时，使用[标签页](./tabs)，它管理面板的显隐，不是一个值。
 - 可以多选时，使用[复选框组](./checkbox-group)。
+
+### 相近组件
+
+- [复选框组](./checkbox-group)：同样把选项全部铺开、同样有 `variant="card"`，但可以多选，值是数组，还有全选与 `minSelected` / `maxSelected`；选项可以同时成立时选它。
+- [切换按钮组](./toggle-group)：单选时同样报告为 `radiogroup`，但每项是一颗按钮，缺省可以点掉当前项（`allowEmpty`），多选时每颗按钮报告自己的按下态（`aria-pressed`），也没有滑块；本组件选中后点不掉。工具栏里切换格式、视图时选它。
+- [标签页](./tabs)：`variant="segmented"` 与标签栏看起来相近，但标签页的每一项是 `tab`，各自控制一块 `tabpanel` 的显隐，没有随表单提交的值；切换同一区域的几屏内容时选它。
 
 ### 特性
 
@@ -1005,6 +1011,16 @@ export default function Demo(): ReactNode {
 | --- | --- | --- |
 | `value-change` | `RadioGroupValueChangeDetails` | 选中值变化；detail 为 `{ value: 值 \| null }`，值是 value / collection 里交进来的原值（字符串、数字或对象） |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhRadioGroupRoot` | `default` | — |  |
+| `XhRadioGroupRoot` | `label` | — | 组标题，压过 label。 |
+| `XhRadioGroupRoot` | `item` | `RadioGroupNodeMeta<V>` | 每个条目的文字；不写时用数据里的 label。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -1062,9 +1078,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

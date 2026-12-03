@@ -1345,6 +1345,12 @@ export default function Demo(): ReactNode {
 - 显示人物形象时，使用[头像](./avatar)。
 - 显示矢量图元时，使用[图标](./icon)。
 
+### 相近组件
+
+- [图片预览](./image-viewer)：全屏浮层里看大图，可以缩放、旋转、翻转，`collection` 给一组图时还能翻页；本组件开 `preview` 后点图打开的就是一台图片预览。缩略图墙要自己管一组图与当前下标时直接用它。
+- [头像](./avatar)：表示一个人或组织，加载失败回退到文字或图标；列表、评论里标识身份时选它。
+- [图片裁切](./image-cropper)：在图上框出要保留的区域，值是源图自然像素里的裁切矩形；要让用户裁图时选它。
+
 ### 特性
 
 - 状态通过回调通知；`fallbackDelay` 避免快速加载时回退内容闪烁。
@@ -1456,9 +1462,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

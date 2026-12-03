@@ -1579,6 +1579,15 @@ export default function Demo(): ReactNode {
 - 输入日期或时间时，使用[日期字段](./date-field)、[时间字段](./time-field)。
 - 收集验证码这类定长分段的值时，使用[分格输入](./pin-input)。
 
+### 相近组件
+
+- [密码输入](./password-input)：在密码框外加显隐切换钮、大写锁定提示与强度条；登录、注册的密码框选它。
+- [数字字段](./number-field)：`role="spinbutton"`，方向键与加减钮按 `step` 增减，按 `min` / `max` 与 `precision` 收值；要参与计算的数量、金额选它。
+- [分格输入](./pin-input)：按 `length` 铺出几格、每格一个字符，粘贴整串时按格拆开；本组件的 `mask` 也能排出固定格式，但始终是一个输入框。验证码、一次性密码选它。
+- [就地编辑](./editable)：平时显示为文字，点击、双击或聚焦才换成输入框，提交或取消后回到文字；在标题、表格里改一个短值时选它。
+- [表达式输入框](./expression-input)：边输入边检查，并补全可引用的名字与函数，值是一段表达式；要写公式时选它。
+- [输入组](./input-group)：把静态的前后缀段、一个控件与组尾按钮并成同一块输入面；本组件的 `prefix` / `suffix` 部件只是框内的装饰位。要把单位做成独立的一段、或紧挨一颗按钮时选它。
+
 ### 特性
 
 - `type` 覆盖 `text` / `password` / `email` / `tel` / `url` / `search`。
@@ -1729,9 +1738,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))
+键盘行为沿用 HTML 标准里的[原生文本与搜索输入框](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

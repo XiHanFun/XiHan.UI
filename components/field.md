@@ -316,6 +316,11 @@ export default function Demo(): ReactNode {
 - 不需要可见标签的紧凑控件直接提供 `aria-label`。
 - 需要管理整张表单的值和提交时，使用[表单](./form)。
 
+### 相近组件
+
+- [字段集](./fieldset)：给一组控件一个组名（`legend`），根是原生 `<fieldset>`，`disabled` 一次停用组内全部控件；本组件只给一个控件配标签、说明与错误。几个字段共用一个问句或要整段禁用时选它。
+- [表单](./form)：管理整张表的值、校验、提交与重置；本组件不存值，只负责一个控件的标签与状态关联。多个字段要一起提交、校验时，在外层加它。
+
 ### 特性
 
 - 自动关联标签、说明、错误信息与控件。
@@ -414,9 +419,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

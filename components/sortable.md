@@ -521,7 +521,7 @@ export default function Demo(): ReactNode {
 
 ### 何时使用
 
-- 调整任务、标签页、收藏项或表格列的顺序。
+- 调整任务、收藏项这类列表条目的顺序；标签页与表格列用它们自带的拖动换位。
 - 需要保存用户定义的排列顺序。
 - 看板一类的几个列表之间移动条目，并落在指定位置。
 
@@ -529,6 +529,13 @@ export default function Demo(): ReactNode {
 
 - 数据规则决定顺序时使用普通排序。
 - 条目要落进树的某个节点里、改变层级时使用[树](./tree)的拖放。
+
+### 相近组件
+
+- [穿梭框](./transfer)：在源、目标两栏之间按勾选成批移动条目，值是落在目标栏的 value 数组，给了 `name` 随表单提交，而排序拖的是单个条目、落在指定位置，顺序只由 `ids` 表达，不进表单；在「可选」与「已选」之间挑一批值时选它。
+- [树](./tree)：拖放的节点能落进另一个节点、改变层级，数据是一棵树，而排序的每个列表都是平的，只改先后或换列表；条目有父子关系时选它。
+- [标签页](./tabs)：`reorderable` 让标签本身就能拖动换位，结果经 `onTabMove` 报回；要排的是一排标签页时用这一项，不必另套排序。
+- [表格](./table)：列声明 `reorderable` 后列头带拖拽把手，列就能拖动换位；要排的是表格的列时用这一项，不必另套排序。
 
 ### 特性
 
@@ -647,9 +654,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[键盘接口（Developing a Keyboard Interface）](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

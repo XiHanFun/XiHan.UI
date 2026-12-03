@@ -272,6 +272,12 @@ export default function Demo(): ReactNode {
 - 互斥选择使用[单选组](./radio-group)。
 - 管理一组值时使用[复选框组](./checkbox-group)。
 
+### 相近组件
+
+- [开关](./switch)：`role="switch"`，只有开 / 关两态，可以挂 `loading` 等待异步结果，切换即生效；本组件是 `role="checkbox"`，多一个半选态（`indeterminate`），勾选后随表单一起提交才生效。设置项改了马上生效时选它。
+- [复选框组](./checkbox-group)：一组复选框共用一个数组值，带全选触发器与 `minSelected` / `maxSelected`；本组件只表达一项选没选。一组并列选项时选它。
+- [切换按钮](./toggle)：一颗按钮，报告的是按下态（`aria-pressed`），没有 `name`，不随表单提交；工具栏上的加粗、斜体这类格式钮选它。
+
 ### 特性
 
 - 支持选中、未选中与 `indeterminate` 状态。
@@ -384,9 +390,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[复选框（Checkbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

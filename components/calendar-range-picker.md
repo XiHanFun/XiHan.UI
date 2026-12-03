@@ -1159,6 +1159,11 @@ export default function Demo(): ReactNode {
 - 只选一天或几个不连续的日期时，使用[日历选择器](./calendar-picker)。
 - 需要键入起止日期或放在表单字段中时，使用[日期范围选择器](./date-range-picker)。
 
+### 相近组件
+
+- [日历选择器](./calendar-picker)：同一套网格与粒度，点一格即写值，`multiple` 时可以选若干互不相连的周期；本组件先落起点再落终点，两端都落定才写值。挑单个或零散的几个日期时选它。
+- [日期范围选择器](./date-range-picker)：输入行是起止两组可键入的分段日期框，范围日历收在浮层里、点开才出现，带 `name` / `endName` 随表单提交；本组件常驻页面，没有输入行与 `name`。在表单里录区间时选它。
+
 ### 特性
 
 - 先选起点再选终点：起点只记录在组件内，两端都落定后才写值。
@@ -1219,7 +1224,7 @@ export default function Demo(): ReactNode {
 | `invalid` | `boolean` |  | 校验失败：根节点带 data-invalid。 |
 | `locale` | `string` |  | 决定周首日与月份/星期几的文案，不给按宿主语言，宿主也没有时按 en-US。 |
 | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与热力图同一套写法），非整数向下取整后按 7 取模。 不给按 locale：en-US 从星期日排起，zh-CN 从星期一排起。表头、每行的行首与 Home / End 都跟着它走； 周粒度挑的仍是 ISO 周（星期一到星期日），要让一行正好是一周，写 1。 |
-| `timeZone` | `string` |  | 判定「今天」与格式化文案用的时区，默认取宿主本地时区。 |
+| `timeZone` | `string` |  | 判定「今天」用的时区：今天的标记、没有值时首屏落在哪个月都按它算，默认取宿主本地时区。 |
 | `disabled` | `boolean` |  | 整张日历禁用：翻月按钮转原生 disabled，格子全转 aria-disabled，键盘与点击都不改值。 |
 | `readOnly` | `boolean` |  | 只读：翻月与移动焦点照常，只是选不动值。 |
 | `weekdayFormat` | `CalendarWeekdayFormat` |  | 表头缩写粒度，默认 narrow：中文是「一 二 三」、英文是「M T W」，七列在日期格的宽度里不挤； short（「周一」「Mon」）几乎占满格宽，七列挨在一起读不开。全称始终给读屏用。 |
@@ -1287,9 +1292,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)
+键盘约定参照 WAI-ARIA APG 模态对话框（Modal Dialog）模式下的[「日期选择对话框」示例](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -269,6 +269,12 @@ export default function Demo(): ReactNode {
 - 可拖动分栏使用[分栏](./splitter)。
 - 侧栏导航内容使用[侧栏导航](./side-nav)。
 
+### 相近组件
+
+- [容器](./container)：只是一块居中限宽的版心，不分区、没有侧栏，而布局分出页头、侧栏、内容、页脚四个区，侧栏能折叠、能随断点自动收起；只要正文对齐到同一条左右边线时选它，它通常放进布局的内容区。
+- [分栏](./splitter)：面板之间的分隔条可以拖、可以用方向键推，相邻两块此消彼长，比例按百分比记，经 `onSizesChangeEnd` 保存，而布局的侧栏只在展开宽与折叠宽两档之间切换；面板宽度要由用户自己拖时选它。
+- [抽屉](./drawer)：模态时陷住焦点、锁住页面滚动，读屏把它当对话框，而布局的 `siderPresentation="sheet"` 只是在窄屏上把侧栏盖在内容上，遮罩或 Escape 收起，不是模态；窄屏导航要作为一层模态面板打开时选它。
+
 ### 特性
 
 - 页头、侧栏、内容和页脚均可选。
@@ -359,9 +365,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

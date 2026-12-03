@@ -311,6 +311,10 @@ export default function Demo(): ReactNode {
 - 复制少量文字时，使用[剪贴板](./clipboard)。
 - 接收用户文件时，使用[文件上传](./file-upload)。
 
+### 相近组件
+
+- [剪贴板](./clipboard)：把纯文本写进系统剪贴板，旁边留一个只读输入框供核对，复制结果经 `role="status"` 读给读屏，而下载触发器写出的是文件，内容可以是 Blob、也可以点击时才取；内容是一段要粘贴到别处的命令、链接或密钥时选它。
+
 ### 特性
 
 - `preparing` 期间阻止重复触发，在途表现与[进行中的按钮](./button#特性)相同。
@@ -416,9 +420,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -413,6 +413,11 @@ export default function Demo(): ReactNode {
 - 表格列宽使用[表格](./table)内置调整。
 - 可拖动浮窗使用[浮动面板](./floating-panel)。
 
+### 相近组件
+
+- [分栏](./splitter)：分隔条夹在相邻两块面板之间，一块变大相邻的就变小，尺寸按百分比记，而可调容器只改自己这一块的宽高，可以从八个方向拖、能锁宽高比，旁边的内容不跟着让；两块区域此消彼长时选它。
+- [浮动面板](./floating-panel)：浮在页面之上，能移动也能改尺寸，还有收拢与铺满两种窗口形态，而可调容器留在文档流里，只改尺寸、不改位置；要一块可以拖着走的悬浮窗时选它。
+
 ### 特性
 
 - 支持八个方向的调整把手。
@@ -524,9 +529,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[窗口分隔条（Window Splitter）模式](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

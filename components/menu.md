@@ -601,6 +601,13 @@ export default function Demo(): ReactNode {
 - 一两个主要操作直接使用[按钮](./button)。
 - 站点主导航使用[导航菜单](./navigation-menu)。
 
+### 相近组件
+
+- [上下文菜单](./context-menu)：条目与菜单同一套（`menuitem`、勾选项、单选项、分组），但没有可见的触发器，由右键、长按、菜单键或 Shift+F10 在指针位置打开；命令针对的是指针下的某个对象（文件、表格行、画布元素）时选它。
+- [菜单栏](./menubar)：一排常驻的顶级入口（`role="menubar"`），左右方向键在入口之间走，展开着一张时左右键直接切到相邻那张，而菜单只有一个触发器；桌面应用式的「文件、编辑、视图」整排命令时选它。
+- [导航菜单](./navigation-menu)：入口按披露模式展开面板，面板里是普通链接，Tab 可以一个个经过，当前页带 `aria-current`，而菜单里是执行动作的 `menuitem`，焦点靠方向键在条目间走；入口通向别的页面时选它。
+- [选择器](./select)：选定的值显示在触发器上，并经表单影子随表单提交，而菜单条目是命令，选中即发 `onItemSelect` 并收起；要从一列选项里定下一个值时选它。
+
 ### 特性
 
 - 同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。`item-prefix` 插槽也落在这一格、压过 `icon`。
@@ -817,9 +824,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[菜单按钮（Menu Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

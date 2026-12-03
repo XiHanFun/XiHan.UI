@@ -1065,6 +1065,11 @@ export default function Demo(): ReactNode {
 - 需要从固定的整点或半点中选择时，使用[时间选择器](./time-picker)。
 - 需要日期时，使用[日期字段](./date-field)。
 
+### 相近组件
+
+- [时间选择器](./time-picker)：输入行同样是分段时间框，另带时钟钮与分列浮层，按 `timeStep` 列出可选档位，可以 `multiple` 多选、给 `presets` 快捷项；本组件只能逐段键入。可选时间是离散档位或要限制时段时选它。
+- [日期字段](./date-field)：逐段录入日期，`granularity` 取 `hour` / `minute` / `second` 时连日期带时刻一起录；值里要有日期时选它。
+
 ### 特性
 
 - `hourCycle` 切换 12 / 24 小时制，12 小时制时自动增加上下午段位。
@@ -1195,9 +1200,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[数值调节钮（Spinbutton）模式](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

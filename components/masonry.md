@@ -311,6 +311,11 @@ export default function Demo(): ReactNode {
 - 单轴排列使用[弹性布局](./flex)。
 - 大量数据使用[虚拟滚动](./virtualizer)。
 
+### 相近组件
+
+- [栅格](./grid)：每行对齐，格子能跨列跨行，项按书写顺序排、焦点顺序稳定，而瀑布流按最短列落位，会改动 DOM 顺序；项要对齐成行、或顺序有意义时选它。
+- [虚拟滚动](./virtualizer)：只挂载视口附近的条目，`lanes` 也能排成多列，但条目按下标轮流落到各列、不找最短列，而瀑布流把每一项都挂进 DOM 再按列分配；条目上千、DOM 节点成了瓶颈时选它。
+
 ### 特性
 
 - 默认按最短列排列，也支持按顺序逐列填充。
@@ -364,9 +369,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

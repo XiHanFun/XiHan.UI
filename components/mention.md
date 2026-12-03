@@ -1212,6 +1212,11 @@ export default function Demo(): ReactNode {
 - 整个输入框的值就是选中项时，使用[组合框](./combobox)。
 - 只补全普通词汇时，使用[组合框](./combobox)或原生自动补全。
 
+### 相近组件
+
+- [组合框](./combobox)：输入框里的字只是检索词，值是选中的那一项或几项；本组件的值是整段正文，候选只在打出 `triggerPrefix` 后弹出，选中后作为引用插进正文，`api.mentions` 列出正文里仍完整的引用。从清单里挑一个值填进字段时选它。
+- [表达式输入框](./expression-input)：补全插进的是表达式里的名字与函数，值是一段要被检查的公式；本组件插进的是自然语言里的引用。要写公式时选它。
+
 ### 特性
 
 - 输入框缺省单行，与其他输入控件使用同一档行高与内衬；`input` 部件写 `as="textarea"`（不写结构时开 `multiline`）即多行形态，正文可以换行，候选浮层锚在这条提及的前缀处、随前缀所在的行与列落位，单行时贴着整个输入框。
@@ -1398,9 +1403,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

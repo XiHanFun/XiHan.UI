@@ -724,6 +724,11 @@ export default function Demo(): ReactNode {
 - 一组互斥选项需要用户选一个时，使用[单选组](./radio-group)，一行短选项可用它的 `variant="segmented"`。
 - 只是把一排标签排开、不接键盘时，用[弹性布局](./flex)包一层即可。
 
+### 相近组件
+
+- [标签](./tag)：单个标签自己不接焦点，`closable` 时每颗关闭按钮各占一个 Tab 停靠点，也没有选中；本组件把一排标签收成一个 Tab 停靠点（`role="grid"`），方向键逐个移动，可以选中与移除。只摆一两个不交互的标签时选它。
+- [标签输入](./tags-input)：带输入框，回车或分隔符把输入变成新标签，值是用户写出来的字符串；本组件只操作已有的一排标签，不能新增。让用户自己录入关键词时选它。
+
 ### 特性
 
 - `selectionMode` 三档：`none` 只是标记、`single` 单选、`multiple` 可多选。
@@ -874,9 +879,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的数据网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -619,6 +619,11 @@ export default function Demo(): ReactNode {
 - 页面骨架使用[布局](./layout)的固定能力。
 - 返回顶部操作使用[回到顶部](./back-top)。
 
+### 相近组件
+
+- [浮动按钮](./float-button)：从一开始就脱离文档流、贴在视口一角，可以展开一组动作、可以拖动，而固钉把页面里原有的一块内容留在原处，滚过阈值才固定，固定时保留原来的占位；要的是一颗常驻视口角落的操作入口时选它。
+- [布局](./layout)：`headerFixed` / `siderFixed` 让整页的页头与侧栏吸在滚动容器上沿，而固钉针对页面里任意一块内容，按 `offsetTop` / `offsetBottom` 定位并经 `onAffixChange` 报出吸附状态；固定的是整页的页头或侧栏时选它。
+
 ### 特性
 
 - 固定时保留原始占位，避免页面跳动。
@@ -706,9 +711,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

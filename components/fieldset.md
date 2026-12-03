@@ -548,6 +548,12 @@ export default function Demo(): ReactNode {
 - 需要整表的值管理与校验时，外层使用[表单](./form)，字段集只负责分组。
 - 只在视觉上分段、没有共同的组名与禁用语义时，使用[分隔线](./separator)或[卡片](./card)。
 
+### 相近组件
+
+- [表单字段](./field)：给一个控件接标签、说明与错误；本组件给一组控件接组名，组名由原生 `<legend>` 提供，禁用与无效沿整组下发。只有一个控件时选它。
+- [表单](./form)：存值、校验、提交与重置；本组件不存值，只分组并下发禁用与无效。要管整张表的值时，把它放在外层。
+- [卡片](./card)：只画一块有边界的面，组内控件不会因此禁用，读屏也不读组名；只要视觉上的分块时选它。
+
 ### 特性
 
 - `disabled` 落为原生 `fieldset[disabled]`，同时作为作用域配置压进子树：组内组件库的控件各自拿到 `disabled`，不可聚焦、不可编辑、不参与提交，禁用面也一起到位，不需要逐个控件接线。组内的[字段](./field)同样拿到 `disabled`，标题与说明随控件一起变淡。作者自己写的 `div` 型交互节点不在原生 `fieldset[disabled]` 的管辖内，需要各自接 `disabled`。
@@ -638,9 +644,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)
+键盘行为沿用 HTML 标准里的[原生 `<fieldset>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

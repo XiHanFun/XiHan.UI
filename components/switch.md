@@ -897,8 +897,13 @@ export default function Demo(): ReactNode {
 
 ### 何时不用
 
-- 值需要随表单一起提交时，使用[复选框](./checkbox)，它是表单控件的原生语义。
+- 改动要等整张表单提交时才生效、而不是切换即生效时，使用[复选框](./checkbox)。
 - 工具栏上的格式按钮使用[切换按钮](./toggle)。
+
+### 相近组件
+
+- [复选框](./checkbox)：`role="checkbox"`，多一个半选态（`indeterminate`），勾选后随表单一起提交才生效；本组件是 `role="switch"`，只有开 / 关两态，切换即生效，可以挂 `loading` 等待异步结果。要与其他字段一起提交、或要表达部分选中时选它。
+- [切换按钮](./toggle)：一颗按钮的按下态（`aria-pressed`），没有轨道与滑块，也没有 `name`；工具栏里的格式钮、视图开关选它。
 
 ### 特性
 
@@ -1006,9 +1011,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/switch/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[开关（Switch）模式](https://www.w3.org/WAI/ARIA/apg/patterns/switch/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -299,6 +299,11 @@ export default function Demo(): ReactNode {
 - 页面已有固定[工具栏](./toolbar)时。
 - 操作数量较多时，使用[菜单](./menu)或抽屉。
 
+### 相近组件
+
+- [回到顶部](./back-top)：只做一件事，滚过 `visibilityHeight`（缺省 200px）才出现，点下滚回顶部，可以指定滚动容器，而浮动按钮常驻视口一角、能展开一组动作、能拖动；只需要返回顶部时选它，它也可以作为浮动按钮展开组里的一项。
+- [固钉](./affix)：让页面里原有的一块内容滚过阈值后才固定，并留下原来的占位，而浮动按钮从一开始就脱离文档流贴在视口角上；要固定的是现成的操作栏、提交栏或目录时选它。
+
 ### 特性
 
 - 支持四个视口角与安全区偏移。
@@ -422,9 +427,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

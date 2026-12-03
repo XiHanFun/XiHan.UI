@@ -1294,6 +1294,12 @@ export default function Demo(): ReactNode {
 - 内容是页面主流程的一部分时，直接展开在页面内。
 - 内容很长或是完整表单时，使用[抽屉](./drawer)或单独页面。
 
+### 相近组件
+
+- [抽屉](./drawer)：同样缺省模态、同样是 `dialog` / `alertdialog`，但从屏幕的一边滑出，`resizable` 时能拖动改厚度，`contained` 时挂在局部容器里，而对话框居中浮起，可以拖动、可以全屏；内容较长（完整表单、详情），又要留在当前上下文里时选它。
+- [弹出确认](./popconfirm)：贴在触发器旁的非模态气泡，不陷焦点、不锁滚动，只有标题、说明与确定、取消两颗钮，`onConfirm` 返回 thenable 即挂起等待，而对话框居中、缺省模态，正文可以放完整说明；影响有限、触发器就在近处的操作只需就近确认一句时选它。
+- [浮动面板](./floating-panel)：非模态，不夺取焦点，能移动、改尺寸、收拢与铺满，层外交互也不收起，位置与尺寸经回调可以保存，而对话框缺省模态，不能改尺寸，也不能收拢；面板要长时间开着、一边看页面一边操作时选它。
+
 ### 特性
 
 - `modal` 决定是否锁住下层：非模态不创建遮罩，页面仍可点击、聚焦和滚动；展开期间切换会同步更新这些约束。
@@ -1456,9 +1462,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

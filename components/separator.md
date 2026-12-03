@@ -215,6 +215,10 @@ export default function Demo(): ReactNode {
 - 只需留白时使用间距。
 - 每项都需要分隔时优先调整列表结构。
 
+### 相近组件
+
+- [弹性布局](./flex)：`split` 分隔符铺在子项之间的每道缝里，恒带 `aria-hidden`、不带文字，而分隔线是单独的一条，不是装饰时以 `role="separator"` 报给读屏，还能带分组标题；一排子项之间只要统一的装饰竖线时选它。
+
 ### 特性
 
 - 支持水平和垂直方向。
@@ -268,9 +272,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/separator/)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`separator` 角色](https://www.w3.org/TR/wai-aria-1.2/#separator)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

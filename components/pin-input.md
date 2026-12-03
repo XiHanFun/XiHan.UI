@@ -906,6 +906,11 @@ export default function Demo(): ReactNode {
 - 长度不固定或较长时，使用[文本字段](./text-field)。
 - 输入密码时，使用 `type="password"` 的文本输入，密码管理器能识别它。
 
+### 相近组件
+
+- [文本字段](./text-field)：一个输入框，`mask` 也能排出固定格式，长度可以不固定；本组件按 `length` 铺出几格、每格一个字符，按顺序逐格录入，粘贴整串时按格拆开。一般的文本与编号选它。
+- [密码输入](./password-input)：长度不定的密码，带显隐切换、大写锁定提示与强度条；登录与注册的密码选它。
+
 ### 特性
 
 - 按顺序录入：焦点落在第一个空格上，尚未轮到的格子既不可点击、也不是 Tab 停靠点；回退修改已填的格子照常可用，填满之后任一格都可修改。值被外部整份改写（如提交失败后清空）时，焦点若在组内即回到第一个空格。`readOnly` 与 `disabled` 不设此限制。
@@ -1028,9 +1033,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#textbox)
+键盘行为沿用 HTML 标准里的[原生文本与搜索输入框](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

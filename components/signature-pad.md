@@ -849,6 +849,10 @@ export default function Demo(): ReactNode {
 - 需要打字签名或姓名核对时，属于一行文本，使用[文本字段](./text-field)。
 - 需要在图片上圈画批注时，本组件只绘制自己的画布，不承载底图。
 
+### 相近组件
+
+- [文件上传](./file-upload)：提交用户手上已有的文件，包括签名的扫描件或图片；本组件让人当场用指针书写，值是逐笔的点，可导出 SVG。签名图片已经存在时选它。
+
 ### 特性
 
 - 笔迹是 SVG 填充路径，放大不模糊；每一笔是同一条路径上的一条子路径。
@@ -989,9 +993,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

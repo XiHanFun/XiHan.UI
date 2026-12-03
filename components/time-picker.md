@@ -2631,6 +2631,12 @@ export default function Demo(): ReactNode {
 
 - 任意时间都可以、用户直接键入时，使用[时间字段](./time-field)。
 
+### 相近组件
+
+- [时间字段](./time-field)：只有分段时间框，没有浮层，不按 `timeStep` 分档，也没有多选；已知确切时刻、键入比挑选更快时选它。
+- [时间范围选择器](./time-range-picker)：起止两组段位，浮层里两组时间列并排，值是两端 `[start, end]`，终点以起点为下界；要一段时段时选它。
+- [日期选择器](./date-picker)：开 `showTime` 后日历旁多出同样的时间列，值是日期加时刻；时刻要连同日期一起选时选它。
+
 ### 特性
 
 - 分钟列会随已选的小时再按 `min` / `max` 裁一次。
@@ -2857,9 +2863,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

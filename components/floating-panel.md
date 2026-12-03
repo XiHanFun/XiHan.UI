@@ -876,6 +876,13 @@ export default function Demo(): ReactNode {
 - 挂在某个元素旁、点击他处即收起时，使用[气泡卡片](./popover)。
 - 只是把一块区域分成可拖动的几片时，使用[分栏](./splitter)。
 
+### 相近组件
+
+- [对话框](./dialog)：`draggable` 时同样能挪动，但缺省模态，陷住焦点、锁住滚动，不能改尺寸，也不能收拢，而浮动面板是 `aria-modal="false"` 的面板，不夺取焦点；必须先处理完才能回到页面时选它。
+- [抽屉](./drawer)：贴着屏幕一边滑出，位置由 `placement` 定、不能挪，`resizable` 时只改朝向页面那条边的厚度；整块面板从边缘出来时选它。
+- [气泡卡片](./popover)：贴着触发器或锚点定位，点到层外即收起，而浮动面板停在用户放的位置、层外交互不收起；内容只是挂在某个元素旁的一小块时选它。
+- [可调容器](./resizable)：留在文档流里，只改尺寸、不改位置，也不浮在页面之上；只要让页面里的某块区域能调宽高时选它。
+
 ### 特性
 
 - 三种形态：常规、收拢（只留标题栏）、铺满（占满视口），由 `windowState` 一个值表达，可受控。
@@ -1033,9 +1040,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

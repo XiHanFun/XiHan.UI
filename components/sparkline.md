@@ -620,6 +620,11 @@ export default function Demo(): ReactNode {
 - 要比较几组数的大小而不是各自的走势：并排的迷你图各自缩放，高的那张不代表数更大，改用直角坐标图把它们画在同一根数值轴上。
 - 单值对量程（完成度、容量占用）：使用[进度条](./progress)。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：有坐标轴、图例与提示框，可以悬停、用键盘逐点浏览，几个系列共用同一根数值轴；本组件没有这些，读屏只报告为一张图（`role="img"`），高度缺省一行字高、随文排版。要读出具体的值时选它。
+- [统计数值](./statistic)：一个数加标签、前后缀与涨跌；本组件给的是一组数的走势。指标卡里给出当前值时选它，常与本组件并排。
+
 ### 特性
 
 - 入场、过渡开关、语气色与涨跌色等共用行为见[图表共用约定](../guide/charts)，下面只写迷你图自己的部分。
@@ -673,7 +678,7 @@ export default function Demo(): ReactNode {
 | `tone` | `Tone` |  | 语气，缺省 neutral：线与柱取弱化色、标记取品牌色；其余语气整条取语气色。 |
 | `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式：摘要里的数值用它写。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时折线从头描到尾、柱从基线长出，数据变化时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `translations` | `Partial<SparklineTranslations>` |  |  |
 
 ### 状态
@@ -707,9 +712,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

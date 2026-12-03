@@ -1221,6 +1221,12 @@ export default function Demo(): ReactNode {
 - 只确认一件事时，使用[对话框](./dialog)或[弹出确认](./popconfirm)。
 - 内容需要与页面主体对照查看时，并排展开，不遮挡。
 
+### 相近组件
+
+- [对话框](./dialog)：同一套模态与焦点规则，但居中浮起，宽度按 `size` 档封顶，能拖动、能全屏，而抽屉贴着屏幕的一边滑出；内容短、只需用户做一个决定时选它。
+- [浮动面板](./floating-panel)：非模态，能移动、改尺寸、收拢与铺满，位置与尺寸由用户决定，而抽屉固定在 `placement` 那一边滑出、不能挪；面板要像一扇小窗一样被用户摆放时选它。
+- [布局](./layout)：`siderPresentation="sheet"` 在窄屏上把侧栏盖在内容上，遮罩或 Escape 收起，但不是模态，侧栏节点与状态始终留在骨架里；窄屏下的侧栏只是骨架的一部分、不必当成一层模态面板时选它。
+
 ### 特性
 
 - `placement` 决定滑出方向；`contained` 让它只占据某个容器而不是整个视口。
@@ -1387,9 +1393,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

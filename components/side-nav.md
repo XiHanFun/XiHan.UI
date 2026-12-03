@@ -1442,6 +1442,12 @@ export default function Demo(): ReactNode {
 - 顶部横向导航，使用[导航菜单](./navigation-menu)。
 - 文件或组织结构，使用[树](./tree)。
 
+### 相近组件
+
+- [导航菜单](./navigation-menu)：顶部横排的一级入口，悬停或聚焦展开一块面板，面板里最多再展开一枝子级，而侧栏导航竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏；门户、文档站这类顶部导航时选它。
+- [树](./tree)：`role="tree"`，节点可以单选、多选、懒加载子级、拖放换位，表达的是数据本身的层级，而侧栏导航是 `navigation` 地标里的一组链接，选中一项就是去到一页；层级是要浏览或编辑的数据（文件、组织）时选它。
+- [锚点](./anchor)：只在一页之内按滚动位置高亮当前章节，点链接是滚过去，而侧栏导航在页面之间切换；给一篇长页面做章节目录时选它。
+
 ### 特性
 
 - 当前项铺品牌淡底行面、字取淡底前景，不另画指示条；通往当前项的展开分支只落与悬停同档的中性面。
@@ -1682,9 +1688,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)
+键盘约定参照 WAI-ARIA APG 展开收起（Disclosure）模式下的[「导航菜单式展开收起」示例](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

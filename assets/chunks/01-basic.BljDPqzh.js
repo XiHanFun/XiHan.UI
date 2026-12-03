@@ -1,0 +1,1 @@
+import{Lt as e,Zt as t,at as n,ft as r,lt as i,ut as a,wt as o}from"./framework.DRrn0GJI.js";import{Uh as s,y as c,zp as l}from"./theme.ZDO4BHJS.js";var u=`XiHan.UI`,d=r({__name:`01-basic`,setup(r){return(r,d)=>(o(),n(t(l),{data:u,"file-name":`xihan-ui.txt`},{default:e(()=>[a(t(s),{icon:t(c)},null,8,[`icon`]),d[0]||=i(` 下载文件 `,-1)]),_:1}))}});export{d as default};

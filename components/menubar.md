@@ -542,6 +542,12 @@ export default function Demo(): ReactNode {
 - 单个入口使用[菜单](./menu)。
 - 窄屏和触摸优先界面不适合菜单栏。
 
+### 相近组件
+
+- [菜单](./menu)：只有一个触发器、展开一张菜单，条目与菜单栏里的同一套；命令只需要一处入口时选它。
+- [导航菜单](./navigation-menu)：同样是一排顶部入口，但悬停或聚焦等过 `openDelay` 就展开，面板里是导航链接，Tab 可以走进面板，而菜单栏点按或按方向键才展开，面板是 `role="menu"` 的命令，Tab 一按即收起菜单离开；入口通向别的页面时选它。
+- [工具栏](./toolbar)：一排直接可按的控件（`role="toolbar"`），按下即执行，而菜单栏的每个入口都展开一张下拉菜单；命令不多、要一键直达时选它。
+
 ### 特性
 
 - 同一时间只展开一个顶层菜单。
@@ -756,9 +762,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[菜单与菜单栏（Menu and Menubar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

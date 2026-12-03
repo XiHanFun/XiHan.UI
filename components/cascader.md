@@ -1611,6 +1611,11 @@ export default function Demo(): ReactNode {
 - 单层选项使用[选择器](./select)。
 - 主要通过关键词查找时使用[组合框](./combobox)。
 
+### 相近组件
+
+- [树选择](./tree-select)：浮层里是一棵可展开的树（`role="tree"`），叶子可以落在任意深度，值是节点自己的值；本组件按层分列展开，值是从第一层到末级的整条路径（`['zhejiang', 'hangzhou']`）。层级深浅不一时选它。
+- [选择器](./select)：选项只有一层，条目可以分组，值是选项自身；本组件的每一列都是上一列选中项的子级。选项没有上下级关系时选它。
+
 ### 特性
 
 - `changeOnSelect` 允许选择中间层。
@@ -1868,9 +1873,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -332,6 +332,11 @@ export default function Demo(): ReactNode {
 - 按行列排列子项使用[栅格](./grid)。
 - 只限制一段说明文字的行宽时，使用[排印](./typography)自带的行宽上限。
 
+### 相近组件
+
+- [布局](./layout)：搭的是整页骨架，分出页头、侧栏、内容、页脚四个区，侧栏能折叠，视口窄于 `siderBreakpoint` 时自动收起，而容器只是一块按 `maxWidth` 档居中限宽的盒子，不分区；要搭整页骨架时选它，版心再放进它的内容区。
+- [排印](./typography)：根上给正文封了一个以字符宽度计的行宽上限（皮肤槽 `--xh-typography-measure`），只管一段文字读起来不过长，而容器按断点档限的是整块版心、不管里面放什么；只是一段说明文字嫌行太长时选它。
+
 ### 特性
 
 - `maxWidth` 取 `sm` / `md` / `lg` / `xl` 四档，与同名断点同宽；`full` 不限宽，只保留左右内衬。缺省 `lg`。
@@ -391,9 +396,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

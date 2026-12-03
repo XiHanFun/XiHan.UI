@@ -3845,6 +3845,11 @@ export default function Demo(): ReactNode {
 - 候选很少时，使用[复选框组](./checkbox-group)。
 - 只需要选中不需要对照时，使用[选择器](./select)的多选。
 
+### 相近组件
+
+- [复选框组](./checkbox-group)：在一列里直接勾选，选中值就是勾上的那些，没有「移到另一侧」这一步；本组件左右两栏，勾选只用于搬动，目标侧的值才随表单提交。候选少、不需要对照时选它。
+- [选择器](./select)：`multiple` 时选项收进浮层，已选项在触发器里排成标签，看不到未选的全集；只要选中、不需要对照未选与已选时选它。
+
 ### 特性
 
 - 两栏都可搜索，`filter` 可自定义匹配规则。搜索框与命令面板、级联选择的搜索框同一种写法：控件高与字号随尺寸档，只画一道面内分隔的下划线，聚焦不画环（插入符就是焦点指示），占位文字与其它字段同一支前景。
@@ -4037,9 +4042,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

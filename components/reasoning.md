@@ -791,6 +791,11 @@ export default function Demo(): ReactNode {
 - 展示一次工具调用时，使用[工具调用](./tool-call)，两者共用同一台状态机但正文形态不同。
 - 内容不是散文而是结构化数据时，属于工具调用的参数与结果。
 
+### 相近组件
+
+- [工具调用](./tool-call)：同一台状态机，自动开合的规则相同（运行时展开、结束收起、手动操作过一次即停用），但开关行多出状态与摘要位，正文是参数、结果与错误，开关与详情之间还常驻一个审批位，而思考过程的正文是一段散文；展示的是一次具体的工具执行时选它。
+- [折叠区域](./collapsible)：普通的展开与收起，开合只听用户与宿主，不会在运行时自动展开、结束时自动收起；内容不是边生成边显示的推理时选它。
+
 ### 特性
 
 - 自动开合与[工具调用](./tool-call)是同一台状态机：锁存依靠转移的放置位置，不依靠布尔位，用户点击过一次之后阶段变化就不再触发自动开合。
@@ -904,9 +909,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -967,6 +967,14 @@ export default function Demo(): ReactNode {
 - 每条有多个字段需要按列对照时，使用[表格](./table)。
 - 条目可选时，使用[列表框](./listbox)。
 
+### 相近组件
+
+| 组件 | 交互 / 语义 | 适合 |
+| --- | --- | --- |
+| [列表框](./listbox) | `listbox` / `option`，条目可以单选、多选，整组一个 Tab 位、方向键移动；本组件不可选，也没有键盘模型 | 条目要被选中 |
+| [网格列表](./grid-list) | `grid` / `row` / `gridcell`，每行能选中、触发主操作，还能放独立按钮，整组一个行级 Tab 位 | 行既要选又要操作 |
+| [表格](./table) | 字段按列对齐，有列头、排序与筛选 | 每条字段多、要按列比较 |
+
 ### 特性
 
 - 六个部件都可选。
@@ -1031,9 +1039,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

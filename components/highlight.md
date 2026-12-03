@@ -384,9 +384,14 @@ export default function Demo(): ReactNode {
 - 需要富文本或代码着色时，使用[代码视图](./code-view)。
 - 强调一段固定内容时，使用[排印](./typography)的 `strong`。
 
+### 相近组件
+
+- [排印](./typography)：`mark` 给作者指定的整段文字加标记底，`variant="strong"` 加重，标哪里由作者写死；本组件按 `keyword` 在 `text` 里查命中，只把命中的片段放进 `mark` 部件，`caseSensitive` 决定是否区分大小写。正文里固定的重点选它。
+- [代码视图](./code-view)：按语言（`lang`）给源码着色，带行号、指定行高亮与折叠；本组件只标关键词命中，不做语法着色。展示代码时选它。
+
 ### 特性
 
-- `text` 接受单个词或一组词。
+- `keyword` 接受单个词或一组词。
 - `caseSensitive` 决定是否区分大小写。
 - 命中片段落在 `mark` 部件上，样式归皮肤。
 - `tone` 决定命中片段的颜色族，落在 `root` 上：一段内有多个命中，语气是整段的属性。
@@ -437,9 +442,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

@@ -720,6 +720,11 @@ export default function Demo(): ReactNode {
 - 用户需要自行输入并累积多个值时，使用[标签输入](./tags-input)，它自带输入框与增删逻辑。
 - 整条页面级提示使用[警告提示](./alert)。
 
+### 相近组件
+
+- [徽标](./badge)：附着在别的元素上的计数（`count`）或圆点（`dot`），报告发生了什么，不能移除；本组件独立成块，表示对象是什么，`closable` 时可以移除。未读数、在线状态选它。
+- [标签组](./tag-group)：把一排标签收成一个 Tab 停靠点，方向键逐个移动，可以选中与移除；本组件单独使用时自己不接焦点，关闭按钮各占一个 Tab 位。一排要用键盘逐个操作的标签选它。
+
 ### 特性
 
 - 形态、语气、尺寸三轴与其他组件同源。四种形态是 solid / subtle / outline / ghost：默认与 subtle 使用 M1 compact surface，solid 强调身份，outline 只保留轮廓，ghost 完全融入父表面。语气挂在显式形态之下；不写 `variant` 时保持中性 M1。尺寸档走间距、字号与行框，不占控件行高；同档标签有无关闭按钮高度一致，默认档放进默认档控件的行高内不撑高。默认档（26px）高于 14px 正文行（21px）：随文排版、紧凑表格的状态列、下拉候选中的标签写 `size="sm"`（22px）。
@@ -815,9 +820,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

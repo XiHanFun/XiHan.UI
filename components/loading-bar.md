@@ -789,6 +789,11 @@ export default function Demo(): ReactNode {
 - 进度确定且用户关心具体数值时，使用[进度条](./progress)。
 - 局部区域加载时，使用[骨架屏](./skeleton)或[加载指示器](./spinner)。
 
+### 相近组件
+
+- [进度条](./progress)：放在内容里，有线形、环形、仪表盘三种形态，值由宿主给出，可以显示数值，还能改报一个量（`semantics="meter"`）配分段、目标与刻度，而加载条是贴在页面或容器顶边的一条细线，不确定进度时自行爬升（`trickle`），`loading` 写回 false 后走满淡出；用户关心具体完成了多少时选它。
+- [加载指示器](./spinner)：一枚转圈，`role="status"`，`overlay` 时盖住一块内容并让它 `aria-busy`，`delay` 内不露面，而加载条表达的是整页或整个容器在导航、刷新；等待的是页面里某一块内容时选它。
+
 ### 特性
 
 - 未提供确定进度时自动爬升（`trickle`）：先快后慢，不到 100%，收到完成信号后补满。
@@ -895,9 +900,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#progressbar)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`progressbar` 角色](https://www.w3.org/TR/wai-aria-1.2/#progressbar)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

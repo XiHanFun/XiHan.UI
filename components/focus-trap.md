@@ -240,6 +240,11 @@ export default function Demo(): ReactNode {
 - 对话框、抽屉、模态气泡卡片已经陷住焦点，不要再套一层：用[对话框](./dialog)、[抽屉](./drawer)。
 - 只想让一组控件用方向键切换：那是集合导航，用[工具栏](./toolbar)或[单选组](./radio-group)。
 
+### 相近组件
+
+- [对话框](./dialog)：模态时同样把焦点圈在面板里，另外还画遮罩、锁住页面滚动、让背景失活、按 Escape 关闭，而焦点圈定只管焦点的进出与归还，不藏背景、不锁滚动、不收 Escape；要一层完整的模态面板时选它。
+- [工具栏](./toolbar)：roving tabindex 让一组控件只占一个 Tab 位、方向键在组内移动，Tab 照常走出去，而焦点圈定让 Tab 在区域两端回绕、出不去；只想收拢一组控件的 Tab 序列、不想困住焦点时选它。
+
 ### 特性
 
 - 激活时焦点移到第一个可聚焦元素，一个都没有时落到区域本身；`autoFocus` 为 false 时不挪，等焦点进来再陷住。
@@ -312,9 +317,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

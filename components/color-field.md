@@ -482,6 +482,12 @@ export default function Demo(): ReactNode {
 - 只从几个固定颜色中选一个时，使用[颜色色块选择器](./color-swatch-picker)。
 - 只展示不编辑时，使用[颜色色块](./color-swatch)。
 
+### 相近组件
+
+- [颜色选择器](./color-picker)：浮层里有二维取色区、色相与透明度滑块，还可以配预设色板与最近使用的颜色，看着颜色挑；本组件只是一行输入框，失焦或回车时按 `format` 解析并规范颜色串，框首一块色块预览。用户不知道颜色串时选它。
+- [颜色色块选择器](./color-swatch-picker)：只能在给定的几块颜色里点一个（`role="radiogroup"`），不能键入；颜色只许取自一套固定色板时选它。
+- [文本字段](./text-field)：也能录颜色串，但不解析、不规范写法，无法提交的输入也不会标为无效，没有色块预览；值只是一段普通文字时选它。
+
 ### 特性
 
 - 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()` 与 `oklch()`，不支持颜色关键字；`format` 可取 hex / rgba / hsla / oklch。
@@ -610,9 +616,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))
+键盘行为沿用 HTML 标准里的[原生文本与搜索输入框](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

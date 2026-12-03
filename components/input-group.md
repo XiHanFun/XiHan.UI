@@ -350,6 +350,11 @@ export default function Demo(): ReactNode {
 - 组合并列操作时，使用[按钮组](./button-group)。
 - 仅排列控件时，使用布局组件。
 
+### 相近组件
+
+- [按钮组](./button-group)：把几颗按钮并成一排，每颗是独立的动作，中间没有输入控件；本组件把静态的前后缀、一个输入控件与组尾按钮并成同一块输入面，聚焦时整组换描边。并列几个操作时选它。
+- [文本字段](./text-field)：自带 `prefix` / `suffix`，货币符、单位或图标放在框内即可；本组件把前后缀做成与控件相接的独立一段，中间也可以是数字字段或选择器。只要框内一个小装饰时选它。
+
 ### 特性
 
 - 所有内容共享一个背景与外轮廓，聚焦时整组换成承载面与聚焦描边。
@@ -402,9 +407,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

@@ -1138,6 +1138,11 @@ export default function Demo(): ReactNode {
 - 信息重要到不能错过时，写在界面上，不放进悬停。
 - 触摸设备是主要场景时，没有悬停。
 
+### 相近组件
+
+- [悬浮卡片](./hover-card)：同样由悬停或聚焦触发，但它是 `aria-modal="false"` 的 `dialog`，有标题与说明，缺省停 700ms 才出、离开 300ms 才收，而文字提示是 `role="tooltip"`，只作为触发器的描述、内容不可聚焦；要预览一个对象（人、文档、商品）时选它。
+- [气泡卡片](./popover)：点击才打开，`role="dialog"`，打开后焦点进入浮层，里面可以放按钮、输入框，`modal` 时还能陷住焦点；内容需要交互时选它。
+
 ### 特性
 
 - `openDelay` / `closeDelay` 防止指针经过时连续闪烁。
@@ -1282,9 +1287,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[工具提示（Tooltip）模式](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

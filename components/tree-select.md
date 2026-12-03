@@ -4108,6 +4108,11 @@ export default function Demo(): ReactNode {
 - 层级规整、层数固定时，[级联选择](./cascader)的分列展开更快。
 - 树本身是页面主体时，使用[树](./tree)。
 
+### 相近组件
+
+- [级联选择](./cascader)：按层分列展开，值是从第一层到末级的整条路径，同名末级不会混淆；本组件在一棵树里展开，值是节点自己的值。地区、商品类目这类层数固定的数据选它。
+- [树](./tree)：同一套节点、展开、级联勾选与懒加载，树常驻页面，还能拖放换位（`nodeReorderable`）、在 `checkable` 下把勾选与选中分开，但没有 `name`，不随表单提交；本组件把树收进浮层，选中值回显在触发器上并随表单提交。文件目录、权限树这类要常驻操作的树选它。
+
 ### 特性
 
 - 选中与展开两套值各自可受控。
@@ -4378,9 +4383,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -1651,6 +1651,11 @@ export default function Demo(): ReactNode {
 - 只是表单中的多行文本域时，使用[文本字段](./text-field)配[表单字段](./field)。
 - 需要 @ 提及或斜杠命令时，用[提及](./mention)的多行形态作输入框：本组件不内置触发符候选，见下方的组合。
 
+### 相近组件
+
+- [文本字段](./text-field)：表单里的单行输入或多行 textarea，带标签、清空钮与字数统计，随表单提交，而提示输入框管输入法组合期间的回车、能否提交，发送与停止共用一颗按钮，`loading` 时拦住所有提交路径；表单里一个普通的多行文本域时选它。
+- [提及](./mention)：在输入框里打前缀即弹出候选，选中后插入文本，多行形态（`multiline`）可以直接当会话输入框，而提示输入框不内置触发符候选；需要 @ 提及或斜杠命令时选它，提交与发送钮由宿主接上。
+
 ### 特性
 
 - 发送与停止原位共用一个节点：正在按它的用户不会按空。生成期间按钮始终可用，此时它的语义是停止。
@@ -1772,9 +1777,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Understanding/keyboard)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 成功准则 2.1.1「键盘」](https://www.w3.org/WAI/WCAG21/Understanding/keyboard)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -900,6 +900,10 @@ export default function Demo(): ReactNode {
 - 连续加载的内容流，使用[无限滚动](./infinite-scroll)。
 - 数据量较少，无需分页。
 
+### 相近组件
+
+- [无限滚动](./infinite-scroll)：滚到末尾附近自动取下一批（也可以换成「加载更多」按钮），没有页码、不能跳到指定页，而分页按 `count` 与 `pageSize` 算出总页数，可以跳页、改每页条数；内容是一路往下读的流、用户不需要定位到某一页时选它。
+
 ### 特性
 
 - 更改 `pageSize` 后自动重算总页数并校正当前页。
@@ -1050,9 +1054,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

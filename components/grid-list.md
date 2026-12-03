@@ -633,6 +633,14 @@ export default function Demo(): ReactNode {
 - 只有展示和按钮，没有选择或行主操作：使用[列表](./list)。
 - 多个字段必须按列比较、排序或筛选：使用[表格](./table)。
 
+### 相近组件
+
+| 组件 | 交互 / 语义 | 适合 |
+| --- | --- | --- |
+| [列表框](./listbox) | `listbox` / `option`，条目只能选，不承载可聚焦的按钮；本组件是 `grid` / `row` / `gridcell`，行选择与行内按钮各有焦点 | 只选不操作 |
+| [列表](./list) | 不可选，没有键盘模型，条目里的按钮、链接按文档顺序逐个 Tab；本组件整组只占一个行级 Tab 位 | 只展示加几个按钮 |
+| [表格](./table) | 有列头，字段按列对齐，可以排序、筛选，方向键可以落到单元格（`navigation="cell"`） | 多个字段要按列比较 |
+
 ### 特性
 
 - selectionMode 支持 none、single 与 multiple；none 是 Action List 模式。
@@ -775,9 +783,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteractionforlayoutgrids)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的布局网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#layoutGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

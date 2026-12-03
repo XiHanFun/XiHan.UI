@@ -556,6 +556,10 @@ export default function Demo(): ReactNode {
 - 只是一两个固定的筛选项：直接用对应的输入控件。
 - 条件要写成一段公式：那是表达式，不是条件树。
 
+### 相近组件
+
+- [表达式输入框](./expression-input)：值是一段公式文本，由 `check` 报出语法与名字问题，表达力不限于比较与与或；本组件的值是结构化的 `FilterGroup`，只能拼出「字段 + 运算符 + 值」与嵌套的「全部 / 任一满足」。条件要写成公式时选它。
+
 ### 特性
 
 - 运算符按字段类型给出，字段可以自带运算符；值的控件随运算符换：单值、区间（两端）、一组值、不要值。
@@ -694,9 +698,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

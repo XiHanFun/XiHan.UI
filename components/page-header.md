@@ -307,6 +307,11 @@ export default function Demo(): ReactNode {
 - 卡片标题应放在卡片内部。
 - Logo、全局搜索和账户入口属于站点级布局。
 
+### 相近组件
+
+- [卡片](./card)：`header` 是卡片内部的一条头部条，标题取区块标题档，管的是页面里的一块内容，而页头管整页的标题、说明、返回位与主要操作；标题属于页面里某一块内容时选它。
+- [布局](./layout)：`header` 部件是整站共用的页头区，可以吸顶，放 Logo、全局搜索与账户入口，而页头是某一页自己的标题区，放在内容区里；放站点级入口时选布局的 `header`。
+
 ### 特性
 
 - 标题与说明上下排列，操作区位于末侧。
@@ -373,9 +378,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

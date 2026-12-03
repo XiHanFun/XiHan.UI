@@ -392,6 +392,12 @@ export default function Demo(): ReactNode {
 - 需要手动输入颜色串时，使用[颜色字段](./color-field)。
 - 选项不是颜色而是文字时，使用[单选组](./radio-group)。
 
+### 相近组件
+
+- [颜色色块](./color-swatch)：只画一块颜色，不接受点击、不改值；本组件每一格的色块用的就是它，外面再套一层单选（`radiogroup` / `radio`）。只展示颜色时选它。
+- [颜色选择器](./color-picker)：浮层里除了预设色板（内嵌的就是本组件），还有取色区、滑块与数值框，可以调出色板之外的颜色；允许自由调色时选它。
+- [单选组](./radio-group)：同一套单选键盘与 ARIA，选项是文字，形态有 `list`、`card` 与 `segmented`；本组件的选项是色块，读屏读每格的 `label`（缺省读颜色串）。选项是文字时选它。
+
 ### 特性
 
 - 选中按颜色比较：`rgb(255, 0, 0)` 与 `#ff0000` 是同一格。
@@ -529,9 +535,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

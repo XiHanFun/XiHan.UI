@@ -279,8 +279,13 @@ export default function Demo(): ReactNode {
 
 ### 何时不用
 
-- 只是挑一个固定的显示样式、没有参数可调：用[下拉选择](./select)。
+- 只是挑一个固定的显示样式、没有参数可调：用[选择器](./select)。
 - 要写一段公式算出值：那是表达式，不是格式。
+
+### 相近组件
+
+- [选择器](./select)：只挑出一个值；本组件先选种类，再填这一种的参数（小数位、千分位、日期模式等），值是 `FormatSpec` 对象，下方即时显示样例。只是在几个固定样式里挑一个时选它。
+- [表达式输入框](./expression-input)：写一段公式算出值；本组件不改值，只决定值显示成什么样子。要计算时选它。
 
 ### 特性
 
@@ -408,9 +413,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

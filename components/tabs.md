@@ -1203,6 +1203,13 @@ export default function Demo(): ReactNode {
 - 存在先后顺序时使用[步骤条](./steps)。
 - 切换单个状态时使用[切换按钮组](./toggle-group)。
 
+### 相近组件
+
+- [切换按钮组](./toggle-group)：只改一个值，不关联面板，可以多选，方向键只挪焦点、按 Space 或 Enter 才选中，而标签页的每个标签用 `aria-controls` 关联一块 `tabpanel`，`activationMode` 缺省 `automatic`，方向键移到哪个标签就选中哪个；切换的是同一份内容的显示方式（列表视图、卡片视图）而不是不同内容时选它。
+- [步骤条](./steps)：同样是一排可切换的标签，但有先后，每步带完成、当前、未完成状态，`linear` 时只能回到走过的步；内容要按顺序一步步完成时选它。
+- [手风琴](./accordion)：几块内容上下堆叠，各自展开收起，`multiple` 时能同时展开几块，标题落在 heading 里，而标签页一次只露一块；窄屏上、或需要同时看几块时选它。
+- [锚点](./anchor)：所有章节都留在页面上连着排，点链接是滚过去，当前项按滚动位置高亮，而标签页把没选中的面板藏起来；内容需要连续阅读、只要快速跳转时选它。
+
 ### 特性
 
 - 默认 `line` 形态是透明标签带，当前页由品牌字色与指示线表达；`segmented` 是浅色标签带，选中项为带描边的白色抬起面；`card` 用于文档式标签。
@@ -1297,6 +1304,15 @@ export default function Demo(): ReactNode {
 | `tab-close` | `TabsCloseDetails` | 标签被关闭；detail 为 `{ value, values }`，values 是关闭该标签之后剩余的标签序 |
 | `tab-add` | — | 新增钮被按下；没有 detail，新标签由使用方追加进自己的数据源 |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhTabsRoot` | `default` | — |  |
+| `XhTabsRoot` | `panel` | `TabsNodeMeta` | 每个标签对应面板的内容。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -1360,9 +1376,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[标签页（Tabs）模式](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

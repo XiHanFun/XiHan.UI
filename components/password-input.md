@@ -710,6 +710,11 @@ export default function Demo(): ReactNode {
 - 输入短验证码或一次性密码时，使用[分格输入](./pin-input)。
 - 需要比较两次输入是否一致时，属于表单校验，交给[表单](./form)与[表单字段](./field)。
 
+### 相近组件
+
+- [文本字段](./text-field)：`type="password"` 同样遮蔽输入，但没有显隐切换钮（`visibility-trigger`）、大写锁定提示与强度条；只要遮蔽、不要这些附件时选它。
+- [分格输入](./pin-input)：按 `length` 铺出定长的几格、每格一个字符，`mask` 可遮蔽，`otp` 让系统填入短信验证码；长度固定的验证码、一次性密码选它。
+
 ### 特性
 
 - 形态、语气、尺寸三轴与[文本字段](./text-field)同源，并排放置不会相差一档。
@@ -846,9 +851,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -1930,6 +1930,11 @@ export default function Demo(): ReactNode {
 - 各块内容需要对照阅读时，直接铺开。
 - 各块是并列视图且同一时间只看一个时，使用[标签页](./tabs)。
 
+### 相近组件
+
+- [折叠区域](./collapsible)：只有一块内容，开合是一个布尔值（`open`），与别的区块互不相干；本组件管一组区块，值是展开项的数组，`multiple` 为假时展开一项即收起其余。单独一块高级选项、补充说明时选它。
+- [标签页](./tabs)：标题排成一行 `tablist`，同一时间只显示一块面板，面板都出现在标题行下方的同一个位置；本组件每块内容展开在自己的标题下面，`multiple` 时可以同时展开几块。几块并列的视图来回切换时选它。
+
 ### 特性
 
 - 指示器可置于标题前或标题后，图形可自定义。
@@ -2002,6 +2007,15 @@ export default function Demo(): ReactNode {
 | --- | --- | --- |
 | `value-change` | `AccordionValueChangeDetails` | 展开集合变化；detail 为 `{ value: string[] }` |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhAccordionRoot` | `default` | — |  |
+| `XhAccordionRoot` | `content` | `AccordionNodeMeta` | 每一节内容区的内容；不写时用数据里的 content。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -2054,9 +2068,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[手风琴（Accordion）模式](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -665,6 +665,10 @@ export default function Demo(): ReactNode {
 - 需要逐个识别或操作时，排成[列表](./list)。
 - 只有一个人时，直接使用头像。
 
+### 相近组件
+
+- [头像](./avatar)：单个身份标识，自己处理图片加载与失败回退；本组件只负责叠放与超出 `maxVisible` 后的计数。列表、评论里逐条标出某一个人时选它。
+
 ### 特性
 
 - `maxVisible` 决定显示数量，其余进入 `overflow-item` 计数。
@@ -713,9 +717,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

@@ -1387,6 +1387,13 @@ export default function Demo(): ReactNode {
 - 在正文中插入引用时，使用[提及](./mention)。
 - 输入一组自由标签时，使用[标签输入](./tags-input)。
 
+### 相近组件
+
+- [选择器](./select)：触发器是按钮，不能打字，按字母只跳到匹配的条目、不筛掉其余选项，值只能来自清单；选项不多、不需要搜索时选它。
+- [提及](./mention)：值是整段正文，打出 `triggerPrefix`（如 `@`）才弹候选，选中后把引用插进正文；本组件的值就是选中的那一项或几项。评论、聊天里 @ 人时选它。
+- [标签输入](./tags-input)：没有候选列表，回车或分隔符直接把输入变成一个标签，值是字符串数组；值由用户随手写出、不必来自候选时选它。
+- [表达式输入框](./expression-input)：同样是 `role="combobox"` 的输入框加补全，但补全只把名字与函数插进一段公式，值始终是整段表达式，并由 `check` 报出问题；要写公式时选它。
+
 ### 特性
 
 - 支持单选、多选、分组和自定义值。
@@ -1623,9 +1630,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

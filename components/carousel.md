@@ -1473,6 +1473,11 @@ export default function Demo(): ReactNode {
 - 每一张都需要被看到时，并排铺开或使用[列表](./list)；轮播中第二张之后的点击率很低。
 - 内容是导航入口。
 
+### 相近组件
+
+- [跑马灯](./marquee)：内容沿一条轴连续不停地滚，没有页、没有分页点，`speed` 按每秒像素计；本组件一次停在一屏，带翻页钮与分页点，`autoplay` 按间隔翻页。公告条、合作方 logo 墙选它。
+- [图片预览](./image-viewer)：在全屏浮层里逐张看大图，可以缩放、旋转与翻转；本组件在页面里一块固定区域内轮播，不缩放。图片细节需要看清时选它。
+
 ### 特性
 
 - 开发期渲染出来的条目比 `slideCount` 多（常见是漏传）时，除诊断通道外还在控制台告警；按需渲染时 DOM 里的条目少于张数是正常的，不报。
@@ -1612,9 +1617,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[轮播（Carousel）模式](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

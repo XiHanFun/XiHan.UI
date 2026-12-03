@@ -242,6 +242,10 @@ export default function Demo(): ReactNode {
 - 区域高度由内容决定时，直接排版，不套比例盒。
 - 只限制最大宽度、让内容居中时，使用[容器](./container)。
 
+### 相近组件
+
+- [图片](./image)：一张远端图片自带加载中占位、失败回退与点开预览，给 `--xh-image-ratio` 即按比例占位，占位、回退与图片在同一个盒子里换手，而宽高比只留一块按比例裁切的盒子，里面放什么、加载与失败怎么显示都归作者；内容就是一张需要处理加载状态的图片时选它。
+
 ### 特性
 
 - `ratio` 是宽 ÷ 高，如 `16 / 9`；缺省 1。不是大于 0 的有限数（0、负数、`NaN`、无穷）时按 1 处理。
@@ -295,9 +299,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

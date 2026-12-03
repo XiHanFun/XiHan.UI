@@ -329,6 +329,12 @@ export default function Demo(): ReactNode {
 - 需要互斥选择时，使用[切换按钮组](./toggle-group)。
 - 只执行一次操作时，使用[按钮](./button)。
 
+### 相近组件
+
+- [开关](./switch)：`role="switch"`，读屏念「开 / 关」，带表单影子，给了 `name` 随表单提交，还有提交中的 `loading`，而切换按钮是带 `aria-pressed` 的按钮，不进表单；这个开关是一项要保存的设置时选它。
+- [复选框](./checkbox)：`role="checkbox"`，多一个半选态 `indeterminate`，同样带表单影子随表单提交；勾选的是表单里的一个选项、或要表达「部分选中」时选它。
+- [切换按钮组](./toggle-group)：几颗切换按钮组成一组，单选时互斥，整组只占一个 Tab 位，值是选中项的 `value`（多选时是数组），而单颗切换按钮各管各的布尔值；几个状态之间互斥、或要统一管一组的值时选它。
+
 ### 特性
 
 - 使用 `aria-pressed` 表达当前状态。
@@ -423,9 +429,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

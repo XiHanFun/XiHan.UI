@@ -1558,6 +1558,13 @@ export default function Demo(): ReactNode {
 - 悬停即出、不需要点击时，使用[悬浮卡片](./hover-card)。
 - 内容是一列命令时，使用[菜单](./menu)。
 
+### 相近组件
+
+- [文字提示](./tooltip)：悬停或聚焦即出，`role="tooltip"`，内容不可聚焦，只是触发器的描述，而气泡卡片点击才开，是 `role="dialog"`，打开后焦点进入浮层；只有一句纯文字说明时选它。
+- [悬浮卡片](./hover-card)：指针停过 `openDelay` 或一聚焦就出现，焦点留在触发器上，适合顺带预览一个对象；不需要点击、只想看一眼时选它。
+- [菜单](./menu)：`role="menu"` 的一列命令，焦点靠方向键在条目间走，带首字母连打检索与勾选、单选条目，选中即收起；内容就是一列命令时选它。
+- [弹出确认](./popconfirm)：跑的就是气泡卡片的状态机，固定为一句确认与确定、取消两颗钮，确认可以挂起异步动作，不能开 `modal`；浮层只为拦一次误操作时选它。
+
 ### 特性
 
 - `placement` 只是首选位置，空间不足时定位引擎自动翻面。
@@ -1690,9 +1697,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

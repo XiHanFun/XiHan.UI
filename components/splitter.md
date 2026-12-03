@@ -405,6 +405,11 @@ export default function Demo(): ReactNode {
 - 固定比例使用[栅格](./grid)或[弹性布局](./flex)。
 - 仅需展开/折叠侧栏时使用[布局](./layout)。
 
+### 相近组件
+
+- [可调容器](./resizable)：只改自己这一块的像素宽高，可以从八个方向拖、能锁宽高比，旁边的内容不跟着让，而分栏的分隔条夹在面板之间，一块变大相邻的就变小，尺寸按百分比记；只有一块区域要调尺寸时选它。
+- [布局](./layout)：侧栏只在展开宽与折叠宽两档之间切换，可以随断点自动收起，而分栏的比例由用户连续拖出来，声明了可折叠的面板还能双击分隔条收起；只需要侧栏展开、收起时选它。
+
 ### 特性
 
 - 支持嵌套分栏。
@@ -521,9 +526,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[窗口分隔条（Window Splitter）模式](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

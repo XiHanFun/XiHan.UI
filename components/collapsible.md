@@ -845,6 +845,11 @@ export default function Demo(): ReactNode {
 - 有多块并列的可折叠内容时，使用[手风琴](./accordion)，它负责互斥与整组语义。
 - 内容需要浮在页面之上时，使用[气泡卡片](./popover)。
 
+### 相近组件
+
+- [手风琴](./accordion)：一组区块共用一个展开集合，`multiple` 为假时展开一项即收起其余，标题之间可用方向键移动；本组件只有一块，开合独立。常见问题、设置分组这类成组的折叠内容选它。
+- [气泡卡片](./popover)：内容浮在页面之上，不推开下方内容，Escape 或点外面即收起；本组件在文档流里展开，把下方内容往下推。补充内容不该挤占版面时选它。
+
 ### 特性
 
 - 触发器与内容通过 `aria-controls` 与 `aria-expanded` 关联。
@@ -944,9 +949,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

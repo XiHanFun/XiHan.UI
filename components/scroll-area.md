@@ -600,6 +600,12 @@ export default function Demo(): ReactNode {
 - 大量列表数据使用[虚拟滚动](./virtualizer)。
 - 滚动加载使用[无限滚动](./infinite-scroll)。
 
+### 相近组件
+
+- [滚动条](./scrollbar)：只给一个已有的滚动容器补上自绘的轨道与滑块，不提供视口，也不给容器加 Tab 位，而滚动区域连视口、内容层一起提供；滚动容器已经在、只差一套统一的滚动条时选它。
+- [虚拟滚动](./virtualizer)：只挂载视口附近的条目，总长按估算的条目尺寸撑出来，而滚动区域里的内容全部挂在 DOM 里；条目上千、DOM 节点成了瓶颈时选它。
+- [无限滚动](./infinite-scroll)：在内容末尾放一个哨兵，滚到附近时请求下一批，也可以换成「加载更多」按钮，而滚动区域只管滚动、不管取数；内容要边滚边加载时选它。
+
 ### 特性
 
 - `fade` 形态在可滚动边缘显示渐隐提示。
@@ -703,9 +709,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -2275,6 +2275,13 @@ export default function Demo(): ReactNode {
 - 值来自固定清单时，使用[选择器](./select)的多选。
 - 需要在候选中检索选择时，使用[组合框](./combobox)的多选。
 
+### 相近组件
+
+- [组合框](./combobox)：`multiple` 时已选项同样在输入框前排成标签，但每一项要从候选列表里选（开 `allowCustomValue` 才收下列表外的输入）；值必须来自一份候选时选它。
+- [选择器](./select)：`multiple` 时已选项在触发器里排成标签，不能打字，值只能来自固定清单；候选固定且不需要输入时选它。
+- [标签组](./tag-group)：一排已有标签的浏览、选择与移除，没有输入框，不能新增；展示已生效的筛选条件时选它。
+- [字段数组](./field-array)：每一项是一行，可以有多个字段，可以换序；每项不止一个短词时选它。
+
 ### 特性
 
 - 清空按钮缺省开着，一下清掉全部标签与文本；`clearable` 写 `false` 即关掉，逐个删除照旧可用。
@@ -2429,9 +2436,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

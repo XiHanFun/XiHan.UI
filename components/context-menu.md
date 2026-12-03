@@ -564,6 +564,12 @@ export default function Demo(): ReactNode {
 - 以触摸操作为主的界面不应只依赖长按。
 - 选择值时使用[选择器](./select)。
 
+### 相近组件
+
+- [菜单](./menu)：由一颗触发按钮打开（菜单按钮模式），触发器带 `aria-haspopup` 与 `aria-expanded`，浮层贴着按钮，而上下文菜单没有可见的触发器，由右键、长按、菜单键或 Shift+F10 在指针位置打开；命令需要一个看得见的入口时选它。
+- [命令面板](./command)：一层模态的检索面板，输入即筛选全部命令，回车执行，适合跨页面的统一入口，而上下文菜单只列出指针下这个对象可用的几条命令；命令很多、用户知道名字想直接搜时选它。
+- [气泡卡片](./popover)：`anchor` 收一个虚拟锚点（指针落点）就能在右键处弹出，但里面是任意内容与交互，不是 `menu` / `menuitem` 那一套方向键与连打检索；右键弹出的是一小块表单或预览、而不是命令列表时选它。
+
 ### 特性
 
 - 按数据铺的子菜单条目不经本层的插槽；选中任意层级的命令后发出根级 `item-select` 并关闭菜单链。
@@ -774,9 +780,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menu/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[菜单与菜单栏（Menu and Menubar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/menu/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

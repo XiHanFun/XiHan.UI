@@ -555,6 +555,10 @@ export default function Demo(): ReactNode {
 - 内容要浮在页面之上时，使用[对话框](./dialog)、[抽屉](./drawer)或[气泡卡片](./popover)，它们自带焦点、遮罩与定位，进出场也已内置。
 - 只是显示或隐藏、不需要动画时，直接按条件渲染即可。
 
+### 相近组件
+
+- [折叠区域](./collapsible)：自带触发器，触发器上写 `aria-expanded` 与 `aria-controls`，开合由用户点出来，而进出场没有触发器、不写任何 ARIA，只按宿主给的 `present` 播进出场、播完才撤下；内容由用户手动展开与收起时选它。
+
 ### 特性
 
 - 只管两件事：内容在不在，以及退场动画几时播完。不带角色、不接按键，读屏读到的是内容本身。
@@ -637,9 +641,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

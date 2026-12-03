@@ -1,0 +1,1 @@
+import{n as e}from"./normalize-props.BHZeRu7r.js";import{n as t,t as n}from"./spinner.Db9ll6sJ.js";var r=e();function i(){return(0,r.jsx)(n,{orientation:`vertical`,label:`正在加载数据`,children:(0,r.jsx)(t,{})})}export{i as default};

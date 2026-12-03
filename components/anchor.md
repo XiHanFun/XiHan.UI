@@ -1149,6 +1149,11 @@ export default function Demo(): ReactNode {
 - 切换独立内容使用[标签页](./tabs)。
 - 不需要当前位置反馈时使用普通链接。
 
+### 相近组件
+
+- [标签页](./tabs)：一次只显示一块面板，选中哪个标签就换哪块内容，其余面板藏起来，而锚点下的各章节都在同一页里连着排，点链接是滚过去，当前项按滚动位置自动高亮并带 `aria-current`；各部分内容彼此独立、不需要连着读时选它。
+- [侧栏导航](./side-nav)：在页面之间导航，入口可分组、可展开子级、能折叠成图标栏，当前项随路由选中，而锚点只在一页之内按滚动位置指出读到了哪一节；入口通向别的页面时选它。
+
 ### 特性
 
 - 指定 `target` 后监听并滚动该容器，未指定时作用于页面；与[固钉](./affix)、[回到顶部](./back-top)同一个名字、同一种取值。
@@ -1252,9 +1257,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/navigation.html)
+键盘约定参照 WAI-ARIA APG 地标（Landmarks）模式下的[「导航地标」示例](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

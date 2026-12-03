@@ -971,6 +971,10 @@ export default function Demo(): ReactNode {
 - 内容很长时二维码过密无法扫描，改用短链。
 - 只有几十个字符的货号、运单号需要扫描枪一次读出时，使用[条形码](./bar-code)。
 
+### 相近组件
+
+- [条形码](./bar-code)：一维码制（Code 128、EAN / UPC、ITF-14、Code 39），只沿一个方向编码，内容越长码越宽；本组件的 `format` 取 `qr`、`data-matrix`、`pdf417` 或 `aztec`。货号、运单号、零售码要被扫描枪一次读出时选它。
+
 ### 特性
 
 - `format` 支持四种码制：`qr`（默认，ISO/IEC 18004）、`data-matrix`（ISO/IEC 16022，含 2024 版并入的矩形扩展）、`pdf417`（ISO/IEC 15438）、`aztec`（ISO/IEC 24778）；未知值不绘制，根进入 error 状态。
@@ -1070,9 +1074,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

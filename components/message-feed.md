@@ -2564,6 +2564,11 @@ export default function Demo(): ReactNode {
 - 只是一列静态卡片时，使用[列表](./list)。
 - 消息数以万计时，本组件不与[虚拟滚动](./virtualizer)组合，键盘遍历要求条目都在活动 DOM 中；长会话请配合[无限滚动](./infinite-scroll)分批加载并自行截断历史。
 
+### 相近组件
+
+- [日志](./log)：视口是 `role="log"`，行没有身份，整块只占一个 Tab 位，方向键与翻页键交给浏览器滚动，能解析 ANSI 着色、按级别过滤，也能接虚拟滚动，而消息流逐条给 `article` 身份、键盘逐条遍历；内容不分条、只是持续追加的输出时选它。
+- [列表](./list)：一列同构条目，有媒体位、标题、描述与操作位，根与条目不写 role（由作者选 `ul` / `li` 还是 `div`），不粘底、不播报，而消息流自带粘底跟随、回到底部、未读数与播报区；只是一列静态卡片时选它。
+
 ### 特性
 
 - 粘底跟随：内容增高时自动到底，用户上滚即解除，滚回底部阈值内自动恢复。向上插入历史消息时补偿滚动位置，视口不跳动。
@@ -2697,9 +2702,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/feed/)
+键盘约定参照 WAI-ARIA APG 的[信息流（Feed）模式](https://www.w3.org/WAI/ARIA/apg/patterns/feed/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

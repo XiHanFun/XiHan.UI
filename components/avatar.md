@@ -998,6 +998,11 @@ export default function Demo(): ReactNode {
 - 标识功能或分类时，使用带底框的[图标](./icon)。
 - 只是展示一张图片时，使用[图片](./image)。
 
+### 相近组件
+
+- [图片](./image)：任意比例的内容图，`fit` 决定怎么铺，`preview` 可以点开大图；本组件是人或组织的身份标识，图片加载失败时回退到文字或图标。展示商品图、截图这类内容图片时选它。
+- [头像组](./avatar-group)：把若干头像叠成一排，超出 `maxVisible` 的收成一个计数，尺寸写在组上统一下发；表示一群参与者时选它。
+
 ### 特性
 
 - 加载状态通过回调通知；失败时自动显示 `fallback`。
@@ -1082,9 +1087,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

@@ -305,6 +305,10 @@ export default function Demo(): ReactNode {
 - 扁平页面不需要面包屑。
 - 流程进度使用[步骤条](./steps)。
 
+### 相近组件
+
+- [步骤条](./steps)：表达一段流程走到了第几步，读屏念「第几步，共几步」，`linear` 时只能回到走过的步，而面包屑表达当前页在信息层级里的位置，每一级是可跳转的链接，当前页带 `aria-current`；用户在完成一段有先后的流程时选它。
+
 ### 特性
 
 - `maxItems` 折起的中间层就地展开后不再折回。
@@ -383,6 +387,16 @@ export default function Demo(): ReactNode {
 | `icon` | `string` |  | 图标文本，写入 link-icon 部件；需要放置图形时改用插槽。 |
 | `current` | `boolean` |  | 当前页所在层级。 |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhBreadcrumbRoot` | `default` | — |  |
+| `XhBreadcrumbRoot` | `separator` | — | 层级之间的分隔符。 |
+| `XhBreadcrumbRoot` | `ellipsis` | `readonly BreadcrumbNodeMeta[]` | 折叠处的内容；载荷是被折叠的那几层。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -426,9 +440,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)
+键盘约定参照 WAI-ARIA APG 的[面包屑（Breadcrumb）模式](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

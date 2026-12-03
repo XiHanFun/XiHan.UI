@@ -198,6 +198,10 @@ export default function Demo(): ReactNode {
 - 代码和命令使用[代码视图](./code-view)。
 - 只注册、不需要任何可见提示的全局命令，应放在应用自己的命令系统中。
 
+### 相近组件
+
+- [排印](./typography)：行内文字的 `code` 形态只把字换成等宽、读屏照字面念，而键盘按键按平台写出键名（`Mod` 在 Mac 上是 ⌘），整组以 `role="img"` 念一次，开了 `register` 还会真的响应按键；写的是变量名、路径这类要照抄的文本时选排印的 `code`。
+
 ### 特性
 
 - 单键和组合键都只渲染一个原生 `kbd` 表面。
@@ -275,9 +279,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/uievents/#event-type-keydown)
+键盘行为以 [UI Events 规范的 `keydown` 事件](https://www.w3.org/TR/uievents/#event-type-keydown)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

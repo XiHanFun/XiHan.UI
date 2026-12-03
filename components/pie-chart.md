@@ -1157,6 +1157,12 @@ export default function Demo(): ReactNode {
 - 数值有正有负，或部分之和不是一个有意义的整体（多选题的选择率）：占比无从谈起。
 - 看构成随时间的变化：使用直角坐标图的百分比堆叠面积，一串饼图读不出趋势。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：横向条形图用长度比大小，类目多、数值相近也分得清，百分比堆叠还能看占比随类目或时间的变化；本组件用角度表达占比，一眼看出哪块大。类目多或要精确比较时选它。
+- [层级图](./hierarchy-chart)：占比不止一层，`treemap`、`sunburst` 等布局逐层切分，可以下钻；部分还要再细分时选它。
+- [漏斗图](./funnel-chart)：各阶段按先后排列，后一阶段是前一阶段留下的部分，不是整体里并列的一块；流程的逐级转化选它。
+
 ### 特性
 
 - 颜色、纹理、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写饼图自己的部分。
@@ -1222,7 +1228,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -1332,9 +1338,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。图例是 `role="toolbar"` 的工具栏，照工具栏模式：整体只占一个 Tab 位，左右键在图例项之间移动，Enter / Space 切换显隐。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

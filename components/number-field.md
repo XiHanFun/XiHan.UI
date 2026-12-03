@@ -1390,6 +1390,10 @@ export default function Demo(): ReactNode {
 - 用户更关心相对位置而非精确值时，使用[滑块](./slider)。
 - 值是年份、邮编、身份证号、电话这类不参与运算的编号时，使用[文本字段](./text-field)：数字字段的步进、取整与按 `formatOptions` 分组都会改写这类值。
 
+### 相近组件
+
+- [滑块](./slider)：拖动取值，必须落在 `min` 到 `max` 之间（缺省 0 到 100），值是数组，一条轨道上可以放多个滑块选区间；本组件可以不设上下界，`role="spinbutton"`，直接键入精确值并按 `step` 加减。看相对位置或选区间时选它，也可以与本组件并排。
+
 ### 特性
 
 - 长按加减按钮连续步进，按住越久越快，约半秒后收到 `minChangeInterval`。加速只缩短间隔、不放大步长：每一拍仍按 `step` 走，数值不会跳过对齐的格点。
@@ -1534,9 +1538,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[数值调节钮（Spinbutton）模式](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -679,6 +679,12 @@ export default function Demo(): ReactNode {
 - 选项需要收起：使用[选择器](./select)。
 - 内容不可选择：使用[列表](./list)。
 
+### 相近组件
+
+- [选择器](./select)：同一套条目与分组，选项收进浮层、靠触发器展开，选中值经 `hidden-select` 随表单提交；本组件常驻页面，不参与表单提交。在表单里选值时选它。
+- [列表](./list)：条目不可选，每条可以放媒体、标题、描述与操作位，没有键盘模型；只展示记录时选它。
+- [网格列表](./grid-list)：`role="grid"`，每行既能选中，又能放编辑、删除之类的独立按钮，行选择与行内操作各有焦点；本组件的条目是 `role="option"`，不承载可聚焦的按钮。行里要放按钮时选它。
+
 ### 特性
 
 - 支持 `single`、`multiple` 和 `extended` 三种选择模式。
@@ -856,9 +862,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

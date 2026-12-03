@@ -6,9 +6,9 @@
 
 ## 机读资产
 
-- [llms-full.txt](https://ui.docs.xihanfun.com/llms-full.txt): 全部 220 页正文，示例已按适配器内联为代码块
+- [llms-full.txt](https://ui.docs.xihanfun.com/llms-full.txt): 全部 242 页正文，示例已按适配器内联为代码块
 - [llms-components.txt](https://ui.docs.xihanfun.com/llms-components.txt): 149 页组件参考
-- [llms-guide.txt](https://ui.docs.xihanfun.com/llms-guide.txt): 39 页核心概念、适配器与运行时
+- [llms-guide.txt](https://ui.docs.xihanfun.com/llms-guide.txt): 39 页指南、适配器与运行时
 - [llms-tokens.txt](https://ui.docs.xihanfun.com/llms-tokens.txt): 806 支设计令牌的名字、类型与缺省取值
 - [design.md](https://ui.docs.xihanfun.com/design.md): 缺省主题的设计语言（design.md 格式）：颜色、排版、间距、圆角与组件样式令牌，以及视觉规则
 - [ai/SKILL.md](https://ui.docs.xihanfun.com/ai/SKILL.md): 给 AI 编程工具的 XiHan.UI 使用规范，可放进项目的技能目录
@@ -17,92 +17,120 @@
 ## 开始
 
 - [更新日志 · XiHan.UI](https://ui.docs.xihanfun.com/changelog): 本文件记录 XiHan.UI 各版本的变更。
-- [常见问题](https://ui.docs.xihanfun.com/faq): 组件总览按分类列出全部组件，每个组件一页。
-- [曦寒视图组件](https://ui.docs.xihanfun.com/): 快速 轻量 高效 用心的框架无关跨端组件库
-- [安装与接入](https://ui.docs.xihanfun.com/installation): XiHan.UI 的公开包都已发布到 npm，同属一个版本组、始终同号。
-- [XiHan.UI 视图组件](https://ui.docs.xihanfun.com/introduction): XiHan.UI 是一套框架无关的组件库：状态机与无障碍逻辑位于无头内核，每个前端框架只有一层薄适配器。
+- [常见问题](https://ui.docs.xihanfun.com/faq): 按「选型 → 安装与样式 → 行为与交互 → 开发与诊断 → 参与开发」分组。
+- [曦寒视图组件](https://ui.docs.xihanfun.com/): 快速 轻量 高效 用心的框架无关 Headless UI 组件库
+- [安装与接入](https://ui.docs.xihanfun.com/installation): 本页把 XiHan.UI 接进一个已有项目：选包、装包、在入口引样式、注册组件，再按项目体量选一种样式接法。
+- [XiHan.UI 视图组件](https://ui.docs.xihanfun.com/introduction): XiHan.UI 是一套框架无关的 Headless UI 组件库，面向企业级前端的设计系统运行时：状态机与无障碍逻辑位于无头内核，每个前端框架只有一层薄适配器，外观交给可以整份替换的纯 CSS 皮肤。
 - [包与依赖关系](https://ui.docs.xihanfun.com/npm-package-dependency): XiHan.UI 是一个 pnpm workspace。
-- [架构总览](https://ui.docs.xihanfun.com/overview): XiHan.UI 是一个 pnpm + turbo 的 monorepo。
-- [快速上手](https://ui.docs.xihanfun.com/quickstart): 同一个对话框的四种写法：Vue 组件、React 组件、Vue 组合式函数与原生自定义元素。
+- [架构总览](https://ui.docs.xihanfun.com/overview): XiHan.UI 是一个 pnpm + turbo 的 monorepo（多个包放在同一个仓库里统一构建，概念见概念 · npm、pnpm 与 monorepo）。
+- [快速上手](https://ui.docs.xihanfun.com/quickstart): 本页用同一个对话框把 XiHan.UI 的几种写法走一遍：先用标准结构一行写出来，再看四种完整写法——Vue 组件、React 组件、组合式函数（React 里是 hook）与原生自定义元素。
+
+## 项目实践
+
+- [二次开发](https://ui.docs.xihanfun.com/practice/extending): 库的分层让二次开发可以只动需要动的那一层：外观在 CSS，同类控件的共性在家族配方，业务语义在包装组件，全新的交互在 headless 之上自己写。
+- [学习路线](https://ui.docs.xihanfun.com/practice/): 文档按话题分册，页数不少，从头读到尾既慢又抓不住重点。
+- [大型项目的组织](https://ui.docs.xihanfun.com/practice/large-project): 小项目在入口写几行就能跑，大型项目难在多人、多页面、长期维护：同一个按钮被十几个人各包一层，深色模式在某个弹层里漏了，升级时不知道改动波及哪里。
+- [性能](https://ui.docs.xihanfun.com/practice/performance): 组件库带来的性能成本集中在四处：首屏要下载的脚本与样式、第一次打开浮层时的加载、长列表的 DOM 数量、动效。
+- [小型项目：一页跑起来](https://ui.docs.xihanfun.com/practice/small-project): 这一页从空目录开始，做一个「订阅周报」页面：填称呼和邮箱，提交前校验，校验通过弹出确认对话框，确认后弹一条轻提示；页头有一个深色开关，刷新后仍记得读者的选择。
+- [服务端渲染](https://ui.docs.xihanfun.com/practice/ssr): 服务端渲染让首屏 HTML 在服务端就带上内容，脚本到达后再接管交互；概念、好处与代价见客户端渲染与服务端渲染。
 
 ## AI 辅助开发
 
-- [For Agents](https://ui.docs.xihanfun.com/ai/agents): 给 Claude Code、Cursor、Codex、GitHub Copilot 这类 AI 编程工具的入口：一段可以直接粘贴的提示词，加上 XiHan.UI 为 AI 准备的全部资料从哪里取。
-- [CLI](https://ui.docs.xihanfun.com/ai/cli): `@xihan-ui/cli` 是 XiHan.UI 的命令行工具：在终端里查组件 API、文档、示例源码、设计令牌与更新日志，跨大版本升级时改写源码，也是 MCP 服务端 的载体。
-- [design.md](https://ui.docs.xihanfun.com/ai/design-md): `design.md` 是给 AI 设计与编码工具读的设计语言文件，描述 XiHan.UI 缺省主题（浅色 · 舒适密度 · 基础对比度）的颜色、排版、间距、圆角、组件样式令牌与视觉规则，帮助工具生成符合 XiHan.UI 视觉体系的界面。
-- [LLMs.txt](https://ui.docs.xihanfun.com/ai/llms): 文档站在构建时产出一组给大语言模型读的机读资产，内容与站点正文同源。
-- [MCP Server](https://ui.docs.xihanfun.com/ai/mcp): 本页介绍如何通过 Model Context Protocol（MCP）在 AI 编程工具中使用 XiHan.UI。
+- [For Agents](https://ui.docs.xihanfun.com/ai/agents): 给 Claude Code、Codex、GitHub Copilot、Cursor 这类 AI 编程工具的接入说明：一段可以直接粘贴的提示词，XiHan.UI 为智能体准备的每一份资料在哪里、怎么装进项目、各自适合什么场合。
+- [CLI 与迁移](https://ui.docs.xihanfun.com/ai/cli): `@xihan-ui/cli` 是 XiHan.UI 的命令行工具：在终端里离线查组件 API、文档页、示例源码、设计令牌、design.md 与更新日志，跨大版本升级时用 `migrate` 改写项目源码，同时也是 MCP Server 的载体。
+- [design.md](https://ui.docs.xihanfun.com/ai/design-md): `design.md` 是给 AI 设计与编码工具读的视觉语言文件：用机读的令牌加一段段规则，描述 XiHan.UI 缺省主题（浅色 · 舒适密度 · 基础对比度）的颜色、排版、间距、圆角、组件样式与禁忌，让工具生成的界面落在 XiHan.UI 的视觉体系里。
+- [LLMs.txt](https://ui.docs.xihanfun.com/ai/llms): 文档站在构建时产出一组给大语言模型读的机读资产：一份索引、几份汇编、每页一份 Markdown，以及令牌全表、design.md 与使用技能。
+- [MCP Server](https://ui.docs.xihanfun.com/ai/mcp): `xihan-ui mcp` 把 CLI 的查询能力以 MCP 工具的形式交给 AI 编程工具：智能体写 XiHan.UI 代码前自己调工具核对组件 API、取示例与令牌，不靠记忆。
+
+## 概念
+
+- [无障碍与 WAI-ARIA](https://ui.docs.xihanfun.com/concepts/accessibility): 无障碍（accessibility，常缩写为 a11y）指让尽可能多的人都能使用界面：看不见屏幕、只用键盘、手不方便、对动效敏感、需要高对比度的人，以及单手抱着孩子、在强光下看手机的人。
+- [CSS 层叠层](https://ui.docs.xihanfun.com/concepts/cascade-layers): 两条 CSS 规则给同一个元素设了同一个属性，浏览器按「层叠」规则决定听谁的。
+- [三端怎么选](https://ui.docs.xihanfun.com/concepts/choosing-adapter): XiHan.UI 的每个组件都有三种交付形态：Vue 组件、React 组件与原生自定义元素。
+- [设计令牌](https://ui.docs.xihanfun.com/concepts/design-tokens): 设计令牌（design tokens）是给设计决策起的名字：品牌色是哪一个、控件高多少、圆角多大、动画多快。
+- [ES 模块与打包](https://ui.docs.xihanfun.com/concepts/es-modules): ES 模块（ECMAScript Modules，简称 ESM）是 JavaScript 语言标准里的模块系统：一个文件就是一个模块，用 `export` 交出、用 `import` 取用。
+- [Headless 组件](https://ui.docs.xihanfun.com/concepts/headless): Headless（无头）组件只提供行为，不提供外观：状态、键盘交互、焦点管理与 ARIA 语义由它负责，长成什么样、用什么标签渲染由使用者决定。
+- [这一册讲什么](https://ui.docs.xihanfun.com/concepts/): 这一册讲 XiHan.UI 用到的前端泛化概念：每一页先把概念本身讲清楚，再说它落在本库的哪一层、哪一页，最后给出取舍建议。
+- [npm、pnpm 与 monorepo](https://ui.docs.xihanfun.com/concepts/package-manager): 包管理器负责把项目依赖的第三方代码下载到本地、装进 `node_modules`，并记下装的是哪一版。
+- [渐进式框架](https://ui.docs.xihanfun.com/concepts/progressive-framework): 「渐进式」说的是：一个框架或库可以只用一小部分，需要更多时再往上加，加的时候不必推翻已经写好的部分。
+- [React](https://ui.docs.xihanfun.com/concepts/react): React 是一个用组件构建用户界面的 JavaScript 库：组件是返回 JSX 的函数，界面是状态的函数，状态一变就重新渲染。
+- [客户端渲染与服务端渲染](https://ui.docs.xihanfun.com/concepts/rendering): 同一个页面可以在浏览器里由 JS 生成（客户端渲染），也可以先在服务器上生成 HTML 再发给浏览器（服务端渲染），或者在构建时就生成好（静态生成）。
+- [状态机](https://ui.docs.xihanfun.com/concepts/state-machine): 有限状态机把一段行为写成「有哪些状态、在什么状态下收到什么事件、转到哪里、顺带做什么」。
+- [主题与皮肤](https://ui.docs.xihanfun.com/concepts/theming): 「主题」与「皮肤」常被混着用，XiHan.UI 把它们分成两件事：主题换值，皮肤换规则。
+- [Vue](https://ui.docs.xihanfun.com/concepts/vue): Vue 是一个用来构建用户界面的渐进式 JavaScript 框架：用模板声明界面长什么样，用响应式数据驱动它变化。
+- [HTML、CSS 与 JavaScript](https://ui.docs.xihanfun.com/concepts/web-basics): 网页由三种语言共同组成：HTML 描述结构与语义，CSS 描述外观，JavaScript 描述行为。
+- [Web Components](https://ui.docs.xihanfun.com/concepts/web-components): Web Components 是浏览器原生提供的一组组件化标准：自己定义一个 HTML 标签，给它行为与外观，在任何页面、任何框架里像 `<button>` 一样使用。
 
 ## 设计
 
-- [色彩](https://ui.docs.xihanfun.com/design/colors): 颜色分三层：基础色板（primitive，只声明一次的原始值）、语义角色（semantic，`bg-*` / `fg-*` / `border-*` / `ring-*`，皮肤只消费这一层）、组件覆盖槽（`--xh-<组件>-*`）。
+- [色彩](https://ui.docs.xihanfun.com/design/colors): 颜色分三层：基础色板（原语，只声明一次的原始值）、语义角色（`bg-*` / `fg-*` / `border-*` / `ring-*`，皮肤只消费这一层）、组件覆盖槽（`--xh-<组件>-*`）。
 - [暗黑模式](https://ui.docs.xihanfun.com/design/dark): 深色不是把浅色反相。
 - [停留时长](https://ui.docs.xihanfun.com/design/dwell): 提示延迟、自动播放间隔、轻提示停留、滚动条隐藏延迟这类时间是等待，不是动效：它们决定一件事什么时候发生，不决定变化本身怎么过渡。
-- [图标](https://ui.docs.xihanfun.com/design/icons): 图标是界面里最小的一种"字"：跟着文字的字号、颜色与基线走，不自己发光。
-- [设计体系](https://ui.docs.xihanfun.com/design/): XiHan.UI 的设计不是一套画好的稿子，而是一组写进代码、由门禁守着的规则：组件行为住在框架无关的 Headless 层，颜色、间距、圆角、阴影、动效全部是 DTCG 令牌，皮肤只消费语义令牌与部件角色。
+- [图标](https://ui.docs.xihanfun.com/design/icons): 图标是界面里最小的一种「字」：跟着文字的字号、颜色与基线走，不自己发光。
+- [设计体系](https://ui.docs.xihanfun.com/design/): XiHan.UI 的设计不是一套画好的稿子，而是一组写进代码、由门禁守着的规则：组件行为住在框架无关的 Headless 层，颜色、间距、圆角、阴影、动效全部是令牌，皮肤只消费语义令牌、部件与状态属性，Vue、React 与 Web Components 三个适配器画出来的是同一份 CSS。
 - [布局](https://ui.docs.xihanfun.com/design/layout): 布局的尺度只有一把尺：4px 网格。
 - [动效](https://ui.docs.xihanfun.com/design/motion): 动效只做四件事：确认操作、交代去向、提示进行中与变化，以及在极少数情况下引导注意。
 - [组件家族与模式](https://ui.docs.xihanfun.com/design/patterns): 新组件先归族，再决定局部样式。
 - [设计原则](https://ui.docs.xihanfun.com/design/principles): 这几条贯穿所有组件，其余页面里的每张表都是它们在某个维度上的展开。
-- [阴影与材质](https://ui.docs.xihanfun.com/design/shadow): 阴影在这里只表达"离页面多远"，不表达边界——边界归描边。
-- [形状与边界](https://ui.docs.xihanfun.com/design/shape): 圆角与边线是最容易长出第二套规则的地方——一个组件 6px、另一个 5px，看着都"差不多"。
+- [阴影与材质](https://ui.docs.xihanfun.com/design/shadow): 阴影在这里只表达「离页面多远」，不表达边界，边界归描边（见形状与边界）。
+- [形状与边界](https://ui.docs.xihanfun.com/design/shape): 圆角与边线最容易长出第二套规则：一个组件 6px、另一个 5px，看着都差不多。
 - [主题设计器](https://ui.docs.xihanfun.com/design/theme-designer): 从一套预设出发，或者自己挑品牌色，再定明暗、密度、对比度与圆角，下方整面真实组件随之实时变化；满意后复制最下面的 CSS 与接入代码放进项目。
 - [令牌浏览器](https://ui.docs.xihanfun.com/design/token-browser): 全部全局令牌与组件覆盖槽列在一张表里：按名字、取值或说明搜，按类别挑；上方切明暗、密度与对比度，「当前取值」与色块随之实算。
-- [字体](https://ui.docs.xihanfun.com/design/typography): 组件不指定正文字族：皮肤里写的是 `font-family: inherit`，控件与面板跟着宿主页面的字走，库只定等宽字族、字号阶梯、字重、行高与排版角色。
+- [字体](https://ui.docs.xihanfun.com/design/typography): 组件不指定正文字族：控件与面板跟着宿主页面的字走，库只定等宽字族、字号阶梯、字重、行高与排版角色。
 
-## 核心概念
+## 指南
 
-- [无障碍与键盘规格](https://ui.docs.xihanfun.com/guide/a11y): 无障碍在 XiHan.UI 中是判据：每个组件都有一份机读的键盘规格表，它同时是测试的分母。
-- [AI 对话内核](https://ui.docs.xihanfun.com/guide/ai): 流式对话界面要解决三个问题：读流、收敛状态、增量渲染。
-- [解剖与部件契约](https://ui.docs.xihanfun.com/guide/anatomy): 解剖（anatomy）是 XiHan.UI 的基础约定：把一个组件拆成若干具名部件（part），每个部件在 DOM 上由 `data-scope` + `data-part` 两个属性唯一标识。
-- [动画层](https://ui.docs.xihanfun.com/guide/animations): `@xihan-ui/animations` 提供现成的动效：11 个进场预设、6 个注意预设，外加错开起播与文字拆分。
-- [背景层](https://ui.docs.xihanfun.com/guide/backgrounds): `@xihan-ui/backgrounds` 是一层 WebGL2 背景效果与数据驱动粒子点云，框架无关、零第三方依赖。
+- [无障碍与键盘规格](https://ui.docs.xihanfun.com/guide/a11y): 无障碍在 XiHan.UI 里是判据而不是愿望：每个组件有一份机读的键盘规格表，它同时是测试的分母；每个组件在真实浏览器里明暗各扫一遍；还没修好的问题逐条登记、对外公开。
+- [AI 对话内核](https://ui.docs.xihanfun.com/guide/ai): `@xihan-ui/chat-stream` 把大模型的流式响应变成一棵可以直接渲染的消息树：读 SSE、把协议帧归一成事件、把事件归约成消息的 parts，再由会话容器管住分支、重试、续写与运行状态。
+- [解剖与部件契约](https://ui.docs.xihanfun.com/guide/anatomy): 解剖（anatomy）把一个组件拆成若干具名部件（part），每个部件在 DOM 上由 `data-scope` + `data-part` 两个属性唯一标识。
+- [动画层](https://ui.docs.xihanfun.com/guide/animations): `@xihan-ui/animations` 提供现成的动效：11 个进场预设、6 个注意预设，外加错开起播、文字拆分与反向播放。
+- [背景层](https://ui.docs.xihanfun.com/guide/backgrounds): `@xihan-ui/backgrounds` 把一层会动的 WebGL2 背景铺到任意元素下面，或者把图片、文字、SVG 采样成粒子点云再让它们换形态。
 - [行为原语](https://ui.docs.xihanfun.com/guide/behavior): `@xihan-ui/core` 中的行为原语收纳跨组件复用的交互机制：对话框、抽屉、气泡、菜单、上下文菜单、悬浮卡片等的差别在触发方式和视觉，但点击外部关闭、焦点陷入、背景禁止滚动是同一套机制。
-- [图表共用约定](https://ui.docs.xihanfun.com/guide/charts): 九个图表组件共用同一套颜色、纹理、交互、提示框、加载、过渡与无障碍规则。
+- [图表共用约定](https://ui.docs.xihanfun.com/guide/charts): 所有图表组件共用同一套颜色、纹理、交互、提示框、加载、过渡与无障碍规则。
 - [connect 与属性产出](https://ui.docs.xihanfun.com/guide/connect): `connect` 是无头内核的出口：输入是服务与归一化器，输出是一组 props-getter。
-- [日期与时间](https://ui.docs.xihanfun.com/guide/date): `@xihan-ui/core/date` 提供不带时区与带 IANA 时区的日期时间值、公历运算、时区换算、按地区划分的周与格式化。
-- [诊断通道](https://ui.docs.xihanfun.com/guide/diagnostics): 组件在运行期发现契约问题时不直接 `console.warn`，而是向诊断通道投递一条结构化记录。
-- [表单参与与重置](https://ui.docs.xihanfun.com/guide/forms): 复合控件的值保存在自己的状态机中，浏览器不可见。
-- [国际化](https://ui.docs.xihanfun.com/guide/i18n): 默认行为：组件自己不写文案，界面文字一律取语言包，没配语言包时取英文语言包 `enUS`；其余全部跟随 `locale`，`locale` 未提供时跟随宿主浏览器。
-- [图标集](https://ui.docs.xihanfun.com/guide/icons): `@xihan-ui/icons` 是一套结构化数据，不是 SVG 字符串，也不是字体。
-- [状态机运行时](https://ui.docs.xihanfun.com/guide/machine): `@xihan-ui/core` 中的状态机是一台轻量的有限状态机运行时：零第三方运行时依赖。
-- [框架元数据](https://ui.docs.xihanfun.com/guide/metadata): 框架名称、版本、版权与运行时信息的单一事实源在 `@xihan-ui/core` 的 `XIHAN_UI_METADATA` 中，与 XiHan.Framework 的 `XiHanMetadata` 同构：常量集中维护在一份文件中，版本从 package.json 派生，运行时信息由适配器登记。
-- [动效原语](https://ui.docs.xihanfun.com/guide/motion): `@xihan-ui/motion` 是动效的基础层：缓动曲线与时长常量、不持有计时器的纯补间、逐帧循环、减弱动效偏好，以及解析解弹簧与 Web Animations 的薄封装。
+- [日期与时间](https://ui.docs.xihanfun.com/guide/date): `@xihan-ui/core/date` 是日期族组件共用的日期时间层：不带时区的墙上时间、带 IANA 时区的时刻、公历运算、时区换算、按地区划分的周与格式化。
+- [诊断通道](https://ui.docs.xihanfun.com/guide/diagnostics): 组件在运行期发现契约问题时，不直接调用 `console.warn`，而是向诊断通道投递一条结构化记录。
+- [表单参与与重置](https://ui.docs.xihanfun.com/guide/forms): 本页讲库内录入控件怎样像原生输入框一样参与 `<form>`：随表单提交、随表单重置、接入 `XhFormRoot` 的值表，以及在字段里拿到正确的标签与名称。
+- [国际化](https://ui.docs.xihanfun.com/guide/i18n): 组件自己不写死界面文字：读屏名称、按钮文字、提示与报错一律取语言包，日期、数字的写法一律跟着 `locale`。
+- [图标集](https://ui.docs.xihanfun.com/guide/icons): `@xihan-ui/icons` 是一套结构化的图标数据，加一条把任意 SVG 目录转成同样数据的构建期管线。
+- [状态机运行时](https://ui.docs.xihanfun.com/guide/machine): `@xihan-ui/core` 里的状态机是一台轻量的分层有限状态机运行时，零第三方运行时依赖。
+- [框架元数据](https://ui.docs.xihanfun.com/guide/metadata): 框架名称、版本、版权、地址与运行时信息集中在 `@xihan-ui/core/metadata` 这个子入口里：静态的那部分是一个冻结的常量对象，版本从 core 的 package.json 派生；运行时的那部分由适配器启动时登记。
+- [动效原语](https://ui.docs.xihanfun.com/guide/motion): `@xihan-ui/motion` 是动效的基础层：缓动曲线与时长常量、不持有计时器的纯补间、逐帧循环、减弱动效偏好、手势跟手与松手的换算，以及解析解弹簧与 Web Animations 的薄封装。
 - [指针原语](https://ui.docs.xihanfun.com/guide/pointer): `@xihan-ui/pointer` 收纳指针交互中容易出错的公共几何与生命周期。
 - [浮层定位](https://ui.docs.xihanfun.com/guide/position): `@xihan-ui/position` 负责一件事：把浮层放到锚点旁的正确位置，并在页面变化时持续跟随。
-- [声音层](https://ui.docs.xihanfun.com/guide/sound): `@xihan-ui/sound` 是一层纯 Web Audio 的程序化 UI 音效：零音频文件、零第三方依赖、框架无关。
-- [皮肤与样式分层](https://ui.docs.xihanfun.com/guide/styling): `@xihan-ui/styles` 的运行时只有 CSS：它只为 `@import` 令牌产物而依赖 `@xihan-ui/tokens`，不被任何 JS 包依赖；另带一个构建期用的 Vite 插件（`@xihan-ui/styles/vite`）。
-- [测试与质量门禁](https://ui.docs.xihanfun.com/guide/testing): 框架无关的组件库最常见的问题是各适配器逐渐偏离。
-- [设计令牌与主题](https://ui.docs.xihanfun.com/guide/theme): `@xihan-ui/tokens` 提供两部分能力：设计令牌（一份 CSS 自定义属性产物）与主题运行时（将用户偏好解析为根元素上的属性）。
+- [声音层](https://ui.docs.xihanfun.com/guide/sound): `@xihan-ui/sound` 是一层纯 Web Audio 的程序化界面音效：不带任何音频文件、零第三方依赖、框架无关。
+- [皮肤与样式分层](https://ui.docs.xihanfun.com/guide/styling): `@xihan-ui/styles` 是组件的默认外观：一组纯 CSS 皮肤，按 `data-scope` / `data-part` / `data-state` 选中组件写下的属性，颜色、尺寸、圆角一律取令牌。
+- [测试与质量门禁](https://ui.docs.xihanfun.com/guide/testing): 这一页写给给 XiHan.UI 提交改动的贡献者：每类改动该跑哪条最小测试、哪个门禁模块，各套判据管什么，CI 上又会多跑什么。
+- [设计令牌与主题](https://ui.docs.xihanfun.com/guide/theme): `@xihan-ui/tokens` 管两件事：一份设计令牌产物（CSS 自定义属性 + 机读 JSON），以及把明暗、品牌、密度等偏好解析成根元素属性的主题运行时。
 - [版本与兼容性政策](https://ui.docs.xihanfun.com/guide/versioning): 本页回答一个问题：在同一个主版本内升级小版本或补丁版本（版本号第一位不变）时，已依赖的公开面是否会变化。
 
 ## 适配器
 
-- [编写自己的元素](https://ui.docs.xihanfun.com/adapters/authoring): `@xihan-ui/web-components/authoring` 公开库内元素所用的那套基础件，供设计器等第三方编写同样形态的 Light DOM 元素：自研的响应式基类、属性转换器（布尔三态、字符串、数字与两种逗号列表）、按 key 复用生成节点、事件派发、元素注册、读取全局配置与文案的控制器，以及元素自己当配置作用域时用的接口与变更通知。
-- [三端共同约定](https://ui.docs.xihanfun.com/adapters/): Vue、React 与 Web Components 三个适配器是同一个无头内核的三层外壳：把状态机接进宿主的响应式，把部件封装成组件或元素，把 `connect` 产出的属性铺到 DOM 上，自己不实现任何组件逻辑。
-- [React 适配器](https://ui.docs.xihanfun.com/adapters/react): `@xihan-ui/react` 是无头内核的 React 外壳，已覆盖全部组件，与 Vue 侧一致。
-- [Vue 适配器](https://ui.docs.xihanfun.com/adapters/vue): `@xihan-ui/vue` 是无头内核的 Vue 3 外壳。
-- [Web Components 适配器](https://ui.docs.xihanfun.com/adapters/web-components): `@xihan-ui/web-components` 把同一套无头内核封装为原生自定义元素。
+- [编写自己的元素](https://ui.docs.xihanfun.com/adapters/authoring): `@xihan-ui/web-components/authoring` 公开库内元素所用的那套基础件，供设计器等第三方编写同样形态的 Light DOM 元素：自研的响应式基类、属性转换器、按 key 复用生成节点、事件派发、元素注册、读取全局配置与文案的控制器，以及元素自己当配置作用域时用的接口与变更通知。
+- [三端共同约定](https://ui.docs.xihanfun.com/adapters/): Vue、React 与 Web Components 三个适配器是同一个无头内核的三层外壳：把状态机接进宿主的响应式，把部件封装成组件或元素，把 `connect` 产出的属性铺到 DOM 上。
+- [React 适配器](https://ui.docs.xihanfun.com/adapters/react): `@xihan-ui/react` 是无头内核的 React 外壳：函数组件加显式 props 类型，状态机经 `useSyncExternalStore` 接进 React 的渲染，变更是普通回调。
+- [Vue 适配器](https://ui.docs.xihanfun.com/adapters/vue): `@xihan-ui/vue` 是无头内核的 Vue 3 外壳：每个部件一个组件，状态机接进 Vue 的响应式，变更以事件发出并支持 `v-model`。
+- [Web Components 适配器](https://ui.docs.xihanfun.com/adapters/web-components): `@xihan-ui/web-components` 把同一套无头内核封装为原生自定义元素，不要求任何框架。
 
 ## 服务与运行时
 
-- [代码着色](https://ui.docs.xihanfun.com/runtime/code-highlight): `@xihan-ui/code-highlight` 是 `HighlighterPort` 的自研实现：粗粒度词法着色，零第三方依赖。
-- [全局配置](https://ui.docs.xihanfun.com/runtime/config): 组件的内建文案默认是英文，日期时间类组件另接受 `locale`，尺寸档默认为 `md`，浮层默认挂在 portal 落点上。
-- [设计器内核](https://ui.docs.xihanfun.com/runtime/designer-kit): `@xihan-ui/designer-kit` 是画布式设计器的公共内核：撤销重做历史栈、按 JSON 路径的编辑操作、文档内唯一 id、网格布局、视口平移缩放、对齐吸附与参考线、多选对齐与等距分布、框选与命中、变换控制柄、标尺刻度、长度单位与纸张预设，以及属性面板的自定义编辑器接口。
-- [设计器零件](https://ui.docs.xihanfun.com/runtime/designer-shell): `@xihan-ui/designer-shell` 是画布式设计器共用的界面零件：属性面板、标尺与参考线、变换覆盖层、物料面板与拖放、页面结构、历史记录、问题列表、小地图、外框、设置对话框、导入字段对话框与新手引导。
-- [受限表达式](https://ui.docs.xihanfun.com/runtime/expression): `@xihan-ui/expression` 是一门受限的表达式语言：源码解析成可 JSON 序列化的语法树，静态检查后对数据求值。
-- [服务与运行时](https://ui.docs.xihanfun.com/runtime/): 组件册收录有解剖、有部件、可放置在页面上的组件。
-- [流式 Markdown](https://ui.docs.xihanfun.com/runtime/markdown): `@xihan-ui/markdown` 解决一个具体问题：AI 逐 token 输出 Markdown，需要边接收边渲染，且不能每帧重建整段 DOM：重建一次，用户的选区和滚动位置即丢失。
+- [代码着色](https://ui.docs.xihanfun.com/runtime/code-highlight): `@xihan-ui/code-highlight` 是着色端口 `HighlighterPort` 的自研实现：粗粒度词法着色，零第三方依赖。
+- [全局配置](https://ui.docs.xihanfun.com/runtime/config): 组件的内建文案默认是英文，日期、数字与图表类组件另收 `locale`，尺寸档默认是 `md`，浮层默认落在运行时的 Portal 根上。
+- [设计器内核](https://ui.docs.xihanfun.com/runtime/designer-kit): `@xihan-ui/designer-kit` 是画布式设计器的公共内核。
+- [设计器零件](https://ui.docs.xihanfun.com/runtime/designer-shell): `@xihan-ui/designer-shell` 是画布式设计器共用的界面零件，只出 Web Components：属性面板、物料面板与拖放、页面结构、历史记录、问题列表、小地图、变换覆盖层、标尺与参考线、外框、设置对话框、导入字段对话框、JSON 编辑框、新手引导，以及命令工具栏与菜单栏。
+- [受限表达式](https://ui.docs.xihanfun.com/runtime/expression): `@xihan-ui/expression` 是一门受限的表达式语言：源码解析成可 JSON 序列化的语法树，静态检查后对数据按十进制确定性地求值。
+- [服务与运行时](https://ui.docs.xihanfun.com/runtime/): 组件册收录的是有解剖、有部件、可以放在页面上的组件。
+- [流式 Markdown](https://ui.docs.xihanfun.com/runtime/markdown): `@xihan-ui/markdown` 解决一个具体问题：AI 逐 token 输出 Markdown，需要边接收边渲染，且不能每帧重建整段 DOM，重建一次，用户的选区和滚动位置就丢了。
 - [富文本模型](https://ui.docs.xihanfun.com/runtime/rich-text): `@xihan-ui/core/rich-text` 是结构化的富文本：段落、标题、列表、分隔线与带样式的文字，整份是 JSON，不含 HTML。
-- [命令式服务](https://ui.docs.xihanfun.com/runtime/services): 部分反馈不适合写成模板：删除前确认、保存后提示，这类反馈没有挂载位置的问题，适合一次调用弹出。
+- [命令式服务](https://ui.docs.xihanfun.com/runtime/services): 删除前确认、保存后提示、路由切换时的顶部进度条，这类反馈没有固定的挂载位置，常常在组件树之外（路由守卫、请求拦截器、store 动作）发起，适合一次调用就弹出来。
 - [SVG 导出](https://ui.docs.xihanfun.com/runtime/svg-export): `@xihan-ui/core/svg-export` 把页面上的 SVG 导出成文件：克隆成能单独打开的一份，序列化成文本，再按倍率与底色栅格化成 PNG。
 - [表格导出](https://ui.docs.xihanfun.com/runtime/xlsx): `@xihan-ui/xlsx` 把表格写成 Excel 文件（.xlsx）。
 
 ## 场景
 
-- [后台壳](https://ui.docs.xihanfun.com/examples/admin-shell): 一副控制台外壳：头、侧栏、正文、脚四段各就各位，导航、面包屑、页头、工具条、通知角标与账户菜单在同一屏里。
+- [后台壳](https://ui.docs.xihanfun.com/examples/admin-shell): 一副控制台外壳：头、侧栏、正文、脚四段各就各位，导航、面包屑、页头、工具栏、通知徽标与账户菜单在同一屏里。
 - [对话页](https://ui.docs.xihanfun.com/examples/chat-page): 一条助手回复里同时摆着思考过程、工具调用、流式正文、代码块与批准闸门，外面是消息流与提示输入框。
-- [数据页](https://ui.docs.xihanfun.com/examples/data-page): 一张订单列表：搜索、状态、时间粒度三道筛选收窄同一份数据，表格排序与勾选各管各的，筛没了换空态，取数时换加载态。
+- [数据页](https://ui.docs.xihanfun.com/examples/data-page): 一张订单列表：搜索、状态、时间粒度三道筛选收窄同一份数据，表格排序与勾选各管各的，筛没了换空状态，表体为空又在取数时换加载态。
 - [表单页](https://ui.docs.xihanfun.com/examples/form-page): 一张新建工单的表：九个字段分成两组，值全在同一张表里，校验、错误摘要与重置由表单统一管。
 - [场景示例](https://ui.docs.xihanfun.com/examples/): 组件参考是一件一件看的：一页一个组件，一个示例一个知识点。
 

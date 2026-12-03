@@ -605,6 +605,11 @@ export default function Demo(): ReactNode {
 - 只从几个固定颜色中选一个时，使用[颜色色块选择器](./color-swatch-picker)。
 - 调整的是普通数值时，使用[滑块](./slider)。
 
+### 相近组件
+
+- [滑块](./slider)：值是数字数组（`number[]`），一条轨道上可以放多个滑块，轨道是中性色；本组件的值是完整的颜色串，轨道画出该通道从最小到最大的颜色变化。调的是普通数值时选它。
+- [颜色选择器](./color-picker)：二维取色区一次调饱和度与明度，另配色相、透明度滑块、色板与数值框，收在浮层里或用 `inline` 常驻；要在整个色域里自由取色时选它。
+
 ### 特性
 
 - `channel` 七选一：`hue`（0-360）、`saturation` / `brightness` / `alpha`（0-100）、`red` / `green` / `blue`（0-255）；步长 1，PageUp / PageDown 走 10。
@@ -730,9 +735,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

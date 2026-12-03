@@ -8579,6 +8579,14 @@ export default function Demo(): ReactNode {
 - 每条只有标题和一句描述时，使用[列表](./list)，表格的列头是额外负担。
 - 移动端窄屏上横向滚动的表格难以使用，考虑换成卡片列表。
 
+### 相近组件
+
+- [列表](./list)：一列同构条目，每条只有媒体、标题、描述与操作位，没有列头，也不排序、不筛选；每条只有一两项信息时选它。
+- [网格列表](./grid-list)：每行能选中、触发主操作并放独立按钮，但没有列，也不排序、不筛选；记录不需要按列对照时选它。
+- [描述列表](./descriptions)：一条记录的若干对标签与值；详情页只展示一条记录时选它。
+- [字段数组](./field-array)：`layout="table"` 时同样排成表格样式，但每格是可编辑的表单控件，Tab 逐格经过；在表单里录入多行数据时选它。
+- [树](./tree)：本组件开 `tree` 后同样能展开父子行（根节点报告为 `treegrid`），树则没有列，只有一列节点；层级数据只有名字、不需要多列属性时选它。
+
 ### 特性
 
 - 手写列头时列名放进 `column-label`：它是列头里唯一可收窄、出省略号的一格，裸写的文字缩不下去，会把把手挤出列头，不可排序、不可改宽的列也要用它。点列名不排序，点排序钮才排序。
@@ -8900,9 +8908,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的数据网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

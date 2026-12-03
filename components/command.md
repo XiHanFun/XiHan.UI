@@ -838,6 +838,12 @@ export default function Demo(): ReactNode {
 - 只是上下文菜单或按钮菜单时，使用[上下文菜单](./context-menu)或[菜单](./menu)。
 - 面板内需要放表单或分步骤时，使用[对话框](./dialog)。
 
+### 相近组件
+
+- [组合框](./combobox)：同样是输入筛选、方向键挑选项（APG 组合框模式），但贴在输入框下方，选中的值留在框里、经表单影子随表单提交，而命令面板是一层缺省模态的面板，选中一条只发 `onItemSelect`，库不执行任何动作，缺省随之收起；在表单里从一份清单选一个值时选它。
+- [菜单](./menu)：由触发按钮打开的一列命令，靠方向键与首字母连打找条目，没有输入框，而命令面板靠输入关键字筛选，命令可以按组归类、带别名；命令不多、挂在某个按钮上时选它。
+- [对话框](./dialog)：模态面板里放任意内容，标题、正文、页脚三段，还能挂起异步确认，而命令面板里只有一个检索框和一列结果；面板里要填表或分步骤时选它。
+
 ### 特性
 
 - 内置过滤：传入清单后按检索串逐词筛选、按 `group` 归组，空组自动移除；`keywords` 给别名。远端检索把 `filter` 关掉，由调用方筛选。
@@ -1039,9 +1045,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

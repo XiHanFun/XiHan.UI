@@ -3304,6 +3304,16 @@ export default function Demo(): ReactNode {
 - 层级选项使用[级联选择](./cascader)或[树选择](./tree-select)。
 - 不参与表单的视图切换使用 [气泡卡片](./popover) 与 [列表框](./listbox)。
 
+### 相近组件
+
+| 组件 | 交互 / 语义 | 适合 |
+| --- | --- | --- |
+| [组合框](./combobox) | 触发处是可输入的文本框，按 `filter` 或宿主换的候选筛选，`allowCustomValue` 时收下清单外的输入；本组件的触发器是按钮，按字母只跳到匹配的条目，不筛掉其余选项 | 选项多到要搜，或允许自填 |
+| [列表框](./listbox) | 同一套条目与分组，选项常驻页面、不收进浮层，多一种 `extended`（Ctrl / Shift 加选与连选）模式，不参与表单提交 | 选项本身就是页面的一块列表 |
+| [单选组](./radio-group) | 选项全部铺开，只能单选，选中后点不掉 | 二到五个需要并排比较的选项 |
+| [级联选择](./cascader) | 选项按层分列展开，值是整条路径 | 层数固定的地区、类目 |
+| [树选择](./tree-select) | 浮层里是一棵树，叶子可在任意深度，值是节点自己的值 | 深浅不一的组织、目录 |
+
 ### 特性
 
 - 通过 `hidden-select` 参与表单。
@@ -3541,9 +3551,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

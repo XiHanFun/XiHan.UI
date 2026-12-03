@@ -1505,6 +1505,11 @@ export default function Demo(): ReactNode {
 - 展示结构化记录、需要筛选排序时，使用[表格](./table)。
 - 展示一段代码时，使用[代码视图](./code-view)。
 
+### 相近组件
+
+- [消息流](./message-feed)：内容层是 `role="feed"`，每条消息是一个带 `aria-posinset` / `aria-setsize` 的 `article`，键盘能逐条遍历，粘底、回到底部与播报区和日志同一套，但不能接虚拟滚动，而日志的行没有身份，整块视口只占一个 Tab 位；内容是一条条有身份的会话消息时选它。
+- [代码视图](./code-view)：逐行呈现一段代码，带行号、行高亮、折叠与可选的语法着色，不跟随到底；展示的是代码本身而不是不断增长的输出时选它。
+
 ### 特性
 
 - 结构四层：`root` · `viewport` · `content` · `line`；每行内容由作者决定，组件只提供身份与等宽排版。另有两个可选部件：`scroll-to-end-trigger` 与 `live-region`。
@@ -1626,9 +1631,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[结构角色（Structural Roles）](https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

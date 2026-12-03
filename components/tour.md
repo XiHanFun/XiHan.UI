@@ -1041,6 +1041,11 @@ export default function Demo(): ReactNode {
 - 界面结构本身不清晰时应先改进界面。
 - 需要随时查看的说明使用帮助内容或[文字提示](./tooltip)。
 
+### 相近组件
+
+- [文字提示](./tooltip)：悬停或聚焦时才出现一句纯文字，用户自己找到才看得到，不可交互，而引导主动弹出，逐步指向目标，缺省带遮罩与高亮框，有上一步、下一步、跳过；说明只是随手可查的一句时选它。
+- [气泡卡片](./popover)：点击触发器后在它旁边出现一块可交互内容，不分步、没有遮罩，而引导串起多个目标、按步序推进，读屏念「第几步，共几步」；只在某个按钮旁补一段可交互说明时选它。
+
 ### 特性
 
 - 聚光灯突出目标，`spotlightPadding` 控制留白。
@@ -1211,9 +1216,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

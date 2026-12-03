@@ -2373,6 +2373,11 @@ export default function Demo(): ReactNode {
 
 - 只展示已有附件、不允许新增时，使用[列表](./list)。
 
+### 相近组件
+
+- [图片裁切](./image-cropper)：拿到一张图之后框出要保留的区域，值是源图像素里的裁切矩形；本组件只负责选文件、拖放、粘贴与上传。两者常串起来用：先选图，再裁切。
+- [签名板](./signature-pad)：现场用指针书写，值是逐笔的点并可导出 SVG；本组件提交的是用户手上已有的文件。需要当场手写签名时选它。
+
 ### 特性
 
 - `upload` 返回 `{ id }` 时，传完的文件转成服务器已有附件：从 `files` 移出、追加进 `remoteFiles`，表单值直接是附件记录。`remoteFiles` 受控时宿主写回含这个 id 的列表之后才移出。
@@ -2554,9 +2559,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -439,6 +439,11 @@ export default function Demo(): ReactNode {
 - 单轴排列使用[弹性布局](./flex)。
 - 不需要行对齐的错落内容使用[瀑布流](./masonry)。
 
+### 相近组件
+
+- [弹性布局](./flex)：只沿一根轴排，子项宽度由内容决定，换行后各行不按列对齐，还能在子项之间自动铺分隔符，而栅格把子项落进固定的列；子项只是排成一行或一列、不需要列对齐时选它。
+- [瀑布流](./masonry)：等宽不等高的项按最短列落位，行与行不对齐，落位会改动 DOM 顺序（`sequential` 改为按顺序逐列填），而栅格每行对齐、焦点顺序与书写顺序一致；卡片高度参差、想少留空白时选它。
+
 ### 特性
 
 - 支持 1 至 12 列和响应式列数。
@@ -508,9 +513,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

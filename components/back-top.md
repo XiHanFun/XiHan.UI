@@ -578,6 +578,10 @@ export default function Demo(): ReactNode {
 - 短页面不需要返回入口。
 - 多个悬浮操作使用[浮动按钮](./float-button)。
 
+### 相近组件
+
+- [浮动按钮](./float-button)：常驻视口一角，能展开一组动作、能拖动，而回到顶部滚过 `visibilityHeight` 才出现，只做滚回顶部这一件事；角落里要放不止一个操作时选它，回到顶部也可以作为其中一项放进它的展开组。
+
 ### 特性
 
 - `visibilityHeight` 设置显示阈值。
@@ -620,7 +624,7 @@ export default function Demo(): ReactNode {
 | `translations` | `Partial<BackTopTranslations>` |  |  |
 | `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 outline（缺省中性，描边 + 浮层面；solid 才品牌实心）。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定按钮使用哪族颜色。 |
-| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；触发器是圆形浮层钮（32 / 40 / 48px）。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；触发器是圆形浮层钮（28 / 40 / 44px）。 |
 | `onVisibilityChange` | `(details: BackTopVisibilityChangeDetails) => void` |  | 显隐变化时回调。 |
 
 ### 事件
@@ -678,9 +682,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

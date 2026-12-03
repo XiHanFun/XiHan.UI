@@ -4099,6 +4099,16 @@ export default function Demo(): ReactNode {
 - 两个量纲（如金额与转化率）：画两张图并用 `activeKey` 联动，不在一张图里放第二根 y 轴。两根 y 轴的零点与比例都可以任意选，读者会把两条线的交叉读成含义，而它只是刻度选择的巧合。
 - 看强度分布而不是具体数值：使用[热力图](./heatmap)。
 
+### 相近组件
+
+| 组件 | 数据形状 | 适合 |
+| --- | --- | --- |
+| [饼图](./pie-chart) | 一组类目各一个数（`nameField` / `valueField`），部分之和就是那个整体 | 少量类目的占比 |
+| [漏斗图](./funnel-chart) | 按先后排好的阶段，每阶段一个数，相邻阶段之间写转化率（`conversion`） | 流程里逐级留下多少 |
+| [雷达图](./radar-chart) | 少数几个实体，每个在同一组指标（`indicators`）上各有一个数 | 几个实体的长短画像 |
+| [热力图](./heatmap) | 按日期（`{ date, count }`）或行列（`{ row, column, value }`）定位的格子，数值分档成颜色深浅 | 看分布、节奏与空档 |
+| [迷你图](./sparkline) | 一串数，没有坐标轴、图例与提示框，高度缺省一行字高 | 表格单元格、指标卡里的走势 |
+
 ### 特性
 
 - 颜色、纹理、联动、提示框、加载、入场与过渡、缩放与刷选、列式数据与画布渲染等共用行为见[图表共用约定](../guide/charts)，下面只写直角坐标图自己的部分。
@@ -4183,7 +4193,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -4365,9 +4375,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。图例是 `role="toolbar"` 的工具栏，照工具栏模式：整体只占一个 Tab 位，左右键在图例项之间移动，Enter / Space 切换显隐。缩放条的两个手柄是 `role="slider"`，按键与滑块一致：方向键移一步，PageUp / PageDown 移一大步，Home / End 移到最远。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

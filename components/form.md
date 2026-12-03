@@ -1723,6 +1723,12 @@ export default function Demo(): ReactNode {
 - 只有一个立即生效的控件时直接处理其值。
 - 只需要标签、说明和错误信息时使用[表单字段](./field)。
 
+### 相近组件
+
+- [表单字段](./field)：一个控件的标签、说明、错误与状态关联，不存值；本组件管一组字段的值、校验时机、提交与重置。只需要给控件接上标签与错误时选它。
+- [字段集](./fieldset)：把几项字段收成一组、给一个组名并整组禁用，不存值；表单里有几段主题不同的字段时，放在本组件里面用。
+- [字段数组](./field-array)：表单里一段可以增删、换序的重复行，值是数组；数量可变的联系方式、规格参数放进它，再整体交给本组件。
+
 ### 特性
 
 - `validateOn` 设置输入、失焦或提交时校验。
@@ -1904,9 +1910,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission)
+键盘行为沿用 HTML 标准里的[表单的隐式提交](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

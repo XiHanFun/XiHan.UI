@@ -671,6 +671,12 @@ export default function Demo(): ReactNode {
 - 只有少量独立操作时直接使用按钮。
 - 操作必须连接成一个整体时使用[按钮组](./button-group)。
 
+### 相近组件
+
+- [按钮组](./button-group)：只把相邻按钮的边缘合并成一体，并把形态、语气、尺寸下发给每一段，是一个 `role="group"`，每颗按钮各占一个 Tab 位，没有方向键导航，也不收「更多」菜单；只有几颗相关按钮要连成一体时选它。
+- [弹性布局](./flex)：只排版、不写 role，也不改焦点顺序；一排内容不全是操作控件、不需要工具栏的键盘约定时选它。
+- [菜单栏](./menubar)：每个入口都展开一张下拉命令菜单，而工具栏上的控件按下即执行；命令多到要按「文件、编辑、视图」分组收起时选它。
+
 ### 特性
 
 - 默认 `ghost` 形态只组织控件，不绘制工具条外框。
@@ -775,9 +781,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

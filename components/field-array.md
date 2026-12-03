@@ -1557,6 +1557,11 @@ export default function Demo(): ReactNode {
 - 行数固定时直接使用普通字段。
 - 每项只是短文本时使用[标签输入](./tags-input)。
 
+### 相近组件
+
+- [表格](./table)：展示记录，带列头、排序、选择与按行或按格的方向键导航；本组件 `layout="table"` 时也排成表格样式，但每格是可编辑的表单控件，Tab 依次经过各格与把手，值经 `name` 接入外层表单。只展示、不在格子里编辑时选它。
+- [标签输入](./tags-input)：每项是一个短字符串，回车或分隔符成词，值是 `string[]`；本组件每行可以有多个字段、可以增删与换序。每项只是一个短词时选它。
+
 ### 特性
 
 - `minItems` 与 `maxItems` 限制行数。
@@ -1714,9 +1719,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -992,6 +992,10 @@ export default function Demo(): ReactNode {
 - 数据加载中时，使用[骨架屏](./skeleton)或[加载指示器](./spinner)。
 - 一次轻量操作的反馈使用[通知](./notification)的轻提示预设。
 
+### 相近组件
+
+- [骨架屏](./skeleton)：数据还在路上，按内容的轮廓占位，取回后被真实内容替换；本组件说明已经确定没有数据，并给出下一步操作。仍在取数时选它。
+
 ### 特性
 
 - 图标、标题、描述、操作四段都可选。
@@ -1085,9 +1089,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/live-regions/)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`aria-live` 属性](https://www.w3.org/TR/wai-aria-1.2/#aria-live)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

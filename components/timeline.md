@@ -1209,6 +1209,11 @@ export default function Demo(): ReactNode {
 - 表达后续步骤时，使用[步骤条](./steps)：时间线是回顾，步骤条是前瞻。
 - 事件之间没有时间关系时，使用[列表](./list)。
 
+### 相近组件
+
+- [步骤条](./steps)：一个流程的若干步与当前所在的一步（`value`），每一步有状态，步骤可以点击切换（`tab` / `tabpanel`）；本组件只罗列已经发生的事件（`list` / `listitem`），不可交互。引导用户往下走时选它。
+- [列表](./list)：同构条目，没有标记点与连接线，每条可以放媒体与操作位；条目之间没有先后关系时选它。
+
 ### 特性
 
 - 逐条可以有自己的语气（成功 / 失败 / 进行中）。
@@ -1289,9 +1294,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

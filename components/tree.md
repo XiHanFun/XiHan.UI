@@ -4308,6 +4308,13 @@ export default function Demo(): ReactNode {
 - 层级规整、层数固定且只为选值时，使用[级联选择](./cascader)。
 - 数据是扁平的时，使用[列表](./list)或[表格](./table)。
 
+### 相近组件
+
+- [树选择](./tree-select)：同一套节点、展开、级联勾选与懒加载，树收进浮层，选中值回显在触发器上并随表单提交；本组件常驻页面，没有 `name`，还能拖放换位（`nodeReorderable`）。在表单里从树上选一个值时选它。
+- [级联选择](./cascader)：层级按列逐层展开、收在浮层里，值是从第一层到末级的整条路径；层数固定的地区、类目选它。
+- [JSON 视图](./json-viewer)：从任意 JSON 值自动展开成只读的树，键名与值按类型着色；看接口返回体、配置时选它。
+- [表格](./table)：开 `tree` 后按父子行展开（`treegrid`），每行还有多列字段；层级数据带多列属性时选它。
+
 ### 特性
 
 - 运行中全部展开 / 收起用 `expandAll()` / `collapseAll()`：Vue 默认插槽与 React 函数式 children 的载荷里有，自定义元素是同名方法；受控时照样调这两个方法，新的展开集合经 `expanded-value-change`（React 是 `onExpandedValueChange`）交出来，写回 `expandedValue` 即可，全部收起也可以直接写空数组。
@@ -4529,9 +4536,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[树视图（Tree View）模式](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

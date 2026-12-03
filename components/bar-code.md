@@ -551,6 +551,10 @@ export default function Demo(): ReactNode {
 - 内容超过几十个字符或含非 ASCII 字符时，一维码会过长，改用[二维码](./matrix-code)。
 - 用户就在当前设备上时，提供可点击的链接或可复制的文本。
 
+### 相近组件
+
+- [二维码](./matrix-code)：`format` 取 `qr`、`data-matrix`、`pdf417` 或 `aztec`，同样面积放得下更多内容，并带纠错；本组件是一维码制（Code 128、EAN / UPC、ITF-14、Code 39），只沿一个方向编码，内容越长码越宽。跨设备传递地址、配对码，或要在很小面积里打标时选它。
+
 ### 特性
 
 - `format` 支持七种码制：`code128`（默认）、`ean13` / `ean8` / `upca` / `upce`、`itf14`、`code39`；未知值不绘制，根进入 error 状态。
@@ -635,9 +639,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

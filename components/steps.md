@@ -1054,6 +1054,12 @@ export default function Demo(): ReactNode {
 - 可自由切换的并列内容，使用[标签页](./tabs)。
 - 已发生的事件记录，使用[时间线](./timeline)。
 
+### 相近组件
+
+- [标签页](./tabs)：同样用 tablist 那一套键盘，但标签之间没有先后，任意一个都能直接选，而步骤条记着走到了第几步，每步有 `completed` / `current` / `incomplete` 状态，`linear` 时只能回到走过的步，`readOnly` 时只作进度展示；各块内容并列、不分先后时选它。
+- [进度条](./progress)：只报一个比例（`role="progressbar"`），不分步、没有每一步的标题与状态，而步骤条逐步列出标题、说明与状态；只关心完成了多少时选它。
+- [时间线](./timeline)：`role="list"`，按时间排列已经发生的事件，没有当前步、条目不可点，而步骤条围绕一个当前步；记录的是过往事件而不是待走的流程时选它。
+
 ### 特性
 
 - 已完成、当前、未完成三种状态清晰区分；被退回或需要留意的步骤用 `tones`（或 collection 的 `tone`）标记语气，与状态互不相关。
@@ -1206,9 +1212,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[标签页（Tabs）模式](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

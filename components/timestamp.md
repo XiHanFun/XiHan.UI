@@ -634,6 +634,10 @@ export default function Demo(): ReactNode {
 - 需要倒数剩余时长时，使用[计时器](./timer)。
 - 需要用户选择时间时，使用[时间选择器](./time-picker)。
 
+### 相近组件
+
+- [计时器](./timer)：表示一段时长，正计时或倒计时，可以开始、暂停与归零，读屏报告为 `timer`；本组件表示一个时刻。秒表、限时任务、重发倒计时选它。
+
 ### 特性
 
 - `display` 切换绝对与相对；相对说法一分钟以内是「现在」，其余按分、时、天取整，过去与将来都认，离现在三十天及以上退回绝对日期。
@@ -712,9 +716,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

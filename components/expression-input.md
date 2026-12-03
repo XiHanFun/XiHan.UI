@@ -657,6 +657,12 @@ export default function Demo(): ReactNode {
 - 只是普通文本，不需要检查与补全：用[文本字段](./text-field)。
 - 在正文里 @ 人或插入引用：用[提及](./mention)。
 
+### 相近组件
+
+- [文本字段](./text-field)：普通的单行或多行输入，不检查、不补全；本组件边输入边按 `check` 报出问题，并补全 `completions` 与 `functions` 里的名字。只是自由文本时选它。
+- [组合框](./combobox)：候选是可选的值，选中即成为字段值；本组件的补全只把名字插进表达式，值始终是整段表达式文本。值从一组选项里挑时选它。
+- [条件编辑器](./filter-builder)：用「字段 + 运算符 + 值」与「全部 / 任一满足」搭一棵条件树，值是结构化的 `FilterGroup`，拼不出语法错误；本组件让人直接写公式。只需要筛选条件、使用者不会写公式时选它。
+
 ### 特性
 
 - 检查由宿主给的 `check` 完成，按 `checkDelay` 去抖；值为空时不检查。`@xihan-ui/expression` 的 `createExpressionCheck(engine, { identifiers })` 返回的函数可以直接交给它。
@@ -822,9 +828,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

@@ -1541,6 +1541,11 @@ export default function Demo(): ReactNode {
 - 需要用户批准一次危险操作时，使用[审批](./approval)：它的出口只有批准与拒绝，没有“跳过”，也没有“答完再说”。
 - 收集一份长表单时，字段之间有校验与联动，使用[表单](./form)。
 
+### 相近组件
+
+- [审批](./approval)：只判一件事，出口只有批准与拒绝，可以超时按拒绝收口、带勾选式授权范围，没有跳过，而澄清问卷一次一题、可以跳过、答完一起提交；要用户放行一次危险操作时选它。
+- [步骤条](./steps)：只展示一段流程的进度，每步的内容由作者自己放，而澄清问卷自带题目、选项、备注、跳过与提交，答案以表的形式交回；步骤里是表单、上传这类任意内容时选它。
+
 ### 特性
 
 - 一次只暴露一题：非当前题对读屏 `aria-hidden`、对键盘 `inert`，其中的可聚焦元素另发 `tabindex="-1"`。它们仍留在轨道上，只是不可到达，这样卡片高度可以测量，来回翻页也不需要重建 DOM。
@@ -1746,9 +1751,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

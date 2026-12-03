@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.DRrn0GJI.js";import{Jn as i}from"./theme.ZDO4BHJS.js";var a=n({__name:`12-props`,setup(n){return(n,a)=>(r(),t(e(i),{"trigger-text":`保存`,content:`写入草稿箱，不会发布`}))}});export{a as default};

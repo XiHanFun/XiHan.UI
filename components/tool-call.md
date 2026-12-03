@@ -946,6 +946,11 @@ export default function Demo(): ReactNode {
 - 只需要一个状态色块时，使用[徽标](./badge)，配 `toneOfToolCallPhase(phase)` 取语气。
 - 多次调用一次只展开一张时，外层使用[手风琴](./accordion)，每格放一张。
 
+### 相近组件
+
+- [思考过程](./reasoning)：同一台状态机，自动开合的规则相同，但正文是一段散文，没有阶段、参数、结果与审批位；展示的是模型的推理而不是一次工具执行时选它。
+- [折叠区域](./collapsible)：普通的展开与收起，没有阶段，也不会在运行时自动展开、结束时自动收起；只需要一块可开合的详情时选它。
+
 ### 特性
 
 - 五档阶段：参数传输中、参数完整、等待批准、已完成、出错。等待批准不是运行中：协议层的审批只改变审批状态、不改变工具状态，没有这一档时等待中的调用会被视为运行中。
@@ -1087,9 +1092,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

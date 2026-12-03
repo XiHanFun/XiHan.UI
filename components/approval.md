@@ -1098,6 +1098,11 @@ export default function Demo(): ReactNode {
 - 只需要一句确认时，使用[弹出确认](./popconfirm)。
 - 判定结果不影响任何执行时，它不是闸门，应使用提示。
 
+### 相近组件
+
+- [弹出确认](./popconfirm)：用户自己点开的一次就近确认，非模态气泡，点外面或按 Escape 即收起、什么也不判，而审批常驻在会话里，只有批准与拒绝两个出口（Escape 判为拒绝），能超时按拒绝收口，能带勾选式授权范围与拒绝理由；用户自己发起、影响有限的操作只需确认一句时选它。
+- [澄清问卷](./question-flow)：执行前一次一题地问几道选择题，可以跳过、可以回到上一题，答完一起提交，而审批只判一件事：批准或拒绝；需求还有几处含糊、要先问清再执行时选它。
+
 ### 特性
 
 - 超时一律按拒绝处理，由状态机结构保证，不依赖调用方遵守约定：判定的取值只有批准与拒绝，`expired` 只是显示状态；通往批准的转移只有一条；到期事件只在待决状态有转移，迟到的定时事件静默丢弃。
@@ -1275,9 +1280,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/)
+键盘约定参照 WAI-ARIA APG 的[复选框（Checkbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

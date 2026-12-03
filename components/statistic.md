@@ -641,6 +641,11 @@ export default function Demo(): ReactNode {
 - 多个指标需要按维度对照时，使用[表格](./table)。
 - 表达完成比例时，使用[进度条](./progress)。
 
+### 相近组件
+
+- [数值动画](./number-animation)：让数字从 `from` 滚到 `to`，可以放进本组件的值位；本组件自己不播动画。指标首次出现要强调变化时，两者组合。
+- [迷你图](./sparkline)：一组数的走势形状，没有坐标轴；本组件只给一个数，至多配一个涨跌（`trend`）。指标要配上它是怎么走到这里的时候，放在本组件旁边。
+
 ### 特性
 
 - 标签、值、前缀、后缀各占一段。
@@ -722,9 +727,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

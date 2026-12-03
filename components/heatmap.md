@@ -1630,6 +1630,11 @@ export default function Demo(): ReactNode {
 - 需要读取准确数字、排序或筛选时，使用[表格](./table)。
 - 只报告一个总量或同比时，使用[统计数值](./statistic)。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：数值编码成长度或位置，读得出准确的数，多个系列可以画在同一张图上；本组件把数值分档成颜色深浅，读的是分布与节奏，不是某一格的准数。要比较具体数值时选它。
+- [日历选择器](./calendar-picker)：同样按月铺日期格，但格子是可以选中的日期（`gridcell` 带选中态），值是选中的日期，格子里还能放日程；本组件的格子按数据着色，没有选中态。要让用户挑日期时选它。
+
 ### 特性
 
 - 加载、过渡开关、详情条与本地化等与其余图表共用的行为见[图表共用约定](../guide/charts)，下面只写热力图的差异。
@@ -1814,9 +1819,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的数据网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

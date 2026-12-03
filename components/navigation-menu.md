@@ -686,6 +686,12 @@ export default function Demo(): ReactNode {
 - 后台层级导航使用[侧栏导航](./side-nav)。
 - 面板里的子级还要再往下分层时，同样改用[侧栏导航](./side-nav)。
 
+### 相近组件
+
+- [菜单](./menu)：`role="menu"` 的命令列表，焦点靠方向键在条目间走，选中即执行并收起，而导航菜单的面板里是普通链接，Tab 依次经过；收纳的是操作而不是去处时选它。
+- [菜单栏](./menubar)：同样横排一列入口，但每个入口展开的是 `role="menu"` 的命令菜单，点按或按方向键才展开，展开着时左右键直接切到相邻那张；桌面应用式的命令栏时选它。
+- [侧栏导航](./side-nav)：竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏，选中项随路由走，而导航菜单是顶部横排的一级入口，面板里最多再展开一枝子级；后台的层级导航、或子级还要往下分层时选它。
+
 ### 特性
 
 - 面板里的条目可以再带一层子级：`branch-trigger` 展开紧跟其后的 `branch-content`，行尾的 `branch-indicator` 随之转向下方。子级是面板里的一段，不另起浮层、不动高度、不播展开动画。
@@ -776,6 +782,15 @@ export default function Demo(): ReactNode {
 | --- | --- | --- |
 | `value-change` | `NavigationMenuValueChangeDetails` | 展开项变化；detail 为 `{ value: string \| null }` |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhNavigationMenuRoot` | `default` | — |  |
+| `XhNavigationMenuRoot` | `panel` | `NavigationMenuNodeMeta` | 带面板的条目展开后的面板内容。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -847,9 +862,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)
+键盘约定参照 WAI-ARIA APG 展开收起（Disclosure）模式下的[「导航菜单式展开收起」示例](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

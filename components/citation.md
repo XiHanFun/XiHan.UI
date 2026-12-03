@@ -784,7 +784,11 @@ export default function Demo(): ReactNode {
 ### 何时不用
 
 - 只是普通脚注、无需展开预览或来源交互：使用语义化链接和有序列表即可。
-- 内容是导航目录而非证据来源：使用[锚点导航](./anchor)。
+- 内容是导航目录而非证据来源：使用[锚点](./anchor)。
+
+### 相近组件
+
+- [悬浮卡片](./hover-card)：通用的悬停预览，一个触发器配一张卡，内容全由作者写，而引用来源把正文里的引用编号、来源预览与文末来源列表连成同一套关系：一处引用多个来源时预览里能前后翻，来源列表只占一个 Tab 位、方向键遍历，预览缺省是正文里推开后文的一块面（`previewMode="hover"` 才是悬停卡片）；只是给一个链接或头像配一张预览卡时选它。
 
 ### 特性
 
@@ -930,9 +934,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)与[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

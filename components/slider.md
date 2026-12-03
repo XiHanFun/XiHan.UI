@@ -1638,6 +1638,13 @@ export default function Demo(): ReactNode {
 - 需要精确输入时，使用[数字字段](./number-field)，或两者并排。
 - 档位只有三四个时，使用[单选组](./radio-group)或[切换按钮组](./toggle-group)。
 
+### 相近组件
+
+- [数字字段](./number-field)：`role="spinbutton"`，值是键入的一个数，可以不设上下界；本组件是 `role="slider"`，值是数组，必须有上下界（缺省 0 到 100）。要键入精确值时选它，或与本组件并排。
+- [颜色滑块](./color-slider)：轨道画出一个颜色通道的渐变，值是完整的颜色串；调颜色的某个分量时选它。
+- [评分](./rating)：`count` 颗星的单选（`role="radiogroup"`），档位是整颗或半颗；给出几档的打分时选它。
+- [进度条](./progress)：外形相近，但只读，表达一个量在量程里占多少，用户拖不动；只展示比例时选它。
+
 ### 特性
 
 - 单值与区间共用一套结构，每个值一个拇指。
@@ -1782,9 +1789,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

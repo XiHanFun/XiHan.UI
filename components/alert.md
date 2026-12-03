@@ -594,6 +594,11 @@ export default function Demo(): ReactNode {
 - 需要用户当场决定并阻断流程时使用[对话框](./dialog)。
 - 单个字段的错误使用[表单字段](./field)的错误文本。
 
+### 相近组件
+
+- [通知](./notification)：从视口边缘弹出，到期自行消失（指针停留或焦点进入时暂停计时），同一位置按 `maxVisible` 排队，同一个 id 再发出即就地改写，而警告提示嵌在页面里，常驻到用户关闭或宿主写回 `open`；反馈一次操作的结果、或推送一条看过即可的消息时选它。
+- [对话框](./dialog)：缺省模态，打断当前流程，焦点进入面板，`role="alertdialog"` 时点外面关不掉，而警告提示不挪焦点，出现时经 `role="alert"`（danger、warning 语气）或 `role="status"` 播报；用户必须当场作出决定才能继续时选它。
+
 ### 特性
 
 - 默认使用中性描边表面，语气只强调标题与图标，说明保持次级前景。
@@ -710,9 +715,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)
+键盘约定参照 WAI-ARIA APG 的[警示（Alert）模式](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

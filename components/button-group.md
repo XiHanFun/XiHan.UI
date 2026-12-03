@@ -619,6 +619,11 @@ export default function Demo(): ReactNode {
 - 需要表达单选或多选状态时，使用[切换按钮组](./toggle-group)。
 - 操作之间没有直接关系时，分别放置按钮并保留间距。
 
+### 相近组件
+
+- [切换按钮组](./toggle-group)：同样把几段连成一体，但每段带选中态（单选时是 `radiogroup` 里的 `radio`，多选时是带 `aria-pressed` 的按钮），整组只占一个 Tab 位、方向键在段间移动焦点，给了 `name` 还随表单提交，而按钮组只是一个 `role="group"`，每颗按钮各占一个 Tab 位，没有选中态；各段代表可选的值而不是动作时选它。
+- [工具栏](./toolbar)：`role="toolbar"`，整条只占一个 Tab 位，方向键在控件之间移动，放了 `overflow-trigger` 时放不下的条目收进「更多」菜单，而按钮组只合并相邻按钮的边缘，并把形态、语气、尺寸下发给每一段；一排控件较多、要用方向键穿行时选它。
+
 ### 特性
 
 - 支持水平和垂直排列。
@@ -684,9 +689,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

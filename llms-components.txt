@@ -1937,6 +1937,11 @@ export default function Demo(): ReactNode {
 - 各块内容需要对照阅读时，直接铺开。
 - 各块是并列视图且同一时间只看一个时，使用[标签页](./tabs)。
 
+### 相近组件
+
+- [折叠区域](./collapsible)：只有一块内容，开合是一个布尔值（`open`），与别的区块互不相干；本组件管一组区块，值是展开项的数组，`multiple` 为假时展开一项即收起其余。单独一块高级选项、补充说明时选它。
+- [标签页](./tabs)：标题排成一行 `tablist`，同一时间只显示一块面板，面板都出现在标题行下方的同一个位置；本组件每块内容展开在自己的标题下面，`multiple` 时可以同时展开几块。几块并列的视图来回切换时选它。
+
 ### 特性
 
 - 指示器可置于标题前或标题后，图形可自定义。
@@ -2009,6 +2014,15 @@ export default function Demo(): ReactNode {
 | --- | --- | --- |
 | `value-change` | `AccordionValueChangeDetails` | 展开集合变化；detail 为 `{ value: string[] }` |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhAccordionRoot` | `default` | — |  |
+| `XhAccordionRoot` | `content` | `AccordionNodeMeta` | 每一节内容区的内容；不写时用数据里的 content。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -2061,9 +2075,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[手风琴（Accordion）模式](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -2803,6 +2819,11 @@ export default function Demo(): ReactNode {
 - 页面骨架使用[布局](./layout)的固定能力。
 - 返回顶部操作使用[回到顶部](./back-top)。
 
+### 相近组件
+
+- [浮动按钮](./float-button)：从一开始就脱离文档流、贴在视口一角，可以展开一组动作、可以拖动，而固钉把页面里原有的一块内容留在原处，滚过阈值才固定，固定时保留原来的占位；要的是一颗常驻视口角落的操作入口时选它。
+- [布局](./layout)：`headerFixed` / `siderFixed` 让整页的页头与侧栏吸在滚动容器上沿，而固钉针对页面里任意一块内容，按 `offsetTop` / `offsetBottom` 定位并经 `onAffixChange` 报出吸附状态；固定的是整页的页头或侧栏时选它。
+
 ### 特性
 
 - 固定时保留原始占位，避免页面跳动。
@@ -2890,9 +2911,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -3522,6 +3545,11 @@ export default function Demo(): ReactNode {
 - 需要用户当场决定并阻断流程时使用[对话框](./dialog)。
 - 单个字段的错误使用[表单字段](./field)的错误文本。
 
+### 相近组件
+
+- [通知](./notification)：从视口边缘弹出，到期自行消失（指针停留或焦点进入时暂停计时），同一位置按 `maxVisible` 排队，同一个 id 再发出即就地改写，而警告提示嵌在页面里，常驻到用户关闭或宿主写回 `open`；反馈一次操作的结果、或推送一条看过即可的消息时选它。
+- [对话框](./dialog)：缺省模态，打断当前流程，焦点进入面板，`role="alertdialog"` 时点外面关不掉，而警告提示不挪焦点，出现时经 `role="alert"`（danger、warning 语气）或 `role="status"` 播报；用户必须当场作出决定才能继续时选它。
+
 ### 特性
 
 - 默认使用中性描边表面，语气只强调标题与图标，说明保持次级前景。
@@ -3638,9 +3666,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)
+键盘约定参照 WAI-ARIA APG 的[警示（Alert）模式](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -4888,6 +4918,11 @@ export default function Demo(): ReactNode {
 - 切换独立内容使用[标签页](./tabs)。
 - 不需要当前位置反馈时使用普通链接。
 
+### 相近组件
+
+- [标签页](./tabs)：一次只显示一块面板，选中哪个标签就换哪块内容，其余面板藏起来，而锚点下的各章节都在同一页里连着排，点链接是滚过去，当前项按滚动位置自动高亮并带 `aria-current`；各部分内容彼此独立、不需要连着读时选它。
+- [侧栏导航](./side-nav)：在页面之间导航，入口可分组、可展开子级、能折叠成图标栏，当前项随路由选中，而锚点只在一页之内按滚动位置指出读到了哪一节；入口通向别的页面时选它。
+
 ### 特性
 
 - 指定 `target` 后监听并滚动该容器，未指定时作用于页面；与[固钉](./affix)、[回到顶部](./back-top)同一个名字、同一种取值。
@@ -4991,9 +5026,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/navigation.html)
+键盘约定参照 WAI-ARIA APG 地标（Landmarks）模式下的[「导航地标」示例](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -6182,6 +6219,11 @@ export default function Demo(): ReactNode {
 - 只需要一句确认时，使用[弹出确认](./popconfirm)。
 - 判定结果不影响任何执行时，它不是闸门，应使用提示。
 
+### 相近组件
+
+- [弹出确认](./popconfirm)：用户自己点开的一次就近确认，非模态气泡，点外面或按 Escape 即收起、什么也不判，而审批常驻在会话里，只有批准与拒绝两个出口（Escape 判为拒绝），能超时按拒绝收口，能带勾选式授权范围与拒绝理由；用户自己发起、影响有限的操作只需确认一句时选它。
+- [澄清问卷](./question-flow)：执行前一次一题地问几道选择题，可以跳过、可以回到上一题，答完一起提交，而审批只判一件事：批准或拒绝；需求还有几处含糊、要先问清再执行时选它。
+
 ### 特性
 
 - 超时一律按拒绝处理，由状态机结构保证，不依赖调用方遵守约定：判定的取值只有批准与拒绝，`expired` 只是显示状态；通往批准的转移只有一条；到期事件只在待决状态有转移，迟到的定时事件静默丢弃。
@@ -6359,9 +6401,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/)
+键盘约定参照 WAI-ARIA APG 的[复选框（Checkbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -6817,6 +6861,10 @@ export default function Demo(): ReactNode {
 - 区域高度由内容决定时，直接排版，不套比例盒。
 - 只限制最大宽度、让内容居中时，使用[容器](./container)。
 
+### 相近组件
+
+- [图片](./image)：一张远端图片自带加载中占位、失败回退与点开预览，给 `--xh-image-ratio` 即按比例占位，占位、回退与图片在同一个盒子里换手，而宽高比只留一块按比例裁切的盒子，里面放什么、加载与失败怎么显示都归作者；内容就是一张需要处理加载状态的图片时选它。
+
 ### 特性
 
 - `ratio` 是宽 ÷ 高，如 `16 / 9`；缺省 1。不是大于 0 的有限数（0、负数、`NaN`、无穷）时按 1 处理。
@@ -6870,9 +6918,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -7566,6 +7616,10 @@ export default function Demo(): ReactNode {
 - 需要逐个识别或操作时，排成[列表](./list)。
 - 只有一个人时，直接使用头像。
 
+### 相近组件
+
+- [头像](./avatar)：单个身份标识，自己处理图片加载与失败回退；本组件只负责叠放与超出 `maxVisible` 后的计数。列表、评论里逐条标出某一个人时选它。
+
 ### 特性
 
 - `maxVisible` 决定显示数量，其余进入 `overflow-item` 计数。
@@ -7614,9 +7668,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -8653,6 +8709,11 @@ export default function Demo(): ReactNode {
 - 标识功能或分类时，使用带底框的[图标](./icon)。
 - 只是展示一张图片时，使用[图片](./image)。
 
+### 相近组件
+
+- [图片](./image)：任意比例的内容图，`fit` 决定怎么铺，`preview` 可以点开大图；本组件是人或组织的身份标识，图片加载失败时回退到文字或图标。展示商品图、截图这类内容图片时选它。
+- [头像组](./avatar-group)：把若干头像叠成一排，超出 `maxVisible` 的收成一个计数，尺寸写在组上统一下发；表示一群参与者时选它。
+
 ### 特性
 
 - 加载状态通过回调通知；失败时自动显示 `fallback`。
@@ -8737,9 +8798,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -9366,6 +9429,10 @@ export default function Demo(): ReactNode {
 - 短页面不需要返回入口。
 - 多个悬浮操作使用[浮动按钮](./float-button)。
 
+### 相近组件
+
+- [浮动按钮](./float-button)：常驻视口一角，能展开一组动作、能拖动，而回到顶部滚过 `visibilityHeight` 才出现，只做滚回顶部这一件事；角落里要放不止一个操作时选它，回到顶部也可以作为其中一项放进它的展开组。
+
 ### 特性
 
 - `visibilityHeight` 设置显示阈值。
@@ -9408,7 +9475,7 @@ export default function Demo(): ReactNode {
 | `translations` | `Partial<BackTopTranslations>` |  |  |
 | `variant` | `ActionVariant` |  | 形态：solid / subtle / outline / ghost，默认 outline（缺省中性，描边 + 浮层面；solid 才品牌实心）。 |
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定按钮使用哪族颜色。 |
-| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；触发器是圆形浮层钮（32 / 40 / 48px）。 |
+| `size` | `Size` |  | 尺寸：sm / md / lg，默认 md；触发器是圆形浮层钮（28 / 40 / 44px）。 |
 | `onVisibilityChange` | `(details: BackTopVisibilityChangeDetails) => void` |  | 显隐变化时回调。 |
 
 ### 事件
@@ -9466,9 +9533,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -10252,6 +10321,10 @@ export default function Demo(): ReactNode {
 - 表达进度时，使用[进度条](./progress)。
 - 可开关的选项使用[切换按钮](./toggle)。
 
+### 相近组件
+
+- [标签](./tag)：独立排在行内，`closable` 时带一颗关闭钮、能被移除，承载分类、技能、筛选条件这类身份，而徽标挂在宿主的一角，只报计数（超过 `max` 显示上限加「+」）、圆点或状态，自身不接受交互；要标出对象属于哪一类、或让用户移除一项时选它。
+
 ### 特性
 
 - 语气与尺寸两轴与其他组件同源；角标只有一种形态，没有形态轴。
@@ -10356,9 +10429,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -10991,6 +11066,10 @@ export default function Demo(): ReactNode {
 - 内容超过几十个字符或含非 ASCII 字符时，一维码会过长，改用[二维码](./matrix-code)。
 - 用户就在当前设备上时，提供可点击的链接或可复制的文本。
 
+### 相近组件
+
+- [二维码](./matrix-code)：`format` 取 `qr`、`data-matrix`、`pdf417` 或 `aztec`，同样面积放得下更多内容，并带纠错；本组件是一维码制（Code 128、EAN / UPC、ITF-14、Code 39），只沿一个方向编码，内容越长码越宽。跨设备传递地址、配对码，或要在很小面积里打标时选它。
+
 ### 特性
 
 - `format` 支持七种码制：`code128`（默认）、`ean13` / `ean8` / `upca` / `upce`、`itf14`、`code39`；未知值不绘制，根进入 error 状态。
@@ -11075,9 +11154,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -11440,6 +11521,10 @@ export default function Demo(): ReactNode {
 - 扁平页面不需要面包屑。
 - 流程进度使用[步骤条](./steps)。
 
+### 相近组件
+
+- [步骤条](./steps)：表达一段流程走到了第几步，读屏念「第几步，共几步」，`linear` 时只能回到走过的步，而面包屑表达当前页在信息层级里的位置，每一级是可跳转的链接，当前页带 `aria-current`；用户在完成一段有先后的流程时选它。
+
 ### 特性
 
 - `maxItems` 折起的中间层就地展开后不再折回。
@@ -11518,6 +11603,16 @@ export default function Demo(): ReactNode {
 | `icon` | `string` |  | 图标文本，写入 link-icon 部件；需要放置图形时改用插槽。 |
 | `current` | `boolean` |  | 当前页所在层级。 |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhBreadcrumbRoot` | `default` | — |  |
+| `XhBreadcrumbRoot` | `separator` | — | 层级之间的分隔符。 |
+| `XhBreadcrumbRoot` | `ellipsis` | `readonly BreadcrumbNodeMeta[]` | 折叠处的内容；载荷是被折叠的那几层。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -11561,9 +11656,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)
+键盘约定参照 WAI-ARIA APG 的[面包屑（Breadcrumb）模式](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -12275,6 +12372,11 @@ export default function Demo(): ReactNode {
 - 需要表达单选或多选状态时，使用[切换按钮组](./toggle-group)。
 - 操作之间没有直接关系时，分别放置按钮并保留间距。
 
+### 相近组件
+
+- [切换按钮组](./toggle-group)：同样把几段连成一体，但每段带选中态（单选时是 `radiogroup` 里的 `radio`，多选时是带 `aria-pressed` 的按钮），整组只占一个 Tab 位、方向键在段间移动焦点，给了 `name` 还随表单提交，而按钮组只是一个 `role="group"`，每颗按钮各占一个 Tab 位，没有选中态；各段代表可选的值而不是动作时选它。
+- [工具栏](./toolbar)：`role="toolbar"`，整条只占一个 Tab 位，方向键在控件之间移动，放了 `overflow-trigger` 时放不下的条目收进「更多」菜单，而按钮组只合并相邻按钮的边缘，并把形态、语气、尺寸下发给每一段；一排控件较多、要用方向键穿行时选它。
+
 ### 特性
 
 - 支持水平和垂直排列。
@@ -12340,9 +12442,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -12853,6 +12957,13 @@ export default function Demo(): ReactNode {
 - 表达持续的开关状态时，使用[切换按钮](./toggle)。
 - 在多个选项中选择时，使用[切换按钮组](./toggle-group)或[单选组](./radio-group)。
 
+### 相近组件
+
+- [切换按钮](./toggle)：按一下翻转并保留按下态，状态经 `aria-pressed` 报给读屏，可以受控（`pressed` / `onPressedChange`），而按钮每按一次只触发一次动作、自身不记状态；按钮要反映某项功能此刻开着还是关着时选它。
+- [下载触发器](./download-trigger)：同样落成一颗原生按钮，点下后把文本、Blob 或取数函数的结果存成本地文件，取数期间 `aria-busy` 并拦住重复触发，结果经 `onDownloadComplete` / `onDownloadError` 报回；动作就是导出文件时选它。
+- [剪贴板](./clipboard)：复制钮之外还带一个只读输入框与 `role="status"` 的复制回执，状态在 `idle`、`copying`、`copied` 之间走；动作是复制一段文本时选它。
+- [浮动按钮](./float-button)：固定在视口一角、不随内容滚走，点开能展开一组动作，还可以拖到别处，而按钮跟着内容流排版；入口要在长页面里始终够得着时选它。
+
 ### 特性
 
 - 形态（`variant`）、语气（`tone`）与三种尺寸（`size`）三轴组合。
@@ -12939,9 +13050,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -14439,6 +14552,12 @@ export default function Demo(): ReactNode {
 - 只录入一个日期时，使用[日期选择器](./date-picker)或[日期字段](./date-field)。
 - 选择一段连续的起止时，使用[日历范围选择器](./calendar-range-picker)。
 
+### 相近组件
+
+- [日期选择器](./date-picker)：输入行是可键入的分段日期框，日历收在浮层里、点日历钮才展开，带 `name` 随表单提交；本组件的网格常驻页面，没有输入行，也没有 `name`。在表单里录入日期时选它。
+- [日历范围选择器](./calendar-range-picker)：部件表与粒度和本组件相同，选的是一段连续的起止，先落起点再落终点，可以按住拖选，两端都落定才写值；本组件的 `multiple` 选的是若干互不相连的周期。要一段区间时选它。
+- [热力图](./heatmap)：`calendar` / `month` 形态同样按日历铺格子，格子按数值分档着色，只报告按下、没有选中值；展示每天有多少、而不是让人挑日期时选它。
+
 ### 特性
 
 - 一张日历由标题栏、前后翻页按钮、星期表头和日期网格组成；网格数据通过插槽作用域交给作者渲染。
@@ -14502,7 +14621,7 @@ export default function Demo(): ReactNode {
 | `invalid` | `boolean` |  | 校验失败：根节点带 data-invalid。 |
 | `locale` | `string` |  | 决定周首日与月份/星期几的文案，不给按宿主语言，宿主也没有时按 en-US。 |
 | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与热力图同一套写法），非整数向下取整后按 7 取模。 不给按 locale：en-US 从星期日排起，zh-CN 从星期一排起。表头、每行的行首与 Home / End 都跟着它走； 周粒度挑的仍是 ISO 周（星期一到星期日），要让一行正好是一周，写 1。 |
-| `timeZone` | `string` |  | 判定「今天」与格式化文案用的时区，默认取宿主本地时区。 |
+| `timeZone` | `string` |  | 判定「今天」用的时区：今天的标记、没有值时首屏落在哪个月都按它算，默认取宿主本地时区。 |
 | `disabled` | `boolean` |  | 整张日历禁用：翻月按钮转原生 disabled，格子全转 aria-disabled，键盘与点击都不改值。 |
 | `readOnly` | `boolean` |  | 只读：翻月与移动焦点照常，只是选不动值。 |
 | `weekdayFormat` | `CalendarWeekdayFormat` |  | 表头缩写粒度，默认 narrow：中文是「一 二 三」、英文是「M T W」，七列在日期格的宽度里不挤； short（「周一」「Mon」）几乎占满格宽，七列挨在一起读不开。全称始终给读屏用。 |
@@ -14569,9 +14688,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)
+键盘约定参照 WAI-ARIA APG 模态对话框（Modal Dialog）模式下的[「日期选择对话框」示例](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -15953,6 +16074,11 @@ export default function Demo(): ReactNode {
 - 只选一天或几个不连续的日期时，使用[日历选择器](./calendar-picker)。
 - 需要键入起止日期或放在表单字段中时，使用[日期范围选择器](./date-range-picker)。
 
+### 相近组件
+
+- [日历选择器](./calendar-picker)：同一套网格与粒度，点一格即写值，`multiple` 时可以选若干互不相连的周期；本组件先落起点再落终点，两端都落定才写值。挑单个或零散的几个日期时选它。
+- [日期范围选择器](./date-range-picker)：输入行是起止两组可键入的分段日期框，范围日历收在浮层里、点开才出现，带 `name` / `endName` 随表单提交；本组件常驻页面，没有输入行与 `name`。在表单里录区间时选它。
+
 ### 特性
 
 - 先选起点再选终点：起点只记录在组件内，两端都落定后才写值。
@@ -16013,7 +16139,7 @@ export default function Demo(): ReactNode {
 | `invalid` | `boolean` |  | 校验失败：根节点带 data-invalid。 |
 | `locale` | `string` |  | 决定周首日与月份/星期几的文案，不给按宿主语言，宿主也没有时按 en-US。 |
 | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与热力图同一套写法），非整数向下取整后按 7 取模。 不给按 locale：en-US 从星期日排起，zh-CN 从星期一排起。表头、每行的行首与 Home / End 都跟着它走； 周粒度挑的仍是 ISO 周（星期一到星期日），要让一行正好是一周，写 1。 |
-| `timeZone` | `string` |  | 判定「今天」与格式化文案用的时区，默认取宿主本地时区。 |
+| `timeZone` | `string` |  | 判定「今天」用的时区：今天的标记、没有值时首屏落在哪个月都按它算，默认取宿主本地时区。 |
 | `disabled` | `boolean` |  | 整张日历禁用：翻月按钮转原生 disabled，格子全转 aria-disabled，键盘与点击都不改值。 |
 | `readOnly` | `boolean` |  | 只读：翻月与移动焦点照常，只是选不动值。 |
 | `weekdayFormat` | `CalendarWeekdayFormat` |  | 表头缩写粒度，默认 narrow：中文是「一 二 三」、英文是「M T W」，七列在日期格的宽度里不挤； short（「周一」「Mon」）几乎占满格宽，七列挨在一起读不开。全称始终给读屏用。 |
@@ -16081,9 +16207,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)
+键盘约定参照 WAI-ARIA APG 模态对话框（Modal Dialog）模式下的[「日期选择对话框」示例](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -16819,9 +16947,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -18371,6 +18501,11 @@ export default function Demo(): ReactNode {
 - 每一张都需要被看到时，并排铺开或使用[列表](./list)；轮播中第二张之后的点击率很低。
 - 内容是导航入口。
 
+### 相近组件
+
+- [跑马灯](./marquee)：内容沿一条轴连续不停地滚，没有页、没有分页点，`speed` 按每秒像素计；本组件一次停在一屏，带翻页钮与分页点，`autoplay` 按间隔翻页。公告条、合作方 logo 墙选它。
+- [图片预览](./image-viewer)：在全屏浮层里逐张看大图，可以缩放、旋转与翻转；本组件在页面里一块固定区域内轮播，不缩放。图片细节需要看清时选它。
+
 ### 特性
 
 - 开发期渲染出来的条目比 `slideCount` 多（常见是漏传）时，除诊断通道外还在控制台告警；按需渲染时 DOM 里的条目少于张数是正常的，不报。
@@ -18510,9 +18645,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[轮播（Carousel）模式](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -22780,6 +22917,16 @@ export default function Demo(): ReactNode {
 - 两个量纲（如金额与转化率）：画两张图并用 `activeKey` 联动，不在一张图里放第二根 y 轴。两根 y 轴的零点与比例都可以任意选，读者会把两条线的交叉读成含义，而它只是刻度选择的巧合。
 - 看强度分布而不是具体数值：使用[热力图](./heatmap)。
 
+### 相近组件
+
+| 组件 | 数据形状 | 适合 |
+| --- | --- | --- |
+| [饼图](./pie-chart) | 一组类目各一个数（`nameField` / `valueField`），部分之和就是那个整体 | 少量类目的占比 |
+| [漏斗图](./funnel-chart) | 按先后排好的阶段，每阶段一个数，相邻阶段之间写转化率（`conversion`） | 流程里逐级留下多少 |
+| [雷达图](./radar-chart) | 少数几个实体，每个在同一组指标（`indicators`）上各有一个数 | 几个实体的长短画像 |
+| [热力图](./heatmap) | 按日期（`{ date, count }`）或行列（`{ row, column, value }`）定位的格子，数值分档成颜色深浅 | 看分布、节奏与空档 |
+| [迷你图](./sparkline) | 一串数，没有坐标轴、图例与提示框，高度缺省一行字高 | 表格单元格、指标卡里的走势 |
+
 ### 特性
 
 - 颜色、纹理、联动、提示框、加载、入场与过渡、缩放与刷选、列式数据与画布渲染等共用行为见[图表共用约定](../guide/charts)，下面只写直角坐标图自己的部分。
@@ -22864,7 +23011,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -23046,9 +23193,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。图例是 `role="toolbar"` 的工具栏，照工具栏模式：整体只占一个 Tab 位，左右键在图例项之间移动，Enter / Space 切换显隐。缩放条的两个手柄是 `role="slider"`，按键与滑块一致：方向键移一步，PageUp / PageDown 移一大步，Home / End 移到最远。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -24866,6 +25017,11 @@ export default function Demo(): ReactNode {
 - 单层选项使用[选择器](./select)。
 - 主要通过关键词查找时使用[组合框](./combobox)。
 
+### 相近组件
+
+- [树选择](./tree-select)：浮层里是一棵可展开的树（`role="tree"`），叶子可以落在任意深度，值是节点自己的值；本组件按层分列展开，值是从第一层到末级的整条路径（`['zhejiang', 'hangzhou']`）。层级深浅不一时选它。
+- [选择器](./select)：选项只有一层，条目可以分组，值是选项自身；本组件的每一列都是上一列选中项的子级。选项没有上下级关系时选它。
+
 ### 特性
 
 - `changeOnSelect` 允许选择中间层。
@@ -25123,9 +25279,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -26152,6 +26310,13 @@ export default function Demo(): ReactNode {
 - 选项较多或需要搜索时，使用[选择器](./select)的多选或[穿梭框](./transfer)。
 - 选项互斥时，使用[单选组](./radio-group)。
 
+### 相近组件
+
+- [单选组](./radio-group)：同样把选项全部铺开、同样有 `variant="card"`，但值只有一个，选中后点不掉；选项互斥时选它。
+- [列表框](./listbox)：`selectionMode="multiple"` 也是常驻的多选列表，但整组只占一个 Tab 位、方向键在条目间移动，不参与表单提交，也没有全选与上下限；本组件每个条目各占一个 Tab 位，选中值随表单提交。选项是页面上的一块列表而不是表单字段时选它。
+- [穿梭框](./transfer)：未选与已选分成左右两栏，两栏都能搜索、分页，勾选后再移到另一侧；本组件在一列里直接勾选。候选多、要同时看着未选与已选时选它。
+- [选择器](./select)：`multiple` 时选项收在浮层里，已选项在触发器里排成标签，超出 `maxTagCount` 折成 +N；选项多到一屏铺不下时选它。
+
 ### 特性
 
 - 全选触发器自动计算全选与半选状态。
@@ -26305,9 +26470,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[复选框（Checkbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -26739,6 +26906,12 @@ export default function Demo(): ReactNode {
 - 互斥选择使用[单选组](./radio-group)。
 - 管理一组值时使用[复选框组](./checkbox-group)。
 
+### 相近组件
+
+- [开关](./switch)：`role="switch"`，只有开 / 关两态，可以挂 `loading` 等待异步结果，切换即生效；本组件是 `role="checkbox"`，多一个半选态（`indeterminate`），勾选后随表单一起提交才生效。设置项改了马上生效时选它。
+- [复选框组](./checkbox-group)：一组复选框共用一个数组值，带全选触发器与 `minSelected` / `maxSelected`；本组件只表达一项选没选。一组并列选项时选它。
+- [切换按钮](./toggle)：一颗按钮，报告的是按下态（`aria-pressed`），没有 `name`，不随表单提交；工具栏上的加粗、斜体这类格式钮选它。
+
 ### 特性
 
 - 支持选中、未选中与 `indeterminate` 状态。
@@ -26851,9 +27024,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[复选框（Checkbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -27748,7 +27923,11 @@ export default function Demo(): ReactNode {
 ### 何时不用
 
 - 只是普通脚注、无需展开预览或来源交互：使用语义化链接和有序列表即可。
-- 内容是导航目录而非证据来源：使用[锚点导航](./anchor)。
+- 内容是导航目录而非证据来源：使用[锚点](./anchor)。
+
+### 相近组件
+
+- [悬浮卡片](./hover-card)：通用的悬停预览，一个触发器配一张卡，内容全由作者写，而引用来源把正文里的引用编号、来源预览与文末来源列表连成同一套关系：一处引用多个来源时预览里能前后翻，来源列表只占一个 Tab 位、方向键遍历，预览缺省是正文里推开后文的一块面（`previewMode="hover"` 才是悬停卡片）；只是给一个链接或头像配一张预览卡时选它。
 
 ### 特性
 
@@ -27894,9 +28073,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)与[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -28364,6 +28545,10 @@ export default function Demo(): ReactNode {
 - 复制富文本或图片。
 - 内容需要先编辑时，使用[文本字段](./text-field)。
 
+### 相近组件
+
+- [下载触发器](./download-trigger)：把文本或 Blob 存成本地文件，内容可以在点击时才取，不经系统剪贴板，也没有供核对的只读输入框；内容要留存成文件、或长到不适合粘贴时选它。
+
 ### 特性
 
 - 只读输入框在聚焦时自动选中文本。
@@ -28485,9 +28670,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)
+键盘行为沿用 HTML 标准里的[原生 `<button>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -30119,6 +30306,12 @@ export default function Demo(): ReactNode {
 - 展示运行日志时，使用[日志](./log)。
 - 展示改动前后时，使用[差异视图](./diff-view)。
 
+### 相近组件
+
+- [差异视图](./diff-view)：输入是差异模型（补丁或新旧两版全文归一而来），双侧行号，逐行标出增删并给读屏补上变更类型的文字，能并排或单栏，远离变更处折叠，而代码视图只呈现一份代码；要展示改动前后时选它。
+- [日志](./log)：`role="log"`，行从底部持续追加并自动跟随到底，能解析 ANSI 着色、按级别过滤、接虚拟滚动，没有行号与语法着色，而代码视图呈现一段成形（或流式补全中）的代码；展示运行输出、命令回显时选它。
+- [排印](./typography)：行内文字的 `code` 形态只是一小段等宽文字，不分行、不带行号；只在句子里提一个标识符时选它。
+
 ### 特性
 
 - 逐行切分在连接层完成。一个记号可以横跨多行（未闭合的字符串与块注释），因此行号与高亮行不能由皮肤反推。
@@ -30263,9 +30456,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -31260,6 +31455,11 @@ export default function Demo(): ReactNode {
 - 有多块并列的可折叠内容时，使用[手风琴](./accordion)，它负责互斥与整组语义。
 - 内容需要浮在页面之上时，使用[气泡卡片](./popover)。
 
+### 相近组件
+
+- [手风琴](./accordion)：一组区块共用一个展开集合，`multiple` 为假时展开一项即收起其余，标题之间可用方向键移动；本组件只有一块，开合独立。常见问题、设置分组这类成组的折叠内容选它。
+- [气泡卡片](./popover)：内容浮在页面之上，不推开下方内容，Escape 或点外面即收起；本组件在文档流里展开，把下方内容往下推。补充内容不该挤占版面时选它。
+
 ### 特性
 
 - 触发器与内容通过 `aria-controls` 与 `aria-expanded` 关联。
@@ -31359,9 +31559,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -31944,6 +32146,12 @@ export default function Demo(): ReactNode {
 - 只从几个固定颜色中选一个时，使用[颜色色块选择器](./color-swatch-picker)。
 - 只展示不编辑时，使用[颜色色块](./color-swatch)。
 
+### 相近组件
+
+- [颜色选择器](./color-picker)：浮层里有二维取色区、色相与透明度滑块，还可以配预设色板与最近使用的颜色，看着颜色挑；本组件只是一行输入框，失焦或回车时按 `format` 解析并规范颜色串，框首一块色块预览。用户不知道颜色串时选它。
+- [颜色色块选择器](./color-swatch-picker)：只能在给定的几块颜色里点一个（`role="radiogroup"`），不能键入；颜色只许取自一套固定色板时选它。
+- [文本字段](./text-field)：也能录颜色串，但不解析、不规范写法，无法提交的输入也不会标为无效，没有色块预览；值只是一段普通文字时选它。
+
 ### 特性
 
 - 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()` 与 `oklch()`，不支持颜色关键字；`format` 可取 hex / rgba / hsla / oklch。
@@ -32072,9 +32280,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))
+键盘行为沿用 HTML 标准里的[原生文本与搜索输入框](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -33507,6 +33717,13 @@ export default function Demo(): ReactNode {
 - 用户已知颜色串并直接输入时，使用[颜色字段](./color-field)。
 - 只展示一个颜色时，使用[颜色色块](./color-swatch)。
 
+### 相近组件
+
+- [颜色字段](./color-field)：一行可键入的颜色串加框首色块，没有浮层与取色区，无法解析的输入留在框里标为无效；用户已知颜色串、直接输入时选它。
+- [颜色滑块](./color-slider)：只调一个通道（`channel`），轨道画出这一通道的渐变；本组件浮层里的色相与透明度两条滑块就是内嵌的颜色滑块。页面上常驻、只调一个分量时选它。
+- [颜色色块选择器](./color-swatch-picker)：只在固定色板里点一块；本组件的 `swatches` 色板就是内嵌的颜色色块选择器，此外还能自由调色。颜色只许取自固定色板时选它。
+- [颜色色块](./color-swatch)：只画一块颜色、不接受点击；本组件触发按钮上那一块就是它。只展示颜色时选它。
+
 ### 特性
 
 - 工作色始终是 HSVA：取色面两轴是饱和度与明度，纯黑与灰度处的色相由锚点保持，拖到黑色再拉回时色相不丢失。
@@ -33729,9 +33946,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -34635,6 +34854,11 @@ export default function Demo(): ReactNode {
 - 只从几个固定颜色中选一个时，使用[颜色色块选择器](./color-swatch-picker)。
 - 调整的是普通数值时，使用[滑块](./slider)。
 
+### 相近组件
+
+- [滑块](./slider)：值是数字数组（`number[]`），一条轨道上可以放多个滑块，轨道是中性色；本组件的值是完整的颜色串，轨道画出该通道从最小到最大的颜色变化。调的是普通数值时选它。
+- [颜色选择器](./color-picker)：二维取色区一次调饱和度与明度，另配色相、透明度滑块、色板与数值框，收在浮层里或用 `inline` 常驻；要在整个色域里自由取色时选它。
+
 ### 特性
 
 - `channel` 七选一：`hue`（0-360）、`saturation` / `brightness` / `alpha`（0-100）、`red` / `green` / `blue`（0-255）；步长 1，PageUp / PageDown 走 10。
@@ -34760,9 +34984,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -35284,6 +35510,12 @@ export default function Demo(): ReactNode {
 - 需要手动输入颜色串时，使用[颜色字段](./color-field)。
 - 选项不是颜色而是文字时，使用[单选组](./radio-group)。
 
+### 相近组件
+
+- [颜色色块](./color-swatch)：只画一块颜色，不接受点击、不改值；本组件每一格的色块用的就是它，外面再套一层单选（`radiogroup` / `radio`）。只展示颜色时选它。
+- [颜色选择器](./color-picker)：浮层里除了预设色板（内嵌的就是本组件），还有取色区、滑块与数值框，可以调出色板之外的颜色；允许自由调色时选它。
+- [单选组](./radio-group)：同一套单选键盘与 ARIA，选项是文字，形态有 `list`、`card` 与 `segmented`；本组件的选项是色块，读屏读每格的 `label`（缺省读颜色串）。选项是文字时选它。
+
 ### 特性
 
 - 选中按颜色比较：`rgb(255, 0, 0)` 与 `#ff0000` 是同一格。
@@ -35421,9 +35653,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -35842,6 +36076,10 @@ export default function Demo(): ReactNode {
 - 用户需要自由调色时，使用[颜色选择器](./color-picker)。
 - 只是给一段文字加底色或强调时，属于排版范畴，不使用颜色色块。
 
+### 相近组件
+
+- [颜色色块选择器](./color-swatch-picker)：每一格就是一块颜色色块，外面套一层单选（`radiogroup` / `radio`），可以点选、随表单提交；本组件不接受点击、不改值。让用户在几种颜色里选一个时选它。
+
 ### 特性
 
 - 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()`；无法解析时只绘制棋盘格底并带 `data-invalid`，不静默绘制为黑色。
@@ -35897,9 +36135,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -37339,6 +37579,13 @@ export default function Demo(): ReactNode {
 - 在正文中插入引用时，使用[提及](./mention)。
 - 输入一组自由标签时，使用[标签输入](./tags-input)。
 
+### 相近组件
+
+- [选择器](./select)：触发器是按钮，不能打字，按字母只跳到匹配的条目、不筛掉其余选项，值只能来自清单；选项不多、不需要搜索时选它。
+- [提及](./mention)：值是整段正文，打出 `triggerPrefix`（如 `@`）才弹候选，选中后把引用插进正文；本组件的值就是选中的那一项或几项。评论、聊天里 @ 人时选它。
+- [标签输入](./tags-input)：没有候选列表，回车或分隔符直接把输入变成一个标签，值是字符串数组；值由用户随手写出、不必来自候选时选它。
+- [表达式输入框](./expression-input)：同样是 `role="combobox"` 的输入框加补全，但补全只把名字与函数插进一段公式，值始终是整段表达式，并由 `check` 报出问题；要写公式时选它。
+
 ### 特性
 
 - 支持单选、多选、分组和自定义值。
@@ -37575,9 +37822,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -38693,6 +38942,12 @@ export default function Demo(): ReactNode {
 - 只是上下文菜单或按钮菜单时，使用[上下文菜单](./context-menu)或[菜单](./menu)。
 - 面板内需要放表单或分步骤时，使用[对话框](./dialog)。
 
+### 相近组件
+
+- [组合框](./combobox)：同样是输入筛选、方向键挑选项（APG 组合框模式），但贴在输入框下方，选中的值留在框里、经表单影子随表单提交，而命令面板是一层缺省模态的面板，选中一条只发 `onItemSelect`，库不执行任何动作，缺省随之收起；在表单里从一份清单选一个值时选它。
+- [菜单](./menu)：由触发按钮打开的一列命令，靠方向键与首字母连打找条目，没有输入框，而命令面板靠输入关键字筛选，命令可以按组归类、带别名；命令不多、挂在某个按钮上时选它。
+- [对话框](./dialog)：模态面板里放任意内容，标题、正文、页脚三段，还能挂起异步确认，而命令面板里只有一个检索框和一列结果；面板里要填表或分步骤时选它。
+
 ### 特性
 
 - 内置过滤：传入清单后按检索串逐词筛选、按 `group` 归组，空组自动移除；`keywords` 给别名。远端检索把 `filter` 关掉，由调用方筛选。
@@ -38894,9 +39149,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -39420,6 +39677,11 @@ export default function Demo(): ReactNode {
 - 按行列排列子项使用[栅格](./grid)。
 - 只限制一段说明文字的行宽时，使用[排印](./typography)自带的行宽上限。
 
+### 相近组件
+
+- [布局](./layout)：搭的是整页骨架，分出页头、侧栏、内容、页脚四个区，侧栏能折叠，视口窄于 `siderBreakpoint` 时自动收起，而容器只是一块按 `maxWidth` 档居中限宽的盒子，不分区；要搭整页骨架时选它，版心再放进它的内容区。
+- [排印](./typography)：根上给正文封了一个以字符宽度计的行宽上限（皮肤槽 `--xh-typography-measure`），只管一段文字读起来不过长，而容器按断点档限的是整块版心、不管里面放什么；只是一段说明文字嫌行太长时选它。
+
 ### 特性
 
 - `maxWidth` 取 `sm` / `md` / `lg` / `xl` 四档，与同名断点同宽；`full` 不限宽，只保留左右内衬。缺省 `lg`。
@@ -39479,9 +39741,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -40094,6 +40358,12 @@ export default function Demo(): ReactNode {
 - 以触摸操作为主的界面不应只依赖长按。
 - 选择值时使用[选择器](./select)。
 
+### 相近组件
+
+- [菜单](./menu)：由一颗触发按钮打开（菜单按钮模式），触发器带 `aria-haspopup` 与 `aria-expanded`，浮层贴着按钮，而上下文菜单没有可见的触发器，由右键、长按、菜单键或 Shift+F10 在指针位置打开；命令需要一个看得见的入口时选它。
+- [命令面板](./command)：一层模态的检索面板，输入即筛选全部命令，回车执行，适合跨页面的统一入口，而上下文菜单只列出指针下这个对象可用的几条命令；命令很多、用户知道名字想直接搜时选它。
+- [气泡卡片](./popover)：`anchor` 收一个虚拟锚点（指针落点）就能在右键处弹出，但里面是任意内容与交互，不是 `menu` / `menuitem` 那一套方向键与连打检索；右键弹出的是一小块表单或预览、而不是命令列表时选它。
+
 ### 特性
 
 - 按数据铺的子菜单条目不经本层的插槽；选中任意层级的命令后发出根级 `item-select` 并关闭菜单链。
@@ -40304,9 +40574,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menu/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[菜单与菜单栏（Menu and Menubar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/menu/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -41355,6 +41627,11 @@ export default function Demo(): ReactNode {
 - 需要查看月份或星期信息时，使用[日期选择器](./date-picker)。
 - 只需要时间不需要日期时，使用[时间字段](./time-field)。
 
+### 相近组件
+
+- [日期选择器](./date-picker)：输入行同样是分段日期框，另带日历钮与浮层日历，还有快捷选项（`presets`）、多选与时间列（`showTime`）；本组件只能逐段键入。要看着月份和星期挑日子时选它。
+- [时间字段](./time-field)：同样逐段键入，但只有时、分、秒（12 小时制多一个上下午段），没有日期段；本组件的 `granularity` 取 `hour` / `minute` / `second` 时连日期带时刻一起录。只要时刻时选它。
+
 ### 特性
 
 - `granularity` 可取 day / hour / minute / second，录入日期或日期时间。
@@ -41496,9 +41773,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[数值调节钮（Spinbutton）模式](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -44540,6 +44819,13 @@ export default function Demo(): ReactNode {
 - 选择一段起止时，使用[日期范围选择器](./date-range-picker)。
 - 只需要时间时，使用[时间选择器](./time-picker)。
 
+### 相近组件
+
+- [日期字段](./date-field)：只有分段日期框，没有日历钮与浮层，`granularity` 取 `day` 到 `second`；本组件的 `granularity` 取 `day` 到 `year`，时刻靠 `showTime` 的时间列。已知确切日期、只用键盘录入时选它。
+- [日历选择器](./calendar-picker)：日历网格常驻页面，没有输入行，格子里能放日程，没有 `name`、不随表单提交；本组件的日历收在浮层里。页面上要一直看着日历时选它。
+- [日期范围选择器](./date-range-picker)：输入行是起止两组段位，值是两端 `[start, end]`，浮层里是范围日历；本组件的 `multiple` 选的是若干互不相连的日期。要一段连续区间时选它。
+- [时间选择器](./time-picker)：输入行只有时刻段，浮层里是时、分、秒几列，值只有时刻；本组件开 `showTime` 后日历旁多出同样的时间列，值是日期加时刻。只要时刻时选它。
+
 ### 特性
 
 - `granularity` 支持 day / week / month / quarter / year。
@@ -44799,9 +45085,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)
+键盘约定参照 WAI-ARIA APG 模态对话框（Modal Dialog）模式下的[「日期选择对话框」示例](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -47445,6 +47733,12 @@ export default function Demo(): ReactNode {
 - 不需要输入行、只在页面上放一张日历选择区间时，使用[日历范围选择器](./calendar-range-picker)。
 - 只需要时间段时，使用[时间范围选择器](./time-range-picker)。
 
+### 相近组件
+
+- [日期选择器](./date-picker)：输入行只有一组段位，值是一个日期，`multiple` 时是若干互不相连的日期；本组件的值是连续区间的两端。只选一个日子或零散的几天时选它。
+- [日历范围选择器](./calendar-range-picker)：本组件浮层里那张范围日历单独铺在页面上，常驻可见，没有输入行与 `name`；页面上要一直看着日历选区间时选它。
+- [时间范围选择器](./time-range-picker)：两端只有时刻，浮层里是起止两组并排的时间列；本组件开 `showTime` 后两端是日期加时刻，可以跨天。只要一天之内的时段时选它。
+
 ### 特性
 
 - 以下几处与[日期选择器](./date-picker#特性)相同：输入行的写法随 `locale` 与 `granularity` / `segments` 走，周粒度按 ISO 周成段，快捷选项的外观，点输入行续打、点日历图标进日历，`clearable` 关掉清空能力，确认钮所在的底栏，`lazyMount` / `unmountOnExit` 下面板的挂卸，以及关闭原因 `reason`（这里在日历上落下终点或点快捷选项随之收起报 `selection`）。
@@ -47693,9 +47987,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)
+键盘约定参照 WAI-ARIA APG 模态对话框（Modal Dialog）模式下的[「日期选择对话框」示例](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/#kbd_label)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -48971,6 +49267,12 @@ export default function Demo(): ReactNode {
 - 数据是多行同构的记录时，使用[表格](./table)。
 - 只有一两对时，直接书写。
 
+### 相近组件
+
+- [表格](./table)：多条同构记录，每条一行、字段按列对齐，可以排序与选择；本组件是一条记录的若干对标签与值（`dt` / `dd`）。数据有许多条时选它。
+- [列表](./list)：一列同构条目，每条是一个对象（媒体、标题、描述与操作位），不是一对标签与值；通知、文件、成员这类条目选它。
+- [JSON 视图](./json-viewer)：原样展开任意嵌套的 JSON，键名与值按类型着色，可以逐层折叠；数据是嵌套的原始结构、给开发者看时选它。
+
 ### 特性
 
 - 语义是 `dt` / `dd`，组件只提供身份与排版。
@@ -49068,9 +49370,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -50429,6 +50733,12 @@ export default function Demo(): ReactNode {
 - 内容是页面主流程的一部分时，直接展开在页面内。
 - 内容很长或是完整表单时，使用[抽屉](./drawer)或单独页面。
 
+### 相近组件
+
+- [抽屉](./drawer)：同样缺省模态、同样是 `dialog` / `alertdialog`，但从屏幕的一边滑出，`resizable` 时能拖动改厚度，`contained` 时挂在局部容器里，而对话框居中浮起，可以拖动、可以全屏；内容较长（完整表单、详情），又要留在当前上下文里时选它。
+- [弹出确认](./popconfirm)：贴在触发器旁的非模态气泡，不陷焦点、不锁滚动，只有标题、说明与确定、取消两颗钮，`onConfirm` 返回 thenable 即挂起等待，而对话框居中、缺省模态，正文可以放完整说明；影响有限、触发器就在近处的操作只需就近确认一句时选它。
+- [浮动面板](./floating-panel)：非模态，不夺取焦点，能移动、改尺寸、收拢与铺满，层外交互也不收起，位置与尺寸经回调可以保存，而对话框缺省模态，不能改尺寸，也不能收拢；面板要长时间开着、一边看页面一边操作时选它。
+
 ### 特性
 
 - `modal` 决定是否锁住下层：非模态不创建遮罩，页面仍可点击、聚焦和滚动；展开期间切换会同步更新这些约束。
@@ -50591,9 +50901,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -52086,6 +52398,10 @@ export default function Demo(): ReactNode {
 - 只展示一段代码时，使用[代码视图](./code-view)。
 - 展示 AI 提议的数据编辑并逐条取舍时，使用带多选的[表格](./table)。
 
+### 相近组件
+
+- [代码视图](./code-view)：只呈现一份代码，带行号、指定行高亮、超长折叠、按语法块折叠与可选的语法着色，没有增删标记；只展示一段代码、或要指出其中几行时选它。
+
 ### 特性
 
 - 两个入口归一到同一个模型：`computeTextDiff(before, after)` 用两版全文计算，`parseUnifiedPatch(patch)` 解析补丁；组件只接受模型。
@@ -52245,9 +52561,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -52730,6 +53048,10 @@ export default function Demo(): ReactNode {
 - 复制少量文字时，使用[剪贴板](./clipboard)。
 - 接收用户文件时，使用[文件上传](./file-upload)。
 
+### 相近组件
+
+- [剪贴板](./clipboard)：把纯文本写进系统剪贴板，旁边留一个只读输入框供核对，复制结果经 `role="status"` 读给读屏，而下载触发器写出的是文件，内容可以是 Blob、也可以点击时才取；内容是一段要粘贴到别处的命令、链接或密钥时选它。
+
 ### 特性
 
 - `preparing` 期间阻止重复触发，在途表现与[进行中的按钮](./button#特性)相同。
@@ -52835,9 +53157,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -54157,6 +54481,12 @@ export default function Demo(): ReactNode {
 - 只确认一件事时，使用[对话框](./dialog)或[弹出确认](./popconfirm)。
 - 内容需要与页面主体对照查看时，并排展开，不遮挡。
 
+### 相近组件
+
+- [对话框](./dialog)：同一套模态与焦点规则，但居中浮起，宽度按 `size` 档封顶，能拖动、能全屏，而抽屉贴着屏幕的一边滑出；内容短、只需用户做一个决定时选它。
+- [浮动面板](./floating-panel)：非模态，能移动、改尺寸、收拢与铺满，位置与尺寸由用户决定，而抽屉固定在 `placement` 那一边滑出、不能挪；面板要像一扇小窗一样被用户摆放时选它。
+- [布局](./layout)：`siderPresentation="sheet"` 在窄屏上把侧栏盖在内容上，遮罩或 Escape 收起，但不是模态，侧栏节点与状态始终留在骨架里；窄屏下的侧栏只是骨架的一部分、不必当成一层模态面板时选它。
+
 ### 特性
 
 - `placement` 决定滑出方向；`contained` 让它只占据某个容器而不是整个视口。
@@ -54323,9 +54653,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -55002,6 +55334,10 @@ export default function Demo(): ReactNode {
 - 一次修改多个字段时，使用表单或[对话框](./dialog)。
 - 值需要复杂校验或多步确认。
 
+### 相近组件
+
+- [文本字段](./text-field)：始终是输入框；本组件平时显示为文字（`preview`），按 `activationMode` 点击、双击或聚焦才换成输入框，按 `submitMode` 回车、失焦或按钮提交，取消即回到原值。表单里本来就要编辑的字段选它。
+
 ### 特性
 
 - `submitMode` 设置回车、失焦或显式按钮提交。
@@ -55152,9 +55488,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))
+键盘行为沿用 HTML 标准里的[原生文本与搜索输入框](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -56309,6 +56647,10 @@ export default function Demo(): ReactNode {
 - 数据加载中时，使用[骨架屏](./skeleton)或[加载指示器](./spinner)。
 - 一次轻量操作的反馈使用[通知](./notification)的轻提示预设。
 
+### 相近组件
+
+- [骨架屏](./skeleton)：数据还在路上，按内容的轮廓占位，取回后被真实内容替换；本组件说明已经确定没有数据，并给出下一步操作。仍在取数时选它。
+
 ### 特性
 
 - 图标、标题、描述、操作四段都可选。
@@ -56402,9 +56744,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/live-regions/)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`aria-live` 属性](https://www.w3.org/TR/wai-aria-1.2/#aria-live)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -57142,6 +57486,12 @@ export default function Demo(): ReactNode {
 - 只是普通文本，不需要检查与补全：用[文本字段](./text-field)。
 - 在正文里 @ 人或插入引用：用[提及](./mention)。
 
+### 相近组件
+
+- [文本字段](./text-field)：普通的单行或多行输入，不检查、不补全；本组件边输入边按 `check` 报出问题，并补全 `completions` 与 `functions` 里的名字。只是自由文本时选它。
+- [组合框](./combobox)：候选是可选的值，选中即成为字段值；本组件的补全只把名字插进表达式，值始终是整段表达式文本。值从一组选项里挑时选它。
+- [条件编辑器](./filter-builder)：用「字段 + 运算符 + 值」与「全部 / 任一满足」搭一棵条件树，值是结构化的 `FilterGroup`，拼不出语法错误；本组件让人直接写公式。只需要筛选条件、使用者不会写公式时选它。
+
 ### 特性
 
 - 检查由宿主给的 `check` 完成，按 `checkDelay` 去抖；值为空时不检查。`@xihan-ui/expression` 的 `createExpressionCheck(engine, { identifiers })` 返回的函数可以直接交给它。
@@ -57307,9 +57657,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -59068,6 +59420,11 @@ export default function Demo(): ReactNode {
 - 行数固定时直接使用普通字段。
 - 每项只是短文本时使用[标签输入](./tags-input)。
 
+### 相近组件
+
+- [表格](./table)：展示记录，带列头、排序、选择与按行或按格的方向键导航；本组件 `layout="table"` 时也排成表格样式，但每格是可编辑的表单控件，Tab 依次经过各格与把手，值经 `name` 接入外层表单。只展示、不在格子里编辑时选它。
+- [标签输入](./tags-input)：每项是一个短字符串，回车或分隔符成词，值是 `string[]`；本组件每行可以有多个字段、可以增删与换序。每项只是一个短词时选它。
+
 ### 特性
 
 - `minItems` 与 `maxItems` 限制行数。
@@ -59225,9 +59582,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -59768,6 +60127,11 @@ export default function Demo(): ReactNode {
 - 不需要可见标签的紧凑控件直接提供 `aria-label`。
 - 需要管理整张表单的值和提交时，使用[表单](./form)。
 
+### 相近组件
+
+- [字段集](./fieldset)：给一组控件一个组名（`legend`），根是原生 `<fieldset>`，`disabled` 一次停用组内全部控件；本组件只给一个控件配标签、说明与错误。几个字段共用一个问句或要整段禁用时选它。
+- [表单](./form)：管理整张表的值、校验、提交与重置；本组件不存值，只负责一个控件的标签与状态关联。多个字段要一起提交、校验时，在外层加它。
+
 ### 特性
 
 - 自动关联标签、说明、错误信息与控件。
@@ -59866,9 +60230,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -60523,6 +60889,12 @@ export default function Demo(): ReactNode {
 - 需要整表的值管理与校验时，外层使用[表单](./form)，字段集只负责分组。
 - 只在视觉上分段、没有共同的组名与禁用语义时，使用[分隔线](./separator)或[卡片](./card)。
 
+### 相近组件
+
+- [表单字段](./field)：给一个控件接标签、说明与错误；本组件给一组控件接组名，组名由原生 `<legend>` 提供，禁用与无效沿整组下发。只有一个控件时选它。
+- [表单](./form)：存值、校验、提交与重置；本组件不存值，只分组并下发禁用与无效。要管整张表的值时，把它放在外层。
+- [卡片](./card)：只画一块有边界的面，组内控件不会因此禁用，读屏也不读组名；只要视觉上的分块时选它。
+
 ### 特性
 
 - `disabled` 落为原生 `fieldset[disabled]`，同时作为作用域配置压进子树：组内组件库的控件各自拿到 `disabled`，不可聚焦、不可编辑、不参与提交，禁用面也一起到位，不需要逐个控件接线。组内的[字段](./field)同样拿到 `disabled`，标题与说明随控件一起变淡。作者自己写的 `div` 型交互节点不在原生 `fieldset[disabled]` 的管辖内，需要各自接 `disabled`。
@@ -60613,9 +60985,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)
+键盘行为沿用 HTML 标准里的[原生 `<fieldset>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -63072,6 +63446,11 @@ export default function Demo(): ReactNode {
 
 - 只展示已有附件、不允许新增时，使用[列表](./list)。
 
+### 相近组件
+
+- [图片裁切](./image-cropper)：拿到一张图之后框出要保留的区域，值是源图像素里的裁切矩形；本组件只负责选文件、拖放、粘贴与上传。两者常串起来用：先选图，再裁切。
+- [签名板](./signature-pad)：现场用指针书写，值是逐笔的点并可导出 SVG；本组件提交的是用户手上已有的文件。需要当场手写签名时选它。
+
 ### 特性
 
 - `upload` 返回 `{ id }` 时，传完的文件转成服务器已有附件：从 `files` 移出、追加进 `remoteFiles`，表单值直接是附件记录。`remoteFiles` 受控时宿主写回含这个 id 的列表之后才移出。
@@ -63253,9 +63632,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -64033,6 +64414,10 @@ export default function Demo(): ReactNode {
 - 只是一两个固定的筛选项：直接用对应的输入控件。
 - 条件要写成一段公式：那是表达式，不是条件树。
 
+### 相近组件
+
+- [表达式输入框](./expression-input)：值是一段公式文本，由 `check` 报出语法与名字问题，表达力不限于比较与与或；本组件的值是结构化的 `FilterGroup`，只能拼出「字段 + 运算符 + 值」与嵌套的「全部 / 任一满足」。条件要写成公式时选它。
+
 ### 特性
 
 - 运算符按字段类型给出，字段可以自带运算符；值的控件随运算符换：单值、区间（两端）、一组值、不要值。
@@ -64171,9 +64556,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -64804,6 +65191,12 @@ export default function Demo(): ReactNode {
 - 分隔页面区域使用[分隔线](./separator)。
 - 仅需一个固定间距时可直接使用 CSS。
 
+### 相近组件
+
+- [栅格](./grid)：二维排布，列数 1 至 12 可以逐断点切换，格子能跨列、跨行、错列，`split` 还能画格线，而弹性布局只沿一根轴排，子项宽度由内容决定，换行后各行不按列对齐；子项要对齐成一张网格时选它。
+- [工具栏](./toolbar)：同样把一排按钮排成一行，但根上是 `role="toolbar"`，整条只占一个 Tab 位、方向键在控件之间移动，放不下的条目可以收进「更多」菜单，而弹性布局只管排版、不碰焦点顺序；一排都是操作控件、要按工具栏的键盘约定穿行时选它。
+- [分隔线](./separator)：单独的一条线，不是装饰时以 `role="separator"` 报给读屏，线中间可以带一段分组标题，而弹性布局的 `split` 分隔符铺在子项之间的每道缝里，恒带 `aria-hidden`；分开的是两组内容、读屏也该知道这里有一道分界时选它。
+
 ### 特性
 
 - 支持水平、垂直和行内布局。
@@ -64877,9 +65270,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -65254,6 +65649,11 @@ export default function Demo(): ReactNode {
 - 页面已有固定[工具栏](./toolbar)时。
 - 操作数量较多时，使用[菜单](./menu)或抽屉。
 
+### 相近组件
+
+- [回到顶部](./back-top)：只做一件事，滚过 `visibilityHeight`（缺省 200px）才出现，点下滚回顶部，可以指定滚动容器，而浮动按钮常驻视口一角、能展开一组动作、能拖动；只需要返回顶部时选它，它也可以作为浮动按钮展开组里的一项。
+- [固钉](./affix)：让页面里原有的一块内容滚过阈值后才固定，并留下原来的占位，而浮动按钮从一开始就脱离文档流贴在视口角上；要固定的是现成的操作栏、提交栏或目录时选它。
+
 ### 特性
 
 - 支持四个视口角与安全区偏移。
@@ -65377,9 +65777,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -66358,6 +66760,13 @@ export default function Demo(): ReactNode {
 - 挂在某个元素旁、点击他处即收起时，使用[气泡卡片](./popover)。
 - 只是把一块区域分成可拖动的几片时，使用[分栏](./splitter)。
 
+### 相近组件
+
+- [对话框](./dialog)：`draggable` 时同样能挪动，但缺省模态，陷住焦点、锁住滚动，不能改尺寸，也不能收拢，而浮动面板是 `aria-modal="false"` 的面板，不夺取焦点；必须先处理完才能回到页面时选它。
+- [抽屉](./drawer)：贴着屏幕一边滑出，位置由 `placement` 定、不能挪，`resizable` 时只改朝向页面那条边的厚度；整块面板从边缘出来时选它。
+- [气泡卡片](./popover)：贴着触发器或锚点定位，点到层外即收起，而浮动面板停在用户放的位置、层外交互不收起；内容只是挂在某个元素旁的一小块时选它。
+- [可调容器](./resizable)：留在文档流里，只改尺寸、不改位置，也不浮在页面之上；只要让页面里的某块区域能调宽高时选它。
+
 ### 特性
 
 - 三种形态：常规、收拢（只留标题栏）、铺满（占满视口），由 `windowState` 一个值表达，可受控。
@@ -66515,9 +66924,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -66935,6 +67346,11 @@ export default function Demo(): ReactNode {
 - 对话框、抽屉、模态气泡卡片已经陷住焦点，不要再套一层：用[对话框](./dialog)、[抽屉](./drawer)。
 - 只想让一组控件用方向键切换：那是集合导航，用[工具栏](./toolbar)或[单选组](./radio-group)。
 
+### 相近组件
+
+- [对话框](./dialog)：模态时同样把焦点圈在面板里，另外还画遮罩、锁住页面滚动、让背景失活、按 Escape 关闭，而焦点圈定只管焦点的进出与归还，不藏背景、不锁滚动、不收 Escape；要一层完整的模态面板时选它。
+- [工具栏](./toolbar)：roving tabindex 让一组控件只占一个 Tab 位、方向键在组内移动，Tab 照常走出去，而焦点圈定让 Tab 在区域两端回绕、出不去；只想收拢一组控件的 Tab 序列、不想困住焦点时选它。
+
 ### 特性
 
 - 激活时焦点移到第一个可聚焦元素，一个都没有时落到区域本身；`autoFocus` 为 false 时不挪，等焦点进来再陷住。
@@ -67007,9 +67423,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -68761,6 +69179,12 @@ export default function Demo(): ReactNode {
 - 只有一个立即生效的控件时直接处理其值。
 - 只需要标签、说明和错误信息时使用[表单字段](./field)。
 
+### 相近组件
+
+- [表单字段](./field)：一个控件的标签、说明、错误与状态关联，不存值；本组件管一组字段的值、校验时机、提交与重置。只需要给控件接上标签与错误时选它。
+- [字段集](./fieldset)：把几项字段收成一组、给一个组名并整组禁用，不存值；表单里有几段主题不同的字段时，放在本组件里面用。
+- [字段数组](./field-array)：表单里一段可以增删、换序的重复行，值是数组；数量可变的联系方式、规格参数放进它，再整体交给本组件。
+
 ### 特性
 
 - `validateOn` 设置输入、失焦或提交时校验。
@@ -68942,9 +69366,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission)
+键盘行为沿用 HTML 标准里的[表单的隐式提交](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -69367,8 +69793,13 @@ export default function Demo(): ReactNode {
 
 ### 何时不用
 
-- 只是挑一个固定的显示样式、没有参数可调：用[下拉选择](./select)。
+- 只是挑一个固定的显示样式、没有参数可调：用[选择器](./select)。
 - 要写一段公式算出值：那是表达式，不是格式。
+
+### 相近组件
+
+- [选择器](./select)：只挑出一个值；本组件先选种类，再填这一种的参数（小数位、千分位、日期模式等），值是 `FormatSpec` 对象，下方即时显示样例。只是在几个固定样式里挑一个时选它。
+- [表达式输入框](./expression-input)：写一段公式算出值；本组件不改值，只决定值显示成什么样子。要计算时选它。
 
 ### 特性
 
@@ -69496,9 +69927,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -70023,6 +70456,11 @@ export default function Demo(): ReactNode {
 - 要看转化随时间的变化：一串漏斗读不出趋势，把每一步的转化率画成折线。
 - 只有两个阶段：一个百分比就说清了，用[统计数值](./statistic)。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：横向条形图同样每个类目一根条，但类目之间没有先后，也不写转化率；本组件按数据顺序排列阶段，宽度与数值成正比，`conversion` 写出相对上一级或第一级的转化率。并列的类目比大小时选它。
+- [桑基图](./sankey-chart)：节点加带流量 `value` 的连线，一级可以分流到几处、几处也可以汇进一级；本组件是一条直线的流程，每级只有留下与离开。流程有分支或汇合时选它。
+
 ### 特性
 
 - 联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写漏斗图自己的部分。
@@ -70083,7 +70521,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -70176,9 +70614,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+漏斗图没有图例，也没有工具栏。绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -71702,6 +72144,12 @@ export default function Demo(): ReactNode {
 - 节点多到上千个：连线糊成一团，先按分组聚合；多于 2000 个节点时组件不画。
 - 用户要在里面选择、展开、导航：那是[树](./tree)控件，不是可视化。
 
+### 相近组件
+
+- [层级图](./hierarchy-chart)：一棵树，叶子的值往上加和，按值切分面积、角度或长度，表达各部分占整体多少，可以逐层下钻；本组件画节点与连线，节点的 `value` 只决定面积，父子之间没有加和关系。要看整体怎么切分时选它。
+- [桑基图](./sankey-chart)：连线必须带流量 `value`，流带宽度与流量成正比，节点分列排开，只接有向无环的流；本组件的连线可以成环，`value` 可选，只决定连线的粗细。要看量从哪里流到哪里时选它。
+- [树](./tree)：可交互的层级控件，展开、选择与键盘导航都围绕节点本身；本组件是可视化，看的是结构与连接。用户要在层级里选择、导航时选它。
+
 ### 特性
 
 - 颜色、联动、提示框、加载、入场与过渡、缩放手势等共用行为见[图表共用约定](../guide/charts)，下面只写关系图自己的部分。
@@ -71767,7 +72215,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -71894,9 +72342,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。图例是 `role="toolbar"` 的工具栏，照工具栏模式：整体只占一个 Tab 位，左右键在图例项之间移动，Enter / Space 切换显隐。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -72658,6 +73110,14 @@ export default function Demo(): ReactNode {
 - 只有展示和按钮，没有选择或行主操作：使用[列表](./list)。
 - 多个字段必须按列比较、排序或筛选：使用[表格](./table)。
 
+### 相近组件
+
+| 组件 | 交互 / 语义 | 适合 |
+| --- | --- | --- |
+| [列表框](./listbox) | `listbox` / `option`，条目只能选，不承载可聚焦的按钮；本组件是 `grid` / `row` / `gridcell`，行选择与行内按钮各有焦点 | 只选不操作 |
+| [列表](./list) | 不可选，没有键盘模型，条目里的按钮、链接按文档顺序逐个 Tab；本组件整组只占一个行级 Tab 位 | 只展示加几个按钮 |
+| [表格](./table) | 有列头，字段按列对齐，可以排序、筛选，方向键可以落到单元格（`navigation="cell"`） | 多个字段要按列比较 |
+
 ### 特性
 
 - selectionMode 支持 none、single 与 multiple；none 是 Action List 模式。
@@ -72800,9 +73260,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteractionforlayoutgrids)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的布局网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#layoutGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -73413,6 +73875,11 @@ export default function Demo(): ReactNode {
 - 单轴排列使用[弹性布局](./flex)。
 - 不需要行对齐的错落内容使用[瀑布流](./masonry)。
 
+### 相近组件
+
+- [弹性布局](./flex)：只沿一根轴排，子项宽度由内容决定，换行后各行不按列对齐，还能在子项之间自动铺分隔符，而栅格把子项落进固定的列；子项只是排成一行或一列、不需要列对齐时选它。
+- [瀑布流](./masonry)：等宽不等高的项按最短列落位，行与行不对齐，落位会改动 DOM 顺序（`sequential` 改为按顺序逐列填），而栅格每行对齐、焦点顺序与书写顺序一致；卡片高度参差、想少留空白时选它。
+
 ### 特性
 
 - 支持 1 至 12 列和响应式列数。
@@ -73482,9 +73949,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -75191,6 +75660,11 @@ export default function Demo(): ReactNode {
 - 需要读取准确数字、排序或筛选时，使用[表格](./table)。
 - 只报告一个总量或同比时，使用[统计数值](./statistic)。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：数值编码成长度或位置，读得出准确的数，多个系列可以画在同一张图上；本组件把数值分档成颜色深浅，读的是分布与节奏，不是某一格的准数。要比较具体数值时选它。
+- [日历选择器](./calendar-picker)：同样按月铺日期格，但格子是可以选中的日期（`gridcell` 带选中态），值是选中的日期，格子里还能放日程；本组件的格子按数据着色，没有选中态。要让用户挑日期时选它。
+
 ### 特性
 
 - 加载、过渡开关、详情条与本地化等与其余图表共用的行为见[图表共用约定](../guide/charts)，下面只写热力图的差异。
@@ -75375,9 +75849,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的数据网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -76423,6 +76899,12 @@ export default function Demo(): ReactNode {
 - 值有正有负：占比没有意义，层级图报错；改用条形图。
 - 关心的是流向而不是包含关系：用[桑基图](./sankey-chart)。
 
+### 相近组件
+
+- [饼图](./pie-chart)：只有一层类目，用角度表达占比，缺省画成环形、中心写合计；本组件的 `sunburst` 是多层的环，可以逐层下钻。类目只有一层、为数不多时选它。
+- [关系图](./graph-chart)：`tree` / `radial-tree` 布局同样画一棵树，但用节点与连线表达结构，父子之间不加和；关心谁在谁下面、而不是谁占多少时选它。
+- [桑基图](./sankey-chart)：节点加带流量的连线，一个节点可以有多个上游；本组件每个节点只有一个父节点，表达的是包含关系。关心流向时选它。
+
 ### 特性
 
 - 颜色、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写层级图自己的部分。
@@ -76488,7 +76970,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -76593,9 +77075,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/)
+键盘约定参照 WAI-ARIA APG 的[树视图（Tree View）模式](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -77122,9 +77606,14 @@ export default function Demo(): ReactNode {
 - 需要富文本或代码着色时，使用[代码视图](./code-view)。
 - 强调一段固定内容时，使用[排印](./typography)的 `strong`。
 
+### 相近组件
+
+- [排印](./typography)：`mark` 给作者指定的整段文字加标记底，`variant="strong"` 加重，标哪里由作者写死；本组件按 `keyword` 在 `text` 里查命中，只把命中的片段放进 `mark` 部件，`caseSensitive` 决定是否区分大小写。正文里固定的重点选它。
+- [代码视图](./code-view)：按语言（`lang`）给源码着色，带行号、指定行高亮与折叠；本组件只标关键词命中，不做语法着色。展示代码时选它。
+
 ### 特性
 
-- `text` 接受单个词或一组词。
+- `keyword` 接受单个词或一组词。
 - `caseSensitive` 决定是否区分大小写。
 - 命中片段落在 `mark` 部件上，样式归皮肤。
 - `tone` 决定命中片段的颜色族，落在 `root` 上：一段内有多个命中，语气是整段的属性。
@@ -77175,9 +77664,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -77939,6 +78430,11 @@ export default function Demo(): ReactNode {
 - 只有一句文字时，使用[文字提示](./tooltip)。
 - 触摸端是主要场景。
 
+### 相近组件
+
+- [文字提示](./tooltip)：`role="tooltip"`，只是触发器的一段描述（触发器 `aria-describedby` 指向它），内容不可聚焦，缺省停 150ms 就出、离开 100ms 就收，而悬浮卡片是 `aria-modal="false"` 的 `dialog`，有标题与说明，缺省停 700ms 才出、离开 300ms 才收；只补一句纯文字时选它。
+- [气泡卡片](./popover)：点击触发器才打开，打开后焦点进入浮层（`initialFocus` 可指定落点），`modal` 时陷住焦点，而悬浮卡片指针停过 `openDelay` 或一聚焦就出现，焦点留在触发器上；卡片里有按钮、输入框要操作时选它。
+
 ### 特性
 
 - `openDelay` 与 `closeDelay` 成对：进入需要停留、离开有宽限，指针斜向移到卡片上不会误收。
@@ -78058,9 +78554,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -78523,6 +79021,11 @@ export default function Demo(): ReactNode {
 - 显示人物或组织形象时，使用[头像](./avatar)。
 - 照片或插画使用[图片](./image)。
 
+### 相近组件
+
+- [图片](./image)：显示远端位图，自带加载中占位与失败回退，还能点开预览，而图标是内联 `<svg>`，几何来自传入的 `icon` 数据，不经网络加载，也就没有加载与失败两态；显示照片、截图这类内容图时选它。
+- [头像](./avatar)：标识一个人或组织，优先显示图片、加载失败时回退到文字或图标，而带底框（`frame`）的图标标识的是功能或分类；对象是人或组织时选它。
+
 ### 特性
 
 - 尺寸八档（`size`），描边粗细三档（`weight`）。
@@ -78586,9 +79089,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -79484,6 +79989,11 @@ export default function Demo(): ReactNode {
 - 仅浏览或缩放图片：使用[图片预览](./image-viewer)。
 - 仅选择文件：使用[文件上传](./file-upload)。
 
+### 相近组件
+
+- [图片预览](./image-viewer)：缩放、旋转、翻转只为看清，关掉即止，不产出值；本组件的缩放、旋转与翻转同样作用在图上，但值是源图自然像素里的裁切矩形。只看大图时选它。
+- [文件上传](./file-upload)：选文件、拖放与上传，不改动图片内容；本组件在一张已有的图上框选区域。先拿到图片时选它，两者常串起来用。
+
 ### 特性
 
 - 使用源图自然像素记录裁切矩形。
@@ -79642,9 +80152,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -80824,6 +81336,12 @@ export default function Demo(): ReactNode {
 - 图片本身已经足够大时，不需要再加一层。
 - 需要编辑（裁切、标注）时，本组件是只读的查看器。
 
+### 相近组件
+
+- [图片](./image)：页面里的一张图，带加载与失败回退，开 `preview` 时点它打开的就是本组件；只在页面上放一张图、偶尔点开看大图时选它。
+- [走马灯](./carousel)：在页面里一块固定区域内轮播，可以自动播放，不缩放；首屏营销位、画廊选它。
+- [图片裁切](./image-cropper)：缩放、旋转同样作用在图上，但产出一个裁切矩形作为值；本组件只看不改。要裁图时选它。
+
 ### 特性
 
 - `collection` 提供整组图片，`index` 决定当前一张，`loop` 决定是否循环。收起时也能换下标：缩略图墙上点哪一张，先 `setIndex` 再 `setOpen(true)`，看片层一打开就是那一张。
@@ -80991,9 +81509,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -82531,6 +83051,12 @@ export default function Demo(): ReactNode {
 - 显示人物形象时，使用[头像](./avatar)。
 - 显示矢量图元时，使用[图标](./icon)。
 
+### 相近组件
+
+- [图片预览](./image-viewer)：全屏浮层里看大图，可以缩放、旋转、翻转，`collection` 给一组图时还能翻页；本组件开 `preview` 后点图打开的就是一台图片预览。缩略图墙要自己管一组图与当前下标时直接用它。
+- [头像](./avatar)：表示一个人或组织，加载失败回退到文字或图标；列表、评论里标识身份时选它。
+- [图片裁切](./image-cropper)：在图上框出要保留的区域，值是源图自然像素里的裁切矩形；要让用户裁图时选它。
+
 ### 特性
 
 - 状态通过回调通知；`fallbackDelay` 避免快速加载时回退内容闪烁。
@@ -82642,9 +83168,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -84177,6 +84705,11 @@ export default function Demo(): ReactNode {
 - 用户需要跳到确定位置或分享某一页时，使用[分页](./pagination)。
 - 页面有页脚需要可达时，无限滚动会使页脚无法到达。
 
+### 相近组件
+
+- [分页](./pagination)：按页切换，页码与每页条数看得见、可以直接跳到某一页，换页即换掉整页内容；本组件把新的一批接在已有内容之后（`edge="start"` 时接在之前），没有页码。用户要定位到确定的位置时选它。
+- [虚拟滚动](./virtualizer)：只决定渲染窗口里的哪几条，不取数；本组件只负责请求下一批，取回的条目都留在 DOM 里。条目累积到上千时两者叠用，一个管取数、一个管渲染。
+
 ### 特性
 
 - `distance` 是提前量：距底部该距离时触发，用户感觉不到等待。
@@ -84276,9 +84809,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -84702,6 +85237,11 @@ export default function Demo(): ReactNode {
 - 组合并列操作时，使用[按钮组](./button-group)。
 - 仅排列控件时，使用布局组件。
 
+### 相近组件
+
+- [按钮组](./button-group)：把几颗按钮并成一排，每颗是独立的动作，中间没有输入控件；本组件把静态的前后缀、一个输入控件与组尾按钮并成同一块输入面，聚焦时整组换描边。并列几个操作时选它。
+- [文本字段](./text-field)：自带 `prefix` / `suffix`，货币符、单位或图标放在框内即可；本组件把前后缀做成与控件相接的独立一段，中间也可以是数字字段或选择器。只要框内一个小装饰时选它。
+
 ### 特性
 
 - 所有内容共享一个背景与外轮廓，聚焦时整组换成承载面与聚焦描边。
@@ -84754,9 +85294,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -85862,6 +86404,12 @@ export default function Demo(): ReactNode {
 - 层级数据不是 JSON、键名与类型没有语义时，使用[树](./tree)；它处理通用层级数据与选中，本组件处理 JSON 的类型语义（键名、值形态、按类型着色、循环引用）。
 - 只有几个字段需要平铺展示时，使用[描述列表](./descriptions)。
 
+### 相近组件
+
+- [树](./tree)：节点来自作者给的 `collection`，可以选中、勾选、拖放换位与懒加载子项；本组件直接吃任意 JSON 值，行由组件展开，只读。用户要在层级里选择、操作节点时选它。
+- [代码视图](./code-view)：按语言给源码着色，带行号与折叠；本组件的原文档（`view="text"`）只认 JSON，并能切回可折叠的树档。不是 JSON 的源码选它。
+- [描述列表](./descriptions)：一条记录的几对标签与值平铺展示；给业务用户看几项字段时选它。
+
 ### 特性
 
 - 行结构由 `value` 展开，作者不写任何行标记，根容器内原有内容由组件接管。对象内确实存在值为 `undefined` 的成员时，该行照常展开。
@@ -86056,9 +86604,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[树视图（Tree View）模式](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -86505,6 +87055,10 @@ export default function Demo(): ReactNode {
 - 代码和命令使用[代码视图](./code-view)。
 - 只注册、不需要任何可见提示的全局命令，应放在应用自己的命令系统中。
 
+### 相近组件
+
+- [排印](./typography)：行内文字的 `code` 形态只把字换成等宽、读屏照字面念，而键盘按键按平台写出键名（`Mod` 在 Mac 上是 ⌘），整组以 `role="img"` 念一次，开了 `register` 还会真的响应按键；写的是变量名、路径这类要照抄的文本时选排印的 `code`。
+
 ### 特性
 
 - 单键和组合键都只渲染一个原生 `kbd` 表面。
@@ -86582,9 +87136,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/uievents/#event-type-keydown)
+键盘行为以 [UI Events 规范的 `keydown` 事件](https://www.w3.org/TR/uievents/#event-type-keydown)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -86930,6 +87486,12 @@ export default function Demo(): ReactNode {
 - 可拖动分栏使用[分栏](./splitter)。
 - 侧栏导航内容使用[侧栏导航](./side-nav)。
 
+### 相近组件
+
+- [容器](./container)：只是一块居中限宽的版心，不分区、没有侧栏，而布局分出页头、侧栏、内容、页脚四个区，侧栏能折叠、能随断点自动收起；只要正文对齐到同一条左右边线时选它，它通常放进布局的内容区。
+- [分栏](./splitter)：面板之间的分隔条可以拖、可以用方向键推，相邻两块此消彼长，比例按百分比记，经 `onSizesChangeEnd` 保存，而布局的侧栏只在展开宽与折叠宽两档之间切换；面板宽度要由用户自己拖时选它。
+- [抽屉](./drawer)：模态时陷住焦点、锁住页面滚动，读屏把它当对话框，而布局的 `siderPresentation="sheet"` 只是在窄屏上把侧栏盖在内容上，遮罩或 Escape 收起，不是模态；窄屏导航要作为一层模态面板打开时选它。
+
 ### 特性
 
 - 页头、侧栏、内容和页脚均可选。
@@ -87020,9 +87582,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -88104,6 +88668,14 @@ export default function Demo(): ReactNode {
 - 每条有多个字段需要按列对照时，使用[表格](./table)。
 - 条目可选时，使用[列表框](./listbox)。
 
+### 相近组件
+
+| 组件 | 交互 / 语义 | 适合 |
+| --- | --- | --- |
+| [列表框](./listbox) | `listbox` / `option`，条目可以单选、多选，整组一个 Tab 位、方向键移动；本组件不可选，也没有键盘模型 | 条目要被选中 |
+| [网格列表](./grid-list) | `grid` / `row` / `gridcell`，每行能选中、触发主操作，还能放独立按钮，整组一个行级 Tab 位 | 行既要选又要操作 |
+| [表格](./table) | 字段按列对齐，有列头、排序与筛选 | 每条字段多、要按列比较 |
+
 ### 特性
 
 - 六个部件都可选。
@@ -88168,9 +88740,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -88905,6 +89479,12 @@ export default function Demo(): ReactNode {
 - 选项需要收起：使用[选择器](./select)。
 - 内容不可选择：使用[列表](./list)。
 
+### 相近组件
+
+- [选择器](./select)：同一套条目与分组，选项收进浮层、靠触发器展开，选中值经 `hidden-select` 随表单提交；本组件常驻页面，不参与表单提交。在表单里选值时选它。
+- [列表](./list)：条目不可选，每条可以放媒体、标题、描述与操作位，没有键盘模型；只展示记录时选它。
+- [网格列表](./grid-list)：`role="grid"`，每行既能选中，又能放编辑、删除之类的独立按钮，行选择与行内操作各有焦点；本组件的条目是 `role="option"`，不承载可聚焦的按钮。行里要放按钮时选它。
+
 ### 特性
 
 - 支持 `single`、`multiple` 和 `extended` 三种选择模式。
@@ -89082,9 +89662,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -90073,6 +90655,11 @@ export default function Demo(): ReactNode {
 - 进度确定且用户关心具体数值时，使用[进度条](./progress)。
 - 局部区域加载时，使用[骨架屏](./skeleton)或[加载指示器](./spinner)。
 
+### 相近组件
+
+- [进度条](./progress)：放在内容里，有线形、环形、仪表盘三种形态，值由宿主给出，可以显示数值，还能改报一个量（`semantics="meter"`）配分段、目标与刻度，而加载条是贴在页面或容器顶边的一条细线，不确定进度时自行爬升（`trickle`），`loading` 写回 false 后走满淡出；用户关心具体完成了多少时选它。
+- [加载指示器](./spinner)：一枚转圈，`role="status"`，`overlay` 时盖住一块内容并让它 `aria-busy`，`delay` 内不露面，而加载条表达的是整页或整个容器在导航、刷新；等待的是页面里某一块内容时选它。
+
 ### 特性
 
 - 未提供确定进度时自动爬升（`trickle`）：先快后慢，不到 100%，收到完成信号后补满。
@@ -90179,9 +90766,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#progressbar)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`progressbar` 角色](https://www.w3.org/TR/wai-aria-1.2/#progressbar)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -91757,6 +92346,11 @@ export default function Demo(): ReactNode {
 - 展示结构化记录、需要筛选排序时，使用[表格](./table)。
 - 展示一段代码时，使用[代码视图](./code-view)。
 
+### 相近组件
+
+- [消息流](./message-feed)：内容层是 `role="feed"`，每条消息是一个带 `aria-posinset` / `aria-setsize` 的 `article`，键盘能逐条遍历，粘底、回到底部与播报区和日志同一套，但不能接虚拟滚动，而日志的行没有身份，整块视口只占一个 Tab 位；内容是一条条有身份的会话消息时选它。
+- [代码视图](./code-view)：逐行呈现一段代码，带行号、行高亮、折叠与可选的语法着色，不跟随到底；展示的是代码本身而不是不断增长的输出时选它。
+
 ### 特性
 
 - 结构四层：`root` · `viewport` · `content` · `line`；每行内容由作者决定，组件只提供身份与等宽排版。另有两个可选部件：`scroll-to-end-trigger` 与 `live-region`。
@@ -91878,9 +92472,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[结构角色（Structural Roles）](https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -92997,6 +93593,10 @@ export default function Demo(): ReactNode {
 - 正文是一次性获取的静态文档时，直接渲染，不经过流式内核。
 - 只是一段纯文本时，使用[排印](./typography)。
 
+### 相近组件
+
+- [排印](./typography)：`prose` 直接排版一段已经成形的 HTML，不管块的身份，也没有流式光标，而流式正文给每块一个稳定 key，生长中的块原地更新文本、不重建节点，代码块与公式块分流给专门的渲染方；正文一次性取到、不会边生成边变时选它。
+
 ### 特性
 
 - 组件不解析 Markdown，也不持有渲染器。块列表由宿主调用 `@xihan-ui/markdown` 的 `createStreamRenderer().render(全文)` 得到后传入；渲染器有状态，由持有方负责。
@@ -93117,9 +93717,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -93924,6 +94526,10 @@ export default function Demo(): ReactNode {
 - 内容重要且必须被读到：滚动文字阅读费力，且会滚走。
 - 需要用户处理的通知使用[警告提示](./alert)。
 
+### 相近组件
+
+- [走马灯](./carousel)：一次停在一屏，按页翻，带翻页钮与分页点；本组件连续不停地滚，没有页，`speed` 按每秒像素计。每一屏都要停下来看清时选它。
+
 ### 特性
 
 - `autoFill` 自动重复内容铺满容器，接缝处不留空。
@@ -94017,9 +94623,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -94410,6 +95018,11 @@ export default function Demo(): ReactNode {
 - 单轴排列使用[弹性布局](./flex)。
 - 大量数据使用[虚拟滚动](./virtualizer)。
 
+### 相近组件
+
+- [栅格](./grid)：每行对齐，格子能跨列跨行，项按书写顺序排、焦点顺序稳定，而瀑布流按最短列落位，会改动 DOM 顺序；项要对齐成行、或顺序有意义时选它。
+- [虚拟滚动](./virtualizer)：只挂载视口附近的条目，`lanes` 也能排成多列，但条目按下标轮流落到各列、不找最短列，而瀑布流把每一项都挂进 DOM 再按列分配；条目上千、DOM 节点成了瓶颈时选它。
+
 ### 特性
 
 - 默认按最短列排列，也支持按顺序逐列填充。
@@ -94463,9 +95076,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -95489,6 +96104,10 @@ export default function Demo(): ReactNode {
 - 内容很长时二维码过密无法扫描，改用短链。
 - 只有几十个字符的货号、运单号需要扫描枪一次读出时，使用[条形码](./bar-code)。
 
+### 相近组件
+
+- [条形码](./bar-code)：一维码制（Code 128、EAN / UPC、ITF-14、Code 39），只沿一个方向编码，内容越长码越宽；本组件的 `format` 取 `qr`、`data-matrix`、`pdf417` 或 `aztec`。货号、运单号、零售码要被扫描枪一次读出时选它。
+
 ### 特性
 
 - `format` 支持四种码制：`qr`（默认，ISO/IEC 18004）、`data-matrix`（ISO/IEC 16022，含 2024 版并入的矩形扩展）、`pdf417`（ISO/IEC 15438）、`aztec`（ISO/IEC 24778）；未知值不绘制，根进入 error 状态。
@@ -95588,9 +96207,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -96863,6 +97484,11 @@ export default function Demo(): ReactNode {
 - 整个输入框的值就是选中项时，使用[组合框](./combobox)。
 - 只补全普通词汇时，使用[组合框](./combobox)或原生自动补全。
 
+### 相近组件
+
+- [组合框](./combobox)：输入框里的字只是检索词，值是选中的那一项或几项；本组件的值是整段正文，候选只在打出 `triggerPrefix` 后弹出，选中后作为引用插进正文，`api.mentions` 列出正文里仍完整的引用。从清单里挑一个值填进字段时选它。
+- [表达式输入框](./expression-input)：补全插进的是表达式里的名字与函数，值是一段要被检查的公式；本组件插进的是自然语言里的引用。要写公式时选它。
+
 ### 特性
 
 - 输入框缺省单行，与其他输入控件使用同一档行高与内衬；`input` 部件写 `as="textarea"`（不写结构时开 `multiline`）即多行形态，正文可以换行，候选浮层锚在这条提及的前缀处、随前缀所在的行与列落位，单行时贴着整个输入框。
@@ -97049,9 +97675,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -97848,6 +98476,13 @@ export default function Demo(): ReactNode {
 - 一两个主要操作直接使用[按钮](./button)。
 - 站点主导航使用[导航菜单](./navigation-menu)。
 
+### 相近组件
+
+- [上下文菜单](./context-menu)：条目与菜单同一套（`menuitem`、勾选项、单选项、分组），但没有可见的触发器，由右键、长按、菜单键或 Shift+F10 在指针位置打开；命令针对的是指针下的某个对象（文件、表格行、画布元素）时选它。
+- [菜单栏](./menubar)：一排常驻的顶级入口（`role="menubar"`），左右方向键在入口之间走，展开着一张时左右键直接切到相邻那张，而菜单只有一个触发器；桌面应用式的「文件、编辑、视图」整排命令时选它。
+- [导航菜单](./navigation-menu)：入口按披露模式展开面板，面板里是普通链接，Tab 可以一个个经过，当前页带 `aria-current`，而菜单里是执行动作的 `menuitem`，焦点靠方向键在条目间走；入口通向别的页面时选它。
+- [选择器](./select)：选定的值显示在触发器上，并经表单影子随表单提交，而菜单条目是命令，选中即发 `onItemSelect` 并收起；要从一列选项里定下一个值时选它。
+
 ### 特性
 
 - 同一层（跨分组与分隔线，子菜单另算）里只要有一条带图标，所有条目都空出图标那一格，正文左缘对齐；整层都没有图标就不留。`item-prefix` 插槽也落在这一格、压过 `icon`。
@@ -98064,9 +98699,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[菜单按钮（Menu Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -98788,6 +99425,12 @@ export default function Demo(): ReactNode {
 - 单个入口使用[菜单](./menu)。
 - 窄屏和触摸优先界面不适合菜单栏。
 
+### 相近组件
+
+- [菜单](./menu)：只有一个触发器、展开一张菜单，条目与菜单栏里的同一套；命令只需要一处入口时选它。
+- [导航菜单](./navigation-menu)：同样是一排顶部入口，但悬停或聚焦等过 `openDelay` 就展开，面板里是导航链接，Tab 可以走进面板，而菜单栏点按或按方向键才展开，面板是 `role="menu"` 的命令，Tab 一按即收起菜单离开；入口通向别的页面时选它。
+- [工具栏](./toolbar)：一排直接可按的控件（`role="toolbar"`），按下即执行，而菜单栏的每个入口都展开一张下拉菜单；命令不多、要一键直达时选它。
+
 ### 特性
 
 - 同一时间只展开一个顶层菜单。
@@ -99002,9 +99645,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[菜单与菜单栏（Menu and Menubar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -101766,6 +102411,11 @@ export default function Demo(): ReactNode {
 - 只是一列静态卡片时，使用[列表](./list)。
 - 消息数以万计时，本组件不与[虚拟滚动](./virtualizer)组合，键盘遍历要求条目都在活动 DOM 中；长会话请配合[无限滚动](./infinite-scroll)分批加载并自行截断历史。
 
+### 相近组件
+
+- [日志](./log)：视口是 `role="log"`，行没有身份，整块只占一个 Tab 位，方向键与翻页键交给浏览器滚动，能解析 ANSI 着色、按级别过滤，也能接虚拟滚动，而消息流逐条给 `article` 身份、键盘逐条遍历；内容不分条、只是持续追加的输出时选它。
+- [列表](./list)：一列同构条目，有媒体位、标题、描述与操作位，根与条目不写 role（由作者选 `ul` / `li` 还是 `div`），不粘底、不播报，而消息流自带粘底跟随、回到底部、未读数与播报区；只是一列静态卡片时选它。
+
 ### 特性
 
 - 粘底跟随：内容增高时自动到底，用户上滚即解除，滚回底部阈值内自动恢复。向上插入历史消息时补偿滚动位置，视口不跳动。
@@ -101899,9 +102549,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/feed/)
+键盘约定参照 WAI-ARIA APG 的[信息流（Feed）模式](https://www.w3.org/WAI/ARIA/apg/patterns/feed/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -102712,6 +103364,12 @@ export default function Demo(): ReactNode {
 - 后台层级导航使用[侧栏导航](./side-nav)。
 - 面板里的子级还要再往下分层时，同样改用[侧栏导航](./side-nav)。
 
+### 相近组件
+
+- [菜单](./menu)：`role="menu"` 的命令列表，焦点靠方向键在条目间走，选中即执行并收起，而导航菜单的面板里是普通链接，Tab 依次经过；收纳的是操作而不是去处时选它。
+- [菜单栏](./menubar)：同样横排一列入口，但每个入口展开的是 `role="menu"` 的命令菜单，点按或按方向键才展开，展开着时左右键直接切到相邻那张；桌面应用式的命令栏时选它。
+- [侧栏导航](./side-nav)：竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏，选中项随路由走，而导航菜单是顶部横排的一级入口，面板里最多再展开一枝子级；后台的层级导航、或子级还要往下分层时选它。
+
 ### 特性
 
 - 面板里的条目可以再带一层子级：`branch-trigger` 展开紧跟其后的 `branch-content`，行尾的 `branch-indicator` 随之转向下方。子级是面板里的一段，不另起浮层、不动高度、不播展开动画。
@@ -102802,6 +103460,15 @@ export default function Demo(): ReactNode {
 | --- | --- | --- |
 | `value-change` | `NavigationMenuValueChangeDetails` | 展开项变化；detail 为 `{ value: string \| null }` |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhNavigationMenuRoot` | `default` | — |  |
+| `XhNavigationMenuRoot` | `panel` | `NavigationMenuNodeMeta` | 带面板的条目展开后的面板内容。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -102873,9 +103540,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)
+键盘约定参照 WAI-ARIA APG 展开收起（Disclosure）模式下的[「导航菜单式展开收起」示例](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -104963,6 +105632,11 @@ export default function Demo(): ReactNode {
 - 页面内某块区域的常驻状态说明使用[警告提示](./alert)。
 - 需要持续阅读的长内容不放进轻提示，改用卡片预设或页面内的说明。
 
+### 相近组件
+
+- [警告提示](./alert)：嵌在页面里某一块区域上，常驻到用户关闭或宿主收起，不排队、不计时，而通知从视口边缘弹出、到期自行消失；说明只与页面里某块内容有关、需要一直留着时选它。
+- [对话框](./dialog)：缺省模态，打断流程，焦点进入面板，必须处理才能回到页面，而通知不挪焦点、不打断操作；用户必须当场作出决定才能继续时选它。
+
 ### 特性
 
 - `preset` 决定一组缺省值：卡片落右下、每个位置最多 5 条、逐条排开、停留 5000ms；轻提示落底部居中、最多 3 条、叠成一摞、停留 4000ms，页面转入后台时暂停计时。每一项都可以用同名 prop 单独改写。
@@ -105120,9 +105794,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)
+键盘约定参照 WAI-ARIA APG 的[警示（Alert）模式](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -105745,6 +106421,11 @@ export default function Demo(): ReactNode {
 - 数值频繁变化时，每次都滚动会使用户读不到稳定值。
 - 精确的金额或编号，用户需要读取而不是感知趋势。
 
+### 相近组件
+
+- [统计数值](./statistic)：带标签、前后缀与涨跌的静态指标，本组件常放在它的值位里；只要一个不动的数时选它。
+- [计时器](./timer)：数字随时间流逝变化，可以开始、暂停、继续与归零；本组件只从 `from` 滚到 `to`，滚完即停。秒表、倒计时选它。
+
 ### 特性
 
 - `precision` 小数位、`separator` 分组符，每一帧都按同一个位数铺字，数字不会在滚动中忽长忽短。
@@ -105850,9 +106531,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#status)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`status` 角色](https://www.w3.org/TR/wai-aria-1.2/#status)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -107292,6 +107975,10 @@ export default function Demo(): ReactNode {
 - 用户更关心相对位置而非精确值时，使用[滑块](./slider)。
 - 值是年份、邮编、身份证号、电话这类不参与运算的编号时，使用[文本字段](./text-field)：数字字段的步进、取整与按 `formatOptions` 分组都会改写这类值。
 
+### 相近组件
+
+- [滑块](./slider)：拖动取值，必须落在 `min` 到 `max` 之间（缺省 0 到 100），值是数组，一条轨道上可以放多个滑块选区间；本组件可以不设上下界，`role="spinbutton"`，直接键入精确值并按 `step` 加减。看相对位置或选区间时选它，也可以与本组件并排。
+
 ### 特性
 
 - 长按加减按钮连续步进，按住越久越快，约半秒后收到 `minChangeInterval`。加速只缩短间隔、不放大步长：每一拍仍按 `step` 走，数值不会跳过对齐的格点。
@@ -107436,9 +108123,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[数值调节钮（Spinbutton）模式](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -107906,6 +108595,11 @@ export default function Demo(): ReactNode {
 - 卡片标题应放在卡片内部。
 - Logo、全局搜索和账户入口属于站点级布局。
 
+### 相近组件
+
+- [卡片](./card)：`header` 是卡片内部的一条头部条，标题取区块标题档，管的是页面里的一块内容，而页头管整页的标题、说明、返回位与主要操作；标题属于页面里某一块内容时选它。
+- [布局](./layout)：`header` 部件是整站共用的页头区，可以吸顶，放 Logo、全局搜索与账户入口，而页头是某一页自己的标题区，放在内容区里；放站点级入口时选布局的 `header`。
+
 ### 特性
 
 - 标题与说明上下排列，操作区位于末侧。
@@ -107972,9 +108666,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -108949,6 +109645,10 @@ export default function Demo(): ReactNode {
 - 连续加载的内容流，使用[无限滚动](./infinite-scroll)。
 - 数据量较少，无需分页。
 
+### 相近组件
+
+- [无限滚动](./infinite-scroll)：滚到末尾附近自动取下一批（也可以换成「加载更多」按钮），没有页码、不能跳到指定页，而分页按 `count` 与 `pageSize` 算出总页数，可以跳页、改每页条数；内容是一路往下读的流、用户不需要定位到某一页时选它。
+
 ### 特性
 
 - 更改 `pageSize` 后自动重算总页数并校正当前页。
@@ -109099,9 +109799,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -110004,6 +110706,11 @@ export default function Demo(): ReactNode {
 - 输入短验证码或一次性密码时，使用[分格输入](./pin-input)。
 - 需要比较两次输入是否一致时，属于表单校验，交给[表单](./form)与[表单字段](./field)。
 
+### 相近组件
+
+- [文本字段](./text-field)：`type="password"` 同样遮蔽输入，但没有显隐切换钮（`visibility-trigger`）、大写锁定提示与强度条；只要遮蔽、不要这些附件时选它。
+- [分格输入](./pin-input)：按 `length` 铺出定长的几格、每格一个字符，`mask` 可遮蔽，`otp` 让系统填入短信验证码；长度固定的验证码、一次性密码选它。
+
 ### 特性
 
 - 形态、语气、尺寸三轴与[文本字段](./text-field)同源，并排放置不会相差一档。
@@ -110140,9 +110847,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -111449,6 +112158,12 @@ export default function Demo(): ReactNode {
 - 数值有正有负，或部分之和不是一个有意义的整体（多选题的选择率）：占比无从谈起。
 - 看构成随时间的变化：使用直角坐标图的百分比堆叠面积，一串饼图读不出趋势。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：横向条形图用长度比大小，类目多、数值相近也分得清，百分比堆叠还能看占比随类目或时间的变化；本组件用角度表达占比，一眼看出哪块大。类目多或要精确比较时选它。
+- [层级图](./hierarchy-chart)：占比不止一层，`treemap`、`sunburst` 等布局逐层切分，可以下钻；部分还要再细分时选它。
+- [漏斗图](./funnel-chart)：各阶段按先后排列，后一阶段是前一阶段留下的部分，不是整体里并列的一块；流程的逐级转化选它。
+
 ### 特性
 
 - 颜色、纹理、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写饼图自己的部分。
@@ -111514,7 +112229,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -111624,9 +112339,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。图例是 `role="toolbar"` 的工具栏，照工具栏模式：整体只占一个 Tab 位，左右键在图例项之间移动，Enter / Space 切换显隐。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -112670,6 +113389,11 @@ export default function Demo(): ReactNode {
 - 长度不固定或较长时，使用[文本字段](./text-field)。
 - 输入密码时，使用 `type="password"` 的文本输入，密码管理器能识别它。
 
+### 相近组件
+
+- [文本字段](./text-field)：一个输入框，`mask` 也能排出固定格式，长度可以不固定；本组件按 `length` 铺出几格、每格一个字符，按顺序逐格录入，粘贴整串时按格拆开。一般的文本与编号选它。
+- [密码输入](./password-input)：长度不定的密码，带显隐切换、大写锁定提示与强度条；登录与注册的密码选它。
+
 ### 特性
 
 - 按顺序录入：焦点落在第一个空格上，尚未轮到的格子既不可点击、也不是 Tab 停靠点；回退修改已填的格子照常可用，填满之后任一格都可修改。值被外部整份改写（如提交失败后清空）时，焦点若在组内即回到第一个空格。`readOnly` 与 `disabled` 不设此限制。
@@ -112792,9 +113516,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#textbox)
+键盘行为沿用 HTML 标准里的[原生文本与搜索输入框](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -113601,12 +114327,18 @@ export default function Demo(): ReactNode {
 
 ### 何时使用
 
-- 影响有限、可撤销的删除或清空，且触发器就在近处。
+- 影响范围小、但做了就撤不回的删除或清空，且触发器就在近处。
 
 ### 何时不用
 
 - 后果严重且不可逆时，使用[对话框](./dialog)，让用户读到完整说明。
 - 操作可以撤销时，直接执行并配一条带“撤销”的轻提示（[通知](./notification)的轻提示预设），体验优于事前确认。
+
+### 相近组件
+
+- [对话框](./dialog)：居中浮起，缺省模态，陷住焦点、锁住滚动，`role="alertdialog"` 时点外面关不掉，正文能放完整说明，而弹出确认是贴着触发器的非模态气泡，点外面或按 Escape 即收起；后果严重、要让用户读完说明再决定时选它。
+- [气泡卡片](./popover)：弹出确认跑的就是它的状态机，开合、定位与焦点规则相同，但气泡卡片的内容任意，可以开 `modal`，有关闭钮，而弹出确认固定为标题、说明与确定、取消两颗钮，确认可以挂起异步动作；浮层里要放的不止一句确认时选它。
+- [审批](./approval)：常驻在会话里的人工闸门，只有批准与拒绝两个出口（Escape 判为拒绝），能超时按拒绝收口，能带勾选式的授权范围与拒绝理由，而弹出确认由用户自己点开，点外面收起什么也不判；确认请求来自 Agent、要明确留下判定时选它。
 
 ### 特性
 
@@ -113747,9 +114479,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#dialog)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`dialog` 角色](https://www.w3.org/TR/wai-aria-1.2/#dialog)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -115452,6 +116186,13 @@ export default function Demo(): ReactNode {
 - 悬停即出、不需要点击时，使用[悬浮卡片](./hover-card)。
 - 内容是一列命令时，使用[菜单](./menu)。
 
+### 相近组件
+
+- [文字提示](./tooltip)：悬停或聚焦即出，`role="tooltip"`，内容不可聚焦，只是触发器的描述，而气泡卡片点击才开，是 `role="dialog"`，打开后焦点进入浮层；只有一句纯文字说明时选它。
+- [悬浮卡片](./hover-card)：指针停过 `openDelay` 或一聚焦就出现，焦点留在触发器上，适合顺带预览一个对象；不需要点击、只想看一眼时选它。
+- [菜单](./menu)：`role="menu"` 的一列命令，焦点靠方向键在条目间走，带首字母连打检索与勾选、单选条目，选中即收起；内容就是一列命令时选它。
+- [弹出确认](./popconfirm)：跑的就是气泡卡片的状态机，固定为一句确认与确定、取消两颗钮，确认可以挂起异步动作，不能开 `modal`；浮层只为拦一次误操作时选它。
+
 ### 特性
 
 - `placement` 只是首选位置，空间不足时定位引擎自动翻面。
@@ -115584,9 +116325,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -116260,6 +117003,10 @@ export default function Demo(): ReactNode {
 - 内容要浮在页面之上时，使用[对话框](./dialog)、[抽屉](./drawer)或[气泡卡片](./popover)，它们自带焦点、遮罩与定位，进出场也已内置。
 - 只是显示或隐藏、不需要动画时，直接按条件渲染即可。
 
+### 相近组件
+
+- [折叠区域](./collapsible)：自带触发器，触发器上写 `aria-expanded` 与 `aria-controls`，开合由用户点出来，而进出场没有触发器、不写任何 ARIA，只按宿主给的 `present` 播进出场、播完才撤下；内容由用户手动展开与收起时选它。
+
 ### 特性
 
 - 只管两件事：内容在不在，以及退场动画几时播完。不带角色、不接按键，读屏读到的是内容本身。
@@ -116342,9 +117089,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -117580,6 +118329,12 @@ export default function Demo(): ReactNode {
 - 要看一个量随时间怎么走：使用[迷你图](./sparkline)或[直角坐标图](./cartesian-chart)，仪表盘只报此刻。
 - 比较多个量的大小：使用直角坐标图的横向条形图，一排仪表盘难以互相比较。
 
+### 相近组件
+
+- [加载条](./loading-bar)：贴在页面或容器顶边的一条细线，不确定进度时自行往前爬、不到 100%，收到完成信号才补满淡出，不显示数值；路由切换、整页刷新这类只需「正在进行」的过程时选它。
+- [加载指示器](./spinner)：一枚转圈，`role="status"`，不报任何数值，可以配一句文案、可以盖住一块内容，而进度条的 `indeterminate` 仍是一条往复动画的 `progressbar`；没有版面可占位、只要一个等待标记时选它。
+- [步骤条](./steps)：把流程拆成有标题、说明与状态的几步，当前步可以再画一圈自己的完成比例（`percent`），而进度条只报一个比例；用户需要知道走到哪一步、下一步是什么时选它。
+
 ### 特性
 
 - 环心可以放置文字，文字 12px、次级色。
@@ -117699,9 +118454,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/meter/)
+键盘约定参照 WAI-ARIA APG 的[计量器（Meter）模式](https://www.w3.org/WAI/ARIA/apg/patterns/meter/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -119460,6 +120217,11 @@ export default function Demo(): ReactNode {
 - 只是表单中的多行文本域时，使用[文本字段](./text-field)配[表单字段](./field)。
 - 需要 @ 提及或斜杠命令时，用[提及](./mention)的多行形态作输入框：本组件不内置触发符候选，见下方的组合。
 
+### 相近组件
+
+- [文本字段](./text-field)：表单里的单行输入或多行 textarea，带标签、清空钮与字数统计，随表单提交，而提示输入框管输入法组合期间的回车、能否提交，发送与停止共用一颗按钮，`loading` 时拦住所有提交路径；表单里一个普通的多行文本域时选它。
+- [提及](./mention)：在输入框里打前缀即弹出候选，选中后插入文本，多行形态（`multiline`）可以直接当会话输入框，而提示输入框不内置触发符候选；需要 @ 提及或斜杠命令时选它，提交与发送钮由宿主接上。
+
 ### 特性
 
 - 发送与停止原位共用一个节点：正在按它的用户不会按空。生成期间按钮始终可用，此时它的语义是停止。
@@ -119581,9 +120343,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Understanding/keyboard)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 成功准则 2.1.1「键盘」](https://www.w3.org/WAI/WCAG21/Understanding/keyboard)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -121245,6 +122009,11 @@ export default function Demo(): ReactNode {
 - 需要用户批准一次危险操作时，使用[审批](./approval)：它的出口只有批准与拒绝，没有“跳过”，也没有“答完再说”。
 - 收集一份长表单时，字段之间有校验与联动，使用[表单](./form)。
 
+### 相近组件
+
+- [审批](./approval)：只判一件事，出口只有批准与拒绝，可以超时按拒绝收口、带勾选式授权范围，没有跳过，而澄清问卷一次一题、可以跳过、答完一起提交；要用户放行一次危险操作时选它。
+- [步骤条](./steps)：只展示一段流程的进度，每步的内容由作者自己放，而澄清问卷自带题目、选项、备注、跳过与提交，答案以表的形式交回；步骤里是表单、上传这类任意内容时选它。
+
 ### 特性
 
 - 一次只暴露一题：非当前题对读屏 `aria-hidden`、对键盘 `inert`，其中的可聚焦元素另发 `tabindex="-1"`。它们仍留在轨道上，只是不可到达，这样卡片高度可以测量，来回翻页也不需要重建 DOM。
@@ -121450,9 +122219,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -122333,6 +123104,11 @@ export default function Demo(): ReactNode {
 - 指标之间有先后或因果关系：轴的次序没有含义，读者会把相邻的指标读成相关的。
 - 只有一两个指标：围不成面，直接写数字或用条形图。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：分组条形图把同一组指标排成并列的条，用长度比较，读得出准确的数，实体多也不互相遮挡；本组件每个实体连成一个多边形，看的是整体形状。要比较具体数值或实体多于三个时选它。
+- [热力图](./heatmap)：矩阵形态（`variant="matrix"`）行是实体、列是指标，每格按数值深浅着色，实体多也排得开；本组件只适合两三个实体。实体多、只看强弱分布时选它。
+
 ### 特性
 
 - 颜色、纹理、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写雷达图自己的部分。
@@ -122393,7 +123169,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -122506,9 +123282,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。图例是 `role="toolbar"` 的工具栏，照工具栏模式：整体只占一个 Tab 位，左右键在图例项之间移动，Enter / Space 切换显隐。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -123560,9 +124340,15 @@ export default function Demo(): ReactNode {
 ### 何时不用
 
 - 选项超过五六个时，使用[选择器](./select)。
-- 表达的是按钮的按下状态而不是一个字段值，或需要多选时，使用[切换按钮组](./toggle-group)：它是一组可取消、可多选的按钮，没有单选组的语义，也没有滑块。
+- 表达的是按钮的按下状态而不是一个字段值，或需要多选时，使用[切换按钮组](./toggle-group)：它是一组可取消、可多选的按钮，没有滑块。
 - 切换的是同一块区域的几屏内容时，使用[标签页](./tabs)，它管理面板的显隐，不是一个值。
 - 可以多选时，使用[复选框组](./checkbox-group)。
+
+### 相近组件
+
+- [复选框组](./checkbox-group)：同样把选项全部铺开、同样有 `variant="card"`，但可以多选，值是数组，还有全选与 `minSelected` / `maxSelected`；选项可以同时成立时选它。
+- [切换按钮组](./toggle-group)：单选时同样报告为 `radiogroup`，但每项是一颗按钮，缺省可以点掉当前项（`allowEmpty`），多选时每颗按钮报告自己的按下态（`aria-pressed`），也没有滑块；本组件选中后点不掉。工具栏里切换格式、视图时选它。
+- [标签页](./tabs)：`variant="segmented"` 与标签栏看起来相近，但标签页的每一项是 `tab`，各自控制一块 `tabpanel` 的显隐，没有随表单提交的值；切换同一区域的几屏内容时选它。
 
 ### 特性
 
@@ -123654,6 +124440,16 @@ export default function Demo(): ReactNode {
 | --- | --- | --- |
 | `value-change` | `RadioGroupValueChangeDetails` | 选中值变化；detail 为 `{ value: 值 \| null }`，值是 value / collection 里交进来的原值（字符串、数字或对象） |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhRadioGroupRoot` | `default` | — |  |
+| `XhRadioGroupRoot` | `label` | — | 组标题，压过 label。 |
+| `XhRadioGroupRoot` | `item` | `RadioGroupNodeMeta<V>` | 每个条目的文字；不写时用数据里的 label。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -123711,9 +124507,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -124829,6 +125627,11 @@ export default function Demo(): ReactNode {
 - 分值范围大（0 到 100）时，使用[滑块](./slider)或[数字字段](./number-field)。
 - 只展示一个数值时，使用[统计数值](./statistic)。
 
+### 相近组件
+
+- [滑块](./slider)：一条连续的数值轨道，范围与步长可调，可以放多个滑块；本组件是 `count` 颗星（缺省 5）的单选，档位是整颗，`allowHalf` 时半颗。分值范围大时选它。
+- [单选组](./radio-group)：同一套单选键盘与 ARIA（`radiogroup` / `radio`），每个选项带自己的文字；每一档都要文字说明（满意、一般、不满意）时选它。
+
 ### 特性
 
 - 条目留空时使用库内置的星形图标；也可传入自定义图标与颜色。
@@ -124955,9 +125758,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -125870,6 +126675,11 @@ export default function Demo(): ReactNode {
 - 展示一次工具调用时，使用[工具调用](./tool-call)，两者共用同一台状态机但正文形态不同。
 - 内容不是散文而是结构化数据时，属于工具调用的参数与结果。
 
+### 相近组件
+
+- [工具调用](./tool-call)：同一台状态机，自动开合的规则相同（运行时展开、结束收起、手动操作过一次即停用），但开关行多出状态与摘要位，正文是参数、结果与错误，开关与详情之间还常驻一个审批位，而思考过程的正文是一段散文；展示的是一次具体的工具执行时选它。
+- [折叠区域](./collapsible)：普通的展开与收起，开合只听用户与宿主，不会在运行时自动展开、结束时自动收起；内容不是边生成边显示的推理时选它。
+
 ### 特性
 
 - 自动开合与[工具调用](./tool-call)是同一台状态机：锁存依靠转移的放置位置，不依靠布尔位，用户点击过一次之后阶段变化就不再触发自动开合。
@@ -125983,9 +126793,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -126524,6 +127336,11 @@ export default function Demo(): ReactNode {
 - 表格列宽使用[表格](./table)内置调整。
 - 可拖动浮窗使用[浮动面板](./floating-panel)。
 
+### 相近组件
+
+- [分栏](./splitter)：分隔条夹在相邻两块面板之间，一块变大相邻的就变小，尺寸按百分比记，而可调容器只改自己这一块的宽高，可以从八个方向拖、能锁宽高比，旁边的内容不跟着让；两块区域此消彼长时选它。
+- [浮动面板](./floating-panel)：浮在页面之上，能移动也能改尺寸，还有收拢与铺满两种窗口形态，而可调容器留在文档流里，只改尺寸、不改位置；要一块可以拖着走的悬浮窗时选它。
+
 ### 特性
 
 - 支持八个方向的调整把手。
@@ -126635,9 +127452,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[窗口分隔条（Window Splitter）模式](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -127374,6 +128193,12 @@ export default function Demo(): ReactNode {
 - 要比较几个相近的流量：宽度差一点很难看出来，改用条形图或表格。
 - 节点多到每列几十个：流带交织成一片，先按类别聚合。
 
+### 相近组件
+
+- [漏斗图](./funnel-chart)：一条直线的流程，每级只有留下与离开，逐级写出转化率；本组件的量可以在阶段之间分流与汇合。流程没有分支时选它。
+- [关系图](./graph-chart)：节点与连线，连线可以成环，`value` 可选、只决定线的粗细，有力导、环形、树等多种布局；本组件的连线必须带流量，流带宽度与流量成正比，只接有向无环的流。看连接关系而不是流量时选它。
+- [层级图](./hierarchy-chart)：一棵树的包含关系，子节点的值加起来就是父节点；本组件的节点可以有多个上游。关心整体怎么切分时选它。
+
 ### 特性
 
 - 颜色、联动、提示框、加载、入场与过渡等共用行为见[图表共用约定](../guide/charts)，下面只写桑基图自己的部分。
@@ -127430,7 +128255,7 @@ export default function Demo(): ReactNode {
 | `onActiveKeyChange` | `(details: ChartActiveKeyChangeDetails) => void` |  | 指针或键盘把激活的键换掉时通知；收起时为 null。 |
 | `loading` | `boolean` |  | 数据重取中：保留上一帧，整体降低不透明度，根上 aria-busy。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时柱从基线长出、扇区扫开、折线描出，数据变化与图例切换时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字、日期格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `onDatumActive` | `(details: ChartDatumDetails \| null) => void` |  | 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 |
 | `onDatumPress` | `(details: ChartDatumDetails) => void` |  | 指针点击、Enter 或 Space 按在某个数据上时通知。 |
 
@@ -127552,9 +128377,13 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+绘图区是 `role="graphics-document"` 的图形文档，不是工具栏：它也只占一个 Tab 位、进去后用方向键在数据之间走，这一套约定借自工具栏模式。图例是 `role="toolbar"` 的工具栏，照工具栏模式：整体只占一个 Tab 位，左右键在图例项之间移动，Enter / Space 切换显隐。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -128286,6 +129115,12 @@ export default function Demo(): ReactNode {
 - 大量列表数据使用[虚拟滚动](./virtualizer)。
 - 滚动加载使用[无限滚动](./infinite-scroll)。
 
+### 相近组件
+
+- [滚动条](./scrollbar)：只给一个已有的滚动容器补上自绘的轨道与滑块，不提供视口，也不给容器加 Tab 位，而滚动区域连视口、内容层一起提供；滚动容器已经在、只差一套统一的滚动条时选它。
+- [虚拟滚动](./virtualizer)：只挂载视口附近的条目，总长按估算的条目尺寸撑出来，而滚动区域里的内容全部挂在 DOM 里；条目上千、DOM 节点成了瓶颈时选它。
+- [无限滚动](./infinite-scroll)：在内容末尾放一个哨兵，滚到附近时请求下一批，也可以换成「加载更多」按钮，而滚动区域只管滚动、不管取数；内容要边滚边加载时选它。
+
 ### 特性
 
 - `fade` 形态在可滚动边缘显示渐隐提示。
@@ -128389,9 +129224,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -129065,6 +129902,10 @@ export default function Demo(): ReactNode {
 - 需要完整的滚动容器时，使用[滚动区域](./scroll-area)。
 - 只需调整原生滚动条宽度时，优先使用 CSS。
 
+### 相近组件
+
+- [滚动区域](./scroll-area)：自带视口、内容层与滚动条，视口带 `tabindex="0"`，没有可聚焦内容时键盘也能停进去滚动，另有可滚动边缘的渐隐形态与 `scrollTo`，而滚动条只给一个已有的滚动容器补上自绘的轨道与滑块，容器本身不动；从零搭一块可滚动区域时选它。
+
 ### 特性
 
 - 支持五种显示时机，默认在滚动或悬停时显示。
@@ -129201,9 +130042,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -132598,6 +133441,16 @@ export default function Demo(): ReactNode {
 - 层级选项使用[级联选择](./cascader)或[树选择](./tree-select)。
 - 不参与表单的视图切换使用 [气泡卡片](./popover) 与 [列表框](./listbox)。
 
+### 相近组件
+
+| 组件 | 交互 / 语义 | 适合 |
+| --- | --- | --- |
+| [组合框](./combobox) | 触发处是可输入的文本框，按 `filter` 或宿主换的候选筛选，`allowCustomValue` 时收下清单外的输入；本组件的触发器是按钮，按字母只跳到匹配的条目，不筛掉其余选项 | 选项多到要搜，或允许自填 |
+| [列表框](./listbox) | 同一套条目与分组，选项常驻页面、不收进浮层，多一种 `extended`（Ctrl / Shift 加选与连选）模式，不参与表单提交 | 选项本身就是页面的一块列表 |
+| [单选组](./radio-group) | 选项全部铺开，只能单选，选中后点不掉 | 二到五个需要并排比较的选项 |
+| [级联选择](./cascader) | 选项按层分列展开，值是整条路径 | 层数固定的地区、类目 |
+| [树选择](./tree-select) | 浮层里是一棵树，叶子可在任意深度，值是节点自己的值 | 深浅不一的组织、目录 |
+
 ### 特性
 
 - 通过 `hidden-select` 参与表单。
@@ -132835,9 +133688,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -133334,6 +134189,10 @@ export default function Demo(): ReactNode {
 - 只需留白时使用间距。
 - 每项都需要分隔时优先调整列表结构。
 
+### 相近组件
+
+- [弹性布局](./flex)：`split` 分隔符铺在子项之间的每道缝里，恒带 `aria-hidden`、不带文字，而分隔线是单独的一条，不是装饰时以 `role="separator"` 报给读屏，还能带分组标题；一排子项之间只要统一的装饰竖线时选它。
+
 ### 特性
 
 - 支持水平和垂直方向。
@@ -133387,9 +134246,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/separator/)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`separator` 角色](https://www.w3.org/TR/wai-aria-1.2/#separator)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -134899,6 +135760,12 @@ export default function Demo(): ReactNode {
 - 顶部横向导航，使用[导航菜单](./navigation-menu)。
 - 文件或组织结构，使用[树](./tree)。
 
+### 相近组件
+
+- [导航菜单](./navigation-menu)：顶部横排的一级入口，悬停或聚焦展开一块面板，面板里最多再展开一枝子级，而侧栏导航竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏；门户、文档站这类顶部导航时选它。
+- [树](./tree)：`role="tree"`，节点可以单选、多选、懒加载子级、拖放换位，表达的是数据本身的层级，而侧栏导航是 `navigation` 地标里的一组链接，选中一项就是去到一页；层级是要浏览或编辑的数据（文件、组织）时选它。
+- [锚点](./anchor)：只在一页之内按滚动位置高亮当前章节，点链接是滚过去，而侧栏导航在页面之间切换；给一篇长页面做章节目录时选它。
+
 ### 特性
 
 - 当前项铺品牌淡底行面、字取淡底前景，不另画指示条；通往当前项的展开分支只落与悬停同档的中性面。
@@ -135139,9 +136006,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)
+键盘约定参照 WAI-ARIA APG 展开收起（Disclosure）模式下的[「导航菜单式展开收起」示例](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -136176,6 +137045,10 @@ export default function Demo(): ReactNode {
 - 需要打字签名或姓名核对时，属于一行文本，使用[文本字段](./text-field)。
 - 需要在图片上圈画批注时，本组件只绘制自己的画布，不承载底图。
 
+### 相近组件
+
+- [文件上传](./file-upload)：提交用户手上已有的文件，包括签名的扫描件或图片；本组件让人当场用指针书写，值是逐笔的点，可导出 SVG。签名图片已经存在时选它。
+
 ### 特性
 
 - 笔迹是 SVG 填充路径，放大不模糊；每一笔是同一条路径上的一条子路径。
@@ -136316,9 +137189,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -136788,6 +137663,11 @@ export default function Demo(): ReactNode {
 - 版面完全不可预测时，使用[加载指示器](./spinner)。
 - 一次动作的等待（提交中）使用按钮的载入态。
 
+### 相近组件
+
+- [加载指示器](./spinner)：一枚转圈，不预示版面，`overlay` 时盖在已有内容上，而骨架屏按最终版面画出文本行、圆形、矩形的占位，容器报 `aria-busy`，加载完原地淡出让给真实内容；版面结构事先不知道、或内容已在只是在刷新时选它。
+- [加载条](./loading-bar)：页面或容器顶边的一条细线，只表达整体在加载，不占任何版面；路由切换、整页刷新时选它。
+
 ### 特性
 
 - `loading` 为假时替换为真实内容：刚加载完的骨架让出版面，原地盖在真实内容之上淡出，播完才收起；挂载时就已加载完的直接收起，不播淡出。
@@ -136862,9 +137742,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -138569,6 +139451,13 @@ export default function Demo(): ReactNode {
 - 需要精确输入时，使用[数字字段](./number-field)，或两者并排。
 - 档位只有三四个时，使用[单选组](./radio-group)或[切换按钮组](./toggle-group)。
 
+### 相近组件
+
+- [数字字段](./number-field)：`role="spinbutton"`，值是键入的一个数，可以不设上下界；本组件是 `role="slider"`，值是数组，必须有上下界（缺省 0 到 100）。要键入精确值时选它，或与本组件并排。
+- [颜色滑块](./color-slider)：轨道画出一个颜色通道的渐变，值是完整的颜色串；调颜色的某个分量时选它。
+- [评分](./rating)：`count` 颗星的单选（`role="radiogroup"`），档位是整颗或半颗；给出几档的打分时选它。
+- [进度条](./progress)：外形相近，但只读，表达一个量在量程里占多少，用户拖不动；只展示比例时选它。
+
 ### 特性
 
 - 单值与区间共用一套结构，每个值一个拇指。
@@ -138713,9 +139602,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[滑块（Slider）模式](https://www.w3.org/WAI/ARIA/apg/patterns/slider/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -139407,7 +140298,7 @@ export default function Demo(): ReactNode {
 
 ### 何时使用
 
-- 调整任务、标签页、收藏项或表格列的顺序。
+- 调整任务、收藏项这类列表条目的顺序；标签页与表格列用它们自带的拖动换位。
 - 需要保存用户定义的排列顺序。
 - 看板一类的几个列表之间移动条目，并落在指定位置。
 
@@ -139415,6 +140306,13 @@ export default function Demo(): ReactNode {
 
 - 数据规则决定顺序时使用普通排序。
 - 条目要落进树的某个节点里、改变层级时使用[树](./tree)的拖放。
+
+### 相近组件
+
+- [穿梭框](./transfer)：在源、目标两栏之间按勾选成批移动条目，值是落在目标栏的 value 数组，给了 `name` 随表单提交，而排序拖的是单个条目、落在指定位置，顺序只由 `ids` 表达，不进表单；在「可选」与「已选」之间挑一批值时选它。
+- [树](./tree)：拖放的节点能落进另一个节点、改变层级，数据是一棵树，而排序的每个列表都是平的，只改先后或换列表；条目有父子关系时选它。
+- [标签页](./tabs)：`reorderable` 让标签本身就能拖动换位，结果经 `onTabMove` 报回；要排的是一排标签页时用这一项，不必另套排序。
+- [表格](./table)：列声明 `reorderable` 后列头带拖拽把手，列就能拖动换位；要排的是表格的列时用这一项，不必另套排序。
 
 ### 特性
 
@@ -139533,9 +140431,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[键盘接口（Developing a Keyboard Interface）](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -140270,6 +141170,11 @@ export default function Demo(): ReactNode {
 - 要比较几组数的大小而不是各自的走势：并排的迷你图各自缩放，高的那张不代表数更大，改用直角坐标图把它们画在同一根数值轴上。
 - 单值对量程（完成度、容量占用）：使用[进度条](./progress)。
 
+### 相近组件
+
+- [直角坐标图](./cartesian-chart)：有坐标轴、图例与提示框，可以悬停、用键盘逐点浏览，几个系列共用同一根数值轴；本组件没有这些，读屏只报告为一张图（`role="img"`），高度缺省一行字高、随文排版。要读出具体的值时选它。
+- [统计数值](./statistic)：一个数加标签、前后缀与涨跌；本组件给的是一组数的走势。指标卡里给出当前值时选它，常与本组件并排。
+
 ### 特性
 
 - 入场、过渡开关、语气色与涨跌色等共用行为见[图表共用约定](../guide/charts)，下面只写迷你图自己的部分。
@@ -140323,7 +141228,7 @@ export default function Demo(): ReactNode {
 | `tone` | `Tone` |  | 语气，缺省 neutral：线与柱取弱化色、标记取品牌色；其余语气整条取语气色。 |
 | `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式：摘要里的数值用它写。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时折线从头描到尾、柱从基线长出，数据变化时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `translations` | `Partial<SparklineTranslations>` |  |  |
 
 ### 状态
@@ -140357,9 +141262,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -140984,13 +141891,20 @@ export default function Demo(): ReactNode {
 ### 何时使用
 
 - 时长未知且没有版面可占位。
-- 局部区域正在获取数据，或按钮上的在途标记。
+- 局部区域正在获取数据。
 
 ### 何时不用
 
 - 版面可预测时，使用[骨架屏](./skeleton)，它让用户提前看到结构。
 - 进度确定时，使用[进度条](./progress)。
 - 整页导航时，使用[加载条](./loading-bar)。
+
+### 相近组件
+
+- [骨架屏](./skeleton)：按最终版面画出文本行、圆形、矩形的占位，容器报 `aria-busy`、骨架条对读屏隐藏，加载完原地淡出让给真实内容，而加载指示器只是一个不预示版面的转圈；版面结构可以预知时选它。
+- [进度条](./progress)：`role="progressbar"`，能报确定的完成度，`indeterminate` 时是一条往复动画，而加载指示器是 `role="status"` 的转圈，不报数；进度能算出来时选它。
+- [加载条](./loading-bar)：贴在页面或容器顶边的细线，不确定进度时自行爬升；整页导航或刷新时选它。
+- [按钮](./button)：`loading` 自带在途表现，保留焦点、拦住重复操作，加载环在钮正中淡入、钮宽不变；等待的是一次按钮操作的结果时用按钮自己的 `loading`，不必另放转圈。
 
 ### 特性
 
@@ -141079,9 +141993,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/live-regions/)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`aria-live` 属性](https://www.w3.org/TR/wai-aria-1.2/#aria-live)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -141566,6 +142482,11 @@ export default function Demo(): ReactNode {
 - 固定比例使用[栅格](./grid)或[弹性布局](./flex)。
 - 仅需展开/折叠侧栏时使用[布局](./layout)。
 
+### 相近组件
+
+- [可调容器](./resizable)：只改自己这一块的像素宽高，可以从八个方向拖、能锁宽高比，旁边的内容不跟着让，而分栏的分隔条夹在面板之间，一块变大相邻的就变小，尺寸按百分比记；只有一块区域要调尺寸时选它。
+- [布局](./layout)：侧栏只在展开宽与折叠宽两档之间切换，可以随断点自动收起，而分栏的比例由用户连续拖出来，声明了可折叠的面板还能双击分隔条收起；只需要侧栏展开、收起时选它。
+
 ### 特性
 
 - 支持嵌套分栏。
@@ -141682,9 +142603,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[窗口分隔条（Window Splitter）模式](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -142411,6 +143334,11 @@ export default function Demo(): ReactNode {
 - 多个指标需要按维度对照时，使用[表格](./table)。
 - 表达完成比例时，使用[进度条](./progress)。
 
+### 相近组件
+
+- [数值动画](./number-animation)：让数字从 `from` 滚到 `to`，可以放进本组件的值位；本组件自己不播动画。指标首次出现要强调变化时，两者组合。
+- [迷你图](./sparkline)：一组数的走势形状，没有坐标轴；本组件只给一个数，至多配一个涨跌（`trend`）。指标要配上它是怎么走到这里的时候，放在本组件旁边。
+
 ### 特性
 
 - 标签、值、前缀、后缀各占一段。
@@ -142492,9 +143420,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -143609,6 +144539,12 @@ export default function Demo(): ReactNode {
 - 可自由切换的并列内容，使用[标签页](./tabs)。
 - 已发生的事件记录，使用[时间线](./timeline)。
 
+### 相近组件
+
+- [标签页](./tabs)：同样用 tablist 那一套键盘，但标签之间没有先后，任意一个都能直接选，而步骤条记着走到了第几步，每步有 `completed` / `current` / `incomplete` 状态，`linear` 时只能回到走过的步，`readOnly` 时只作进度展示；各块内容并列、不分先后时选它。
+- [进度条](./progress)：只报一个比例（`role="progressbar"`），不分步、没有每一步的标题与状态，而步骤条逐步列出标题、说明与状态；只关心完成了多少时选它。
+- [时间线](./timeline)：`role="list"`，按时间排列已经发生的事件，没有当前步、条目不可点，而步骤条围绕一个当前步；记录的是过往事件而不是待走的流程时选它。
+
 ### 特性
 
 - 已完成、当前、未完成三种状态清晰区分；被退回或需要留意的步骤用 `tones`（或 collection 的 `tone`）标记语气，与状态互不相关。
@@ -143761,9 +144697,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[标签页（Tabs）模式](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -144831,8 +145769,13 @@ export default function Demo(): ReactNode {
 
 ### 何时不用
 
-- 值需要随表单一起提交时，使用[复选框](./checkbox)，它是表单控件的原生语义。
+- 改动要等整张表单提交时才生效、而不是切换即生效时，使用[复选框](./checkbox)。
 - 工具栏上的格式按钮使用[切换按钮](./toggle)。
+
+### 相近组件
+
+- [复选框](./checkbox)：`role="checkbox"`，多一个半选态（`indeterminate`），勾选后随表单一起提交才生效；本组件是 `role="switch"`，只有开 / 关两态，切换即生效，可以挂 `loading` 等待异步结果。要与其他字段一起提交、或要表达部分选中时选它。
+- [切换按钮](./toggle)：一颗按钮的按下态（`aria-pressed`），没有轨道与滑块，也没有 `name`；工具栏里的格式钮、视图开关选它。
 
 ### 特性
 
@@ -144940,9 +145883,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/switch/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[开关（Switch）模式](https://www.w3.org/WAI/ARIA/apg/patterns/switch/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -153647,6 +154592,14 @@ export default function Demo(): ReactNode {
 - 每条只有标题和一句描述时，使用[列表](./list)，表格的列头是额外负担。
 - 移动端窄屏上横向滚动的表格难以使用，考虑换成卡片列表。
 
+### 相近组件
+
+- [列表](./list)：一列同构条目，每条只有媒体、标题、描述与操作位，没有列头，也不排序、不筛选；每条只有一两项信息时选它。
+- [网格列表](./grid-list)：每行能选中、触发主操作并放独立按钮，但没有列，也不排序、不筛选；记录不需要按列对照时选它。
+- [描述列表](./descriptions)：一条记录的若干对标签与值；详情页只展示一条记录时选它。
+- [字段数组](./field-array)：`layout="table"` 时同样排成表格样式，但每格是可编辑的表单控件，Tab 逐格经过；在表单里录入多行数据时选它。
+- [树](./tree)：本组件开 `tree` 后同样能展开父子行（根节点报告为 `treegrid`），树则没有列，只有一列节点；层级数据只有名字、不需要多列属性时选它。
+
 ### 特性
 
 - 手写列头时列名放进 `column-label`：它是列头里唯一可收窄、出省略号的一格，裸写的文字缩不下去，会把把手挤出列头，不可排序、不可改宽的列也要用它。点列名不排序，点排序钮才排序。
@@ -153968,9 +154921,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的数据网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -155558,6 +156513,13 @@ export default function Demo(): ReactNode {
 - 存在先后顺序时使用[步骤条](./steps)。
 - 切换单个状态时使用[切换按钮组](./toggle-group)。
 
+### 相近组件
+
+- [切换按钮组](./toggle-group)：只改一个值，不关联面板，可以多选，方向键只挪焦点、按 Space 或 Enter 才选中，而标签页的每个标签用 `aria-controls` 关联一块 `tabpanel`，`activationMode` 缺省 `automatic`，方向键移到哪个标签就选中哪个；切换的是同一份内容的显示方式（列表视图、卡片视图）而不是不同内容时选它。
+- [步骤条](./steps)：同样是一排可切换的标签，但有先后，每步带完成、当前、未完成状态，`linear` 时只能回到走过的步；内容要按顺序一步步完成时选它。
+- [手风琴](./accordion)：几块内容上下堆叠，各自展开收起，`multiple` 时能同时展开几块，标题落在 heading 里，而标签页一次只露一块；窄屏上、或需要同时看几块时选它。
+- [锚点](./anchor)：所有章节都留在页面上连着排，点链接是滚过去，当前项按滚动位置高亮，而标签页把没选中的面板藏起来；内容需要连续阅读、只要快速跳转时选它。
+
 ### 特性
 
 - 默认 `line` 形态是透明标签带，当前页由品牌字色与指示线表达；`segmented` 是浅色标签带，选中项为带描边的白色抬起面；`card` 用于文档式标签。
@@ -155652,6 +156614,15 @@ export default function Demo(): ReactNode {
 | `tab-close` | `TabsCloseDetails` | 标签被关闭；detail 为 `{ value, values }`，values 是关闭该标签之后剩余的标签序 |
 | `tab-add` | — | 新增钮被按下；没有 detail，新标签由使用方追加进自己的数据源 |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhTabsRoot` | `default` | — |  |
+| `XhTabsRoot` | `panel` | `TabsNodeMeta` | 每个标签对应面板的内容。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -155715,9 +156686,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[标签页（Tabs）模式](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -156650,6 +157623,11 @@ export default function Demo(): ReactNode {
 - 一组互斥选项需要用户选一个时，使用[单选组](./radio-group)，一行短选项可用它的 `variant="segmented"`。
 - 只是把一排标签排开、不接键盘时，用[弹性布局](./flex)包一层即可。
 
+### 相近组件
+
+- [标签](./tag)：单个标签自己不接焦点，`closable` 时每颗关闭按钮各占一个 Tab 停靠点，也没有选中；本组件把一排标签收成一个 Tab 停靠点（`role="grid"`），方向键逐个移动，可以选中与移除。只摆一两个不交互的标签时选它。
+- [标签输入](./tags-input)：带输入框，回车或分隔符把输入变成新标签，值是用户写出来的字符串；本组件只操作已有的一排标签，不能新增。让用户自己录入关键词时选它。
+
 ### 特性
 
 - `selectionMode` 三档：`none` 只是标记、`single` 单选、`multiple` 可多选。
@@ -156800,9 +157778,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[网格（Grid）模式的数据网格一节](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -157629,6 +158609,11 @@ export default function Demo(): ReactNode {
 - 用户需要自行输入并累积多个值时，使用[标签输入](./tags-input)，它自带输入框与增删逻辑。
 - 整条页面级提示使用[警告提示](./alert)。
 
+### 相近组件
+
+- [徽标](./badge)：附着在别的元素上的计数（`count`）或圆点（`dot`），报告发生了什么，不能移除；本组件独立成块，表示对象是什么，`closable` 时可以移除。未读数、在线状态选它。
+- [标签组](./tag-group)：把一排标签收成一个 Tab 停靠点，方向键逐个移动，可以选中与移除；本组件单独使用时自己不接焦点，关闭按钮各占一个 Tab 位。一排要用键盘逐个操作的标签选它。
+
 ### 特性
 
 - 形态、语气、尺寸三轴与其他组件同源。四种形态是 solid / subtle / outline / ghost：默认与 subtle 使用 M1 compact surface，solid 强调身份，outline 只保留轮廓，ghost 完全融入父表面。语气挂在显式形态之下；不写 `variant` 时保持中性 M1。尺寸档走间距、字号与行框，不占控件行高；同档标签有无关闭按钮高度一致，默认档放进默认档控件的行高内不撑高。默认档（26px）高于 14px 正文行（21px）：随文排版、紧凑表格的状态列、下拉候选中的标签写 `size="sm"`（22px）。
@@ -157724,9 +158709,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -160085,6 +161072,13 @@ export default function Demo(): ReactNode {
 - 值来自固定清单时，使用[选择器](./select)的多选。
 - 需要在候选中检索选择时，使用[组合框](./combobox)的多选。
 
+### 相近组件
+
+- [组合框](./combobox)：`multiple` 时已选项同样在输入框前排成标签，但每一项要从候选列表里选（开 `allowCustomValue` 才收下列表外的输入）；值必须来自一份候选时选它。
+- [选择器](./select)：`multiple` 时已选项在触发器里排成标签，不能打字，值只能来自固定清单；候选固定且不需要输入时选它。
+- [标签组](./tag-group)：一排已有标签的浏览、选择与移除，没有输入框，不能新增；展示已生效的筛选条件时选它。
+- [字段数组](./field-array)：每一项是一行，可以有多个字段，可以换序；每项不止一个短词时选它。
+
 ### 特性
 
 - 清空按钮缺省开着，一下清掉全部标签与文本；`clearable` 写 `false` 即关掉，逐个删除照旧可用。
@@ -160239,9 +161233,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -162000,6 +162996,15 @@ export default function Demo(): ReactNode {
 - 输入日期或时间时，使用[日期字段](./date-field)、[时间字段](./time-field)。
 - 收集验证码这类定长分段的值时，使用[分格输入](./pin-input)。
 
+### 相近组件
+
+- [密码输入](./password-input)：在密码框外加显隐切换钮、大写锁定提示与强度条；登录、注册的密码框选它。
+- [数字字段](./number-field)：`role="spinbutton"`，方向键与加减钮按 `step` 增减，按 `min` / `max` 与 `precision` 收值；要参与计算的数量、金额选它。
+- [分格输入](./pin-input)：按 `length` 铺出几格、每格一个字符，粘贴整串时按格拆开；本组件的 `mask` 也能排出固定格式，但始终是一个输入框。验证码、一次性密码选它。
+- [就地编辑](./editable)：平时显示为文字，点击、双击或聚焦才换成输入框，提交或取消后回到文字；在标题、表格里改一个短值时选它。
+- [表达式输入框](./expression-input)：边输入边检查，并补全可引用的名字与函数，值是一段表达式；要写公式时选它。
+- [输入组](./input-group)：把静态的前后缀段、一个控件与组尾按钮并成同一块输入面；本组件的 `prefix` / `suffix` 部件只是框内的装饰位。要把单位做成独立的一段、或紧挨一颗按钮时选它。
+
 ### 特性
 
 - `type` 覆盖 `text` / `password` / `email` / `tel` / `url` / `search`。
@@ -162150,9 +163155,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))
+键盘行为沿用 HTML 标准里的[原生文本与搜索输入框](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search))。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -163376,6 +164383,11 @@ export default function Demo(): ReactNode {
 - 需要从固定的整点或半点中选择时，使用[时间选择器](./time-picker)。
 - 需要日期时，使用[日期字段](./date-field)。
 
+### 相近组件
+
+- [时间选择器](./time-picker)：输入行同样是分段时间框，另带时钟钮与分列浮层，按 `timeStep` 列出可选档位，可以 `multiple` 多选、给 `presets` 快捷项；本组件只能逐段键入。可选时间是离散档位或要限制时段时选它。
+- [日期字段](./date-field)：逐段录入日期，`granularity` 取 `hour` / `minute` / `second` 时连日期带时刻一起录；值里要有日期时选它。
+
 ### 特性
 
 - `hourCycle` 切换 12 / 24 小时制，12 小时制时自动增加上下午段位。
@@ -163506,9 +164518,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[数值调节钮（Spinbutton）模式](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -166294,6 +167308,12 @@ export default function Demo(): ReactNode {
 
 - 任意时间都可以、用户直接键入时，使用[时间字段](./time-field)。
 
+### 相近组件
+
+- [时间字段](./time-field)：只有分段时间框，没有浮层，不按 `timeStep` 分档，也没有多选；已知确切时刻、键入比挑选更快时选它。
+- [时间范围选择器](./time-range-picker)：起止两组段位，浮层里两组时间列并排，值是两端 `[start, end]`，终点以起点为下界；要一段时段时选它。
+- [日期选择器](./date-picker)：开 `showTime` 后日历旁多出同样的时间列，值是日期加时刻；时刻要连同日期一起选时选它。
+
 ### 特性
 
 - 分钟列会随已选的小时再按 `min` / `max` 裁一次。
@@ -166520,9 +167540,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -168210,6 +169232,11 @@ export default function Demo(): ReactNode {
 - 任意时间都可以、用户直接键入时，使用两个[时间字段](./time-field)。
 - 起止跨天、需要连同日期一起选择时，使用开启 `showTime` 的日期范围选择器，见[日期加时间](./date-range-picker#日期加时间)示例。
 
+### 相近组件
+
+- [时间选择器](./time-picker)：只有一组段位与一组时间列，值是一个时刻，`multiple` 时是一组互不相关的时刻；只选一个时刻时选它。
+- [日期范围选择器](./date-range-picker)：两端是日期，开 `showTime` 后带上时刻，可以跨天；起止跨天时选它。
+
 ### 特性
 
 - 值始终为区间两端 `[start, end]`，按位存放：只填了终点时是 `['', 终点]`，受控回写按同一下标对应。
@@ -168426,9 +169453,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -169946,6 +170975,11 @@ export default function Demo(): ReactNode {
 - 表达后续步骤时，使用[步骤条](./steps)：时间线是回顾，步骤条是前瞻。
 - 事件之间没有时间关系时，使用[列表](./list)。
 
+### 相近组件
+
+- [步骤条](./steps)：一个流程的若干步与当前所在的一步（`value`），每一步有状态，步骤可以点击切换（`tab` / `tabpanel`）；本组件只罗列已经发生的事件（`list` / `listitem`），不可交互。引导用户往下走时选它。
+- [列表](./list)：同构条目，没有标记点与连接线，每条可以放媒体与操作位；条目之间没有先后关系时选它。
+
 ### 特性
 
 - 逐条可以有自己的语气（成功 / 失败 / 进行中）。
@@ -170026,9 +171060,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -170821,6 +171857,11 @@ export default function Demo(): ReactNode {
 - 展示一个时刻而不是一段时长时，使用[时间戳](./timestamp)。
 - 表达任务完成到哪一步时，使用[进度条](./progress)。
 
+### 相近组件
+
+- [时间戳](./timestamp)：把一个时刻写成文字，绝对日期或「n 分钟前」，相对型会自己刷新；本组件表示一段时长，可以正计时或倒计时（`countdown`），带开始、暂停、继续与归零。展示创建、更新时间时选它。
+- [数值动画](./number-animation)：数字从 `from` 滚到 `to` 一次，滚完即停，与时间流逝无关；指标首次出现要强调变化时选它。
+
 ### 特性
 
 - `start` / `pause` / `resume` / `reset` 四个动作齐全，`control` 部件把它们收成一个按钮，按当前状态自动切换语义。
@@ -170960,9 +172001,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -171699,6 +172742,10 @@ export default function Demo(): ReactNode {
 - 需要倒数剩余时长时，使用[计时器](./timer)。
 - 需要用户选择时间时，使用[时间选择器](./time-picker)。
 
+### 相近组件
+
+- [计时器](./timer)：表示一段时长，正计时或倒计时，可以开始、暂停与归零，读屏报告为 `timer`；本组件表示一个时刻。秒表、限时任务、重发倒计时选它。
+
 ### 特性
 
 - `display` 切换绝对与相对；相对说法一分钟以内是「现在」，其余按分、时、天取整，过去与将来都认，离现在三十天及以上退回绝对日期。
@@ -171777,9 +172824,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -172302,6 +173351,12 @@ export default function Demo(): ReactNode {
 - 各项只执行操作时，使用[按钮组](./button-group)。
 - 需要面板关联时，使用[标签页](./tabs)。
 
+### 相近组件
+
+- [单选组](./radio-group)：只能单选，方向键移到哪项就选中哪项（APG 单选组模式），条目可带说明（`item-description`），有 list、card、segmented 三种形态，而切换按钮组的方向键只移动焦点，按 Space 或 Enter 才改选中，并且支持多选；在表单里选一个值、选项需要说明文字时选它。
+- [按钮组](./button-group)：外形同样连成一体，但每段只是触发动作的普通按钮，没有选中态，也不随表单提交；各段是动作而不是选项时选它。
+- [标签页](./tabs)：每个标签用 `aria-controls` 关联一块 `tabpanel`，选中即换面板，而切换按钮组只改一个值，显示什么由宿主决定；切换的是同一区域里的几块内容面板时选它。
+
 ### 特性
 
 - 支持单选和多选模式。
@@ -172377,6 +173432,15 @@ export default function Demo(): ReactNode {
 | --- | --- | --- |
 | `value-change` | `ToggleGroupValueChangeDetails` | 选中值变化；detail 为 `{ value: 值 \| 值[] \| null }`（形态随 multiple 决定），值是 value / collection 里交进来的原值（字符串、数字或对象） |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhToggleGroupRoot` | `default` | — |  |
+| `XhToggleGroupRoot` | `item` | `ToggleGroupNodeMeta<V>` | 每个条目的内容；不写时用数据里的 label。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。
@@ -172428,9 +173492,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -172882,6 +173948,12 @@ export default function Demo(): ReactNode {
 - 需要互斥选择时，使用[切换按钮组](./toggle-group)。
 - 只执行一次操作时，使用[按钮](./button)。
 
+### 相近组件
+
+- [开关](./switch)：`role="switch"`，读屏念「开 / 关」，带表单影子，给了 `name` 随表单提交，还有提交中的 `loading`，而切换按钮是带 `aria-pressed` 的按钮，不进表单；这个开关是一项要保存的设置时选它。
+- [复选框](./checkbox)：`role="checkbox"`，多一个半选态 `indeterminate`，同样带表单影子随表单提交；勾选的是表单里的一个选项、或要表达「部分选中」时选它。
+- [切换按钮组](./toggle-group)：几颗切换按钮组成一组，单选时互斥，整组只占一个 Tab 位，值是选中项的 `value`（多选时是数组），而单颗切换按钮各管各的布尔值；几个状态之间互斥、或要统一管一组的值时选它。
+
 ### 特性
 
 - 使用 `aria-pressed` 表达当前状态。
@@ -172976,9 +174048,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -174012,6 +175086,11 @@ export default function Demo(): ReactNode {
 - 只需要一个状态色块时，使用[徽标](./badge)，配 `toneOfToolCallPhase(phase)` 取语气。
 - 多次调用一次只展开一张时，外层使用[手风琴](./accordion)，每格放一张。
 
+### 相近组件
+
+- [思考过程](./reasoning)：同一台状态机，自动开合的规则相同，但正文是一段散文，没有阶段、参数、结果与审批位；展示的是模型的推理而不是一次工具执行时选它。
+- [折叠区域](./collapsible)：普通的展开与收起，没有阶段，也不会在运行时自动展开、结束时自动收起；只需要一块可开合的详情时选它。
+
 ### 特性
 
 - 五档阶段：参数传输中、参数完整、等待批准、已完成、出错。等待批准不是运行中：协议层的审批只改变审批状态、不改变工具状态，没有这一档时等待中的调用会被视为运行中。
@@ -174153,9 +175232,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)
+键盘约定参照 WAI-ARIA APG 的[展开收起（Disclosure）模式](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -174968,6 +176049,12 @@ export default function Demo(): ReactNode {
 - 只有少量独立操作时直接使用按钮。
 - 操作必须连接成一个整体时使用[按钮组](./button-group)。
 
+### 相近组件
+
+- [按钮组](./button-group)：只把相邻按钮的边缘合并成一体，并把形态、语气、尺寸下发给每一段，是一个 `role="group"`，每颗按钮各占一个 Tab 位，没有方向键导航，也不收「更多」菜单；只有几颗相关按钮要连成一体时选它。
+- [弹性布局](./flex)：只排版、不写 role，也不改焦点顺序；一排内容不全是操作控件、不需要工具栏的键盘约定时选它。
+- [菜单栏](./menubar)：每个入口都展开一张下拉命令菜单，而工具栏上的控件按下即执行；命令多到要按「文件、编辑、视图」分组收起时选它。
+
 ### 特性
 
 - 默认 `ghost` 形态只组织控件，不绘制工具条外框。
@@ -175072,9 +176159,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[工具栏（Toolbar）模式](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -176339,6 +177428,11 @@ export default function Demo(): ReactNode {
 - 信息重要到不能错过时，写在界面上，不放进悬停。
 - 触摸设备是主要场景时，没有悬停。
 
+### 相近组件
+
+- [悬浮卡片](./hover-card)：同样由悬停或聚焦触发，但它是 `aria-modal="false"` 的 `dialog`，有标题与说明，缺省停 700ms 才出、离开 300ms 才收，而文字提示是 `role="tooltip"`，只作为触发器的描述、内容不可聚焦；要预览一个对象（人、文档、商品）时选它。
+- [气泡卡片](./popover)：点击才打开，`role="dialog"`，打开后焦点进入浮层，里面可以放按钮、输入框，`modal` 时还能陷住焦点；内容需要交互时选它。
+
 ### 特性
 
 - `openDelay` / `closeDelay` 防止指针经过时连续闪烁。
@@ -176483,9 +177577,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[工具提示（Tooltip）模式](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -177617,6 +178713,11 @@ export default function Demo(): ReactNode {
 - 界面结构本身不清晰时应先改进界面。
 - 需要随时查看的说明使用帮助内容或[文字提示](./tooltip)。
 
+### 相近组件
+
+- [文字提示](./tooltip)：悬停或聚焦时才出现一句纯文字，用户自己找到才看得到，不可交互，而引导主动弹出，逐步指向目标，缺省带遮罩与高亮框，有上一步、下一步、跳过；说明只是随手可查的一句时选它。
+- [气泡卡片](./popover)：点击触发器后在它旁边出现一块可交互内容，不分步、没有遮罩，而引导串起多个目标、按步序推进，读屏念「第几步，共几步」；只在某个按钮旁补一段可交互说明时选它。
+
 ### 特性
 
 - 聚光灯突出目标，`spotlightPadding` 控制留白。
@@ -177787,9 +178888,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[模态对话框（Modal Dialog）模式](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -181805,6 +182908,11 @@ export default function Demo(): ReactNode {
 - 候选很少时，使用[复选框组](./checkbox-group)。
 - 只需要选中不需要对照时，使用[选择器](./select)的多选。
 
+### 相近组件
+
+- [复选框组](./checkbox-group)：在一列里直接勾选，选中值就是勾上的那些，没有「移到另一侧」这一步；本组件左右两栏，勾选只用于搬动，目标侧的值才随表单提交。候选少、不需要对照时选它。
+- [选择器](./select)：`multiple` 时选项收进浮层，已选项在触发器里排成标签，看不到未选的全集；只要选中、不需要对照未选与已选时选它。
+
 ### 特性
 
 - 两栏都可搜索，`filter` 可自定义匹配规则。搜索框与命令面板、级联选择的搜索框同一种写法：控件高与字号随尺寸档，只画一道面内分隔的下划线，聚焦不画环（插入符就是焦点指示），占位文字与其它字段同一支前景。
@@ -181997,9 +183105,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[列表框（Listbox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -186380,6 +187490,11 @@ export default function Demo(): ReactNode {
 - 层级规整、层数固定时，[级联选择](./cascader)的分列展开更快。
 - 树本身是页面主体时，使用[树](./tree)。
 
+### 相近组件
+
+- [级联选择](./cascader)：按层分列展开，值是从第一层到末级的整条路径，同名末级不会混淆；本组件在一棵树里展开，值是节点自己的值。地区、商品类目这类层数固定的数据选它。
+- [树](./tree)：同一套节点、展开、级联勾选与懒加载，树常驻页面，还能拖放换位（`nodeReorderable`）、在 `checkable` 下把勾选与选中分开，但没有 `name`，不随表单提交；本组件把树收进浮层，选中值回显在触发器上并随表单提交。文件目录、权限树这类要常驻操作的树选它。
+
 ### 特性
 
 - 选中与展开两套值各自可受控。
@@ -186650,9 +187765,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[组合框（Combobox）模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -191389,6 +192506,13 @@ export default function Demo(): ReactNode {
 - 层级规整、层数固定且只为选值时，使用[级联选择](./cascader)。
 - 数据是扁平的时，使用[列表](./list)或[表格](./table)。
 
+### 相近组件
+
+- [树选择](./tree-select)：同一套节点、展开、级联勾选与懒加载，树收进浮层，选中值回显在触发器上并随表单提交；本组件常驻页面，没有 `name`，还能拖放换位（`nodeReorderable`）。在表单里从树上选一个值时选它。
+- [级联选择](./cascader)：层级按列逐层展开、收在浮层里，值是从第一层到末级的整条路径；层数固定的地区、类目选它。
+- [JSON 视图](./json-viewer)：从任意 JSON 值自动展开成只读的树，键名与值按类型着色；看接口返回体、配置时选它。
+- [表格](./table)：开 `tree` 后按父子行展开（`treegrid`），每行还有多列字段；层级数据带多列属性时选它。
+
 ### 特性
 
 - 运行中全部展开 / 收起用 `expandAll()` / `collapseAll()`：Vue 默认插槽与 React 函数式 children 的载荷里有，自定义元素是同名方法；受控时照样调这两个方法，新的展开集合经 `expanded-value-change`（React 是 `onExpandedValueChange`）交出来，写回 `expandedValue` 即可，全部收起也可以直接写空数组。
@@ -191610,9 +192734,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[树视图（Tree View）模式](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -192184,6 +193310,10 @@ export default function Demo(): ReactNode {
 - 价格、编号与错误原因等必须完整显示的内容。
 - 长篇正文；使用[排印](./typography)组织阅读层级。
 
+### 相近组件
+
+- [折叠区域](./collapsible)：整块内容由触发器收起或展开，收起时内容完全隐藏，而文本截断收起时仍留着前几行与省略号，`expandable` 的展开钮只在真被裁掉时出现；收起的是一整段区块、或不需要预览开头时选它。
+
 ### 特性
 
 - `lines` 控制单行或多行截断。
@@ -192292,9 +193422,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
@@ -192937,6 +194069,12 @@ export default function Demo(): ReactNode {
 - 需要限制长文本行数时，使用[文本截断](./truncate)。
 - Markdown 内容使用 `@xihan-ui/markdown` 渲染后放入 `prose`。
 
+### 相近组件
+
+- [流式正文](./markdown-stream)：把已渲染的 Markdown 块列表投影成带稳定 key 的正文，按块的种类分流（代码块交给代码视图，公式块交给宿主选的公式引擎），边生成边显示，而排印只给静态内容定字号、层级与行宽，外来 HTML 由 `prose` 排版；正文是 AI 回复这类流式生成的内容时选它。
+- [代码视图](./code-view)：逐行呈现一段代码，带行号、行高亮、折叠与可选的语法着色，而排印的 `code` 形态只是一段等宽的行内文字；代码自成一块、要行号或要指出某几行时选它。
+- [文本截断](./truncate)：按行数裁掉放不下的文字，单行时省略号可以放在中间，真被裁掉时才出现展开钮，而排印不裁内容；文字所在的格子空间固定、只能放一行或几行时选它。
+
 ### 特性
 
 - 支持六档标题层级和三档正文尺寸。
@@ -193014,9 +194152,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -194775,6 +195915,11 @@ export default function Demo(): ReactNode {
 - 条目只有几十上百条时，虚拟化带来的复杂度不值得。
 - 需要浏览器的页内查找命中所有条目时，未渲染的条目无法被搜索。
 
+### 相近组件
+
+- [无限滚动](./infinite-scroll)：滚到末端时请求下一批，取回的条目都留在 DOM 里；本组件不取数，只渲染窗口内的几十条。两者常叠用：一个管取数，一个管渲染。
+- [滚动区域](./scroll-area)：只换一副自绘滚动条，内容全部渲染；条目不多、只想统一滚动条外观时选它。
+
 ### 特性
 
 - `scrollContainer` 为 `window` 或 `ancestor` 时，列表在滚动容器里的起点每次滚动都重量，页头折叠、上方内容加载完都跟得上；`ancestor` 适合组合进自己会滚的容器（表格根节点）。
@@ -194892,9 +196037,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -195230,9 +196377,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
@@ -195776,9 +196925,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

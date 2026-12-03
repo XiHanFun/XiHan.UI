@@ -365,6 +365,11 @@ export default function Demo(): ReactNode {
 - 显示人物或组织形象时，使用[头像](./avatar)。
 - 照片或插画使用[图片](./image)。
 
+### 相近组件
+
+- [图片](./image)：显示远端位图，自带加载中占位与失败回退，还能点开预览，而图标是内联 `<svg>`，几何来自传入的 `icon` 数据，不经网络加载，也就没有加载与失败两态；显示照片、截图这类内容图时选它。
+- [头像](./avatar)：标识一个人或组织，优先显示图片、加载失败时回退到文字或图标，而带底框（`frame`）的图标标识的是功能或分类；对象是人或组织时选它。
+
 ### 特性
 
 - 尺寸八档（`size`），描边粗细三档（`weight`）。
@@ -428,9 +433,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[可访问名称与描述（Providing Accessible Names and Descriptions）](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

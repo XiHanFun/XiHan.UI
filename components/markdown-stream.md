@@ -992,6 +992,10 @@ export default function Demo(): ReactNode {
 - 正文是一次性获取的静态文档时，直接渲染，不经过流式内核。
 - 只是一段纯文本时，使用[排印](./typography)。
 
+### 相近组件
+
+- [排印](./typography)：`prose` 直接排版一段已经成形的 HTML，不管块的身份，也没有流式光标，而流式正文给每块一个稳定 key，生长中的块原地更新文本、不重建节点，代码块与公式块分流给专门的渲染方；正文一次性取到、不会边生成边变时选它。
+
 ### 特性
 
 - 组件不解析 Markdown，也不持有渲染器。块列表由宿主调用 `@xihan-ui/markdown` 的 `createStreamRenderer().render(全文)` 得到后传入；渲染器有状态，由持有方负责。
@@ -1112,9 +1116,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)
+WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [WCAG 2.1 技术 G202（所有功能都能用键盘操作）](https://www.w3.org/WAI/WCAG21/Techniques/general/G202)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

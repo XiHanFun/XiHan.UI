@@ -295,6 +295,10 @@ export default function Demo(): ReactNode {
 - 用户需要自由调色时，使用[颜色选择器](./color-picker)。
 - 只是给一段文字加底色或强调时，属于排版范畴，不使用颜色色块。
 
+### 相近组件
+
+- [颜色色块选择器](./color-swatch-picker)：每一格就是一块颜色色块，外面套一层单选（`radiogroup` / `radio`），可以点选、随表单提交；本组件不接受点击、不改值。让用户在几种颜色里选一个时选它。
+
 ### 特性
 
 - 支持 `#rgb` / `#rrggbb(aa)`、`rgb()` / `rgba()`、`hsl()` / `hsla()`；无法解析时只绘制棋盘格底并带 `data-invalid`，不静默绘制为黑色。
@@ -350,9 +354,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

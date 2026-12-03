@@ -577,6 +577,12 @@ export default function Demo(): ReactNode {
 - 需要限制长文本行数时，使用[文本截断](./truncate)。
 - Markdown 内容使用 `@xihan-ui/markdown` 渲染后放入 `prose`。
 
+### 相近组件
+
+- [流式正文](./markdown-stream)：把已渲染的 Markdown 块列表投影成带稳定 key 的正文，按块的种类分流（代码块交给代码视图，公式块交给宿主选的公式引擎），边生成边显示，而排印只给静态内容定字号、层级与行宽，外来 HTML 由 `prose` 排版；正文是 AI 回复这类流式生成的内容时选它。
+- [代码视图](./code-view)：逐行呈现一段代码，带行号、行高亮、折叠与可选的语法着色，而排印的 `code` 形态只是一段等宽的行内文字；代码自成一块、要行号或要指出某几行时选它。
+- [文本截断](./truncate)：按行数裁掉放不下的文字，单行时省略号可以放在中间，真被裁掉时才出现展开钮，而排印不裁内容；文字所在的格子空间固定、只能放一行或几行时选它。
+
 ### 特性
 
 - 支持六档标题层级和三档正文尺寸。
@@ -654,9 +660,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

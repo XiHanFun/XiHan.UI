@@ -934,6 +934,11 @@ export default function Demo(): ReactNode {
 - 分值范围大（0 到 100）时，使用[滑块](./slider)或[数字字段](./number-field)。
 - 只展示一个数值时，使用[统计数值](./statistic)。
 
+### 相近组件
+
+- [滑块](./slider)：一条连续的数值轨道，范围与步长可调，可以放多个滑块；本组件是 `count` 颗星（缺省 5）的单选，档位是整颗，`allowHalf` 时半颗。分值范围大时选它。
+- [单选组](./radio-group)：同一套单选键盘与 ARIA（`radiogroup` / `radio`），每个选项带自己的文字；每一档都要文字说明（满意、一般、不满意）时选它。
+
 ### 特性
 
 - 条目留空时使用库内置的星形图标；也可传入自定义图标与颜色。
@@ -1060,9 +1065,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[单选组（Radio Group）模式](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

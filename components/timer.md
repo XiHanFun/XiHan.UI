@@ -701,6 +701,11 @@ export default function Demo(): ReactNode {
 - 展示一个时刻而不是一段时长时，使用[时间戳](./timestamp)。
 - 表达任务完成到哪一步时，使用[进度条](./progress)。
 
+### 相近组件
+
+- [时间戳](./timestamp)：把一个时刻写成文字，绝对日期或「n 分钟前」，相对型会自己刷新；本组件表示一段时长，可以正计时或倒计时（`countdown`），带开始、暂停、继续与归零。展示创建、更新时间时选它。
+- [数值动画](./number-animation)：数字从 `from` 滚到 `to` 一次，滚完即停，与时间流逝无关；指标首次出现要强调变化时选它。
+
 ### 特性
 
 - `start` / `pause` / `resume` / `reset` 四个动作齐全，`control` 部件把它们收成一个按钮，按当前状态自动切换语义。
@@ -840,9 +845,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)
+键盘约定参照 WAI-ARIA APG 的[按钮（Button）模式](https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

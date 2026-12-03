@@ -1190,6 +1190,12 @@ export default function Demo(): ReactNode {
 - 要看一个量随时间怎么走：使用[迷你图](./sparkline)或[直角坐标图](./cartesian-chart)，仪表盘只报此刻。
 - 比较多个量的大小：使用直角坐标图的横向条形图，一排仪表盘难以互相比较。
 
+### 相近组件
+
+- [加载条](./loading-bar)：贴在页面或容器顶边的一条细线，不确定进度时自行往前爬、不到 100%，收到完成信号才补满淡出，不显示数值；路由切换、整页刷新这类只需「正在进行」的过程时选它。
+- [加载指示器](./spinner)：一枚转圈，`role="status"`，不报任何数值，可以配一句文案、可以盖住一块内容，而进度条的 `indeterminate` 仍是一条往复动画的 `progressbar`；没有版面可占位、只要一个等待标记时选它。
+- [步骤条](./steps)：把流程拆成有标题、说明与状态的几步，当前步可以再画一圈自己的完成比例（`percent`），而进度条只报一个比例；用户需要知道走到哪一步、下一步是什么时选它。
+
 ### 特性
 
 - 环心可以放置文字，文字 12px、次级色。
@@ -1309,9 +1315,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/meter/)
+键盘约定参照 WAI-ARIA APG 的[计量器（Meter）模式](https://www.w3.org/WAI/ARIA/apg/patterns/meter/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

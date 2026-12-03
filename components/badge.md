@@ -700,6 +700,10 @@ export default function Demo(): ReactNode {
 - 表达进度时，使用[进度条](./progress)。
 - 可开关的选项使用[切换按钮](./toggle)。
 
+### 相近组件
+
+- [标签](./tag)：独立排在行内，`closable` 时带一颗关闭钮、能被移除，承载分类、技能、筛选条件这类身份，而徽标挂在宿主的一角，只报计数（超过 `max` 显示上限加「+」）、圆点或状态，自身不接受交互；要标出对象属于哪一类、或让用户移除一项时选它。
+
 ### 特性
 
 - 语气与尺寸两轴与其他组件同源；角标只有一种形态，没有形态轴。
@@ -804,9 +808,11 @@ export default function Demo(): ReactNode {
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
