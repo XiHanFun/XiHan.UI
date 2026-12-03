@@ -7,7 +7,7 @@
 // 写出的 HTML 再经 parseRichTextHtml 读回得到同一份模型。
 
 import type { RichBlock, RichFieldRun, RichInline, RichTextDocument } from './types'
-import { planMarks } from './values'
+import { isRichAlign, planMarks } from './values'
 
 const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }
 
@@ -48,8 +48,8 @@ function inlineHtml(runs: readonly RichInline[]): string {
   }).join('')
 }
 
-function alignAttr(align: string | undefined): string {
-  return align === undefined ? '' : ` style="text-align: ${escapeHtml(align)}"`
+function alignAttr(align: unknown): string {
+  return isRichAlign(align) ? ` style="text-align: ${align}"` : ''
 }
 
 function blocksHtml(blocks: readonly RichBlock[]): string {
@@ -58,10 +58,12 @@ function blocksHtml(blocks: readonly RichBlock[]): string {
       case 'paragraph':
         return `<p${alignAttr(block.align)}>${inlineHtml(block.runs)}</p>`
       case 'heading':
+        if (block.level !== 1 && block.level !== 2 && block.level !== 3)
+          return ''
         return `<h${block.level}${alignAttr(block.align)}>${inlineHtml(block.runs)}</h${block.level}>`
       case 'list': {
         const tag = block.ordered ? 'ol' : 'ul'
-        const start = block.ordered && block.start !== undefined && block.start !== 1 ? ` start="${block.start}"` : ''
+        const start = block.ordered && Number.isInteger(block.start) && block.start !== 1 ? ` start="${block.start}"` : ''
         return `<${tag}${start}>${block.items.map(item => `<li>${blocksHtml(item.blocks)}</li>`).join('')}</${tag}>`
       }
       case 'divider':
@@ -74,6 +76,7 @@ function blocksHtml(blocks: readonly RichBlock[]): string {
 
 /**
  * 把富文本模型写成 HTML 串：文字与属性值都转义，样式值只写判定合法的，链接只写 `toSafeLinkHref` 放行的地址；
+ * 对齐不合法时不写，有序列表的 `start` 是整数才写，标题级别不是 1 到 3 的整块跳过，与 `renderRichText` 一致；
  * 行内字段写成 `<span data-field="路径">路径</span>`。不认识的块与行内类型跳过。
  */
 export function serializeRichTextHtml(document: RichTextDocument): string {

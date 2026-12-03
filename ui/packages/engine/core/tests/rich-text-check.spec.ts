@@ -124,6 +124,15 @@ describe('serializeRichTextHtml', () => {
       expect(isRichFontFamily(fontFamily), fontFamily).toBe(false)
   })
 
+  it('块的对齐、标题级别与列表起始号不合法时不写出，标题整块跳过', () => {
+    const html = serializeRichTextHtml({ blocks: [
+      { type: 'paragraph', align: 'left; position: fixed; inset: 0', runs: [{ type: 'text', text: '甲' }] },
+      { type: 'heading', level: '1><img src=x onerror=alert(1)><h1', runs: [{ type: 'text', text: '乙' }] },
+      { type: 'list', ordered: true, start: '2" onclick="alert(1)', items: [{ blocks: [{ type: 'paragraph', runs: [{ type: 'text', text: '丙' }] }] }] },
+    ] } as never)
+    expect(html).toBe('<p>甲</p><ol><li><p>丙</p></li></ol>')
+  })
+
   it('写出的 HTML 读回得到同一份模型', () => {
     const html = serializeRichTextHtml(sample)
     const parsed = parseRichTextHtml(html)
