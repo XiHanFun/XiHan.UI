@@ -36,7 +36,7 @@ export interface BackTopSchema extends MachineSchema {
     variant?: ActionVariant
     /** 语气：brand / neutral / success / warning / danger / info，决定按钮使用哪族颜色。 */
     tone?: Tone
-    /** 尺寸：sm / md / lg，默认 md；触发器是圆形浮层钮（32 / 40 / 48px）。 */
+    /** 尺寸：sm / md / lg，默认 md；触发器是圆形浮层钮（28 / 40 / 44px）。 */
     size?: Size
     /** 显隐变化时回调。 */
     onVisibilityChange?: (details: BackTopVisibilityChangeDetails) => void
