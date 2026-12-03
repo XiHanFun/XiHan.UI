@@ -1299,6 +1299,7 @@ async function constantIn(path, name) {
 const DWELL = {
   'Tooltip 打开延迟': ['packages/engine/headless/src/tooltip/tooltip.machine.ts', 'OPEN_DELAY'],
   'Tooltip 关闭延迟': ['packages/engine/headless/src/tooltip/tooltip.machine.ts', 'CLOSE_DELAY'],
+  'Tooltip 接替窗口': ['packages/engine/headless/src/tooltip/tooltip.machine.ts', 'SKIP_DELAY'],
   'HoverCard 打开延迟': ['packages/engine/headless/src/hover-card/hover-card.machine.ts', 'OPEN_DELAY'],
   'HoverCard 关闭延迟': ['packages/engine/headless/src/hover-card/hover-card.machine.ts', 'CLOSE_DELAY'],
   'NavigationMenu 展开延迟': ['packages/engine/headless/src/navigation-menu/navigation-menu.machine.ts', 'NAVIGATION_MENU_DELAY'],
@@ -1559,6 +1560,7 @@ const TABLE = [
   // 停留时长页：缺省值与源码常量逐条对账
   ['docs/design/dwell.md', /\| Tooltip \| `openDelay` \/ `closeDelay` \| (\d+) \/ \d+ms/, '停留:Tooltip 打开延迟'],
   ['docs/design/dwell.md', /\| Tooltip \| `openDelay` \/ `closeDelay` \| \d+ \/ (\d+)ms/, '停留:Tooltip 关闭延迟'],
+  ['docs/design/dwell.md', /接替窗口 `skipDelay`，缺省 (\d+)ms/, '停留:Tooltip 接替窗口'],
   ['docs/design/dwell.md', /\| HoverCard \| `openDelay` \/ `closeDelay` \| (\d+) \/ \d+ms/, '停留:HoverCard 打开延迟'],
   ['docs/design/dwell.md', /\| HoverCard \| `openDelay` \/ `closeDelay` \| \d+ \/ (\d+)ms/, '停留:HoverCard 关闭延迟'],
   ['docs/design/dwell.md', /\| Menu 子菜单 \| `openDelay` \/ `closeDelay` \| (\d+) \/ \d+ms/, '停留:Menu 子菜单打开延迟'],
