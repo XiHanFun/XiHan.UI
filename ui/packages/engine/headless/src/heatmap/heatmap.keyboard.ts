@@ -8,7 +8,7 @@ import type { KeyboardTable } from '../spec/types'
 // 一张只读的方格网：整块只占一个 Tab 位，进去以后方向键在格子间走。
 // 三种形态的按键一样，一步走多远由形态决定：日历形态列是周、行是星期几，
 // 月历形态行是周、列是星期几，矩阵形态行列都由作者给。
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction'
+const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid'
 
 export const heatmapKeyboard: KeyboardTable = {
   component: 'heatmap',

@@ -5,7 +5,7 @@
 
 import type { KeyboardTable } from '../spec/types'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteractionforlayoutgrids'
+const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#layoutGrid'
 
 export const gridListKeyboard: KeyboardTable = {
   component: 'grid-list',

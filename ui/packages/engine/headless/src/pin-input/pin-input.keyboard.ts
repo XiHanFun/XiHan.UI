@@ -6,7 +6,7 @@
 import type { KeyboardTable } from '../spec/types'
 
 // 每格都是原生 text input，本表只定义格与格之间的移动。
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#textbox'
+const APG = 'https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search)'
 
 export const pinInputKeyboard: KeyboardTable = {
   component: 'pin-input',

@@ -628,7 +628,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '焦点进入表体落在选中行上，不是落在首行',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ selectionMode: 'multiple', defaultSelection: ['d'] }),
       initial: {
         // 焦点还在表外：锚点行认领 Tab 位
@@ -640,7 +640,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '上下键走可见数据行：禁用行跳过，详情行不是落点，loop 默认关所以首尾不回绕',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ defaultExpandedValue: ['a'] }),
       covers: ['table.kbd.next', 'table.kbd.prev', 'table.kbd.first', 'table.kbd.last'],
       initial: {
@@ -670,7 +670,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '禁用行仍可聚焦、仍是方向键起点，但确认键与展开键都不认它',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ selectionMode: 'multiple' }),
       steps: [
         { kind: 'focus', part: 'row[3]', expect: { activeElement: { part: 'row[3]', exact: true } } },
@@ -681,7 +681,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: 'Space 切换焦点行的选中；selectionMode=none 时连键都不吞',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ selectionMode: 'multiple' }),
       covers: ['table.kbd.select'],
       steps: [
@@ -735,7 +735,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '行主操作：点在数据行的格子上报行与列，焦点停在行上按 Enter 报行、列为 null；把手上的点击不报',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props(),
       covers: ['table.kbd.action'],
       steps: [
@@ -765,7 +765,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '右键展开、左键收起，焦点留在原行；不可展开与已到头的方向都不吞键',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props(),
       covers: ['table.kbd.expand', 'table.kbd.collapse'],
       steps: [
@@ -794,7 +794,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: 'dir=rtl 把左右键整体对调',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ dir: 'rtl' }),
       steps: [
         { kind: 'focus', part: 'body' },
@@ -1014,7 +1014,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '行换位：Alt + 上下键一次挪一位，只报事件不动 DOM；到头不回绕，裸方向键仍是导航',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['table.kbd.row-move'],
       // 键盘那一路不碰把手：整行就是拖动源。行换成平的那一份，
       // 落点只有前后两档，报出来的父行恒是 null
@@ -1065,7 +1065,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '树形行换位：Alt + 左右键改一层缩进，报出新的父与新层里的位次；到边界不动也不发事件',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['table.kbd.row-indent'],
       // 树形那一份行只给这个用例：行值仍是 a/b/c/d，基准 fixture 一个节点都不用改，
       // 展开 a 之后可见序是 a、b、c、d，与 DOM 里那四个数据行一一对上
@@ -1152,7 +1152,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '单元格级导航：格内控件平时退出 Tab 序列；进编辑只放开这一格，Tab / Shift + Tab 在这一格的控件之间回绕，Esc 回到格子后收回',
-      spec: { apg: 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction' },
+      spec: { apg: 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid' },
       covers: ['table.kbd.cell-edit-tab'],
       fixture: withCellWidgets,
       props: props({ navigation: 'cell' }),
@@ -1184,7 +1184,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '单元格级导航：Enter / F2 进到格内控件，编辑时方向键归控件，Esc / F2 退回格子；格内没有控件时 Enter 触发行主操作',
-      spec: { apg: 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction' },
+      spec: { apg: 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid' },
       covers: ['table.kbd.cell-edit', 'table.kbd.cell-edit-exit'],
       fixture: withSizeInput,
       props: props({ navigation: 'cell' }),
@@ -1238,7 +1238,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '树形表级联勾选：勾一个子行，父行把手半选；子行全勾上，父行跟着选中',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ rows: TREE_ROWS, selectionMode: 'multiple', cascade: true, defaultExpandedValue: ['a'] }),
       steps: [
         {
@@ -1284,7 +1284,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '行换位：排序中的表格拖不动行，Alt + 上下键一并不认',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ rows: REORDERABLE_ROWS, rowReorderable: true, defaultSort: [{ id: 'name', direction: 'asc' }] }),
       initial: {
         // 行序由排序说了算，手排就没有落脚处：整行与把手一起失效
@@ -1335,7 +1335,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '排序把手的确认键与点击同义，且不会因为浏览器合成 click 而切两回',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props(),
       steps: [
         { kind: 'focus', part: 'sort-trigger[0]' },
@@ -1399,7 +1399,7 @@ export const tableSuite: ConformanceSuite = {
     },
     {
       name: '表体里 Ctrl / Cmd + A 与全选把手同义：先整段选上，再按一次整段清空',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: props({ selectionMode: 'multiple' }),
       covers: ['table.kbd.select-all-body'],
       steps: [

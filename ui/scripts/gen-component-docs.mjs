@@ -908,7 +908,7 @@ function apgPatternLink(url) {
   const pattern = /^https:\/\/www\.w3\.org\/WAI\/ARIA\/apg\/patterns\/([a-z-]+)\/(?:#([\w-]+))?$/.exec(url)
   if (!pattern || !APG_PATTERNS[pattern[1]])
     return null
-  const section = pattern[2] === 'keyboardinteractionforlayoutgrids' ? '的布局网格一节' : ''
+  const section = { dataGrid: '的数据网格一节', layoutGrid: '的布局网格一节' }[pattern[2]] ?? ''
   return `[${APG_PATTERNS[pattern[1]]}模式${section}](${url})`
 }
 

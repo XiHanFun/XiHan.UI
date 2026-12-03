@@ -2,7 +2,7 @@ import type { ConformanceSuite, FixtureNode, RawStepContext } from '../conforman
 import { pinInputAnatomy, pinInputKeyboard } from '@xihan-ui/headless'
 
 // 分格验证码不在 APG 的模式清单里；每格都是原生 text input，规范面落在文本输入框上。
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/#textbox'
+const APG = 'https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search)'
 const SCOPE = '[data-scope="pin-input"]'
 const LENGTH = 6
 

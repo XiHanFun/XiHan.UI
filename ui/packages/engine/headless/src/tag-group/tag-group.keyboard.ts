@@ -5,7 +5,7 @@
 
 import type { KeyboardTable } from '../spec/types'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction'
+const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid'
 
 // 方向键只搬焦点、不落值；摘除走 Delete / Backspace，摘除钮不占 Tab 位。
 export const tagGroupKeyboard: KeyboardTable = {

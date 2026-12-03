@@ -123,7 +123,7 @@ export const gridListSuite: ConformanceSuite = {
     },
     {
       name: 'roving 与纵向导航：进入首行、跳过禁用行、Home/End 到端点',
-      spec: { apg: `${APG}#keyboardinteractionforlayoutgrids` },
+      spec: { apg: `${APG}#layoutGrid` },
       covers: ['grid-list.kbd.tab', 'grid-list.kbd.next', 'grid-list.kbd.prev', 'grid-list.kbd.first', 'grid-list.kbd.last'],
       steps: [
         singleTabStop('grid-list', 'row', 'root'),
@@ -137,7 +137,7 @@ export const gridListSuite: ConformanceSuite = {
     },
     {
       name: '单选与主操作：Space 选择，Enter 只派发行主操作',
-      spec: { apg: `${APG}#keyboardinteractionforlayoutgrids` },
+      spec: { apg: `${APG}#layoutGrid` },
       covers: ['grid-list.kbd.select', 'grid-list.kbd.action'],
       steps: [
         { kind: 'focus', part: 'root' },
@@ -155,7 +155,7 @@ export const gridListSuite: ConformanceSuite = {
     },
     {
       name: '多选：Space 逐行切换，Ctrl+A 选中全部可用行',
-      spec: { apg: `${APG}#keyboardinteractionforlayoutgrids` },
+      spec: { apg: `${APG}#layoutGrid` },
       covers: ['grid-list.kbd.select-all'],
       props: { selectionMode: 'multiple' },
       steps: [
@@ -168,7 +168,7 @@ export const gridListSuite: ConformanceSuite = {
     },
     {
       name: '多选 Shift 范围选：Shift + 方向键扩到新焦点行、往回扩即收回，Shift + Space 与 Shift + 点击扩到那一行',
-      spec: { apg: `${APG}#keyboardinteractionforlayoutgrids` },
+      spec: { apg: `${APG}#layoutGrid` },
       covers: ['grid-list.kbd.extend', 'grid-list.kbd.extend-select'],
       props: { selectionMode: 'multiple' },
       steps: [
@@ -185,7 +185,7 @@ export const gridListSuite: ConformanceSuite = {
     },
     {
       name: '连打检索按行标题移动焦点',
-      spec: { apg: `${APG}#keyboardinteractionforlayoutgrids` },
+      spec: { apg: `${APG}#layoutGrid` },
       covers: ['grid-list.kbd.typeahead'],
       steps: [
         { kind: 'focus', part: 'root' },
@@ -194,7 +194,7 @@ export const gridListSuite: ConformanceSuite = {
     },
     {
       name: '行内按钮保留原生激活，不改变行选择',
-      spec: { apg: `${APG}#keyboardinteractionforlayoutgrids` },
+      spec: { apg: `${APG}#layoutGrid` },
       covers: ['grid-list.kbd.inline-action'],
       steps: [
         nativeActivation('grid-list', 'row-action'),

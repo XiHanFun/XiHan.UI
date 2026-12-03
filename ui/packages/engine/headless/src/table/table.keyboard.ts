@@ -5,7 +5,7 @@
 
 import type { KeyboardTable } from '../spec/types'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction'
+const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/grid/#dataGrid'
 
 // 缺省的焦点粒度是一整行：表体里只有锚点行占 Tab 位，方向键在可见数据行上走，左右方向键展开 / 收起当前行。
 // navigation 为 cell 时照 treegrid 多一层格子：锚点可以是一格，格子之间与格内编辑的按键见 cell 那几行。

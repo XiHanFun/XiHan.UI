@@ -326,14 +326,14 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: 'roving tabindex：整张网格只有一个 Tab 停靠点，锚点默认落在文档序头一格',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.tab'],
       props: RANGE,
       steps: [singleTabStop('heatmap', 'cell', 'grid')],
     },
     {
       name: '左右键走相邻的周、上下键走相邻的一天，锚点跟着焦点搬',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.prev-week', 'heatmap.kbd.next-week', 'heatmap.kbd.prev-day', 'heatmap.kbd.next-day'],
       props: RANGE,
       steps: [
@@ -366,7 +366,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: '走到区间边界原地不动，但按键照样拦下：不然页面会跟着滚',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       props: RANGE,
       steps: [
         { kind: 'focus', part: `cell[${at('2024-01-01')}]` },
@@ -391,7 +391,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: 'Home/End 走本行的首末格：行首行尾按本行实际有的格子取，不按日历上的周界取',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.row-start', 'heatmap.kbd.row-end'],
       props: RANGE,
       steps: [
@@ -410,7 +410,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: 'Ctrl 加持的 Home/End 跳到整张网格文档序的两端',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.grid-start', 'heatmap.kbd.grid-end'],
       props: RANGE,
       steps: [
@@ -431,7 +431,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: 'dir=rtl：列的视觉次序整体翻转，左右键语义跟着对调，上下键不受影响',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.prev-week', 'heatmap.kbd.next-week'],
       props: { ...RANGE, dir: 'rtl' },
       steps: [
@@ -515,7 +515,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: '月历形态：横着走一天、竖着走一周，走到月末落进下一块',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.prev-week', 'heatmap.kbd.next-week', 'heatmap.kbd.prev-day', 'heatmap.kbd.next-day'],
       fixture: buildMonthFixture,
       props: MONTH_RANGE,
@@ -546,7 +546,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: '月历形态：Home/End 走本周行在本块里的首末格，Ctrl 加持的两键跳到整段区间两端',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.row-start', 'heatmap.kbd.row-end', 'heatmap.kbd.grid-start', 'heatmap.kbd.grid-end'],
       fixture: buildMonthFixture,
       props: MONTH_RANGE,
@@ -638,7 +638,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: '矩阵形态：方向键按行列走，四面到边就停住但按键照样拦下',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.prev-week', 'heatmap.kbd.next-week', 'heatmap.kbd.prev-day', 'heatmap.kbd.next-day', 'heatmap.kbd.row-start', 'heatmap.kbd.row-end'],
       fixture: buildMatrixFixture,
       props: MATRIX_RANGE,
@@ -702,7 +702,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: '详情条：键盘聚焦一样打开，焦点走出网格才收起',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       fixture: withTooltip,
       props: RANGE,
       steps: [
@@ -729,7 +729,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: '详情条：Escape 收起但焦点不动，再走一格又打开',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.dismiss'],
       fixture: withTooltip,
       props: RANGE,
@@ -759,7 +759,7 @@ export const heatmapSuite: ConformanceSuite = {
     },
     {
       name: '按下：焦点在格上按 Enter 报告那一格，点按同样报告；Space 留给页面滚动',
-      spec: { apg: `${APG}#keyboardinteraction` },
+      spec: { apg: `${APG}#dataGrid` },
       covers: ['heatmap.kbd.press'],
       props: RANGE,
       steps: [
