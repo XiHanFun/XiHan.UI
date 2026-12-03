@@ -3,7 +3,7 @@ import { logAnatomy, logKeyboard } from '@xihan-ui/headless'
 import { heldPress, heldPressIgnored } from './shared/press-channel'
 
 const APG = 'https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/'
-const LIVE = 'https://www.w3.org/WAI/ARIA/apg/practices/live-regions/'
+const LIVE = 'https://www.w3.org/TR/wai-aria-1.2/#aria-live'
 
 const VIEWPORT = '[data-scope="log"][data-part="viewport"]'
 

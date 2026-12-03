@@ -1,7 +1,7 @@
 import type { ConformanceSuite, FixtureNode } from '../conformance/types'
 import { emptyStateAnatomy, emptyStateKeyboard } from '@xihan-ui/headless'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/practices/live-regions/'
+const APG = 'https://www.w3.org/TR/wai-aria-1.2/#aria-live'
 
 export const emptyStateSuite: ConformanceSuite = {
   component: 'empty-state',

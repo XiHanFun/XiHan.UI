@@ -113,7 +113,7 @@
 
 ### 键盘
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/separator/)
+规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#separator)
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

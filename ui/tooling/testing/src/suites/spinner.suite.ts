@@ -1,7 +1,7 @@
 import type { ConformanceSuite, FixtureNode } from '../conformance/types'
 import { spinnerAnatomy, spinnerKeyboard } from '@xihan-ui/headless'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/practices/live-regions/'
+const APG = 'https://www.w3.org/TR/wai-aria-1.2/#aria-live'
 
 /**
  * 遮罩形态：Vue / React 的 XhSpinner 打上 overlay 自己铺出外框、内容、遮罩与转圈，夹具里只给被包住的内容；

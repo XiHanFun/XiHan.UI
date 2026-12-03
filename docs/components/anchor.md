@@ -170,7 +170,7 @@
 
 ### 键盘
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/navigation.html)
+规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html)
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

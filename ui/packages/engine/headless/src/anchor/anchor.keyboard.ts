@@ -5,7 +5,7 @@
 
 import type { KeyboardTable } from '../spec/types'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/navigation.html'
+const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html'
 
 // 锚点导航不接管按键：可点部件是原生 <a href="#id">，激活与 Tab 序列由平台提供，不做 roving tabindex
 export const anchorKeyboard: KeyboardTable = {

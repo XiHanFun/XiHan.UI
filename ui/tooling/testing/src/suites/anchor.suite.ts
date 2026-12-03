@@ -2,7 +2,7 @@ import type { ConformanceSuite, FixtureNode, StepWithExpect } from '../conforman
 import { anchorAnatomy, anchorKeyboard } from '@xihan-ui/headless'
 import { heldPress } from './shared/press-channel'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/navigation.html'
+const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html'
 
 const LINK = '[data-scope="anchor"][data-part="link"]'
 

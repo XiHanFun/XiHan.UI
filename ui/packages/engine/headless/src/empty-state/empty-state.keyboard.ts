@@ -5,11 +5,11 @@
 
 import type { KeyboardTable } from '../spec/types'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/practices/live-regions/'
+const SPEC = 'https://www.w3.org/TR/wai-aria-1.2/#aria-live'
 
 // 纯展示，自身不可聚焦、不接管按键；操作槽里的按钮由作者自己提供键盘语义。
 export const emptyStateKeyboard: KeyboardTable = {
   component: 'empty-state',
-  source: APG,
+  source: SPEC,
   rows: [],
 }

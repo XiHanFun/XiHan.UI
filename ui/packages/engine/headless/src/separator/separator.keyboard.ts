@@ -5,10 +5,10 @@
 
 import type { KeyboardTable } from '../spec/types'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/separator/'
+const SPEC = 'https://www.w3.org/TR/wai-aria-1.2/#separator'
 
 export const separatorKeyboard: KeyboardTable = {
   component: 'separator',
-  source: APG,
+  source: SPEC,
   rows: [],
 }

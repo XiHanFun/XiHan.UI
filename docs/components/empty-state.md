@@ -167,7 +167,7 @@ tone 为图标区上语气色，与全库同一根轴，绘制什么图标仍由
 
 ### 键盘
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/live-regions/)
+规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#aria-live)
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

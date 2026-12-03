@@ -1,7 +1,7 @@
 import type { ConformanceSuite, FixtureNode } from '../conformance/types'
 import { separatorAnatomy, separatorKeyboard } from '@xihan-ui/headless'
 
-const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/separator/'
+const APG = 'https://www.w3.org/TR/wai-aria-1.2/#separator'
 
 export const separatorSuite: ConformanceSuite = {
   component: 'separator',
