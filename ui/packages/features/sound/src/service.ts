@@ -126,6 +126,17 @@ const DIALOG_SOUND_DEFAULTS: Readonly<Record<DialogSoundKey, SoundChoice>> = {
   error: 'error',
 }
 
+/** 装饰过的方法加上服务其余的自有成员；访问器按原样搬过来，读到的仍是服务当下的状态。 */
+function decorate<Service extends object>(service: Service, methods: Partial<Service>): Service {
+  const descriptors = Object.getOwnPropertyDescriptors(service)
+  const rest: PropertyDescriptorMap = {}
+  for (const key of Reflect.ownKeys(descriptors)) {
+    if (!Object.hasOwn(methods, key))
+      rest[key] = descriptors[key as keyof typeof descriptors]
+  }
+  return Object.defineProperties({ ...methods }, rest) as Service
+}
+
 function call<Method extends ServiceMethod>(
   service: object,
   method: Method,
@@ -165,8 +176,7 @@ export function withNotificationSoundService<Service extends NotificationSoundSe
     defaults: NOTIFICATION_SOUND_DEFAULTS,
   })
 
-  return {
-    ...service,
+  return decorate(service, {
     create: (...args: Parameters<Service['create']>) => {
       controller.play(notificationSoundKeyOf(args[0] as Parameters<typeof notificationSoundKeyOf>[0]) ?? 'info')
       return call(service, service.create, args)
@@ -187,7 +197,7 @@ export function withNotificationSoundService<Service extends NotificationSoundSe
       controller.dispose()
       service.dispose()
     },
-  } as Service
+  } as Partial<Service>)
 }
 
 /** 给结构化 Dialog 服务的五个打开入口加声音；关闭、prompt 与其余方法保持原样。 */
@@ -200,8 +210,7 @@ export function withDialogSoundService<Service extends DialogSoundServicePort>(
     defaults: DIALOG_SOUND_DEFAULTS,
   })
 
-  return {
-    ...service,
+  return decorate(service, {
     confirm: soundMethod(controller, service, 'confirm'),
     info: soundMethod(controller, service, 'info'),
     success: soundMethod(controller, service, 'success'),
@@ -211,5 +220,5 @@ export function withDialogSoundService<Service extends DialogSoundServicePort>(
       controller.dispose()
       service.dispose()
     },
-  } as Service
+  } as Partial<Service>)
 }

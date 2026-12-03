@@ -190,4 +190,22 @@ describe('dialog 声音服务装饰器', () => {
     expect(prompt).toHaveBeenCalledTimes(1)
     expect(player.played).toEqual(['open', 'info', 'success', 'warning', 'error'])
   })
+
+  it('服务上的访问器照原样转过来，读到的是服务当下的状态', () => {
+    let actionError: Error | null = null
+    const service = {
+      get actionError() { return actionError },
+      confirm: async () => true,
+      info: async () => undefined,
+      success: async () => undefined,
+      warning: async () => undefined,
+      error: async () => undefined,
+      dispose: () => undefined,
+    }
+    const decorated = withDialogSoundService(service, { player: recorder(), autoUnlock: false })
+
+    expect(decorated.actionError).toBeNull()
+    actionError = new Error('保存失败')
+    expect(decorated.actionError).toBe(actionError)
+  })
 })
