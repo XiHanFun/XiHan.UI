@@ -166,7 +166,7 @@
   }
 
   /* 滑块是 raised 抬起面（可拖起部件，逐部件登记）：--xh-bg-surface-raised 底 + --xh-border-default 描边 +
-     --xh-elevation-raised 影（缺省 none），无顶光；描边必须在，影只是加成 */
+     --xh-elevation-raised 影，无顶光；描边必须在，影只是加成 */
   [data-scope='switch'][data-part='thumb'] {
     position: relative;
     display: grid;

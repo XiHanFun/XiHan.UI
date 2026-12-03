@@ -4118,7 +4118,7 @@
   --xh-action-shadow-focus-visible: var(--xh-back-top-shadow, var(--xh-_material-shadow));
   --xh-action-shadow-disabled: var(--xh-back-top-shadow, var(--xh-_material-shadow));
   --xh-action-highlight-rest: var(--xh-_material-highlight);
-  /* M2 顶光走配方的高光通道：实心、淡色与透空形态各有自身表面，不能把磨砂高光误铺上去 */
+  /* frosted 顶光走配方的高光通道：实心、淡色与透空形态各有自身表面，不能把磨砂高光误铺上去 */
 }
 
 /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这几条即不命中。
@@ -6450,7 +6450,7 @@
    触发器的面由 Action Control 形态矩阵按 data-xh-action-variant 给（solid / subtle / ghost），
    原生动作项读不到矩阵，这几块私有槽按矩阵同一张表镜像；ghost 与 outline 的悬停 / 按下走画布承载的
    阶梯（100 → 200）。缺省 outline（连接层不传 variant 时显式落）是磨砂面：背景、边缘、
-   顶光、投影与磨砂从同一份 M2 配方取，高对比、减少透明度、打印和强制色便能一起降级——钮浮在正文
+   顶光、投影与磨砂从同一份 frosted 配方取，高对比、减少透明度、打印和强制色便能一起降级——钮浮在正文
    之上，透空的面在任何内容上都读不出边界，所以 outline 这一档面留着 */
 .xh-scope-float-button[data-part='root'][data-variant='solid'] {
   --xh-_float-button-bg: var(--xh-_tone, var(--xh-bg-brand));
@@ -6564,7 +6564,7 @@
   --xh-action-shadow-focus-visible: var(--xh-float-button-shadow, var(--xh-_material-shadow));
   --xh-action-shadow-disabled: var(--xh-float-button-shadow, var(--xh-_material-shadow));
   --xh-action-highlight-rest: var(--xh-_material-highlight);
-  /* M2 顶光走配方的高光通道：实心、淡色与透空形态各有自身表面，不能把磨砂高光误铺上去 */
+  /* frosted 顶光走配方的高光通道：实心、淡色与透空形态各有自身表面，不能把磨砂高光误铺上去 */
 }
 
 /* —— 展开的那一组 —— */
@@ -19995,7 +19995,7 @@
   --xh-action-highlight-rest: var(--xh-_material-highlight);
   --xh-action-bg-hover: var(--xh-carousel-trigger-bg-hover, var(--xh-bg-subtle-opaque));
   --xh-action-bg-pressed: var(--xh-carousel-trigger-bg-pressed, var(--xh-bg-subtle-hover-opaque));
-  /* M2 顶光走配方的高光通道 */
+  /* frosted 顶光走配方的高光通道 */
   --xh-action-radius: var(--xh-carousel-trigger-radius, var(--xh-_action-profile-radius));
   --xh-_carousel-trigger-size: var(--xh-control-target-min);
   --xh-_carousel-trigger-glyph: var(--xh-glyph-size-sm);
@@ -43488,7 +43488,7 @@
 }
 
 /* 滑块是 raised 抬起面（可拖起部件，逐部件登记）：--xh-bg-surface-raised 底 + --xh-border-default 描边 +
-   --xh-elevation-raised 影（缺省 none），无顶光；描边必须在，影只是加成 */
+   --xh-elevation-raised 影，无顶光；描边必须在，影只是加成 */
 .xh-scope-switch[data-part='thumb'] {
   position: relative;
   display: grid;
@@ -49883,7 +49883,7 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   padding-inline: var(--xh-tour-px, var(--xh-surface-px-md));
   /* 引导步骤的正文长度由作者定，矮视口下不限高气泡会整块伸出视口 */
   max-block-size: min(var(--xh-tour-max-h, var(--xh-overlay-max-h)), var(--xh-_tour-available-h));
-  /* M4 sheet 三件套，与 dialog 同源：1px 描边是它的边界，不透明底，影只是加成 */
+  /* material-elevated 三件套，与 dialog 同源：1px 描边是它的边界，不透明底，影只是加成 */
   border: var(--xh-stroke-thin) solid var(--xh-tour-border, var(--xh-material-elevated-border));
   border-radius: var(--xh-tour-radius, var(--xh-shape-overlay));
   background: var(--xh-tour-bg, var(--xh-material-elevated-bg));

@@ -148,7 +148,7 @@
     --xh-action-highlight-rest: var(--xh-_material-highlight);
     --xh-action-bg-hover: var(--xh-carousel-trigger-bg-hover, var(--xh-bg-subtle-opaque));
     --xh-action-bg-pressed: var(--xh-carousel-trigger-bg-pressed, var(--xh-bg-subtle-hover-opaque));
-    /* M2 顶光走配方的高光通道 */
+    /* frosted 顶光走配方的高光通道 */
     --xh-action-radius: var(--xh-carousel-trigger-radius, var(--xh-_action-profile-radius));
     --xh-_carousel-trigger-size: var(--xh-control-target-min);
     --xh-_carousel-trigger-glyph: var(--xh-glyph-size-sm);

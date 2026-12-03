@@ -2,8 +2,8 @@
 // 门禁：画了兜底字形的皮肤，必须把 --xh-icon-size 接上，且兜底字形的盒按它量。
 //
 // 指示符槽有两种内容：皮肤画的兜底字形（mask 令牌）与作者塞进来的 XhIcon。
-// XhIcon 的尺寸读 --xh-icon-size（icon.css），没接线时落到 glyph-size-md = 20px，
-// 而兜底字形是 1em（14px 上下）——作者一替换图标就跳 6px，还撑破 16px 的指示符盒。
+// XhIcon 的尺寸读 --xh-icon-size（icon.css），没接线时落到 --xh-glyph-size-md（18px），
+// 而兜底字形是 1em（14px 上下）——作者一替换图标就跳 4px，还撑破 16px 的指示符盒。
 // 接线后两者读同一把尺：皮肤 root（浮层族是 content）声明 --xh-icon-size，兜底盒也按它量。
 // 交给兜底字形配方（family/glyph.css）画的字形，皮肤只写私有槽 --xh-_glyph-mark，盒由配方按 --xh-icon-size 量：
 // 写了这支槽、自己不写宽的规则照样算兜底字形，盒的量法到配方里核一次。
@@ -69,7 +69,7 @@ for (const file of files) {
   if (!RE_GLYPH_MASK.test(src) && !RE_GLYPH_SLOT.test(src))
     continue
   if (!/--xh-icon-size\s*:/.test(src)) {
-    problems.push(`${file}  画了兜底字形却没声明 --xh-icon-size，作者塞进来的 XhIcon 会落到 20px`)
+    problems.push(`${file}  画了兜底字形却没声明 --xh-icon-size，作者塞进来的 XhIcon 会落到 --xh-glyph-size-md`)
     continue
   }
   // 浮层族：这把尺必须够得着被搬走的那一侧
@@ -82,7 +82,7 @@ for (const file of files) {
     if (name in PORTAL_EXEMPT)
       exemptSeen.add(name)
     else if (!reachable)
-      problems.push(`${file}  --xh-icon-size 只挂在 root 上，而浮层被搬到 portal 落点后继承不到它——作者塞进浮层的图标会落回 20px`)
+      problems.push(`${file}  --xh-icon-size 只挂在 root 上，而浮层被搬到 portal 落点后继承不到它——作者塞进浮层的图标会落回 --xh-glyph-size-md`)
   }
   else if (name in PORTAL_EXEMPT) {
     problems.push(`${file}  登记在 PORTAL_EXEMPT 里，但它已经没有 positioner 部件了`)

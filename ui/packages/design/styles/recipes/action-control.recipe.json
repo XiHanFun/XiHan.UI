@@ -146,7 +146,7 @@
   },
   "coarsePointer": { "minimumTarget": "44px" },
   "motion": {
-    "$description": "统一点击触感：按下 120ms 进入 active 面，缩放取 --xh-motion-scale-press（缺省 1，只换面）；换面（底色、描边、字色）一律走 micro，只有缩放回到 1 走释放 200ms。",
+    "$description": "统一点击触感：按下 150ms（press）进入 active 面，缩放取 --xh-motion-scale-press（缺省 1，只换面）；换面（底色、描边、字色）一律走 micro，只有缩放回到 1 走释放 200ms。",
     "duration": "var(--xh-motion-duration-micro)",
     "easing": "var(--xh-motion-ease-enter)",
     "pressDuration": "var(--xh-motion-duration-press)",

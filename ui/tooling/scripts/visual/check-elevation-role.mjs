@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // 门禁：阴影只走海拔角色令牌，且角色与部件对得上。
 //
-// 四档角色：raised = 静态抬起面（卡片、分段控制器的滑块、静止的滑杆拇指）；
-// lifted = 被指针拎起、正跟着手走的东西（拖动中的滑杆拇指），比 raised 高一档、不到 floating；
+// 四档角色：raised = 静态抬起面（卡片、分段标签页的当前项、开关的滑块）；
+// lifted = 被指针拎起、正跟着手走的东西（拖动中的排序项与字段数组项，以及悬停的卡片），比 raised 高一档、不到 floating；
 // floating = 锚定浮层（下拉、菜单、popover、hover-card、tooltip，它们 portal 到同一落点，投影同深）；
-// sheet = 遮罩式与通知（dialog / drawer / notification / tour）；浮动面板与悬浮动作走 M2 frosted。
+// sheet = 遮罩式与通知（dialog / drawer / notification / tour）；浮动面板与悬浮动作走 frosted 材质。
 // 皮肤直接引 --xh-shadow-* 原语或给 box-shadow 写字面值，海拔就脱离了层级阶梯。
 //
 // 允许：组件槽包着角色令牌 / 私有槽 / none / 0 / inset 描边式阴影（focus ring 与分割线那种）。
@@ -18,19 +18,19 @@ import { colorPositionOf, innermost } from '../lib/skin-rules.mjs'
 const STYLES_DIR = 'packages/design/styles/css'
 
 const ROLE = /--xh-elevation-(raised|lifted|floating|sheet)\b/
-// M1 是内容面贴地接触影，独立于浮层海拔；只允许在已登记的消费部件使用。
+// soft 材质是内容面贴地接触影，独立于浮层海拔；只允许在已登记的消费部件使用。
 const MATERIAL_SOFT = /--xh-material-soft-shadow\b/
-// M2 是锚定浮层的材质配方，海拔等价于 floating；单列名字才能拦住组件退回普通实体投影。
+// frosted 材质是锚定浮层的配方，海拔等价于 floating；单列名字才能拦住组件退回普通实体投影。
 const MATERIAL_FROSTED = /--xh-material-frosted-(?:compact-)?shadow\b/
-// M4 是 sheet 级遮罩式高层面（sheet = material-elevated 三件套：-bg / -border / -shadow）；
-// 只允许逐件登记过的部件消费，未迁移的 sheet 面仍走 --xh-elevation-sheet，随各组件迁移逐件补登。
+// elevated 材质是 sheet 级遮罩式高层面（material-elevated 三件套：-bg / -border / -shadow）；
+// 只允许 ELEVATED_CONSUMERS 里逐件登记过的部件消费。
 const MATERIAL_ELEVATED = /--xh-material-elevated-shadow\b/
-// M5 是 data-material="liquid" 下导航层的材质配方，海拔等价于 floating；只在液态层的私有槽里赋值，
+// liquid 材质是 data-material="liquid" 下导航层的配方，海拔等价于 floating；只在液态层的私有槽里赋值，
 // 组件皮肤经私有槽消费，所以不按部件登记
 const MATERIAL_LIQUID = /--xh-material-liquid-shadow\b/
-// 材质家族配方（family/material.css）在部件上声明的投影私有槽：frosted 档取 M2 投影，liquid 档由配方换成液态投影
+// 材质家族配方（family/material.css）在部件上声明的投影私有槽：frosted 档取 frosted 投影，liquid 档由配方换成液态投影
 const MATERIAL_RECIPE = /--xh-_material-shadow\b/
-/** 已迁到 material-elevated 三件套的 sheet 面：`组件/部件`。sheet 面：Dialog / Drawer / Command / Tour / Notification。 */
+/** 消费 material-elevated 三件套的部件：`组件/部件`。 */
 const ELEVATED_CONSUMERS = new Set(['dialog/content', 'drawer/content', 'tour/content', 'notification/item', 'layout/sider', 'command/content'])
 /**
  * 使用者槽包着角色令牌：var(--xh-<组件>-…, var(--xh-elevation-<role>))。
@@ -176,7 +176,7 @@ for (const file of files) {
       const part = [...selector.matchAll(/\[data-part='([a-z0-9-]+)'\]/g)].map(m => m[1]).at(-1)
       const isElevated = MATERIAL_ELEVATED.test(value)
       if (isElevated && !ELEVATED_CONSUMERS.has(`${comp}/${part}`)) {
-        problems.push(`${file}  ${selector.slice(0, 60)}  M4 Elevated sheet 尚未登记给 ${comp} 的 ${part ?? '未知部件'}——迁到三件套后补进 ELEVATED_CONSUMERS`)
+        problems.push(`${file}  ${selector.slice(0, 60)}  material-elevated 三件套尚未登记给 ${comp} 的 ${part ?? '未知部件'}——确认是 sheet 级的面后补进 ELEVATED_CONSUMERS`)
         continue
       }
       const role = materialBridge
@@ -262,7 +262,7 @@ if (problems.length) {
   console.error('[check-elevation-role] ✗ 海拔没按角色走：')
   for (const p of problems)
     console.error(`  ${p}`)
-  console.error('静态抬起面 raised · M1 内容面 soft · M2 锚定浮层 frosted · 遮罩式与通知 sheet；原语 --xh-shadow-* 只该由令牌层引用。')
+  console.error('静态抬起面 raised · 内容面 soft · 锚定浮层 frosted · 遮罩式与通知 sheet；原语 --xh-shadow-* 只该由令牌层引用。')
   process.exit(1)
 }
 
