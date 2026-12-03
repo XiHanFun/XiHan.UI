@@ -44,6 +44,16 @@ describe('文档页', () => {
     expect(wc.markdown).toContain('> 示例 `button/02-tone` 没有 Web Components 写法。')
   })
 
+  it('行内代码与围栏代码块里写的示例标签原样留着', () => {
+    const tag = '<XhDemo src="button/01-basic" />'
+    const markdown = ['# 写示例', '', `页面里写 \`${tag}\` 引入示例：`, '', '~~~md', tag, '~~~', '', tag].join('\n')
+    const page = { path: 'guide/demo-syntax', title: '写示例', summary: '写示例。', markdown }
+    const doc = resolveDoc({ ...knowledge, pages: () => [...knowledge.pages(), page] }, 'guide/demo-syntax', 'vue')
+    expect(doc.markdown).toContain(`页面里写 \`${tag}\` 引入示例：`)
+    expect(doc.markdown).toContain(`~~~md\n${tag}\n~~~`)
+    expect(doc.markdown.endsWith('```vue\n<template><XhButton>保存</XhButton></template>\n```')).toBe(true)
+  })
+
   it('找不到时抛出带候选的 QueryError', () => {
     expect(() => resolveDoc(knowledge, 'butto', 'vue')).toThrow(QueryError)
     try {

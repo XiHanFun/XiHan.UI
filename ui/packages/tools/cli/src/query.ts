@@ -76,14 +76,45 @@ export interface DocResult {
 const FENCE_LANG: Record<Framework, string> = { 'vue': 'vue', 'react': 'tsx', 'web-components': 'html' }
 const FRAMEWORK_LABEL: Record<Framework, string> = { 'vue': 'Vue', 'react': 'React', 'web-components': 'Web Components' }
 
-/** 把页面里的 <XhDemo src="…" /> 换成所选写法的示例源码。 */
+/** 围栏代码块的开闭行：三个以上的 ` 或 ~，取出标记与其后的信息串。 */
+function fenceOf(line: string): { readonly marker: string, readonly info: string } | null {
+  const trimmed = line.trimStart()
+  const char = trimmed[0]
+  if (char !== '`' && char !== '~')
+    return null
+  let length = 0
+  while (trimmed[length] === char)
+    length++
+  return length >= 3 ? { marker: trimmed.slice(0, length), info: trimmed.slice(length) } : null
+}
+
+/** 只改围栏代码块之外的行，代码块原样留着。 */
+function mapOutsideFences(markdown: string, transform: (line: string) => string): string {
+  let fence = ''
+  return markdown.split('\n').map((line) => {
+    const marker = fenceOf(line)
+    if (!fence) {
+      if (!marker)
+        return transform(line)
+      fence = marker.marker
+      return line
+    }
+    if (marker && marker.marker[0] === fence[0] && marker.marker.length >= fence.length && !marker.info.trim())
+      fence = ''
+    return line
+  }).join('\n')
+}
+
+/** 把页面里的 <XhDemo src="…" /> 换成所选写法的示例源码；行内代码与围栏代码块里的同名写法原样留着。 */
 export function inlineDemos(knowledge: Knowledge, markdown: string, framework: Framework): string {
-  return markdown.replace(/<XhDemo\s+src="([^"]+)"\s*\/>/g, (_, src: string) => {
+  return mapOutsideFences(markdown, line => line.replace(/(``[^`]*``|`[^`]*`)|<XhDemo\s+src="([^"]+)"\s*\/>/g, (whole, code: string | undefined, src: string) => {
+    if (code !== undefined)
+      return whole
     const source = knowledge.demos()[src]?.[framework]
     if (source === undefined)
       return `> 示例 \`${src}\` 没有 ${FRAMEWORK_LABEL[framework]} 写法。`
     return `\`\`\`${FENCE_LANG[framework]}\n${source}\n\`\`\``
-  })
+  }))
 }
 
 /** 组件或文档页的完整 Markdown，示例按所选写法内联。 */

@@ -234,10 +234,13 @@ for (const rel of docFiles()) {
 if (leftovers.length)
   throw new Error(`[build-data] 文档页里有离线数据压不平的站点组件，在 build/build-data.mjs 的 flattenSiteSyntax 里补上：\n  ${[...new Set(leftovers)].join('\n  ')}`)
 for (const page of pages) {
-  for (const [, src] of page.markdown.matchAll(/<XhDemo\s+src="([^"]+)"\s*\/>/g)) {
-    if (!demos[src])
-      throw new Error(`[build-data] ${page.path} 引用了不存在的示例 ${src}`)
-  }
+  mapProse(page.markdown, (prose) => {
+    for (const [, src] of prose.replace(/``[^`]*``|`[^`\n]*`/g, '').matchAll(/<XhDemo\s+src="([^"]+)"\s*\/>/g)) {
+      if (!demos[src])
+        throw new Error(`[build-data] ${page.path} 引用了不存在的示例 ${src}`)
+    }
+    return prose
+  })
 }
 write('pages.json', JSON.stringify(pages))
 

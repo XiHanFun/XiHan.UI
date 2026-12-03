@@ -52,27 +52,59 @@ function stripDemoHeading(source) {
     .trimEnd();
 }
 
-/** 把 <XhDemo src="x/y" /> 换成三个适配器的示例源码围栏块：Vue、React、Web Components 依次排。 */
-async function inlineDemos(body) {
-  const hits = [...body.matchAll(/<XhDemo\s+src="([^"]+)"\s*\/>/g)];
-  let out = body;
-  for (const [tag, src] of hits) {
-    const blocks = [];
-    for (const [lang, ext] of [
-      ["vue", ".vue"],
-      ["tsx", ".tsx"],
-      ["html", ".html"],
-    ]) {
-      const source = await readOrNull(join(DEMOS, `${src}${ext}`));
-      if (source)
-        blocks.push(`\`\`\`${lang}\n${stripDemoHeading(source)}\n\`\`\``);
-    }
-    out = out.replace(
-      tag,
-      blocks.length ? blocks.join("\n\n") : `> 示例 \`${src}\` 的源码未随本页发布。`,
-    );
+/** 一个示例的三个适配器源码围栏块：Vue、React、Web Components 依次排。 */
+async function demoBlocks(src) {
+  const blocks = [];
+  for (const [lang, ext] of [
+    ["vue", ".vue"],
+    ["tsx", ".tsx"],
+    ["html", ".html"],
+  ]) {
+    const source = await readOrNull(join(DEMOS, `${src}${ext}`));
+    if (source)
+      blocks.push(`\`\`\`${lang}\n${stripDemoHeading(source)}\n\`\`\``);
   }
-  return out;
+  return blocks.length ? blocks.join("\n\n") : `> 示例 \`${src}\` 的源码未随本页发布。`;
+}
+
+/** 围栏代码块的开闭行：三个以上的 ` 或 ~，取出标记与其后的信息串。 */
+function fenceOf(line) {
+  const trimmed = line.trimStart();
+  const char = trimmed[0];
+  if (char !== "`" && char !== "~")
+    return null;
+  let length = 0;
+  while (trimmed[length] === char)
+    length++;
+  return length >= 3 ? { marker: trimmed.slice(0, length), info: trimmed.slice(length) } : null;
+}
+
+/** 把 <XhDemo src="x/y" /> 换成示例源码围栏块；行内代码与围栏代码块里的同名写法原样留着。 */
+async function inlineDemos(body) {
+  const out = [];
+  let fence = "";
+  for (const line of body.split("\n")) {
+    const marker = fenceOf(line);
+    if (fence) {
+      if (marker && marker.marker[0] === fence[0] && marker.marker.length >= fence.length && !marker.info.trim())
+        fence = "";
+      out.push(line);
+      continue;
+    }
+    if (marker) {
+      fence = marker.marker;
+      out.push(line);
+      continue;
+    }
+    let text = "";
+    let last = 0;
+    for (const hit of line.matchAll(/(``[^`]*``|`[^`]*`)|<XhDemo\s+src="([^"]+)"\s*\/>/g)) {
+      text += line.slice(last, hit.index) + (hit[1] === undefined ? await demoBlocks(hit[2]) : hit[0]);
+      last = hit.index + hit[0].length;
+    }
+    out.push(text + line.slice(last));
+  }
+  return out.join("\n");
 }
 
 /**
