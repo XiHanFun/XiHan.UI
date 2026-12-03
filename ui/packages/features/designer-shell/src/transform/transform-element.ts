@@ -391,6 +391,9 @@ export class XhDesignerTransformElement extends XhReactiveElement {
   }
 
   protected override update(changed: PropertyValues): void {
+    const step = this.rotateStep
+    if (changed.has('rotateStep') && step !== undefined && !(Number.isFinite(step) && step > 0))
+      throw new RangeError(`[xh] xh-designer-transform 的 rotateStep 要是有限的正数，收到 ${step}`)
     super.update(changed)
     const parts = this.#ensureParts()
     const viewport = this.viewport ?? DEFAULT_VIEWPORT

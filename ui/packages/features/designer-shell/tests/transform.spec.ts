@@ -247,6 +247,12 @@ describe('<xh-designer-transform>', () => {
     expect(seen.at(-1)!.phase).toBe('end')
   })
 
+  it.each([0, -15, Number.NaN, Number.POSITIVE_INFINITY])('rotateStep 为 %s 时赋值后的那次更新就抛 RangeError，不等到按住 Shift 旋转', async (step) => {
+    const overlay = await mount(element => element.items = [{ ...box, rotatable: true }])
+    overlay.rotateStep = step
+    await expect(overlay.updateComplete).rejects.toThrow(RangeError)
+  })
+
   it('startMarquee 派发 marquee：选框为世界坐标，方向决定包住还是碰到；只读时照常可框选', async () => {
     const overlay = await mount(element => element.readonly = true)
     const seen: DesignerTransformEventMap['marquee']['detail'][] = []

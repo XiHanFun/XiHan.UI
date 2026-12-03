@@ -696,7 +696,7 @@ overlay.addEventListener("transform", (event) => {
 | `getSnap` | — | `(kind) => DesignerSnapOptions`：`kind` 为 `move` 或 `resize`，在手势开始（调 `startMove` 或按下控制柄）时取一次，交给 `snapRect`；`threshold` 不给时取 6 屏幕像素除以 `zoom` |
 | `measure` | `measure` | 尺寸徽标何时显示（`DesignerMeasureMode`）：`gesture`（缺省）只在拖动、缩放、旋转中只读显示；`selection` 选中即常驻，单选能缩放时可以直接改宽高，见下文「尺寸徽标」 |
 | `measureOptions` | — | 徽标的单位、换算、精度与步长（`DesignerMeasureOptions`）：`{ unit?, displayUnit?, convert?, unitLabel?, fractionDigits?, step?, largeStep? }`；不给不显示徽标 |
-| `rotateStep` | `rotate-step` | 按住 Shift 旋转时吸附的角度，缺省 15；须为正数 |
+| `rotateStep` | `rotate-step` | 按住 Shift 旋转时吸附的角度，缺省 15；须为有限的正数，否则赋值后的那次更新抛 `RangeError` |
 | `readonly` | `readonly` | 不画控制柄，`startMove` 不起作用，徽标只显示不能改；框选照常 |
 | `translations` | — | 覆盖 `xh-designer-transform` 那一桶的文案 |
 
