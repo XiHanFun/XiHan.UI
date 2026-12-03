@@ -22,28 +22,30 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 | **只增不减** | 只保证已有成员不消失、不改名。新增字段与条目不算破坏。 |
 | **排除** | 明确不在承诺内，任何版本都可能改。使用者不应依赖。 |
 
-版本号采用语义化版本 `major.minor.patch`：受约束的成员变更走 major，新增走 minor，只修正行为不改名字走 patch。
+版本号采用[语义化版本](https://semver.org/lang/zh-CN/) `major.minor.patch`：受约束的成员变更走 major，新增走 minor，只修正行为不改名字走 patch。
+
+<VersioningTiersDiagram caption="五种介质各有三档：受约束的改名即 major，只增不减的只保证已有成员不消失，排除的随时可能变" />
 
 ## 23 个包必须同版本安装
 
 23 个包锁步发布：任何一个包发新版本，全部 23 个包一起发同一个号。
 
-```
-@xihan-ui/core     @xihan-ui/position       @xihan-ui/tokens
-@xihan-ui/styles   @xihan-ui/headless       @xihan-ui/icons
-@xihan-ui/vue      @xihan-ui/web-components @xihan-ui/chat-stream
-@xihan-ui/markdown @xihan-ui/code-highlight @xihan-ui/backgrounds
-@xihan-ui/sound    @xihan-ui/motion         @xihan-ui/animations
-@xihan-ui/pointer  @xihan-ui/viz            @xihan-ui/cli
-@xihan-ui/expression
-@xihan-ui/designer-kit
-@xihan-ui/designer-shell
-@xihan-ui/xlsx
+```text
+engine     @xihan-ui/core      @xihan-ui/headless   @xihan-ui/position
+           @xihan-ui/motion    @xihan-ui/pointer    @xihan-ui/viz
+           @xihan-ui/expression
+adapters   @xihan-ui/vue       @xihan-ui/react      @xihan-ui/web-components
+design     @xihan-ui/tokens    @xihan-ui/styles     @xihan-ui/icons
+features   @xihan-ui/animations     @xihan-ui/backgrounds  @xihan-ui/chat-stream
+           @xihan-ui/code-highlight @xihan-ui/markdown     @xihan-ui/sound
+           @xihan-ui/designer-kit   @xihan-ui/designer-shell
+           @xihan-ui/xlsx
+tools      @xihan-ui/cli
 ```
 
-两条后果：
+左列是包在 `ui/packages/` 下的分组目录。两条后果：
 
-- 某个包的 major 可能不含任何针对它自身的变更。`@xihan-ui/markdown` 升到 `2.0.0` 可能只是因为 `@xihan-ui/vue` 修改了一个 prop。判断某次 major 是否影响当前项目，以 [更新日志](../changelog) 的分类条目为准，不以版本号跨度为准。
+- 某个包的 major 可能不含任何针对它自身的变更。`@xihan-ui/markdown` 跟着升一个主版本，可能只是因为 `@xihan-ui/vue` 修改了一个 prop。判断某次 major 是否影响当前项目，以 [更新日志](../changelog) 的分类条目为准，不以版本号跨度为准。
 - 不混装版本。`@xihan-ui/vue` 与 `@xihan-ui/headless` 版本不一致时类型无法对齐；`@xihan-ui/web-components` 更严格：同一个 `xh-` 标签被两个版本注册会直接抛错。适配器与其兄弟包目前是普通 `dependencies`，包管理器不会阻止这种组合，需要使用方自行保证（见[尚无门禁的条款](#尚无门禁的条款)）。
 
 ---
@@ -64,36 +66,36 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 | Vue 上下文读钩子 `use*Context` | 205 | `useSelectContext`、`useAccordionItemContext`。供自行编写的部件放进现成组件后读取同一份 `api` 与部件身份，名字与 React 一一对应，只能在对应部件之内调用。上下文只由库内部件提供，提供方不导出 |
 | Vue 指令 | 2 | `vBackground`（`@xihan-ui/vue/backgrounds`）、`vSound`（`@xihan-ui/vue/sound`），两个子入口各依赖一个可选 peer |
 | 无头内核 `connect*` | 148 | `connectAccordion` 及其参数顺序、返回的 getter 名 |
-| 无头内核 `*Machine` | 80 | 机器 schema 的形状 |
-| 类型 `*Props` / `*Api` / `*ChangeDetails` / `*Schema` | 145 / 120 / 103 / 80 | 删字段、改字段名、把可选改必填都是 major |
-| Vue prop 名与未传入语义 | 373 个不同名字 / 1335 处声明 | 见下方说明 |
-| Vue emit 名集合 | 67 个不同名字 / 243 处 | 名字受约束（列在 `emits` 中的事件不经 `$attrs` 透传，删除名字会静默改变行为） |
-| Vue 插槽名 | 12 | `default`、`item`、`label`、`trigger`、`panel`、`content`、`empty`、`indicator`、`mark`、`cell`、`split`、`tooltip` |
+| 无头内核 `*Machine` | 118 | 机器 schema 的形状 |
+| 类型 `*Props` / `*Api` / `*ChangeDetails` / `*Schema` | 210 / 151 / 164 / 119 | 删字段、改字段名、把可选改必填都是 major |
+| Vue prop 名与未传入语义 | — | 见下方说明 |
+| Vue emit 名集合 | — | 名字受约束（列在 `emits` 中的事件不经 `$attrs` 透传，删除名字会静默改变行为） |
+| Vue 插槽名 | — | 组件渲染的具名插槽，如 `default`、`item`、`label`、`trigger`、`empty`、`caption`、`tooltip`；逐组件的名单以组件页的插槽表为准 |
 
 ::: tip Vue prop 的未传入语义也是契约
-`disabled` 声明为裸 `Boolean`（未传入恒为 `false`）还是 `{ type: Boolean, default: undefined }`（未传入交由底层状态机决定），在类型上几乎没有差别，但决定了不传该 prop 时组件的表现。仓库中 202 处裸 `Boolean`、180 处三态、12 处 `default: true`、1 处显式 `default: false`。把某个 prop 从一种改为另一种是 major，即使名字和类型都未变。
+`disabled` 声明为裸 `Boolean`（未传入恒为 `false`）还是 `{ type: Boolean, default: undefined }`（未传入交由底层状态机决定），在类型上几乎没有差别，但决定了不传该 prop 时组件的表现。两种写法在适配器源码里都大量存在，另有少数 `default: true`。把某个 prop 从一种改为另一种是 major，即使名字和类型都未变。
 :::
 
 ### 只增不减
 
 | 类别 | 数量 | 说明 |
 | --- | --- | --- |
-| Vue 上下文类型 `*Context` / `*Callbacks` | 108 | 用于给透传的 `api` 标注类型。只保证可读，不保证可构造：新增可选字段不算破坏，因此不要写 `const c: SelectContext = { … }` 这类字面量赋值 |
+| Vue 上下文类型 `*Context` / `*Callbacks` | — | 用于给透传的 `api` 标注类型。只保证可读，不保证可构造：新增可选字段不算破坏，因此不要写 `const c: SelectContext = { … }` 这类字面量赋值 |
 | `custom-elements.json`（CEM） | 1 份 / 152 个元素 | 已经进过清单的 `tagName` / `attribute` / `event` 条目不会消失；`cssProperties`（皮肤覆盖槽）与 `events` 的 `type`（detail 类型）由 `build/enrich-cem.mjs` 从皮肤与元素源码生成，`gate:cem` 校验同步。字段结构细节仍不承诺，补充算 minor |
 
 ### 排除
 
 | 类别 | 数量 | 排除原因 |
 | --- | --- | --- |
-| `@xihan-ui/headless` 的内部算子与常量 | 625 | `clampRating`、`buildMonthGrid`、`colorHexToRgba`、`CAROUSEL_AUTOPLAY_INTERVAL` 等。它们是内核实现的一部分，实现变化时签名随之变化。所需默认值应从组件 props 的文档默认值读取，不应 import 常量再自行比对 |
-| `@xihan-ui/headless` 的内部伴生类型 | 564 | `*Refs`（机器持有的 DOM 引用袋，48 个）、`ColorAnchor`、`CascaderLevel` 等，是上述函数的参数与返回类型 |
-| `xxxAnatomy` / `xxxMeta` / `xxxKeyboard` 三组导出对象 | 各 148 | 它们描述的 part 名单受约束（见第二节），但这三个对象本身的组织方式不受约束。部件名单以组件文档页的解剖表为准，不应 import 这些对象 |
-| 适配器运行时底座 | Vue 3 个、WC 8 个 | `createVueRuntime` / `createVueIdGenerator` / `vueNormalize`；`createElementRuntime` / `createSpreader` / `defineElement` / `discoverParts` / `wcNormalize` / `MachineController` 等。这些是适配器与内核之间的接缝，签名依赖的类型未从同一个包导出，无法构造调用 |
-| WC 的元素类导出 `Xh*Element` | 153 | 仅用于 `instanceof` 与手动 `customElements.define`，不支持 `extends`（元素类的基类不导出、`wire()` 是 protected abstract）。获取元素使用 `document.querySelector`。编写自己的元素继承 `authoring` 子入口的 `XhReactiveElement`，它不计在这一行 |
+| `@xihan-ui/headless` 的内部算子与常量 | — | `clampRating`、`buildMonthGrid`、`colorChannelRange`、`CAROUSEL_AUTOPLAY_INTERVAL` 等。它们是内核实现的一部分，实现变化时签名随之变化。所需默认值应从组件 props 的文档默认值读取，不应 import 常量再自行比对 |
+| `@xihan-ui/headless` 的内部伴生类型 | — | `*Refs`（机器持有的 DOM 引用袋，48 个）、`ColorAnchor`、`CascaderLevel` 等，是上述函数的参数与返回类型 |
+| `xxxAnatomy` / `xxxMeta` / `xxxKeyboard` 三组导出对象 | 各 148 | 它们描述的 part 名单受约束（见下方「解剖属性」一节），但这三个对象本身的组织方式不受约束。部件名单以组件文档页的解剖表为准，不应 import 这些对象 |
+| 适配器运行时底座 | — | `createVueRuntime` / `createVueIdGenerator` / `vueNormalize`；`createElementRuntime` / `createSpreader` / `defineElement` / `discoverParts` / `wcNormalize` / `MachineController` 等。这些是适配器与内核之间的接缝，签名依赖的类型未从同一个包导出，无法构造调用 |
+| WC 的元素类导出 `Xh*Element` | 153 | 仅用于 `instanceof` 与按需注册（`defineXhElement(tag, ctor)` 或手动 `customElements.define`），不支持 `extends`（元素类的基类不导出、`wire()` 是 protected abstract）。获取元素使用 `document.querySelector`。编写自己的元素继承 `authoring` 子入口的 `XhReactiveElement`，它不计在这一行 |
 | WC 元素上的 `static partContract` | 148 | 部件校验的输入数据，实现细节 |
 | `dist/` 内部文件名 | — | `element-Bx4xCiT2.js` 这类打包 chunk 每次构建都可能变化，不得 deep import |
 | `.d.ts` 的文件布局 | — | 类型从包入口获取，不引用具体 `.d.ts` 路径 |
-| `ui/tooling/`、`ui/apps/playground-*` | — | 不发布 |
+| `ui/tooling/`、`ui/scripts/` | — | 内部的构建、门禁与脚手架工具，不发布 |
 
 ---
 
@@ -141,18 +143,20 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 
 | 属性 | 选中它的皮肤份数 |
 | --- | --- |
-| `data-size` | 79 |
-| `data-state` | 64 |
-| `data-disabled` | 58 |
-| `data-variant` | 32 |
-| `data-invalid` | 27 |
-| `data-orientation` / `data-readonly` | 各 26 |
-| `data-placement` | 22 |
-| `data-highlighted` | 20 |
-| `data-hidden` / `data-motion` | 各 18 |
-| `data-dragging` | 13 |
-| `data-tone` | 10 |
-| `data-current` / `data-placeholder` / `data-empty` / `data-clearable` … | 其余 |
+| `data-disabled` | 95 |
+| `data-size` | 94 |
+| `data-state` | 93 |
+| `data-variant` | 37 |
+| `data-placement` | 36 |
+| `data-invalid` | 32 |
+| `data-orientation` | 27 |
+| `data-highlighted` | 26 |
+| `data-readonly` | 25 |
+| `data-hidden` | 21 |
+| `data-dragging` | 21 |
+| `data-tone` | 21 |
+| `data-motion` | 18 |
+| `data-current` / `data-placeholder` / `data-empty` / `data-selected` … | 其余 |
 | `data-columns-sm` / `-md` / `-lg` / `-xl` | `grid` 与 `form` 的网格排布，断点分档名受约束 |
 
 份数低不等于使用少：`data-tone` 的规则集中在 `tone.css` 一份文件中，浮层的 `data-placement`
@@ -160,13 +164,20 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 
 取值同样受约束。属性名变更会破坏皮肤，取值变更同样破坏且更隐蔽：`[data-state='open']` 在取值改为 `expanded` 之后仍是合法 CSS，只是永远不匹配。自带皮肤当前用到的 33 个 `data-state` 取值全部受约束：
 
-```
-open  closed  checked  unchecked  indeterminate  on
-active  current  incomplete  visible  hidden  ready  empty  invalid  error
-completed  preparing  finishing  dismissing  picking  copying
+```text
+open  closed
+checked  unchecked  indeterminate
+on
+visible  hidden
+active
+completed  current  incomplete
+pending  denied  expired
+idle  loading  loaded  ready  empty  invalid  error  running  paused  done
+uploading  copied  picking  finishing  dismissing
+awaiting-approval  output-available  output-error
 ```
 
-取值的真源是 `tooling/scripts/adapter/state-vocabulary.json`，按族登记了 7 个族共 38 个取值：同族互斥，一个部件同一时刻只取其中一个。上面 21 个是皮肤当前选中的取值，其余只在 DOM 上出现，尚无对应的皮肤规则。`check-state-vocabulary` 双向校验：`connect` 发出词汇表外的值报错，皮肤选中词汇表中不存在的值同样报错。
+取值的真源是 `tooling/scripts/adapter/state-vocabulary.json`，按族登记了 8 个族共 51 个取值：同族互斥，一个部件同一时刻只取其中一个。上面 33 个是皮肤当前选中的取值，按族分行（开合、勾选、按压、显隐、激活、步骤、判定，最后三行同属过程阶段一族）；其余只在 DOM 上出现，尚无对应的皮肤规则。`check-state-vocabulary` 双向校验：`connect` 发出词汇表外的值报错，皮肤选中词汇表中不存在的值同样报错。
 
 三条视觉轴的取值同理。`data-tone` 的合法值是 6 个，唯一真源是 `tone.css`：
 
@@ -176,7 +187,7 @@ brand  neutral  success  warning  danger  info
 
 ### 排除
 
-其余 45 个 `data-*`（`data-lane`、`data-one-way`、`data-checked-count`、`data-sticking`、`data-file-size`、`data-modules` 等）：自带皮肤未选中它们，组件文档页也未记载。`check-state-vocabulary` 每次都会列出这批发射但零引用的属性名（连同上面 `data-value` / `data-index` 两个数据载体，共 47 个）。它们在 DOM 上存在，但不承诺稳定，随时可能改名或消失。需要依赖它们编写样式时，先提交 issue。
+其余 `data-*`（`data-lane`、`data-checked-count`、`data-sticking`、`data-file-size`、`data-modules` 等）：自带皮肤未选中它们，组件文档页也只在生成的状态属性表里列出名字与取值形态，正文不讲用法。`check-state-vocabulary` 每次都会列出「发射但没有皮肤引用的属性」，这一档的成员都在这份名单里；名单里另有 `data-xh-*` 库自用标记（见上文），以及组件页正文讲了用法的属性（如[消息流](../components/message-feed)条目上的 `data-role`），后两类不属于这一档。这一档在 DOM 上存在，但不承诺稳定，随时可能改名或消失。需要依赖它们编写样式时，先提交 issue。
 
 ---
 
@@ -187,8 +198,8 @@ brand  neutral  success  warning  danger  info
 | 类别 | 数量 | 说明 |
 | --- | --- | --- |
 | `@layer` 名与声明顺序 | 5 | `xihan.reset` → `xihan.tokens` → `xihan.motion` → `xihan.components` → `xihan.overrides`。改名、调序、增删中间层均为 major。`xihan.overrides` 刻意留空，专供使用方覆盖，不会作为未使用的层被清理 |
-| 全局令牌 · 原语层 | 115 | `--xh-color-brand-500`、`--xh-space-4`、`--xh-radius-md`。皮肤中不应直接使用它们，但接入品牌轴必须写 `--xh-color-brand-*`，因此它们是公开的 |
-| 全局令牌 · 语义层 | 302 | `--xh-bg-brand`、`--xh-fg-on-brand`、`--xh-control-h-md`、`--xh-shape-control`。主题定制的正门，见 [设计令牌与主题](./theme) |
+| 全局令牌 · 原语层 | — | `--xh-color-brand-500`、`--xh-space-4`、`--xh-radius-md`。皮肤中不应直接使用它们，但接入品牌轴必须写 `--xh-color-brand-*`，因此它们是公开的 |
+| 全局令牌 · 语义层 | — | `--xh-bg-brand`、`--xh-fg-on-brand`、`--xh-control-h-md`、`--xh-shape-control`。主题定制的正门，见 [设计令牌与主题](./theme) |
 | 组件覆盖槽 | 4854（覆盖 146 个组件） | `--xh-button-bg`、`--xh-button-h`、`--xh-dialog-max-w`。全部写成 `var(--xh-x-y, 默认值)` 形态，在 `:root` 中设置即可修改该组件 |
 | 语气轴槽 | 13 | `--xh-_tone`、`--xh-_tone-on`、`--xh-_tone-hover`、`--xh-_tone-subtle`、`--xh-_tone-border` 等。这是自定义语气的唯一机制：写入 `[data-tone='premium'] { --xh-_tone: gold; --xh-_tone-on: #000 }`，读取这批槽的 63 份皮肤随之生效。虽然带下划线前缀，但按受约束处理 |
 | 关键帧名 | 46 | `xh-pop-in`、`xh-fade-out`、`xh-spin`。共享关键帧住在 `family/motion.css`（子入口 `@xihan-ui/styles/motion.css`），皮肤 `@import` 它；组件专属关键帧仍在各皮肤。在 `xihan.overrides` 层中重定义同名关键帧即可替换该段动画（关键帧名因此是公开面），所以改名与删名同样是 major |
@@ -206,7 +217,7 @@ brand  neutral  success  warning  danger  info
 | `index.unlayered.css` 的内部结构 | — | 它是同一源序的扁平镜像，不带 `@layer`。使用该入口时没有 `xihan.overrides` 覆盖槽位，层名承诺不适用 |
 
 ::: warning 命名前缀不能反推归属
-`--xh-field-py` 形似 `field` 组件的覆盖槽，实际是全局语义令牌，`field.css` 本身并不使用它。同理 `--xh-text-*`（13 个全局文本令牌）与 `text-field` 的 48 条组件槽同前缀，`--xh-color-*`（43 个原语调色板令牌）与 `color-picker` 的 70 条组件槽同前缀。判断一条属性属于哪一档，看它在不在上表列的那 806 个全局令牌里，不按前缀推断。
+`--xh-field-py` 形似 `field` 组件的覆盖槽，实际是全局语义令牌，`field.css` 本身并不使用它。同理 `--xh-text-*` 全局文本令牌与 `text-field` 的组件槽同前缀，`--xh-color-*` 原语调色板令牌与 `color-picker` 的组件槽同前缀。判断一条属性属于哪一档，看它在不在上表两层合起来的那 806 个全局令牌里（`@xihan-ui/tokens` 的 `tokens.json` 逐条列出），不按前缀推断。
 :::
 
 ---
@@ -216,7 +227,7 @@ brand  neutral  success  warning  danger  info
 | 类别 | 数量 | 档位 |
 | --- | --- | --- |
 | 自定义元素标签 `xh-*` | 153（`defineXhElements()` 注册 152 + `xh-background`） | **受约束** |
-| 注册函数 | 2（`defineXhElements`、`defineXhBackground`） | **受约束** |
+| 注册函数 | 3（`defineXhElements`、`defineXhElement`、`defineXhBackground`） | **受约束** |
 | observed attribute | 1811 条声明 / 515 个不同名字 | **受约束**（具体元素上的具体属性名） |
 | attribute 名词汇表本身 | 515 | **只增不减**（新组件复用 `size` / `tone` / `dir` 不算破坏） |
 | `CustomEvent` 名 | 123 个名字 / 310 条「元素 × 事件」 | **受约束** |
@@ -225,18 +236,57 @@ brand  neutral  success  warning  danger  info
 | `attribute: false` 的 JS 字段 | 354 条（涉及 123 个字段名） | **受约束**。`collection`、`translations`、`validate`、`filter` 等只能通过 JS 赋值，HTML 中无法表达：不是每个 property 都有对应 attribute |
 | 命令式方法 | 152（分布在 43 个元素） | **受约束**，含参数与返回类型 |
 
-命令式方法全清单：
+命令式方法以 CEM 为准（`kind` 为 `method`、不带 `private` / `protected` 的成员），逐元素的名单如下；`xh-scroll-area` 的 `scrollTo` 有三种重载，只记一次。
+
+::: details 命令式方法全清单
 
 | 元素 | 方法 |
 | --- | --- |
-| `xh-form` | `setFieldValue` `setFieldError` `clearErrors` `submit` `reset` `getFieldId` `getFieldValue` `getFieldError` |
-| `xh-notification` | `create` `updateItem` `dismiss` `dismissAll` `getItemsByPlacement` |
-| `xh-file-upload` | `openFilePicker` `setFiles` `addFiles` `deleteFile` `clear` |
-| `xh-timer` | `start` `pause` `resume` `reset` |
-| `xh-virtualizer` | `scrollToIndex` `measureElement` `measure` |
-| `xh-signature-pad` | `clear` `toSvg` |
+| `xh-cartesian-chart` | `toggleSeries` `setFocusedDatum` |
+| `xh-cascader` | `deselect` |
+| `xh-color-field` | `setValue` `clear` `commit` |
+| `xh-color-picker` | `setValue` `add` `deselect` `clearError` `clearRecentColors` |
+| `xh-color-swatch-picker` | `isSelected` `setValue` |
+| `xh-combobox` | `deselect` |
+| `xh-command` | `setOpen` `setInputValue` `select` |
+| `xh-context-menu` | `setCheckboxValue` `setRadioValue` |
+| `xh-date-picker` | `deselect` |
+| `xh-expression-input` | `insert` `focus` `kindText` `setValue` `close` |
+| `xh-field-array` | `setValue` `add` `insert` `removeItem` `move` `moveUp` `moveDown` |
+| `xh-file-upload` | `openFilePicker` `setFiles` `addFiles` `deleteFile` `uploadOf` `startUpload` `cancelUpload` `clear` |
+| `xh-filter-builder` | `setLogic` `addCondition` `addGroup` `removeNode` `move` `setField` `setOperator` `setOperand` `setSource` `setIgnoreCase` |
+| `xh-form` | `setFieldValue` `setFieldError` `clearErrors` `submit` `reset` `validateAll` `validateField` `validateFields` `resetField` `isFieldDirty` `isFieldTouched` `getFieldId` `getFieldValue` `getFieldError` |
+| `xh-format-input` | `setKind` `setDecimalsMode` `setDecimals` `setGrouping` `setRounding` `setPattern` `setNumeralStyle` |
+| `xh-funnel-chart` | `toggleSeries` `setFocusedDatum` |
+| `xh-graph-chart` | `toggleSeries` `zoomBy` `resetView` `setFocusedDatum` |
+| `xh-hierarchy-chart` | `drillTo` `drillUp` `setFocusedDatum` |
+| `xh-image-cropper` | `setFlip` `toggleFlip` `toCanvas` |
+| `xh-json-viewer` | `nextMatch` `prevMatch` |
 | `xh-log` | `scrollToBottom` |
+| `xh-marquee` | `setPaused` |
+| `xh-menu` | `setCheckboxValue` `setRadioValue` |
+| `xh-menubar` | `setCheckboxValue` `setRadioValue` |
+| `xh-message-feed` | `scrollToBottom` |
+| `xh-notification` | `create` `updateItem` `dismiss` `dismissAll` `getItemsByPlacement` |
+| `xh-pagination` | `setPage` `setPageSize` `slice` `closeEllipsis` |
+| `xh-pie-chart` | `toggleSeries` `setFocusedDatum` |
+| `xh-radar-chart` | `toggleSeries` `setFocusedDatum` |
+| `xh-sankey-chart` | `toggleSeries` `setFocusedDatum` |
+| `xh-scroll-area` | `scrollTo` |
+| `xh-side-nav` | `setInputValue` |
+| `xh-signature-pad` | `clear` `undo` `redo` `toSvg` |
+| `xh-table` | `expandAll` `collapseAll` `setColumnSticky` `setFilter` `rowNumber` `isExpanded` `cellSpanOf` |
+| `xh-tag-group` | `isSelected` `setValue` `select` `toggle` `deleteItem` |
+| `xh-text-field` | `setValue` `clear` |
+| `xh-time-picker` | `add` `deselect` |
+| `xh-timer` | `start` `pause` `resume` `reset` |
 | `xh-tour` | `remeasure` |
+| `xh-transfer` | `visibleItems` `filteredItems` `currentPage` `pageCount` `setPage` |
+| `xh-tree` | `expandAll` `collapseAll` |
+| `xh-tree-select` | `setInputValue` `deselect` `expandAll` `collapseAll` `branchLoadState` `retryBranch` |
+| `xh-virtualizer` | `scrollToIndex` `measureElement` `measure` |
+
+:::
 
 ::: tip 布尔 attribute 是三态的
 全部元素的布尔 attribute 用同一个转换器：`modal="false"` 表示关闭，不写表示交由组件决定，这与原生 HTML 布尔属性（写出即为真）不同。把三态转换器换回原生语义是不改名字的语义收窄，按 major 处理。
@@ -244,7 +294,7 @@ brand  neutral  success  warning  danger  info
 
 以下与包结构有关的事实同样在承诺内：
 
-- 元素在 `@xihan-ui/web-components/define`，不在包主入口。`defineXhElements()` 是全量注册：调用即注册全部 152 个元素，没有逐个的 `defineXhButton()`。（补充细粒度 define 是 minor；补充后 `defineXhElements` 的全量语义即成为承诺。）
+- 元素在 `@xihan-ui/web-components/define`，不在包主入口。`defineXhElements()` 是全量注册：调用即注册全部 152 个元素，这一全量语义在承诺内；按需注册用同一子入口的 `defineXhElement(tag, ctor)`，标签与元素类由 `XhElementTagMap` 一一约束，没有逐个的 `defineXhButton()`。
 - `xh-background` 单独在 `@xihan-ui/web-components/backgrounds`，因为它依赖可选 peer。把它移入 `./define` 会强制所有使用方安装 WebGL 引擎，属于破坏性变更。
 - 元素全部是 Light DOM，没有 shadow root，`::part()` 不生效。CEM 中的 `cssParts` 条目在本包读作 `data-xh-part`，不是 shadow part。
 
@@ -318,6 +368,10 @@ brand  neutral  success  warning  danger  info
 
 四种介质需要单独说明：`data-*`、CSS 自定义属性、`@layer` 名、元素 attribute 没有 IDE 提示，改名之后对应选择器只会静默失配，不报错也不降级。它们唯一的告知渠道是更新日志，因此每次移除都在 changeset 中逐条列出旧名与替换写法，使用方可据此在自己的代码库中全文搜索。
 
+<VersioningRemovalFlowDiagram caption="一次移除从改名到使用方迁移：公开面门禁拦下，更新基线时必须带 changeset，能机改的写进 CLI 迁移规则" />
+
+图里每一步都有机器把关：`check-public-surface` 拦住没更新基线的删除，`check-changeset-required` 在 PR 上拦住改了基线却没带 changeset 的提交（它只在能取到比较基点时判，本地开发与 push 事件跳过）。迁移规则按主版本分文件放在 `ui/packages/tools/cli/src/migrations/` 下。
+
 ---
 
 ## 支持面
@@ -328,7 +382,7 @@ brand  neutral  success  warning  danger  info
 
 | 项 | 值 | 变更规则 |
 | --- | --- | --- |
-| Node（安装并运行本库） | **≥ 18** | 抬高 = major。产物实际用到的最高特性是 `Object.hasOwn`（Node 16.9），`>=18` 留了余量 |
+| Node（安装并运行本库） | **≥ 18** | 抬高 = major。除下面一处外，产物用到的最高特性是 `Object.hasOwn`（Node 16.9），`>=18` 留了余量。例外是 `@xihan-ui/xlsx` 写出时的缺省 deflate 压缩：它用 `CompressionStream('deflate-raw')`，要 Node 20.12 / 21.2 起，更早的版本传 `compression: 'store'`，见 [Excel 导出 · 写出与下载](/runtime/xlsx#写出与下载) |
 | Node（开发本仓库） | ≥ 24，pnpm ≥ 11 | 与上一行无关，随时可变 |
 | 模块格式 | **ESM only** | 无 CJS、无 node10 解析条件。包中 `main` / `module` 字段存在但指向 ESM 文件，是给旧式 bundler 的别名，不代表可以 `require` |
 | 包管理器 | 无要求 | — |
@@ -438,11 +492,11 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 
 覆盖：包名与 257 条子入口、12647 个导出名、148 个 `data-scope` 与 1439 条部件配对、
 148 个组件的 2451 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
-5 个 `@layer` 名、4854 个组件覆盖槽、152 个自定义元素及其 attribute 与事件。
+5 个 `@layer` 名、4854 个组件覆盖槽、46 个关键帧名、152 个自定义元素及其 attribute 与事件。
 
-prop 名一维是后补的：在它加入之前，修改一个 prop 名（实测 `transfer` 的 `items` 改
-`collection`、`splitter` 的 `size` 改 `sizes`）其余门禁全程沉默。它的事实源是无头内核的
-`<组件>Schema['props']`，各适配器的 props 均按它展开。
+prop 名这一维的事实源是无头内核的 `<组件>Schema['props']`，各适配器的 props 均按它展开。
+没有这一维时，修改一个 prop 名（例如把 `items` 改成 `collection`、把 `size` 改成 `sizes`）
+其余门禁全程沉默。
 
 它的必要性可以复现：把 `switch` 的 `thumb` 改名 `knob`，其余门禁全部通过，
 只有这一道拦截；把 `switch` 的 `checked` 改名 `isChecked`，同样只有它报出
@@ -453,21 +507,21 @@ prop 名一维是后补的：在它加入之前，修改一个 prop 名（实测
 
 ::: warning 基线锁定的名字比本页承诺的范围宽
 基线是所有可写出名字的机械快照，不区分档位：本页归入排除的成员同样在内，包括
-headless 的 625 个内部算子与常量、564 个伴生类型、`*Anatomy` / `*Meta` / `*Keyboard` 三组导出对象，
+headless 的内部算子与常量、伴生类型、`*Anatomy` / `*Meta` / `*Keyboard` 三组导出对象，
 以及实验包的全部导出。政策允许随时删改它们，但删除仍会触发门禁。
 行使这份删除权时先运行 `pnpm surface:update` 更新基线，这不是破坏性变更，
 changeset 按 patch / minor 记录即可：更新基线这一动作本身不代表 major。
 :::
 
-另有三道门禁把原本依赖自觉的条款转为机器检查。`check-css-floor` 保证浏览器硬底线：
+另有三道门禁把靠自觉守不住的条款交给机器检查。`check-css-floor` 保证浏览器硬底线：
 `.browserslistrc` 记录底线，拒绝名单拦截 `@scope`、媒体查询区间写法等无兜底的抬底线特性，
 `light-dark()` / `dvh` / `lh` 必须带级联兜底。`check-version-lock` 保证 23 包锁步：任何一个
 package.json 的 version 与其余不同，门禁直接失败。`check-wiring` 保证检查系统自身：新增的
 check 脚本未接入 `pnpm gate` 等同于未编写，死引用同样被拦截。
 
-三条视觉轴已收敛为联合类型，`tone` / `size` / `variant` 不再是裸 `string`，
-写错取值在编译期报错。Vue 事件载荷已有类型，111 个组件的 `emits` 全是对象式，
-产物 `.d.ts` 中不再出现 `(...args: any[]) => any`。
+类型层同样替条款把关：三条视觉轴 `tone` / `size` / `variant` 是联合类型而不是裸 `string`，
+写错取值在编译期报错；Vue 事件载荷带类型，111 个组件的 `emits` 全是对象式，
+产物 `.d.ts` 中没有 `(...args: any[]) => any`。
 
 ### 尚无门禁的条款
 

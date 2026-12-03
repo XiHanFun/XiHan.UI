@@ -72,6 +72,26 @@ function tabledPackageNames(text) {
   return [...new Set([...text.matchAll(/^\| `(@xihan-ui\/[\w-]+)` \|/gm)].map(hit => hit[1]))].sort().join(' ')
 }
 
+/** 代码块里出现的 `@xihan-ui/x` 包名 → 去重排序后空格分隔。 */
+function blockPackageNames(text) {
+  return [...new Set(text.match(/@xihan-ui\/[\w-]+/g) ?? [])].sort().join(' ')
+}
+
+/** 空白分隔的一串词 → 去重排序后空格分隔。 */
+function wordList(text) {
+  return [...new Set(text.split(/\s+/).filter(Boolean))].sort().join(' ')
+}
+
+/** 表格行 `| \`xh-x\` | \`a\` \`b\` |` → 「标签.方法」去重排序后空格分隔。 */
+function tabledMethodPairs(text) {
+  const pairs = new Set()
+  for (const row of text.matchAll(/^\| `(xh-[\w-]+)` \| (.+) \|$/gm)) {
+    for (const method of row[2].matchAll(/`(\w+)`/g))
+      pairs.add(`${row[1]}.${method[1]}`)
+  }
+  return [...pairs].sort().join(' ')
+}
+
 /** 对象字面量 `const NAME: … = { … }` 的顶层键数（键一律缩进两格）。 */
 function countTopLevelKeys(source, constName) {
   const start = source.search(new RegExp(`^(?:export )?const ${constName}\\b.*\\{$`, 'm'))
@@ -1142,6 +1162,99 @@ truth.引用袋类型数 = {
   },
 }
 
+// 版本政策页「受约束」表里按后缀数的几类 headless 导出：机器小写开头，类型大写开头
+for (const [key, pattern] of [['Machine', /^[a-z]\w*Machine$/], ['Props', /^[A-Z]\w*Props$/], ['Api', /^[A-Z]\w*Api$/], ['ChangeDetails', /^[A-Z]\w*ChangeDetails$/], ['Schema', /^[A-Z]\w*Schema$/]]) {
+  truth[`headless导出的${key}数`] = {
+    how: `公开面基线里 @xihan-ui/headless 匹配 ${pattern} 的导出名数`,
+    async value() {
+      return ((await surface()).exports['@xihan-ui/headless'] ?? []).filter(name => pattern.test(name)).length
+    },
+  }
+}
+
+truth.皮肤选中的dataState取值名单 = {
+  how: 'public-surface.json 的 dataStateValues（皮肤 [data-state=…] 选中的取值），排序后空格分隔',
+  async value() {
+    return [...(await surface()).dataStateValues].sort().join(' ')
+  },
+}
+
+/** state-vocabulary.json 里 data-state 的各族（跳过 $ 开头的说明键）。 */
+async function stateFamilies() {
+  const vocab = JSON.parse(await read('tooling/scripts/adapter/state-vocabulary.json'))['data-state']
+  return Object.entries(vocab).filter(([key]) => !key.startsWith('$')).map(([, family]) => family.values)
+}
+
+truth.状态词汇族数 = {
+  how: 'tooling/scripts/adapter/state-vocabulary.json 里 data-state 的族数',
+  async value() {
+    return (await stateFamilies()).length
+  },
+}
+
+truth.状态词汇取值数 = {
+  how: 'tooling/scripts/adapter/state-vocabulary.json 里 data-state 各族取值数之和',
+  async value() {
+    return (await stateFamilies()).reduce((n, values) => n + values.length, 0)
+  },
+}
+
+// 版本政策页「样式钩子」表：每个属性被几份皮肤选中（去掉注释后出现 [属性] 或 [属性=…] 这类属性选择器）
+for (const attr of ['data-size', 'data-state', 'data-disabled', 'data-variant', 'data-invalid', 'data-orientation', 'data-readonly', 'data-placement', 'data-highlighted', 'data-hidden', 'data-motion', 'data-dragging', 'data-tone']) {
+  truth[`选中${attr}的皮肤份数`] = {
+    how: `packages/design/styles/css 下去掉注释后含 [${attr}] 或 [${attr}<比较符>=…] 选择器的 .css 文件数`,
+    async value() {
+      const selector = new RegExp(`\\[${attr}(?:\\]|[~|^$*]?=)`)
+      let n = 0
+      for (const file of (await readdir(SKIN_CSS)).filter(f => f.endsWith('.css'))) {
+        if (selector.test(stripCssComments(await readFile(join(SKIN_CSS, file), 'utf8'))))
+          n++
+      }
+      return n
+    },
+  }
+}
+
+truth.命令式方法名单 = {
+  how: 'custom-elements.json 里各元素公开方法（kind 为 method、非 private / protected）的「标签.方法」去重排序',
+  async value() {
+    const pairs = new Set()
+    for (const d of await cemElements()) {
+      for (const m of d.members ?? []) {
+        if (m.kind === 'method' && m.privacy !== 'private' && m.privacy !== 'protected')
+          pairs.add(`${d.tagName}.${m.name}`)
+      }
+    }
+    return [...pairs].sort().join(' ')
+  },
+}
+
+truth.WC注册函数数 = {
+  how: 'packages/adapters/web-components/src 下 define.ts 与 backgrounds.ts 里 export function defineXh* 的条数',
+  async value() {
+    let n = 0
+    for (const file of ['define.ts', 'backgrounds.ts'])
+      n += ((await read(`packages/adapters/web-components/src/${file}`)).match(/^export function defineXh\w*[<(]/gm) ?? []).length
+    return n
+  },
+}
+
+truth.gate模块数 = {
+  how: 'tooling/scripts/gate.modules.mjs 的 MODULES 条数',
+  async value() {
+    const { MODULES } = await import(pathToFileURL(join(uiRoot, 'tooling/scripts/gate.modules.mjs')).href)
+    return MODULES.length
+  },
+}
+
+truth.像素基线张数 = {
+  how: 'packages/adapters/vue/tests/browser/__screenshots__/visual-baseline.spec.ts 下的 png 张数（一条用例一张）',
+  async value() {
+    const dir = join(uiRoot, 'packages/adapters/vue/tests/browser/__screenshots__/visual-baseline.spec.ts')
+    return (await readdir(dir)).filter(name => name.endsWith('.png')).length
+  },
+}
+
 // CommonMark 逐节的通过数与用例数：包 README 与文档站都逐节抄了这两个数。
 for (const section of ['HTML blocks', 'Raw HTML', 'List items', 'Lists', 'Link reference definitions', 'Tabs', 'Indented code blocks']) {
   truth[`CommonMark「${section}」通过数`] = {
@@ -1235,11 +1348,14 @@ const TABLE = [
   ['docs/guide/versioning.md', /\| `custom-elements.json`（CEM） \| 1 份 \/ (\d+) 个元素/, '自定义元素数'],
   ['docs/guide/versioning.md', /注册 (\d+) \+ `xh-background`/, '自定义元素数'],
   ['docs/guide/versioning.md', /调用即注册全部 (\d+) 个元素/, '自定义元素数'],
-  ['docs/guide/versioning.md', /看它在不在上表列的那 (\d+) 个全局令牌里/, '全局令牌数'],
+  ['docs/guide/versioning.md', /看它在不在上表两层合起来的那 (\d+) 个全局令牌里/, '全局令牌数'],
 
   ['docs/guide/testing.md', /`pnpm gate` 运行 (\d+) 项结构检查/, 'gate里的结构检查数'],
   ['docs/guide/testing.md', /另有分层依赖检查与([\d一二三四五六七八九十]+)项单独的门禁/, '单独的gate脚本数'],
   ['docs/guide/testing.md', /^(\d+) 条产物各有上限/m, '体积预算条数'],
+  ['docs/guide/testing.md', /结构检查按职责分成([\d一二三四五六七八九十]+)个模块/, 'gate模块数'],
+  ['docs/guide/testing.md', /(\d+) 条用例全部 skipped/, '像素基线张数'],
+  ['docs/guide/testing.md', /任何一处不一致都只表现为 (\d+) 张整体判红/, '像素基线张数'],
   ['docs/guide/position.md', /\| (\d+) 种：四个方向/, 'placement取值数'],
   ['docs/guide/styling.md', /^(\d+) 份皮肤消费这条令牌/m, '吃控件最小宽度令牌的皮肤数'],
   ['docs/guide/styling.md', /^(\d+) 份皮肤消费缺省宽令牌/m, '吃字段缺省宽令牌的皮肤数'],
@@ -1340,7 +1456,8 @@ const TABLE = [
   ['docs/guide/versioning.md', /`data-state` 取值、(\d+) 个令牌/, '基线令牌数'],
   ['docs/guide/versioning.md', /^(\d+) 个 `@layer` 名、/m, '基线层名数'],
   ['docs/guide/versioning.md', /`@layer` 名、(\d+) 个组件覆盖槽/, '基线覆盖槽数'],
-  ['docs/guide/versioning.md', /个组件覆盖槽、(\d+) 个自定义元素及其/, '基线元素数'],
+  ['docs/guide/versioning.md', /个组件覆盖槽、(\d+) 个关键帧名、/, '基线关键帧数'],
+  ['docs/guide/versioning.md', /个关键帧名、(\d+) 个自定义元素及其/, '基线元素数'],
   ['docs/guide/versioning.md', /\| `@layer` 名与声明顺序 \| (\d+) \|/, '基线层名数'],
   ['docs/guide/versioning.md', /\| 组件覆盖槽 \| (\d+)（覆盖 \d+ 个组件）/, '基线覆盖槽数'],
   ['docs/guide/versioning.md', /\| 关键帧名 \| (\d+) \|/, '基线关键帧数'],
@@ -1428,6 +1545,22 @@ const TABLE = [
   ['docs/guide/versioning.md', /DOM 引用袋，(\d+) 个）/, '引用袋类型数'],
   ['docs/guide/versioning.md', /\| Vue 上下文读钩子 `use\*Context` \| (\d+) \|/, 'Vue上下文读钩子数'],
   ['docs/guide/versioning.md', /，(\d+) 个组件的 `emits` 全是对象式/, '对象式emits的组件数'],
+
+  // 版本政策页里抄写的名单与按后缀、按皮肤数出来的规模
+  ['docs/guide/versioning.md', /一起发同一个号。\n\n```text\n([\s\S]*?)\n```/, '分级表覆盖的包名单', blockPackageNames],
+  ['docs/guide/versioning.md', /\| 无头内核 `\*Machine` \| (\d+) \|/, 'headless导出的Machine数'],
+  ['docs/guide/versioning.md', /`\*Schema` \| (\d+) \/ \d+ \/ \d+ \/ \d+ \|/, 'headless导出的Props数'],
+  ['docs/guide/versioning.md', /`\*Schema` \| \d+ \/ (\d+) \/ \d+ \/ \d+ \|/, 'headless导出的Api数'],
+  ['docs/guide/versioning.md', /`\*Schema` \| \d+ \/ \d+ \/ (\d+) \/ \d+ \|/, 'headless导出的ChangeDetails数'],
+  ['docs/guide/versioning.md', /`\*Schema` \| \d+ \/ \d+ \/ \d+ \/ (\d+) \|/, 'headless导出的Schema数'],
+  ['docs/guide/versioning.md', /取值全部受约束：\n\n```text\n([\s\S]*?)\n```/, '皮肤选中的dataState取值名单', wordList],
+  ['docs/guide/versioning.md', /按族登记了 (\d+) 个族共 \d+ 个取值/, '状态词汇族数'],
+  ['docs/guide/versioning.md', /个族共 (\d+) 个取值/, '状态词汇取值数'],
+  ['docs/guide/versioning.md', /上面 (\d+) 个是皮肤当前选中的取值/, '基线dataState取值数'],
+  ...['data-size', 'data-state', 'data-disabled', 'data-variant', 'data-invalid', 'data-orientation', 'data-readonly', 'data-placement', 'data-highlighted', 'data-hidden', 'data-motion', 'data-dragging', 'data-tone']
+    .map(attr => ['docs/guide/versioning.md', new RegExp(`^\\| \`${attr}\` \\| (\\d+) \\|$`, 'm'), `选中${attr}的皮肤份数`]),
+  ['docs/guide/versioning.md', /::: details 命令式方法全清单\n([\s\S]*?)\n:::/, '命令式方法名单', tabledMethodPairs],
+  ['docs/guide/versioning.md', /\| 注册函数 \| (\d+)（/, 'WC注册函数数'],
   ['docs/guide/versioning.md', /\| `@xihan-ui\/styles` 的 CSS 子路径 \| (\d+) \|/, 'styles子路径键数'],
   ['docs/guide/versioning.md', /，与 (\d+) 条 `\.css`：/, '皮肤份数'],
   ['docs/guide/versioning.md', /条 `\.css`：(\d+) 份组件皮肤加/, '组件皮肤份数'],

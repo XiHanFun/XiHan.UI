@@ -1,25 +1,88 @@
 # 测试与质量门禁
 
-框架无关的组件库最常见的问题是各适配器逐渐偏离。行为写在同一个内核中不代表各端表现一致：写入属性的时机、事件的派发形态、焦点的落点都可能不同。
+这一页写给给 XiHan.UI 提交改动的贡献者：每类改动该跑哪条最小测试、哪个门禁模块，各套判据管什么，CI 上又会多跑什么。所有库命令都在 `ui/` 下执行，文档站命令在 `docs/` 下执行。
 
-XiHan.UI 的测试体系首先针对这一点。
+框架无关的组件库最常见的问题是各适配器逐渐偏离。行为写在同一个内核中不代表各端表现一致：写入属性的时机、事件的派发形态、焦点的落点都可能不同。XiHan.UI 的测试体系首先针对这一点，再用一组结构门禁把「静默失效」一类没有报错的问题拦在提交之前。
 
-## 三套判据
+<TestingCoverageDiagram caption="每套判据只回答一类问题：jsdom 管结构与行为，真实 Chromium 管布局与可见性，Linux 容器管位图与帧耗时，结构门禁管静默失效" />
+
+## 一次改动怎么验
+
+原则是先跑与改动直接相关的最小测试，再跑相关的门禁模块，最后才是浏览器测试与全量门禁。浏览器测试与全量门禁慢，放在最后跑一次，不在每次小改后重跑。
+
+<TestingWorkflowDiagram caption="改动 → 最小测试 → 门禁模块 → 浏览器测试，任何一步红了都回到改动；全量门禁留到提交前跑一次" />
+
+| 改了哪里 | 最小测试 | 门禁模块 | 还要跑 |
+| --- | --- | --- | --- |
+| headless 组件（状态机、`connect`、anatomy、键盘表） | `pnpm --filter @xihan-ui/headless exec vitest run select` | `pnpm gate adapter a11y` | 先 `pnpm --filter @xihan-ui/headless build`，再跑适配器的一致性：`pnpm --filter @xihan-ui/vue exec vitest run conformance` |
+| 适配器（Vue / React / Web Components） | `pnpm --filter @xihan-ui/vue exec vitest run select` | `pnpm gate adapter package` | `pnpm test:browser form --pkg=vue,react,web-components`；改了自定义元素再跑 `pnpm gate:cem` |
+| 皮肤、令牌与家族配方 | — | `pnpm gate tokens skin visual` | `pnpm gate:tokens`、`pnpm gate:component-tokens`、`pnpm gate:styled`；看画面差异用 `pnpm visual:baseline` |
+| 浮层、定位与动效 | `pnpm --filter @xihan-ui/position exec vitest run` | `pnpm gate overlay motion` | `pnpm test:browser overlay` |
+| 文档页与示例 | — | `pnpm gate docs` | `docs/` 下 `pnpm lint`、`pnpm build`；自定义元素示例 `pnpm gate:demos`，React 示例 `pnpm gate:demo-types` |
+| 测试套件 `ui/tooling/testing` | `pnpm --filter @xihan-ui/testing exec vitest run` | — | 先 `pnpm --filter @xihan-ui/testing build`：适配器读的是它的 dist |
+
+几条要点：
+
+- **兄弟包读的是 dist。** 各包经 `exports` 互相引用，指向的都是 `dist/`。改了 headless 不重建，适配器的用例测到的仍是旧内核；改了 `@xihan-ui/testing` 的套件同理。只想一条命令连依赖一起构建时用 `node tooling/scripts/test-unit.mjs --filter=@xihan-ui/vue`：turbo 的 `test` 任务声明了依赖构建，会先把它依赖的包构建好。
+- **`pnpm test` 后面别接 `--filter`。** 写在 `pnpm` 后面的 `--filter` 会被 pnpm 当成自己的选项，要按包跑单测就直接调运行器，如上一条。
+- **门禁模块可以一次点几个。** `pnpm gate overlay motion` 按清单里的先后跑，与命令行里的顺序无关；`--keep-going` 让失败不停、跑完再汇总。
+- **提交前**跑一次 `pnpm gate`（全量）、`pnpm typecheck`、对改动文件跑 `pnpm exec eslint <文件…>`，再按上表补跑相关的 `gate:*` 与浏览器测试。
+
+## 命令总表
+
+`ui/package.json` 里的全部脚本按用途分组：
+
+| 用途 | 命令 | 说明 |
+| --- | --- | --- |
+| 构建 | `pnpm build` | turbo 按依赖顺序构建全部包 |
+| 类型 | `pnpm typecheck` | turbo 逐包类型检查，再查包外围的 Node 侧代码（门禁与构建脚本、各包的构建与测试配置） |
+| Lint | `pnpm lint` / `pnpm lint:fix` | oxlint、eslint、stylelint（CSS）三道 |
+| 单测 | `pnpm test` | jsdom 与 node 下的单测、一致性、服务端直出 |
+| 浏览器 | `pnpm test:browser [分类…]` | 真实 Chromium，逐包串行，见下文 |
+| 像素与性能 | `pnpm visual:baseline`、`pnpm visual:performance` | 在固定的 Linux 容器里跑，见下文 |
+| 结构门禁 | `pnpm gate [模块…]` | 见「结构门禁」 |
+| 单独门禁 | `pnpm boundaries`、`pnpm gate:*` | 见「结构门禁」末尾 |
+| 体积 | `pnpm size` | 先构建，再按 `.size-limit.json` 称产物 |
+| 生成 | `pnpm gen:docs`、`pnpm gen:component-tokens` | 重新生成组件文档页、组件令牌清单与类型 |
+| 公开面基线 | `pnpm surface:update` | 有意删改公开名字后推上新基线，必须同时带 changeset，见[版本与兼容性政策](./versioning#门禁覆盖范围) |
+| 登记表 | `pnpm vocab:update`、`pnpm keyframes:update`、`pnpm css-size:update`、`pnpm coarse-target:update`、`pnpm focus-ring-surface:update`、`pnpm assertions:update`、`pnpm visual-env:update` | 各自对应一道门禁的登记表，见下表 |
+| 文件头 | `pnpm headers:update` | 批量同步源码的版权头与功能注释 |
+| 脚手架 | `pnpm new:component -- <名> --label=<中文名> --category=<分类> --dry-run --show-hunks` | 新组件先预演，看清所有登记点再正式生成 |
+| 发版 | `pnpm changeset`、`pnpm version`、`pnpm release` | 写 changeset、汇总版本号、构建并发布 |
+| 清理 | `pnpm clean:build`、`pnpm clean:lock`、`pnpm clean:modules` | 删产物、锁文件或依赖目录 |
+
+登记表命令只在门禁报红、而你确认改动是有意的时候用。它们改写的是门禁读的那份名单，提交时连同理由一起进库：
+
+| 命令 | 对应门禁 | 写入什么 |
+| --- | --- | --- |
+| `pnpm vocab:update` | `check-part-vocabulary` | 部件名词汇表：新部件名要么复用已有的，要么在这里登记 |
+| `pnpm keyframes:update` | `check-keyframe-registry` | 关键帧名与内容的登记表 |
+| `pnpm css-size:update` | `check-skin-size` | 逐份皮肤的体积基线（去掉注释、压掉空白后的字节） |
+| `pnpm coarse-target:update` | `check-coarse-target` | 命中区登记表：只刷新尺寸与新增条目，理由留空由人补 |
+| `pnpm focus-ring-surface:update` | `check-focus-ring-surface` | 关掉聚焦环的规则：新扫到的落进表里，理由留空由人补 |
+| `pnpm assertions:update` | `check-type-assertions` | 三个适配器里类型断言的处数，只减不增 |
+| `pnpm visual-env:update` | `check-visual-baseline-env` | 像素基线环境常量（字体、apt 包、镜像、命令）出现在哪些文件 |
+
+## 判据入口
+
+测试运行时是私有包 `@xihan-ui/testing`（`ui/tooling/testing`，不发布），按运行环境拆成几个入口：
 
 | 入口 | 回答的问题 | 运行环境 |
 | --- | --- | --- |
-| `@xihan-ui/testing` | 适配器的实现是否符合规格 | jsdom |
+| `@xihan-ui/testing` | 适配器的实现是否符合规格（一致性、逐帧比对、全局配置等价） | jsdom |
+| `@xihan-ui/testing/ssr` | 服务端直出时部件是否齐全、是否抛错 | node（没有 `document`） |
 | `@xihan-ui/testing/a11y` | 渲染结果是否存在无障碍违规 | 真实 Chromium |
 | `@xihan-ui/testing/position` | 浮层最终是否落在屏幕上正确的位置 | 真实 Chromium |
+| `@xihan-ui/testing/browser-commands` | 浏览器态共用的自定义命令（挂住套件图源的请求、模拟系统明暗偏好） | vitest 的 Node 侧 |
 
-后两套必须在真实浏览器中运行：jsdom 没有布局，无法验证对比度、目标尺寸、翻面与避让。
+无障碍与定位必须在真实浏览器中运行：jsdom 没有布局，无法验证对比度、目标尺寸、翻面与避让。服务端直出必须跑在真正没有 `document` 的宿主里：jsdom 下组件的 DOM 分支照常执行，服务端那一半测不出来，所以这批用例文件头写着 `// @vitest-environment node`。
 
 ```bash
-pnpm test         # 第一套
-pnpm test:browser # 后两套（先 pnpm exec playwright install chromium）
+pnpm test         # jsdom 与 node：单测、一致性、服务端直出
+pnpm test:browser # 真实 Chromium（先 pnpm exec playwright install chromium）
 ```
 
-`pnpm test` 由 `ui/tooling/scripts/test-unit.mjs` 执行：turbo 并发取 `min(10, 核数)`，每个包的 vitest worker 数上限取 `max(1, ⌊核数 / 并发⌋)`，经 `VITEST_MAX_WORKERS` 传给各包。vitest 缺省按核数开 worker，turbo 同时跑十个包就是十倍超卖，冷启动重的用例会被拖过超时。显式设置 `VITEST_MAX_WORKERS` 时按设置的值运行。
+`pnpm test` 由 `ui/tooling/scripts/test-unit.mjs` 执行：turbo 并发取 `min(10, 核数)`，每个包的 vitest worker 数上限取 `max(1, ⌊核数 / 并发⌋)`，经 `VITEST_MAX_WORKERS` 传给各包。vitest 缺省按「核数 - 1」开 worker，turbo 同时跑十个包就是十倍超卖，冷启动重的用例会被拖过超时。显式设置 `VITEST_MAX_WORKERS` 时按设置的值运行。
 
 CI 上，改动全是 Markdown 正文的提交不跑单测与浏览器态（`unit`、`browser`、`browser-extras` 三组），静态门禁、构建与产物、文档站照跑。判定由 `ui/tooling/scripts/ci-changes.mjs` 完成：`docs/components/` 下由生成器产出的组件页、`tests/` 与 `__fixtures__/` 下的夹具不算正文，示例代码、主题与其余文件一动就跑全套；取不到比较基点时（新分支的首次推送、强推后旧提交取不到）同样跑全套。
 
@@ -27,19 +90,19 @@ CI 上，改动全是 Markdown 正文的提交不跑单测与浏览器态（`uni
 
 ### 按分类运行浏览器态
 
-`pnpm test:browser` 由 `ui/tooling/scripts/test-browser.mjs` 执行：先构建各包的依赖，再逐包串行运行（Vue → React → Web Components → 其余），每个包的 worker 数缺省为 `min(8, 核数 - 1)`。每个包各起一套 Chromium，同时运行多个包会在多核机器上拉起上百个页面，占满内存与 CPU。
+`pnpm test:browser` 由 `ui/tooling/scripts/test-browser.mjs` 执行：先构建各包的依赖，再逐包串行运行（Vue → React → Web Components → 其余），每个包的 worker 数缺省为 `min(8, 核数 - 1)`。每个包各起一套 Chromium，同时运行多个包会在多核机器上拉起上百个页面，占满内存与 CPU。声明了 `test:browser` 脚本且有 `tests/browser` 目录的包都在其中：三个适配器之外还有 `core`、`designer-shell`、`position`。
 
 ```bash
 pnpm test:browser                    # 全部包、全部用例
 pnpm test:browser form overlay       # 只跑这几类（跨包）
 pnpm test:browser --list             # 各分类在每个包里的用例数
-pnpm test:browser --pkg=vue,react    # 只跑点名的包
+pnpm test:browser --pkg=vue,react    # 只跑点名的包（按目录名）
 pnpm test:browser --workers=4        # 调整每个包的 worker 数
-pnpm test:browser --no-build         # 跳过依赖构建
+pnpm test:browser --no-build         # 跳过依赖构建（刚 build 过时用）
 pnpm test:browser overlay -- -t Esc  # -- 之后的参数原样交给 vitest
 ```
 
-分类与组件总览一致（`ui/scripts/component-docs.manifest.json`）：`general`、`layout`、`navigation`、`form`、`data-display`、`feedback`、`overlay`、`ai`。用例文件名以某个组件名开头（取最长匹配）即归入该组件的分类；浮层主题的跨组件用例（`overlay-*`、各类 Portal、position 引擎）归 `overlay`；其余跨组件用例（全量无障碍、计算样式快照、像素基线、焦点环对账等）归 `shared`。某个包失败不中断其余包，全部跑完后汇总。
+分类与组件总览一致（`ui/scripts/component-docs.manifest.json`）：`general`、`layout`、`navigation`、`form`、`data-display`、`chart`、`feedback`、`overlay`、`ai`。用例文件名以某个组件名开头（取最长匹配）即归入该组件的分类；浮层主题的跨组件用例（`overlay-*`、各类 Portal、position 引擎）归 `overlay`；其余跨组件用例（全量无障碍、计算样式快照、像素基线、焦点环对账等）归 `shared`。某个包失败不中断其余包，全部跑完后汇总。
 
 ### 浏览器态的项目划分
 
@@ -58,7 +121,7 @@ React 与 Web Components 同样把无障碍扫描单成 `react-browser-a11y`、`
 
 ## 一致性：一份规格驱动各适配器
 
-规格（`ConformanceSuite`）声明组件的解剖部件、键盘表与用例；适配器各实现一个 `AdapterHarness`（挂载 fixture 树、获取事件、卸载）。运行器把同一份规格交给不同的 harness，逐帧采集归一化后的 `DomSnapshot` 并断言。
+规格（`ConformanceSuite`）声明组件的解剖部件、键盘表与用例；适配器各实现一个 `AdapterHarness`（挂载 fixture 树、获取事件、卸载）。运行器把同一份规格交给不同的 harness，逐帧采集归一化后的 `DomSnapshot` 并断言。规格放在 `ui/tooling/testing/src/suites/`，一个组件一份 `<组件>.suite.ts`；各适配器在自己的 `tests/conformance.spec.ts` 里逐个跑 `runConformance`。
 
 fixture 是框架无关的树：
 
@@ -83,6 +146,8 @@ interface DomSnapshot {
   strayParts: string[]; // 带 data-scope 却不属于任何声明 part 的元素
 }
 ```
+
+`runParity` 把同一份规格串行交给两个 harness，逐帧做结构比对并打印差异：`ui/tooling/testing/runners/` 下的 `parity.spec.ts` 比 Vue 与 Web Components，`parity-react.spec.ts` 比 Vue 与 React。
 
 ### 五条契约不变量
 
@@ -109,6 +174,10 @@ interface DomSnapshot {
 组件没把全局配置接进来时，全局值到不了它，两边在这里分岔：没经 `withXhConfig`（Web Components 是 `this.configured`）、桶名写错、读了原始 props，或者 React 交出去的 props 里缺了那个键（React 的 props 只有作者写了的键，全局值只垫进已有的键）。这一项比整份文档而不是 `DomSnapshot`：文案与按 locale 写的数字只在文本里。夹具看不出某个键（收起的浮层）时无从比较，按通过处理；还没定论的分歧登记在豁免表里，两边一致后豁免判过期。
 
 Web Components 有两处与另两端不同：`<xh-config>` 不收 `disabled`，作用域禁用由字段集这类作用域经 `xhConfig` 沿祖先链压下来，harness 给外包的那一层补上 `disabled` 代替字段集；写在实例上的值会落成宿主的同名 attribute，那是作者写的标记，比较前从宿主的开头标签里去掉，外包的 `<xh-config>` 也不进快照。
+
+### 服务端直出
+
+`runSsrConformance(harness, suites, hooks, exemptions)` 拿同一批规格，把每份套件的默认 fixture 与各用例的初始入参去重后逐个直出成 HTML，再扫描标记里带 `data-scope` 的元素：直出抛异常、一个部件都没有、或缺了 fixture 声明的部件，都判失败。豁免分三张表（`throwExempt`、`emptyExempt`、`partExempt`），每条写明理由；豁免的组件能直出了即判过期，Vue 的那份是 `vueSsrExempt`。直出的标记不经浏览器解析，所以这批用例只在 node 宿主里跑。
 
 ## 无障碍
 
@@ -139,11 +208,13 @@ Web Components 有两处与另两端不同：`<xh-config>` 不收 `disabled`，�
 反过来，环境中多安装字体不影响基线：字体族按名字确定，默认 `sans-serif` 落到 Noto Sans 或其他字体，画面不变。核对字体时核对的是这个名字（`fc-match 'DejaVu Sans'`），不是默认 `sans-serif`。
 
 ```bash
-pnpm visual:baseline            # 校验：与库里的基线逐像素比对
-pnpm visual:baseline --update   # 生成 / 更新基线并写回库里
+pnpm visual:baseline                  # 校验：与库里的基线逐像素比对
+pnpm visual:baseline --update         # 生成 / 更新基线并写回库里
+pnpm visual:baseline --all            # 在容器里跑 Vue 的全部浏览器态用例，不只截图那一份
+pnpm visual:baseline --spec <路径>    # 只跑一份用例，路径相对 packages/adapters/vue
 ```
 
-两条都在 `mcr.microsoft.com/playwright:v1.62.0-noble` 中运行，与 CI 使用同一套渲染栈。首次运行前先 `docker pull` 该镜像；镜像版本必须与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致，浏览器二进制才配套。
+这几条都在 `mcr.microsoft.com/playwright:v1.62.0-noble` 中运行，与 CI 使用同一套渲染栈。首次运行前先 `docker pull` 该镜像；镜像版本必须与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致，浏览器二进制才配套。`--all` 也是在 Windows / macOS 上按 CI 的渲染栈复现悬停、触屏类随机红的办法。
 
 运行器把仓库同步到容器内的工作副本再安装依赖，不使用宿主的 `node_modules`：宿主安装的是 win32-x64 原生二进制，容器内无法运行，而在容器内安装会覆盖宿主的副本。pnpm store 与工作副本都落在一个命名卷上，重复运行不重复安装。
 
@@ -163,7 +234,7 @@ pnpm visual:baseline --update   # 生成 / 更新基线并写回库里
 - PR 的判据是 CI 的 `browser` job（按包与分片铺成矩阵），本地 `pnpm test:browser` 的固定失败项可以忽略；
 - CI 失败时先下载对应分片的 `visual-diffs-<分片>` artifact 查看，确认是有意的视觉改动，再 `pnpm visual:baseline --update` 重新生成基线并提交。
 
-字体族名、安装它的 apt 包、容器镜像与运行命令分散在用例、容器脚本、CI 与本页中，任何一处不一致都只表现为四十张整体判红。`check-visual-baseline-env` 把四处对齐，并核对镜像版本与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致、CI 的 `browser` job 中安装字体的步骤排在运行用例之前。
+字体族名、安装它的 apt 包、容器镜像与运行命令分散在用例、容器脚本、CI 与本页中，任何一处不一致都只表现为 40 张整体判红。`check-visual-baseline-env` 把四处对齐，并核对镜像版本与 `pnpm-workspace.yaml` 中 `playwright` 的版本一致、CI 的 `browser` job 中安装字体的步骤排在运行用例之前。
 
 ### 基线变更必须经人工审阅
 
@@ -211,27 +282,29 @@ pnpm visual:performance --record
 
 ## 结构门禁
 
-结构检查按职责分成十个模块，脚本放在 `ui/tooling/scripts/<模块>/` 下，执行顺序由 `ui/tooling/scripts/gate.modules.mjs` 决定。每一步都是独立子进程，串行执行：
+结构检查按职责分成十个模块，脚本放在 `ui/tooling/scripts/<模块>/` 下，执行顺序由 `ui/tooling/scripts/gate.modules.mjs` 决定。每一步都是独立子进程，串行执行：门禁脚本各自要读整份皮肤或整棵源码树，并发会把内存与磁盘占满。
 
 ```bash
 pnpm gate                    # 全部模块，遇到第一处失败即停（CI 运行这一条）
-pnpm gate overlay motion     # 只跑点名的模块
+pnpm gate overlay motion     # 只跑点名的模块，按清单里的先后
 pnpm gate --list             # 列出模块、中文名与步数
 pnpm gate --keep-going       # 失败不停，跑完汇总失败的步骤；可与模块名同用
 ```
 
-| 模块 | 管什么 |
-| --- | --- |
-| `package` | 运行时依赖、版本锁步、包清单与角色、子路径导出、发布产物 |
-| `tokens` | 令牌产物、令牌引用、字面量与兜底、语气层、层序与层号 |
-| `skin` | 皮肤入口与标记、解剖对齐、收起态、视觉轴、打印 / 高对比 / 安全区等环境档 |
-| `visual` | 形状、间距、描边、字号、海拔、交互阶梯、控件与面板尺寸、字形、家族配方与按压反馈 |
-| `overlay` | 浮层坐标系、可用空间、定位层、遮罩、箭头、落点与自绘滚动条 |
-| `motion` | 关键帧、时长与缓动、幅度、减弱动效、动效覆盖面 |
-| `a11y` | 聚焦环、焦点复位与上报、ARIA 写法、按键重复与键盘套件 |
-| `adapter` | 部件接线、状态与部件词汇、插槽与翻译、全局配置、三端计算样式一致、组件落点、类型断言的棘轮 |
-| `docs` | 示例的多框架对齐、令牌与动效、文档数字与导入、组件总览 |
-| `repo` | changeset、提交 scope、发版标签、PR 模板、类型检查覆盖面、文件头、脚本接线 |
+某一步报红时，运行器会打出没过的那条命令，并提示只重跑这个模块：`pnpm gate <模块>`。
+
+| 模块 | 中文名 | 管什么 |
+| --- | --- | --- |
+| `package` | 包与发布 | 运行时依赖只走 catalog / workspace 引用、版本锁步、子路径导出、headless 导出名、适配器的上下文与 props、包清单与角色、随包发布的文本不指向仓外文档 |
+| `tokens` | 令牌与取值 | 令牌产物、组件令牌清单、层序与层号、令牌引用、共享槽、字面量与兜底、颜色字面量、语气对比度与语气令牌、图表配色、私有槽、禁用态对比、断点 |
+| `skin` | 皮肤结构与环境档 | 皮肤入口与标记、选择器分桶、收起态、未定义元素守卫、逐份体积、解剖对齐、视觉轴声明、语气边界、占位文字、自动填充、容器作用域、浏览器硬底线、打印 / 高对比 / 安全区等环境档 |
+| `visual` | 尺度、阶梯与家族配方 | 形状、间距、描边、字号、海拔、材质、面的边界、选中标记、交互阶梯、控件与面板尺寸、家族一致与豁免表、字形、图标尺寸、按压反馈、清空钮、命中区 |
+| `overlay` | 浮层 | 浮层策略与坐标系、可用空间、定位层、缺省值、遮罩、箭头几何、落点、自绘滚动条 |
+| `motion` | 动效 | 关键帧引用与登记、无限动效、动效原语、缓动、动效角色、`will-change`、布局动画、注意力闪烁、幅度、令牌同源、减弱动效通道、JS 计时、进退场成对、动效覆盖面 |
+| `a11y` | 焦点、键盘与 ARIA | 聚焦环与它的承载面、焦点轮廓复位、按键重复、键盘套件、焦点上报与复位、ARIA 写法、内置文案 |
+| `adapter` | 部件契约与三端接线 | 内联样式、Vue prop 缺省、三端计算样式一致、部件与字段接线、表单重置与模型、插槽类型、翻译槽、全局配置、`dir` 露出、React 覆盖面、原生事件、部件与状态词汇、死状态属性、CEM 覆盖、读口、标准结构与解剖、类型断言棘轮、脚手架登记点 |
+| `docs` | 文档与示例 | 示例的多框架对齐、令牌与动效、设计语言、媒体占位、示例导入与编号、示例数、组件总览预览、示例滚动、原生控件、文档导入与文档数字 |
+| `repo` | 仓库工程与发版 | 浏览器测试配置、类型检查范围与覆盖面、PR 模板、提交 scope、发版标签、changeset、像素基线环境与性能预算、文件头、脚本接线 |
 
 改了哪一块先跑对应模块，提交前再跑一次全量。
 
@@ -256,7 +329,7 @@ pnpm gate:family  # 逐家族豁免表只减不增（条目数快照 + 键集合
 pnpm gate:nuxt    # 本仓的包打出来装进 examples/nuxt，类型检查、构建并起服务检查首屏（在临时目录里装 Nuxt，先 build）
 ```
 
-`gate:llms` 读取文档站的构建产物，运行前先在 `docs/` 下运行一次 `pnpm build`。
+其中 `gate:component-tokens` 与 `gate:family` 也是 `pnpm gate` 里的步骤，单列出来是为了改到这一块时能单独跑。`gate:llms` 读取文档站的构建产物，运行前先在 `docs/` 下运行一次 `pnpm build`。
 
 文档站是独立工作区，lint 也独立，在 `docs/` 下运行 `pnpm lint`。示例语料的引号与分号与库源码相反，规则固定在 `docs/eslint.config.js` 中：示例供使用者复制，不跟随库源码的写法。
 
@@ -271,9 +344,44 @@ pnpm size
 80 条产物各有上限（gzip 后），超出即失败。预算一律按实测留一成余量。逐条限额的真源是 `ui/.size-limit.json`，具体数字以该文件为准。
 量的是首屏同步加载的那一份：`pnpm size` 经 `ui/tooling/size-limit.config.mjs` 把动态 `import()` 的目标留在包外——使用者的打包器都会把它们切成按需块，首屏不下载（选择器开了 `virtual` 才加载虚拟化内核；浮层的消解层、焦点域、滚动锁、Portal 视觉桥、定位引擎与自绘滚动条第一次打开时才加载）。按需块自己另记一条，连同它的依赖一起称，同样受预算管。
 
+## CI 上跑什么
+
+CI（`.github/workflows/ci.yml`）按「吃不吃构建产物、要不要浏览器」拆成互不等待的 job，每个 job 自己装依赖、自己构建：
+
+| job | 跑什么 |
+| --- | --- |
+| 改动范围 | `ci-changes.mjs` 判定这一轮是不是全是 Markdown 正文 |
+| 静态门禁与 Lint | `pnpm gate`、`pnpm gate:tokens`、`pnpm gate:cem`、`pnpm gate:styled`、`pnpm lint`，PR 上再查提交信息 |
+| 类型检查 | `pnpm typecheck` |
+| 构建与产物 | `pnpm build` 之后：`gate:docs`、`gate:demo-types`、`gate:surface`、`boundaries`、`size`、`gate:exports`、`gate:publish` |
+| 文档站与 Nuxt 示例 | 文档站 `pnpm lint` 与 `pnpm build`（编译示例、查站内死链），之后 `gate:llms`、`gate:nuxt` |
+| 单测 | 按包分组：vue、headless、react、web-components 各一组，其余包一组 |
+| 浏览器态 | vue 五片、react、web-components 与 position 合一片，三端的无障碍扫描各独占一片 |
+| 性能预算与自定义元素示例 | `pnpm gate:demos`、`pnpm visual:performance` |
+
+同一个 job 里互不依赖的步骤都带 `if: !cancelled()`：前一步红了后面照跑，一轮就能看全所有的红。
+
+## 常见问题
+
+::: details 本地 `pnpm test:browser` 总有一条红，要修吗？
+不用。那是像素基线文件在 Windows / macOS 上被字体守卫拦下，整文件判失败、40 条用例全部 skipped。验证画面改动用 `pnpm visual:baseline`。
+:::
+
+::: details 改了 headless，适配器的用例却没变化？
+适配器读的是 headless 的 `dist/`。先 `pnpm --filter @xihan-ui/headless build`，或者用 `node tooling/scripts/test-unit.mjs --filter=@xihan-ui/vue` 让 turbo 先构建依赖。
+:::
+
+::: details 门禁说某个名字不在登记表里，直接跑 `*:update` 吗？
+先读报红那条门禁的提示与脚本文件头，确认改动是有意的。新部件名先看能不能复用已有的词，确实要新词再 `pnpm vocab:update`；命中区与关环规则的登记理由要人补上；类型断言棘轮只许往下走。
+:::
+
+::: details 删了一个排除档的导出，`gate:surface` 也红了？
+基线锁定的名字比政策承诺的范围宽。先 `pnpm surface:update`，changeset 按 patch / minor 记即可，见[版本与兼容性政策](./versioning#门禁覆盖范围)。
+:::
 
 ## 相关
 
 - [无障碍与键盘规格](./a11y)
 - [浮层定位](./position)
+- [版本与兼容性政策](./versioning)
 - [架构总览](../overview#分层与依赖矩阵)
