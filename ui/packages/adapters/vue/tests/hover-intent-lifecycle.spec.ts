@@ -168,4 +168,18 @@ describe('useHoverIntent 的 Vue 生命周期', () => {
     vi.advanceTimersByTime(100)
     expect(harness.open).not.toHaveBeenCalled()
   })
+
+  it('getHoverBranches 交给内核：从触发器直接移进 Portal 出去的分支不算离开', async () => {
+    const harness = createHarness()
+    const content = document.createElement('div')
+    const branch = document.createElement('div')
+    document.body.append(content, branch)
+    harness.content.value = content
+    harness.options.value = { ...harness.options.value, getHoverBranches: () => [branch] }
+    await settle()
+
+    pointer('pointerleave', harness.trigger.value!, branch)
+    vi.advanceTimersByTime(1000)
+    expect(harness.close).not.toHaveBeenCalled()
+  })
 })

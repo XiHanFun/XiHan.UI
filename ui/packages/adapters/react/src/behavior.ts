@@ -104,6 +104,7 @@ export function useHoverIntent(options: UseHoverIntentOptions): void {
     const stop = trackHoverIntent({
       trigger,
       getContentEl: () => latest.current.getContentEl(),
+      getHoverBranches: () => latest.current.getHoverBranches?.() ?? [],
       openDelay: options.openDelay,
       closeDelay: options.closeDelay,
       buffer: options.buffer,

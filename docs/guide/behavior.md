@@ -199,7 +199,7 @@ useHoverIntent({
 
 :::
 
-Vue 与 React 包装在 DOM 提交后解析 `getTriggerEl()`：节点为 `null` 时表示这一帧没有绑定目标，旧绑定会立即释放；节点重新出现、换代或三个计时参数变化时自动重建。Vue 的 `getContentEl` 与意图回调读取当前响应式选项，React 读取最近一次已提交选项；浮层内容或普通回调换代都不会取消正在进行的安全三角会话。两端包装目前只转交 `getContentEl`、三个计时参数与两个意图回调，选项里的 `getHoverBranches` 不会传到 core；需要多级悬停树时直接用 core 的 `trackHoverIntent`。
+Vue 与 React 包装在 DOM 提交后解析 `getTriggerEl()`：节点为 `null` 时表示这一帧没有绑定目标，旧绑定会立即释放；节点重新出现、换代或三个计时参数变化时自动重建。Vue 的 `getContentEl`、`getHoverBranches` 与意图回调读取当前响应式选项，React 读取最近一次已提交选项；浮层内容、悬停分支或普通回调换代都不会取消正在进行的安全三角会话。
 
 `useStickToBottom` 除状态外还返回句柄上的两个动作，回到底部按钮使用的是前者：
 
@@ -219,7 +219,7 @@ Vue 的 `state` 是 ref，React 直接给值（`state?.atBottom`）。两个 get
 
 - Vue 的 `useHoverIntent` 到 mounted 后才读取模板 ref，并持续观察 trigger 与三个计时参数；trigger 暂时为 `null` 时释放旧绑定，节点重新出现后再建立。选项对象本身也可传 ref 或 getter；显式类型使用该子入口的 `UseHoverIntentOptions`。
 - Vue 的 `useScrollLock` 在组件 mounted 后才读取模板 ref，并以 post watcher 跟随 active；释放时先清本地句柄，清理抛错后再次激活仍可建立。active 为真期间不因配置对象更新重锁，关闭再开启才读取新配置。
-- React 的 `useHoverIntent` 在布局提交期读取 `getTriggerEl()`，因此已渲染元素的 ref 已就位，下一次指针输入不会落在旧节点上；本次提交未渲染 trigger 时释放绑定，节点更替或 `openDelay`、`closeDelay`、`buffer` 改变时重建。content getter 和两个意图回调只更新已提交引用，不会因普通闭包更替取消挂起的计时。需要显式标注选项时，从这个子入口导入 `UseHoverIntentOptions`，不借用 core 的元素快照类型。
+- React 的 `useHoverIntent` 在布局提交期读取 `getTriggerEl()`，因此已渲染元素的 ref 已就位，下一次指针输入不会落在旧节点上；本次提交未渲染 trigger 时释放绑定，节点更替或 `openDelay`、`closeDelay`、`buffer` 改变时重建。content getter、悬停分支 getter 和两个意图回调只更新已提交引用，不会因普通闭包更替取消挂起的计时。需要显式标注选项时，从这个子入口导入 `UseHoverIntentOptions`，不借用 core 的元素快照类型。
 - React 的 `useScrollLock` 在布局 effect 中加锁，首帧绘制前就生效，服务端不执行 DOM 副作用。锁跟随 active 而不是配置对象身份；关闭再开启时读取最新配置，StrictMode 清理与重建保持一致。
 
 :::

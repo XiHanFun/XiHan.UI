@@ -11,6 +11,7 @@ interface HarnessProps extends Pick<UseHoverIntentOptions, 'openDelay' | 'closeD
   visible?: boolean
   nodeKey?: number
   content?: HTMLElement | null
+  branches?: readonly HTMLElement[]
   externalTrigger?: HTMLElement
   onOpenIntent: () => void
   onCloseIntent?: () => void
@@ -33,6 +34,7 @@ function Harness(props: HarnessProps): ReactElement | null {
   useHoverIntent({
     getTriggerEl: () => props.externalTrigger ?? trigger.current,
     getContentEl: () => props.content ?? null,
+    getHoverBranches: props.branches === undefined ? undefined : () => props.branches!,
     openDelay: props.openDelay,
     closeDelay: props.closeDelay,
     buffer: props.buffer,
@@ -202,5 +204,17 @@ describe('useHoverIntent 的 React 提交生命周期', () => {
     root = null
     await act(async () => vi.advanceTimersByTime(100))
     expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it('getHoverBranches 交给内核：从触发器直接移进 Portal 出去的分支不算离开', async () => {
+    const close = vi.fn()
+    const content = document.createElement('div')
+    const branch = document.createElement('div')
+    document.body.append(content, branch)
+    await render(<Harness content={content} branches={[branch]} onOpenIntent={() => {}} onCloseIntent={close} />)
+
+    pointer('pointerleave', trigger(), branch)
+    await act(async () => vi.advanceTimersByTime(1000))
+    expect(close).not.toHaveBeenCalled()
   })
 })

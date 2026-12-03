@@ -107,6 +107,7 @@ export function useHoverIntent(options: MaybeRefOrGetter<UseHoverIntentOptions>)
         stopTracking = trackHoverIntent({
           trigger,
           getContentEl: () => readOptions().getContentEl(),
+          getHoverBranches: () => readOptions().getHoverBranches?.() ?? [],
           openDelay: current.openDelay,
           closeDelay: current.closeDelay,
           buffer: current.buffer,
