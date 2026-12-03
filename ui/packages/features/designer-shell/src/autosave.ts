@@ -48,7 +48,7 @@ export interface DesignerAutosaveOptions {
 
 /** 一台设计器的自动保存。 */
 export interface DesignerAutosave {
-  /** 模板或保存状态变了时调：有未保存的修改且开着自动保存，停手一会儿存一份；变干净了删掉草稿；关着时不存也不删。 */
+  /** 模板或保存状态变了时调：有未保存的修改时，开着自动保存就停手一会儿存一份，关着不存也不删；变干净了删掉草稿，开关与否都删。 */
   readonly changed: (dirty: boolean) => void
   /**
    * 载入了一份模板时调：同一个草稿键下有和它不一样的草稿就问恢复还是丢弃，恢复交给 restore、丢弃即删；一样就悄悄删掉。

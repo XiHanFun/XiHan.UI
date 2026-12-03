@@ -33,7 +33,7 @@ export interface DesignerTourStep<Ctx = unknown> {
   readonly description: string | ((context: Ctx) => string)
   /** 浮层相对目标的首选位置。 */
   readonly placement?: Placement
-  /** 排序：designer-shell 的通用步骤 0–90，各款 100 起，扩展 200 起；同值按登记顺序。 */
+  /** 排序，缺省 0：designer-shell 的通用步骤占 0–60，设置那一步是 900、排在最后；各款 100 起，扩展 200 起；同值按登记顺序。 */
   readonly order?: number
   /** 返回 false 时跳过，如只读模式下的编辑步骤。目标面板隐藏时零件自己跳过，不用写在这里。 */
   readonly when?: (context: Ctx) => boolean

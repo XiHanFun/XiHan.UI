@@ -5,7 +5,7 @@
 
 // designer-shell 内置的命令：保存、开关外框的面板、显示或隐藏所有面板、还原面板显隐、恢复默认布局、拖动工具、
 // 打开设置对话框（及它的快捷键页、关于页）、打开各款文档站的帮助页、打开导入字段对话框、打开 JSON 编辑框、开始新手引导、
-// 显示或隐藏工具栏、状态栏与菜单栏，以及每块面板一条的开关命令。文案取 xh-designer-commands 那一桶，图标由各款从 @xihan-ui/icons 传入；
+// 显示或隐藏工具栏与状态栏，以及每块面板一条的开关命令。文案取 xh-designer-commands 那一桶，图标由各款从 @xihan-ui/icons 传入；
 // 各款把它们并进自己的内置扩展，缺省落在菜单栏的各张菜单里，面板与拖动也上工具栏。
 
 import type { IconRecord } from '@xihan-ui/core'
@@ -79,7 +79,7 @@ export interface DesignerShellCommandsOptions<Ctx> {
     readonly change: (context: Ctx, key: string, value: JsonValue) => void
     readonly policy?: (context: Ctx) => DesignerSettingsPolicy | undefined
   }
-  /** 各命令的图标，键是命令 id。 */
+  /** 各命令的图标，键是 DESIGNER_SHELL_COMMANDS 里的键名（如 panelsToggleAll），不是命令 id。 */
   readonly icons?: Readonly<Partial<Record<keyof typeof DESIGNER_SHELL_COMMANDS, IconRecord>>>
 }
 
