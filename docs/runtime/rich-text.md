@@ -123,7 +123,7 @@ type RichTextAlign = "left" | "center" | "right" | "justify";
 | `color` | `#RGB`、`#RGBA`、`#RRGGBB`、`#RRGGBBAA` | `span` 的 `color` |
 | `background` | 同上 | `span` 的 `background-color` |
 | `fontSize` | 1 至 500 的数，单位 pt | `span` 的 `font-size`，如 `10.5pt` |
-| `fontFamily` | 非空、不超过 200 个字符、不含控制字符 | `span` 的 `font-family` |
+| `fontFamily` | 不超过 200 个字符的字体栈：逗号分隔的每一项都不空，只含字母、数字、空格与 `-`、`_`、`.`、`+`，可以整项包在一对引号里 | `span` 的 `font-family` |
 | `link` | 过了 `toSafeLinkHref` 的地址：`http`、`https`、`mailto`、`tel` 与不带协议的相对地址 | 带 `href` 的 `a` |
 
 一段文字落到标签时，从外到内依次是链接、上下标、粗体、斜体、下划线、删除线，最内层是带 style 的 `span`；没有任何样式时只有文字。不合法的值在写出与渲染时跳过。
@@ -134,7 +134,7 @@ type RichTextAlign = "left" | "center" | "right" | "justify";
 | --- | --- | --- |
 | `isRichColor(value)` | 是否为模型认的颜色 | `"#fff"`、`"#FFFFFF80"` 是；`"red"`、`"rgb(0,0,0)"` 不是 |
 | `isRichFontSize(value)` | 是否为 1 至 500 之间的有限数 | `12` 是；`0.5`、`501` 不是 |
-| `isRichFontFamily(value)` | 是否为可用的字体名 | `"宋体"` 是；`" "`、含控制字符的不是 |
+| `isRichFontFamily(value)` | 是否为可用的字体名 | `"宋体"`、`'SimSun, "Song", monospace'` 是；`" "`、`"Arial;"`、`"Font (Bold)"`、`"Arial,"` 不是 |
 | `isRichAlign(value)` | 是否为对齐取值 | `"justify"` 是；`"start"` 不是 |
 | `parseCssColor(text)` | CSS 颜色换成模型颜色：十六进制原样返回，基本色名与 `rgb()` / `rgba()` 换成大写十六进制，透明度小于 1 时带两位透明度；认不出返回 `undefined` | `"red"` → `"#FF0000"`，`"rgba(255 0 0 / 50%)"` → `"#FF000080"`，`"hsl(0 100% 50%)"` → `undefined` |
 | `parseCssFontSize(text)` | CSS 字号换成 pt：只认 `px`（乘 0.75）与 `pt`，保留两位小数，超出 1 至 500 返回 `undefined` | `"16px"` → `12`，`"1.5em"` → `undefined`，`"1000px"` → `undefined` |
@@ -189,7 +189,7 @@ type RichTextAlign = "left" | "center" | "right" | "justify";
 | `mark` | `background`：取 `data-color`，认不出或没有时是 `#FFFF00` |
 | `code`、`kbd`、`samp`、`tt` | 外层没给字体时 `fontFamily: "monospace"` |
 | `a` | `link`：`href` 过了 `toSafeLinkHref` 才留（处理后的地址，首尾空白已去掉）；没过的只留文字，记一条 `link`，名字是协议名 |
-| `font` | `color` 换成模型颜色（认不出记一条 `style`）；`face` 是可用的字体名时记进 `fontFamily` |
+| `font` | `color` 换成模型颜色（认不出记一条 `style`）；`face` 是可用的字体名时记进 `fontFamily`，不是时记一条 `style`，名字是 `font-family` |
 | `span data-field="路径"` | 行内字段；`data-format` 是普通对象的 JSON 时记进 `format`，否则省略；路径为空白时当普通 `span` |
 | `span`、`abbr`、`time`、`label`、`data`、`bdi`、`bdo`、`nobr` | 去掉标签、保留文字，不记录 |
 | 其他不认识的标签 | 去掉标签、保留文字，记一条 `element` |
@@ -323,6 +323,7 @@ checkRichTextDocument({
 
 - 文字与属性值都转义 `&`、`<`、`>`、`"`、`'`；只用解析器认得的标签：`p`、`h1`–`h3`、`ul`、`ol`、`li`、`hr`、`br`、`a`、`sup`、`sub`、`strong`、`em`、`u`、`s`、`span`。
 - 对齐写成块上的 `style="text-align: …"`；有序列表的 `start` 不是 1 时写 `start` 属性，无序列表不写。
+- 块上的取值先判定再写，与渲染一致：对齐不是 `left`、`center`、`right`、`justify` 时不写，`start` 不是整数时不写，标题级别不是 1 至 3 的整块跳过。没先检查的模型也写不出作者没给的元素、属性或样式声明。
 - 行内字段写成 `<span data-field="路径" data-format="…">路径</span>`，`data-format` 是格式说明的 JSON。
 
 ```ts
@@ -474,7 +475,7 @@ export default function RichTextView({ model, data }: RichTextViewProps): ReactN
 ## 大型项目建议
 
 - **服务端是权威。** `./rich-text` 不依赖 DOM，Node.js 后端保存前直接跑 `checkRichTextDocument`，不信任前端送来的 JSON。接口层再限制请求体大小：模型本身没有长度与块数上限。
-- **字体名走白名单。** `isRichFontFamily` 只查非空、长度与控制字符，不判断字体是否存在。打印与导出要在别的机器上还原字体，宿主应把 `fontFamily` 限定在自己的字体清单里，保存时校验。
+- **字体名限定在自己的字体清单里。** `isRichFontFamily` 只查字体栈的字符与形状，不判断字体是否存在。打印与导出要在别的机器上还原字体，宿主应把 `fontFamily` 限定在自己的字体清单里，保存时校验。
 - **字段路径对着数据模型校验。** 检查只保证 `field` 非空、`format` 是普通对象；路径是否存在、格式说明是否合法由宿主校验。
 
 下面这段校验在检查之后再查字体与字段，可以前后端共用：
