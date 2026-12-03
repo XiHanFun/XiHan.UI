@@ -1,7 +1,7 @@
 // checkRichTextDocument、serializeRichTextHtml 与 richTextPlainText：问题码与路径、转义与往返、纯文字。
 import type { RichTextDocument } from '../src/rich-text'
 import { describe, expect, it } from 'vitest'
-import { checkRichTextDocument, parseRichTextHtml, richTextPlainText, serializeRichTextHtml } from '../src/rich-text'
+import { checkRichTextDocument, isRichFontFamily, parseRichTextHtml, richTextPlainText, serializeRichTextHtml } from '../src/rich-text'
 
 const sample: RichTextDocument = {
   blocks: [
@@ -91,9 +91,37 @@ describe('serializeRichTextHtml', () => {
   it('文字与属性值都转义，样式与链接只写合法的值', () => {
     const html = serializeRichTextHtml({ blocks: [{ type: 'paragraph', runs: [
       { type: 'text', text: '<script>alert(1)</script>' },
-      { type: 'text', text: 'x', marks: { link: 'javascript:alert(1)', color: 'red', fontFamily: 'A"B' } },
+      { type: 'text', text: 'x', marks: { link: 'javascript:alert(1)', color: 'red', fontFamily: '"Song", serif' } },
     ] }] })
-    expect(html).toBe('<p>&lt;script&gt;alert(1)&lt;/script&gt;<span style="font-family: A&quot;B">x</span></p>')
+    expect(html).toBe('<p>&lt;script&gt;alert(1)&lt;/script&gt;<span style="font-family: &quot;Song&quot;, serif">x</span></p>')
+  })
+
+  it('字体名带 CSS 语法字符时不写出，style 里不会多出作者没给的声明', () => {
+    const unsafe = [
+      'Arial; position: fixed; inset: 0',
+      'Arial} p{color: red',
+      'Arial{',
+      '\\3b position: fixed',
+      'Arial"; position: fixed',
+      'A"B',
+      '\'Arial',
+      'Arial /* x',
+      'url(x)',
+      'Arial !important',
+    ]
+    for (const fontFamily of unsafe) {
+      expect(isRichFontFamily(fontFamily), fontFamily).toBe(false)
+      const document = { blocks: [{ type: 'paragraph', runs: [{ type: 'text', text: 'x', marks: { color: '#C00', fontFamily } }] }] } as const
+      expect(serializeRichTextHtml(document), fontFamily).toBe('<p><span style="color: #C00">x</span></p>')
+      expect(checkRichTextDocument(document), fontFamily).toEqual([{ code: 'invalid-value', path: ['blocks', 0, 'runs', 0, 'marks', 'fontFamily'] }])
+    }
+  })
+
+  it('字体名可以是带引号的字体栈，空项与只有引号的不行', () => {
+    for (const fontFamily of ['SimSun', '"Microsoft YaHei", 微软雅黑, sans-serif', '\'Times New Roman\', serif', '-apple-system, "Segoe UI"', 'FangSong_GB2312', 'Alibaba PuHuiTi 3.0', 'M+ 1p'])
+      expect(isRichFontFamily(fontFamily), fontFamily).toBe(true)
+    for (const fontFamily of ['Arial,', ', Arial', '""', '\' \'', '"Arial\''])
+      expect(isRichFontFamily(fontFamily), fontFamily).toBe(false)
   })
 
   it('写出的 HTML 读回得到同一份模型', () => {

@@ -151,6 +151,12 @@ describe('parseRichTextHtml', () => {
     ] })
   })
 
+  it('不合法的字体名丢掉并记入丢弃清单', () => {
+    const { document, dropped } = parseRichTextHtml('<p><font face="Arial; position: fixed; inset: 0">甲</font><span style="font-family: Arial\\3b position: fixed">乙</span></p>')
+    expect(document.blocks).toEqual([{ type: 'paragraph', runs: [{ type: 'text', text: '甲乙' }] }])
+    expect(dropped).toEqual([{ kind: 'style', name: 'font-family', count: 2 }])
+  })
+
   it('空串与只有空白的 HTML 得到空文档', () => {
     expect(parseRichTextHtml('').document).toEqual({ blocks: [] })
     expect(parseRichTextHtml('  \n ').document).toEqual({ blocks: [] })

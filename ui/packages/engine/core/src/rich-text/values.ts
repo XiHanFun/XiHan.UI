@@ -12,6 +12,8 @@ import { RICH_TEXT_ALIGNS, RICH_TEXT_FONT_SIZE_RANGE } from './types'
 const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const RGB_COLOR = /^rgba?\(([^)]*)\)$/i
 const CSS_LENGTH = /^(\d+(?:\.\d+)?|\.\d+)(px|pt)$/i
+/** 字体栈认的字符：字母、组合记号、数字、空格与 `-`、`_`、`.`、`+`，加上分项的逗号与包住一项的引号。 */
+const FONT_FAMILY_CHARS = /^[\p{L}\p{M}\p{N} ._+,"'-]+$/u
 
 /** 基本色名到十六进制。 */
 const NAMED_COLORS: Readonly<Record<string, string>> = {
@@ -48,10 +50,20 @@ export function isRichFontSize(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= RICH_TEXT_FONT_SIZE_RANGE.min && value <= RICH_TEXT_FONT_SIZE_RANGE.max
 }
 
-/** 是否为可用的字体名：非空、不超长、不含控制字符。 */
+/** 字体栈的一项：去掉首尾空格后不空，引号只能成对包住整项。 */
+function isFontFamilyItem(item: string): boolean {
+  const text = item.trim()
+  const quote = text[0]
+  const name = (quote === '"' || quote === '\'') && text.length > 1 && text.endsWith(quote) ? text.slice(1, -1) : text
+  return name.trim() !== '' && !name.includes('"') && !name.includes('\'')
+}
+
+/**
+ * 是否为可用的字体名：不超长的字体栈，逗号分隔的每一项都不空，只含字母、组合记号、数字、空格与 `-`、`_`、`.`、`+`，
+ * 可以整项包在一对引号里。分号、冒号、花括号、圆括号、反斜杠、`/`、`!` 与落单的引号都不认，写进 `style` 不会多出别的声明。
+ */
 export function isRichFontFamily(value: unknown): value is string {
-  // eslint-disable-next-line no-control-regex -- 判定的就是控制字符
-  return typeof value === 'string' && value.trim() !== '' && value.length <= RICH_TEXT_FONT_FAMILY_MAX && !/[\u0000-\u001F\u007F]/.test(value)
+  return typeof value === 'string' && value.length <= RICH_TEXT_FONT_FAMILY_MAX && FONT_FAMILY_CHARS.test(value) && value.split(',').every(isFontFamilyItem)
 }
 
 /** 是否为对齐取值。 */

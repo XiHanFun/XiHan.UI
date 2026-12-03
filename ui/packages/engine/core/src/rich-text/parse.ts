@@ -349,8 +349,12 @@ function marksOf(node: ElementNode, base: RichMarks, reporter: Reporter): RichMa
           marks.color = parsed
       }
       const face = node.attrs.get('face')
-      if (face !== undefined && isRichFontFamily(face))
-        marks.fontFamily = face.trim()
+      if (face !== undefined) {
+        if (isRichFontFamily(face))
+          marks.fontFamily = face.trim()
+        else
+          reporter.add('style', 'font-family')
+      }
       break
     }
   }
