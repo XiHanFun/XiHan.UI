@@ -48,7 +48,7 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 
 ---
 
-## 一、JS / TS 导出面
+## JS / TS 导出面
 
 23 个包中 23 个出 JS 或类型入口，共 71 个带类型的入口。
 
@@ -97,7 +97,7 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 
 ---
 
-## 二、解剖属性（`data-scope` / `data-part`）
+## 解剖属性（`data-scope` / `data-part`）
 
 这是更换皮肤时最核心的一组名字，也是 Web Components 使用者手写 HTML 时书写的字符串。
 
@@ -123,7 +123,7 @@ XiHan.UI 的公开面横跨五种介质：替换自带皮肤、手写 Light DOM 
 
 ---
 
-## 三、`data-*` 状态属性
+## `data-*` 状态属性
 
 `connect` 一共产出 328 个不同的 `data-*` 属性名、2260 条「组件 × 属性」配对。分两类。
 
@@ -180,7 +180,7 @@ brand  neutral  success  warning  danger  info
 
 ---
 
-## 四、CSS 自定义属性与 `@layer`
+## CSS 自定义属性与 `@layer`
 
 ### 受约束
 
@@ -211,7 +211,7 @@ brand  neutral  success  warning  danger  info
 
 ---
 
-## 五、自定义元素与 attribute
+## 自定义元素与 attribute
 
 | 类别 | 数量 | 档位 |
 | --- | --- | --- |
@@ -250,7 +250,7 @@ brand  neutral  success  warning  danger  info
 
 ---
 
-## 六、什么算破坏性变更
+## 什么算破坏性变更
 
 正例（major）与反例（minor / patch）对照，按介质各举数条。
 
@@ -299,7 +299,7 @@ brand  neutral  success  warning  danger  info
 | `xh-notification.create()` 从返回 `string` 改成返回对象 | 给 `xh-form` 新增一个方法 |
 | 把某个可选 part 提升为 `requiredParts` | 新增一个可选 part |
 
-### 支持面
+### 支持面的增减
 
 | 算破坏 | 不算破坏 |
 | --- | --- |
@@ -310,7 +310,7 @@ brand  neutral  success  warning  danger  info
 
 ---
 
-## 七、移除流程
+## 移除流程
 
 本库不设废弃期，也不保留兼容层。改名直接改，删除直接删：不为旧写法保留别名、不把旧名放入兜底链、不在源码中标注 `@deprecated` 延长存续。在一个 major 中读到的名字就是当时唯一存在的名字。
 
@@ -320,7 +320,7 @@ brand  neutral  success  warning  danger  info
 
 ---
 
-## 八、支持面
+## 支持面
 
 收窄支持面按破坏性变更处理，放宽随时可以。
 
@@ -383,7 +383,7 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 
 ---
 
-## 九、包的稳定性分级
+## 包的稳定性分级
 
 锁步发版意味着版本号不反映稳定性，因此单独列表。
 

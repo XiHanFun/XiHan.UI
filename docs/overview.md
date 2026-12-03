@@ -119,7 +119,7 @@ XiHan.UI/
 | 位置 | 选型 |
 | --- | --- |
 | 语言 | TypeScript |
-| 支持面 | Node、模块格式与浏览器硬底线见[版本与兼容性政策 · 支持面](./guide/versioning#八、支持面) |
+| 支持面 | Node、模块格式与浏览器硬底线见[版本与兼容性政策 · 支持面](./guide/versioning#支持面) |
 | 构建 | tsdown（库包）+ turbo（任务编排） |
 | 样式 | 原生 CSS，`@layer` 分层，`oklch` 色彩空间，无预处理器 |
 | 测试 | vitest（jsdom）+ Playwright（真实 Chromium） |

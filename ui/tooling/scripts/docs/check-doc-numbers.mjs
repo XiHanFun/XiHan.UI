@@ -1418,7 +1418,7 @@ const TABLE = [
 
   // 名单式登记：正文抄的是一整份清单，第四项把捕获到的那段归一成与真值同形的串再比
   ['docs/guide/diagnostics.md', /```ts\nexport const DIAGNOSTIC_CODES = \{\n([\s\S]*?)\n\};?\n```/, '诊断码名单', codePairs],
-  ['docs/guide/versioning.md', /## 九、包的稳定性分级\n([\s\S]*?)\n---\n/, '分级表覆盖的包名单', tabledPackageNames],
+  ['docs/guide/versioning.md', /## 包的稳定性分级\n([\s\S]*?)\n---\n/, '分级表覆盖的包名单', tabledPackageNames],
 
   // 稳定性分级表里的规模数：与上面同名的数各自登记过，这两张表是第二处抄写
   ['docs/guide/versioning.md', /\| Vue 组合式函数 `use<家族>` \| (\d+) \|/, 'Vue家族组合式函数数'],
