@@ -29,7 +29,7 @@ defineXhElements();
 ```ts
 import { defineXhElements } from "@xihan-ui/web-components/define";
 
-defineXhElements(); // 注册全部 152 个 xh-* 元素
+defineXhElements(); // 注册全部 xh-* 元素
 ```
 
 主入口的 `import` 本身不注册，必须显式调用这一行。注册是幂等的：同版本重复调用直接返回；同标签不同版本，或标签已被非 XiHan.UI 代码占用，都会抛错而不是静默覆盖。无 `customElements` 的环境（SSR）静默跳过。
@@ -201,7 +201,7 @@ document.querySelector("xh-dialog")!.addEventListener("open-change", (event) => 
 
 ## 自定义元素清单
 
-包内附带 `custom-elements.json`（CEM 格式），包含 152 个元素的标签名、属性、事件、CSS part 与 CSS 自定义属性（`cssProperties`）。清单经 `@xihan-ui/web-components/custom-elements.json` 导出，`package.json` 的 `customElements` 字段也指向它；编辑器与框架的自定义元素支持可以直接读取它获得补全与类型提示。清单随构建生成，与元素同版，门禁核对注册表里的每个标签在清单里都有一条声明。
+包内附带 `custom-elements.json`（CEM 格式），包含每个元素的标签名、属性、事件、CSS part 与 CSS 自定义属性（`cssProperties`）。清单经 `@xihan-ui/web-components/custom-elements.json` 导出，`package.json` 的 `customElements` 字段也指向它；编辑器与框架的自定义元素支持可以直接读取它获得补全与类型提示。清单随构建生成，与元素同版，门禁核对注册表里的每个标签在清单里都有一条声明。
 
 ## 子入口一览
 

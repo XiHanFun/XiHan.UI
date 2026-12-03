@@ -279,13 +279,6 @@ const truth = {
       return (src.match(/^ {2}'xh-[a-z0-9-]+': Xh\w+,$/gm) ?? []).length
     },
   },
-  CEM元素数: {
-    how: 'custom-elements.json 里带 tagName 的声明数',
-    async value() {
-      const cem = JSON.parse(await read('packages/adapters/web-components/custom-elements.json'))
-      return cem.modules.flatMap(m => m.declarations ?? []).filter(d => d.tagName).length
-    },
-  },
   公开包数: {
     how: 'packages/*/* 里 private 不为 true 的 package.json 数',
     async value() {
@@ -1370,8 +1363,6 @@ const TABLE = [
 
   ['docs/guide/machine.md', /(\d+) 个状态机中的 `track`/, '用track的机器数'],
   ['docs/guide/machine.md', /(\d+) 个 `watch` 块会全部静默失效/, '带watch块的机器数'],
-  ['docs/adapters/web-components.md', /注册全部 (\d+) 个 xh-\* 元素/, '自定义元素数'],
-  ['docs/adapters/web-components.md', /（CEM 格式），包含 (\d+) 个元素的标签名/, 'CEM元素数'],
 
   ['docs/npm-package-dependency.md', /每份皮肤一条 CSS，共 (\d+) 条/, '皮肤份数'],
   ['docs/npm-package-dependency.md', /（(\d+) 份组件皮肤/, '组件皮肤份数'],
