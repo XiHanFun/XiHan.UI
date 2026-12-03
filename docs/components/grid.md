@@ -141,9 +141,11 @@ split 画外框与格与格之间的横竖线，跨行跨列的格子里不出�
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/)
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/) 没有与之对应的组件模式。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

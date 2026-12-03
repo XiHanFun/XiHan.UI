@@ -158,9 +158,11 @@ required 写为 data-required，皮肤据此为组标题加星号；星号只是
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)
+键盘行为沿用 HTML 标准里的[原生 `<fieldset>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

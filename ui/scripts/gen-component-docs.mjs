@@ -843,10 +843,114 @@ function scriptedMotion(id) {
   }
 }
 
+// ── 交互模式：由键盘规格表的出处推出组件对应哪种 APG 模式 ─────────────────────────
+
+const APG_PATTERNS = {
+  'accordion': '手风琴（Accordion）',
+  'alert': '警示（Alert）',
+  'breadcrumb': '面包屑（Breadcrumb）',
+  'button': '按钮（Button）',
+  'carousel': '轮播（Carousel）',
+  'checkbox': '复选框（Checkbox）',
+  'combobox': '组合框（Combobox）',
+  'dialog-modal': '模态对话框（Modal Dialog）',
+  'disclosure': '展开收起（Disclosure）',
+  'feed': '信息流（Feed）',
+  'grid': '网格（Grid）',
+  'landmarks': '地标（Landmarks）',
+  'listbox': '列表框（Listbox）',
+  'menu': '菜单与菜单栏（Menu and Menubar）',
+  'menu-button': '菜单按钮（Menu Button）',
+  'menubar': '菜单与菜单栏（Menu and Menubar）',
+  'meter': '计量器（Meter）',
+  'radio': '单选组（Radio Group）',
+  'slider': '滑块（Slider）',
+  'spinbutton': '数值调节钮（Spinbutton）',
+  'switch': '开关（Switch）',
+  'tabs': '标签页（Tabs）',
+  'toolbar': '工具栏（Toolbar）',
+  'tooltip': '工具提示（Tooltip）',
+  'treeview': '树视图（Tree View）',
+  'windowsplitter': '窗口分隔条（Window Splitter）',
+}
+const APG_EXAMPLES = {
+  'dialog-modal/examples/datepicker-dialog': '日期选择对话框',
+  'disclosure/examples/disclosure-navigation': '导航菜单式展开收起',
+  'landmarks/examples/navigation.html': '导航地标',
+}
+const APG_PRACTICES = {
+  'keyboard-interface': '键盘接口（Developing a Keyboard Interface）',
+  'names-and-descriptions': '可访问名称与描述（Providing Accessible Names and Descriptions）',
+  'structural-roles': '结构角色（Structural Roles）',
+}
+const ARIA_TERMS = {
+  'aria-live': '`aria-live` 属性',
+  'dialog': '`dialog` 角色',
+  'progressbar': '`progressbar` 角色',
+  'separator': '`separator` 角色',
+  'status': '`status` 角色',
+}
+const OTHER_SPECS = {
+  'https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission': ['html', '表单的隐式提交'],
+  'https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element': ['html', '原生 `<button>` 元素'],
+  'https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element': ['html', '原生 `<fieldset>` 元素'],
+  'https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search)': ['html', '原生文本与搜索输入框'],
+  'https://www.w3.org/TR/uievents/#event-type-keydown': ['events', 'UI Events 规范的 `keydown` 事件'],
+  'https://www.w3.org/WAI/WCAG21/Techniques/general/G202': ['wcag', 'WCAG 2.1 技术 G202（所有功能都能用键盘操作）'],
+  'https://www.w3.org/WAI/WCAG21/Understanding/keyboard': ['wcag', 'WCAG 2.1 成功准则 2.1.1「键盘」'],
+}
+
+/**
+ * 键盘规格表的 source 换成「交互模式」一句：APG 有对应模式就点名模式，没有就说明依据的是哪份规范。
+ * 新出处不在上面几张表里时报错，补表后再生成，免得页面上出现一条说不清来历的链接。
+ */
+function apgPatternLink(url) {
+  const pattern = /^https:\/\/www\.w3\.org\/WAI\/ARIA\/apg\/patterns\/([a-z-]+)\/(?:#([\w-]+))?$/.exec(url)
+  if (!pattern || !APG_PATTERNS[pattern[1]])
+    return null
+  const section = pattern[2] === 'keyboardinteractionforlayoutgrids' ? '的布局网格一节' : ''
+  return `[${APG_PATTERNS[pattern[1]]}模式${section}](${url})`
+}
+
+function interactionPattern(id, source) {
+  // 一个组件同时取两种模式时，出处里用空格隔开
+  const urls = source.trim().split(/\s+/)
+  const patterns = urls.map(apgPatternLink)
+  if (patterns.every(Boolean))
+    return `键盘与 ARIA 语义以 WAI-ARIA APG 的${patterns.join('与')}为准。`
+  if (urls.length > 1)
+    throw new Error(`${id} 的键盘规格出处有多条，只有全是 APG 模式时才能合写：${source}`)
+  const url = urls[0]
+  const apg = /^https:\/\/www\.w3\.org\/WAI\/ARIA\/apg\/(.*)$/.exec(url)
+  if (apg) {
+    const rest = apg[1]
+    if (rest === '' || rest === 'patterns/')
+      return `[WAI-ARIA APG](${url}) 没有与之对应的组件模式。`
+    const example = /^patterns\/([a-z-]+)\/(examples\/[\w.-]+)\/?(?:#[\w-]+)?$/.exec(rest)
+    const exampleKey = example && `${example[1]}/${example[2]}`
+    if (example && APG_PATTERNS[example[1]] && APG_EXAMPLES[exampleKey])
+      return `键盘与 ARIA 语义以 WAI-ARIA APG ${APG_PATTERNS[example[1]]}模式下的[「${APG_EXAMPLES[exampleKey]}」示例](${url})为准。`
+    const practice = /^practices\/([a-z-]+)\/$/.exec(rest)
+    if (practice && APG_PRACTICES[practice[1]])
+      return `WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[${APG_PRACTICES[practice[1]]}](${url})一节处理。`
+  }
+  const aria = /^https:\/\/www\.w3\.org\/TR\/wai-aria-1\.2\/#([\w-]+)$/.exec(url)
+  if (aria && ARIA_TERMS[aria[1]])
+    return `WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的${ARIA_TERMS[aria[1]]}](${url})为准。`
+  const other = OTHER_SPECS[url]
+  if (other?.[0] === 'html')
+    return `键盘行为沿用 HTML 标准里的[${other[1]}](${url})。`
+  if (other?.[0] === 'wcag')
+    return `WAI-ARIA APG 没有与之对应的组件模式，键盘要求以 [${other[1]}](${url})为准。`
+  if (other?.[0] === 'events')
+    return `键盘行为以 [${other[1]}](${url})为准。`
+  throw new Error(`${id} 的键盘规格出处 ${url} 不认识：在 gen-component-docs.mjs 的交互模式表里补上它对应的模式或规范`)
+}
+
 // ── 人工文案：与组件源码同放，本脚本只负责搬运 ────────────────────────────────
 
 // 允许的小节名。写错的名字直接报错，不会静默丢掉一整段
-const PROSE_SECTIONS = ['何时使用', '何时不用', '标准结构', '特性', '无障碍', '响应式', 'RTL', '组合', '接路由', '最佳实践', '反模式']
+const PROSE_SECTIONS = ['何时使用', '何时不用', '相近组件', '标准结构', '特性', '无障碍', '响应式', 'RTL', '组合', '接路由', '最佳实践', '反模式']
 
 /**
  * <id>.structure.ts 在时返回 anatomy 里不进标准结构的部件（`_STRUCTURE_OMITS`），没有标准结构返回 null。
@@ -1602,7 +1706,7 @@ function renderComponent(entry, category) {
     }
   }
 
-  const guidance = ['何时使用', '何时不用', '特性', '组合', '接路由', '最佳实践', '反模式']
+  const guidance = ['何时使用', '何时不用', '相近组件', '特性', '组合', '接路由', '最佳实践', '反模式']
     .map(title => [title, authored(title)])
     .filter(([, text]) => text)
   if (guidance.length) {
@@ -1726,9 +1830,16 @@ function renderComponent(entry, category) {
 
   push('## 无障碍', '')
 
+  // 交互模式：键盘表与 ARIA 以哪种 APG 模式或哪份规范为准
+  push('### 交互模式', '')
+  push(
+    `${interactionPattern(id, rt.keyboard.source)}`
+    + '什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。',
+    '',
+  )
+
   // 键盘
   push('### 键盘', '')
-  push(`规格出处：[W3C APG](${rt.keyboard.source})`, '')
   if (rt.keyboard.rows.length) {
     push('| 按键 | 生效条件 | 行为 |', '| --- | --- | --- |')
     for (const r of rt.keyboard.rows)

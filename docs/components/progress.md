@@ -224,9 +224,11 @@ buffer 在填充之后画第二段浅色填充，表示已经就绪、还没用�
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/meter/)
+键盘与 ARIA 语义以 WAI-ARIA APG 的[计量器（Meter）模式](https://www.w3.org/WAI/ARIA/apg/patterns/meter/)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 

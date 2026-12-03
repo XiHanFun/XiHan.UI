@@ -169,9 +169,11 @@ variant 设置复制按钮的外观，size 分小、中、大三档
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)
+键盘行为沿用 HTML 标准里的[原生 `<button>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

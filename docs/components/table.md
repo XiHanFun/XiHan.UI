@@ -561,9 +561,11 @@ columns 是列号与列宽的唯一事实源，rows 是行序与行号的唯一�
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)
+键盘与 ARIA 语义以 WAI-ARIA APG 的[网格（Grid）模式](https://www.w3.org/WAI/ARIA/apg/patterns/grid/#keyboardinteraction)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |

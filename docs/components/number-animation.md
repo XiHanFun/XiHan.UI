@@ -164,9 +164,11 @@ locale 决定小数点与分组习惯，formatOptions 交给 Intl.NumberFormat �
 
 ## 无障碍
 
-### 键盘
+### 交互模式
 
-规格出处：[W3C APG](https://www.w3.org/TR/wai-aria-1.2/#status)
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`status` 角色](https://www.w3.org/TR/wai-aria-1.2/#status)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+
+### 键盘
 
 无键盘交互（不接收焦点，或焦点行为完全由原生元素提供）。
 
