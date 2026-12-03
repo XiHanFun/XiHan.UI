@@ -91,6 +91,8 @@ defineXhElements();
 
 :::
 
+TypeScript 开着 `noUncheckedSideEffectImports` 时（Vite 脚手架的 TypeScript 模板缺省开着），只带副作用的 `import "@xihan-ui/styles"` 也要能解析到模块声明，否则类型检查报 TS2882。在项目的类型声明文件里补一行 `declare module "@xihan-ui/styles";`，见[常见问题](./faq#typescript-报-ts2882-找不到样式模块)。
+
 ### Vue
 
 组件按需从主入口取，不需要注册插件（也可以自动引入或全量注册，见 [Vue 适配器 · 注册方式](./adapters/vue#注册方式)）：

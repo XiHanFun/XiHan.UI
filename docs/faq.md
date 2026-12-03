@@ -93,14 +93,17 @@ Tailwind v3 的预检样式是无层的，会压过一切有层声明，改引 `
 
 见[安装与接入 · 服务端渲染](./installation#服务端渲染)与[服务端渲染](/practice/ssr)。
 
-### TypeScript 报找不到 virtual:xihan-ui/styles
+### TypeScript 报 TS2882 找不到样式模块
 
-开了 `noUncheckedSideEffectImports` 时，只带副作用的 import 也要能解析到模块。在项目的类型声明文件里补一行：
+开了 `noUncheckedSideEffectImports` 时（Vite 脚手架的 TypeScript 模板缺省开着），只带副作用的 import 也要能解析到模块声明。`@xihan-ui/styles` 的入口是 CSS 文件，按需注入用的 `virtual:xihan-ui/styles` 是虚拟模块，两者都没有类型声明。在项目的类型声明文件里按用到的那种补一行：
 
 ```ts
 // src/env.d.ts
+declare module "@xihan-ui/styles";
 declare module "virtual:xihan-ui/styles";
 ```
+
+`./app.css` 这类以 `.css` 结尾的路径不受影响，`vite/client` 的类型里已经声明了 `*.css`。
 
 ### 切换品牌为什么没有效果
 
