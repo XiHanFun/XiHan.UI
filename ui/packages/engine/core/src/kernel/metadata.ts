@@ -58,7 +58,7 @@ export const XIHAN_UI_METADATA = Object.freeze({
   /** 框架预发布标识 */
   prerelease: XIHAN_UI_VERSION.prerelease,
   /** 框架描述 */
-  description: '快速、轻量、高效、用心的框架无关跨端组件库。',
+  description: '快速、轻量、高效、用心的框架无关 Headless UI 组件库。',
   /** 框架版权信息 */
   copyright: 'Copyright (c) 2021-Present XiHanFun and contributors.',
   /** 框架作者 */
@@ -155,7 +155,7 @@ export function registerRuntimeHost(name: string, version: string): void {
 /**
  * 锁步版本一致性检查:全部库包同版本是硬承诺(见 docs/guide/versioning.md),混装会
  * 类型对不上甚至运行时挂掉。适配器 dev 启动时拿自身版本与 core 比对,不一致经
- * 诊断通道发一条 warn;版本信息归元数据管,所以与 Framework 一样住在这个模块里。
+ * 诊断通道发一条 warn。
  */
 export function checkLockstepVersion(name: string, version: string, coreVersion: string): void {
   if (version === coreVersion)
@@ -248,8 +248,7 @@ let bannerPrinted = false
 
 /**
  * 是否在适配器启动时把摘要打进浏览器控制台(默认不打)。开关只影响之后的启动,不影响手动 print。
- * 启动横幅归开发者的终端——那一份由 @xihan-ui/core/vite 打,与 Framework 侧
- * 印在应用构造上的那一份对得上。浏览器控制台会被访问者看见,库不默认占。
+ * 启动横幅归开发者的终端,那一份由 @xihan-ui/core/vite 打。
  */
 export function setMetadataAutoPrint(on: boolean): void {
   autoPrint = on

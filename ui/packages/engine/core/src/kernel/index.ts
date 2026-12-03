@@ -68,7 +68,7 @@ export { cachedDateTimeFormat, cachedNumberFormat, cachedRelativeTimeFormat } fr
 // locale 解析链
 export { hostLocale, resolveLocale, XH_FALLBACK_LOCALE } from './locale'
 export { mergeProps, withoutUndefined } from './merge-props'
-// 框架元数据在 ./metadata 子路径:与 Framework 的独立 Metadata 包同理,主入口只留
+// 框架元数据在 ./metadata 子路径,主入口只留
 // 结构原语与 VERSION(见 .size-limit.json 里 core 主入口的棘轮)
 export type { NormalizeProps, PropTypes } from './normalize-props'
 export { createNormalizer, normalizeProps } from './normalize-props'

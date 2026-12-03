@@ -83,7 +83,7 @@ const RESET = '\u001B[0m'
 
 /**
  * HSV 转 RGB，色相 0-360、饱和度与明度 0-1。
- * 与 Framework 侧 ConsoleColorWriter.HsvToRgb 同一套算术。
+ * 分量按 0-255 截断取整。
  */
 function hsvToRgb(hue: number, saturation: number, value: number): [number, number, number] {
   const h = hue / 60
@@ -103,7 +103,7 @@ function hsvToRgb(hue: number, saturation: number, value: number): [number, numb
 }
 
 /**
- * 逐字符横向彩虹，与 Framework 侧 LogHelper.Rainbow 同一套：
+ * 逐字符横向彩虹：
  * 进度取字符在行内的下标除以最长行的长度，色相走 0-300 度——到 300 就停，
  * 再往前会绕回红色、首尾撞色。空格不上色，标志的镂空处不会被染上底噪。
  */
@@ -130,7 +130,7 @@ function rainbow(line: string, width: number, color: boolean): string {
   return painted ? out + RESET : out
 }
 
-/** 整段逐行上色，进度基准取最长的那一行，与 Framework 一致。 */
+/** 整段逐行上色，进度基准取最长的那一行。 */
 function rainbowBlock(text: string, color: boolean): string[] {
   const lines = text.split('\n')
   const width = lines.reduce((max, line) => Math.max(max, line.length), 0)

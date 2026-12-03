@@ -23,9 +23,10 @@ describe('框架元数据', () => {
     expect(m.XIHAN_UI_METADATA.prerelease).toBe(m.XIHAN_UI_VERSION.prerelease)
   })
 
-  it('静态常量与 Framework 侧同源,仓库/文档/许可齐全', () => {
+  it('静态常量齐全：名称、定位、仓库、文档与许可', () => {
     expect(m.XIHAN_UI_METADATA.name).toBe('XiHan.UI')
     expect(m.XIHAN_UI_METADATA.displayName).toBe('曦寒视图组件')
+    expect(m.XIHAN_UI_METADATA.description).toBe('快速、轻量、高效、用心的框架无关 Headless UI 组件库。')
     expect(m.XIHAN_UI_METADATA.author).toBe('XiHanFun and contributors')
     expect(m.XIHAN_UI_METADATA.organizationUrl).toBe('https://github.com/XiHanFun')
     expect(m.XIHAN_UI_METADATA.repositoryUrl).toBe('https://github.com/XiHanFun/XiHan.UI')
