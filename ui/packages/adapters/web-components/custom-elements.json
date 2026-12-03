@@ -22875,7 +22875,7 @@
                 "text": "ElementStructure<XhDialogElement>"
               },
               "static": true,
-              "default": "{ rootless: true, build: host => dialogStructure({ ...(host.triggerText === undefined ? {} : { triggerText: host.triggerText }), ...(host.titleText === undefined ? {} : { title: host.titleText }), ...(host.description === undefined ? {} : { description: host.description }), ...(host.actions === undefined ? {} : { actions: host.actions }), ...(host.confirmText === undefined ? {} : { confirmText: host.confirmText }), ...(host.cancelText === undefined ? {} : { cancelText: host.cancelText }), translations: host.translations, slotted: (name, key) => host.slotted(name, key), }), }"
+              "default": "{ rootless: true, build: host => dialogStructure({ ...(host.triggerText === undefined ? {} : { triggerText: host.triggerText }), ...(host.titleText === undefined ? {} : { title: host.titleText }), ...(host.description === undefined ? {} : { description: host.description }), ...(host.actions === undefined ? {} : { actions: host.actions }), ...(host.confirmText === undefined ? {} : { confirmText: host.confirmText }), ...(host.cancelText === undefined ? {} : { cancelText: host.cancelText }), translations: host.structureTranslations(), slotted: (name, key) => host.slotted(name, key), }), }"
             },
             {
               "kind": "field",
@@ -23108,6 +23108,17 @@
                   "text": "Partial<DialogSchema['props']>"
                 }
               }
+            },
+            {
+              "kind": "method",
+              "name": "structureTranslations",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "DialogSchema['props']['translations']"
+                }
+              },
+              "description": "标准结构里两颗钮的缺省文字：作者写在元素上的那份并上全局配置里这一桶。"
             },
             {
               "kind": "method",
@@ -24435,7 +24446,7 @@
                 "text": "ElementStructure<XhDrawerElement>"
               },
               "static": true,
-              "default": "{ build: host => drawerStructure({ ...(host.triggerText === undefined ? {} : { triggerText: host.triggerText }), ...(host.titleText === undefined ? {} : { title: host.titleText }), ...(host.description === undefined ? {} : { description: host.description }), ...(host.actions === undefined ? {} : { actions: host.actions }), ...(host.confirmText === undefined ? {} : { confirmText: host.confirmText }), ...(host.cancelText === undefined ? {} : { cancelText: host.cancelText }), ...(host.resizable === undefined ? {} : { resizable: host.resizable }), translations: host.translations, slotted: (name, key) => host.slotted(name, key), }), }"
+              "default": "{ build: host => drawerStructure({ ...(host.triggerText === undefined ? {} : { triggerText: host.triggerText }), ...(host.titleText === undefined ? {} : { title: host.titleText }), ...(host.description === undefined ? {} : { description: host.description }), ...(host.actions === undefined ? {} : { actions: host.actions }), ...(host.confirmText === undefined ? {} : { confirmText: host.confirmText }), ...(host.cancelText === undefined ? {} : { cancelText: host.cancelText }), ...(host.resizable === undefined ? {} : { resizable: host.resizable }), translations: host.structureTranslations(), slotted: (name, key) => host.slotted(name, key), }), }"
             },
             {
               "kind": "field",
@@ -24722,6 +24733,17 @@
                   "text": "boolean"
                 }
               }
+            },
+            {
+              "kind": "method",
+              "name": "structureTranslations",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "DrawerSchema['props']['translations']"
+                }
+              },
+              "description": "标准结构里两颗钮的缺省文字：作者写在元素上的那份并上全局配置里这一桶。"
             },
             {
               "kind": "method",

@@ -6,6 +6,7 @@
 import type { DiagnosticRecord } from '@xihan-ui/core'
 import { onDiagnostic } from '@xihan-ui/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setXhConfig } from '../src/config'
 import { defineXhElements } from '../src/define'
 
 defineXhElements()
@@ -20,6 +21,7 @@ interface PanelHost extends HTMLElement {
 const stops: Array<() => void> = []
 afterEach(() => {
   while (stops.length) stops.pop()!()
+  setXhConfig({})
   document.body.replaceChildren()
 })
 
@@ -144,5 +146,23 @@ describe('xh-drawer 生成结构', () => {
     expect(partsOf(part('drawer', 'root')!).slice(0, 1)).toEqual(['trigger'])
     expect(partsOf(part('drawer', 'content')!)).toEqual(['header', 'body', 'footer', 'close-trigger', 'resize-trigger'])
     expect(partsOf(part('drawer', 'footer')!)).toEqual(['cancel-trigger', 'confirm-trigger'])
+  })
+})
+
+describe('标准结构两颗钮的缺省文字跟随全局配置', () => {
+  it.each(['xh-dialog', 'xh-drawer'] as const)('%s 取全局语言包这一桶，元素上的 translations 逐键压过它', async (tag) => {
+    const scope = tag === 'xh-dialog' ? 'dialog' : 'drawer'
+    setXhConfig({ translations: { [scope]: { ok: '确定', cancel: '取消' } } })
+    const el = mount(tag, { 'default-open': '', 'title-text': '标题' })
+    await settle(el)
+    expect(part(scope, 'confirm-trigger')!.textContent).toBe('确定')
+    expect(part(scope, 'cancel-trigger')!.textContent).toBe('取消')
+    el.remove()
+
+    const own = mount(tag, { 'default-open': '', 'title-text': '标题' }) as PanelHost & { translations?: { ok?: string } }
+    own.translations = { ok: '好的' }
+    await settle(own)
+    expect(part(scope, 'confirm-trigger')!.textContent).toBe('好的')
+    expect(part(scope, 'cancel-trigger')!.textContent).toBe('取消')
   })
 })

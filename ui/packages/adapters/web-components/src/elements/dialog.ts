@@ -79,7 +79,7 @@ export class XhDialogElement extends XhModalSurfaceElement<DialogSchema, DialogA
       ...(host.actions === undefined ? {} : { actions: host.actions }),
       ...(host.confirmText === undefined ? {} : { confirmText: host.confirmText }),
       ...(host.cancelText === undefined ? {} : { cancelText: host.cancelText }),
-      translations: host.translations,
+      translations: host.structureTranslations(),
       slotted: (name, key) => host.slotted(name, key),
     }),
   }
@@ -176,6 +176,11 @@ export class XhDialogElement extends XhModalSurfaceElement<DialogSchema, DialogA
       onOpenChange: details => emitEvent<DialogOpenChangeDetails>(this, 'open-change', details),
       onExitComplete: () => emitEvent(this, 'exit-complete'),
     }
+  }
+
+  /** 标准结构里两颗钮的缺省文字：作者写在元素上的那份并上全局配置里这一桶。 */
+  private structureTranslations(): DialogSchema['props']['translations'] {
+    return this.configured('dialog', { translations: this.translations }).translations
   }
 
   protected override connectSurface(svc: Service<DialogSchema>, intents: DialogActionIntents): DialogApi {

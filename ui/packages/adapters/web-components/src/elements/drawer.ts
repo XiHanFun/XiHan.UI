@@ -88,7 +88,7 @@ export class XhDrawerElement extends XhModalSurfaceElement<DrawerSchema, DrawerA
       ...(host.confirmText === undefined ? {} : { confirmText: host.confirmText }),
       ...(host.cancelText === undefined ? {} : { cancelText: host.cancelText }),
       ...(host.resizable === undefined ? {} : { resizable: host.resizable }),
-      translations: host.translations,
+      translations: host.structureTranslations(),
       slotted: (name, key) => host.slotted(name, key),
     }),
   }
@@ -203,6 +203,11 @@ export class XhDrawerElement extends XhModalSurfaceElement<DrawerSchema, DrawerA
 
   protected override isContained(): boolean {
     return this.contained === true
+  }
+
+  /** 标准结构里两颗钮的缺省文字：作者写在元素上的那份并上全局配置里这一桶。 */
+  private structureTranslations(): DrawerSchema['props']['translations'] {
+    return this.configured('drawer', { translations: this.translations }).translations
   }
 
   protected override connectSurface(svc: Service<DrawerSchema>, intents: DialogActionIntents): DrawerApi {
