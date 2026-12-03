@@ -1,6 +1,7 @@
 // 外框在窄屏（视口窄于 --xh-breakpoint-md）下：中间一列占满整行，左右两侧的区收进从两边滑出的抽屉，缺省收着；
 // togglePanel（「面板」菜单）开关抽屉、同时只开一侧，不改布局；面板头的「×」与 Esc 收起抽屉；浮出的面板按停靠收在抽屉里；视口变宽回到三栏。
 import type { DesignerFrameEventMap, XhDesignerFrameElement } from '../../src'
+import { setXhConfig } from '@xihan-ui/web-components'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { defineDesignerShell } from '../../src'
@@ -151,6 +152,26 @@ describe('<xh-designer-frame> 窄屏（Chromium）', () => {
     finally {
       document.removeEventListener('open-change', capture, true)
       document.removeEventListener('open-change', bubble)
+    }
+  })
+
+  it('抽屉的无障碍名按当前语言把这一侧的面板列成一句', async () => {
+    const outline = document.createElement('div')
+    outline.slot = 'outline'
+    frame.append(outline)
+    frame.regions = [...frame.regions!, { name: 'outline', position: 'end', title: 'Outline' }]
+    setXhConfig({ locale: 'en-US' })
+    try {
+      frame.togglePanel('properties')
+      await until(() => inPlace('properties'))
+      const content = region('properties').closest('[data-scope="drawer"][data-part="content"]')!
+      expect(content.getAttribute('aria-label')).toBe('属性 and Outline')
+      setXhConfig({ locale: 'zh-CN' })
+      await settle()
+      expect(content.getAttribute('aria-label')).toBe('属性和Outline')
+    }
+    finally {
+      setXhConfig({})
     }
   })
 

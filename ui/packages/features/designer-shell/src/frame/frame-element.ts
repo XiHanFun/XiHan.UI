@@ -561,7 +561,7 @@ export class XhDesignerFrameElement extends XhReactiveElement {
       if (drawer.element.open !== open)
         drawer.element.open = open
       drawer.element.placement = this.#sideOf(position)
-      drawer.content.setAttribute('aria-label', regions.map(region => region.title ?? region.label ?? region.name).join('、'))
+      drawer.content.setAttribute('aria-label', new Intl.ListFormat(this.#config.locale, { type: 'conjunction' }).format(regions.map(region => region.title ?? region.label ?? region.name)))
     }
     this.#watchMenubarCenter(rebuilt)
   }
