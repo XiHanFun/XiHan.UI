@@ -3,8 +3,14 @@
 
 const BARE_KEY = /^[a-z_$][\w$]*$/i
 
-/** 生成头，指回真源。 */
+/** 本包自己 dist 的生成头，指回真源。 */
 export const GENERATED_HEADER = '// 由 build/build-icons.mjs 从 src/svg 生成，勿手改。'
+
+/** 转换器产物的缺省生成头：只标「勿手改」，不指向本包的源码树。 */
+const CODEGEN_HEADER = '// 由 @xihan-ui/icons 的转换器生成，勿手改。'
+
+/** 转换器产物的类型从包入口取；本包自己的 dist 改从同目录的类型副本取。 */
+const CODEGEN_TYPES_FROM = '@xihan-ui/icons'
 
 /** 类型副本头，指回 core 的真源。 */
 export const TYPES_HEADER = '// 由 core 的 icon 类型生成，勿手改。'
@@ -46,22 +52,23 @@ export function exportNameOf(name) {
 }
 
 /** 运行期模块。 */
-export function renderModule(icons) {
-  const lines = [GENERATED_HEADER, '']
+export function renderModule(icons, { header = CODEGEN_HEADER } = {}) {
+  const lines = [header, '']
   for (const { exportName, record } of icons)
     lines.push(`export const ${exportName} = ${recordLiteral(record)}`)
   lines.push('')
   return lines.join('\n')
 }
 
-/** 类型声明。类型从同目录的 types 副本来，包本身零依赖。 */
-export function renderDeclaration(icons) {
+/** 类型声明。类型缺省从包入口引入；本包自己的 dist 传 './types.mjs'，从同目录的副本取，包本身零依赖。 */
+export function renderDeclaration(icons, { header = CODEGEN_HEADER, typesFrom = CODEGEN_TYPES_FROM } = {}) {
+  const from = quote(typesFrom)
   const lines = [
-    GENERATED_HEADER,
+    header,
     '',
-    'import type { IconRecord } from \'./types.mjs\'',
+    `import type { IconRecord } from ${from}`,
     '',
-    'export type { IconNode, IconRecord, IconTag } from \'./types.mjs\'',
+    `export type { IconNode, IconRecord, IconTag } from ${from}`,
     '',
   ]
   for (const { exportName, record } of icons)

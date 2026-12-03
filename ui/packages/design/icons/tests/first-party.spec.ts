@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { buildIconSet, exportNameOf, renderDeclaration, renderModule, renderTypes, TYPES_HEADER } from '../build/index.mjs'
+import { buildIconSet, exportNameOf, GENERATED_HEADER, renderDeclaration, renderModule, renderTypes, TYPES_HEADER } from '../build/index.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const SVG_DIR = join(ROOT, 'src', 'svg')
@@ -391,6 +391,21 @@ describe('产物', () => {
     const dts = renderDeclaration(icons)
     for (const { exportName } of icons)
       expect(dts).toContain(`export declare const ${exportName}: IconRecord`)
+  })
+
+  it('转换器产物缺省从包入口引类型，首行不指向本包的源码树', () => {
+    const dts = renderDeclaration(icons)
+    expect(dts).toContain('import type { IconRecord } from \'@xihan-ui/icons\'')
+    expect(dts).not.toContain('./types.mjs')
+    for (const code of [dts, renderModule(icons)])
+      expect(code).not.toContain(GENERATED_HEADER)
+  })
+
+  it('本包自己的 dist 带本包的生成头，类型从同目录的副本取', () => {
+    const dts = renderDeclaration(icons, { header: GENERATED_HEADER, typesFrom: './types.mjs' })
+    expect(dts.startsWith(`${GENERATED_HEADER}\n`)).toBe(true)
+    expect(dts).toContain('export type { IconNode, IconRecord, IconTag } from \'./types.mjs\'')
+    expect(renderModule(icons, { header: GENERATED_HEADER }).startsWith(`${GENERATED_HEADER}\n`)).toBe(true)
   })
 
   it('类型副本是 core 那份逐字节原文，只在最前面多一行来源说明', async () => {

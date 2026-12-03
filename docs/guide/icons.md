@@ -168,16 +168,7 @@ import { ArrowDownIcon } from "./icons.mjs";
 - 至少转成一枚时写产物，打印「N 枚 → 路径」，跳过的逐条打印文件名与原因，退出码 0。
 - 一枚都没转成时不写任何文件，打印前 5 条原因，退出码 1。
 
-::: warning `--dts` 产物需要一个类型文件
-生成的 `.d.mts` 从同目录的 `./types.mjs` 引入 `IconRecord` 等类型，命令本身不写这个文件。在产物旁边补一份 `types.d.mts`，从包里转出这几个类型：
-
-```ts
-// src/types.d.mts
-export type { IconNode, IconRecord, IconTag } from "@xihan-ui/icons";
-```
-
-生成物首行的注释写的是本包自己的构建来源，不代表你的目录；它只是「勿手改」的标记，重新生成时整份覆盖。
-:::
+生成的 `.d.mts` 从 `@xihan-ui/icons` 引入 `IconRecord` 等类型，并把 `IconNode`、`IconRecord`、`IconTag` 一并转出，所以项目里要装着这个包（只用命令时装成 devDependency 即可）。两份产物首行都是「勿手改」的标记，重新生成时整份覆盖。
 
 ### 在构建脚本里调用
 
@@ -203,8 +194,8 @@ await writeFile("icons.mjs", renderModule(icons));
 | `ingestIconDir(dir, { rename })` | 宽松模式扫目录（`rename` 缺省是 `toIconName`），返回 `{ icons, skipped }`；`icons` 每项是 `{ name, exportName, record, notes }` |
 | `svgToIconRecord(source, name, file?, { lenient })` | 单枚转换，返回 `{ record, notes }`；缺省严格模式，不合规即抛 `IconPipelineError` |
 | `buildIconSet(dir)` | 严格模式扫目录，返回 `IngestedIcon[]`，任何一枚不合规都抛错 |
-| `renderModule(icons)` | 渲染运行期模块源码 |
-| `renderDeclaration(icons)` | 渲染 `.d.mts` 源码（依赖同目录的 `./types.mjs`，见上文） |
+| `renderModule(icons, { header })` | 渲染运行期模块源码；`header` 是首行注释，缺省是「勿手改」标记 |
+| `renderDeclaration(icons, { header, typesFrom })` | 渲染 `.d.mts` 源码；`typesFrom` 是引入类型的模块说明符，缺省 `@xihan-ui/icons` |
 | `recordLiteral(record)` | 单枚记录渲染成对象字面量源码，自己写发射器时用 |
 | `toIconName(input)` | 文件名归一成图标名，归一后为空时返回 `null` |
 | `exportNameOf(name)` | 图标名派生导出名：`arrow-down` → `ArrowDownIcon` |
@@ -283,7 +274,7 @@ export const BrandMarkIcon: IconRecord = {
 
 ## 常见问题
 
-**`--dts` 生成的声明报找不到 `./types.mjs`？** 见上文的提示，在产物旁边补一份 `types.d.mts`。
+**`--dts` 生成的声明报找不到 `@xihan-ui/icons`？** 声明从这个包引入类型，把它装进项目的依赖（devDependency 即可）。
 
 **图标不随文字变色？** 源 SVG 把颜色写死在 `fill="#000"` 一类属性上。转换不会改颜色值，重新导出源图标，或在源里把颜色改成 `currentColor`。
 

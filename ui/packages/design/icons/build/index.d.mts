@@ -52,11 +52,16 @@ export declare function svgToIconRecord(source: string, name: string, file?: str
   lenient?: boolean
 }): { record: IconRecord, notes: string[] }
 
-/** 渲染成运行期模块源码（每枚一个顶层 export const）。 */
-export declare function renderModule(icons: readonly IngestedIcon[]): string
+/** 渲染成运行期模块源码（每枚一个顶层 export const）。header 是首行注释，缺省标「由 @xihan-ui/icons 的转换器生成，勿手改」。 */
+export declare function renderModule(icons: readonly IngestedIcon[], options?: {
+  header?: string
+}): string
 
-/** 渲染成 .d.mts 声明源码。 */
-export declare function renderDeclaration(icons: readonly IngestedIcon[]): string
+/** 渲染成 .d.mts 声明源码。header 同 renderModule；typesFrom 是引入 IconRecord 等类型的模块说明符，缺省 '@xihan-ui/icons'。 */
+export declare function renderDeclaration(icons: readonly IngestedIcon[], options?: {
+  header?: string
+  typesFrom?: string
+}): string
 
 /** 单枚记录渲染成字面量源码。自建发射器时用。 */
 export declare function recordLiteral(record: IconRecord): string
@@ -67,7 +72,7 @@ export declare function renderTypes(coreSource: string): string
 /** 渲染类型声明对应的运行期空模块。 */
 export declare function renderTypesRuntime(): string
 
-/** 生成物首行的「勿手改」标记。 */
+/** 本包自己 dist 生成物首行的「勿手改」标记，指回本包的源码树。 */
 export declare const GENERATED_HEADER: string
 
 /** 类型生成物首行的「勿手改」标记。 */

@@ -3,7 +3,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildIconSet, renderDeclaration, renderModule, renderTypes, renderTypesRuntime } from './index.mjs'
+import { buildIconSet, GENERATED_HEADER, renderDeclaration, renderModule, renderTypes, renderTypesRuntime } from './index.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const SVG_DIR = join(ROOT, 'src', 'svg')
@@ -17,8 +17,8 @@ async function main() {
   const coreTypes = await readFile(CORE_ICON_TYPES, 'utf8')
 
   await mkdir(DIST, { recursive: true })
-  await writeFile(join(DIST, 'index.mjs'), renderModule(icons))
-  await writeFile(join(DIST, 'index.d.mts'), renderDeclaration(icons))
+  await writeFile(join(DIST, 'index.mjs'), renderModule(icons, { header: GENERATED_HEADER }))
+  await writeFile(join(DIST, 'index.d.mts'), renderDeclaration(icons, { header: GENERATED_HEADER, typesFrom: './types.mjs' }))
   await writeFile(join(DIST, 'types.d.mts'), renderTypes(coreTypes))
   await writeFile(join(DIST, 'types.mjs'), renderTypesRuntime())
 
