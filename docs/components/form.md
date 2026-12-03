@@ -267,7 +267,7 @@
 
 ### 交互模式
 
-键盘行为沿用 HTML 标准里的[表单的隐式提交](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission)。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+键盘行为沿用 HTML 标准里的[表单的隐式提交](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
 
 ### 键盘
 

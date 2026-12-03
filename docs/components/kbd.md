@@ -138,7 +138,7 @@ default 使用中性底，light 保持透明
 
 ### 交互模式
 
-键盘行为以 [UI Events 规范的 `keydown` 事件](https://www.w3.org/TR/uievents/#event-type-keydown)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+键盘行为以 [UI Events 规范的 `keydown` 事件](https://www.w3.org/TR/uievents/#event-type-keydown)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
 
 ### 键盘
 

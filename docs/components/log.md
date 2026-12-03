@@ -225,7 +225,7 @@ levels 只显示所选级别的行，用切换按钮组选；没写级别的行�
 
 ### 交互模式
 
-WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[结构角色（Structural Roles）](https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/)一节处理。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[结构角色（Structural Roles）](https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/)一节处理。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
 
 ### 键盘
 

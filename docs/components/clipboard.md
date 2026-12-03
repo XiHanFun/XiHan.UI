@@ -175,7 +175,7 @@ variant 设置复制按钮的外观，size 分小、中、大三档
 
 ### 交互模式
 
-键盘行为沿用 HTML 标准里的[原生 `<button>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+键盘行为沿用 HTML 标准里的[原生 `<button>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
 
 ### 键盘
 

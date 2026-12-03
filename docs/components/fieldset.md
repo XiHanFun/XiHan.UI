@@ -166,7 +166,7 @@ required 写为 data-required，皮肤据此为组标题加星号；星号只是
 
 ### 交互模式
 
-键盘行为沿用 HTML 标准里的[原生 `<fieldset>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+键盘行为沿用 HTML 标准里的[原生 `<fieldset>` 元素](https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
 
 ### 键盘
 

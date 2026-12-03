@@ -902,6 +902,8 @@ const OTHER_SPECS = {
 
 /**
  * 键盘规格表的 source 换成「交互模式」一句：APG 有对应模式就点名模式，没有就说明依据的是哪份规范。
+ * source 记的是键盘约定借自哪里，不等于整个组件都是那个模式（图表只有图例是工具栏，悬停卡片不是模态），
+ * 所以句子只说键盘约定，ARIA 语义交给逐部件生成的「ARIA」表；要说清哪些部件照这个模式时写 doc.md 的「交互模式」。
  * 新出处不在上面几张表里时报错，补表后再生成，免得页面上出现一条说不清来历的链接。
  */
 function apgPatternLink(url) {
@@ -917,7 +919,7 @@ function interactionPattern(id, source) {
   const urls = source.trim().split(/\s+/)
   const patterns = urls.map(apgPatternLink)
   if (patterns.every(Boolean))
-    return `键盘与 ARIA 语义以 WAI-ARIA APG 的${patterns.join('与')}为准。`
+    return `键盘约定参照 WAI-ARIA APG 的${patterns.join('与')}。`
   if (urls.length > 1)
     throw new Error(`${id} 的键盘规格出处有多条，只有全是 APG 模式时才能合写：${source}`)
   const url = urls[0]
@@ -929,7 +931,7 @@ function interactionPattern(id, source) {
     const example = /^patterns\/([a-z-]+)\/(examples\/[\w.-]+)\/?(?:#[\w-]+)?$/.exec(rest)
     const exampleKey = example && `${example[1]}/${example[2]}`
     if (example && APG_PATTERNS[example[1]] && APG_EXAMPLES[exampleKey])
-      return `键盘与 ARIA 语义以 WAI-ARIA APG ${APG_PATTERNS[example[1]]}模式下的[「${APG_EXAMPLES[exampleKey]}」示例](${url})为准。`
+      return `键盘约定参照 WAI-ARIA APG ${APG_PATTERNS[example[1]]}模式下的[「${APG_EXAMPLES[exampleKey]}」示例](${url})。`
     const practice = /^practices\/([a-z-]+)\/$/.exec(rest)
     if (practice && APG_PRACTICES[practice[1]])
       return `WAI-ARIA APG 没有与之对应的组件模式，按 APG 的[${APG_PRACTICES[practice[1]]}](${url})一节处理。`
@@ -950,7 +952,7 @@ function interactionPattern(id, source) {
 // ── 人工文案：与组件源码同放，本脚本只负责搬运 ────────────────────────────────
 
 // 允许的小节名。写错的名字直接报错，不会静默丢掉一整段
-const PROSE_SECTIONS = ['何时使用', '何时不用', '相近组件', '标准结构', '特性', '无障碍', '响应式', 'RTL', '组合', '接路由', '最佳实践', '反模式']
+const PROSE_SECTIONS = ['何时使用', '何时不用', '相近组件', '标准结构', '特性', '交互模式', '无障碍', '响应式', 'RTL', '组合', '接路由', '最佳实践', '反模式']
 
 /**
  * <id>.structure.ts 在时返回 anatomy 里不进标准结构的部件（`_STRUCTURE_OMITS`），没有标准结构返回 null。
@@ -1830,13 +1832,15 @@ function renderComponent(entry, category) {
 
   push('## 无障碍', '')
 
-  // 交互模式：键盘表与 ARIA 以哪种 APG 模式或哪份规范为准
+  // 交互模式：键盘约定参照哪种 APG 模式或哪份规范；各部件的角色以「ARIA」表为准，doc.md 可补一段说明哪些部件照这个模式
   push('### 交互模式', '')
+  const ariaPointer = at.aria.length ? '各部件实际的角色与属性见下方「ARIA」一节。' : ''
   push(
-    `${interactionPattern(id, rt.keyboard.source)}`
-    + '什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。',
+    `${interactionPattern(id, rt.keyboard.source)}${ariaPointer}什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。`,
     '',
   )
+  if (authored('交互模式'))
+    push(authored('交互模式'), '')
 
   // 键盘
   push('### 键盘', '')

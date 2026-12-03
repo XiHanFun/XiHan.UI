@@ -163,7 +163,7 @@ orientation="vertical" 时转圈在上、配文在下居中，适合整块区域
 
 ### 交互模式
 
-WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`aria-live` 属性](https://www.w3.org/TR/wai-aria-1.2/#aria-live)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+WAI-ARIA APG 没有与之对应的组件模式，语义以 [WAI-ARIA 1.2 的`aria-live` 属性](https://www.w3.org/TR/wai-aria-1.2/#aria-live)为准。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
 
 ### 键盘
 

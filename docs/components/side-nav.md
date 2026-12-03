@@ -320,7 +320,7 @@ size 适配不同密度的应用侧栏；禁用的入口保留位置与说明，
 
 ### 交互模式
 
-键盘与 ARIA 语义以 WAI-ARIA APG 展开收起（Disclosure）模式下的[「导航菜单式展开收起」示例](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)为准。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
+键盘约定参照 WAI-ARIA APG 展开收起（Disclosure）模式下的[「导航菜单式展开收起」示例](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)。各部件实际的角色与属性见下方「ARIA」一节。什么是 APG 模式见[无障碍与 WAI-ARIA](../concepts/accessibility)，本库怎么在真实浏览器里核对见[无障碍与键盘规格](../guide/a11y)。
 
 ### 键盘
 
