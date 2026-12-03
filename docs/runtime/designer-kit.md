@@ -139,7 +139,7 @@ history.execute([setLabel(nodeId, value)], { merge: `node:${nodeId}:label`, labe
 
 上一步带同一合并键且没有封口时，新执行并入上一步，说明保留上一步的。`seal()`、`markSaved()`、撤销、重做、跳转与事务都会封口；字段失焦时调用 `seal()`，下次再输入就另起一步。
 
-时间窗有两层：`createHistory` 的 `mergeWithin` 是缺省，单次执行的 `mergeWithin` 盖过它。属性面板的输入传 `Infinity`，不论停顿多久都并成一步、只等失焦封口；方向键微移按历史的时间窗合并。
+时间窗有两层：`createHistory` 的 `mergeWithin` 是缺省，不写时为 `Infinity`（不看时间，只等封口）；单次执行的 `mergeWithin` 盖过它。属性面板的输入要的正是 `Infinity`：不论停顿多久都并成一步、只等失焦封口，历史另设了有限时间窗时在这类执行里传 `Infinity`。方向键微移要有时间窗，历史的缺省给不了，得在每次执行里传，见下。
 
 方向键微移四款用同一个口径：合并键用 `nudgeMergeKey(ids)`（按选中对象的 id 定，与先后无关），时间窗用 `HISTORY_NUDGE_MERGE_WITHIN`（1000 毫秒），选中变化时 `seal()`。连续按、选中不变、一秒之内的微移并成一步：
 

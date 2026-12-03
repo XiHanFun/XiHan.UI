@@ -191,7 +191,7 @@ document.querySelector("xh-dialog")!.addEventListener("open-change", (event) => 
 
 ## 配置与视觉环境
 
-`<xh-config>` 本身就是 Light DOM 局部 scope：八轴视觉环境、`locale` 与 `size` 写成 attribute，`translations`、`scrollRoot` 与组件级缺省 `defaults` 是对象或函数，只能经 property 设置；整页一份的全局值用 `setXhConfig`。写法、合并规则与局部 `motion` 的边界见[全局配置](../runtime/config#视觉环境)。
+`<xh-config>` 本身就是 Light DOM 局部 scope：八轴视觉环境、`locale` 与 `size` 写成 attribute，`translations`、`scrollRoot`、`portalContainer` 与组件级缺省 `defaults` 是对象或函数，只能经 property 设置；整页一份的全局值用 `setXhConfig`。写法、合并规则与局部 `motion` 的边界见[全局配置](../runtime/config#视觉环境)。
 
 ```html
 <xh-config locale="zh-CN" density="compact">

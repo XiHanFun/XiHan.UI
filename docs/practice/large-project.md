@@ -30,7 +30,7 @@ src/
 | 给业务加语义（危险操作按钮、带权限判断的菜单项） | 包一层 |
 | 几个组件拼成一个业务块（带搜索的选择器、确认后才提交的按钮） | 包一层 |
 
-包的时候让调用处写的属性、监听与插槽原样转下去，自己只加业务那部分，库组件写在 DOM 上的 `data-scope` / `data-part` 也原样留着，皮肤与测试照常认得。三端各自的包法与示例见[二次开发 · 包装或扩展现有组件](./extending#包装或扩展现有组件)。
+包的时候让调用处写的属性、监听与插槽原样转下去，自己只加业务那部分，库组件写在 DOM 上的挂载类 `xh-scope-*` 与 `data-scope` / `data-part` 也原样留着：发布的皮肤按挂载类选中节点，测试按 `data-part` 定位，React 里给包装组件加 `className` 时要与库给的拼接，不能覆盖。三端各自的包法与示例见[二次开发 · 包装或扩展现有组件](./extending#包装或扩展现有组件)。
 
 **理由**：包装层越薄，库组件的 props、类型与文档越直接可用；业务语义集中在一个目录，评审和升级时一眼看得到改动面。
 
@@ -202,7 +202,7 @@ else {
 **做法**：
 
 - 查询按角色与可及名（`getByRole("button", { name: "订阅" })`），其次才按部件属性 `[data-scope='dialog'][data-part='content']`。`data-scope` / `data-part` 受版本政策约束，`data-xh-*` 前缀的大多是库内标记，不要拿来写断言。
-- 测试初始化时 `await preloadOverlay()`（适配器导出）：浮层的消隐层、焦点域等按需块提前到位，之后第一次打开也是同步的，断言不必等。
+- 测试初始化时 `await preloadOverlay()`（适配器导出）：浮层的消解层、焦点域等按需块提前到位，之后第一次打开也是同步的，断言不必等。
 - 把诊断通道接进用例：每个用例前 `resetDiagnostics()`、`setDiagnosticsLevel("warn")`，订阅后断言没有记录，契约违约就成了失败，写法见[诊断通道 · 在测试中使用](../guide/diagnostics#在测试中使用)。
 - jsdom 没有布局与 `matchMedia`：视觉环境按基线解析、减弱动效按不减弱处理，浮层几何、计算样式与动画结束都量不出来。这些放到真实浏览器里测，例如 [Vitest 的浏览器模式](https://vitest.dev/guide/browser/) 或 [Playwright](https://playwright.dev/docs/intro)。
 

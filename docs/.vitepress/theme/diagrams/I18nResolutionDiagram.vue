@@ -15,7 +15,7 @@ const copy = [
 const locale = [
   { title: "实例的 locale", code: false, sub: "写了就不受全局影响" },
   { title: "全局配置的 locale", code: false, sub: "交了语言包就带着它" },
-  { title: "navigator.language", code: true, sub: "宿主浏览器的语言；time-picker 与 time-field 不读这一级" },
+  { title: "navigator.language", code: true, sub: "宿主浏览器的语言；time-picker、time-range-picker、time-field 与 format-input 不读这一级" },
   { title: "'en-US'", code: true, sub: "服务端渲染期、没有活动 Window 时" },
 ];
 </script>

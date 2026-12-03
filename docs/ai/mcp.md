@@ -52,7 +52,7 @@ npx -y @xihan-ui/cli setup --client claude   # 也可以是 cursor、vscode、co
 | 能力 | `tools` 与 `prompts`，`listChanged` 都是 `false`；不提供 resources |
 | 支持的方法 | `initialize`、`ping`、`tools/list`、`tools/call`、`prompts/list`、`prompts/get`，以及 `notifications/initialized`、`notifications/cancelled` 两个通知 |
 | 服务信息 | `serverInfo` 的 `name` 为 `xihan-ui`，`title` 为 `XiHan.UI`，`version` 是数据版本 |
-| 错误 | 未知方法 `-32601`；未知工具、提示词或缺参数 `-32602`；无法解析的 JSON `-32700`；不是合法的 JSON-RPC 请求 `-32600`；也接受批量数组 |
+| 错误 | 未知方法 `-32601`；未知工具、未知提示词或提示词缺参数 `-32602`；无法解析的 JSON `-32700`；不是合法的 JSON-RPC 请求 `-32600`；也接受批量数组。工具缺参数、参数类型不对或查不到组件不算协议错误，返回 `isError: true` 的结果，正文写明原因，查不到时附候选 |
 
 `initialize` 的结果里带一段 `instructions`，告诉智能体先查证再写代码，并写明缺省示例写法；项目装的版本与数据版本不一致时，提示也附在这里，同时写到 stderr：
 

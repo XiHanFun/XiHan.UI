@@ -26,7 +26,7 @@
 | 浮层资源 | `loadOverlayKit`、`whenOverlayKit`、`prefetchOverlayKit`、`createLazyChunk`、`onFirstInteraction` | 浮层资源的按需块与交互预取 | [浮层第一次打开时才加载](#浮层第一次打开时才加载) |
 | Portal | `createPortalVisualBridge`、`connectPortalVisualBridge`、`createPortalLease`、`ensurePortalRoot`、`logicalParentElement`、`logicallyContains` | 浮层搬家后保住视觉环境与逻辑祖先 | [Portal 的视觉环境](#portal-的视觉环境) |
 | 层栈 | `getLayerRegistry`、`createLayerRegistry`、`bindLayerVisual`、`getWindowStack` | 浮层叠放的先后、嵌套与视觉层级 | [层栈](#层栈)、[窗口叠放序](#窗口叠放序) |
-| 关闭与焦点 | `createDismissLayer`、`createEscapeFallback`、`createFocusScope`、`acquireScrollLock`、`hideOutside` | 层外交互关闭、焦点陷入与归还、背景禁滚与失活 | [消隐层](#消隐层) 至 [背景失活](#背景失活) |
+| 关闭与焦点 | `createDismissLayer`、`createEscapeFallback`、`createFocusScope`、`acquireScrollLock`、`hideOutside` | 层外交互关闭、焦点陷入与归还、背景禁滚与失活 | [消解层](#消解层) 至 [背景失活](#背景失活) |
 | 读屏 | `announce`、`resolveLabelling`、`VISUALLY_HIDDEN_STYLE` | 页面级播报与可及名拼装 | [页面级播报](#页面级播报)、[无障碍小工具](#无障碍小工具) |
 | 进出场 | `createPresence`、`createExitGate`、`attachCssExit`、`nextPresence` | 退场播完再卸载 | [进出场](#进出场) |
 | 键盘与指针 | `navIntentFromKey`、`stepIndex`、`navigateItems`、`createTypeahead`、`createPressTracker`、`trackHoverIntent` | 方向键、首字母检索、按压态与悬停意图 | [集合导航](#集合导航) 至 [悬停意图](#悬停意图) |
@@ -37,7 +37,7 @@
 
 ## 浮层第一次打开时才加载
 
-消隐层、焦点域、滚动锁、背景失活、Portal 视觉桥与多选标签动效只在浮层打开时才用得上。库内的浮层组件不从主入口同步引入它们，而是第一次要用时经 `loadOverlayKit()` 取一块按需块；定位引擎（`@xihan-ui/position` 的 `createDeferredPositionEngine`，见[浮层定位](./position#延迟引擎)）与浮层里的自绘滚动条同样按需。使用者的打包器（Vite、Rollup、webpack）会把这几块切成单独的文件，首屏不下载；只用一个选择器时的首屏体积单独受预算看管，见[体积棘轮](./testing#体积棘轮)。
+消解层、焦点域、滚动锁、背景失活、Portal 视觉桥与多选标签动效只在浮层打开时才用得上。库内的浮层组件不从主入口同步引入它们，而是第一次要用时经 `loadOverlayKit()` 取一块按需块；定位引擎（`@xihan-ui/position` 的 `createDeferredPositionEngine`，见[浮层定位](./position#延迟引擎)）与浮层里的自绘滚动条同样按需。使用者的打包器（Vite、Rollup、webpack）会把这几块切成单独的文件，首屏不下载；只用一个选择器时的首屏体积单独受预算看管，见[体积棘轮](./testing#体积棘轮)。
 
 - 何时取：浮层挂载后，文档上第一次有交互（指针移进来、按下、按键、聚焦、触摸）就在后台取。键盘打开前焦点先到，指针点开前先移进来，真打开时多半已经到了。挂载时就开着的浮层立刻取。
 - 没到时打开：展开态当场生效，状态、ARIA、`data-state` 与事件照常；资源到了再接上。靠定位的浮层落位前本就藏着；对话框、抽屉、图片查看器、命令面板这类不靠落位藏面板的，内容等按需块到了才露出来。等的这段时间按 Escape、点外面不收起，焦点留在原处；等的时候已经关掉就不再接，不抢焦点。
@@ -224,7 +224,7 @@ Vue 的 `state` 是 ref，React 直接给值（`state?.atBottom`）。两个 get
 
 :::
 
-需要层栈流程的原语不在这里：消隐层、焦点域、背景失活要按顺序接入多个部分，接错的表现是点击子菜单导致父层关闭这类不报错的异常。该场景直接使用库内的浮层组件；确需自建时按下文各节的顺序接入，完整示例见[自建一个浮层](#自建一个浮层)。
+需要层栈流程的原语不在这里：消解层、焦点域、背景失活要按顺序接入多个部分，接错的表现是点击子菜单导致父层关闭这类不报错的异常。该场景直接使用库内的浮层组件；确需自建时按下文各节的顺序接入，完整示例见[自建一个浮层](#自建一个浮层)。
 
 ## 层栈
 
@@ -272,7 +272,7 @@ export interface Layer {
 
 层可以从栈中间释放。浮层逻辑收起之后还要播退场，层留在栈里直到退场播完；这期间打开的新层（比如点在下拉外面的那一下正好打开了抽屉）压在它上面，它播完退场就从新层下面释放，这是正常的先后。真正乱序的是父层先走：开在它内容里的层还压在上面时就释放它，注册表报 `core.layer.dispose-not-top`，明细里的 `nested` 列出还压着的那几层。
 
-库内的浮层在退场播完要释放时，会等开在它里面的层先走，都走了才释放层、消隐层、焦点域与滚动锁，Dialog / Drawer 的 `onExitComplete` 也在这之后发出；组件卸载不等，资源立即释放。自建浮层按同一做法：退场结束后 `registry.nestedAbove?.(layer)` 非空就订阅 `subscribe`，在通知之后的微任务里复查（通知期间不能改栈）。
+库内的浮层在退场播完要释放时，会等开在它里面的层先走，都走了才释放层、消解层、焦点域与滚动锁，Dialog / Drawer 的 `onExitComplete` 也在这之后发出；组件卸载不等，资源立即释放。自建浮层按同一做法：退场结束后 `registry.nestedAbove?.(layer)` 非空就订阅 `subscribe`，在通知之后的微任务里复查（通知期间不能改栈）。
 
 `elementsAbove(layer)` 给背景失活用：它要把上层排除在自己的管辖之外。`nestedAbove(layer)` 按登记时记下的嵌套判，与乱序诊断同一份记录；返回冻结数组，层未登记或已释放时为空。这个方法在类型上是可选的：注册表是页面级共享的，页面上先装的那份 `@xihan-ui/core` 没有这个方法时，调用方按没有这样的层处理。
 
@@ -280,7 +280,7 @@ export interface Layer {
 
 ::: details 内部细则：嵌套释放、视觉层级与通知的提交点
 
-谁开在谁里面按登记那一刻的 DOM 记下，释放时节点已经卸掉也照样判得出。一次层外按下可以把提示和它所在的弹出层一并收起（见[消隐层](#消隐层)），两层各播各的退场，谁先播完不一定；弹出层播完退场时，先用 `nestedAbove(layer)` 问开在它里面的层走了没有，还压着就留在栈里等，层栈每变一次复查一次。等的这一小段里它已经关闭、内容已经失活，只占栈位，这时重开沿用原资源，与退场中重开一样。只等开在它里面的层：与它无关的层压在上面时照常从中间释放。
+谁开在谁里面按登记那一刻的 DOM 记下，释放时节点已经卸掉也照样判得出。一次层外按下可以把提示和它所在的弹出层一并收起（见[消解层](#消解层)），两层各播各的退场，谁先播完不一定；弹出层播完退场时，先用 `nestedAbove(layer)` 问开在它里面的层走了没有，还压着就留在栈里等，层栈每变一次复查一次。等的这一小段里它已经关闭、内容已经失活，只占栈位，这时重开沿用原资源，与退场中重开一样。只等开在它里面的层：与它无关的层压在上面时照常从中间释放。
 
 注册表按当前 Document 的逻辑栈派生 `visualIndex`，再让 `kind` 与实时 `isModal()` 占用该序号内的 `visualLane`；后登记层的序号权重大于 lane，所以嵌套 popover 一定高于所属 modal，后来打开的 modal 也能压住更早的 popover。动态 modal 通过 `sync(layer)` 发布同一冻结快照，Layer 记录本身不改写。
 
@@ -320,7 +320,7 @@ stack.remove(panel); // 收起时移出
 
 浮动面板展开时提到最上面，在面板上按下或焦点进到面板里再提一次，收起或卸载时移出；定位层的私有层号 `--xh-_layer` 取抽屉层减去 `depthOf`：最上面的面板就在抽屉层上，往下每一扇减一，所以不会高过模态层，面板里弹出的下拉、提示仍盖在面板上面。皮肤照层级链取 `--xh-floating-panel-layer` → `--xh-_layer` → `--xh-layer-drawer`，写了 `--xh-floating-panel-layer` 就按写的来，不再排叠放序。
 
-## 消隐层
+## 消解层
 
 ```ts
 import { createDismissLayer, createEscapeFallback } from "@xihan-ui/core";
@@ -977,7 +977,7 @@ const bridge = createFormResetBridge({ getNode: () => host, onReset: () => setVa
 
 ## 大型项目建议
 
-- 一个 Document 只用默认层栈。iframe、画中画窗口各建自己的 Scope 与 `createRuntimeConfig({ scope })`；只有确实要隔离（同页两套互不相干的应用各管各的 Escape）时才 `createLayerRegistry`，同一份注册表要同时交给消隐层、焦点域与 `hideOutside`。
+- 一个 Document 只用默认层栈。iframe、画中画窗口各建自己的 Scope 与 `createRuntimeConfig({ scope })`；只有确实要隔离（同页两套互不相干的应用各管各的 Escape）时才 `createLayerRegistry`，同一份注册表要同时交给消解层、焦点域与 `hideOutside`。
 - 内容区自己滚动的布局（顶栏固定、主区滚动）在应用根的配置里给出 `scrollRoot`，否则浮层打开时锁的是不滚动的页面，主区仍能滚。`fixed` 定位的顶栏、侧栏消费 `--xh-scroll-lock-gutter` 且带 `0px` 回退。
 - 首次打开就要同步落焦的场景（路由级对话框、端到端测试测首帧焦点）在应用启动时调一次 `preloadOverlay()`；其余场景交给交互预取，首屏少下载一块。
 - 微前端或设计器与宿主各自打包 `@xihan-ui/core` 时，层栈、窗口叠放序、播报区与逻辑父子登记都挂在 Document 上共享，浮层能正确叠放；几份 core 的版本应保持一致：注册表由页面上先装的那份创建，它没有的可选成员（如 `nestedAbove`）调用方按缺席处理。

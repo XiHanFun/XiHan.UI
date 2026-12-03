@@ -196,7 +196,7 @@ density、dir、material 没有对应的平台媒体查询，写 `'system'` 会�
 | `data-contrast` | `default` / `more` | `more` 加强边界与文字；`default` 显式回到常规档 |
 | `data-motion` | `default` / `reduce` | `reduce` 触发局部 CSS 动效降级 |
 | `data-transparency` | `default` / `reduce` | `reduce` 把主题开出的透景材质切回实体配方 |
-| `data-material` | `standard` / `liquid` | `liquid` 让浮在内容之上的导航层部件换成液态面，最近的祖先生效 |
+| `data-material` | `standard` / `liquid` | `liquid` 让浮在内容之上的导航层部件换成液态面，写在任意祖先上；liquid 子树里再写 `standard` 退不干净，见[液态材质](#液态材质) |
 
 ### 不跑 JS 跟随系统明暗
 
@@ -379,7 +379,7 @@ frosted 浮层面在库里只有一份实现：材质家族配方 `@xihan-ui/sty
 
 ### 液态材质
 
-`data-material` 是应用级材质轴，缺省 `standard`，取 `liquid` 时浮在内容之上的导航层部件换成液态面（`--xh-material-liquid-*`）。它写在任意祖先上，最近的一层生效，Portal 视觉桥会把它带到浮层壳；standard 档下同一部件保持原材质。用了视觉环境控制器时，经它的 `material` 偏好设置。液态面的光学：可读下限浅 0.48 / 深 0.61 不透明度，8px 模糊，140% 饱和度，墨色细线加 1px 边缘光，Chromium 下边缘折射。
+`data-material` 是应用级材质轴，缺省 `standard`，取 `liquid` 时浮在内容之上的导航层部件换成液态面（`--xh-material-liquid-*`）。它写在任意祖先上，Portal 视觉桥会把它带到浮层壳；standard 档下同一部件保持原材质。目前只适合整页或整块子树打开：液态面的填色、描边与阴影由 CSS 给出，只要任一祖先是 `liquid` 就命中；边缘折射与按压形变由脚本给出，只认最近一层 `data-material`。在 `liquid` 子树里再写 `standard`，得到的是没有折射与形变、填色却仍是液态的面。用了视觉环境控制器时，经它的 `material` 偏好设置。液态面的光学：可读下限浅 0.48 / 深 0.61 不透明度，8px 模糊，140% 饱和度，墨色细线加 1px 边缘光，Chromium 下边缘折射。
 
 现有的液态部件：FloatButton 触发器与展开的动作、BackTop、MessageFeed / Log 的回到底部、Carousel 的翻页与播放钮和分页条（托在一条液态胶囊上）、ImageViewer 的工具条、计数、翻页与关闭钮，以及 Layout 固定时的顶栏。瞬态浮层、模态、Notification、Card、Table、表单与正文容器不用液态，由门禁 `check-material-scope` 守住。
 

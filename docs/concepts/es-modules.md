@@ -175,7 +175,7 @@ import { XhSwitch } from "@xihan-ui/vue";
 
 | 能力 | 怎么延迟 | 何时取 |
 | --- | --- | --- |
-| 浮层按需块：消隐层、焦点域、滚动锁、背景失活、Portal 视觉桥 | `@xihan-ui/core` 的 `loadOverlayKit()` | 浮层挂载后，页面第一次有交互（指针移入、按键、聚焦、触摸）时在后台预取；最迟在浮层第一次打开时 |
+| 浮层按需块：消解层、焦点域、滚动锁、背景失活、Portal 视觉桥 | `@xihan-ui/core` 的 `loadOverlayKit()` | 浮层挂载后，页面第一次有交互（指针移入、按键、聚焦、触摸）时在后台预取；最迟在浮层第一次打开时 |
 | 定位引擎本体 | `@xihan-ui/position` 的 `createDeferredPositionEngine()`，内部调 `loadPositionEngine()` | 与浮层按需块同时预取；最迟在第一次定位时 |
 | 代码着色 | 代码视图经 `import("@xihan-ui/code-highlight")` 取缺省着色器 | 第一次需要着色、又没传自己的 `highlighter` 时；没装这个可选 peer 就渲染纯文本，不报错 |
 | 浮层里的自绘滚动条、长列表的虚拟化结构 | 适配器内部的按需块 | 第一次用到时 |

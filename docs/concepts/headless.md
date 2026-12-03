@@ -48,7 +48,7 @@ Headless（无头）组件只提供行为，不提供外观：状态、键盘交
 | 层 | 包 | 做什么 |
 | --- | --- | --- |
 | core | `@xihan-ui/core` | 状态机运行时（`setup`、`createService`）、解剖（`createAnatomy`）、属性合并、行为原语（焦点域、消解层、滚动锁、进出场、集合导航）、诊断通道 |
-| headless | `@xihan-ui/headless` | 每个组件的状态机、`connect`、解剖、键盘规格表与元数据，不含任何框架代码与 DOM 写操作 |
+| headless | `@xihan-ui/headless` | 每个组件的状态机、`connect`、解剖、键盘规格表与元数据，不含任何框架代码；`connect` 求值时只产出属性，DOM 操作（移焦点、滚动到可见、给宿主打标记）只发生在状态机的副作用与事件处理器里 |
 | 适配器 | `@xihan-ui/vue` · `@xihan-ui/react` · `@xihan-ui/web-components` | 接宿主的响应式，把部件封装成组件或元素，把 `connect` 的产物铺到 DOM 上 |
 | 皮肤 | `@xihan-ui/styles`（取值来自 `@xihan-ui/tokens`） | 纯 CSS，按 `data-scope` / `data-part` / `data-state` 选中部件，可以整体替换 |
 
@@ -90,7 +90,7 @@ parts.thumb.selector;
 
 ### connect：产出 `getXxxProps()`
 
-`connect` 是无头内核的出口：输入状态机服务与一个归一化器，输出 `api`，其中每个部件一个 props-getter，名字固定为 `get` + 部件名 + `Props`。它是纯函数，没有 DOM 写操作，也不碰任何框架 API。不经过任何适配器也能直接跑：
+`connect` 是无头内核的出口：输入状态机服务与一个归一化器，输出 `api`，其中每个部件一个 props-getter，名字固定为 `get` + 部件名 + `Props`。求值本身不写 DOM，也不碰任何框架 API：同样的服务状态产出同样的属性字典。它返回的事件处理器与命令式方法被调用时，才会做移焦点、滚动到可见这类 DOM 操作。不经过任何适配器也能直接跑：
 
 ```ts
 import { createService, normalizeProps } from "@xihan-ui/core";
@@ -142,7 +142,7 @@ api.getRootProps();
 - **把 headless 当成「没有 DOM」。** 部件组件照样渲染 DOM，只是不带样式；「无头」说的是外观，不是结构。
 - **为了改样式降到组合式函数。** 改外观用令牌、组件槽或皮肤，组件的结构与行为保持不动；组合式函数用来解决结构问题。
 - **自己渲染时丢掉部分属性。** `getXxxProps()` 返回的属性要整份铺到元素上，挑着用会丢掉 `aria-*` 或事件，键盘与读屏随之失效。需要叠加自己的属性时用 `mergeProps`，它按固定语义合并类名、样式与事件处理器。
-- **按 DOM 层级或内部标记写样式。** 皮肤按 `data-scope` / `data-part` / `data-state` 选中部件，这组属性三端一致，是公开契约；部件之间的嵌套层级与 `data-xh-*` 前缀的内部标记不承诺稳定。
+- **按 DOM 层级或内部标记写样式。** 皮肤按 `data-scope`（发布产物里是对应的挂载类 `xh-scope-*`）/ `data-part` / `data-state` 选中部件，这组属性与挂载类三端一致，是公开契约；部件之间的嵌套层级与 `data-xh-*` 前缀的内部标记不承诺稳定。
 
 ## 延伸阅读
 

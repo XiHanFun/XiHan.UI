@@ -174,7 +174,7 @@ import {
 </template>
 ```
 
-插槽载荷写进了组件的 `SlotsType`，插槽名或载荷字段拼错时 vue-tsc 会报错。载荷类型也从主入口导出（如 `DialogRootSlotProps`），把插槽内容拆成子组件时直接拿来标注 props。
+声明了 `SlotsType` 的组件，插槽名或载荷字段拼错时 vue-tsc 会报错；还有几个根组件（如 `XhTabsRoot`）没声明，载荷是 `any`，名单见 [Vue 适配器 · 载荷有类型](../adapters/vue#载荷有类型)。载荷类型也从主入口导出（如 `DialogRootSlotProps`），把插槽内容拆成子组件时直接拿来标注 props。
 
 ### 组合式函数：`useXxx` 返回 `api`
 
@@ -273,7 +273,7 @@ const open = defineModel<boolean>("open", { default: false });
 - **改了 `default-checked` 却不生效。** `default*` 只是初值，setup 之后不再读。要跟随外部数据就用受控的 `v-model:checked`，要整体重置就换 `key`。
 - **受控了却不写回。** 写了 `:checked="x"` 而没有 `v-model` 或 `@update:checked`，点击只会发出变化意图，开关不会动：受控组件不自己改值。
 - **在 `<script>` 里把 `api` 当普通对象用。** `useXxx` 返回的 `api` 是 `ComputedRef`，脚本里要 `api.value.checked`；解构成普通变量会丢掉响应性。
-- **用组件渲染出来的 class 写样式。** 皮肤按 `data-scope` / `data-part` / `data-state` 选中部件，改样式先用令牌与组件槽，见[主题与皮肤](/concepts/theming)。
+- **按 DOM 层级或自己猜的类名写样式。** 皮肤按挂载类 `xh-scope-*`（源码里写作 `data-scope`）与 `data-part` / `data-state` 选中部件，部件之间的嵌套层级不承诺稳定；改样式先用令牌与组件槽，见[主题与皮肤](/concepts/theming)。
 - **开了 `strictTemplates` 后 `id`、`aria-*` 报未知属性。** 这些原生属性按 Vue 的属性透传落到根元素，组件类型里没有列出；在 `env.d.ts` 里扩一次 `ComponentCustomProps` 即可，见 [Vue 适配器](/adapters/vue)。
 
 ## 延伸阅读

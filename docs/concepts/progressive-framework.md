@@ -99,7 +99,7 @@ visual.setPreference({ mode: "dark" });
 import "@xihan-ui/styles";
 ```
 
-皮肤按 `data-scope`、`data-part`、`data-state` 等属性选中节点上色（见 [HTML、CSS 与 JavaScript](./web-basics#本库怎么落地)）。这些属性通常由下一级的无头层产出；只引皮肤时，能直接用在自己节点上的有几样：
+皮肤按挂载类 `xh-scope-*`（源码里写作 `data-scope`）与 `data-part`、`data-state` 等属性选中节点上色（见 [HTML、CSS 与 JavaScript](./web-basics#本库怎么落地)）。这些属性通常由下一级的无头层产出；只引皮肤时，能直接用在自己节点上的有几样：
 
 ```css
 .status-card {

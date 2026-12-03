@@ -168,7 +168,7 @@ export function PowerSaving() {
 }
 ```
 
-`getRootProps()` 带着 `data-scope`、`data-part`、`role="switch"`、`aria-checked` 与事件处理器，所以这颗自己写的 `<button>` 照样有键盘、读屏语义与默认皮肤。
+`getRootProps()` 带着挂载类 `className="xh-scope-switch"`、`data-scope`、`data-part`、`role="switch"`、`aria-checked` 与事件处理器，所以这颗自己写的 `<button>` 照样有键盘、读屏语义与默认皮肤。要加自己的类名时与它拼接，不要在展开之后另写 `className` 整个覆盖：覆盖会丢掉挂载类，默认皮肤随之失效，写法见[二次开发 · 新组件或新元素](/practice/extending#新组件或新元素)。
 
 ### 全局配置：`XhConfigProvider`
 

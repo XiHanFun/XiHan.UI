@@ -165,14 +165,14 @@ emits: {
 
 ### 载荷有类型
 
-插槽载荷都写进了组件的 `SlotsType`，`vue-tsc` 可以捕获两类拼写错误：
+声明了 `slots: Object as SlotsType<…>` 的组件，`vue-tsc` 能捕获两类拼写错误。以复选框组为例：
 
 ```vue
 <template>
-  <XhTabsRoot :collection="tabs">
-    <!-- ✓ node 是 TabsNodeMeta，字段可补全 -->
-    <template #panel="node">{{ node.label }}</template>
-  </XhTabsRoot>
+  <XhCheckboxGroupRoot :collection="fruits">
+    <!-- ✓ node 是 CheckboxGroupNodeMeta，字段可补全 -->
+    <template #item="node">{{ node.label }}</template>
+  </XhCheckboxGroupRoot>
 </template>
 ```
 
@@ -180,17 +180,19 @@ emits: {
 
 ```vue
 <template>
-  <!-- ✗ TS2551: Property 'lable' does not exist on type 'TabsNodeMeta'. Did you mean 'label'? -->
-  <XhTabsRoot :collection="tabs">
-    <template #panel="node">{{ node.lable }}</template>
-  </XhTabsRoot>
+  <!-- ✗ TS2551: Property 'lable' does not exist on type 'CheckboxGroupNodeMeta<string>'. Did you mean 'label'? -->
+  <XhCheckboxGroupRoot :collection="fruits">
+    <template #item="node">{{ node.lable }}</template>
+  </XhCheckboxGroupRoot>
 
   <!-- ✗ TS2339: 组件没有这个插槽 -->
-  <XhTabsRoot :collection="tabs">
-    <template #panle>…</template>
-  </XhTabsRoot>
+  <XhCheckboxGroupRoot :collection="fruits">
+    <template #itme>…</template>
+  </XhCheckboxGroupRoot>
 </template>
 ```
+
+大多数根组件都声明了插槽类型，但 `XhAccordionRoot`、`XhBreadcrumbRoot`、`XhNavigationMenuRoot`、`XhRadioGroupRoot`、`XhTabsRoot`、`XhToggleGroupRoot` 还没有：它们的具名插槽（如标签页的 `#panel`、单选组的 `#item`）载荷是 `any`，插槽名写错也不报。用这几个组件时，字段名以组件页的 API 参考为准。
 
 载荷类型本身也从主入口导出（命名如 `DialogRootSlotProps`、`StepsRootSlotProps`），需要把插槽内容拆成子组件时可以直接用于标注 props。
 

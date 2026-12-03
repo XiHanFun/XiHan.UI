@@ -13,7 +13,7 @@
 
 ## 自定义皮肤
 
-组件只往 DOM 上写 `data-scope` / `data-part` / `data-state` 等属性，皮肤是纯 CSS，按这些属性选中节点着色。换外观有三种粒度，再往上是整套换掉：
+组件往每个角色节点上写挂载类 `xh-scope-*` 与 `data-scope` / `data-part` / `data-state` 等属性，皮肤是纯 CSS：源码按 `[data-scope='x']` 书写，发布产物换成挂载类 `.xh-scope-x`，再配 `data-part`、`data-state` 等属性选中节点着色。两种写法特异性相同，自己的规则用哪一种都能命中。换外观有三种粒度，再往上是整套换掉：
 
 ```css
 /* src/styles/overrides.css */
@@ -283,8 +283,10 @@ import { useToggle } from "@xihan-ui/react";
 export function StarToggle({ onChange }: { onChange?: (starred: boolean) => void }) {
   // 状态机、aria-pressed、键盘与 data-* 全由 useToggle 给出，标签与样式自己定
   const { api } = useToggle({ defaultPressed: false, onPressedChange: details => onChange?.(details.pressed) });
+  const rootProps = api.getRootProps();
+  // rootProps 自带挂载类 xh-scope-toggle，自己的 class 要拼在后面，不能整个覆盖
   return (
-    <button {...api.getRootProps()} className="star">
+    <button {...rootProps} className={`${rootProps.className} star`}>
       {api.pressed ? "已收藏" : "收藏"}
     </button>
   );
@@ -293,7 +295,7 @@ export function StarToggle({ onChange }: { onChange?: (starred: boolean) => void
 
 :::
 
-按钮上带着 `data-scope="toggle"`：引了库的 `toggle.css` 就是库里开关的外观，只引 `action-control.css` 就是同族的通用外观，都不引就完全按自己的 class 或 `[data-scope='toggle'][data-state='on']` 写。点击与空格、回车切换、`aria-pressed` 同步都由状态机负责。`api` 的成员见[connect 与属性产出](../guide/connect)，为什么行为与渲染分开见 [Headless 组件](/concepts/headless)。
+按钮上带着挂载类 `xh-scope-toggle` 与 `data-scope="toggle"`：引了库的 `toggle.css` 就是库里开关的外观，只引 `action-control.css` 就是同族的通用外观，都不引就完全按自己的 class 或 `[data-scope='toggle'][data-state='on']` 写。库的皮肤认的是挂载类，Vue 的 `class` 会与它合并，React 里写 `className` 要像上面那样拼上，直接覆盖会让库的皮肤失效。点击与空格、回车切换、`aria-pressed` 同步都由状态机负责。`api` 的成员见[connect 与属性产出](../guide/connect)，为什么行为与渲染分开见 [Headless 组件](/concepts/headless)。
 
 **写自己的自定义元素**：用上一节用过的 `@xihan-ui/web-components/authoring`，写法与库内元素同一套：`static properties` 声明字段、`update` 里按 key 复用生成节点、`emitEvent` 派发事件、`XhConfigController` 读全局配置与文案，文案桶还能用声明合并补进配置类型。完整示例见[编写自己的元素](../adapters/authoring)。
 

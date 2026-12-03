@@ -13,7 +13,7 @@ export function connectAccordion<T extends PropTypes>(
 ): AccordionApi<T>;
 ```
 
-`connect` 里没有任何 DOM 写操作，也没有任何框架 API。它是一个纯函数：同样的服务状态，产出同样的属性字典。这带来三点好处：
+`connect` 不碰任何框架 API，求值本身也不写 DOM：同样的服务状态，产出同样的属性字典。它返回的事件处理器与命令式方法被调用时，会做移焦点、滚动到可见这类 DOM 操作；状态机的副作用也会直接读写 DOM（如滚动条给宿主节点打标记、下载触发器建临时链接）。这带来三点好处：
 
 - **三端同源**。Vue、React、Web Components 调的是同一个 `connectXxx`，只是归一化器不同，DOM 因此逐字一致。
 - **可测**。不渲染也能断言属性：给服务发几个事件，再读 `getTriggerProps()` 的返回值即可。
