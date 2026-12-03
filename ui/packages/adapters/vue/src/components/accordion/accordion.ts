@@ -5,7 +5,7 @@
 
 import type { ControlVariant, Direction, Orientation, Size, Tone } from '@xihan-ui/core'
 import type { AccordionApi, AccordionNode, AccordionNodeMeta, AccordionSchema } from '@xihan-ui/headless'
-import type { PropType, VNode } from 'vue'
+import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { accordionStructure } from '@xihan-ui/headless'
@@ -42,6 +42,11 @@ export const XhAccordionRoot = defineComponent({
     'value-change': (_details: PayloadOf<AccordionProps, 'onValueChange'>) => true,
     'update:value': (_value: PayloadOf<AccordionProps, 'onValueChange'>['value']) => true,
   },
+  slots: Object as SlotsType<{
+    default?: () => VNode[]
+    /** 每一节内容区的内容；不写时用数据里的 content。 */
+    content?: (node: AccordionNodeMeta) => VNode[]
+  }>,
   setup(props, { slots, emit }) {
     const notify: AccordionProps['onValueChange'] = (details) => {
       emit('value-change', details)

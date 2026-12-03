@@ -6,7 +6,7 @@
 import type { Direction, Orientation, Size, Tone } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
 import type { NavigationMenuApi, NavigationMenuNode, NavigationMenuNodeMeta, NavigationMenuSchema, NavigationMenuTranslations, StructureNode } from '@xihan-ui/headless'
-import type { PropType, VNode } from 'vue'
+import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { navigationMenuStructure } from '@xihan-ui/headless'
@@ -46,6 +46,11 @@ export const XhNavigationMenuRoot = defineComponent({
     'value-change': (_details: PayloadOf<NavigationMenuProps, 'onValueChange'>) => true,
     'update:value': (_value: PayloadOf<NavigationMenuProps, 'onValueChange'>['value']) => true,
   },
+  slots: Object as SlotsType<{
+    default?: () => VNode[]
+    /** 带面板的条目展开后的面板内容。 */
+    panel?: (node: NavigationMenuNodeMeta) => VNode[]
+  }>,
   setup(props, { slots, emit }) {
     const notify: NavigationMenuProps['onValueChange'] = (details) => {
       emit('value-change', details)

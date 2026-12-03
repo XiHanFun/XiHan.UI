@@ -174,7 +174,7 @@ import {
 </template>
 ```
 
-声明了 `SlotsType` 的组件，插槽名或载荷字段拼错时 vue-tsc 会报错；还有几个根组件（如 `XhTabsRoot`）没声明，载荷是 `any`，名单见 [Vue 适配器 · 载荷有类型](../adapters/vue#载荷有类型)。载荷类型也从主入口导出（如 `DialogRootSlotProps`），把插槽内容拆成子组件时直接拿来标注 props。
+插槽载荷写进了组件的 `SlotsType`，插槽名或载荷字段拼错时 vue-tsc 会报错，见 [Vue 适配器 · 载荷有类型](../adapters/vue#载荷有类型)。载荷类型也从主入口导出（如 `DialogRootSlotProps`），把插槽内容拆成子组件时直接拿来标注 props。
 
 ### 组合式函数：`useXxx` 返回 `api`
 

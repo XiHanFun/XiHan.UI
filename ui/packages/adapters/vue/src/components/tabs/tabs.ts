@@ -5,7 +5,7 @@
 
 import type { Direction, Orientation, Size, Tone } from '@xihan-ui/core'
 import type { TabsActivationMode, TabsApi, TabsNode, TabsNodeMeta, TabsSchema, TabsStructureOptions, TabsVariant } from '@xihan-ui/headless'
-import type { PropType, VNode } from 'vue'
+import type { PropType, SlotsType, VNode } from 'vue'
 import type { PayloadOf } from '../../runtime/payload'
 import type { PropsOf } from '../../runtime/props-of'
 import { tabsOverflowMenuProps, tabsStructure } from '@xihan-ui/headless'
@@ -62,6 +62,11 @@ export const XhTabsRoot = defineComponent({
     // 新增同理：库不建标签，只发意图，没有载荷
     'tab-add': () => true,
   },
+  slots: Object as SlotsType<{
+    default?: () => VNode[]
+    /** 每个标签对应面板的内容。 */
+    panel?: (node: TabsNodeMeta) => VNode[]
+  }>,
   setup(props, { slots, emit }) {
     const notify: TabsProps['onValueChange'] = (details) => {
       emit('value-change', details)

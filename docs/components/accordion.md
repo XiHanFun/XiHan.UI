@@ -180,6 +180,15 @@ indicator 是可选部件，不渲染它就没有默认字形；标记由作者�
 | --- | --- | --- |
 | `value-change` | `AccordionValueChangeDetails` | 展开集合变化；detail 为 `{ value: string[] }` |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhAccordionRoot` | `default` | — |  |
+| `XhAccordionRoot` | `content` | `AccordionNodeMeta` | 每一节内容区的内容；不写时用数据里的 content。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。

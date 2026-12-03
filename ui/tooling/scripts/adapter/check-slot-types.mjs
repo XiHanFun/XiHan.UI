@@ -9,7 +9,8 @@
 // 没有「把载荷交给作者」这回事，也就没有可声明的类型。
 //
 // Vue 侧四条判据分别对应一种会静默出错的写法：
-//   缺声明   → 消费方拿到 any，插槽名与载荷键名拼错都不报
+//   缺声明   → 消费方拿到 any，插槽名与载荷键名拼错都不报；载荷插槽认 slots.x(载荷) 的调用，
+//              也认把 slots.x 整个交给 helper 的写法（载荷由 helper 给，这里看不到）
 //   键非可选 → slots.x ? A : B 这类守卫在类型上恒为真，而它承载着 collection 的默认铺开行为
 //   值非函数 → 走 Slot<T> 包装，零参调用变非法
 //   声明未用 → 写进 SlotsType 却从不渲染，消费方合法传进来的 #slot 被静默吞掉
@@ -94,10 +95,17 @@ for (const file of await walk(ADAPTERS.vue.components, ['.ts'])) {
     // 只有调用形态会漏掉 collection 族把插槽按引用透传的用法
     const referenced = new Set([...section.matchAll(new RegExp(SLOT_ACCESS, 'g'))].map(m => m[1] ?? m[2]))
 
+    // 整个交出去的插槽：作为实参或对象属性值传给 helper（后面紧跟 , ) }），载荷由 helper 给，这里看不到
+    const passed = new Set()
+    for (const ref of section.matchAll(new RegExp(`${SLOT_ACCESS}(?=\\s*[,)}])`, 'g')))
+      passed.add(ref[1] ?? ref[2])
+
     const declared = declarationOf(section, 0)
     if (declared === null) {
       if (used.size > 0)
         errors.push(`${ADAPTERS.vue.label} ${file} ${name}：给插槽 ${[...used].join(' / ')} 传了载荷，却没有 slots: Object as SlotsType<…> 声明`)
+      if (passed.size > 0)
+        errors.push(`${ADAPTERS.vue.label} ${file} ${name}：把插槽 ${[...passed].join(' / ')} 整个交给了 helper，载荷由 helper 给，却没有 slots: Object as SlotsType<…> 声明`)
       continue
     }
     if (used.size === 0 && referenced.size === 0)

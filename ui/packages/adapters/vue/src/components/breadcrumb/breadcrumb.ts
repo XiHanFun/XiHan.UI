@@ -5,7 +5,7 @@
 
 import type { Direction, Size, Tone } from '@xihan-ui/core'
 import type { BreadcrumbApi, BreadcrumbNode, BreadcrumbNodeMeta, BreadcrumbProps, BreadcrumbTranslations, StructureNode } from '@xihan-ui/headless'
-import type { PropType, VNode } from 'vue'
+import type { PropType, SlotsType, VNode } from 'vue'
 import type { PropsOf } from '../../runtime/props-of'
 import { breadcrumbStructure } from '@xihan-ui/headless'
 import { defineComponent, h, useId } from 'vue'
@@ -28,6 +28,13 @@ export const XhBreadcrumbRoot = defineComponent({
     tone: { type: String as PropType<Tone> },
     size: { type: String as PropType<Size> },
   },
+  slots: Object as SlotsType<{
+    default?: () => VNode[]
+    /** 层级之间的分隔符。 */
+    separator?: () => VNode[]
+    /** 折叠处的内容；载荷是被折叠的那几层。 */
+    ellipsis?: (nodes: readonly BreadcrumbNodeMeta[]) => VNode[]
+  }>,
   setup(props, { slots }) {
     const ctx = useBreadcrumb(withXhConfig('breadcrumb', props) as BreadcrumbProps)
     provideBreadcrumb(ctx)

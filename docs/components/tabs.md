@@ -204,6 +204,15 @@ fullWidth 让标签按标签带的宽度平分，适合两三个并列入口撑�
 | `tab-close` | `TabsCloseDetails` | 标签被关闭；detail 为 `{ value, values }`，values 是关闭该标签之后剩余的标签序 |
 | `tab-add` | — | 新增钮被按下；没有 detail，新标签由使用方追加进自己的数据源 |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhTabsRoot` | `default` | — |  |
+| `XhTabsRoot` | `panel` | `TabsNodeMeta` | 每个标签对应面板的内容。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。

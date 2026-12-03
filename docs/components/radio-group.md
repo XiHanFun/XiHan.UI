@@ -175,6 +175,16 @@ variant="segmented" 把一排短选项画成一条轨道，选中段由滑块标
 | --- | --- | --- |
 | `value-change` | `RadioGroupValueChangeDetails` | 选中值变化；detail 为 `{ value: 值 \| null }`，值是 value / collection 里交进来的原值（字符串、数字或对象） |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhRadioGroupRoot` | `default` | — |  |
+| `XhRadioGroupRoot` | `label` | — | 组标题，压过 label。 |
+| `XhRadioGroupRoot` | `item` | `RadioGroupNodeMeta<V>` | 每个条目的文字；不写时用数据里的 label。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。

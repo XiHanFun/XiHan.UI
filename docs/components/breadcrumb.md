@@ -140,6 +140,16 @@
 | `icon` | `string` |  | 图标文本，写入 link-icon 部件；需要放置图形时改用插槽。 |
 | `current` | `boolean` |  | 当前页所在层级。 |
 
+### 插槽
+
+仅列出带载荷的插槽。
+
+| Vue 组件 | 插槽 | 载荷 | 说明 |
+| --- | --- | --- | --- |
+| `XhBreadcrumbRoot` | `default` | — |  |
+| `XhBreadcrumbRoot` | `separator` | — | 层级之间的分隔符。 |
+| `XhBreadcrumbRoot` | `ellipsis` | `readonly BreadcrumbNodeMeta[]` | 折叠处的内容；载荷是被折叠的那几层。 |
+
 ### React 适配器 props
 
 只列各组件自己声明的那些：继承自 `ComponentPropsWithRef` 的 DOM 属性不在其中，根组件上与上面 Props 表同名的也不重复列。Vue 的对应物是上面的插槽表。

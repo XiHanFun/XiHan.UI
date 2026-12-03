@@ -5,7 +5,7 @@
 
 import type { ActionVariant, Direction, Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type { SelectionValueKey, ToggleGroupApi, ToggleGroupModel, ToggleGroupNode, ToggleGroupNodeMeta, ToggleGroupSchema, ToggleGroupSelection, ToggleGroupValueChangeDetails } from '@xihan-ui/headless'
-import type { PropType, VNode } from 'vue'
+import type { PropType, SlotsType, VNode } from 'vue'
 import type { BivariantCallback } from '../../runtime/bivariant'
 import type { PropsOf } from '../../runtime/props-of'
 import { toggleGroupStructure, valueKeyOf } from '@xihan-ui/headless'
@@ -67,6 +67,11 @@ const XhToggleGroupRootImpl = defineComponent({
     'value-change': (_details: ToggleGroupValueChangeDetails<unknown>) => true,
     'update:value': (_value: unknown) => true,
   },
+  slots: Object as SlotsType<{
+    default?: () => VNode[]
+    /** 每个条目的内容；不写时用数据里的 label。 */
+    item?: (node: ToggleGroupNodeMeta<unknown>) => VNode[]
+  }>,
   setup(props, { slots, emit }) {
     const notify: ToggleGroupProps['onValueChange'] = (details) => {
       emit('value-change', details)

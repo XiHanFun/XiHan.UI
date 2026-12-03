@@ -5,7 +5,7 @@
 
 import type { Direction, Orientation, PropTypes, Size, Tone } from '@xihan-ui/core'
 import type { RadioGroupApi, RadioGroupItemProps, RadioGroupNode, RadioGroupNodeMeta, RadioGroupSchema, RadioGroupValueChangeDetails, RadioGroupVariant, SelectionValueKey, StructureChild } from '@xihan-ui/headless'
-import type { PropType, VNode } from 'vue'
+import type { PropType, SlotsType, VNode } from 'vue'
 import type { BivariantCallback } from '../../runtime/bivariant'
 import type { PropsOf } from '../../runtime/props-of'
 import { radioGroupStructure, valueKeyOf } from '@xihan-ui/headless'
@@ -51,6 +51,13 @@ const XhRadioGroupRootImpl = defineComponent({
     'value-change': (_details: RadioGroupValueChangeDetails<unknown>) => true,
     'update:value': (_value: unknown) => true,
   },
+  slots: Object as SlotsType<{
+    default?: () => VNode[]
+    /** 组标题，压过 label。 */
+    label?: () => VNode[]
+    /** 每个条目的文字；不写时用数据里的 label。 */
+    item?: (node: RadioGroupNodeMeta<unknown>) => VNode[]
+  }>,
   setup(props, { slots, emit }) {
     const notify: RadioGroupProps['onValueChange'] = (details) => {
       emit('value-change', details)
