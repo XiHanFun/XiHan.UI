@@ -222,6 +222,37 @@ describe('createThreadStore 提交与状态流转', () => {
     await tick()
     expect(store.getSnapshot().messages[1]!.id).toBe('server-77')
   })
+
+  it('服务端下发的 id 与会话里已有的消息重复：这一轮按失败收尾，消息留在本地 id 上，之后照常能发', async () => {
+    const chan = channelTransport()
+    const frames = manualFrames()
+    let n = 0
+    const store = createThreadStore({
+      transport: chan.transport,
+      frame: frames.options,
+      generateId: () => `id-${++n}`,
+    })
+
+    store.submit('你好')
+    chan.latest().push({ kind: 'message-start', messageId: 'id-1', role: 'assistant', receivedTime: T })
+    await tick()
+    const failed = store.getSnapshot()
+    expect(failed.status).toBe('error')
+    expect(failed.error).toContain('id-1')
+    expect(failed.messages.map(message => message.id)).toEqual(['id-1', 'id-2'])
+    expect(failed.messages[1]!.status).toBe('error')
+
+    store.retry()
+    expect(store.getSnapshot().status).toBe('submitted')
+    expect(store.getSnapshot().messages.map(message => message.id)).toEqual(['id-1'])
+    chan.latest().push(textStart('b1'))
+    chan.latest().push(textDelta('b1', '好'))
+    chan.latest().close()
+    await tick()
+    frames.run()
+    expect(store.getSnapshot().status).toBe('idle')
+    expect(store.getSnapshot().messages.map(message => message.id)).toEqual(['id-1', 'id-3'])
+  })
 })
 
 describe('createThreadStore 瞬态数据', () => {

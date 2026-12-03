@@ -167,12 +167,10 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     selected.delete(id)
   }
 
-  /** 服务端的 message-start 换了本地 id：树上各处引用一并改名。 */
+  /** 服务端的 message-start 换了本地 id：树上各处引用一并改名。新 id 不在树上由调用方保证。 */
   const rename = (from: string, to: string): void => {
     if (from === to)
       return
-    if (nodes.has(to))
-      throw new Error(`[xh] chat-stream: 服务端下发的消息 id ${to} 与会话里已有的消息重复`)
     const message = nodes.get(from)
     if (message === undefined)
       return
@@ -294,11 +292,21 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
     // 收尾事件的时间戳沿用最后一帧的 receivedTime
     let lastReceivedTime = 0
 
-    /** 把归约出的消息写回树上；服务端改了 id 时先改名。 */
+    /** 服务端下发的 id 与会话里另一条消息重复：这条消息留在本地 id 上，本轮按失败收尾。 */
+    let clash: string | null = null
+
+    /** 把归约出的消息写回树上；服务端改了 id 时先改名，改不了就留在原 id 上并记下冲突。 */
     const store = (state: ReduceState): void => {
-      const message = state.message
-      if (pendingId !== null && pendingId !== message.id)
-        rename(pendingId, message.id)
+      let message = state.message
+      if (pendingId !== null && pendingId !== message.id) {
+        if (nodes.has(message.id)) {
+          clash ??= message.id
+          message = { ...message, id: pendingId }
+        }
+        else {
+          rename(pendingId, message.id)
+        }
+      }
       pendingId = message.id
       if (nodes.has(message.id))
         nodes.set(message.id, { ...message, parentId: plan.parentId })
@@ -353,6 +361,8 @@ export function createThreadStore(options: ThreadStoreOptions): ThreadStore {
 
         pending = reduceEvent(pending, ev)
         store(pending)
+        if (clash !== null)
+          throw new Error(`[xh] chat-stream: 服务端下发的消息 id ${clash} 与会话里已有的消息重复`)
 
         // 记录错误但继续消费后续事件
         if (ev.kind === 'error') {
