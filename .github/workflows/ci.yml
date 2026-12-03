@@ -203,9 +203,10 @@ jobs:
   # 单开一组：真实浏览器要下 ~300MB 的 Chromium，不该把上面那几条快链路堵住。
   # 三端的全量无障碍扫描是各包最重的一块（每端两份文件、单份约三分钟），在浏览器配置里单成 *-a11y 项目，
   # 这里每端独占一片（--project=*-a11y*）；其余用例用 --project=!*-a11y* 排除它们，vue 再按 vitest --shard 切五片
-  # （按文件路径哈希切连续区间，各片合起来不重不漏），react 一片，web-components 与 position 合一片。
+  # （按文件路径哈希切连续区间，各片合起来不重不漏），react 一片，web-components 与 position 合一片，
+  # core 与 designer-shell 合一片。
   # test-browser.mjs 逐包串行跑：react 与 web-components 各要三四分钟，合在一片里就是全轮最长的 job，所以分开。
-  # 以后新增的项目名不带 -a11y 就自动落进常规分片，不会漏跑。
+  # 以后新增的项目名不带 -a11y 就自动落进所在包的常规分片；新增带 test:browser 的包要在下面补一片。
   browser:
     name: 浏览器态（${{ matrix.name }}）
     needs: changes
@@ -223,6 +224,7 @@ jobs:
           - { name: vue 5/5, id: vue-5, args: '--pkg=vue -- "--project=!*-a11y*" --shard=5/5' }
           - { name: react, id: react, args: '--pkg=react -- "--project=!*-a11y*"' }
           - { name: web-components + position, id: wc, args: '--pkg=web-components,position -- "--project=!*-a11y*"' }
+          - { name: core + designer-shell, id: core-shell, args: '--pkg=core,designer-shell -- "--project=!*-a11y*"' }
           - { name: vue 无障碍, id: vue-a11y, args: '--pkg=vue -- "--project=*-a11y*"' }
           - { name: react 无障碍, id: react-a11y, args: '--pkg=react -- "--project=*-a11y*"' }
           - { name: web-components 无障碍, id: wc-a11y, args: '--pkg=web-components -- "--project=*-a11y*"' }
