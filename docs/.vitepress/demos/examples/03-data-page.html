@@ -1,4 +1,4 @@
-<!-- 数据页 | 搜索、筛选、分段、表格、状态标签、分页与空态同框：一份数据经四道筛选后落进表体，筛选为空时切换为空态 -->
+<!-- 数据页 | 搜索、筛选、分段、表格、状态标签、分页与空态同框：一份数据经三道筛选、按排序链排好后落进表体，筛选为空时切换为空态 -->
 <div
   id="data-page"
   style="display: flex; flex-direction: column; gap: var(--xh-space-4); inline-size: 100%"
@@ -195,7 +195,7 @@
   let selection = [];
   let page = 1;
 
-  // 四道筛选依次收窄：时间粒度、状态、关键词，最后按排序链排一遍
+  // 三道筛选依次收窄：时间粒度、状态、关键词，再按排序链排一遍
   function filtered() {
     const days = Number(range);
     const text = keyword.trim();

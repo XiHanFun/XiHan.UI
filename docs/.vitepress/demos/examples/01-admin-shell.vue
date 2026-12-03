@@ -1,6 +1,7 @@
 <!-- 后台壳 | 布局四段、侧栏导航、面包屑、页头、工具条、通知角标与账户菜单同框；间距、圆角、颜色一律取令牌 -->
 <script setup lang="ts">
 import type { MenuNode, SideNavNode } from "@xihan-ui/headless";
+import { HomeIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
 import {
   XhAvatarFallback,
   XhAvatarImage,
@@ -16,6 +17,7 @@ import {
   XhCardHeader,
   XhCardRoot,
   XhCardTitle,
+  XhIcon,
   XhLayoutContent,
   XhLayoutFooter,
   XhLayoutHeader,
@@ -37,6 +39,7 @@ import {
   XhSideNavLinkText,
   XhSideNavList,
   XhSideNavRoot,
+  XhSideNavTooltip,
   XhStatisticLabel,
   XhStatisticRoot,
   XhStatisticValue,
@@ -81,12 +84,21 @@ const account: MenuNode[] = [
 
 const branches = nav.filter(node => node.children);
 
+const icons = {
+  dashboard: HomeIcon,
+  order: ShoppingCartIcon,
+  user: UsersIcon,
+};
+
+// 布局只管侧栏宽度，导航收不收成图标栏看它自己的 collapsed：两边绑同一个值
+const collapsed = ref(false);
+
 const current = ref<string | null>("order-list");
 const lastCommand = ref("（无）");
 </script>
 
 <template>
-  <XhLayoutRoot split class="shell">
+  <XhLayoutRoot v-model:sider-collapsed="collapsed" split class="shell">
     <XhLayoutHeader class="shell__header">
       <XhLayoutSiderTrigger>菜单</XhLayoutSiderTrigger>
       <strong class="shell__brand">曦寒控制台</strong>
@@ -120,20 +132,23 @@ const lastCommand = ref("（无）");
       </div>
     </XhLayoutHeader>
 
-    <XhLayoutSider class="shell__sider">
+    <XhLayoutSider>
       <XhSideNavRoot
         v-model:value="current"
         :collection="nav"
+        :collapsed="collapsed"
         :default-expanded-value="['order']"
       >
         <XhSideNavList>
           <XhSideNavItem>
             <XhSideNavLink value="dashboard">
+              <XhIcon :icon="icons.dashboard" aria-hidden="true" />
               <XhSideNavLinkText>工作台</XhSideNavLinkText>
             </XhSideNavLink>
           </XhSideNavItem>
           <XhSideNavBranch v-for="branch in branches" :key="branch.value" :value="branch.value">
             <XhSideNavBranchTrigger>
+              <XhIcon :icon="icons[branch.value]" aria-hidden="true" />
               <XhSideNavBranchText>{{ branch.label }}</XhSideNavBranchText>
               <XhSideNavBranchIndicator />
             </XhSideNavBranchTrigger>
@@ -146,6 +161,7 @@ const lastCommand = ref("（无）");
             </XhSideNavBranchContent>
           </XhSideNavBranch>
         </XhSideNavList>
+        <XhSideNavTooltip />
       </XhSideNavRoot>
     </XhLayoutSider>
 
@@ -252,10 +268,6 @@ const lastCommand = ref("（无）");
   gap: var(--xh-space-3);
   margin-inline-start: auto;
   block-size: var(--xh-control-h-md);
-}
-
-.shell__sider {
-  padding: var(--xh-space-2);
 }
 
 .shell__content {

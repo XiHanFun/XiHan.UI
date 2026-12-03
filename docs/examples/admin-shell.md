@@ -18,8 +18,8 @@
 
 | 区域 | 组件 | 在这一屏做什么 |
 | --- | --- | --- |
-| 骨架 | [布局](../components/layout) | 根上开 `split` 画出四段之间的分隔线；`XhLayoutSiderTrigger` 收放侧栏 |
-| 侧栏 | [侧栏导航](../components/side-nav) | `collection` 给出三条入口，`v-model:value` 是当前项，`default-expanded-value` 让「订单」一开始就展开 |
+| 骨架 | [布局](../components/layout) | 根上开 `split` 画出四段之间的分隔线；`XhLayoutSiderTrigger` 收放侧栏，折叠态用 `v-model:sider-collapsed` 接出来 |
+| 侧栏 | [侧栏导航](../components/side-nav) | `collection` 给出三条入口，`v-model:value` 是当前项，`default-expanded-value` 让「订单」一开始就展开；`collapsed` 绑布局的折叠态，入口各配一个图标，`XhSideNavTooltip` 在图标栏里补出名称 |
 | 头部 | [文字提示](../components/tooltip) | 「帮助」悬停或聚焦时补一句说明 |
 | 头部 | [徽标](../components/badge) · [按钮](../components/button) | 徽标包住「通知」按钮，`count` 是未读数，`label` 给读屏念出完整的一句 |
 | 头部 | [分隔线](../components/separator) | 竖向的一道，把通知与账户隔开 |
@@ -43,7 +43,7 @@
 
 ## 关键交互
 
-- **侧栏折叠改宽度，不改可见性。** 点「菜单」时侧栏换到折叠宽度，节点留在原处，导航的展开状态与滚动位置都保留。折叠态可以受控：`v-model:sider-collapsed`。
+- **侧栏折叠改宽度，不改可见性。** 点「菜单」时侧栏换到折叠宽度，侧栏导航跟着收成一列图标，悬停或聚焦图标时旁侧显示名称；节点留在原处，导航的展开状态与滚动位置都保留。布局只管宽度，所以示例把同一个折叠值同时交给布局的 `v-model:sider-collapsed` 与导航的 `collapsed`。
 - **导航状态落在叶子上。** [侧栏导航](../components/side-nav)选中的是叶子节点，通往它的展开分支落一层中性面；展开集合与选中值是两份状态，收起「订单」不会把选中丢掉。上下方向键在可见行之间移动，左右方向键收起与展开分支。
 - **工具栏只占一个 Tab 位。** 进入工具栏后用方向键在条目之间移动，再按 Tab 就离开整条工具栏。
 - **账户菜单只接管展开与键盘。** 触发器是作者写的头像，菜单负责打开、方向键遍历、Esc 关闭与焦点归还；`separatorBefore` 在「退出登录」上方画出分隔。

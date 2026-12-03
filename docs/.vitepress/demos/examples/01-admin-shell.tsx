@@ -1,6 +1,7 @@
 // 后台壳 | 布局四段、侧栏导航、面包屑、页头、工具条、通知角标与账户菜单同框；间距、圆角、颜色一律取令牌
 import type { MenuNode, SideNavNode } from "@xihan-ui/headless";
 import type { CSSProperties, ReactNode } from "react";
+import { HomeIcon, ShoppingCartIcon, UsersIcon } from "@xihan-ui/icons";
 import {
   XhAvatarFallback,
   XhAvatarImage,
@@ -16,6 +17,7 @@ import {
   XhCardHeader,
   XhCardRoot,
   XhCardTitle,
+  XhIcon,
   XhLayoutContent,
   XhLayoutFooter,
   XhLayoutHeader,
@@ -37,6 +39,7 @@ import {
   XhSideNavLinkText,
   XhSideNavList,
   XhSideNavRoot,
+  XhSideNavTooltip,
   XhStatisticLabel,
   XhStatisticRoot,
   XhStatisticValue,
@@ -81,6 +84,12 @@ const account: MenuNode[] = [
 
 const branches = nav.filter(node => node.children);
 
+const icons = {
+  dashboard: HomeIcon,
+  order: ShoppingCartIcon,
+  user: UsersIcon,
+} as const;
+
 const shellStyle: CSSProperties = {
   blockSize: "460px",
   inlineSize: "100%",
@@ -108,8 +117,6 @@ const headerEndStyle: CSSProperties = {
   blockSize: "var(--xh-control-h-md)",
 };
 
-const siderStyle: CSSProperties = { padding: "var(--xh-space-2)" };
-
 const contentStyle: CSSProperties = {
   display: "flex",
   flexDirection: "column",
@@ -127,10 +134,17 @@ const cardsStyle: CSSProperties = {
 export default function Demo(): ReactNode {
   const [current, setCurrent] = useState<string | null>("order-list");
   const [lastCommand, setLastCommand] = useState("（无）");
+  // 布局只管侧栏宽度，导航收不收成图标栏看它自己的 collapsed：两边绑同一个值
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
     <>
-      <XhLayoutRoot split style={shellStyle}>
+      <XhLayoutRoot
+        split
+        siderCollapsed={collapsed}
+        onSiderCollapsedChange={details => setCollapsed(details.collapsed)}
+        style={shellStyle}
+      >
         <XhLayoutHeader style={barStyle}>
           <XhLayoutSiderTrigger>菜单</XhLayoutSiderTrigger>
           <strong style={brandStyle}>曦寒控制台</strong>
@@ -166,22 +180,25 @@ export default function Demo(): ReactNode {
           </div>
         </XhLayoutHeader>
 
-        <XhLayoutSider style={siderStyle}>
+        <XhLayoutSider>
           <XhSideNavRoot
             value={current}
             collection={nav}
+            collapsed={collapsed}
             defaultExpandedValue={["order"]}
             onValueChange={details => setCurrent(details.value)}
           >
             <XhSideNavList>
               <XhSideNavItem>
                 <XhSideNavLink value="dashboard">
+                  <XhIcon icon={icons.dashboard} aria-hidden="true" />
                   <XhSideNavLinkText>工作台</XhSideNavLinkText>
                 </XhSideNavLink>
               </XhSideNavItem>
               {branches.map(branch => (
                 <XhSideNavBranch key={branch.value} value={branch.value}>
                   <XhSideNavBranchTrigger>
+                    <XhIcon icon={icons[branch.value as keyof typeof icons]} aria-hidden="true" />
                     <XhSideNavBranchText>{branch.label}</XhSideNavBranchText>
                     <XhSideNavBranchIndicator />
                   </XhSideNavBranchTrigger>
@@ -197,6 +214,7 @@ export default function Demo(): ReactNode {
                 </XhSideNavBranch>
               ))}
             </XhSideNavList>
+            <XhSideNavTooltip />
           </XhSideNavRoot>
         </XhLayoutSider>
 

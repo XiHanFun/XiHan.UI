@@ -1,4 +1,4 @@
-<!-- 数据页 | 搜索、筛选、分段、表格、状态标签、分页与空态同框：一份数据经四道筛选后落进表体，筛选为空时切换为空态 -->
+<!-- 数据页 | 搜索、筛选、分段、表格、状态标签、分页与空态同框：一份数据经三道筛选、按排序链排好后落进表体，筛选为空时切换为空态 -->
 <script setup lang="ts">
 import type { SelectNode } from "@xihan-ui/headless";
 import {
@@ -100,7 +100,7 @@ const page = ref(1);
 const pageSize = 4;
 const loading = ref(false);
 
-// 四道筛选依次收窄：时间粒度、状态、关键词，最后按排序链排一遍
+// 三道筛选依次收窄：时间粒度、状态、关键词，再按排序链排一遍
 const filtered = computed(() => {
   const days = Number(range.value);
   const wanted = status.value[0] ?? "all";
