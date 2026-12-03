@@ -56,27 +56,7 @@ XiHan.UI 是一个 pnpm + turbo 的 monorepo。它的组织方式服务于一个
 
 以点击对话框的触发器为例：
 
-```
-用户点击
-   │
-   ▼
-适配器把 DOM 事件交给 connect 产出的 onClick        （vue / react / web-components）
-   │
-   ▼
-service.send({ type: 'TOGGLE' })                   （core）
-   │
-   ▼
-状态机转移 closed → open，执行 entry 动作           （core）
-   │
-   ├─► 行为原语接管：锁滚动、建焦点域、压入层栈      （core）
-   ├─► 浮层族还会请定位引擎算坐标                    （position）
-   │
-   ▼
-适配器重新读 connect，把新的 aria-* / data-* 铺到部件上
-   │
-   ▼
-皮肤按 [data-state='open'] 命中新规则，动画播放      （styles）
-```
+<OverviewInteractionDiagram caption="一次点击从适配器进来，经状态机与行为原语，再由 connect 把新属性交回适配器与皮肤" />
 
 中间三步与框架无关，Vue、React 与 Web Components 适配器各自负责首尾两步。
 

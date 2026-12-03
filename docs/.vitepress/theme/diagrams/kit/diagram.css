@@ -1,0 +1,302 @@
+/*
+ * 全站配图的公共样式。每张图是 diagrams/ 下的一个 *Diagram.vue，外框统一用 DiagramFrame。
+ *
+ * 颜色只取 VitePress 的 --vp-c-* 变量，亮暗两套跟着站点切；圆角取库的形状令牌，与组件同一套身份。
+ * 外框带 vp-raw，正文排版与基础重置不落进来，这里给图自己的基线。
+ * 类名一律 xd- 开头：不写 data-scope / data-part，库的皮肤也就选不中图里的节点。
+ */
+
+.xd {
+  margin: 24px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--vp-c-text-1);
+}
+
+.xd *,
+.xd *::before,
+.xd *::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.xd__canvas {
+  overflow-x: auto;
+  padding: 20px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--xh-shape-surface);
+  background: var(--vp-c-bg-soft);
+}
+
+.xd__inner {
+  width: 100%;
+}
+
+.xd__caption {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--vp-c-text-2);
+  text-align: center;
+}
+
+/* —— 排布 —— */
+
+.xd-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.xd-row--wrap {
+  flex-wrap: wrap;
+}
+
+.xd-row--stretch {
+  align-items: stretch;
+}
+
+.xd-row--center {
+  justify-content: center;
+}
+
+.xd-row--between {
+  justify-content: space-between;
+}
+
+.xd-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.xd-col--center {
+  align-items: center;
+}
+
+.xd-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.xd-flex-1 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.xd-gap-sm {
+  gap: 6px;
+}
+
+.xd-gap-lg {
+  gap: 20px;
+}
+
+.xd-center {
+  text-align: center;
+}
+
+/* —— 盒子 —— */
+
+.xd-box {
+  padding: 8px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--xh-shape-control);
+  background: var(--vp-c-bg);
+}
+
+.xd-box--brand {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.xd-box--soft {
+  background: var(--vp-c-bg-soft);
+}
+
+.xd-box--dashed {
+  border-style: dashed;
+  background: transparent;
+}
+
+.xd-box--muted {
+  color: var(--vp-c-text-2);
+}
+
+.xd-box--tip {
+  border-color: var(--vp-c-tip-1);
+  background: var(--vp-c-tip-soft);
+}
+
+.xd-box--warning {
+  border-color: var(--vp-c-warning-1);
+  background: var(--vp-c-warning-soft);
+}
+
+.xd-box--danger {
+  border-color: var(--vp-c-danger-1);
+  background: var(--vp-c-danger-soft);
+}
+
+.xd-box--success {
+  border-color: var(--vp-c-success-1);
+  background: var(--vp-c-success-soft);
+}
+
+/* 一整条横贯的分层带：左边一枚层名，右边是这一层的内容 */
+.xd-band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--xh-shape-control);
+  background: var(--vp-c-bg);
+}
+
+.xd-band--brand {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.xd-band__label {
+  flex: none;
+  width: 96px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+
+/* —— 文字 —— */
+
+.xd-title {
+  font-weight: 600;
+}
+
+.xd-sub {
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+
+.xd-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+
+.xd-code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+}
+
+.xd-brand-text {
+  color: var(--vp-c-brand-1);
+}
+
+.xd-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--xh-shape-pill);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  background: var(--vp-c-bg);
+}
+
+.xd-tag--brand {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.xd-tag--muted {
+  color: var(--vp-c-text-2);
+}
+
+/* —— 箭头（DiagramArrow） —— */
+
+.xd-arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--vp-c-text-3);
+}
+
+.xd-arrow--vertical {
+  flex-direction: row;
+  align-self: center;
+}
+
+.xd-arrow svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.xd-arrow__label {
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+  white-space: nowrap;
+}
+
+/* —— 内联 SVG 的着色类 —— */
+
+.xd svg {
+  overflow: visible;
+}
+
+.xd-svg-text {
+  font-family: var(--vp-font-family-base);
+  font-size: 12px;
+  fill: var(--vp-c-text-1);
+}
+
+.xd-svg-text--muted {
+  fill: var(--vp-c-text-2);
+}
+
+.xd-svg-text--brand {
+  fill: var(--vp-c-brand-1);
+}
+
+.xd-svg-line {
+  fill: none;
+  stroke: var(--vp-c-text-3);
+  stroke-width: 1.5;
+}
+
+.xd-svg-line--brand {
+  stroke: var(--vp-c-brand-1);
+}
+
+.xd-svg-line--dashed {
+  stroke-dasharray: 4 3;
+}
+
+.xd-svg-box {
+  fill: var(--vp-c-bg);
+  stroke: var(--vp-c-divider);
+}
+
+.xd-svg-box--brand {
+  fill: var(--vp-c-brand-soft);
+  stroke: var(--vp-c-brand-1);
+}
+
+.xd-svg-fill-brand {
+  fill: var(--vp-c-brand-1);
+}
+
+.xd-svg-fill-soft {
+  fill: var(--vp-c-brand-soft);
+}
+
+.xd-svg-fill-muted {
+  fill: var(--vp-c-text-3);
+}

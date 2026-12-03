@@ -84,123 +84,177 @@ const description: string = "框架无关的设计系统运行时与组件库";
 const keywords: string
   = "曦寒,曦寒懿,视图组件,组件库,设计系统,Vue,React,Web Components,官方文档,开源,XiHanFun,XiHan.UI";
 
-// 指南的章节按包的分层分组：引擎原语、外观、跨组件的横切能力、按需安装的能力包；
-// 章节号跨组连续编，组件参考另成一册。给贡献者看的测试与门禁不在这里，放进「参考」
-const guideGroups: [group: string, chapters: [text: string, name: string][]][] = [
-  ["核心概念", [
-    ["解剖与部件契约", "anatomy"],
-    ["状态机运行时", "machine"],
-    ["connect 与属性产出", "connect"],
-    ["行为原语", "behavior"],
-    ["浮层定位", "position"],
-    ["指针原语", "pointer"],
-    ["动效原语", "motion"],
-  ]],
-  ["外观", [
-    ["设计令牌与主题", "theme"],
-    ["皮肤与样式分层", "styling"],
-    ["图标集", "icons"],
-  ]],
-  ["横切能力", [
-    ["国际化", "i18n"],
-    ["日期与时间", "date"],
-    ["表单参与与重置", "forms"],
-    ["无障碍与键盘规格", "a11y"],
-    ["诊断通道", "diagnostics"],
-    ["框架元数据", "metadata"],
-    ["图表共用约定", "charts"],
-  ]],
-  ["可选能力包", [
-    ["AI 对话内核", "ai"],
-    ["背景层", "backgrounds"],
-    ["声音层", "sound"],
-    ["动画层", "animations"],
-  ]],
-];
+// 侧栏编号只在这里按数组顺序生成：分组写「1. 开始」，组内条目写「1.1 组件库简介」。
+// 页面标题与小标题一律不带编号，侧栏文字里也不手写数字；调整顺序只挪数组里的位置。
+type SidebarGroup = DefaultTheme.SidebarItem & { items?: DefaultTheme.SidebarItem[] };
+
+function numbered(groups: SidebarGroup[]): DefaultTheme.SidebarItem[] {
+  return groups.map((group, g) => ({
+    ...group,
+    text: `${g + 1}. ${group.text}`,
+    ...(group.items
+      ? {
+          items: group.items.map((item, i) => ({
+            ...item,
+            text: `${g + 1}.${i + 1} ${item.text}`,
+          })),
+        }
+      : {}),
+  }));
+}
+
+function group(text: string, items: [text: string, link: string][]): SidebarGroup {
+  return {
+    text,
+    collapsed: false,
+    items: items.map(([itemText, link]) => ({ text: itemText, link })),
+  };
+}
+
+// 开始一册：从认识、安装到项目落地，再到 AI 辅助开发与查阅类的参考页
+const startSidebar = numbered([
+  group("开始", [
+    ["组件库简介", "/introduction"],
+    ["架构总览", "/overview"],
+    ["安装与接入", "/installation"],
+    ["快速上手", "/quickstart"],
+  ]),
+  group("项目实践", [
+    ["学习路线", "/practice/"],
+    ["小型项目：一页跑起来", "/practice/small-project"],
+    ["大型项目的组织", "/practice/large-project"],
+    ["服务端渲染", "/practice/ssr"],
+    ["性能", "/practice/performance"],
+    ["二次开发", "/practice/extending"],
+  ]),
+  group("AI 辅助开发", [
+    ["For Agents", "/ai/agents"],
+    ["MCP Server", "/ai/mcp"],
+    ["CLI 与迁移", "/ai/cli"],
+    ["LLMs.txt", "/ai/llms"],
+    ["design.md", "/ai/design-md"],
+  ]),
+  group("参考", [
+    ["包与依赖关系", "/npm-package-dependency"],
+    ["版本与兼容性政策", "/guide/versioning"],
+    ["常见问题", "/faq"],
+  ]),
+  { text: "更新日志", link: "/changelog" },
+]);
+
+// 概念一册：本库用到的前端泛化概念，每页讲清是什么、本库怎么落地、怎么取舍。
+// 后端与应用层的概念在另外两个站，各自的概念总览以完整地址互链
+const conceptsSidebar = numbered([
+  group("概念总览", [
+    ["这一册讲什么", "/concepts/"],
+  ]),
+  group("前端基础", [
+    ["HTML、CSS 与 JavaScript", "/concepts/web-basics"],
+    ["ES 模块与打包", "/concepts/es-modules"],
+    ["npm、pnpm 与 monorepo", "/concepts/package-manager"],
+  ]),
+  group("框架与组件模型", [
+    ["渐进式框架", "/concepts/progressive-framework"],
+    ["Vue", "/concepts/vue"],
+    ["React", "/concepts/react"],
+    ["Web Components", "/concepts/web-components"],
+    ["三端怎么选", "/concepts/choosing-adapter"],
+    ["Headless 组件", "/concepts/headless"],
+    ["状态机", "/concepts/state-machine"],
+  ]),
+  group("样式与视觉", [
+    ["设计令牌", "/concepts/design-tokens"],
+    ["主题与皮肤", "/concepts/theming"],
+    ["CSS 层叠层", "/concepts/cascade-layers"],
+  ]),
+  group("质量与运行", [
+    ["无障碍与 WAI-ARIA", "/concepts/accessibility"],
+    ["客户端渲染与服务端渲染", "/concepts/rendering"],
+  ]),
+]);
 
 // 设计一册：规则本身与它们的取舍，按"全局样式"分页，与指南（怎么用）互相链接
-const designSidebar: DefaultTheme.SidebarItem[] = [
-  {
-    text: "设计",
-    collapsed: false,
-    items: [
-      { text: "设计体系", link: "/design/" },
-      { text: "设计原则", link: "/design/principles" },
-      { text: "组件家族与模式", link: "/design/patterns" },
-    ],
-  },
-  {
-    text: "全局样式",
-    collapsed: false,
-    items: [
-      { text: "色彩", link: "/design/colors" },
-      { text: "布局", link: "/design/layout" },
-      { text: "字体", link: "/design/typography" },
-      { text: "图标", link: "/design/icons" },
-      { text: "形状与边界", link: "/design/shape" },
-      { text: "阴影与材质", link: "/design/shadow" },
-      { text: "暗黑模式", link: "/design/dark" },
-      { text: "动效", link: "/design/motion" },
-      { text: "停留时长", link: "/design/dwell" },
-    ],
-  },
-  {
-    text: "工具",
-    collapsed: false,
-    items: [
-      { text: "主题设计器", link: "/design/theme-designer" },
-      { text: "令牌浏览器", link: "/design/token-browser" },
-    ],
-  },
-];
+const designSidebar = numbered([
+  group("设计", [
+    ["设计体系", "/design/"],
+    ["设计原则", "/design/principles"],
+    ["组件家族与模式", "/design/patterns"],
+  ]),
+  group("全局样式", [
+    ["色彩", "/design/colors"],
+    ["布局", "/design/layout"],
+    ["字体", "/design/typography"],
+    ["图标", "/design/icons"],
+    ["形状与边界", "/design/shape"],
+    ["阴影与材质", "/design/shadow"],
+    ["暗黑模式", "/design/dark"],
+    ["动效", "/design/motion"],
+    ["停留时长", "/design/dwell"],
+  ]),
+  group("工具", [
+    ["主题设计器", "/design/theme-designer"],
+    ["令牌浏览器", "/design/token-browser"],
+  ]),
+]);
 
-const startSidebar: DefaultTheme.SidebarItem[] = [
-  {
-    text: "开始",
-    collapsed: false,
-    items: [
-      { text: "组件库简介", link: "/introduction" },
-      { text: "架构总览", link: "/overview" },
-      { text: "安装与接入", link: "/installation" },
-      { text: "快速上手", link: "/quickstart" },
-    ],
-  },
-  {
-    text: "AI 辅助开发",
-    collapsed: false,
-    items: [
-      { text: "For Agents", link: "/ai/agents" },
-      { text: "MCP Server", link: "/ai/mcp" },
-      { text: "CLI", link: "/ai/cli" },
-      { text: "LLMs.txt", link: "/ai/llms" },
-      { text: "design.md", link: "/ai/design-md" },
-    ],
-  },
-  {
-    text: "参考",
-    collapsed: false,
-    items: [
-      { text: "包与依赖关系", link: "/npm-package-dependency" },
-      { text: "版本与兼容性政策", link: "/guide/versioning" },
-      { text: "常见问题", link: "/faq" },
-    ],
-  },
-  { text: "更新日志", link: "/changelog" },
-];
-
-const adaptersSidebar: DefaultTheme.SidebarItem[] = [
-  {
-    text: "适配器",
-    collapsed: false,
-    items: [
-      { text: "三端共同约定", link: "/adapters/" },
-      { text: "Vue 适配器", link: "/adapters/vue" },
-      { text: "React 适配器", link: "/adapters/react" },
-      { text: "Web Components 适配器", link: "/adapters/web-components" },
-      { text: "编写自己的元素", link: "/adapters/authoring" },
-    ],
-  },
-];
+// 指南一册：先是内核机制，再是外观、横切能力与可选能力包，适配器与服务运行时接在后面。
+// 三条路径前缀共用这一份侧栏，读者在 /guide/、/adapters/、/runtime/ 之间跳转时左侧不换册；
+// 版本政策给使用者查，测试与门禁给贡献者看，另起一组放在最后
+const guideSidebar = numbered([
+  group("内核机制", [
+    ["解剖与部件契约", "/guide/anatomy"],
+    ["状态机运行时", "/guide/machine"],
+    ["connect 与属性产出", "/guide/connect"],
+    ["行为原语", "/guide/behavior"],
+    ["浮层定位", "/guide/position"],
+    ["指针原语", "/guide/pointer"],
+    ["动效原语", "/guide/motion"],
+  ]),
+  group("外观", [
+    ["设计令牌与主题", "/guide/theme"],
+    ["皮肤与样式分层", "/guide/styling"],
+    ["图标集", "/guide/icons"],
+  ]),
+  group("横切能力", [
+    ["国际化", "/guide/i18n"],
+    ["日期与时间", "/guide/date"],
+    ["表单参与与重置", "/guide/forms"],
+    ["无障碍与键盘规格", "/guide/a11y"],
+    ["诊断通道", "/guide/diagnostics"],
+    ["框架元数据", "/guide/metadata"],
+    ["图表共用约定", "/guide/charts"],
+  ]),
+  group("可选能力包", [
+    ["AI 对话内核", "/guide/ai"],
+    ["背景层", "/guide/backgrounds"],
+    ["声音层", "/guide/sound"],
+    ["动画层", "/guide/animations"],
+  ]),
+  group("适配器", [
+    ["三端共同约定", "/adapters/"],
+    ["Vue 适配器", "/adapters/vue"],
+    ["React 适配器", "/adapters/react"],
+    ["Web Components 适配器", "/adapters/web-components"],
+    ["编写自己的元素", "/adapters/authoring"],
+  ]),
+  group("服务与运行时", [
+    ["这一册收什么", "/runtime/"],
+    ["全局配置", "/runtime/config"],
+    ["命令式服务", "/runtime/services"],
+    ["流式 Markdown", "/runtime/markdown"],
+    ["代码着色", "/runtime/code-highlight"],
+    ["受限表达式", "/runtime/expression"],
+    ["富文本模型", "/runtime/rich-text"],
+    ["SVG 导出", "/runtime/svg-export"],
+    ["设计器内核", "/runtime/designer-kit"],
+    ["设计器零件", "/runtime/designer-shell"],
+    ["表格导出", "/runtime/xlsx"],
+  ]),
+  group("参考", [
+    ["版本与兼容性政策", "/guide/versioning"],
+    ["测试与质量门禁", "/guide/testing"],
+  ]),
+]);
 
 // 组件标识本身就是规范英文名（kebab-case），转成 PascalCase 即可，与代码导出名、
 // 页面标题和组件总览卡片（文档生成器的 pascal）同一个拼法，不拆成几个单词；
@@ -212,74 +266,19 @@ function enName(id: string): string {
     .join("");
 }
 
-const runtimeSidebar: DefaultTheme.SidebarItem[] = [
-  {
-    text: "服务与运行时",
-    collapsed: false,
-    items: [
-      { text: "这一册收什么", link: "/runtime/" },
-      { text: "全局配置", link: "/runtime/config" },
-      { text: "命令式服务", link: "/runtime/services" },
-      { text: "流式 Markdown", link: "/runtime/markdown" },
-      { text: "代码着色", link: "/runtime/code-highlight" },
-      { text: "受限表达式", link: "/runtime/expression" },
-      { text: "富文本模型", link: "/runtime/rich-text" },
-      { text: "SVG 导出", link: "/runtime/svg-export" },
-      { text: "设计器内核", link: "/runtime/designer-kit" },
-      { text: "设计器零件", link: "/runtime/designer-shell" },
-      { text: "表格导出", link: "/runtime/xlsx" },
-    ],
-  },
-];
-
-// 指南一册：四组章节按序编号，适配器与服务运行时两组接在后面——三条路径前缀共用这一份侧栏，
-// 读者在 /guide/、/adapters/、/runtime/ 之间跳转时左侧不换册
-const guideChapterStarts = guideGroups.map((_, g) =>
-  guideGroups.slice(0, g).reduce((n, [, chapters]) => n + chapters.length, 0));
-const guideSidebar: DefaultTheme.SidebarItem[] = [
-  ...guideGroups.map(([group, chapters], g) => ({
-    text: group,
-    collapsed: false,
-    items: chapters.map(([text, name], i) => ({
-      text: `${guideChapterStarts[g] + i + 1}. ${text}`,
-      link: `/guide/${name}`,
-    })),
-  })),
-  ...adaptersSidebar,
-  ...runtimeSidebar,
-  // 这两页的路径落在 /guide/ 前缀下，点进去用的就是这一份侧栏；
-  // 它们不属于编号章节：版本政策给使用者查，测试与门禁给贡献者看，另起一组
-  {
-    text: "参考",
-    collapsed: false,
-    items: [
-      { text: "版本与兼容性政策", link: "/guide/versioning" },
-      { text: "测试与质量门禁", link: "/guide/testing" },
-    ],
-  },
-];
-
 // 场景册：一页一整屏界面，收的是跨组件的同框效果，不按组件排
-const examplesSidebar: DefaultTheme.SidebarItem[] = [
-  {
-    text: "场景",
-    collapsed: false,
-    items: [
-      { text: "这一册收什么", link: "/examples/" },
-      { text: "后台壳", link: "/examples/admin-shell" },
-      { text: "表单页", link: "/examples/form-page" },
-      { text: "数据页", link: "/examples/data-page" },
-      { text: "对话页", link: "/examples/chat-page" },
-    ],
-  },
-];
+const examplesSidebar = numbered([
+  group("场景", [
+    ["这一册收什么", "/examples/"],
+    ["后台壳", "/examples/admin-shell"],
+    ["表单页", "/examples/form-page"],
+    ["数据页", "/examples/data-page"],
+    ["对话页", "/examples/chat-page"],
+  ]),
+]);
 
-const componentsSidebar: DefaultTheme.SidebarItem[] = [
-  {
-    text: "概述",
-    collapsed: false,
-    items: [{ text: "组件总览", link: "/components/" }],
-  },
+const componentsSidebar = numbered([
+  group("概述", [["组件总览", "/components/"]]),
   ...componentManifest.categories.map(category => ({
     text: `${category.label}（${category.components.length}）`,
     collapsed: false,
@@ -289,17 +288,19 @@ const componentsSidebar: DefaultTheme.SidebarItem[] = [
       link: `/components/${component.id}`,
     })),
   })),
-];
+]);
 
 // 每个顶部导航板块各自一份侧栏，由路径前缀决定用哪一份；
 // 首页是 layout: home，不落任何一份。
 const sidebar: DefaultTheme.Sidebar = {
+  "/concepts/": conceptsSidebar,
   "/design/": designSidebar,
   "/guide/": guideSidebar,
   "/adapters/": guideSidebar,
   "/components/": componentsSidebar,
   "/examples/": examplesSidebar,
   "/runtime/": guideSidebar,
+  "/practice/": startSidebar,
   "/ai/": startSidebar,
   "/": startSidebar,
 };
@@ -308,7 +309,7 @@ const nav: DefaultTheme.NavItem[] = [
   {
     text: "指南",
     activeMatch:
-      "^/(introduction|overview|installation|quickstart|npm-package-dependency|faq|(guide|adapters|runtime|examples|ai)/.*)$",
+      "^/(introduction|overview|installation|quickstart|npm-package-dependency|faq|(guide|adapters|runtime|examples|practice|ai)/.*)$",
     items: [
       {
         text: "快速开始",
@@ -319,9 +320,17 @@ const nav: DefaultTheme.NavItem[] = [
         ],
       },
       {
+        text: "项目实践",
+        items: [
+          { text: "学习路线", link: "/practice/" },
+          { text: "大型项目的组织", link: "/practice/large-project" },
+          { text: "二次开发", link: "/practice/extending" },
+        ],
+      },
+      {
         text: "深入",
         items: [
-          { text: "核心概念", link: "/guide/anatomy" },
+          { text: "内核机制", link: "/guide/anatomy" },
           { text: "适配器", link: "/adapters/" },
           { text: "服务与运行时", link: "/runtime/" },
           { text: "场景示例", link: "/examples/" },
@@ -332,13 +341,14 @@ const nav: DefaultTheme.NavItem[] = [
         items: [
           { text: "For Agents", link: "/ai/agents" },
           { text: "MCP Server", link: "/ai/mcp" },
-          { text: "CLI", link: "/ai/cli" },
+          { text: "CLI 与迁移", link: "/ai/cli" },
           { text: "LLMs.txt", link: "/ai/llms" },
           { text: "design.md", link: "/ai/design-md" },
         ],
       },
     ],
   },
+  { text: "概念", link: "/concepts/", activeMatch: "^/concepts/" },
   { text: "设计", link: "/design/", activeMatch: "^/design/(?!theme-designer)" },
   { text: "组件", link: "/components/", activeMatch: "/components/" },
   { text: "主题设计器", link: "/design/theme-designer", activeMatch: "^/design/theme-designer" },
@@ -397,9 +407,11 @@ export default defineXiHanConfig({
     summary: "框架无关的设计系统运行时：无头内核提供行为与无障碍，Vue、React 与 Web Components 三个适配器只负责把属性铺到宿主元素上，纯 CSS 皮肤按部件与状态属性书写、不依赖框架生成的类名。",
     sections: [
       { dir: ".", label: "开始" },
+      { dir: "practice", label: "项目实践" },
       { dir: "ai", label: "AI 辅助开发" },
+      { dir: "concepts", label: "概念" },
       { dir: "design", label: "设计" },
-      { dir: "guide", label: "核心概念" },
+      { dir: "guide", label: "指南" },
       { dir: "adapters", label: "适配器" },
       { dir: "runtime", label: "服务与运行时" },
       { dir: "examples", label: "场景" },
@@ -414,9 +426,9 @@ export default defineXiHanConfig({
       },
       {
         name: "guide",
-        label: "核心概念、适配器与运行时",
+        label: "指南、适配器与运行时",
         dirs: ["guide", "adapters", "runtime"],
-        description: "核心概念、三个适配器的接法、以及命令式服务与运行时。",
+        description: "内核机制、外观与横切能力、三个适配器的接法、以及命令式服务与运行时。",
       },
     ],
     fullDescription: "示例已按适配器内联为代码块",

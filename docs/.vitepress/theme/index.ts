@@ -1,5 +1,6 @@
+import type { Component } from "vue";
 import { defineXiHanTheme } from "@xihanfun/vitepress-theme";
-import { h } from "vue";
+import { defineAsyncComponent, h } from "vue";
 import XhComponentCard from "./XhComponentCard.vue";
 import XhDemo from "./XhDemo.vue";
 import XhFrameworkSwitch from "./XhFrameworkSwitch.vue";
@@ -14,6 +15,11 @@ import "./demo-isolation.css";
 // 声明胜过任何有层声明，皮肤若带 @layer 外壳会被整体压掉（见「安装与接入」）。
 import "@xihan-ui/styles/index.unlayered.css";
 import "./overrides.css";
+import "./diagrams/kit/diagram.css";
+
+// 正文配图：diagrams/ 下每个 *Diagram.vue 是一张图，页面里直接写 <XxxDiagram caption="…" />。
+// 不用 eager：图按页取，主题块里只留加载器
+const diagramModules = import.meta.glob<{ default: Component }>("./diagrams/*Diagram.vue");
 
 export default defineXiHanTheme({
   // 每页正文上方一条取 Markdown 的直链，指向构建期落在同路径的 .md
@@ -39,6 +45,11 @@ export default defineXiHanTheme({
     ctx.app.component("XhThemeDesigner", XhThemeDesigner);
     // 令牌浏览器页挂整张令牌表
     ctx.app.component("XhTokenBrowser", XhTokenBrowser);
+    // 配图按文件名注册，组件名就是文件名
+    for (const [path, load] of Object.entries(diagramModules)) {
+      const name = path.slice(path.lastIndexOf("/") + 1, -".vue".length);
+      ctx.app.component(name, defineAsyncComponent(load));
+    }
   },
 });
 

@@ -91,9 +91,20 @@ function flattenComponentCards(body) {
   );
 }
 
-/** 单页正文：内联示例、压平组件卡片。 */
+/**
+ * 正文配图在纯 Markdown 中留下图注：图是站点组件，模型读不到画面，图注说的就是这张图表达什么。
+ * 标签写成 <XxxDiagram caption="…" />，没写图注的整个去掉。
+ */
+function flattenDiagrams(body) {
+  return body.replace(/^<[A-Z]\w*Diagram\b([^>]*)\/>[ \t]*$/gm, (_, attrs) => {
+    const caption = /\bcaption="([^"]*)"/.exec(attrs)?.[1];
+    return caption ? `> 图：${caption}` : "";
+  });
+}
+
+/** 单页正文：内联示例、压平组件卡片、配图换成图注。 */
 export async function transformPage(body) {
-  return flattenComponentCards(await inlineDemos(body));
+  return flattenDiagrams(flattenComponentCards(await inlineDemos(body)));
 }
 
 // —— 令牌 ——
