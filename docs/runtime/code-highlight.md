@@ -132,7 +132,7 @@ highlighter.highlight(`const a = "x" // hi`, "ts");
 | `python` `py` | Python | `#` 注释，单双引号 |
 | `json` `jsonc` | JSON | 只认双引号字符串与 `true` `false` `null`；`jsonc` 用同一份规格，里面的注释不会认成注释 |
 | `bash` `sh` `shell` `zsh` | Shell | `#` 注释，常用内建命令算关键字 |
-| `sql` | SQL | `--` 与 `/* */` 注释，字符串不认反斜杠转义 |
+| `sql` | SQL | `--` 与 `/* */` 注释，字符串不认反斜杠转义，关键字不分大小写 |
 | `css` `scss` `less` | CSS | `/* */` 注释，`important`、`media` 等几个词算关键字 |
 | `html` `xml` `vue` `svg` | 标记语言 | 只分注释、字符串与标点，没有关键字 |
 | `go` `golang` | Go | `//` 与 `/* */` 注释，反引号字符串 |
@@ -146,7 +146,8 @@ highlighter.highlight(`const a = "x" // hi`, "ts");
 
 ```ts
 interface LangSpec {
-  readonly keywords: ReadonlySet<string>; // 关键字，区分大小写
+  readonly keywords: ReadonlySet<string>; // 关键字
+  readonly caseInsensitive?: boolean; // 关键字不分大小写：表里写小写，比对前把词转成小写；缺省区分
   readonly lineComment: readonly string[]; // 行注释的起始串，可以有多种
   readonly blockComment?: readonly [string, string]; // 块注释的起止串
   readonly quotes: readonly string[]; // 字符串的引号字符，起止同字符
@@ -259,8 +260,6 @@ loadMyHighlighter().then((engine) => {
 ## 常见问题
 
 **装了包，代码还是没颜色。** 先看 `complete`：没写就按生长中处理，不着色。再看 `lang`：标注不在支持表里会退回纯文本。
-
-**大写的 SQL 关键字没有颜色。** 关键字区分大小写，SQL 的关键字表只有小写，`SELECT` 不会被认成关键字。需要时按上面的写法补一份自己的 SQL 规格。
 
 **YAML、Markdown 这类语言没颜色。** 不在语言表里，返回 `null` 是预期行为。
 

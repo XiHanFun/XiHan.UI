@@ -135,7 +135,8 @@ export function tokenizeCode(code: string, spec: LangSpec): readonly CodeToken[]
     if (isIdentStart(ch)) {
       let end = i + 1
       while (end < code.length && isIdentPart(code[end]!)) end += 1
-      if (spec.keywords.has(code.slice(i, end))) {
+      const word = code.slice(i, end)
+      if (spec.keywords.has(spec.caseInsensitive ? word.toLowerCase() : word)) {
         take('keyword', end)
         continue
       }

@@ -10,6 +10,8 @@
 
 export interface LangSpec {
   readonly keywords: ReadonlySet<string>
+  /** 关键字不分大小写：表里写小写，比对前把标识符转成小写。 */
+  readonly caseInsensitive?: boolean
   /** 行注释的起始串，可以有多种写法。 */
   readonly lineComment: readonly string[]
   /** 块注释的起止串。 */
@@ -70,6 +72,7 @@ const SQL = {
   blockComment: ['/*', '*/'] as const,
   quotes: ['\'', '"'],
   escape: false,
+  caseInsensitive: true,
   keywords: words(
     'add all alter and as asc between by case cast column constraint create cross default delete desc distinct '
     + 'drop else end exists foreign from full group having if in index inner insert into is join key left like '

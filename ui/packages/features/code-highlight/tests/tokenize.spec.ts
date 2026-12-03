@@ -89,6 +89,11 @@ describe('认得出的东西', () => {
     expect(pick('\'a\\\' + b', 'string', 'sql')).toEqual(['\'a\\\''])
   })
 
+  it('关键字分不分大小写跟语言走：SQL 不分，其余照原样区分', () => {
+    expect(pick('SELECT id FROM users Where 1', 'keyword', 'sql')).toEqual(['SELECT', 'FROM', 'Where'])
+    expect(pick('Return x', 'keyword')).toEqual([])
+  })
+
   it('行注释吃到行尾就停，不吃换行', () => {
     expect(pick('a // 说明\nb', 'comment')).toEqual(['// 说明'])
   })
