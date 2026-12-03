@@ -13,6 +13,11 @@
 - 整个输入框的值就是选中项时，使用[组合框](./combobox)。
 - 只补全普通词汇时，使用[组合框](./combobox)或原生自动补全。
 
+## 相近组件
+
+- [组合框](./combobox)：输入框里的字只是检索词，值是选中的那一项或几项；本组件的值是整段正文，候选只在打出 `triggerPrefix` 后弹出，选中后作为引用插进正文，`api.mentions` 列出正文里仍完整的引用。从清单里挑一个值填进字段时选它。
+- [表达式输入框](./expression-input)：补全插进的是表达式里的名字与函数，值是一段要被检查的公式；本组件插进的是自然语言里的引用。要写公式时选它。
+
 ## 标准结构
 
 `label` 给标题文字（原生 `<label>`），接着是输入框（缺省单行，开了 `multiline` 是 textarea）与浮层，浮层里是 `collection` 的候选（文字、有副文本时的副文本）、空态与在途占位（文字取 `translations.empty`、`translations.loading`，按状态收放）。Web Components 里标题、空态、候选文字与行首行尾可以写在宿主的直接子节点 `slot="label"`、`slot="empty"`、`slot="item:<值>"`、`slot="item-prefix:<值>"`、`slot="item-suffix:<值>"` 上接管。

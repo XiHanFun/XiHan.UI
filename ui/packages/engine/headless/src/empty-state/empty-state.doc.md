@@ -14,6 +14,10 @@
 - 数据加载中时，使用[骨架屏](./skeleton)或[加载指示器](./spinner)。
 - 一次轻量操作的反馈使用[通知](./notification)的轻提示预设。
 
+## 相近组件
+
+- [骨架屏](./skeleton)：数据还在路上，按内容的轮廓占位，取回后被真实内容替换；本组件说明已经确定没有数据，并给出下一步操作。仍在取数时选它。
+
 ## 标准结构
 
 依次铺插画、图标、标题、说明、操作，给了哪段才铺哪段。标题与说明取 `title`、`description` 或同名插槽，插画、图标与操作区只来自插槽。Vue 是 `media`、`indicator`、`title`、`description`、`action` 五个具名插槽，React 是同名的五个属性，Web Components 是宿主直接子节点上的同名 `slot`；Web Components 的标题文字写作 `title-text`，宿主上的全局 `title` 会出浏览器原生提示。

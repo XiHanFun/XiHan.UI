@@ -13,6 +13,11 @@
 - 信息重要到不能错过时，写在界面上，不放进悬停。
 - 触摸设备是主要场景时，没有悬停。
 
+## 相近组件
+
+- [悬浮卡片](./hover-card)：同样由悬停或聚焦触发，但它是 `aria-modal="false"` 的 `dialog`，有标题与说明，缺省停 700ms 才出、离开 300ms 才收，而文字提示是 `role="tooltip"`，只作为触发器的描述、内容不可聚焦；要预览一个对象（人、文档、商品）时选它。
+- [气泡卡片](./popover)：点击才打开，`role="dialog"`，打开后焦点进入浮层，里面可以放按钮、输入框，`modal` 时还能陷住焦点；内容需要交互时选它。
+
 ## 标准结构
 
 铺一颗触发按钮，定位层里的 content 先是装提示文字的 `text`、再是箭头。触发按钮的内容取 `trigger-text`（React 是 `trigger`）或 `trigger` 插槽，提示文字取 `content` 或 `content` 插槽；Web Components 是 `trigger-text`、`content` 两个属性与宿主直接子节点上的 `slot="trigger"` / `slot="content"`。触发器总是一颗库生成的按钮，要借用自己的控件当触发器（`asChild`）时手写部件。`shortcut` 只在委托模式下由组件自己铺。

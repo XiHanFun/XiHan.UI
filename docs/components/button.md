@@ -74,6 +74,13 @@ variant 设置按钮外观，size 分小、中、大三档，disabled 标出暂�
 - 表达持续的开关状态时，使用[切换按钮](./toggle)。
 - 在多个选项中选择时，使用[切换按钮组](./toggle-group)或[单选组](./radio-group)。
 
+### 相近组件
+
+- [切换按钮](./toggle)：按一下翻转并保留按下态，状态经 `aria-pressed` 报给读屏，可以受控（`pressed` / `onPressedChange`），而按钮每按一次只触发一次动作、自身不记状态；按钮要反映某项功能此刻开着还是关着时选它。
+- [下载触发器](./download-trigger)：同样落成一颗原生按钮，点下后把文本、Blob 或取数函数的结果存成本地文件，取数期间 `aria-busy` 并拦住重复触发，结果经 `onDownloadComplete` / `onDownloadError` 报回；动作就是导出文件时选它。
+- [剪贴板](./clipboard)：复制钮之外还带一个只读输入框与 `role="status"` 的复制回执，状态在 `idle`、`copying`、`copied` 之间走；动作是复制一段文本时选它。
+- [浮动按钮](./float-button)：固定在视口一角、不随内容滚走，点开能展开一组动作，还可以拖到别处，而按钮跟着内容流排版；入口要在长页面里始终够得着时选它。
+
 ### 特性
 
 - 形态（`variant`）、语气（`tone`）与三种尺寸（`size`）三轴组合。

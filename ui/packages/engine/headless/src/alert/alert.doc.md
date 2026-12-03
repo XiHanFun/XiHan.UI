@@ -13,6 +13,11 @@
 - 需要用户当场决定并阻断流程时使用[对话框](./dialog)。
 - 单个字段的错误使用[表单字段](./field)的错误文本。
 
+## 相近组件
+
+- [通知](./notification)：从视口边缘弹出，到期自行消失（指针停留或焦点进入时暂停计时），同一位置按 `maxVisible` 排队，同一个 id 再发出即就地改写，而警告提示嵌在页面里，常驻到用户关闭或宿主写回 `open`；反馈一次操作的结果、或推送一条看过即可的消息时选它。
+- [对话框](./dialog)：缺省模态，打断当前流程，焦点进入面板，`role="alertdialog"` 时点外面关不掉，而警告提示不挪焦点，出现时经 `role="alert"`（danger、warning 语气）或 `role="status"` 播报；用户必须当场作出决定才能继续时选它。
+
 ## 标准结构
 
 依次铺图标、文本列、操作区、关闭钮。文本列恒铺，里面给了标题、说明才铺对应一段（标题在前）；标题与说明取 `title`、`description` 或同名插槽，图标与操作区只来自插槽；关闭钮只在写了 `closable` 时铺在末尾，叉由皮肤画。Vue 是 `indicator`、`title`、`description`、`action` 四个具名插槽，React 是同名的四个属性，Web Components 是宿主直接子节点上的同名 `slot`；Web Components 的标题文字写作 `title-text`，宿主上的全局 `title` 会出浏览器原生提示。

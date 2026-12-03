@@ -13,6 +13,12 @@
 - 互斥选择使用[单选组](./radio-group)。
 - 管理一组值时使用[复选框组](./checkbox-group)。
 
+## 相近组件
+
+- [开关](./switch)：`role="switch"`，只有开 / 关两态，可以挂 `loading` 等待异步结果，切换即生效；本组件是 `role="checkbox"`，多一个半选态（`indeterminate`），勾选后随表单一起提交才生效。设置项改了马上生效时选它。
+- [复选框组](./checkbox-group)：一组复选框共用一个数组值，带全选触发器与 `minSelected` / `maxSelected`；本组件只表达一项选没选。一组并列选项时选它。
+- [切换按钮](./toggle)：一颗按钮，报告的是按下态（`aria-pressed`），没有 `name`，不随表单提交；工具栏上的加粗、斜体这类格式钮选它。
+
 ## 标准结构
 
 方框里铺勾选标记，给了 `name` 再带一份表单影子。带文字时 `label` 包在方框外面：Vue / React 给了文字时自己包，Web Components 要手写 `label`、`root` 与 `text`。
