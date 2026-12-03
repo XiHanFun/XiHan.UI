@@ -171,6 +171,12 @@ function flattenSiteSyntax(text, pagePath) {
       const list = tokenData.tokens.filter(t => t.name.startsWith(prefix) && /^[\d_]+$/.test(t.name.slice(prefix.length)))
       return `${label ? `**${label}**：` : ''}${list.map(t => `\`${t.name}\` ${t.resolved}`).join('；')}`
     })
+    .replace(/^<[A-Z]\w*Diagram\b([^>]*)\/>[ \t]*$/gm, (_, attrs) => {
+      const caption = /\bcaption="([^"]*)"/.exec(attrs)?.[1]
+      if (!caption)
+        throw new Error(`[build-data] ${pagePath} 的配图缺 caption`)
+      return `> 图：${caption}`
+    })
     .replace(/<XhThemeDesigner\s*\/>/g, `> 交互式主题设计器只在文档站可用：${site}/design/theme-designer`)
     .replace(/<XhTokenBrowser\s*\/>/g, `> 交互式令牌浏览器只在文档站可用：${site}/design/token-browser`)
 }
@@ -219,7 +225,7 @@ for (const rel of docFiles()) {
   const source = readFileSync(join(DOCS, rel), 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
   const markdown = mapProse(source, prose => absoluteLinks(flattenSiteSyntax(prose, path), rel)).trim()
   mapProse(markdown, (prose) => {
-    for (const hit of prose.replace(/``[^`]*``|`[^`\n]*`/g, '').matchAll(/<(Xh(?!Demo\b)[A-Z]\w*)/g))
+    for (const hit of prose.replace(/``[^`]*``|`[^`\n]*`/g, '').matchAll(/<(Xh(?!Demo\b)[A-Z]\w*|[A-Z]\w*Diagram\b)/g))
       leftovers.push(`${rel}: <${hit[1]}>`)
     return prose
   })
