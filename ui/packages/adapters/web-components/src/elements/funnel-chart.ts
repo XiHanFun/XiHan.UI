@@ -53,7 +53,7 @@ import { MachineController } from '../runtime/machine-controller'
  * @attr {'red'|'orange'|'amber'|'yellow'|'lime'|'green'|'teal'|'cyan'|'blue'|'indigo'|'purple'|'pink'|'gray'} palette - 顺序色阶的色板：阶段由深入浅取这个色相
  * @attr {boolean} loading - 数据重取中：保留上一帧、整体降低不透明度
  * @attr {boolean} animated - 播放过渡动画，默认开；`animated="false"` 时直接画终态
- * @attr {string} locale - 数字与内建文案的语言；未提供时按宿主语言
+ * @attr {string} locale - 数字的格式；未提供时按全局配置，再按宿主语言；内建文案的语言由 translations 决定
  * @attr {string} active-key - 激活的阶段（受控）：与别的图联动时是阶段名
  * @fires hidden-series-change - 阶段的显隐变了；detail 为 `{ hiddenSeries: string[] }`
  * @fires active-key-change - 指针或键盘换了激活的阶段；detail 为 `{ activeKey }`，收起时为 null

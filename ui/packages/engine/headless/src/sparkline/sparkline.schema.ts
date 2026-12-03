@@ -41,7 +41,7 @@ export interface SparklineSchema extends MachineSchema {
      * false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。
      */
     animated?: boolean
-    /** 数字格式与内建文案的语言；未提供时按宿主语言。 */
+    /** 数字的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 */
     locale?: string
     translations?: Partial<SparklineTranslations>
   }

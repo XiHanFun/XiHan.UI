@@ -145,7 +145,7 @@ reference 画一条横贯的虚线：写目标值看每天达没达标，写 mea
 | `tone` | `Tone` |  | 语气，缺省 neutral：线与柱取弱化色、标记取品牌色；其余语气整条取语气色。 |
 | `format` | `NumberFormatSpec \| ((value: number) => string)` |  | 数值格式：摘要里的数值用它写。 |
 | `animated` | `boolean` |  | 播放过渡动画，缺省 true：首次出现时折线从头描到尾、柱从基线长出，数据变化时从当前位置插值到新位置。 false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。 |
-| `locale` | `string` |  | 数字格式与内建文案的语言；未提供时按宿主语言。 |
+| `locale` | `string` |  | 数字的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 |
 | `translations` | `Partial<SparklineTranslations>` |  |  |
 
 ### 状态

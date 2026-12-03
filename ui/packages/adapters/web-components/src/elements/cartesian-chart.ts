@@ -78,7 +78,7 @@ const CANVAS = 'canvas'
  * @attr {boolean} default-follow - 非受控时初始是否跟随，默认 true
  * @attr {boolean} loading - 数据重取中：保留上一帧、整体降低不透明度
  * @attr {boolean} animated - 播放过渡动画，默认开；`animated="false"` 时直接画终态
- * @attr {string} locale - 数字、日期与内建文案的语言；未提供时按宿主语言
+ * @attr {string} locale - 数字与日期的格式；未提供时按全局配置，再按宿主语言；内建文案的语言由 translations 决定
  * @attr {string} active-key - 激活的类目键（受控）；数值与日期键走 activeKey property
  * @fires hidden-series-change - 图例切换显隐；detail 为 `{ hiddenSeries: string[] }`
  * @fires active-key-change - 指针或键盘换了激活的键；detail 为 `{ activeKey }`，收起时为 null

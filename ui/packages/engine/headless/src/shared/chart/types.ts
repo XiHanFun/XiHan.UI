@@ -175,7 +175,7 @@ export interface ChartCommonProps {
    * false 时直接画终态。系统开了减弱动效或容器写了 data-motion="reduce" 时几何直接落到终态，只保留淡入淡出。
    */
   animated?: boolean
-  /** 数字、日期格式与内建文案的语言；未提供时按宿主语言。 */
+  /** 数字与日期的格式；未提供时按全局配置，再按宿主语言。内建文案的语言由 translations 与全局语言包决定。 */
   locale?: string
   /** 悬停或聚焦到某个数据时通知；收起时为 null。同一个数据不重复通知。 */
   onDatumActive?: (details: ChartDatumDetails | null) => void
