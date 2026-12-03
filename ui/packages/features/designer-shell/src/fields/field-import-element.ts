@@ -8,6 +8,7 @@
 // 显示名、类型与内容的预览表；按「导入」派发 fields-import，字段已按勾选与替换 / 合并算好。对话框不改设计器的字段，
 // 由设计器收到事件后自己换上。
 
+import type { IconRecord } from '@xihan-ui/core'
 import type { JsonPath, JsonTextErrorCode, JsonValue } from '@xihan-ui/core/json'
 import type { DataField, DataFieldContent, DesignerFieldSource, DesignerFieldSourceContent, DesignerFieldSourcePage } from '@xihan-ui/designer-kit'
 import type { FieldAnnotation, FieldInferenceOptions, FieldInferenceResult } from '@xihan-ui/designer-kit/field-inference'
@@ -111,6 +112,8 @@ interface PageState {
 interface Page {
   readonly id: string
   readonly trigger: HTMLElement
+  /** 页签上的名字；给了图标时图标排在它前面。 */
+  readonly label: HTMLElement
   readonly content: HTMLElement
   readonly body: HTMLElement
   readonly error: HTMLElement
@@ -451,7 +454,11 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
   #createPage(id: string, source: DesignerFieldSource | undefined): Page {
     const doc = this.ownerDocument
     const builtin = source === undefined ? id as 'sample' | 'json-schema' : undefined
-    const trigger = createAuthoredElement(doc, 'button', { 'data-xh-part': 'trigger', 'type': 'button', 'value': id })
+    const label = createAuthoredElement(doc, 'span', {})
+    const glyph = source?.icon === undefined ? undefined : createAuthoredElement(doc, 'xh-icon') as HTMLElement & { icon?: IconRecord }
+    if (glyph)
+      glyph.icon = source!.icon
+    const trigger = createAuthoredElement(doc, 'button', { 'data-xh-part': 'trigger', 'type': 'button', 'value': id }, glyph ? [glyph, label] : [label])
     const error = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'error', 'role': 'alert' })
     let input: TextFieldElement | undefined
     let upload: UploadElement | undefined
@@ -470,7 +477,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
     }
     const body = createAuthoredElement(doc, 'div', { 'data-scope': SCOPE, 'data-part': 'source' }, children)
     const content = createAuthoredElement(doc, 'div', { 'data-xh-part': 'content', 'value': id }, [body, error])
-    const page: Page = { id, trigger, content, body, error, builtin, source, input, upload, readFile, state: emptyState(), mounted: undefined }
+    const page: Page = { id, trigger, label, content, body, error, builtin, source, input, upload, readFile, state: emptyState(), mounted: undefined }
     input?.addEventListener('value-change', (event) => {
       event.stopPropagation()
       const { value } = (event as CustomEvent<{ value: string }>).detail
@@ -560,7 +567,7 @@ export class XhDesignerFieldImportElement extends XhReactiveElement {
   }
 
   #paintPage(page: Page, t: DesignerFieldImportTranslations): void {
-    setText(page.trigger, page.builtin === 'sample' ? t.sample : page.builtin === 'json-schema' ? t.schema : page.source?.label ?? page.id)
+    setText(page.label, page.builtin === 'sample' ? t.sample : page.builtin === 'json-schema' ? t.schema : page.source?.label ?? page.id)
     if (page.input)
       page.input.setAttribute('aria-label', page.builtin === 'json-schema' ? t.schemaInput : t.sampleInput)
     if (page.readFile)

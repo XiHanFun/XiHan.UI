@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 // 导入字段对话框：来源页签、解析与推断、预览表的勾选与改动、合并与替换、示例数据、字段来源页，以及内置命令 import-fields。
+import type { IconRecord } from '@xihan-ui/core'
 import type { DataField, DesignerFieldSource, DesignerFieldSourceHost } from '@xihan-ui/designer-kit'
 import type { DesignerFieldImportDetail, DesignerFieldImportEventMap, XhDesignerFieldImportElement } from '../src'
 import { setXhConfig } from '@xihan-ui/web-components'
@@ -104,6 +105,21 @@ describe('<xh-designer-field-import>', () => {
     expect([tabs().value, element.open]).toEqual(['sample', true])
     expect([part('empty').hidden, part('empty').textContent, part('preview').hidden, submit().disabled]).toEqual([false, english.empty, true, true])
     expect(input().getAttribute('aria-label')).toBe(english.sampleInput)
+  })
+
+  it('字段来源给了 icon 时页签上图标排在名字之前，图标不参与页签的名字', async () => {
+    const icon: IconRecord = { name: 'cloud', viewBox: '0 0 24 24', nodes: [{ tag: 'path', attrs: { d: 'M4 12h16' } }] }
+    await mount((el) => {
+      el.sources = [
+        { id: '@acme/api', label: '接口', icon, create: host => ({ element: host.document.createElement('div') }) },
+        { id: '@acme/plain', label: '无图标', create: host => ({ element: host.document.createElement('div') }) },
+      ]
+    })
+    const [api, plain] = [...document.querySelectorAll<HTMLElement>('xh-tabs [data-xh-part="list"] > button')].slice(2)
+    const glyph = api!.firstElementChild as HTMLElement & { icon?: unknown, updateComplete: Promise<unknown> }
+    await glyph.updateComplete
+    expect([glyph.localName, glyph.icon, glyph.querySelector('svg')?.getAttribute('aria-hidden')]).toEqual(['xh-icon', icon, 'true'])
+    expect([api!.textContent, plain!.querySelector('xh-icon'), plain!.textContent]).toEqual(['接口', null, '无图标'])
   })
 
   it('粘贴 JSON 样例：推断出字段树，按层级缩进，推断说明列在下面', async () => {

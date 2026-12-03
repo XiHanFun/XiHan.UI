@@ -886,7 +886,7 @@ const request: DesignerFieldSource = {
 };
 ```
 
-- 对话框里内置两页固定在最前，字段来源按 `order`（不写按 100）排在后面，同值按登记顺序；页签只显示 `label`。
+- 对话框里内置两页固定在最前，字段来源按 `order`（不写按 100）排在后面，同值按登记顺序；页签显示 `label`，给了 `icon` 时图标排在它前面，图标是装饰，不参与页签的名字。
 - `create(host)` 每次切到这一页时调用；切走或对话框关上时 `host.signal` 中止并调页的 `destroy()`，之后 `provide`、`fail` 不再生效。
 - `provide(content)` 的内容是 `{ kind: "sample", value }`（JSON 样例）、`{ kind: "json-schema", value }`，或 `{ kind: "fields", fields, sample? }`（已经算好的字段）；再给一次就换掉上一次的。`fail(message)` 把页自己写的出错说明交给对话框显示。
 - 字段来源 id 与别的扩展的重名时，合并时抛 `DesignerExtensionError`（名字空间 `field-source`）；与内置两页的 id（`sample`、`json-schema`）重名时对话框抛 `TypeError`。
