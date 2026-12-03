@@ -6,22 +6,22 @@ import { mergeXhConfig } from '../src/config'
 
 declare module '@xihan-ui/web-components' {
   interface XhTranslationOverrides {
-    'xh-step-list'?: { empty?: string }
+    'xh-step-list'?: { label?: string }
   }
 }
 
 describe('xhTranslationOverrides 声明合并', () => {
   it('补进来的文案桶出现在 XhTranslationOverrides 上，库内组件的桶照旧在', () => {
     expectTypeOf<XhTranslationOverrides>().toHaveProperty('xh-step-list')
-    expectTypeOf<NonNullable<XhTranslationOverrides['xh-step-list']>>().toEqualTypeOf<{ empty?: string }>()
+    expectTypeOf<NonNullable<XhTranslationOverrides['xh-step-list']>>().toEqualTypeOf<{ label?: string }>()
     expectTypeOf<XhTranslationOverrides>().toHaveProperty('dialog')
   })
 
   it('mergeXhConfig 收下补进来的桶，写错键或写错值类型被类型检查拦下', () => {
-    mergeXhConfig({}, { translations: { 'xh-step-list': { empty: '暂无步骤' } } })
+    mergeXhConfig({}, { translations: { 'xh-step-list': { label: '步骤' } } })
     // @ts-expect-error 桶里没有这个键
     mergeXhConfig({}, { translations: { 'xh-step-list': { missing: '…' } } })
     // @ts-expect-error 值类型不对
-    mergeXhConfig({}, { translations: { 'xh-step-list': { empty: 1 } } })
+    mergeXhConfig({}, { translations: { 'xh-step-list': { label: 1 } } })
   })
 })
