@@ -499,6 +499,7 @@ JsonViewer 新增按需打开的工具条与原文着色，图表配色整体改
 - **新增** Spinner 的 `orientation`；Web Components 嵌套宿主可用 `data-xh-part` 担任外层部件（目前支持 `xh-button`）；React `XhButton` 补上 `download`
 - **修复** 无层样式的排版、窄屏溢出、粗指针命中区与强制色下的显示，共二十余处
 - **优化** Notification 叠摞与退场、列表换位的动效；图表入场放慢到 960ms
+- **调整** CalendarPicker 与 CalendarRangePicker 改版：日期格改为 24px 圆，「今天」由品牌色细环加品牌色数字改为数字下方的品牌圆点、数字保持正文色，不可用的日子连成一条淡底横条，区间轨道两端收成半圆帽
 
 ## v3.2.0 (2026-10-06)
 
@@ -836,6 +837,8 @@ JsonViewer 新增按需打开的工具条与原文着色，图表配色整体改
 - `FieldControl` 与 `asChild` 的组合宿主改为严格检查：Fragment 内唯一控件正常接线，零个或多个节点、非空文本混排时抛出错误，不再降级生成默认按钮
 - `@xihan-ui/motion` 删除 `TweenEasing`、`tweenEasings`、`resolveTweenEasing`，统一使用 `EasingName`、`easing`、`resolveEasing`
 - 三端 `XhConfig.motion` 的隐式全局覆盖移除，视觉环境统一由 `createVisualEnvironmentController` 管理；表单字段标识统一为 `FormPath`，`XhFormFieldGroup` 的 `value` 更名为 `name`
+- `createThemeController` 改为七轴控制器的五轴视图：对比度的常规值由 `base` 改为 CSS 正式值 `default`，`contrast: 'base'` 与 `data-contrast="base"` 不再接受；启用 `storageKey` 时必须同时提供 `onStorageError`
+- `@xihan-ui/core` 的浮层与焦点原语：浮层的视觉层级改由 `LayerRegistry` 按真实逻辑栈派生，嵌套 popover 高于所属 modal，组件公开的层级变量照旧优先；`Layer.setModal` 删除，模态性由只读 `isModal()` 给出，变化后调用 `LayerRegistry.sync(layer)`；`hideOutside` 的 `config` 必须带 `layerRegistry`，只响应显式传入的注册表；`getTabbables` 等焦点工具改用 `FocusableElement`，可聚焦的 SVG / MathML 一并计入。只用组件的项目无需改动
 :::
 
 - **新增** `@xihan-ui/react`：React 19 适配器，覆盖全部 134 个组件。组件名与 Vue 侧一致（`Xh*`），受控 / 非受控与变更载荷为同一份合同，带载荷的插槽以函数式 children 提供，无需安装 provider
@@ -1047,6 +1050,7 @@ JsonViewer 新增按需打开的工具条与原文着色，图表配色整体改
 - **调整** 下拉与列表族的条目度量与高亮档位统一成两档制，分两批铺完 12 个组件
 - **调整** 级联选择皮肤翻修：展开路径改品牌淡底加粗、分支条目补右向箭头、列改内容撑宽定高
 - **调整** `hideOutside` 的入参形状随真实宿主那四处修复一并变化
+- **调整** Vue 组件的事件载荷有了类型：69 个组件的 `emits` 由数组式改为对象式，载荷接上 headless 的 `*ChangeDetails`，类型产物不再是 `(...args: any[]) => any`
 
 ## v1.0.0-alpha.0 (2026-08-11)
 
