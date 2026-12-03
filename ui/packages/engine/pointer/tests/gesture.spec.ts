@@ -53,7 +53,7 @@ describe('双指变化量', () => {
     expect(pinchChange(start, pinchSnapshot(at(0, 0), at(100, 0))).scale).toBe(1)
   })
 
-  it('转角逆时针为正', () => {
+  it('转角按视口坐标取：屏幕上顺时针为正，与 CSS rotate 同向', () => {
     const start = pinchSnapshot(at(0, 0), at(100, 0))
     const turned = pinchSnapshot(at(0, 0), at(0, 100))
     expect(pinchChange(start, turned).rotate).toBeCloseTo(Math.PI / 2)

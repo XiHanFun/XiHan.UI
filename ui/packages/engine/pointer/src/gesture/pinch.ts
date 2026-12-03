@@ -25,7 +25,7 @@ export interface PinchChange {
   scale: number
   /** 中点相对起始那一刻的位移。 */
   translate: DndDelta
-  /** 连线转过的角度（弧度），逆时针为正。 */
+  /** 连线转过的角度（弧度）：按视口坐标（y 轴向下）取，屏幕上顺时针为正，与 CSS rotate 同向。 */
   rotate: number
 }
 
