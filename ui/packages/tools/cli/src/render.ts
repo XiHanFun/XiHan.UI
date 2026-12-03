@@ -104,7 +104,7 @@ export function renderInfo(knowledge: Knowledge, entry: ComponentEntry): string 
     L.push(...table(['按键', '生效条件', '行为'], entry.keyboard.rows.map(r => [r.keys.map(code).join(' / '), cell(r.when), cell(r.does)])), '')
   else
     L.push('无键盘交互。', '')
-  for (const title of ['何时使用', '何时不用', '反模式']) {
+  for (const title of ['何时使用', '何时不用', '相近组件', '反模式']) {
     const text = entry.guidance[title]
     if (text)
       L.push(`## ${title}`, '', text, '')
