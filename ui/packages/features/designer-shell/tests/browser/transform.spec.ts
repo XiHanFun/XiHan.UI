@@ -433,4 +433,24 @@ describe('<xh-designer-transform> 视口变化与手势途中不读布局（Chro
     expect(moved.left).toBeCloseTo(frame.left + 60, 0)
     pointer(document, 'pointerup', center.x + 60, center.y + 60)
   })
+
+  it('覆盖层的样式只落在自己生成的部件上：工具条里作者写的同名 data-part 不受影响', async () => {
+    const bar = document.createElement('div')
+    bar.slot = 'toolbar'
+    const named = document.createElement('span')
+    named.dataset.part = 'handle'
+    named.textContent = 'Bold'
+    bar.append(named)
+    overlay.append(bar)
+    overlay.items = [{ id: 'a', rect: { x: 100, y: 80, width: 100, height: 50 } }]
+    await new Promise(resolve => setTimeout(resolve))
+    await overlay.updateComplete
+
+    expect(named.parentElement?.parentElement?.dataset.part).toBe('toolbar')
+    const style = getComputedStyle(named)
+    expect(style.position).toBe('static')
+    expect(style.borderTopStyle).toBe('none')
+    expect(style.cursor).toBe('auto')
+    expect(getComputedStyle(handle('e')).position).toBe('absolute')
+  })
 })
