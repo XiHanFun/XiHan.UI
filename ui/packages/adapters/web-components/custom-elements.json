@@ -47644,6 +47644,15 @@
             },
             {
               "kind": "field",
+              "name": "closeDelay",
+              "privacy": "public",
+              "type": {
+                "text": "number | undefined"
+              },
+              "attribute": "close-delay"
+            },
+            {
+              "kind": "field",
               "name": "skipDelay",
               "privacy": "public",
               "type": {
@@ -47980,6 +47989,14 @@
               "description": "悬停 / 聚焦到展开的等待毫秒，默认 200",
               "name": "open-delay",
               "fieldName": "openDelay"
+            },
+            {
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "指针离开整套导航到收起的等待毫秒，默认 300；期间回到入口或面板里即撤销",
+              "name": "close-delay",
+              "fieldName": "closeDelay"
             },
             {
               "type": {

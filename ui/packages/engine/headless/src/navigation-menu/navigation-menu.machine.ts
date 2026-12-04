@@ -38,6 +38,9 @@ function indicatorPresenceOf({ refs, context, flush }: Params<NavigationMenuSche
 
 export const NAVIGATION_MENU_DELAY = 200
 
+/** 指针离开整套导航后的默认收起等待毫秒，与菜单、悬停卡片同一档。 */
+export const NAVIGATION_MENU_CLOSE_DELAY = HOVER_INTENT_CLOSE_DELAY
+
 /** 收起之后的默认静默毫秒：窗口内再碰任意 trigger 直接展开。 */
 export const NAVIGATION_MENU_SKIP_DELAY = 300
 
@@ -64,7 +67,7 @@ function initialValue(prop: (key: 'value' | 'defaultValue') => string | null | u
   return prop('value') !== undefined ? prop('value') : prop('defaultValue')
 }
 
-// 展开项存在 context.value，三个状态只管计时。
+// 展开项存在 context.value，四个状态只管计时。
 export const navigationMenuMachine = createMachine({
   name: 'navigation-menu',
   context: ({ prop, cell }) => ({
@@ -149,6 +152,8 @@ export const navigationMenuMachine = createMachine({
         'TRIGGER.POINTER': ENTER_FROM_IDLE,
         'TRIGGER.FOCUS': ENTER_FROM_IDLE,
         'TRIGGER.TOGGLE': TOGGLE_FROM_IDLE,
+        // 指针从入口划向面板要先穿过两者之间的空隙，离开导航不当场收起，等满收起延时
+        'POINTER.LEAVE': { guard: 'hasValue', target: 'closing' },
         // 一个都没展开时收起是空操作，不进静默窗口
         'DISMISS': { guard: 'hasValue', target: 'skipping', actions: ['clearValue'] },
       },
@@ -163,7 +168,25 @@ export const navigationMenuMachine = createMachine({
         // 等待期内点击立即展开
         'TRIGGER.TOGGLE': { target: 'idle', actions: ['setValue', 'clearPendingValue'] },
         // 等待期内离开：不通知也不进静默窗口
+        'POINTER.LEAVE': { target: 'idle', actions: ['clearPendingValue'] },
         'DISMISS': { target: 'idle', actions: ['clearPendingValue'] },
+      },
+    },
+    closing: {
+      effects: ['waitForCloseDelay'],
+      on: {
+        // 指针回到入口、面板或外壳里：撤销收起，面板一直开着
+        'POINTER.ENTER': { target: 'idle' },
+        'after.closeDelay': { target: 'skipping', actions: ['clearValue'] },
+        // 指针还在外面时焦点进了某个入口（键盘 Tab 回来）：与展开着时同一条，当场换到这一项
+        'TRIGGER.FOCUS': { target: 'idle', actions: ['setValue'] },
+        'TRIGGER.POINTER': { target: 'idle', actions: ['setValue'] },
+        'TRIGGER.TOGGLE': [
+          { guard: 'shouldKeepOpen', target: 'idle', actions: ['clearAutoValue'] },
+          { guard: 'isCurrent', target: 'skipping', actions: ['clearValue'] },
+          { target: 'idle', actions: ['setValue'] },
+        ],
+        'DISMISS': { target: 'skipping', actions: ['clearValue'] },
       },
     },
     skipping: {
@@ -699,6 +722,8 @@ export const navigationMenuMachine = createMachine({
       },
       waitForOpenDelay: ({ prop, send }) =>
         setTimeoutEffect(() => send({ type: 'after.openDelay' }), prop('openDelay') ?? NAVIGATION_MENU_DELAY),
+      waitForCloseDelay: ({ prop, send }) =>
+        setTimeoutEffect(() => send({ type: 'after.closeDelay' }), prop('closeDelay') ?? NAVIGATION_MENU_CLOSE_DELAY),
       waitForSkipDelay: ({ prop, send }) =>
         setTimeoutEffect(() => send({ type: 'after.skipDelay' }), prop('skipDelay') ?? NAVIGATION_MENU_SKIP_DELAY),
     },

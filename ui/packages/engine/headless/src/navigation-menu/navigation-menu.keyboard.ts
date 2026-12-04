@@ -22,6 +22,6 @@ export const navigationMenuKeyboard: KeyboardTable = {
     { id: 'navigation-menu.kbd.branch-toggle', keys: ['Enter', 'Space'], when: 'focus in branch-trigger, not disabled', does: '展开或收起这一枝子级，焦点留在开关上；每一层只展开一枝，展开这一枝时同层另一枝连同里面的收起。子级紧跟在开关之后，展开后 Tab 走进去；收着的原地展开时带 hidden、侧向弹出时带 inert，都被整段跳过' },
     { id: 'navigation-menu.kbd.branch-escape', keys: ['Escape'], when: 'focus in 展开的 branch-content', does: '只收起焦点所在的那一枝子级（连同它里面的）并把焦点归还它的 branch-trigger，外面几层与面板仍开着；一层层按回去，最后一次才收起面板', restoresFocus: true },
     { id: 'navigation-menu.kbd.escape', keys: ['Escape'], when: 'open, 焦点不在展开的 branch-content 里', does: '收起面板并把焦点归还对应 trigger；静默窗口内这一次归还不会把面板重新弹出来', restoresFocus: true },
-    { id: 'navigation-menu.kbd.tab', keys: ['Tab', 'Shift+Tab'], when: 'open, focus in trigger', does: '走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过' },
+    { id: 'navigation-menu.kbd.tab', keys: ['Tab', 'Shift+Tab'], when: 'open, focus in trigger', does: '走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过。面板装在共享外壳 viewport 里时按同一顺序走：Tab 从入口进面板、走完面板到下一项，Shift+Tab 反过来' },
   ],
 }

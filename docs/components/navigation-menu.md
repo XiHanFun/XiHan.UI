@@ -84,6 +84,7 @@
 - 每次展开面板都重新落定子级：原地展开时当前页链接所在的那几层展开、其余收起，打开面板就看得到自己在哪；侧向弹出时全部收着。
 - `value` 全树唯一，不合法的嵌套当场报错。
 - `viewport` 可让所有面板在同一位置切换。
+- 指针离开整套导航后等 `closeDelay`（缺省 300ms）才收起，从入口划向面板时穿过两者之间的空隙不会收起，期间回到入口或面板里即撤销。
 - 当前链接自带一条静态指示线（横排的直达链接贴底边，竖排与面板里的链接贴起始缘）；`indicator` 部件指的是开着的面板，两者各说各的。
 
 ### 组合
@@ -139,6 +140,7 @@
 | `orientation` | `Orientation` |  | 方向键轴向，默认 horizontal。 |
 | `branchPopout` | `boolean` |  | 子级的展开方式。缺省 false：原地展开在开关之后，靠缩进表出层级（竖向）；true：贴着开关侧向弹出一块浮面， 悬停即开（横向），适合顶栏这类面板里还要往下分好几层的导航。两种都可以多级嵌套，每一层同时只展开一枝。 |
 | `openDelay` | `number` |  | 悬停 / 聚焦到 trigger 后等待多久才展开，默认 200ms。 |
+| `closeDelay` | `number` |  | 指针离开整套导航后等待多久才收起，默认 300ms；期间指针回到入口、面板或外壳里即撤销。 入口与面板之间隔着一段空隙，指针从入口划向面板时会先离开导航 |
 | `skipDelay` | `number` |  | 收起之后的静默窗口，默认 300ms；窗口内再次触及任意 trigger 直接展开。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
@@ -215,9 +217,9 @@
 
 以下名称仅用于内部状态机。
 
-**状态**：`idle` · `opening` · `skipping`
+**状态**：`idle` · `opening` · `closing` · `skipping`
 
-**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS` · `BRANCH.HOVER` · `BRANCH.FOCUS`
+**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `POINTER.LEAVE` · `POINTER.ENTER` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.closeDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS` · `BRANCH.HOVER` · `BRANCH.FOCUS`
 
 **判据**：`hasValue` · `isCurrent` · `shouldKeepOpen` · `canPress`
 
@@ -267,7 +269,7 @@
 | `Enter` / `Space` | focus in branch-trigger, not disabled | 展开或收起这一枝子级，焦点留在开关上；每一层只展开一枝，展开这一枝时同层另一枝连同里面的收起。子级紧跟在开关之后，展开后 Tab 走进去；收着的原地展开时带 hidden、侧向弹出时带 inert，都被整段跳过 |
 | `Escape` | focus in 展开的 branch-content | 只收起焦点所在的那一枝子级（连同它里面的）并把焦点归还它的 branch-trigger，外面几层与面板仍开着；一层层按回去，最后一次才收起面板 |
 | `Escape` | open, 焦点不在展开的 branch-content 里 | 收起面板并把焦点归还对应 trigger；静默窗口内这一次归还不会把面板重新弹出来 |
-| `Tab` / `Shift+Tab` | open, focus in trigger | 走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过 |
+| `Tab` / `Shift+Tab` | open, focus in trigger | 走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过。面板装在共享外壳 viewport 里时按同一顺序走：Tab 从入口进面板、走完面板到下一项，Shift+Tab 反过来 |
 
 ### ARIA
 
@@ -295,13 +297,14 @@
 | `viewport` | `aria-hidden` | 'true'（条件成立时才出现） |
 
 - 子级开关是原生按钮，`aria-expanded` / `aria-controls` 指向子级。侧向弹出的子级在文档序里仍紧跟开关，Tab 照样顺着走进去，收着时带 `inert` 被跳过。
+- 面板装在 `viewport` 里时文档序上外壳排在整条列表之后，Tab 仍按「面板紧跟入口」走：从展开的入口进面板，走完面板到下一项，Shift+Tab 反过来。
 - Escape 一层层往回收：先收焦点所在的那一枝、焦点还给它的开关，最后才收起面板。
 
 ## 样式参考
 
 ### 皮肤
 
-`@xihan-ui/styles/navigation-menu.css` 按 `[data-scope="navigation-menu"][data-part="root"]` 部件选择器书写，发布产物以挂载类 `.xh-scope-navigation-menu` 代替其中的 data-scope（特异性相同），位于 `xihan.components` 层。覆盖样式使用 `xihan.overrides`，部件选择器照常可用。
+`@xihan-ui/styles/navigation-menu.css` 按 `[data-scope="navigation-menu"][data-part="root"]` 部件选择器书写，发布产物以挂载类 `.xh-scope-navigation-menu` 代替其中的 data-scope（特异性相同），位于 `xihan.components` 与 `xihan.motion` 层。覆盖样式使用 `xihan.overrides`，部件选择器照常可用。
 
 `forced-colors: active` 下另有一套规则：颜色交给系统，边框与状态标记改用系统色关键字。
 

@@ -51,6 +51,7 @@ function authorFlag(el: HTMLElement, name: string): boolean {
  * @attr {'horizontal'|'vertical'} orientation - 方向键轴向，默认 horizontal
  * @attr {boolean} branch-popout - 子级侧向弹出（横向，悬停即开）；缺省原地展开在开关之后（竖向）。两种都可以多级嵌套
  * @attr {number} open-delay - 悬停 / 聚焦到展开的等待毫秒，默认 200
+ * @attr {number} close-delay - 指针离开整套导航到收起的等待毫秒，默认 300；期间回到入口或面板里即撤销
  * @attr {number} skip-delay - 收起之后的静默毫秒，默认 300；窗口内再次触及 trigger 直接展开
  * @attr {'ltr'|'rtl'} dir - 文字方向，只影响水平轴上 ArrowLeft / ArrowRight 的前后语义
  * @attr {boolean} loop - 方向键到达末尾回绕，默认开启；写 loop="false" 关闭
@@ -100,6 +101,7 @@ export class XhNavigationMenuElement extends XhElement {
     orientation: { converter: STRING_CONVERTER },
     branchPopout: { converter: BOOLEAN_CONVERTER, attribute: 'branch-popout' },
     openDelay: { converter: NUMBER_CONVERTER, attribute: 'open-delay' },
+    closeDelay: { converter: NUMBER_CONVERTER, attribute: 'close-delay' },
     skipDelay: { converter: NUMBER_CONVERTER, attribute: 'skip-delay' },
     direction: { converter: STRING_CONVERTER, attribute: 'dir' },
     loop: { converter: BOOLEAN_CONVERTER },
@@ -116,6 +118,7 @@ export class XhNavigationMenuElement extends XhElement {
   declare orientation?: Orientation
   declare branchPopout?: boolean
   declare openDelay?: number
+  declare closeDelay?: number
   declare skipDelay?: number
   declare direction?: Direction
   declare loop?: boolean
@@ -176,6 +179,7 @@ export class XhNavigationMenuElement extends XhElement {
       orientation: this.orientation,
       branchPopout: this.branchPopout,
       openDelay: this.openDelay,
+      closeDelay: this.closeDelay,
       skipDelay: this.skipDelay,
       dir: this.direction,
       // 布尔属性缺席即 undefined，把缺省交回 connect（回绕默认开）

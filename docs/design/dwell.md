@@ -34,7 +34,7 @@
 | HoverCard | `openDelay` / `closeDelay` | 700 / 300ms | 同 Tooltip；指针离开触发器或卡片都开始计关闭 |
 | Menu 子菜单 | `openDelay` / `closeDelay` | 100 / 300ms | 悬停展开子菜单前的等待；指针在安全三角里停滞超过关闭延迟即放弃 |
 | SideNav 折叠态弹出 | 无 | 100 / 300ms | 图标栏上悬停顶层分支、弹出子级面板前的等待与离开后的保留；与 Menu 子菜单的缺省同源，内部取值，不作为属性开放 |
-| NavigationMenu | `openDelay` / `skipDelay` | 200 / 300ms | 悬停展开前的等待；收起后这段时间内碰到另一个入口直接展开 |
+| NavigationMenu | `openDelay` / `closeDelay` / `skipDelay` | 200 / 300 / 300ms | 悬停展开前的等待；指针离开整套导航后的保留，从入口划向面板时穿过两者之间的空隙；收起后这段时间内碰到另一个入口直接展开 |
 | Pagination 省略位浮层 | `openDelay` / `closeDelay` | 200 / 300ms | 悬停省略位打开页码浮层 |
 | ContextMenu | `longPressDelay` | 700ms | 触屏长按打开菜单 |
 

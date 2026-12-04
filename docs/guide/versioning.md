@@ -228,7 +228,7 @@ brand  neutral  success  warning  danger  info
 | --- | --- | --- |
 | 自定义元素标签 `xh-*` | 153（`defineXhElements()` 注册 152 + `xh-background`） | **受约束** |
 | 注册函数 | 3（`defineXhElements`、`defineXhElement`、`defineXhBackground`） | **受约束** |
-| observed attribute | 1812 条声明 / 516 个不同名字 | **受约束**（具体元素上的具体属性名） |
+| observed attribute | 1813 条声明 / 516 个不同名字 | **受约束**（具体元素上的具体属性名） |
 | attribute 名词汇表本身 | 516 | **只增不减**（新组件复用 `size` / `tone` / `dir` 不算破坏） |
 | `CustomEvent` 名 | 123 个名字 / 310 条「元素 × 事件」 | **受约束** |
 | 事件传播语义 | `bubbles: true, composed: true`（经 `emitEvent` 派发的 297 处中 295 处） | **受约束**。取消冒泡会使祖先节点上的事件委托静默失效。例外是名为 `submit` 的事件（`xh-prompt-input` / `xh-question-flow`）：与原生表单提交同名，一律不冒泡，避免被祖先 `<form>` 视为自身的提交 |
@@ -487,11 +487,11 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 ### 已由门禁保证
 
 六种介质的改名即 major 已有门禁保证。`pnpm gate:surface` 运行的 `check-public-surface`
-以入库基线（`ui/tooling/public-surface.json`，22535 个名字）比对当前状态：
+以入库基线（`ui/tooling/public-surface.json`，22537 个名字）比对当前状态：
 基线中有而当前没有，即为删除或改名，构建失败。新增一律放行，因为新增是 minor。
 
-覆盖：包名与 257 条子入口、12653 个导出名、148 个 `data-scope` 与 1440 条部件配对、
-148 个组件的 2452 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
+覆盖：包名与 257 条子入口、12654 个导出名、148 个 `data-scope` 与 1440 条部件配对、
+148 个组件的 2453 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
 5 个 `@layer` 名、4854 个组件覆盖槽、47 个关键帧名、152 个自定义元素及其 attribute 与事件。
 
 prop 名这一维的事实源是无头内核的 `<组件>Schema['props']`，各适配器的 props 均按它展开。

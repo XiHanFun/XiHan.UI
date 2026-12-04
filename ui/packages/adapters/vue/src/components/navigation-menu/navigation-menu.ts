@@ -34,6 +34,7 @@ export const XhNavigationMenuRoot = defineComponent({
     orientation: { type: String as PropType<Orientation> },
     branchPopout: { type: Boolean, default: undefined },
     openDelay: { type: Number },
+    closeDelay: { type: Number },
     skipDelay: { type: Number },
     dir: { type: String as PropType<Direction> },
     loop: { type: Boolean, default: undefined },

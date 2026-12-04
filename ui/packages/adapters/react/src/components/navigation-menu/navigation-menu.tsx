@@ -32,6 +32,7 @@ export interface XhNavigationMenuRootProps extends RootElementProps {
   orientation?: Orientation
   branchPopout?: boolean
   openDelay?: number
+  closeDelay?: number
   skipDelay?: number
   dir?: Direction
   loop?: boolean
@@ -53,6 +54,7 @@ export function XhNavigationMenuRoot({
   orientation,
   branchPopout,
   openDelay,
+  closeDelay,
   skipDelay,
   dir,
   loop,
@@ -72,6 +74,7 @@ export function XhNavigationMenuRoot({
     orientation,
     branchPopout,
     openDelay,
+    closeDelay,
     skipDelay,
     dir,
     loop,

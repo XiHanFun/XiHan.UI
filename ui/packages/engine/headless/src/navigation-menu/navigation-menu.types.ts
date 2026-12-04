@@ -146,6 +146,11 @@ export interface NavigationMenuSchema extends MachineSchema {
     branchPopout?: boolean
     /** 悬停 / 聚焦到 trigger 后等待多久才展开，默认 200ms。 */
     openDelay?: number
+    /**
+     * 指针离开整套导航后等待多久才收起，默认 300ms；期间指针回到入口、面板或外壳里即撤销。
+     * 入口与面板之间隔着一段空隙，指针从入口划向面板时会先离开导航
+     */
+    closeDelay?: number
     /** 收起之后的静默窗口，默认 300ms；窗口内再次触及任意 trigger 直接展开。 */
     skipDelay?: number
     /** 文字方向，默认 ltr。 */
@@ -207,12 +212,13 @@ export interface NavigationMenuSchema extends MachineSchema {
   computed: Record<string, never>
   refs: NavigationMenuRefs
   /**
-   * 三个状态只负责计时，是否展开参考 context.value：
+   * 四个状态只负责计时，是否展开参考 context.value：
    * - idle 没有计时器在运行
    * - opening 展开延时进行中，落点记在 pendingValue 上
+   * - closing 指针离开了整套导航，收起延时进行中，面板仍开着
    * - skipping 刚收起，静默窗口进行中
    */
-  state: 'idle' | 'opening' | 'skipping'
+  state: 'idle' | 'opening' | 'closing' | 'skipping'
   event:
     /** 指针进入某个 trigger。 */
     | { type: 'TRIGGER.POINTER', value: string }
@@ -220,7 +226,11 @@ export interface NavigationMenuSchema extends MachineSchema {
     | { type: 'TRIGGER.FOCUS', value: string }
     /** 显式激活：点击、Enter、Space。不经延时。 */
     | { type: 'TRIGGER.TOGGLE', value: string }
-    /** 收起：指针离开整个导航、焦点不在展开的子级里时按 Escape、焦点离场、选中面板里的链接。 */
+    /** 指针离开整个导航，焦点不在导航里：展开着的等满 closeDelay 才收起，等待展开的当场撤销。 */
+    | { type: 'POINTER.LEAVE' }
+    /** 指针回到导航里（入口、面板或外壳）：撤销等待中的收起。 */
+    | { type: 'POINTER.ENTER' }
+    /** 当场收起：焦点不在展开的子级里时按 Escape、焦点离场、选中面板里的链接。 */
     | { type: 'DISMISS' }
     /** 程序化改写。 */
     | { type: 'VALUE.SET', value: string | null }
@@ -228,6 +238,7 @@ export interface NavigationMenuSchema extends MachineSchema {
     | { type: 'PRESENCE.SET', value: string, presence: PresenceHandle, connected: boolean }
     // 定时器到点，名称与对应的 delay prop 同名
     | { type: 'after.openDelay' }
+    | { type: 'after.closeDelay' }
     | { type: 'after.skipDelay' }
     /** 入口、子级开关或面板链接被 Space / Enter 或触屏按住；disabled 是条目自身的禁用事实，由 connect 判定后随事件带入。 */
     | { type: 'PRESS.START', part: NavigationMenuPressedPart, value: string, disabled?: boolean }
@@ -267,7 +278,7 @@ export interface NavigationMenuSchema extends MachineSchema {
     | 'focusBranch'
     | 'syncBranchPopouts'
     | 'dropBranchPopouts'
-  effect: 'waitForOpenDelay' | 'waitForSkipDelay' | 'trackResize' | 'trackIndicatorLayout' | 'trackLiquidIndicator'
+  effect: 'waitForOpenDelay' | 'waitForCloseDelay' | 'waitForSkipDelay' | 'trackResize' | 'trackIndicatorLayout' | 'trackLiquidIndicator'
 }
 
 export interface NavigationMenuApi<T extends PropTypes = PropTypes> {

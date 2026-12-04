@@ -5,8 +5,8 @@
 
 // 机器与连接层共用的子级 DOM 读侧：只在事件处理器与动作里调用，渲染期（Vue 的 computed / WC 的 wire）不得调用。
 
-import type { PositionOptions, Scope } from '@xihan-ui/core'
-import { contains, isItemDisabled, ITEM_VALUE_ATTR } from '@xihan-ui/core'
+import type { FocusableElement, PositionOptions, Scope } from '@xihan-ui/core'
+import { contains, getTabbables, isItemDisabled, ITEM_VALUE_ATTR } from '@xihan-ui/core'
 import { navigationMenuAnatomy, navigationMenuPartId } from './navigation-menu.anatomy'
 
 const scoped = (part: string): string => `[data-scope="${navigationMenuAnatomy.name}"][data-part="${part}"]`
@@ -44,6 +44,45 @@ export function branchHoldingFocus(scope: Scope, path: readonly string[]): { val
 /** 从 from 收到 to 时被收起的那几枝里有没有装着焦点的：收起的子级撤出交互，焦点会跟着掉出文档。 */
 export function closingHoldsFocus(scope: Scope, from: readonly string[], to: readonly string[]): boolean {
   return branchHoldingFocus(scope, from.filter(value => !to.includes(value))) != null
+}
+
+/** 容器里按文档序能 Tab 到的元素；收起后还在淡出的子级带着 inert，已经够不着 */
+function reachable(container: Element): FocusableElement[] {
+  return getTabbables(container).filter(el => !el.closest('[inert]'))
+}
+
+/**
+ * 面板装在共享外壳里时 Tab 的下一站。外壳在文档序里排在整条列表之后，照文档序走会越过展开的面板、
+ * 走完列表才进去；这里按「面板紧跟在入口之后」排出顺序：外壳之外的照文档序，展开面板里的插到入口之后。
+ * 面板不在外壳里（文档序本就如此）或焦点不在这条顺序里时为 null。走出两端时报 edge：焦点先落到导航里
+ * 文档序这一端的元素上，浏览器的默认行为从那里接着走出导航
+ */
+export function sharedPanelTabStop(
+  scope: Scope,
+  root: HTMLElement,
+  value: string,
+  from: Element,
+  backward: boolean,
+): { focus: FocusableElement } | { edge: FocusableElement } | null {
+  const content = scope.getById(navigationMenuPartId(scope, 'content', value))
+  const trigger = scope.getById(navigationMenuPartId(scope, 'trigger', value))
+  const viewport = content?.closest<HTMLElement>(scoped('viewport'))
+  if (!content || !trigger || !viewport || !contains(root, viewport))
+    return null
+  const all = reachable(root)
+  const outside = all.filter(el => !contains(viewport, el))
+  const at = outside.indexOf(trigger)
+  if (at < 0)
+    return null
+  const order = [...outside.slice(0, at + 1), ...reachable(content), ...outside.slice(at + 1)]
+  const index = order.indexOf(from as FocusableElement)
+  if (index < 0)
+    return null
+  const next = order[index + (backward ? -1 : 1)]
+  if (next)
+    return { focus: next }
+  const edge = backward ? all[0] : all.at(-1)
+  return edge && edge !== from ? { edge } : null
 }
 
 /**

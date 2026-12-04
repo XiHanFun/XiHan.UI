@@ -6,7 +6,7 @@ import { createPresence } from '@xihan-ui/core/presence'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // 直接指向组件目录：包主入口的导出由接线一并补，测试不等它
-import { connectNavigationMenu, navigationMenuMachine } from '../src/navigation-menu'
+import { connectNavigationMenu, NAVIGATION_MENU_CLOSE_DELAY, navigationMenuMachine } from '../src/navigation-menu'
 
 type Props = NavigationMenuSchema['props']
 
@@ -57,8 +57,10 @@ function slots(c: { api: () => { getIndicatorProps: () => unknown } }): Record<s
 /**
  * 一整套活 DOM：nav > ul > li*3 >（button + div[面板] > a）。
  * 面板就住在 trigger 隔壁的同一个 li 里——Tab 走得进去靠的正是这个位置关系。
+ * layout 为 viewport 时面板改装进列表之后的共享外壳：nav > (ul > li*3 > button) + div[外壳] > div[面板]*3，
+ * 每张面板两条链接
  */
-function makeMenu(initial: Props = {}, disabled?: string) {
+function makeMenu(initial: Props = {}, disabled?: string, layout: 'inline' | 'viewport' = 'inline') {
   const runtime = createVanillaRuntime()
   const props = runtime.signal<Props>(initial)
   const service = createService(navigationMenuMachine, { props: () => props.get(), runtime })
@@ -68,6 +70,7 @@ function makeMenu(initial: Props = {}, disabled?: string) {
   const triggers: HTMLButtonElement[] = []
   const contents: HTMLElement[] = []
   const links: HTMLAnchorElement[] = []
+  const viewport = layout === 'viewport' ? document.createElement('div') : null
   for (const value of VALUES) {
     const item = document.createElement('li')
     const trigger = document.createElement('button')
@@ -76,7 +79,16 @@ function makeMenu(initial: Props = {}, disabled?: string) {
     const link = document.createElement('a')
     link.href = `/${value}`
     content.appendChild(link)
-    item.append(trigger, content)
+    if (viewport) {
+      const more = document.createElement('a')
+      more.href = `/${value}/more`
+      content.appendChild(more)
+      item.append(trigger)
+      viewport.appendChild(content)
+    }
+    else {
+      item.append(trigger, content)
+    }
     list.appendChild(item)
     triggers.push(trigger)
     contents.push(content)
@@ -85,6 +97,8 @@ function makeMenu(initial: Props = {}, disabled?: string) {
   const indicator = document.createElement('li')
   list.appendChild(indicator)
   root.appendChild(list)
+  if (viewport)
+    root.appendChild(viewport)
   const outside = document.createElement('button')
   document.body.append(root, outside)
 
@@ -106,6 +120,8 @@ function makeMenu(initial: Props = {}, disabled?: string) {
     links.forEach((el, i) => {
       spread(el, api.getLinkProps({ value: `link-${VALUES[i]}` }) as Record<string, unknown>)
     })
+    if (viewport)
+      spread(viewport, api.getViewportProps() as Record<string, unknown>)
   }
   // 每次状态变化都重新接线，与适配器同构（属性与处理器都跟着最新状态走）
   runtime.subscribe(wire)
@@ -125,8 +141,14 @@ function makeMenu(initial: Props = {}, disabled?: string) {
     api: () => connectNavigationMenu(service, normalizeProps),
     hover: (index: number) => triggers[index]!.dispatchEvent(new Event('pointerenter')),
     leave: () => root.dispatchEvent(new Event('pointerleave')),
-    press: (el: HTMLElement, key: string) => {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    enter: () => root.dispatchEvent(new Event('pointerenter')),
+    /** 指针离开整个导航并等满缺省的收起延时 */
+    leaveAndWait: () => {
+      root.dispatchEvent(new Event('pointerleave'))
+      vi.advanceTimersByTime(NAVIGATION_MENU_CLOSE_DELAY)
+    },
+    press: (el: HTMLElement, key: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
       el.dispatchEvent(event)
       return event
     },
@@ -238,7 +260,7 @@ describe('navigationMenu 悬停延时', () => {
 describe('navigationMenu 静默窗口', () => {
   it('收起后的窗口内再碰任意 trigger：直接展开，不再等延时', () => {
     const c = makeMenu({ defaultValue: 'products' })
-    c.leave()
+    c.leaveAndWait()
     expect(c.state()).toBe('skipping')
     expect(c.value()).toBeNull()
 
@@ -251,7 +273,7 @@ describe('navigationMenu 静默窗口', () => {
 
   it('窗口过期之后回到常规延时', () => {
     const c = makeMenu({ defaultValue: 'products' })
-    c.leave()
+    c.leaveAndWait()
     vi.advanceTimersByTime(300)
     expect(c.state()).toBe('idle')
 
@@ -265,7 +287,7 @@ describe('navigationMenu 静默窗口', () => {
 
   it('skipDelay 可调', () => {
     const c = makeMenu({ defaultValue: 'products', skipDelay: 1000 })
-    c.leave()
+    c.leaveAndWait()
     vi.advanceTimersByTime(900)
     c.hover(1)
     expect(c.value()).toBe('docs')
@@ -329,19 +351,68 @@ describe('navigationMenu 显式激活', () => {
 })
 
 describe('navigationMenu 收起', () => {
-  it('指针离开整个导航就收起；trigger 与面板之间穿行不算离开', () => {
+  it('指针离开整个导航：等满 closeDelay（缺省 300ms）才收起，等待期间面板一直开着', () => {
     const c = makeMenu({ defaultValue: 'products' })
-    // 指针从 trigger 划进面板：两者同在 root 内，根本不会派 pointerleave
-    c.contents[0]!.dispatchEvent(new Event('pointerenter'))
-    expect(c.value()).toBe('products')
     c.leave()
+    expect(c.state()).toBe('closing')
+    vi.advanceTimersByTime(299)
+    expect(c.value()).toBe('products')
+    vi.advanceTimersByTime(1)
     expect(c.value()).toBeNull()
+    expect(c.state()).toBe('skipping')
+  })
+
+  // 面板与入口之间隔着一段空隙：指针从入口划向面板先离开导航，再从面板那头回来
+  it('等待期间指针回到导航里（入口、面板或外壳）：撤销收起', () => {
+    const seen: NavigationMenuValueChangeDetails[] = []
+    const c = makeMenu({ defaultValue: 'products', onValueChange: d => seen.push(d) })
+    c.leave()
+    vi.advanceTimersByTime(150)
+    c.enter()
+    expect(c.state()).toBe('idle')
+    vi.advanceTimersByTime(1000)
+    expect(c.value()).toBe('products')
+    expect(seen).toEqual([])
+  })
+
+  it('closeDelay 可调', () => {
+    const c = makeMenu({ defaultValue: 'products', closeDelay: 50 })
+    c.leave()
+    vi.advanceTimersByTime(49)
+    expect(c.value()).toBe('products')
+    vi.advanceTimersByTime(1)
+    expect(c.value()).toBeNull()
+  })
+
+  it('等待期间焦点进了别的入口：当场换到那一项，不再收起', () => {
+    const c = makeMenu({ defaultValue: 'products' })
+    c.leave()
+    c.triggers[1]!.focus()
+    expect(c.value()).toBe('docs')
+    expect(c.state()).toBe('idle')
+    vi.advanceTimersByTime(1000)
+    expect(c.value()).toBe('docs')
+  })
+
+  it('等待期间按 Escape：当场收起，不等延时', () => {
+    const c = makeMenu({ defaultValue: 'products' })
+    c.leave()
+    c.press(c.root, 'Escape')
+    expect(c.value()).toBeNull()
+    expect(c.state()).toBe('skipping')
+  })
+
+  it('都收着时指针离开是空操作：不进等待', () => {
+    const c = makeMenu()
+    c.leave()
+    expect(c.state()).toBe('idle')
   })
 
   it('焦点还停在导航里时，鼠标扫出去不收起（那归 focusout 管）', () => {
     const c = makeMenu({ defaultValue: 'products' })
     c.links[0]!.focus()
     c.leave()
+    vi.advanceTimersByTime(1000)
     expect(c.value()).toBe('products')
   })
 
@@ -692,6 +763,83 @@ describe('navigationMenu Escape', () => {
     document.body.addEventListener('keydown', () => seen.push('body'), { once: true })
     c.press(c.triggers[0]!, 'Escape')
     expect(seen).toEqual(['body'])
+  })
+})
+
+describe('navigationMenu 共享外壳里的 Tab 顺序', () => {
+  // 外壳在文档序里排在整条列表之后：照文档序走，Tab 会越过展开的面板去下一个入口
+  const tab = (c: ReturnType<typeof makeMenu>, shift = false) =>
+    c.press(document.activeElement as HTMLElement, 'Tab', { shiftKey: shift })
+  const panelLinks = (c: ReturnType<typeof makeMenu>, index: number) =>
+    [...c.contents[index]!.querySelectorAll<HTMLAnchorElement>('a')]
+
+  it('tab 从展开的入口走进它的面板，走完面板到下一个入口', () => {
+    const c = makeMenu({ defaultValue: 'products' }, undefined, 'viewport')
+    const [first, last] = panelLinks(c, 0)
+    c.triggers[0]!.focus()
+    expect(tab(c).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(first)
+    expect(tab(c).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(last)
+    expect(tab(c).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(c.triggers[1])
+  })
+
+  it('shift+Tab 反过来：从下一个入口回到面板末尾，从面板开头回到入口', () => {
+    const c = makeMenu({ defaultValue: 'products' }, undefined, 'viewport')
+    const [first, last] = panelLinks(c, 0)
+    c.triggers[0]!.focus()
+    tab(c)
+    tab(c)
+    expect(document.activeElement).toBe(last)
+    expect(tab(c, true).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(first)
+    expect(tab(c, true).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(c.triggers[0])
+  })
+
+  it('从面板之后的入口按 Shift+Tab：先回到面板的最后一条', () => {
+    const c = makeMenu({ defaultValue: 'products' }, 'docs', 'viewport')
+    // 禁用的入口照样可聚焦，聚焦它不会换张
+    c.triggers[1]!.focus()
+    expect(c.value()).toBe('products')
+    expect(tab(c, true).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(panelLinks(c, 0)[1])
+  })
+
+  it('走出导航的那一下不拦：焦点先落到文档序的末端，交给浏览器接着走', () => {
+    const c = makeMenu({ defaultValue: 'docs' }, 'company', 'viewport')
+    c.triggers[2]!.focus()
+    expect(c.value()).toBe('docs')
+    expect(tab(c).defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(panelLinks(c, 1)[1])
+  })
+
+  it('面板走到末尾、入口已是最后一项：不拦，浏览器照文档序走出导航', () => {
+    const c = makeMenu({ defaultValue: 'company' }, undefined, 'viewport')
+    const last = panelLinks(c, 2)[1]!
+    last.focus()
+    expect(tab(c).defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(last)
+  })
+
+  it('收着的面板不插进来；面板就在入口隔壁时不插手', () => {
+    const shared = makeMenu({}, undefined, 'viewport')
+    shared.triggers[0]!.focus()
+    expect(tab(shared).defaultPrevented).toBe(false)
+    shared.stop()
+
+    const inline = makeMenu({ defaultValue: 'products' })
+    inline.triggers[0]!.focus()
+    expect(tab(inline).defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(inline.triggers[0])
+  })
+
+  it('带修饰键的 Tab 不归导航管', () => {
+    const c = makeMenu({ defaultValue: 'products' }, undefined, 'viewport')
+    c.triggers[0]!.focus()
+    expect(c.press(c.triggers[0]!, 'Tab', { ctrlKey: true }).defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(c.triggers[0])
   })
 })
 

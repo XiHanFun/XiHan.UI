@@ -10,7 +10,7 @@ import { NAVIGATION_MENU_EN_US } from '../locale/en-US'
 import { overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { navigationMenuAnatomy, navigationMenuPartId, navigationMenuTriggerQuery } from './navigation-menu.anatomy'
-import { branchChainOf, branchHoldingFocus } from './navigation-menu.dom'
+import { branchChainOf, branchHoldingFocus, sharedPanelTabStop } from './navigation-menu.dom'
 
 const parts = navigationMenuAnatomy.build()
 
@@ -106,6 +106,24 @@ export function connectNavigationMenu<T extends PropTypes>(
     focusItem(navigateItems(queryItems(list, navigationMenuTriggerQuery), from, intent, { loop }))
   }
 
+  /** 面板装在共享外壳里时 Tab 按「面板紧跟入口」的顺序走；面板就在入口隔壁时文档序本就如此，不插手 */
+  const tabThroughSharedPanel = (event: KeyboardEvent): void => {
+    const open = context.get('value') ?? null
+    const from = scope.getActiveElement()
+    if (open == null || !from || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing)
+      return
+    const stop = sharedPanelTabStop(scope, event.currentTarget as HTMLElement, open, from, event.shiftKey)
+    if (!stop)
+      return
+    if ('focus' in stop) {
+      event.preventDefault()
+      focusItem(stop.focus)
+      return
+    }
+    // 走出导航：不拦默认行为，焦点先落到文档序这一端，浏览器从那里接着走
+    stop.edge.focus({ preventScroll: true })
+  }
+
   return {
     value,
     collection,
@@ -116,7 +134,7 @@ export function connectNavigationMenu<T extends PropTypes>(
     isBranchOpen: target => branchPath.includes(target),
     setValue: next => send({ type: 'VALUE.SET', value: next }),
 
-    // 根节点是 nav 地标，指针离开、焦点离场与 Escape 三条收起出口都在这里
+    // 根节点是 nav 地标，指针离开、焦点离场与 Escape 三条收起出口都在这里，共享外壳的 Tab 顺序也在这里接管
     getRootProps: () => normalize.element({
       ...parts.root.attrs,
       'aria-label': label,
@@ -126,12 +144,14 @@ export function connectNavigationMenu<T extends PropTypes>(
       'data-size': prop('size'),
       // 仅作者显式给出时才写，避免切断从祖先继承的方向
       'dir': prop('dir'),
+      // 指针回到入口、面板或外壳里：撤销等待中的收起
+      'onPointerenter': () => send({ type: 'POINTER.ENTER' }),
       'onPointerleave': (event: PointerEvent) => {
         const root = event.currentTarget as HTMLElement
         // 焦点还在导航内时指针移出不收起，交给 focusout
         if (contains(root, scope.getActiveElement()))
           return
-        send({ type: 'DISMISS' })
+        send({ type: 'POINTER.LEAVE' })
       },
       'onFocusout': (event: FocusEvent) => {
         const root = event.currentTarget as HTMLElement
@@ -145,6 +165,10 @@ export function connectNavigationMenu<T extends PropTypes>(
       // 覆盖焦点在子级里、在面板内或仍在 trigger 上三种情形。层在场时这里不再动：冒泡上来的同一下
       // 再处理一遍，会越过刚收起的子级把整张面板也收掉
       'onKeydown': (event: KeyboardEvent) => {
+        if (event.key === 'Tab') {
+          tabThroughSharedPanel(event)
+          return
+        }
         if (event.key !== 'Escape' || value == null || refs.get('layerDispose') != null)
           return
         // 焦点在展开的子级里：只收焦点所在的那一枝、焦点还给它的开关，外面几层与面板仍开着

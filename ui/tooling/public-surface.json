@@ -9355,6 +9355,7 @@
       "MessageFeedStatus",
       "MessageFeedStickChangeDetails",
       "MessageFeedTranslations",
+      "NAVIGATION_MENU_CLOSE_DELAY",
       "NAVIGATION_MENU_DELAY",
       "NAVIGATION_MENU_SKIP_DELAY",
       "NOTIFICATION_PLACEMENTS",
@@ -16274,6 +16275,7 @@
     ],
     "navigation-menu": [
       "branchPopout",
+      "closeDelay",
       "collection",
       "defaultValue",
       "dir",
@@ -25263,6 +25265,7 @@
     },
     "xh-navigation-menu": {
       "attributes": [
+        "branch-popout",
         "default-value",
         "dir",
         "disabled",
