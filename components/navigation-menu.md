@@ -128,7 +128,7 @@ export default function Demo(): ReactNode {
 
 **标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
 
-列表里一项一个 li，带 `href` 的入口是直达链接，其余是入口按钮（文字取 `label`）加紧跟其后的面板，面板按 `children` 铺链接与子级（开关里是文字与展开方向标记）；列表末尾是指示条。面板内容可由 `panel` 插槽整块接管（Web Components 用宿主直接子节点 `slot="panel:<值>"`）。
+列表里一项一个 li，带 `href` 的入口是直达链接，其余是入口按钮（文字取 `label`）加紧跟其后的面板，面板按 `children` 铺链接与子级（开关里是文字与展开方向标记，子级里同样逐层铺）；列表末尾是指示条。面板内容可由 `panel` 插槽整块接管（Web Components 用宿主直接子节点 `slot="panel:<值>"`）。
 
 标准结构不铺的部件：`trigger-indicator` · `viewport`。
 
@@ -541,7 +541,7 @@ export default function Demo(): ReactNode {
 
 ### 面板子级
 
-面板里的条目再展开一层
+面板里的条目逐层原地展开，当前页所在的那几层随面板一起展开
 
 ```vue
 <script setup lang="ts">
@@ -560,6 +560,14 @@ const entries = [
           { value: "vue", label: "Vue", href: "#/products/vue" },
           { value: "react", label: "React", href: "#/products/react" },
           { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
         ],
       },
       {
@@ -607,6 +615,14 @@ const entries = [
           { value: "vue", label: "Vue", href: "#/products/vue" },
           { value: "react", label: "React", href: "#/products/react" },
           { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
         ],
       },
       {
@@ -652,6 +668,167 @@ export default function Demo(): ReactNode {
               <a data-xh-part="link" href="#/products/vue">Vue</a>
               <a data-xh-part="link" href="#/products/react">React</a>
               <a data-xh-part="link" href="#/products/wc">Web Components</a>
+              <button data-xh-part="branch-trigger" value="kits">配套集成<span data-xh-part="branch-indicator" value="kits"></span></button>
+              <div data-xh-part="branch-content" value="kits">
+                <a data-xh-part="link" href="#/products/router">路由集成</a>
+                <a data-xh-part="link" href="#/products/form">表单集成</a>
+              </div>
+            </div>
+            <button data-xh-part="branch-trigger" value="tools">开发工具<span data-xh-part="branch-indicator" value="tools"></span></button>
+            <div data-xh-part="branch-content" value="tools">
+              <a data-xh-part="link" href="#/products/cli">命令行</a>
+              <a data-xh-part="link" href="#/products/figma">设计插件</a>
+            </div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <button data-xh-part="trigger" value="docs">文档</button>
+          <div data-xh-part="content" value="docs">
+            <a data-xh-part="link" href="#/docs/guide">上手指南</a>
+            <a data-xh-part="link" href="#/docs/components">组件文档</a>
+          </div>
+        </li>
+        <li data-xh-part="indicator"></li>
+      </ul>
+    </nav>
+  </xh-navigation-menu>
+</div>
+```
+
+### 侧向弹出
+
+子级贴着开关侧向弹出，悬停即开，适合面板里还要往下分好几层的顶栏
+
+```vue
+<script setup lang="ts">
+import { XhNavigationMenuRoot } from "@xihan-ui/vue";
+
+const entries = [
+  {
+    value: "products",
+    label: "产品",
+    children: [
+      { value: "overview", label: "产品概览", href: "#/products" },
+      {
+        value: "adapters",
+        label: "框架适配器",
+        children: [
+          { value: "vue", label: "Vue", href: "#/products/vue" },
+          { value: "react", label: "React", href: "#/products/react" },
+          { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
+        ],
+      },
+      {
+        value: "tools",
+        label: "开发工具",
+        children: [
+          { value: "cli", label: "命令行", href: "#/products/cli" },
+          { value: "figma", label: "设计插件", href: "#/products/figma" },
+        ],
+      },
+    ],
+  },
+  {
+    value: "docs",
+    label: "文档",
+    children: [
+      { value: "guide", label: "上手指南", href: "#/docs/guide" },
+      { value: "components", label: "组件文档", href: "#/docs/components" },
+    ],
+  },
+];
+</script>
+
+<template>
+  <div style="inline-size: min(640px, 100%); padding-block-end: 200px">
+    <XhNavigationMenuRoot :collection="entries" branch-popout />
+  </div>
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhNavigationMenuRoot } from "@xihan-ui/react";
+
+const entries = [
+  {
+    value: "products",
+    label: "产品",
+    children: [
+      { value: "overview", label: "产品概览", href: "#/products" },
+      {
+        value: "adapters",
+        label: "框架适配器",
+        children: [
+          { value: "vue", label: "Vue", href: "#/products/vue" },
+          { value: "react", label: "React", href: "#/products/react" },
+          { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
+        ],
+      },
+      {
+        value: "tools",
+        label: "开发工具",
+        children: [
+          { value: "cli", label: "命令行", href: "#/products/cli" },
+          { value: "figma", label: "设计插件", href: "#/products/figma" },
+        ],
+      },
+    ],
+  },
+  {
+    value: "docs",
+    label: "文档",
+    children: [
+      { value: "guide", label: "上手指南", href: "#/docs/guide" },
+      { value: "components", label: "组件文档", href: "#/docs/components" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(640px, 100%)", paddingBlockEnd: "200px" }}>
+      <XhNavigationMenuRoot collection={entries} branchPopout />
+    </div>
+  );
+}
+```
+
+```html
+<div style="inline-size: min(640px, 100%); padding-block-end: 200px">
+  <xh-navigation-menu branch-popout style="display: contents">
+    <nav data-xh-part="root">
+      <ul data-xh-part="list">
+        <li data-xh-part="item">
+          <button data-xh-part="trigger" value="products">产品</button>
+          <div data-xh-part="content" value="products">
+            <a data-xh-part="link" href="#/products">产品概览</a>
+            <button data-xh-part="branch-trigger" value="adapters">框架适配器<span data-xh-part="branch-indicator" value="adapters"></span></button>
+            <div data-xh-part="branch-content" value="adapters">
+              <a data-xh-part="link" href="#/products/vue">Vue</a>
+              <a data-xh-part="link" href="#/products/react">React</a>
+              <a data-xh-part="link" href="#/products/wc">Web Components</a>
+              <button data-xh-part="branch-trigger" value="kits">配套集成<span data-xh-part="branch-indicator" value="kits"></span></button>
+              <div data-xh-part="branch-content" value="kits">
+                <a data-xh-part="link" href="#/products/router">路由集成</a>
+                <a data-xh-part="link" href="#/products/form">表单集成</a>
+              </div>
             </div>
             <button data-xh-part="branch-trigger" value="tools">开发工具<span data-xh-part="branch-indicator" value="tools"></span></button>
             <div data-xh-part="branch-content" value="tools">
@@ -684,20 +861,21 @@ export default function Demo(): ReactNode {
 
 - 操作命令使用[菜单](./menu)。
 - 后台层级导航使用[侧栏导航](./side-nav)。
-- 面板里的子级还要再往下分层时，同样改用[侧栏导航](./side-nav)。
 
 ### 相近组件
 
 - [菜单](./menu)：`role="menu"` 的命令列表，焦点靠方向键在条目间走，选中即执行并收起，而导航菜单的面板里是普通链接，Tab 依次经过；收纳的是操作而不是去处时选它。
 - [菜单栏](./menubar)：同样横排一列入口，但每个入口展开的是 `role="menu"` 的命令菜单，点按或按方向键才展开，展开着时左右键直接切到相邻那张；桌面应用式的命令栏时选它。
-- [侧栏导航](./side-nav)：竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏，选中项随路由走，而导航菜单是顶部横排的一级入口，面板里最多再展开一枝子级；后台的层级导航、或子级还要往下分层时选它。
+- [侧栏导航](./side-nav)：竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏，选中项随路由走，而导航菜单是顶部横排的一级入口，面板里的子级逐层原地展开或侧向弹出；后台的层级导航、要检索或要折叠成图标栏时选它。
 
 ### 特性
 
-- 面板里的条目可以再带一层子级：`branch-trigger` 展开紧跟其后的 `branch-content`，行尾的 `branch-indicator` 随之转向下方。子级是面板里的一段，不另起浮层、不动高度、不播展开动画。
-- 每次展开面板都按当前页重新落定子级：当前页链接所在的那一枝展开，其余收起，打开面板就看得到自己在哪。
+- 面板里的条目可以带一枝子级，子级里的条目还可以再带，层数不限：`branch-trigger` 展开紧跟其后的 `branch-content`，每一层同时只展开一枝。
+- 子级有两种展开方式。缺省原地展开（竖向）：子级是面板里缩进一档的一段，行尾的 `branch-indicator` 转向下方，不另起浮层、不动高度、不播展开动画。开了 `branchPopout` 即侧向弹出（横向）：子级是贴着开关行尾一侧的一块浮面，悬停即弹出、停到别的行即换过去（指针正斜着赶往子级时路过的行不算），行尾空间不够时翻到另一侧，进退场淡入淡出，弹出着的那一行箭头掉头朝行首；顶栏这类面板里还要往下分好几层的导航用它，面板不会越铺越长。
+- 每次展开面板都重新落定子级：原地展开时当前页链接所在的那几层展开、其余收起，打开面板就看得到自己在哪；侧向弹出时全部收着。
 - `value` 全树唯一，不合法的嵌套当场报错。
 - `viewport` 可让所有面板在同一位置切换。
+- 指针离开整套导航后等 `closeDelay`（缺省 300ms）才收起，从入口划向面板时穿过两者之间的空隙不会收起，期间回到入口或面板里即撤销。
 - 当前链接自带一条静态指示线（横排的直达链接贴底边，竖排与面板里的链接贴起始缘）；`indicator` 部件指的是开着的面板，两者各说各的。
 
 ### 组合
@@ -751,7 +929,9 @@ export default function Demo(): ReactNode {
 | `value` | `string \| null` |  | 当前展开项，提供即受控；null 表示全部收起。 |
 | `defaultValue` | `string \| null` |  |  |
 | `orientation` | `Orientation` |  | 方向键轴向，默认 horizontal。 |
+| `branchPopout` | `boolean` |  | 子级的展开方式。缺省 false：原地展开在开关之后，靠缩进表出层级（竖向）；true：贴着开关侧向弹出一块浮面， 悬停即开（横向），适合顶栏这类面板里还要往下分好几层的导航。两种都可以多级嵌套，每一层同时只展开一枝。 |
 | `openDelay` | `number` |  | 悬停 / 聚焦到 trigger 后等待多久才展开，默认 200ms。 |
+| `closeDelay` | `number` |  | 指针离开整套导航后等待多久才收起，默认 300ms；期间指针回到入口、面板或外壳里即撤销。 入口与面板之间隔着一段空隙，指针从入口划向面板时会先离开导航 |
 | `skipDelay` | `number` |  | 收起之后的静默窗口，默认 300ms；窗口内再次触及任意 trigger 直接展开。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
@@ -769,10 +949,10 @@ export default function Demo(): ReactNode {
 | --- | --- | --- | --- |
 | `value` | `string` | 是 |  |
 | `label` | `string` |  | 入口文本；默认回退为 value。 |
-| `disabled` | `boolean` |  | 入口禁用：方向键跳过它，但它仍可聚焦、仍是导航起点。面板里带子级的条目禁用即展不开。 |
-| `href` | `string` |  | 直达目标。提供后该项即为一条链接：顶层没有面板，面板里没有子级。与 children 互斥。 |
+| `disabled` | `boolean` |  | 入口禁用：方向键跳过它，但它仍可聚焦、仍是导航起点。面板与子级里带子级的条目禁用即展不开。 |
+| `href` | `string` |  | 直达目标。提供后该项即为一条链接：顶层没有面板，面板与子级里没有下一层。与 children 互斥。 |
 | `current` | `boolean` |  | 指向当前页面的链接：输出 aria-current="page"。 |
-| `children` | `NavigationMenuNode[]` |  | 下一层条目。顶层入口给了它，缺省结构就按它铺开面板（面板插槽 / renderPanel 仍优先）； 面板条目给了它即为一枝可展开的子级，子级里的条目只能是带 href 的链接，不再往下嵌套。 |
+| `children` | `NavigationMenuNode[]` |  | 下一层条目。顶层入口给了它，缺省结构就按它铺开面板（面板插槽 / renderPanel 仍优先）； 面板与子级里的条目给了它即为一枝可展开的子级，里面的条目同样要么是链接、要么再带一枝。 |
 
 ### 事件
 
@@ -828,9 +1008,9 @@ export default function Demo(): ReactNode {
 
 以下名称仅用于内部状态机。
 
-**状态**：`idle` · `opening` · `skipping`
+**状态**：`idle` · `opening` · `closing` · `skipping`
 
-**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS`
+**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `POINTER.LEAVE` · `POINTER.ENTER` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.closeDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS` · `BRANCH.HOVER` · `BRANCH.EXIT` · `BRANCH.FOCUS`
 
 **判据**：`hasValue` · `isCurrent` · `shouldKeepOpen` · `canPress`
 
@@ -844,8 +1024,9 @@ export default function Demo(): ReactNode {
 | `collection` | `readonly NavigationMenuNodeMeta[]` | 由 collection 推导的入口元信息，按数据顺序排列；未提供 collection 时为空数组。 |
 | `open` | `boolean` | 是否有面板展开。 |
 | `isOpen` | `(value: string) => boolean` |  |
-| `branchValue` | `string \| null` | 面板里展开着的那一枝子级；都收着时为 null。 |
-| `isBranchOpen` | `(value: string) => boolean` |  |
+| `branchValue` | `string \| null` | 最里层展开着的那一枝子级；都收着时为 null。 |
+| `branchPath` | `readonly string[]` | 展开着的子级，由外到内一层一枝；都收着时为空。 |
+| `isBranchOpen` | `(value: string) => boolean` | 这一枝是否展开着（在展开路径上）。 |
 | `setValue` | `(next: string \| null) => void` |  |
 | `getRootProps` | `() => T['element']` |  |
 | `getListProps` | `() => T['element']` |  |
@@ -855,7 +1036,7 @@ export default function Demo(): ReactNode {
 | `getContentProps` | `(props: NavigationMenuContentProps) => T['element']` |  |
 | `getBranchTriggerProps` | `(props: NavigationMenuTriggerProps) => T['button']` | 面板里一枝子级的开关：身份与禁用的声明同入口。 |
 | `getBranchIndicatorProps` | `(props: NavigationMenuContentProps) => T['element']` | 子级开关里的展开方向标记，按 value 与所在的开关配对。 |
-| `getBranchContentProps` | `(props: NavigationMenuContentProps) => T['element']` | 一枝子级的容器，按 value 与它的开关配对，收着时 hidden。 |
+| `getBranchContentProps` | `(props: NavigationMenuContentProps) => T['element']` | 一枝子级的容器，按 value 与它的开关配对。原地展开时收着即 hidden；侧向弹出时收着淡出、撤出交互与可访问树。 |
 | `getLinkProps` | `(props: NavigationMenuLinkProps) => T['element']` |  |
 | `getIndicatorProps` | `() => T['element']` |  |
 | `getViewportProps` | `() => T['element']` |  |
@@ -876,10 +1057,10 @@ export default function Demo(): ReactNode {
 | `Home` | focus in trigger | 焦点移到首个可停留 trigger |
 | `End` | focus in trigger | 焦点移到末个可停留 trigger |
 | `Enter` / `Space` | focus in trigger, not disabled | 立即展开对应面板（不走 openDelay）；面板是自动弹出来的那一次不收起，再按一次才收起 |
-| `Enter` / `Space` | focus in branch-trigger, not disabled | 展开或收起面板里的这一枝子级，焦点留在开关上；同一张面板只展开一枝，展开这一枝时另一枝收起。子级紧跟在开关之后，展开后 Tab 走进去，收着时带 hidden 被整段跳过 |
-| `Escape` | focus in 展开的 branch-content | 只收起这一枝子级并把焦点归还它的 branch-trigger，面板仍开着；再按一次 Escape 才收起面板 |
+| `Enter` / `Space` | focus in branch-trigger, not disabled | 展开或收起这一枝子级，焦点留在开关上；每一层只展开一枝，展开这一枝时同层另一枝连同里面的收起。子级紧跟在开关之后，展开后 Tab 走进去；收着的原地展开时带 hidden、侧向弹出时带 inert，都被整段跳过 |
+| `Escape` | focus in 展开的 branch-content | 只收起焦点所在的那一枝子级（连同它里面的）并把焦点归还它的 branch-trigger，外面几层与面板仍开着；一层层按回去，最后一次才收起面板 |
 | `Escape` | open, 焦点不在展开的 branch-content 里 | 收起面板并把焦点归还对应 trigger；静默窗口内这一次归还不会把面板重新弹出来 |
-| `Tab` / `Shift+Tab` | open, focus in trigger | 走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过 |
+| `Tab` / `Shift+Tab` | open, focus in trigger | 走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过。面板装在共享外壳 viewport 里时按同一顺序走：Tab 从入口进面板、走完面板到下一项，Shift+Tab 反过来 |
 
 ### ARIA
 
@@ -899,19 +1080,22 @@ export default function Demo(): ReactNode {
 | `branch-trigger` | `aria-disabled` | 'true' \| 'false' |
 | `branch-trigger` | `aria-expanded` | 'true' \| 'false' |
 | `branch-indicator` | `aria-hidden` | 'true' |
+| `branch-content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `branch-content` | `aria-labelledby` | `branch-trigger` 部件的 id |
 | `branch-content` | `role` | 'group' |
 | `link` | `aria-current` | 'page'（条件成立时才出现） |
 | `indicator` | `aria-hidden` | 'true' |
 | `viewport` | `aria-hidden` | 'true'（条件成立时才出现） |
 
-- 子级开关是原生按钮，`aria-expanded` / `aria-controls` 指向子级。
+- 子级开关是原生按钮，`aria-expanded` / `aria-controls` 指向子级。侧向弹出的子级在文档序里仍紧跟开关，Tab 照样顺着走进去，收着时带 `inert` 被跳过。
+- 面板装在 `viewport` 里时文档序上外壳排在整条列表之后，Tab 仍按「面板紧跟入口」走：从展开的入口进面板，走完面板到下一项，Shift+Tab 反过来。
+- Escape 一层层往回收：先收焦点所在的那一枝、焦点还给它的开关，最后才收起面板。
 
 ## 样式参考
 
 ### 皮肤
 
-`@xihan-ui/styles/navigation-menu.css` 按 `[data-scope="navigation-menu"][data-part="root"]` 部件选择器书写，发布产物以挂载类 `.xh-scope-navigation-menu` 代替其中的 data-scope（特异性相同），位于 `xihan.components` 层。覆盖样式使用 `xihan.overrides`，部件选择器照常可用。
+`@xihan-ui/styles/navigation-menu.css` 按 `[data-scope="navigation-menu"][data-part="root"]` 部件选择器书写，发布产物以挂载类 `.xh-scope-navigation-menu` 代替其中的 data-scope（特异性相同），位于 `xihan.components` 与 `xihan.motion` 层。覆盖样式使用 `xihan.overrides`，部件选择器照常可用。
 
 `forced-colors: active` 下另有一套规则：颜色交给系统，边框与状态标记改用系统色关键字。
 
@@ -943,13 +1127,19 @@ export default function Demo(): ReactNode {
 | `content` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-switching` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-disabled` | ''（条件成立时才出现） |
+| `branch-trigger` | `data-in-path` | ''（条件成立时才出现） |
+| `branch-trigger` | `data-popout` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-state` | 'open' \| 'closed' |
 | `branch-trigger` | `data-xh-collection-context` | 'nav' |
 | `branch-trigger` | `data-xh-collection-item` | '' |
 | `branch-trigger` | `data-xh-collection-size` | props.size |
+| `branch-indicator` | `data-popout` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
 | `branch-indicator` | `data-xh-glyph` | '' |
+| `branch-content` | `data-placement` | 'top-start' \| 'top-end' \| 'bottom-start' \| 'bottom-end' \| 'top' \| 'right' \| 'bottom' \| 'left' \| 'top-center' \| 'right-start' \| 'right-end' \| 'right-center' \| 'bottom-center' \| 'left-start' \| 'left-end' \| 'left-center'（条件成立时才出现） |
+| `branch-content` | `data-popout` | '' |
+| `branch-content` | `data-positioned` | ''（条件成立时才出现） |
 | `branch-content` | `data-state` | 'open' \| 'closed' |
 | `link` | `data-current` | ''（条件成立时才出现） |
 | `link` | `data-pressed` | ''（条件成立时才出现） |
@@ -974,15 +1164,15 @@ export default function Demo(): ReactNode {
 | `--xh-navigation-menu-branch-content-indent` | `branch-content` | `padding-inline-start` | `default` | `--xh-space-4` | navigation-menu 的 branch-content 部件 padding-inline-start 覆盖槽。 |
 | `--xh-navigation-menu-branch-indicator-size` | `branch-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | navigation-menu 的 branch-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
 | `--xh-navigation-menu-branch-trigger-gap` | `branch-trigger` | `gap` | `default` | `--xh-_navigation-menu-trigger-gap` | navigation-menu 的 branch-trigger 部件 gap 覆盖槽。 |
-| `--xh-navigation-menu-content-bg` | `content`<br>`viewport` | `background` | `default` | `--xh-bg-surface` | navigation-menu 的 content、viewport 部件 background 覆盖槽。 |
-| `--xh-navigation-menu-content-border` | `content`<br>`viewport` | `border` | `default` | `--xh-border-default` | navigation-menu 的 content、viewport 部件 border 覆盖槽。 |
+| `--xh-navigation-menu-content-bg` | `branch-content`<br>`content`<br>`viewport` | `background` | `default`<br>`popout` | `--xh-bg-surface` | navigation-menu 的 branch-content、content、viewport 部件 background 覆盖槽。 |
+| `--xh-navigation-menu-content-border` | `branch-content`<br>`content`<br>`viewport` | `border` | `default`<br>`popout` | `--xh-border-default` | navigation-menu 的 branch-content、content、viewport 部件 border 覆盖槽。 |
 | `--xh-navigation-menu-content-gap` | `branch-content`<br>`content` | `gap` | `default` | `--xh-space-1` | navigation-menu 的 branch-content、content 部件 gap 覆盖槽。 |
-| `--xh-navigation-menu-content-max-w` | `content`<br>`viewport` | `max-inline-size` | `default` | `--xh-overlay-max-w-xl` | navigation-menu 的 content、viewport 部件 max-inline-size 覆盖槽。 |
-| `--xh-navigation-menu-content-min-w` | `content` | `min-inline-size` | `default` | `--xh-overlay-menu-min-w` | navigation-menu 的 content 部件 min-inline-size 覆盖槽。 |
+| `--xh-navigation-menu-content-max-w` | `branch-content`<br>`content`<br>`viewport` | `max-inline-size` | `default`<br>`popout` | `--xh-overlay-max-w-xl` | navigation-menu 的 branch-content、content、viewport 部件 max-inline-size 覆盖槽。 |
+| `--xh-navigation-menu-content-min-w` | `branch-content`<br>`content` | `min-inline-size` | `default`<br>`popout` | `--xh-overlay-menu-min-w` | navigation-menu 的 branch-content、content 部件 min-inline-size 覆盖槽。 |
 | `--xh-navigation-menu-content-offset` | `content`<br>`viewport` | `inset-block-start`<br>`inset-inline-start` | `default`<br>`orientation=vertical` | `--xh-space-1` | navigation-menu 的 content、viewport 部件 inset-block-start、inset-inline-start 覆盖槽。 |
-| `--xh-navigation-menu-content-p` | `content` | `padding` | `default` | `--xh-surface-pad-xs` | navigation-menu 的 content 部件 padding 覆盖槽。 |
-| `--xh-navigation-menu-content-radius` | `content`<br>`viewport` | `border-radius` | `default` | `--xh-shape-overlay` | navigation-menu 的 content、viewport 部件 border-radius 覆盖槽。 |
-| `--xh-navigation-menu-content-shadow` | `content`<br>`viewport` | `box-shadow` | `default` | `--xh-elevation-floating` | navigation-menu 的 content、viewport 部件 box-shadow 覆盖槽。 |
+| `--xh-navigation-menu-content-p` | `branch-content`<br>`content` | `padding` | `default`<br>`popout` | `--xh-surface-pad-xs` | navigation-menu 的 branch-content、content 部件 padding 覆盖槽。 |
+| `--xh-navigation-menu-content-radius` | `branch-content`<br>`content`<br>`viewport` | `border-radius` | `default`<br>`popout` | `--xh-shape-overlay` | navigation-menu 的 branch-content、content、viewport 部件 border-radius 覆盖槽。 |
+| `--xh-navigation-menu-content-shadow` | `branch-content`<br>`content`<br>`viewport` | `box-shadow` | `default`<br>`popout` | `--xh-elevation-floating` | navigation-menu 的 branch-content、content、viewport 部件 box-shadow 覆盖槽。 |
 | `--xh-navigation-menu-fg` | `root` | `color` | `default` | `--xh-fg-default` | navigation-menu 的 root 部件 color 覆盖槽。 |
 | `--xh-navigation-menu-font-size` | `root`<br>`trigger` | `font-size` | `default` | `--xh-_navigation-menu-font-size` | navigation-menu 的 root、trigger 部件 font-size 覆盖槽。 |
 | `--xh-navigation-menu-gap` | `list` | `gap` | `default` | `--xh-space-1` | navigation-menu 的 list 部件 gap 覆盖槽。 |
@@ -991,9 +1181,9 @@ export default function Demo(): ReactNode {
 | `--xh-navigation-menu-indicator-radius` | `indicator`<br>`link` | `border-radius` | `current`<br>`default` | `--xh-shape-pill` | navigation-menu 的 indicator、link 部件 border-radius 覆盖槽。 |
 | `--xh-navigation-menu-indicator-thickness` | `indicator`<br>`item`<br>`link`<br>`list` | `block-size`<br>`inline-size`<br>`inset-block-end` | `current`<br>`default`<br>`orientation=horizontal`<br>`orientation=vertical` | `--xh-stroke-thick` | navigation-menu 的 indicator、item、link、list 部件 block-size、inline-size、inset-block-end 覆盖槽。 |
 | `--xh-navigation-menu-layer` | `content`<br>`viewport` | `z-index` | `default` | `--xh-_layer` | navigation-menu 的 content、viewport 部件 z-index 覆盖槽。 |
-| `--xh-navigation-menu-link-bg-hover` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-_navigation-menu-highlight-bg` | navigation-menu 的 branch-trigger、link 部件 background-color 覆盖槽。 |
+| `--xh-navigation-menu-link-bg-hover` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-_navigation-menu-highlight-bg` | navigation-menu 的 branch-trigger、link 部件 background-color 覆盖槽。 |
 | `--xh-navigation-menu-link-bg-pressed` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-bg-subtle-hover` | navigation-menu 的 branch-trigger、link 部件 background-color 覆盖槽。 |
-| `--xh-navigation-menu-link-fg` | `branch-trigger`<br>`link` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-fg-default` | navigation-menu 的 branch-trigger、link 部件 color 覆盖槽。 |
+| `--xh-navigation-menu-link-fg` | `branch-trigger`<br>`link` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-fg-default` | navigation-menu 的 branch-trigger、link 部件 color 覆盖槽。 |
 | `--xh-navigation-menu-link-fg-current` | `link` | `color` | `current`<br>`disabled`<br>`error`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-fg-brand` | navigation-menu 的 link 部件 color 覆盖槽。 |
 | `--xh-navigation-menu-link-font-size` | `branch-trigger`<br>`link` | `font-size` | `default` | `--xh-_navigation-menu-link-font-size` | navigation-menu 的 branch-trigger、link 部件 font-size 覆盖槽。 |
 | `--xh-navigation-menu-link-font-weight-current` | `link` | `font-weight` | `current`<br>`disabled`<br>`error`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-font-weight-medium` | navigation-menu 的 link 部件 font-weight 覆盖槽。 |
@@ -1016,7 +1206,7 @@ export default function Demo(): ReactNode {
 
 动效角色：按压 · 状态 · 切换 · 指示与换位 · 出现（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`block-size` · `inline-size` · `rotate` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+关键帧 `xh-navigation-menu-branch-in` 随皮肤自带，不引用别处文件里的名字；共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`block-size` · `inline-size` · `opacity` · `rotate` · `translate` · `visibility` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 皮肤之外还有一段：退场由适配器的退场闸门把关，动画播完才真收起。
 

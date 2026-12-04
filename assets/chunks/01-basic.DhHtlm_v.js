@@ -1,1 +1,0 @@
-import{Zt as e,at as t,ft as n,wt as r}from"./framework.DRrn0GJI.js";import{Pd as i}from"./theme.ZDO4BHJS.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(r(),t(e(i),{label:`邮箱`,name:`email`,type:`email`,placeholder:`输入你的邮箱`,clearable:``}))}});export{a as default};

@@ -1,1 +1,0 @@
-import{$O as e,ek as t,nk as n,rk as r,tk as i}from"./theme.ZDO4BHJS.js";import{r as a}from"./context.BXhFq9si.js";var o={};function s(e){return e}function c(){let t=a();return t?i(e(t.api)):o}function l(){let n=a();return n?t(e(n.api)):o}function u(){let t=a();if(!t)return s;let{labelId:i,describedBy:o}=e(t.api);return e=>r(n(e,o),i)}export{u as n,c as r,l as t};

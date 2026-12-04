@@ -102806,7 +102806,7 @@ export default function Demo(): ReactNode {
 
 **标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
 
-列表里一项一个 li，带 `href` 的入口是直达链接，其余是入口按钮（文字取 `label`）加紧跟其后的面板，面板按 `children` 铺链接与子级（开关里是文字与展开方向标记）；列表末尾是指示条。面板内容可由 `panel` 插槽整块接管（Web Components 用宿主直接子节点 `slot="panel:<值>"`）。
+列表里一项一个 li，带 `href` 的入口是直达链接，其余是入口按钮（文字取 `label`）加紧跟其后的面板，面板按 `children` 铺链接与子级（开关里是文字与展开方向标记，子级里同样逐层铺）；列表末尾是指示条。面板内容可由 `panel` 插槽整块接管（Web Components 用宿主直接子节点 `slot="panel:<值>"`）。
 
 标准结构不铺的部件：`trigger-indicator` · `viewport`。
 
@@ -103219,7 +103219,7 @@ export default function Demo(): ReactNode {
 
 ### 面板子级
 
-面板里的条目再展开一层
+面板里的条目逐层原地展开，当前页所在的那几层随面板一起展开
 
 ```vue
 <script setup lang="ts">
@@ -103238,6 +103238,14 @@ const entries = [
           { value: "vue", label: "Vue", href: "#/products/vue" },
           { value: "react", label: "React", href: "#/products/react" },
           { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
         ],
       },
       {
@@ -103285,6 +103293,14 @@ const entries = [
           { value: "vue", label: "Vue", href: "#/products/vue" },
           { value: "react", label: "React", href: "#/products/react" },
           { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
         ],
       },
       {
@@ -103330,6 +103346,167 @@ export default function Demo(): ReactNode {
               <a data-xh-part="link" href="#/products/vue">Vue</a>
               <a data-xh-part="link" href="#/products/react">React</a>
               <a data-xh-part="link" href="#/products/wc">Web Components</a>
+              <button data-xh-part="branch-trigger" value="kits">配套集成<span data-xh-part="branch-indicator" value="kits"></span></button>
+              <div data-xh-part="branch-content" value="kits">
+                <a data-xh-part="link" href="#/products/router">路由集成</a>
+                <a data-xh-part="link" href="#/products/form">表单集成</a>
+              </div>
+            </div>
+            <button data-xh-part="branch-trigger" value="tools">开发工具<span data-xh-part="branch-indicator" value="tools"></span></button>
+            <div data-xh-part="branch-content" value="tools">
+              <a data-xh-part="link" href="#/products/cli">命令行</a>
+              <a data-xh-part="link" href="#/products/figma">设计插件</a>
+            </div>
+          </div>
+        </li>
+        <li data-xh-part="item">
+          <button data-xh-part="trigger" value="docs">文档</button>
+          <div data-xh-part="content" value="docs">
+            <a data-xh-part="link" href="#/docs/guide">上手指南</a>
+            <a data-xh-part="link" href="#/docs/components">组件文档</a>
+          </div>
+        </li>
+        <li data-xh-part="indicator"></li>
+      </ul>
+    </nav>
+  </xh-navigation-menu>
+</div>
+```
+
+### 侧向弹出
+
+子级贴着开关侧向弹出，悬停即开，适合面板里还要往下分好几层的顶栏
+
+```vue
+<script setup lang="ts">
+import { XhNavigationMenuRoot } from "@xihan-ui/vue";
+
+const entries = [
+  {
+    value: "products",
+    label: "产品",
+    children: [
+      { value: "overview", label: "产品概览", href: "#/products" },
+      {
+        value: "adapters",
+        label: "框架适配器",
+        children: [
+          { value: "vue", label: "Vue", href: "#/products/vue" },
+          { value: "react", label: "React", href: "#/products/react" },
+          { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
+        ],
+      },
+      {
+        value: "tools",
+        label: "开发工具",
+        children: [
+          { value: "cli", label: "命令行", href: "#/products/cli" },
+          { value: "figma", label: "设计插件", href: "#/products/figma" },
+        ],
+      },
+    ],
+  },
+  {
+    value: "docs",
+    label: "文档",
+    children: [
+      { value: "guide", label: "上手指南", href: "#/docs/guide" },
+      { value: "components", label: "组件文档", href: "#/docs/components" },
+    ],
+  },
+];
+</script>
+
+<template>
+  <div style="inline-size: min(640px, 100%); padding-block-end: 200px">
+    <XhNavigationMenuRoot :collection="entries" branch-popout />
+  </div>
+</template>
+```
+
+```tsx
+import type { ReactNode } from "react";
+import { XhNavigationMenuRoot } from "@xihan-ui/react";
+
+const entries = [
+  {
+    value: "products",
+    label: "产品",
+    children: [
+      { value: "overview", label: "产品概览", href: "#/products" },
+      {
+        value: "adapters",
+        label: "框架适配器",
+        children: [
+          { value: "vue", label: "Vue", href: "#/products/vue" },
+          { value: "react", label: "React", href: "#/products/react" },
+          { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
+        ],
+      },
+      {
+        value: "tools",
+        label: "开发工具",
+        children: [
+          { value: "cli", label: "命令行", href: "#/products/cli" },
+          { value: "figma", label: "设计插件", href: "#/products/figma" },
+        ],
+      },
+    ],
+  },
+  {
+    value: "docs",
+    label: "文档",
+    children: [
+      { value: "guide", label: "上手指南", href: "#/docs/guide" },
+      { value: "components", label: "组件文档", href: "#/docs/components" },
+    ],
+  },
+];
+
+export default function Demo(): ReactNode {
+  return (
+    <div style={{ inlineSize: "min(640px, 100%)", paddingBlockEnd: "200px" }}>
+      <XhNavigationMenuRoot collection={entries} branchPopout />
+    </div>
+  );
+}
+```
+
+```html
+<div style="inline-size: min(640px, 100%); padding-block-end: 200px">
+  <xh-navigation-menu branch-popout style="display: contents">
+    <nav data-xh-part="root">
+      <ul data-xh-part="list">
+        <li data-xh-part="item">
+          <button data-xh-part="trigger" value="products">产品</button>
+          <div data-xh-part="content" value="products">
+            <a data-xh-part="link" href="#/products">产品概览</a>
+            <button data-xh-part="branch-trigger" value="adapters">框架适配器<span data-xh-part="branch-indicator" value="adapters"></span></button>
+            <div data-xh-part="branch-content" value="adapters">
+              <a data-xh-part="link" href="#/products/vue">Vue</a>
+              <a data-xh-part="link" href="#/products/react">React</a>
+              <a data-xh-part="link" href="#/products/wc">Web Components</a>
+              <button data-xh-part="branch-trigger" value="kits">配套集成<span data-xh-part="branch-indicator" value="kits"></span></button>
+              <div data-xh-part="branch-content" value="kits">
+                <a data-xh-part="link" href="#/products/router">路由集成</a>
+                <a data-xh-part="link" href="#/products/form">表单集成</a>
+              </div>
             </div>
             <button data-xh-part="branch-trigger" value="tools">开发工具<span data-xh-part="branch-indicator" value="tools"></span></button>
             <div data-xh-part="branch-content" value="tools">
@@ -103362,20 +103539,21 @@ export default function Demo(): ReactNode {
 
 - 操作命令使用[菜单](./menu)。
 - 后台层级导航使用[侧栏导航](./side-nav)。
-- 面板里的子级还要再往下分层时，同样改用[侧栏导航](./side-nav)。
 
 ### 相近组件
 
 - [菜单](./menu)：`role="menu"` 的命令列表，焦点靠方向键在条目间走，选中即执行并收起，而导航菜单的面板里是普通链接，Tab 依次经过；收纳的是操作而不是去处时选它。
 - [菜单栏](./menubar)：同样横排一列入口，但每个入口展开的是 `role="menu"` 的命令菜单，点按或按方向键才展开，展开着时左右键直接切到相邻那张；桌面应用式的命令栏时选它。
-- [侧栏导航](./side-nav)：竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏，选中项随路由走，而导航菜单是顶部横排的一级入口，面板里最多再展开一枝子级；后台的层级导航、或子级还要往下分层时选它。
+- [侧栏导航](./side-nav)：竖排在侧栏里，入口树可以层层展开，带检索框，还能折叠成图标栏，选中项随路由走，而导航菜单是顶部横排的一级入口，面板里的子级逐层原地展开或侧向弹出；后台的层级导航、要检索或要折叠成图标栏时选它。
 
 ### 特性
 
-- 面板里的条目可以再带一层子级：`branch-trigger` 展开紧跟其后的 `branch-content`，行尾的 `branch-indicator` 随之转向下方。子级是面板里的一段，不另起浮层、不动高度、不播展开动画。
-- 每次展开面板都按当前页重新落定子级：当前页链接所在的那一枝展开，其余收起，打开面板就看得到自己在哪。
+- 面板里的条目可以带一枝子级，子级里的条目还可以再带，层数不限：`branch-trigger` 展开紧跟其后的 `branch-content`，每一层同时只展开一枝。
+- 子级有两种展开方式。缺省原地展开（竖向）：子级是面板里缩进一档的一段，行尾的 `branch-indicator` 转向下方，不另起浮层、不动高度、不播展开动画。开了 `branchPopout` 即侧向弹出（横向）：子级是贴着开关行尾一侧的一块浮面，悬停即弹出、停到别的行即换过去（指针正斜着赶往子级时路过的行不算），行尾空间不够时翻到另一侧，进退场淡入淡出，弹出着的那一行箭头掉头朝行首；顶栏这类面板里还要往下分好几层的导航用它，面板不会越铺越长。
+- 每次展开面板都重新落定子级：原地展开时当前页链接所在的那几层展开、其余收起，打开面板就看得到自己在哪；侧向弹出时全部收着。
 - `value` 全树唯一，不合法的嵌套当场报错。
 - `viewport` 可让所有面板在同一位置切换。
+- 指针离开整套导航后等 `closeDelay`（缺省 300ms）才收起，从入口划向面板时穿过两者之间的空隙不会收起，期间回到入口或面板里即撤销。
 - 当前链接自带一条静态指示线（横排的直达链接贴底边，竖排与面板里的链接贴起始缘）；`indicator` 部件指的是开着的面板，两者各说各的。
 
 ### 组合
@@ -103429,7 +103607,9 @@ export default function Demo(): ReactNode {
 | `value` | `string \| null` |  | 当前展开项，提供即受控；null 表示全部收起。 |
 | `defaultValue` | `string \| null` |  |  |
 | `orientation` | `Orientation` |  | 方向键轴向，默认 horizontal。 |
+| `branchPopout` | `boolean` |  | 子级的展开方式。缺省 false：原地展开在开关之后，靠缩进表出层级（竖向）；true：贴着开关侧向弹出一块浮面， 悬停即开（横向），适合顶栏这类面板里还要往下分好几层的导航。两种都可以多级嵌套，每一层同时只展开一枝。 |
 | `openDelay` | `number` |  | 悬停 / 聚焦到 trigger 后等待多久才展开，默认 200ms。 |
+| `closeDelay` | `number` |  | 指针离开整套导航后等待多久才收起，默认 300ms；期间指针回到入口、面板或外壳里即撤销。 入口与面板之间隔着一段空隙，指针从入口划向面板时会先离开导航 |
 | `skipDelay` | `number` |  | 收起之后的静默窗口，默认 300ms；窗口内再次触及任意 trigger 直接展开。 |
 | `dir` | `Direction` |  | 文字方向，默认 ltr。 |
 | `loop` | `boolean` |  | 方向键到达末尾是否回绕，默认 true。 |
@@ -103447,10 +103627,10 @@ export default function Demo(): ReactNode {
 | --- | --- | --- | --- |
 | `value` | `string` | 是 |  |
 | `label` | `string` |  | 入口文本；默认回退为 value。 |
-| `disabled` | `boolean` |  | 入口禁用：方向键跳过它，但它仍可聚焦、仍是导航起点。面板里带子级的条目禁用即展不开。 |
-| `href` | `string` |  | 直达目标。提供后该项即为一条链接：顶层没有面板，面板里没有子级。与 children 互斥。 |
+| `disabled` | `boolean` |  | 入口禁用：方向键跳过它，但它仍可聚焦、仍是导航起点。面板与子级里带子级的条目禁用即展不开。 |
+| `href` | `string` |  | 直达目标。提供后该项即为一条链接：顶层没有面板，面板与子级里没有下一层。与 children 互斥。 |
 | `current` | `boolean` |  | 指向当前页面的链接：输出 aria-current="page"。 |
-| `children` | `NavigationMenuNode[]` |  | 下一层条目。顶层入口给了它，缺省结构就按它铺开面板（面板插槽 / renderPanel 仍优先）； 面板条目给了它即为一枝可展开的子级，子级里的条目只能是带 href 的链接，不再往下嵌套。 |
+| `children` | `NavigationMenuNode[]` |  | 下一层条目。顶层入口给了它，缺省结构就按它铺开面板（面板插槽 / renderPanel 仍优先）； 面板与子级里的条目给了它即为一枝可展开的子级，里面的条目同样要么是链接、要么再带一枝。 |
 
 ### 事件
 
@@ -103506,9 +103686,9 @@ export default function Demo(): ReactNode {
 
 以下名称仅用于内部状态机。
 
-**状态**：`idle` · `opening` · `skipping`
+**状态**：`idle` · `opening` · `closing` · `skipping`
 
-**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS`
+**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `POINTER.LEAVE` · `POINTER.ENTER` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.closeDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS` · `BRANCH.HOVER` · `BRANCH.EXIT` · `BRANCH.FOCUS`
 
 **判据**：`hasValue` · `isCurrent` · `shouldKeepOpen` · `canPress`
 
@@ -103522,8 +103702,9 @@ export default function Demo(): ReactNode {
 | `collection` | `readonly NavigationMenuNodeMeta[]` | 由 collection 推导的入口元信息，按数据顺序排列；未提供 collection 时为空数组。 |
 | `open` | `boolean` | 是否有面板展开。 |
 | `isOpen` | `(value: string) => boolean` |  |
-| `branchValue` | `string \| null` | 面板里展开着的那一枝子级；都收着时为 null。 |
-| `isBranchOpen` | `(value: string) => boolean` |  |
+| `branchValue` | `string \| null` | 最里层展开着的那一枝子级；都收着时为 null。 |
+| `branchPath` | `readonly string[]` | 展开着的子级，由外到内一层一枝；都收着时为空。 |
+| `isBranchOpen` | `(value: string) => boolean` | 这一枝是否展开着（在展开路径上）。 |
 | `setValue` | `(next: string \| null) => void` |  |
 | `getRootProps` | `() => T['element']` |  |
 | `getListProps` | `() => T['element']` |  |
@@ -103533,7 +103714,7 @@ export default function Demo(): ReactNode {
 | `getContentProps` | `(props: NavigationMenuContentProps) => T['element']` |  |
 | `getBranchTriggerProps` | `(props: NavigationMenuTriggerProps) => T['button']` | 面板里一枝子级的开关：身份与禁用的声明同入口。 |
 | `getBranchIndicatorProps` | `(props: NavigationMenuContentProps) => T['element']` | 子级开关里的展开方向标记，按 value 与所在的开关配对。 |
-| `getBranchContentProps` | `(props: NavigationMenuContentProps) => T['element']` | 一枝子级的容器，按 value 与它的开关配对，收着时 hidden。 |
+| `getBranchContentProps` | `(props: NavigationMenuContentProps) => T['element']` | 一枝子级的容器，按 value 与它的开关配对。原地展开时收着即 hidden；侧向弹出时收着淡出、撤出交互与可访问树。 |
 | `getLinkProps` | `(props: NavigationMenuLinkProps) => T['element']` |  |
 | `getIndicatorProps` | `() => T['element']` |  |
 | `getViewportProps` | `() => T['element']` |  |
@@ -103554,10 +103735,10 @@ export default function Demo(): ReactNode {
 | `Home` | focus in trigger | 焦点移到首个可停留 trigger |
 | `End` | focus in trigger | 焦点移到末个可停留 trigger |
 | `Enter` / `Space` | focus in trigger, not disabled | 立即展开对应面板（不走 openDelay）；面板是自动弹出来的那一次不收起，再按一次才收起 |
-| `Enter` / `Space` | focus in branch-trigger, not disabled | 展开或收起面板里的这一枝子级，焦点留在开关上；同一张面板只展开一枝，展开这一枝时另一枝收起。子级紧跟在开关之后，展开后 Tab 走进去，收着时带 hidden 被整段跳过 |
-| `Escape` | focus in 展开的 branch-content | 只收起这一枝子级并把焦点归还它的 branch-trigger，面板仍开着；再按一次 Escape 才收起面板 |
+| `Enter` / `Space` | focus in branch-trigger, not disabled | 展开或收起这一枝子级，焦点留在开关上；每一层只展开一枝，展开这一枝时同层另一枝连同里面的收起。子级紧跟在开关之后，展开后 Tab 走进去；收着的原地展开时带 hidden、侧向弹出时带 inert，都被整段跳过 |
+| `Escape` | focus in 展开的 branch-content | 只收起焦点所在的那一枝子级（连同它里面的）并把焦点归还它的 branch-trigger，外面几层与面板仍开着；一层层按回去，最后一次才收起面板 |
 | `Escape` | open, 焦点不在展开的 branch-content 里 | 收起面板并把焦点归还对应 trigger；静默窗口内这一次归还不会把面板重新弹出来 |
-| `Tab` / `Shift+Tab` | open, focus in trigger | 走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过 |
+| `Tab` / `Shift+Tab` | open, focus in trigger | 走进展开的面板：面板就在 trigger 之后，收起的面板带 hidden 因而被整个跳过。面板装在共享外壳 viewport 里时按同一顺序走：Tab 从入口进面板、走完面板到下一项，Shift+Tab 反过来 |
 
 ### ARIA
 
@@ -103577,19 +103758,22 @@ export default function Demo(): ReactNode {
 | `branch-trigger` | `aria-disabled` | 'true' \| 'false' |
 | `branch-trigger` | `aria-expanded` | 'true' \| 'false' |
 | `branch-indicator` | `aria-hidden` | 'true' |
+| `branch-content` | `aria-hidden` | 'true'（条件成立时才出现） |
 | `branch-content` | `aria-labelledby` | `branch-trigger` 部件的 id |
 | `branch-content` | `role` | 'group' |
 | `link` | `aria-current` | 'page'（条件成立时才出现） |
 | `indicator` | `aria-hidden` | 'true' |
 | `viewport` | `aria-hidden` | 'true'（条件成立时才出现） |
 
-- 子级开关是原生按钮，`aria-expanded` / `aria-controls` 指向子级。
+- 子级开关是原生按钮，`aria-expanded` / `aria-controls` 指向子级。侧向弹出的子级在文档序里仍紧跟开关，Tab 照样顺着走进去，收着时带 `inert` 被跳过。
+- 面板装在 `viewport` 里时文档序上外壳排在整条列表之后，Tab 仍按「面板紧跟入口」走：从展开的入口进面板，走完面板到下一项，Shift+Tab 反过来。
+- Escape 一层层往回收：先收焦点所在的那一枝、焦点还给它的开关，最后才收起面板。
 
 ## 样式参考
 
 ### 皮肤
 
-`@xihan-ui/styles/navigation-menu.css` 按 `[data-scope="navigation-menu"][data-part="root"]` 部件选择器书写，发布产物以挂载类 `.xh-scope-navigation-menu` 代替其中的 data-scope（特异性相同），位于 `xihan.components` 层。覆盖样式使用 `xihan.overrides`，部件选择器照常可用。
+`@xihan-ui/styles/navigation-menu.css` 按 `[data-scope="navigation-menu"][data-part="root"]` 部件选择器书写，发布产物以挂载类 `.xh-scope-navigation-menu` 代替其中的 data-scope（特异性相同），位于 `xihan.components` 与 `xihan.motion` 层。覆盖样式使用 `xihan.overrides`，部件选择器照常可用。
 
 `forced-colors: active` 下另有一套规则：颜色交给系统，边框与状态标记改用系统色关键字。
 
@@ -103621,13 +103805,19 @@ export default function Demo(): ReactNode {
 | `content` | `data-state` | 'open' \| 'closed' |
 | `content` | `data-switching` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-disabled` | ''（条件成立时才出现） |
+| `branch-trigger` | `data-in-path` | ''（条件成立时才出现） |
+| `branch-trigger` | `data-popout` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-pressed` | ''（条件成立时才出现） |
 | `branch-trigger` | `data-state` | 'open' \| 'closed' |
 | `branch-trigger` | `data-xh-collection-context` | 'nav' |
 | `branch-trigger` | `data-xh-collection-item` | '' |
 | `branch-trigger` | `data-xh-collection-size` | props.size |
+| `branch-indicator` | `data-popout` | ''（条件成立时才出现） |
 | `branch-indicator` | `data-state` | 'open' \| 'closed' |
 | `branch-indicator` | `data-xh-glyph` | '' |
+| `branch-content` | `data-placement` | 'top-start' \| 'top-end' \| 'bottom-start' \| 'bottom-end' \| 'top' \| 'right' \| 'bottom' \| 'left' \| 'top-center' \| 'right-start' \| 'right-end' \| 'right-center' \| 'bottom-center' \| 'left-start' \| 'left-end' \| 'left-center'（条件成立时才出现） |
+| `branch-content` | `data-popout` | '' |
+| `branch-content` | `data-positioned` | ''（条件成立时才出现） |
 | `branch-content` | `data-state` | 'open' \| 'closed' |
 | `link` | `data-current` | ''（条件成立时才出现） |
 | `link` | `data-pressed` | ''（条件成立时才出现） |
@@ -103652,15 +103842,15 @@ export default function Demo(): ReactNode {
 | `--xh-navigation-menu-branch-content-indent` | `branch-content` | `padding-inline-start` | `default` | `--xh-space-4` | navigation-menu 的 branch-content 部件 padding-inline-start 覆盖槽。 |
 | `--xh-navigation-menu-branch-indicator-size` | `branch-indicator` | `--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-control-indicator-size` | navigation-menu 的 branch-indicator 部件 --xh-icon-size、block-size、inline-size 覆盖槽。 |
 | `--xh-navigation-menu-branch-trigger-gap` | `branch-trigger` | `gap` | `default` | `--xh-_navigation-menu-trigger-gap` | navigation-menu 的 branch-trigger 部件 gap 覆盖槽。 |
-| `--xh-navigation-menu-content-bg` | `content`<br>`viewport` | `background` | `default` | `--xh-bg-surface` | navigation-menu 的 content、viewport 部件 background 覆盖槽。 |
-| `--xh-navigation-menu-content-border` | `content`<br>`viewport` | `border` | `default` | `--xh-border-default` | navigation-menu 的 content、viewport 部件 border 覆盖槽。 |
+| `--xh-navigation-menu-content-bg` | `branch-content`<br>`content`<br>`viewport` | `background` | `default`<br>`popout` | `--xh-bg-surface` | navigation-menu 的 branch-content、content、viewport 部件 background 覆盖槽。 |
+| `--xh-navigation-menu-content-border` | `branch-content`<br>`content`<br>`viewport` | `border` | `default`<br>`popout` | `--xh-border-default` | navigation-menu 的 branch-content、content、viewport 部件 border 覆盖槽。 |
 | `--xh-navigation-menu-content-gap` | `branch-content`<br>`content` | `gap` | `default` | `--xh-space-1` | navigation-menu 的 branch-content、content 部件 gap 覆盖槽。 |
-| `--xh-navigation-menu-content-max-w` | `content`<br>`viewport` | `max-inline-size` | `default` | `--xh-overlay-max-w-xl` | navigation-menu 的 content、viewport 部件 max-inline-size 覆盖槽。 |
-| `--xh-navigation-menu-content-min-w` | `content` | `min-inline-size` | `default` | `--xh-overlay-menu-min-w` | navigation-menu 的 content 部件 min-inline-size 覆盖槽。 |
+| `--xh-navigation-menu-content-max-w` | `branch-content`<br>`content`<br>`viewport` | `max-inline-size` | `default`<br>`popout` | `--xh-overlay-max-w-xl` | navigation-menu 的 branch-content、content、viewport 部件 max-inline-size 覆盖槽。 |
+| `--xh-navigation-menu-content-min-w` | `branch-content`<br>`content` | `min-inline-size` | `default`<br>`popout` | `--xh-overlay-menu-min-w` | navigation-menu 的 branch-content、content 部件 min-inline-size 覆盖槽。 |
 | `--xh-navigation-menu-content-offset` | `content`<br>`viewport` | `inset-block-start`<br>`inset-inline-start` | `default`<br>`orientation=vertical` | `--xh-space-1` | navigation-menu 的 content、viewport 部件 inset-block-start、inset-inline-start 覆盖槽。 |
-| `--xh-navigation-menu-content-p` | `content` | `padding` | `default` | `--xh-surface-pad-xs` | navigation-menu 的 content 部件 padding 覆盖槽。 |
-| `--xh-navigation-menu-content-radius` | `content`<br>`viewport` | `border-radius` | `default` | `--xh-shape-overlay` | navigation-menu 的 content、viewport 部件 border-radius 覆盖槽。 |
-| `--xh-navigation-menu-content-shadow` | `content`<br>`viewport` | `box-shadow` | `default` | `--xh-elevation-floating` | navigation-menu 的 content、viewport 部件 box-shadow 覆盖槽。 |
+| `--xh-navigation-menu-content-p` | `branch-content`<br>`content` | `padding` | `default`<br>`popout` | `--xh-surface-pad-xs` | navigation-menu 的 branch-content、content 部件 padding 覆盖槽。 |
+| `--xh-navigation-menu-content-radius` | `branch-content`<br>`content`<br>`viewport` | `border-radius` | `default`<br>`popout` | `--xh-shape-overlay` | navigation-menu 的 branch-content、content、viewport 部件 border-radius 覆盖槽。 |
+| `--xh-navigation-menu-content-shadow` | `branch-content`<br>`content`<br>`viewport` | `box-shadow` | `default`<br>`popout` | `--xh-elevation-floating` | navigation-menu 的 branch-content、content、viewport 部件 box-shadow 覆盖槽。 |
 | `--xh-navigation-menu-fg` | `root` | `color` | `default` | `--xh-fg-default` | navigation-menu 的 root 部件 color 覆盖槽。 |
 | `--xh-navigation-menu-font-size` | `root`<br>`trigger` | `font-size` | `default` | `--xh-_navigation-menu-font-size` | navigation-menu 的 root、trigger 部件 font-size 覆盖槽。 |
 | `--xh-navigation-menu-gap` | `list` | `gap` | `default` | `--xh-space-1` | navigation-menu 的 list 部件 gap 覆盖槽。 |
@@ -103669,9 +103859,9 @@ export default function Demo(): ReactNode {
 | `--xh-navigation-menu-indicator-radius` | `indicator`<br>`link` | `border-radius` | `current`<br>`default` | `--xh-shape-pill` | navigation-menu 的 indicator、link 部件 border-radius 覆盖槽。 |
 | `--xh-navigation-menu-indicator-thickness` | `indicator`<br>`item`<br>`link`<br>`list` | `block-size`<br>`inline-size`<br>`inset-block-end` | `current`<br>`default`<br>`orientation=horizontal`<br>`orientation=vertical` | `--xh-stroke-thick` | navigation-menu 的 indicator、item、link、list 部件 block-size、inline-size、inset-block-end 覆盖槽。 |
 | `--xh-navigation-menu-layer` | `content`<br>`viewport` | `z-index` | `default` | `--xh-_layer` | navigation-menu 的 content、viewport 部件 z-index 覆盖槽。 |
-| `--xh-navigation-menu-link-bg-hover` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-_navigation-menu-highlight-bg` | navigation-menu 的 branch-trigger、link 部件 background-color 覆盖槽。 |
+| `--xh-navigation-menu-link-bg-hover` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-_navigation-menu-highlight-bg` | navigation-menu 的 branch-trigger、link 部件 background-color 覆盖槽。 |
 | `--xh-navigation-menu-link-bg-pressed` | `branch-trigger`<br>`link` | `background-color` | `disabled`<br>`error`<br>`is(:active, [data-pressed])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-bg-subtle-hover` | navigation-menu 的 branch-trigger、link 部件 background-color 覆盖槽。 |
-| `--xh-navigation-menu-link-fg` | `branch-trigger`<br>`link` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-fg-default` | navigation-menu 的 branch-trigger、link 部件 color 覆盖槽。 |
+| `--xh-navigation-menu-link-fg` | `branch-trigger`<br>`link` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`in-path`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`xh-collection-context=nav` | `--xh-fg-default` | navigation-menu 的 branch-trigger、link 部件 color 覆盖槽。 |
 | `--xh-navigation-menu-link-fg-current` | `link` | `color` | `current`<br>`disabled`<br>`error`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-fg-brand` | navigation-menu 的 link 部件 color 覆盖槽。 |
 | `--xh-navigation-menu-link-font-size` | `branch-trigger`<br>`link` | `font-size` | `default` | `--xh-_navigation-menu-link-font-size` | navigation-menu 的 branch-trigger、link 部件 font-size 覆盖槽。 |
 | `--xh-navigation-menu-link-font-weight-current` | `link` | `font-weight` | `current`<br>`disabled`<br>`error`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`xh-collection-context=nav` | `--xh-font-weight-medium` | navigation-menu 的 link 部件 font-weight 覆盖槽。 |
@@ -103694,7 +103884,7 @@ export default function Demo(): ReactNode {
 
 动效角色：按压 · 状态 · 切换 · 指示与换位 · 出现（见[动效规范](../design/motion#角色)）。
 
-共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`block-size` · `inline-size` · `rotate` · `translate` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
+关键帧 `xh-navigation-menu-branch-in` 随皮肤自带，不引用别处文件里的名字；共享关键帧 `xh-fade-in` · `xh-fade-out` · `xh-overlay-pop-in` · `xh-pop-out` 由 `family/motion.css` 提供，皮肤 `@import` 它，单独引入仍成立；`block-size` · `inline-size` · `opacity` · `rotate` · `translate` · `visibility` 走 `transition` 过渡。时长与缓动读[动效令牌](../guide/motion)，改令牌即改全局节奏。
 
 皮肤之外还有一段：退场由适配器的退场闸门把关，动画播完才真收起。
 
@@ -179348,14 +179538,14 @@ export default function Demo(): ReactNode {
 
 加粗的是必需部件。
 
-`data-scope="transfer"`：`root` · `hidden-input` · **`source-panel`** · **`target-panel`** · `panel-header` · `panel-title` · `panel-count` · `search` · **`list`** · `group` · `group-label` · `item` · `item-text` · `item-description` · `item-suffix` · `item-checkbox` · `empty` · `loading` · **`to-target-trigger`** · `to-source-trigger` · `select-all-trigger`
+`data-scope="transfer"`：`root` · `hidden-input` · **`source-panel`** · **`target-panel`** · `panel-header` · `panel-title` · `panel-count` · `search` · **`list`** · `group` · `group-label` · `group-select-all-trigger` · `item` · `item-text` · `item-description` · `item-suffix` · `item-checkbox` · `empty` · `loading` · **`to-target-trigger`** · `to-source-trigger` · `select-all-trigger`
 
 **标准结构**：作者不写结构时，Vue、React 与 Web Components 照同一个结构函数铺出部件（Web Components 只写 `root` 时也照铺）。
 
 - 次序是左侧面板、移到右侧、移回左侧（`oneWay` 时不铺）、右侧面板。每侧依次是头部（标题、计数、全选）、搜索框（`searchable` 时才有）、本侧当前可见的条目（勾选标记、文字与副文本）、空态与在途占位；标题、全选、空态与在途的字取 translations 的 `sourceTitle`、`targetTitle`、`selectAll`、`empty`、`loading`。
 - 表单影子不进标准结构，由组件按目标侧的值自己装配，无需手写节点。
 
-标准结构不铺的部件：`hidden-input` · `group` · `group-label` · `item-suffix`。
+标准结构不铺的部件：`hidden-input` · `group` · `group-label` · `group-select-all-trigger` · `item-suffix`。
 
 ## 示例
 
@@ -180484,13 +180674,15 @@ export default function Demo(): ReactNode {
 
 ### 列表分组
 
-本侧当前可见的条目由组件给出，据此分组渲染；group 是 role=group 的段落壳，段标题不进入方向键也不参与移动
+条目写 group，本侧可见的条目按它摆进同名分组；组名写在分组全选格里，点一下勾中或取消整组，焦点在条目上时 Ctrl+Shift+A 同理
 
 ```vue
 <script setup lang="ts">
+import type { TransferItem } from "@xihan-ui/headless";
 import {
   XhTransferGroup,
   XhTransferGroupLabel,
+  XhTransferGroupSelectAllTrigger,
   XhTransferItem,
   XhTransferItemCheckbox,
   XhTransferItemText,
@@ -180524,14 +180716,9 @@ const permissions = [
   { value: "audit", label: "审计", group: "admin" },
 ];
 
-// 面板插槽给的条目只带 value / label，分组信息回自己那份数据里查
-function inGroup(
-  list: readonly { value: string; label: string }[],
-  group: string,
-): { value: string; label: string }[] {
-  return list.filter(item =>
-    permissions.some(p => p.value === item.value && p.group === group),
-  );
+// 面板插槽给的是本侧看得见的条目，条目自己带着 group
+function inGroup(list: readonly TransferItem[], group: string): TransferItem[] {
+  return list.filter(item => item.group === group);
 }
 
 const value = ref<string[]>(["list"]);
@@ -180548,7 +180735,9 @@ const value = ref<string[]>(["list"]);
         <XhTransferSearch placeholder="搜索" />
         <XhTransferList>
           <XhTransferGroup v-for="g in groups" :key="g.key" :value="g.key">
-            <XhTransferGroupLabel>{{ g.label }}</XhTransferGroupLabel>
+            <XhTransferGroupSelectAllTrigger>
+              <XhTransferGroupLabel>{{ g.label }}</XhTransferGroupLabel>
+            </XhTransferGroupSelectAllTrigger>
             <XhTransferItem
               v-for="item in inGroup(items, g.key)"
               :key="item.value"
@@ -180572,7 +180761,9 @@ const value = ref<string[]>(["list"]);
         <XhTransferSearch placeholder="搜索" />
         <XhTransferList>
           <XhTransferGroup v-for="g in groups" :key="g.key" :value="g.key">
-            <XhTransferGroupLabel>{{ g.label }}</XhTransferGroupLabel>
+            <XhTransferGroupSelectAllTrigger>
+              <XhTransferGroupLabel>{{ g.label }}</XhTransferGroupLabel>
+            </XhTransferGroupSelectAllTrigger>
             <XhTransferItem
               v-for="item in inGroup(items, g.key)"
               :key="item.value"
@@ -180595,6 +180786,7 @@ import type { ReactNode } from "react";
 import {
   XhTransferGroup,
   XhTransferGroupLabel,
+  XhTransferGroupSelectAllTrigger,
   XhTransferItem,
   XhTransferItemCheckbox,
   XhTransferItemText,
@@ -180628,11 +180820,9 @@ const permissions = [
   { value: "audit", label: "审计", group: "admin" },
 ];
 
-// 面板插槽给的条目只带 value / label，分组信息回自己那份数据里查
+// 面板插槽给的是本侧看得见的条目，条目自己带着 group
 function inGroup(list: readonly TransferItem[], group: string): TransferItem[] {
-  return list.filter(item =>
-    permissions.some(p => p.value === item.value && p.group === group),
-  );
+  return list.filter(item => item.group === group);
 }
 
 export default function Demo(): ReactNode {
@@ -180657,7 +180847,9 @@ export default function Demo(): ReactNode {
               <XhTransferList>
                 {groups.map(g => (
                   <XhTransferGroup key={g.key} value={g.key}>
-                    <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    <XhTransferGroupSelectAllTrigger>
+                      <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    </XhTransferGroupSelectAllTrigger>
                     {inGroup(items, g.key).map(item => (
                       <XhTransferItem key={item.value} value={item.value}>
                         <XhTransferItemCheckbox />
@@ -180685,7 +180877,9 @@ export default function Demo(): ReactNode {
               <XhTransferList>
                 {groups.map(g => (
                   <XhTransferGroup key={g.key} value={g.key}>
-                    <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    <XhTransferGroupSelectAllTrigger>
+                      <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    </XhTransferGroupSelectAllTrigger>
                     {inGroup(items, g.key).map(item => (
                       <XhTransferItem key={item.value} value={item.value}>
                         <XhTransferItemCheckbox />
@@ -180753,9 +180947,6 @@ export default function Demo(): ReactNode {
     { value: "audit", label: "审计", group: "admin" },
   ];
 
-  // 面板给的条目只带 value / label，分组信息回自己那份数据里查
-  const groupOf = new Map(permissions.map((item) => [item.value, item.group]));
-
   transfer.collection = permissions;
   transfer.value = ["list"];
 
@@ -180766,15 +180957,18 @@ export default function Demo(): ReactNode {
     ),
   }));
 
-  // 段落壳自报 value，组内标题由元素接上 aria-labelledby
+  // 段落壳自报 value；组名写在分组全选格里，由元素接上 aria-labelledby 与三态
   function groupNode(group, items) {
     const el = document.createElement("div");
     el.dataset.xhPart = "group";
     el.setAttribute("value", group.key);
+    const trigger = document.createElement("button");
+    trigger.dataset.xhPart = "group-select-all-trigger";
     const label = document.createElement("span");
     label.dataset.xhPart = "group-label";
     label.textContent = group.label;
-    el.append(label, ...items.map(itemNode));
+    trigger.append(label);
+    el.append(trigger, ...items.map(itemNode));
     return el;
   }
 
@@ -180797,9 +180991,7 @@ export default function Demo(): ReactNode {
       const shown = transfer.visibleItems(panel.side);
       const nodes = [];
       for (const group of groups) {
-        const inGroup = shown.filter(
-          (item) => groupOf.get(item.value) === group.key,
-        );
+        const inGroup = shown.filter((item) => item.group === group.key);
         // 本组一条都不剩时整段跟着不出
         if (inGroup.length === 0) continue;
         nodes.push(groupNode(group, inGroup));
@@ -182921,6 +183113,8 @@ export default function Demo(): ReactNode {
 - 条目可逐条声明语气，搬到另一侧仍带着自己的那一份。
 - 条目可写副文本，第 2 行放一句解释，搬到另一侧一并带着。
 - 条目行尾留一格给作者（计数、徽标）；行首那一格归勾选框。
+- 条目可分组：条目写 `group`，作者按它把条目摆进同名的 `group` 部件；有组首（组名或分组全选格）的分组里，组员像树的子级一样缩进一级，方框落在组名底下；一组在本侧一条都不剩时整段连标题一起撤下。
+- 分组可整组勾选：组名写进分组全选格，方框与组名合成一个命中区，三态与整侧全选格同一口径、只算这一组；它是指针的快捷入口、对读屏隐藏（listbox 里只许有选项与分组），读屏与键盘上焦点条目所在的组由 `Ctrl+Shift+A` 切换。
 - 万级条目时只渲染可视区。
 - `pageSize` 给了即分页，页码、页数与条数取自面板插槽（`page` / `pageCount` / `total` / `setPage`）。
 - 设置 `name` 后目标侧的值随表单提交，源侧勾选 `selection` 不参与提交。
@@ -182953,7 +183147,7 @@ export default function Demo(): ReactNode {
 | 层 | 值 |
 | --- | --- |
 | 自定义元素 | `<xh-transfer>` |
-| Vue / React 组件 | `XhTransferEmpty` `XhTransferGroup` `XhTransferGroupLabel` `XhTransferItem` `XhTransferItemCheckbox` `XhTransferItemDescription` `XhTransferItemSuffix` `XhTransferItemText` `XhTransferList` `XhTransferLoading` `XhTransferPanelCount` `XhTransferPanelHeader` `XhTransferPanelTitle` `XhTransferRoot` `XhTransferSearch` `XhTransferSelectAllTrigger` `XhTransferSourcePanel` `XhTransferTargetPanel` `XhTransferToSourceTrigger` `XhTransferToTargetTrigger` |
+| Vue / React 组件 | `XhTransferEmpty` `XhTransferGroup` `XhTransferGroupLabel` `XhTransferGroupSelectAllTrigger` `XhTransferItem` `XhTransferItemCheckbox` `XhTransferItemDescription` `XhTransferItemSuffix` `XhTransferItemText` `XhTransferList` `XhTransferLoading` `XhTransferPanelCount` `XhTransferPanelHeader` `XhTransferPanelTitle` `XhTransferRoot` `XhTransferSearch` `XhTransferSelectAllTrigger` `XhTransferSourcePanel` `XhTransferTargetPanel` `XhTransferToSourceTrigger` `XhTransferToTargetTrigger` |
 | Vue 组合式函数 | `useTransfer` |
 | 状态机 | `transferMachine` |
 | 皮肤 | `@xihan-ui/styles/transfer.css` |
@@ -182999,6 +183193,7 @@ export default function Demo(): ReactNode {
 | `disabled` | `boolean` |  | 条目禁用：不可勾选、也不可移动，但它仍可聚焦、仍是方向键的起点。 |
 | `tone` | `Tone` |  | 该条自身的性质：已失效的写 danger、需要留意的写 warning。不写即与其余条目同档。 只换字色与悬停 / 按下的面，不表达勾选与校验；勾选的标记与禁用都压过它。 两侧面板读同一份数据，条目搬到哪一侧都带着自己的语气。 |
 | `description` | `string` |  | 副文本，写入 item-description 部件；未提供时本条不铺该部件。 它是第 2 行的说明，跟着条目走 muted 档，不跟语气；放不下一行的解释才用它， 一句话能说清的写进 label。 |
+| `group` | `string` |  | 所属分组，与 group 部件的 value 对应。分组全选按它认组员：组内这一侧可见且未禁用的条目才算， 条目搬到另一侧仍属于同名分组。不写即不属于任何分组，分组全选格与 Ctrl+Shift+A 都够不着它。 |
 
 ### 事件
 
@@ -183033,6 +183228,7 @@ export default function Demo(): ReactNode {
 
 | 部件 | 取值 |
 | --- | --- |
+| `group-select-all-trigger` | 'checked' \| 'unchecked' \| 'indeterminate' |
 | `item` | 'checked' \| 'unchecked' |
 | `item-text` | 'checked' \| 'unchecked' |
 | `item-description` | 'checked' \| 'unchecked' |
@@ -183044,7 +183240,7 @@ export default function Demo(): ReactNode {
 
 **状态**：`idle`
 
-**事件**：`FORM.RESET` · `VALUE.SET` · `SELECTION.SET` · `ITEM.TOGGLE` · `SIDE.TOGGLE_ALL` · `ITEMS.MOVE` · `LIST.TRACKED` · `SEARCH.SET` · `PAGE.SET` · `ITEM.FOCUS` · `LIST.BLUR` · `PRESS.START` · `PRESS.END`
+**事件**：`FORM.RESET` · `VALUE.SET` · `SELECTION.SET` · `ITEM.TOGGLE` · `SIDE.TOGGLE_ALL` · `GROUP.TOGGLE_ALL` · `ITEMS.MOVE` · `LIST.TRACKED` · `SEARCH.SET` · `PAGE.SET` · `ITEM.FOCUS` · `LIST.BLUR` · `PRESS.START` · `PRESS.END`
 
 **判据**：`canPress`
 
@@ -183072,6 +183268,7 @@ export default function Demo(): ReactNode {
 | `setPage` | `(side: TransferSide, page: number) => void` | 翻到某一侧的第 page 页（从 1 起，夹回页数之内）。 |
 | `checkedValues` | `(side: TransferSide) => string[]` | 某一侧当前实际勾选的值（只计分侧 + 搜索之后未禁用的条目，与三态、移动同一口径；分页不影响）。 |
 | `checkState` | `(side: TransferSide) => TransferCheckState` |  |
+| `groupCheckState` | `(side: TransferSide, group: string) => TransferCheckState` | 某一侧某一组的勾选态，与该组的分组全选格同一口径（组内分侧 + 搜索之后未禁用的条目；分页不影响）。 |
 | `query` | `(side: TransferSide) => string` |  |
 | `canMove` | `(to: TransferSide) => boolean` | 向 to 侧移动当前是否可行：对面有勾选的可操作条目，且该路径未被 oneWay 关闭。 |
 | `isChecked` | `(value: string) => boolean` |  |
@@ -183081,6 +183278,7 @@ export default function Demo(): ReactNode {
 | `setQuery` | `(side: TransferSide, query: string) => void` |  |
 | `toggle` | `(value: string, options?: { extend?: boolean }) => void` | 切换某一项的勾选。extend 为真时选中锚点到该项的范围（同侧才成立）。 |
 | `toggleAll` | `(side: TransferSide) => void` |  |
+| `toggleGroup` | `(side: TransferSide, group: string) => void` | 全选 / 取消全选某一侧的某一组；组员按条目的 group 认。 |
 | `move` | `(to: TransferSide) => void` | 程序化移动；焦点安排不在这里处理，那需要知道触发的节点。 |
 | `getRootProps` | `() => T['element']` |  |
 | `getHiddenInputProps` | `(props?: { value: string }) => T['input']` | 单个目标值的原生出口；适配器按 value 数组逐项渲染，空集合不提交字段。不给 value 是必填且没有值时的空值占位，带原生 required。 |
@@ -183095,6 +183293,7 @@ export default function Demo(): ReactNode {
 | `getLoadingProps` | `(props: TransferPanelProps) => T['element']` | 在途占位：与空态占位同一位置，两者不同时显示：加载期间显示它，空态让位。 |
 | `getGroupProps` | `(props: TransferGroupProps) => T['element']` | 分组容器：role=group，条目挂在其中；分组标题经 aria-labelledby 关联。 |
 | `getGroupLabelProps` | `(props: TransferGroupProps) => T['element']` | 分组标题：不是选项、不进入导航，只作为本组的可及名。 |
+| `getGroupSelectAllTriggerProps` | `(props: TransferGroupProps) => T['button']` | 分组全选格：本组的三态勾选钮，组名（group-label）写在它里面，方框与组名合成一个命中区。 它在列表里、不进 Tab 序列，按下不抢焦点，对读屏隐藏（listbox 只许拥有 option 与 group）； 读屏与键盘由列表上的 Ctrl+Shift+A 切换焦点条目所在的组。 |
 | `getItemProps` | `(props: TransferItemProps) => T['element']` |  |
 | `getItemTextProps` | `(props: TransferItemProps) => T['element']` |  |
 | `getItemDescriptionProps` | `(props: TransferItemProps) => T['element']` |  |
@@ -183114,7 +183313,7 @@ export default function Demo(): ReactNode {
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
 | `Enter` / `Space` | held on 条目 / 全选格 / 搬运按钮, 未禁用、未只读、未加载且部件自身可用 | 按住期间条目、全选格或搬运按钮投影 data-pressed，与指针 :active 同一副按压面；抬起或失焦撤下，搬完后按钮失去可搬的条目时由机器撤下。勾选与搬运语义照旧由这一次按键承担 |
-| `Tab` / `Shift+Tab` | focus outside a list | 每一侧列表只占一个 Tab 位：焦点进入该侧锚点条目，无锚点时先落列表容器再由它转投；两个搬运按钮与两个全选格各自另占一位，禁用时自动退出 Tab 序列 |
+| `Tab` / `Shift+Tab` | focus outside a list | 每一侧列表只占一个 Tab 位：焦点进入该侧锚点条目，无锚点时先落列表容器再由它转投；两个搬运按钮与两个全选格各自另占一位，禁用时自动退出 Tab 序列；分组全选格长在列表里，不进 Tab 序列、对读屏隐藏 |
 | `ArrowDown` | focus in a list | 焦点移到本侧下一个可停留条目（禁用项跳过、尽头按 loop 回绕）；不会走到对面那一侧去 |
 | `ArrowUp` | focus in a list | 焦点移到本侧上一个可停留条目 |
 | `Home` | focus in a list | 焦点移到本侧首个可停留条目 |
@@ -183122,6 +183321,7 @@ export default function Demo(): ReactNode {
 | `Space` / `Enter` / `Ctrl+Space` | focus on item, 本侧可勾选 | 切换焦点条目的勾选态，其余勾选不动；条目禁用、或已被搜索藏起来则不认 |
 | `Shift+ArrowDown` / `Shift+ArrowUp` | focus in a list, 本侧可勾选 | 焦点移到相邻条目并切换它的勾选态；反向移动即取消刚扩展进来的条目 |
 | `Ctrl+A` / `Cmd+A` | focus in a list, 本侧可勾选 | 勾中本侧全部可操作条目（可见且未禁用）；已经全勾则一并取消 |
+| `Ctrl+Shift+A` / `Cmd+Shift+A` | focus on item, 本侧可勾选, 焦点条目写了 group | 勾中焦点条目所在那一组在本侧的全部可操作条目；已经全勾则一并取消。与分组全选格同一口径；焦点条目不属于任何组时该键放行给页面 |
 | `ArrowRight` / `ArrowLeft` | focus in a list, 该方向指向对面且可以移动 | 把本侧勾选的条目移动到对面（dir=rtl 时左右语义对调）；移动完成后焦点落到目标侧的列表上。方向指向本侧、或当前无法移动时该键放行给页面 |
 | `Enter` / `Space` | focus on to-target-trigger / to-source-trigger | 把对面勾中的条目搬过来（原生按钮的激活行为）；搬完按钮多半随即变禁用，焦点改落到目的地那一侧的列表上 |
 | `Enter` / `Space` | focus on select-all-trigger | 全选/取消全选该侧可操作条目（原生按钮的激活行为）；三态经 aria-checked 上报，半选时是 mixed |
@@ -183147,6 +183347,7 @@ export default function Demo(): ReactNode {
 | `list` | `role` | 'listbox' |
 | `group` | `aria-labelledby` | `group-label` 部件的 id |
 | `group` | `role` | 'group' |
+| `group-select-all-trigger` | `aria-hidden` | 'true' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
 | `item` | `aria-selected` | 'true' \| 'false' |
 | `item` | `role` | 'option' |
@@ -183199,6 +183400,17 @@ export default function Demo(): ReactNode {
 | `group` | `data-side` | 'source' \| 'target' |
 | `group-label` | `data-disabled` | ''（条件成立时才出现） |
 | `group-label` | `data-side` | 'source' \| 'target' |
+| `group-select-all-trigger` | `data-disabled` | ''（条件成立时才出现） |
+| `group-select-all-trigger` | `data-pressed` | ''（条件成立时才出现） |
+| `group-select-all-trigger` | `data-side` | 'source' \| 'target' |
+| `group-select-all-trigger` | `data-state` | 'checked' \| 'unchecked' \| 'indeterminate' |
+| `group-select-all-trigger` | `data-xh-action-control` | '' |
+| `group-select-all-trigger` | `data-xh-action-display` | 'always' |
+| `group-select-all-trigger` | `data-xh-action-profile` | 'text' |
+| `group-select-all-trigger` | `data-xh-action-size` | 'xs' |
+| `group-select-all-trigger` | `data-xh-action-variant` | 'ghost' |
+| `group-select-all-trigger` | `data-xh-check-mark` | 'checked' \| 'unchecked' \| 'indeterminate' |
+| `group-select-all-trigger` | `data-xh-check-mark-profile` | 'row' |
 | `item` | `data-disabled` | ''（条件成立时才出现） |
 | `item` | `data-highlighted` | ''（条件成立时才出现） |
 | `item` | `data-pressed` | ''（条件成立时才出现） |
@@ -183275,17 +183487,17 @@ export default function Demo(): ReactNode {
 
 | 变量 | 部件 | CSS 属性 | 状态 | 默认来源 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `--xh-transfer-checkbox-bg` | `item-checkbox`<br>`select-all-trigger` | `background` | `default` | `transparent` | transfer 的 item-checkbox、select-all-trigger 部件 background 覆盖槽。 |
-| `--xh-transfer-checkbox-bg-checked` | `item-checkbox`<br>`select-all-trigger` | `background` | `is([data-state='checked'], [data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate` | `--xh-_transfer-accent` | transfer 的 item-checkbox、select-all-trigger 部件 background 覆盖槽。 |
+| `--xh-transfer-checkbox-bg` | `group-select-all-trigger`<br>`item-checkbox`<br>`select-all-trigger` | `background` | `default` | `transparent` | transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 background 覆盖槽。 |
+| `--xh-transfer-checkbox-bg-checked` | `group-select-all-trigger`<br>`item-checkbox`<br>`select-all-trigger` | `background` | `is([data-state='checked'], [data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate` | `--xh-_transfer-accent` | transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 background 覆盖槽。 |
 | `--xh-transfer-checkbox-bg-disabled` | `item-checkbox` | `background` | `disabled` | `--xh-bg-subtle` | transfer 的 item-checkbox 部件 background 覆盖槽。 |
-| `--xh-transfer-checkbox-border` | `item-checkbox`<br>`select-all-trigger` | `border` | `default` | `--xh-border-strong` | transfer 的 item-checkbox、select-all-trigger 部件 border 覆盖槽。 |
-| `--xh-transfer-checkbox-border-checked` | `item-checkbox`<br>`select-all-trigger` | `border-color` | `is([data-state='checked'], [data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate` | `--xh-_transfer-accent` | transfer 的 item-checkbox、select-all-trigger 部件 border-color 覆盖槽。 |
+| `--xh-transfer-checkbox-border` | `group-select-all-trigger`<br>`item-checkbox`<br>`select-all-trigger` | `border` | `default` | `--xh-border-strong` | transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 border 覆盖槽。 |
+| `--xh-transfer-checkbox-border-checked` | `group-select-all-trigger`<br>`item-checkbox`<br>`select-all-trigger` | `border-color` | `is([data-state='checked'], [data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate` | `--xh-_transfer-accent` | transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。 |
 | `--xh-transfer-checkbox-border-disabled` | `item-checkbox` | `border-color` | `disabled` | `--xh-border-default` | transfer 的 item-checkbox 部件 border-color 覆盖槽。 |
-| `--xh-transfer-checkbox-border-hover` | `item`<br>`item-checkbox`<br>`select-all-trigger` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled])`<br>`not([data-disabled])`<br>`not([data-state='checked'])`<br>`not([data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate`<br>`state=unchecked` | `--xh-border-control-hover` | transfer 的 item、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。 |
-| `--xh-transfer-checkbox-fg` | `item-checkbox`<br>`select-all-trigger` | `--xh-check-mark-fg`<br>`color` | `default` | `--xh-_transfer-on-accent` | transfer 的 item-checkbox、select-all-trigger 部件 --xh-check-mark-fg、color 覆盖槽。 |
-| `--xh-transfer-checkbox-font-size` | `item-checkbox`<br>`select-all-trigger` | `font-size` | `default` | `--xh-_transfer-box` | transfer 的 item-checkbox、select-all-trigger 部件 font-size 覆盖槽。 |
-| `--xh-transfer-checkbox-radius` | `item-checkbox`<br>`select-all-trigger` | `border-radius` | `default` | `--xh-shape-inset` | transfer 的 item-checkbox、select-all-trigger 部件 border-radius 覆盖槽。 |
-| `--xh-transfer-checkbox-size` | `item-checkbox`<br>`select-all-trigger` | `--xh-check-mark-box-size`<br>`--xh-icon-size`<br>`block-size`<br>`inline-size` | `default` | `--xh-_transfer-box` | transfer 的 item-checkbox、select-all-trigger 部件 --xh-check-mark-box-size、--xh-icon-size、block-size、inline-size 覆盖槽。 |
+| `--xh-transfer-checkbox-border-hover` | `group-select-all-trigger`<br>`item`<br>`item-checkbox`<br>`select-all-trigger` | `border-color` | `@media (hover: hover)`<br>`disabled`<br>`hover`<br>`not([aria-disabled='true'], [data-disabled])`<br>`not([data-disabled])`<br>`not([data-state='checked'])`<br>`not([data-state='indeterminate'])`<br>`state=checked`<br>`state=indeterminate`<br>`state=unchecked` | `--xh-border-control-hover` | transfer 的 group-select-all-trigger、item、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。 |
+| `--xh-transfer-checkbox-fg` | `group-select-all-trigger`<br>`item-checkbox`<br>`select-all-trigger` | `--xh-check-mark-fg`<br>`color` | `default` | `--xh-_transfer-on-accent` | transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 --xh-check-mark-fg、color 覆盖槽。 |
+| `--xh-transfer-checkbox-font-size` | `group-select-all-trigger`<br>`item-checkbox`<br>`select-all-trigger` | `font-size` | `default` | `--xh-_transfer-box` | transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 font-size 覆盖槽。 |
+| `--xh-transfer-checkbox-radius` | `group-select-all-trigger`<br>`item-checkbox`<br>`select-all-trigger` | `border-radius` | `default` | `--xh-shape-inset` | transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 border-radius 覆盖槽。 |
+| `--xh-transfer-checkbox-size` | `group`<br>`group-select-all-trigger`<br>`item`<br>`item-checkbox`<br>`select-all-trigger` | `--xh-check-mark-box-size`<br>`--xh-icon-size`<br>`block-size`<br>`inline-size`<br>`margin-inline-start`<br>`padding-inline-start` | `default`<br>`has([data-part='group-select-all-trigger'], [data-part='group-label'])` | `--xh-_transfer-box` | transfer 的 group、group-select-all-trigger、item、item-checkbox、select-all-trigger 部件 --xh-check-mark-box-size、--xh-icon-size、block-size、inline-size、margin-inline-start、padding-inline-start 覆盖槽。 |
 | `--xh-transfer-empty-fg` | `empty` | `--xh-placeholder-fg` | `default` | `--xh-fg-muted` | transfer 的 empty 部件 --xh-placeholder-fg 覆盖槽。 |
 | `--xh-transfer-empty-font-size` | `empty` | `--xh-placeholder-font-size` | `default` | `--xh-_transfer-font-size` | transfer 的 empty 部件 --xh-placeholder-font-size 覆盖槽。 |
 | `--xh-transfer-empty-px` | `empty` | `--xh-placeholder-px` | `default` | `--xh-_transfer-px` | transfer 的 empty 部件 --xh-placeholder-px 覆盖槽。 |
@@ -183306,12 +183518,12 @@ export default function Demo(): ReactNode {
 | `--xh-transfer-item-fg` | `item` | `color` | `default`<br>`disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed` | `--xh-fg-default` | transfer 的 item 部件 color 覆盖槽。 |
 | `--xh-transfer-item-fg-selected` | `item` | `color` | `disabled`<br>`error`<br>`highlighted`<br>`hover`<br>`is(:active, [data-pressed])`<br>`is(:focus-visible, [data-highlighted])`<br>`is([aria-selected='true'], [data-selected])`<br>`not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])`<br>`pressed`<br>`selected`<br>`xh-collection-context=page` | `--xh-fg-on-brand-subtle` | transfer 的 item 部件 color 覆盖槽。 |
 | `--xh-transfer-item-font-size` | `item` | `font-size` | `default` | `--xh-_transfer-font-size` | transfer 的 item 部件 font-size 覆盖槽。 |
-| `--xh-transfer-item-gap` | `item` | `gap` | `default` | `--xh-_transfer-gap` | transfer 的 item 部件 gap 覆盖槽。 |
+| `--xh-transfer-item-gap` | `group`<br>`group-select-all-trigger`<br>`item` | `gap`<br>`padding-inline-start` | `default`<br>`has([data-part='group-select-all-trigger'], [data-part='group-label'])` | `--xh-_transfer-gap` | transfer 的 group、group-select-all-trigger、item 部件 gap、padding-inline-start 覆盖槽。 |
 | `--xh-transfer-item-h` | `item` | `min-block-size` | `default` | `--xh-_transfer-item-h` | transfer 的 item 部件 min-block-size 覆盖槽。 |
 | `--xh-transfer-item-leading` | `item` | `line-height` | `default` | `--xh-leading-normal` | transfer 的 item 部件 line-height 覆盖槽。 |
-| `--xh-transfer-item-px` | `item` | `padding-inline` | `default` | `--xh-_transfer-px` | transfer 的 item 部件 padding-inline 覆盖槽。 |
+| `--xh-transfer-item-px` | `group`<br>`group-select-all-trigger`<br>`item` | `margin-inline-start`<br>`padding-inline`<br>`padding-inline-start` | `default`<br>`has([data-part='group-select-all-trigger'], [data-part='group-label'])` | `--xh-_transfer-px` | transfer 的 group、group-select-all-trigger、item 部件 margin-inline-start、padding-inline、padding-inline-start 覆盖槽。 |
 | `--xh-transfer-item-py` | `item` | `padding-block` | `default` | `--xh-_transfer-item-py` | transfer 的 item 部件 padding-block 覆盖槽。 |
-| `--xh-transfer-item-radius` | `item` | `border-radius` | `default` | `--xh-shape-inset` | transfer 的 item 部件 border-radius 覆盖槽。 |
+| `--xh-transfer-item-radius` | `group-select-all-trigger`<br>`item` | `border-radius` | `default` | `--xh-shape-inset` | transfer 的 group-select-all-trigger、item 部件 border-radius 覆盖槽。 |
 | `--xh-transfer-list-gap` | `list` | `gap` | `default` | `--xh-list-option-gap` | transfer 的 list 部件 gap 覆盖槽。 |
 | `--xh-transfer-list-h` | `list` | `block-size` | `default` | `--xh-viewport-h-sm` | transfer 的 list 部件 block-size 覆盖槽。 |
 | `--xh-transfer-list-px` | `list` | `padding-inline` | `default` | `--xh-space-1` | transfer 的 list 部件 padding-inline 覆盖槽。 |
@@ -183341,8 +183553,8 @@ export default function Demo(): ReactNode {
 | `--xh-transfer-search-font-size` | `search` | `font-size` | `default` | `--xh-_transfer-font-size` | transfer 的 search 部件 font-size 覆盖槽。 |
 | `--xh-transfer-search-h` | `search` | `block-size` | `default` | `--xh-_transfer-h` | transfer 的 search 部件 block-size 覆盖槽。 |
 | `--xh-transfer-search-px` | `search` | `padding-inline` | `default` | `--xh-_transfer-px` | transfer 的 search 部件 padding-inline 覆盖槽。 |
-| `--xh-transfer-select-all-bg-hover` | `select-all-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | transfer 的 select-all-trigger 部件 background-color 覆盖槽。 |
-| `--xh-transfer-select-all-bg-pressed` | `select-all-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | transfer 的 select-all-trigger 部件 background-color 覆盖槽。 |
+| `--xh-transfer-select-all-bg-hover` | `group-select-all-trigger`<br>`select-all-trigger` | `background-color` | `disabled`<br>`hover`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])` | `--xh-_action-variant-bg-hover` | transfer 的 group-select-all-trigger、select-all-trigger 部件 background-color 覆盖槽。 |
+| `--xh-transfer-select-all-bg-pressed` | `group-select-all-trigger`<br>`select-all-trigger` | `background-color` | `disabled`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-_action-variant-bg-pressed` | transfer 的 group-select-all-trigger、select-all-trigger 部件 background-color 覆盖槽。 |
 | `--xh-transfer-select-all-fg` | `select-all-trigger` | `color` | `default`<br>`disabled`<br>`focus-visible`<br>`hover`<br>`is(:active, [data-pressed])`<br>`loading`<br>`not([data-disabled])`<br>`not([data-loading])`<br>`pressed` | `--xh-fg-muted` | transfer 的 select-all-trigger 部件 color 覆盖槽。 |
 | `--xh-transfer-select-all-font-size` | `select-all-trigger` | `font-size` | `default` | `--xh-text-caption-size` | transfer 的 select-all-trigger 部件 font-size 覆盖槽。 |
 | `--xh-transfer-select-all-gap` | `select-all-trigger` | `gap` | `default` | `--xh-control-gap-sm` | transfer 的 select-all-trigger 部件 gap 覆盖槽。 |
