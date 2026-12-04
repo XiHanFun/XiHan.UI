@@ -92,6 +92,18 @@ function currentGranularity(params: Params<TimePickerSchema>): TimeGranularity {
   return params.prop('granularity') ?? TIME_FIELD_GRANULARITY
 }
 
+/** 多选时草稿拼出的那一个能收进值就给出它：填全、在界内、还没选过、没到上限；与 connect 里「添加」钮可按同一口径 */
+function addableDraft(params: Params<TimePickerSchema>): string | null {
+  const text = formatTimeValue(params.context.get('draft'), currentGranularity(params))
+  const current = params.context.get('value')
+  const max = resolveMaxSelected(params.prop('maxSelected'))
+  if (text === '' || current.includes(text) || isTimeOutOfRange(text, params.prop('min'), params.prop('max')))
+    return null
+  if (max != null && current.length >= max)
+    return null
+  return text
+}
+
 function currentColumns(params: Params<TimePickerSchema>): TimeColumn[] {
   return timeColumnsFor(currentDraft(params), {
     granularity: currentGranularity(params),
@@ -162,8 +174,8 @@ export const timePickerMachine = createMachine({
     track([() => prop('open')], () => action(['syncOpen']))
     // 只兜宿主侧的写入，内部提交当场已把缓冲一起更新
     track([context.dep('value')], () => action(['syncDraft']))
-    // 按住途中转入禁用 / 只读或值被清空：触发钮随即 disabled、清空钮藏起，不会再来 keyup，按压面由机器自己收
-    track([() => prop('disabled'), () => prop('readOnly'), () => prop('clearable'), context.dep('value'), context.dep('draft')], () => action(['releaseWhenInert']))
+    // 按住途中转入禁用 / 只读、值被清空或「添加」按不下去了：钮随即 disabled 或藏起，不会再来 keyup，按压面由机器自己收
+    track([() => prop('disabled'), () => prop('readOnly'), () => prop('clearable'), () => prop('multiple'), () => prop('maxSelected'), () => prop('min'), () => prop('max'), context.dep('value'), context.dep('draft')], () => action(['releaseWhenInert']))
     // 选中值变了：选中换了格的时间列平滑滚过去（打开时的那一下由展开态的 effect 直接到位）
     track([context.dep('value'), context.dep('draft')], () => action(['followColumnSelection']))
   },
@@ -267,13 +279,20 @@ export const timePickerMachine = createMachine({
       /**
        * 转入禁用一律松开；只读松开触发钮以外的；清空钮在没东西可清时藏起，随之松开。
        * 判据与 connect 里清空钮的显隐同一口径：value 与各段缓冲都空才算清干净。
+       * 「添加」钮收完这一个就按不下去了（已选过），随之松开
        */
-      releaseWhenInert: ({ context, prop }) => {
+      releaseWhenInert: (params) => {
+        const { context, prop } = params
         const pressed = context.get('pressed')
         if (pressed == null)
           return
         if (prop('disabled') || (prop('readOnly') && pressed !== 'trigger')) {
           context.set('pressed', null)
+          return
+        }
+        if (pressed === 'confirm') {
+          if (!isMultiple(params) || addableDraft(params) == null)
+            context.set('pressed', null)
           return
         }
         const draft = context.get('draft')
@@ -357,14 +376,9 @@ export const timePickerMachine = createMachine({
       addValue: (params) => {
         if (!isMultiple(params))
           return
-        const text = formatTimeValue(params.context.get('draft'), currentGranularity(params))
-        const current = params.context.get('value')
-        const max = resolveMaxSelected(params.prop('maxSelected'))
-        if (text === '' || current.includes(text) || isTimeOutOfRange(text, params.prop('min'), params.prop('max')))
-          return
-        if (max != null && current.length >= max)
-          return
-        params.context.set('value', normalizeTimes([...current, text], currentGranularity(params)))
+        const text = addableDraft(params)
+        if (text != null)
+          params.context.set('value', normalizeTimes([...params.context.get('value'), text], currentGranularity(params)))
       },
 
       removeValue: (params) => {

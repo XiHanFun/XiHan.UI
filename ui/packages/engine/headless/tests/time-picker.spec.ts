@@ -1204,6 +1204,19 @@ describe('按压通道：Space / Enter 与触屏按住投影 data-pressed', () =
     expect(cleared.value()).toEqual([])
     expect(cleared.clear.hidden).toBe(true)
     expect(pressed(cleared.clear)).toBe(false)
+
+    // 「添加」收完这一个就已选过、按不下去了
+    const added = open({ multiple: true })
+    added.trigger.click()
+    added.option('hour', '09').click()
+    added.option('minute', '30').click()
+    const confirm = (): Handlers => added.api().getConfirmTriggerProps() as unknown as Handlers
+    confirm().onKeyDown!(fakeKey('Enter'))
+    expect(confirm()['data-pressed']).toBe('')
+    confirm().onClick!()
+    expect(added.value()).toEqual(['09:30'])
+    expect(confirm().disabled).toBe(true)
+    expect(confirm()['data-pressed']).toBeUndefined()
   })
 })
 
