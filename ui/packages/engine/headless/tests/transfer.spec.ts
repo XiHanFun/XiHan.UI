@@ -996,27 +996,29 @@ describe('分组的组员', () => {
 })
 
 describe('连接层：分组全选格', () => {
-  it('是不进 Tab 序列的三态勾选钮：可及名取组名、控制本侧列表', () => {
+  // listbox 只许拥有 option 与 group：勾选钮进不了可及性树，读屏与键盘走 Ctrl+Shift+A，组名由 group 报出
+  it('是不进 Tab 序列、对读屏隐藏的原生按钮；组名经 group 的 aria-labelledby 报出', () => {
     const h = mount({ collection: GROUPED }, { group: true })
     const props = groupTrigger(h, 'source', GROUP)
     expect(props.type).toBe('button')
-    expect(props.role).toBe('checkbox')
     expect(props.tabindex).toBe(-1)
-    expect(props['aria-labelledby']).toBe(h.side('source').groupLabel.id)
-    expect(props['aria-controls']).toBe(h.side('source').list.id)
+    expect(props['aria-hidden']).toBe(true)
+    expect(props.role).toBeUndefined()
+    expect(props['aria-checked']).toBeUndefined()
+    expect(h.side('source').group.getAttribute('aria-labelledby')).toBe(h.side('source').groupLabel.id)
     expect(props['data-side']).toBe('source')
   })
 
   it('空 → 半选 → 全选只算这一组：禁用条目与别的组都不进', () => {
     const h = mount({ collection: GROUPED })
-    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('false')
+    expect(groupTrigger(h, 'source', 'fruit')['data-state']).toBe('unchecked')
     click(h.item('source', 'apple'))
-    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('mixed')
+    expect(groupTrigger(h, 'source', 'fruit')['data-state']).toBe('indeterminate')
     expect(groupTrigger(h, 'source', 'fruit')['data-state']).toBe('indeterminate')
     expect(h.api().groupCheckState('source', 'fruit')).toBe('indeterminate')
     click(h.item('source', 'cherry'))
-    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('true')
-    expect(groupTrigger(h, 'source', 'veg')['aria-checked']).toBe('false')
+    expect(groupTrigger(h, 'source', 'fruit')['data-state']).toBe('checked')
+    expect(groupTrigger(h, 'source', 'veg')['data-state']).toBe('unchecked')
   })
 
   it('点一下勾中组内全部可操作条目，再点一下取消，组外的勾选原样留着', () => {
@@ -1040,7 +1042,7 @@ describe('连接层：分组全选格', () => {
     typeIn(h.side('source').search, 'ch')
     groupTrigger(h, 'source', 'fruit').onClick()
     expect(h.selection()).toEqual(['cherry'])
-    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('true')
+    expect(groupTrigger(h, 'source', 'fruit')['data-state']).toBe('checked')
   })
 
   it('组内一个可操作条目都没有时原生禁用，点了也不动', () => {

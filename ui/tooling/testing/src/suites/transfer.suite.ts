@@ -528,21 +528,21 @@ export const transferSuite: ConformanceSuite = {
       ],
     },
     {
-      name: '分组全选格只算本组：点一下勾中组内可操作条目、再点一下取消；不进 Tab 序列，可及名取组名',
+      name: '分组全选格只算本组：点一下勾中组内可操作条目、再点一下取消；不进 Tab 序列，对读屏隐藏',
       spec: { apg: 'https://www.w3.org/TR/wai-aria-1.2/#checkbox' },
       props: { collection: GROUPED_ITEMS },
       fixture: withGroups,
       initial: {
         parts: {
-          'group-select-all-trigger[0]': { 'role': 'checkbox', 'tabindex': '-1', 'aria-checked': 'false', 'data-state': 'unchecked' },
-          'group-select-all-trigger[1]': { 'aria-checked': 'false' },
+          'group-select-all-trigger[0]': { 'role': null, 'tabindex': '-1', 'aria-hidden': 'true', 'aria-checked': null, 'data-state': 'unchecked' },
+          'group-select-all-trigger[1]': { 'data-state': 'unchecked' },
         },
       },
       steps: [
         {
           kind: 'click',
           part: 'item[0]',
-          expect: { parts: { 'group-select-all-trigger[0]': { 'aria-checked': 'mixed', 'data-state': 'indeterminate' } } },
+          expect: { parts: { 'group-select-all-trigger[0]': { 'data-state': 'indeterminate' } } },
         },
         {
           kind: 'click',
@@ -550,8 +550,8 @@ export const transferSuite: ConformanceSuite = {
           expect: {
             parts: {
               'item': itemsOn([], ['apple', 'cherry']),
-              'group-select-all-trigger[0]': { 'aria-checked': 'true', 'data-state': 'checked' },
-              'group-select-all-trigger[1]': { 'aria-checked': 'false', 'data-state': 'unchecked' },
+              'group-select-all-trigger[0]': { 'data-state': 'checked' },
+              'group-select-all-trigger[1]': { 'data-state': 'unchecked' },
               'select-all-trigger[0]': { 'aria-checked': 'mixed' },
             },
           },
@@ -559,7 +559,7 @@ export const transferSuite: ConformanceSuite = {
         {
           kind: 'click',
           part: 'group-select-all-trigger[0]',
-          expect: { parts: { 'item': itemsOn([], []), 'group-select-all-trigger[0]': { 'aria-checked': 'false' } } },
+          expect: { parts: { 'item': itemsOn([], []), 'group-select-all-trigger[0]': { 'data-state': 'unchecked' } } },
         },
       ],
     },
@@ -578,7 +578,7 @@ export const transferSuite: ConformanceSuite = {
           expect: {
             parts: {
               'item': itemsOn([], ['apple', 'cherry', 'durian']),
-              'group-select-all-trigger[0]': { 'aria-checked': 'true' },
+              'group-select-all-trigger[0]': { 'data-state': 'checked' },
             },
           },
         },
@@ -586,7 +586,7 @@ export const transferSuite: ConformanceSuite = {
           kind: 'key',
           key: 'A',
           modifiers: ['Control', 'Shift'],
-          expect: { parts: { 'item': itemsOn([], ['durian']), 'group-select-all-trigger[0]': { 'aria-checked': 'false' } } },
+          expect: { parts: { 'item': itemsOn([], ['durian']), 'group-select-all-trigger[0]': { 'data-state': 'unchecked' } } },
         },
       ],
     },

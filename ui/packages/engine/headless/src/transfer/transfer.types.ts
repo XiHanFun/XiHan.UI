@@ -12,7 +12,7 @@ import type { CollectionVirtualizer } from '../virtualizer'
  */
 export type TransferSide = 'source' | 'target'
 
-/** 一侧或一组的整体勾选态：全选 / 半选 / 未勾选。select-all-trigger 与 group-select-all-trigger 的 aria-checked 由它翻译。 */
+/** 一侧或一组的整体勾选态：全选 / 半选 / 未勾选。select-all-trigger 的 aria-checked 与两种全选格的 data-state 由它翻译。 */
 export type TransferCheckState = 'checked' | 'indeterminate' | 'unchecked'
 
 /**
@@ -309,7 +309,8 @@ export interface TransferApi<T extends PropTypes = PropTypes> {
   getGroupLabelProps: (props: TransferGroupProps) => T['element']
   /**
    * 分组全选格：本组的三态勾选钮，组名（group-label）写在它里面，方框与组名合成一个命中区。
-   * 它在列表里、不进 Tab 序列，按下不抢焦点；键盘由列表上的 Ctrl+Shift+A 切换焦点条目所在的组。
+   * 它在列表里、不进 Tab 序列，按下不抢焦点，对读屏隐藏（listbox 只许拥有 option 与 group）；
+   * 读屏与键盘由列表上的 Ctrl+Shift+A 切换焦点条目所在的组。
    */
   getGroupSelectAllTriggerProps: (props: TransferGroupProps) => T['button']
   getItemProps: (props: TransferItemProps) => T['element']

@@ -568,10 +568,10 @@ export function connectTransfer<T extends PropTypes>(
     }),
 
     /**
-     * 分组全选格：与整侧全选格同一副按钮（原生 button + role=checkbox，三态经 aria-checked 上报），
-     * 只把可操作集合收窄到这一组。组名写在它里面，可及名经 aria-labelledby 取组名、不连带作者塞进来的副文本。
-     * 它长在 listbox 里：进了 Tab 序列，每一侧列表就不再只占一个 Tab 位，所以退出 Tab 序列、按下不抢焦点，
-     * 焦点留在条目上、roving 锚点不丢；键盘由列表上的 Ctrl+Shift+A 承担
+     * 分组全选格：与整侧全选格同一副方框，只把可操作集合收窄到这一组；组名写在它里面，方框与组名合成一个命中区。
+     * 它长在 listbox 里，而 listbox 只许拥有 option 与 group，勾选钮放不进可及性树：这里只是指针的快捷入口，
+     * 对读屏隐藏，读屏与键盘由列表上的 Ctrl+Shift+A 承担，组名仍经 group 的 aria-labelledby 报出。
+     * 进了 Tab 序列每一侧列表就不再只占一个 Tab 位，所以退出 Tab 序列、按下不抢焦点，焦点留在条目上、roving 锚点不丢
      */
     getGroupSelectAllTriggerProps: (group) => {
       const groupValues = groupOperable(group.side, group.value)
@@ -583,7 +583,6 @@ export function connectTransfer<T extends PropTypes>(
         ...parts['group-select-all-trigger'].attrs,
         ...pressHandlers,
         'type': 'button',
-        'role': 'checkbox',
         // 「方框 + 组名」的整行命中区：接 Action Control text 档、ghost 形态，悬停 / 按下 / 禁用面由家族给，
         // 按下只换面不缩放；方框与勾、半选杠的画法与整侧全选格同一份
         'data-xh-action-control': '',
@@ -592,9 +591,7 @@ export function connectTransfer<T extends PropTypes>(
         'data-xh-action-display': 'always',
         'data-xh-action-size': 'xs',
         'tabindex': -1,
-        'aria-checked': state === 'checked' ? 'true' : state === 'indeterminate' ? 'mixed' : 'false',
-        'aria-labelledby': groupLabelId(group),
-        'aria-controls': listId[group.side],
+        'aria-hidden': true,
         'disabled': nativeOff || undefined,
         'data-side': group.side,
         'data-state': state,

@@ -123,7 +123,7 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 - 条目可写副文本，第 2 行放一句解释，搬到另一侧一并带着。
 - 条目行尾留一格给作者（计数、徽标）；行首那一格归勾选框。
 - 条目可分组：条目写 `group`，作者按它把条目摆进同名的 `group` 部件；有组首（组名或分组全选格）的分组里，组员像树的子级一样缩进一级，方框落在组名底下；一组在本侧一条都不剩时整段连标题一起撤下。
-- 分组可整组勾选：组名写进分组全选格，方框与组名合成一个命中区，三态与整侧全选格同一口径、只算这一组；键盘上焦点条目所在的组由 `Ctrl+Shift+A` 切换。
+- 分组可整组勾选：组名写进分组全选格，方框与组名合成一个命中区，三态与整侧全选格同一口径、只算这一组；它是指针的快捷入口、对读屏隐藏（listbox 里只许有选项与分组），读屏与键盘上焦点条目所在的组由 `Ctrl+Shift+A` 切换。
 - 万级条目时只渲染可视区。
 - `pageSize` 给了即分页，页码、页数与条数取自面板插槽（`page` / `pageCount` / `total` / `setPage`）。
 - 设置 `name` 后目标侧的值随表单提交，源侧勾选 `selection` 不参与提交。
@@ -302,7 +302,7 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 | `getLoadingProps` | `(props: TransferPanelProps) => T['element']` | 在途占位：与空态占位同一位置，两者不同时显示：加载期间显示它，空态让位。 |
 | `getGroupProps` | `(props: TransferGroupProps) => T['element']` | 分组容器：role=group，条目挂在其中；分组标题经 aria-labelledby 关联。 |
 | `getGroupLabelProps` | `(props: TransferGroupProps) => T['element']` | 分组标题：不是选项、不进入导航，只作为本组的可及名。 |
-| `getGroupSelectAllTriggerProps` | `(props: TransferGroupProps) => T['button']` | 分组全选格：本组的三态勾选钮，组名（group-label）写在它里面，方框与组名合成一个命中区。 它在列表里、不进 Tab 序列，按下不抢焦点；键盘由列表上的 Ctrl+Shift+A 切换焦点条目所在的组。 |
+| `getGroupSelectAllTriggerProps` | `(props: TransferGroupProps) => T['button']` | 分组全选格：本组的三态勾选钮，组名（group-label）写在它里面，方框与组名合成一个命中区。 它在列表里、不进 Tab 序列，按下不抢焦点，对读屏隐藏（listbox 只许拥有 option 与 group）； 读屏与键盘由列表上的 Ctrl+Shift+A 切换焦点条目所在的组。 |
 | `getItemProps` | `(props: TransferItemProps) => T['element']` |  |
 | `getItemTextProps` | `(props: TransferItemProps) => T['element']` |  |
 | `getItemDescriptionProps` | `(props: TransferItemProps) => T['element']` |  |
@@ -322,7 +322,7 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 | 按键 | 生效条件 | 行为 |
 | --- | --- | --- |
 | `Enter` / `Space` | held on 条目 / 全选格 / 搬运按钮, 未禁用、未只读、未加载且部件自身可用 | 按住期间条目、全选格或搬运按钮投影 data-pressed，与指针 :active 同一副按压面；抬起或失焦撤下，搬完后按钮失去可搬的条目时由机器撤下。勾选与搬运语义照旧由这一次按键承担 |
-| `Tab` / `Shift+Tab` | focus outside a list | 每一侧列表只占一个 Tab 位：焦点进入该侧锚点条目，无锚点时先落列表容器再由它转投；两个搬运按钮与两个全选格各自另占一位，禁用时自动退出 Tab 序列；分组全选格长在列表里，不进 Tab 序列 |
+| `Tab` / `Shift+Tab` | focus outside a list | 每一侧列表只占一个 Tab 位：焦点进入该侧锚点条目，无锚点时先落列表容器再由它转投；两个搬运按钮与两个全选格各自另占一位，禁用时自动退出 Tab 序列；分组全选格长在列表里，不进 Tab 序列、对读屏隐藏 |
 | `ArrowDown` | focus in a list | 焦点移到本侧下一个可停留条目（禁用项跳过、尽头按 loop 回绕）；不会走到对面那一侧去 |
 | `ArrowUp` | focus in a list | 焦点移到本侧上一个可停留条目 |
 | `Home` | focus in a list | 焦点移到本侧首个可停留条目 |
@@ -356,10 +356,7 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 | `list` | `role` | 'listbox' |
 | `group` | `aria-labelledby` | `group-label` 部件的 id |
 | `group` | `role` | 'group' |
-| `group-select-all-trigger` | `aria-checked` | 'true' \| 'mixed' \| 'false' |
-| `group-select-all-trigger` | `aria-controls` | listId[group.side] |
-| `group-select-all-trigger` | `aria-labelledby` | `group-label` 部件的 id |
-| `group-select-all-trigger` | `role` | 'checkbox' |
+| `group-select-all-trigger` | `aria-hidden` | 'true' |
 | `item` | `aria-disabled` | 'true' \| 'false' |
 | `item` | `aria-selected` | 'true' \| 'false' |
 | `item` | `role` | 'option' |

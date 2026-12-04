@@ -79364,7 +79364,7 @@
               "name": "group-label"
             },
             {
-              "description": "本组的分组全选格，须是原生 button、放在 group 中，组名（group-label）写在它里面；三态经 aria-checked 上报，不进 Tab 序列",
+              "description": "本组的分组全选格，须是原生 button、放在 group 中，组名（group-label）写在它里面；三态落在 data-state 上，不进 Tab 序列、对读屏隐藏（读屏与键盘走 Ctrl+Shift+A）",
               "name": "group-select-all-trigger"
             },
             {

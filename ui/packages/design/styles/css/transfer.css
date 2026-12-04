@@ -465,7 +465,7 @@
     background: var(--xh-transfer-checkbox-bg-disabled, var(--xh-bg-subtle));
   }
 
-  /* 两种全选格都是原生按钮（三态经 aria-checked 上报，激活由平台负责），禁用同时打原生 disabled 与 data-disabled。
+  /* 两种全选格都是原生按钮（三态经 data-state 落面，整侧那颗另经 aria-checked 上报），禁用同时打原生 disabled 与 data-disabled。
      它们是「方框 + 文字」的整行命中区：接 Action Control text 档、ghost 形态，悬停 / 按下 / 禁用面与过渡由家族给
      （白底承载 hover 100 → pressed 200），按下只换面不缩放（--xh-action-scale-pressed: none），勾选回执落在方框上；
      高度取 xs 档的 24px 命中地板（方框 16px 居中其间），text 档的最小宽度归零 */

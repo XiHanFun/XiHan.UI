@@ -98,7 +98,7 @@ describe('transfer 列表分组的几何', () => {
   it('勾上的组首标记落在方框正中', async () => {
     await mountGrouped('ltr')
     const trigger = part('group-select-all-trigger')
-    expect(trigger.getAttribute('aria-checked')).toBe('true')
+    expect(trigger.getAttribute('data-state')).toBe('checked')
     const style = getComputedStyle(trigger)
     const box = getComputedStyle(trigger, '::before')
     const mark = getComputedStyle(trigger, '::after')
