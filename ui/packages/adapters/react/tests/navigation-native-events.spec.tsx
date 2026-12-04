@@ -115,15 +115,17 @@ describe('navigation-menu 的不冒泡事件按 DOM 语义送达', () => {
     { value: 'docs', label: 'Docs' },
   ]
 
-  it('指针离开整个 nav：展开的面板收起', async () => {
+  it('指针离开整个 nav：等过收起延时，展开的面板收起', async () => {
     await mount(
-      <XhNavigationMenuRoot collection={NODES} defaultValue="products" renderPanel={() => '面板'} />,
+      <XhNavigationMenuRoot collection={NODES} defaultValue="products" closeDelay={20} renderPanel={() => '面板'} />,
     )
     const nav = parts('navigation-menu', 'root')[0]!
     expect(parts('navigation-menu', 'trigger')[0]!.getAttribute('aria-expanded')).toBe('true')
 
     await fire(nav, new Event('pointerleave'))
+    expect(parts('navigation-menu', 'trigger')[0]!.getAttribute('aria-expanded')).toBe('true')
 
+    await wait(40)
     expect(parts('navigation-menu', 'trigger')[0]!.getAttribute('aria-expanded')).toBe('false')
   })
 })
