@@ -1,0 +1,1 @@
+import{Lt as e,Zt as t,at as n,ft as r,lt as i,ut as a,wt as o}from"./framework.DRrn0GJI.js";import{T as s,Wh as c,pr as l}from"./theme.CrkZH6TN.js";var u=r({__name:`01-basic`,setup(r){return(r,u)=>(o(),n(t(l),null,{default:e(()=>[a(t(c),{icon:t(s)},null,8,[`icon`]),u[0]||=i(` 点赞 `,-1)]),_:1}))}});export{u as default};

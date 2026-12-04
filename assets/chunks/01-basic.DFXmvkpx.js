@@ -1,1 +1,0 @@
-import{n as e}from"./normalize-props.Y9VMnOii.js";import{w as t}from"./date-picker.CpVPGVTj.js";var n=e();function r(){return(0,n.jsx)(t,{label:`交付日期`,locale:`zh-CN`,name:`delivery-date`})}export{r as default};

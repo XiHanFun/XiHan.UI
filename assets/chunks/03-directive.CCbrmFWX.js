@@ -1,1 +1,0 @@
-import{t as e}from"./sound.BR6LtViQ.js";async function t(){e(document.getElementById(`sound-press-default`)),e(document.getElementById(`sound-press-send`),`send`),e(document.getElementById(`sound-press-volume`),{sound:`toggle-on`,volume:.6}),e(document.getElementById(`sound-press-disabled`))}export{t as default};

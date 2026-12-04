@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.DRrn0GJI.js";import{Wh as i,p as a}from"./theme.CrkZH6TN.js";var o=n({__name:`01-basic`,setup(n){return(n,o)=>(r(),t(e(i),{icon:e(a)},null,8,[`icon`]))}});export{o as default};

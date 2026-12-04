@@ -11,6 +11,36 @@
 
 本文件记录 XiHan.UI 各版本的变更。每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别。只收录使用者可感知的变更，仓库自身的配置、CI、测试与门禁不列入。组件以 npm 包形式发布，升级前请留意「调整」类中的破坏性变更。
 
+## v6.1.0 (2026-12-04)
+
+本版给导航菜单加上多级子级与侧向弹出、穿梭框可以整组勾选，并补齐导航菜单的悬停与键盘手感；另修复富文本写 HTML 时把未判定的取值拼进标签、服务端直出的浮层水合失败等一批问题。
+
+::: warning 升级须知
+- 富文本已存文档里字体名带白名单外字符的（如名字里有括号、撇号），`checkRichTextDocument` 会报出来，写 HTML 与渲染时这一项样式不再写出
+- NavigationMenu 指针离开整套导航后不再当场收起，要旧的手感写 `closeDelay={0}`；Headless 机器多了 `closing` 状态，自己按 `state` 分支的要算上它
+:::
+
+- **新增** NavigationMenu 子级多级嵌套与侧向弹出：面板里的子级可以层层往下带，每一层同时只展开一枝；`branchPopout`（Web Components 为 `branch-popout`）开启后子级贴着开关行尾一侧弹出一块浮面，悬停即开、离开即收起，行尾放不下时翻到另一侧，弹出着的那一行箭头掉头朝行首。缺省仍是原地展开，当前页所在的那几层随面板一起展开，Escape 一层层往回收。见[导航菜单](./components/navigation-menu)
+- **新增** Transfer 分组全选：条目写 `group` 声明所属分组，分组标题行的 `group-select-all-trigger`（Vue / React 的 `XhTransferGroupSelectAllTrigger`）是三态方框，组名写在它里面，只勾选或取消本组在本侧可见且未禁用的条目；它是指针的快捷入口、不进 Tab 序列，读屏与键盘上焦点条目所在的组由 `Ctrl+Shift+A` / `Cmd+Shift+A` 切换。有组首的分组里，组员像树的子级一样缩进一级。见[穿梭框](./components/transfer)
+- **新增** `xihan-ui info <组件>` 与 MCP 工具 `xihan_ui_info` 在「何时不用」之后输出「相近组件」一节，列出容易混用的组件与它们的区别。见[CLI](./ai/cli)
+- **修复** NavigationMenu 指针从入口划向面板时容易收起：穿过两者之间的空隙就离开了整套导航，此前当场收起。现在离开后等 `closeDelay`（新属性，缺省 300ms，Web Components 为 `close-delay`）才收起，期间回到入口、面板或外壳里即撤销，与菜单、悬停卡片同一档。见[导航菜单](./components/navigation-menu)
+- **修复** NavigationMenu 面板装在共享外壳 `viewport` 里时键盘进不了面板：Tab 从展开的入口直接跳到下一个入口。现在按「面板紧跟入口」的顺序走，Tab 从入口进面板、走完面板到下一项，Shift+Tab 反过来
+- **修复** NavigationMenu 侧向弹出的子级换枝慢：停到同层另一行此前要等满 300ms 才换过去，现在只等 100ms 的悬停意图；指针正斜着赶往刚弹出的子级时才多等，途中路过的行不会把它换掉
+- **修复** `serializeRichTextHtml` 写块之前先判定块上的取值，与 `renderRichText` 一致：对齐不是 `left`、`center`、`right`、`justify` 时不写，有序列表的 `start` 是整数才写，标题级别不是 1 到 3 的整块跳过。此前模型来自 JSON 而没先过 `checkRichTextDocument` 时，这些取值会原样拼进 `style`、属性与标签名。见[富文本](./runtime/rich-text)
+- **修复** 富文本的字体名改按白名单判定：字体栈的每一项只含字母、数字、空格与 `-`、`_`、`.`、`+`，可整项加引号；分号、冒号、括号、反斜杠等都不认，`serializeRichTextHtml` 写出的 `style` 不会再被字体名带进别的声明。`checkRichTextDocument` 对这类字体名报 `invalid-value`，`parseRichTextHtml` 丢掉并在 `dropped` 里记一条。见[富文本](./runtime/rich-text)
+- **修复** Vue 服务端直出的页面里，不带来源锚点的浮层（折叠侧栏导航的提示与子级浮层、对话框、抽屉、浮动面板、漫游引导、命令面板、图片查看器）水合时报 `replaceChild` 错误并反复重试、页面卡死。见[Vue 适配器](./adapters/vue)
+- **修复** `useHoverIntent`（`@xihan-ui/vue/behavior`、`@xihan-ui/react/behavior`）把 `getHoverBranches` 转交给内核：此前指针移进经 Portal 搬出去的子级区域时会被当成离开、按时收起。见[行为](./guide/behavior)
+- **修复** 服务端在 `start` 帧里下发的 `messageId` 与会话里已有的消息重复时，`createThreadStore` 抛出未处理的拒绝、状态停在 `submitted`；现在这一轮按失败结束，可以照常重试
+- **修复** `withDialogSound` / `withNotificationSound` 包装后的服务，Dialog 服务的 `actionError` 始终读成 `null`：访问器成员改为原样转发。见[声音](./guide/sound)
+- **修复** `<xh-dialog>` 与 `<xh-drawer>` 不写部件时生成的取消、确定两颗钮，装了中文语言包仍显示 `OK` / `Cancel`：缺省文字改为先取元素上的 `translations`、再取全局配置里 `dialog` / `drawer` 这一桶
+- **修复** TimePicker 多选时用 Enter / Space 按下「添加」，收完这一个钮变成禁用后按压面一直留着
+- **修复** `XhAccordionRoot`、`XhBreadcrumbRoot`、`XhNavigationMenuRoot`、`XhRadioGroupRoot`、`XhTabsRoot`、`XhToggleGroupRoot` 的插槽写上类型，插槽名或载荷字段写错时 `vue-tsc` 会报错
+- **修复** 代码高亮里 SQL 关键字不分大小写，`SELECT`、`From` 与 `select` 一样着色；`LangSpec` 新增可选的 `caseInsensitive`。见[代码高亮](./runtime/code-highlight)
+- **修复** `xihan-icons --dts` 生成的声明引的是同目录下并不存在的 `./types.mjs`，现在从 `@xihan-ui/icons` 引入并转出 `IconNode`、`IconRecord`、`IconTag`。见[图标](./guide/icons)
+- **修复** 取文档页（`xihan-ui doc` 与 MCP 工具 `xihan_ui_doc`）时，写在行内代码或代码块里的示例标签也被换成示例源码，讲这个标签写法的段落被改坏
+- **修复** 设计器外壳四处：窄屏抽屉的无障碍名按当前语言连接面板标题；`<xh-designer-field-import>` 的页签画出字段来源的 `icon`；`<xh-designer-transform>` 的 `rotateStep` 不合法时赋值即报错，样式也不再落到工具条里作者写的同名部件上。见[设计器外壳](./runtime/designer-shell)
+- **修复** 框架元数据的描述与启动横幅仍是旧定位，改为「快速、轻量、高效、用心的框架无关 Headless UI 组件库。」
+
 ## v6.0.1 (2026-12-01)
 
 本版是 6.0.0 的补充：命令行工具补上 5.x → 6.0 的迁移规则，升级时大部分改名可以自动改写；另给两支覆盖槽补上新写法。

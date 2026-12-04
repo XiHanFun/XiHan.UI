@@ -1,0 +1,1 @@
+import{FP as e,HP as t,iP as n,pP as r,sP as i,tP as a}from"./theme.CrkZH6TN.js";var o=Object.freeze({createDismissLayer:i,createFocusScope:n,acquireScrollLock:a,hideOutside:e,createPortalVisualBridge:r,trackListMotion:t});export{o as overlayKit};
