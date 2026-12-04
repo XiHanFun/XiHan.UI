@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Cleanup, Direction, Layer, MachineSchema, Orientation, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
+import type { Cleanup, Direction, HoverPoint, Layer, MachineSchema, Orientation, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
 import type { IndicatorPresence, LiquidIndicator } from '../shared/indicator'
 import type { OverlayRelease } from '../shared/overlay/overlay-shell'
@@ -116,8 +116,13 @@ export interface NavigationMenuRefs {
   position: PositionEnginePort | null
   /** 侧向弹出时每一枝展开着的子级各一份定位跟踪，按 value 记；收起即撤。 */
   branchTrackers: Map<string, Cleanup>
-  /** 侧向弹出时悬停意图的那一次等待；换了悬停落点、收起面板或停机时撤销。 */
+  /** 侧向弹出时悬停意图的那一次等待（连同赶路途中盯指针的监听）；换了悬停落点、收起面板或停机时撤销。 */
   branchHoverCancel: Cleanup | null
+  /**
+   * 侧向弹出时指针最近一次离开的那一行弹出着的开关与离开点：指针随后落到别处，据它与那块子级围出的安全三角
+   * 判断是不是正斜着赶往子级。进了这块子级或回到它的开关即作废
+   */
+  branchExit: { value: string, point: HoverPoint } | null
   /** 正在等待的退出完成订阅；重开或停机时先撤销，避免旧退出误拆新会话。 */
   exitDispose: Cleanup | null
   /** 正在等浮层按需块（消解层在里面）的那一次排队；到了重走 syncLayer，收起或停机时撤销。 */
@@ -248,8 +253,13 @@ export interface NavigationMenuSchema extends MachineSchema {
     | { type: 'BRANCH.TOGGLE', value: string }
     /** 焦点在展开的子级里按 Escape：只收焦点所在的那一枝（连同它里面的），面板仍开着。 */
     | { type: 'BRANCH.DISMISS', value: string }
-    /** 侧向弹出时指针进入一行或一块子级：path 是这一处要展开的整条路径，等满悬停意图再落定。 */
-    | { type: 'BRANCH.HOVER', path: string[] }
+    /**
+     * 侧向弹出时指针进入一行或一块子级：path 是这一处要展开的整条路径，等满悬停意图再落定。
+     * point 是指针落点，据它判断是不是正赶往刚离开的那块子级，是就等停滞上限、不当场收
+     */
+    | { type: 'BRANCH.HOVER', path: string[], point?: HoverPoint }
+    /** 侧向弹出时指针离开一行弹出着的开关：记下离开点，供随后的悬停判断赶路。 */
+    | { type: 'BRANCH.EXIT', value: string, point: HoverPoint }
     /** 侧向弹出时焦点落到一行：path 是这一行所在的路径，不在路上的子级当场收起。 */
     | { type: 'BRANCH.FOCUS', path: string[] }
   tag: never
@@ -275,6 +285,7 @@ export interface NavigationMenuSchema extends MachineSchema {
     | 'toggleBranch'
     | 'dismissBranch'
     | 'scheduleBranchHover'
+    | 'recordBranchExit'
     | 'focusBranch'
     | 'syncBranchPopouts'
     | 'dropBranchPopouts'

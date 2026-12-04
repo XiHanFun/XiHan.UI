@@ -25266,6 +25266,7 @@
     "xh-navigation-menu": {
       "attributes": [
         "branch-popout",
+        "close-delay",
         "default-value",
         "dir",
         "disabled",

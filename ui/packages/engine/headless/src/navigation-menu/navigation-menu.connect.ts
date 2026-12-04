@@ -99,6 +99,7 @@ export function connectNavigationMenu<T extends PropTypes>(
   const branchTriggerId = (target: string): string => navigationMenuPartId(scope, 'branch-trigger', target)
   const branchContentId = (target: string): string => navigationMenuPartId(scope, 'branch-content', target)
   const stateAttr = (isOpen: boolean): 'open' | 'closed' => (isOpen ? 'open' : 'closed')
+  const pointOf = (event: PointerEvent): { x: number, y: number } => ({ x: event.clientX, y: event.clientY })
 
   /** 在同组 trigger 之间走一步，集合现查不缓存。 */
   const navigate = (trigger: HTMLElement, from: string, intent: NavIntent): void => {
@@ -339,7 +340,12 @@ export function connectNavigationMenu<T extends PropTypes>(
           if (!branchPopout)
             return
           const chain = branchChainOf(event.currentTarget as HTMLElement)
-          send({ type: 'BRANCH.HOVER', path: disabled ? chain : [...chain, item.value] })
+          send({ type: 'BRANCH.HOVER', path: disabled ? chain : [...chain, item.value], point: pointOf(event) })
+        },
+        // 指针离开弹出着的这一行：记下离开点，随后路过别的行时据它判断是不是正赶往这块子级
+        'onPointerleave': (event: PointerEvent) => {
+          if (branchPopout && isOpen)
+            send({ type: 'BRANCH.EXIT', value: item.value, point: pointOf(event) })
         },
         'onFocus': (event: FocusEvent) => {
           if (branchPopout)
@@ -358,7 +364,7 @@ export function connectNavigationMenu<T extends PropTypes>(
       })
     },
 
-    // 开关里的展开方向标记是纯装饰，开合由开关的 aria-expanded 念出来；侧向弹出时它恒指向弹出的那一侧
+    // 开关里的展开方向标记是纯装饰，开合由开关的 aria-expanded 念出来；侧向弹出时收着指向弹出的那一侧，弹出着掉头朝行首
     getBranchIndicatorProps: item => normalize.element({
       ...parts['branch-indicator'].attrs,
       'data-xh-glyph': '',
@@ -394,7 +400,7 @@ export function connectNavigationMenu<T extends PropTypes>(
               // 指针进了弹出着的子级：留住它，路过别的行排下的收起就此撤销
               'onPointerenter': (event: PointerEvent) => {
                 if (isOpen)
-                  send({ type: 'BRANCH.HOVER', path: [...branchChainOf(event.currentTarget as HTMLElement), item.value] })
+                  send({ type: 'BRANCH.HOVER', path: [...branchChainOf(event.currentTarget as HTMLElement), item.value], point: pointOf(event) })
               },
             }
           : { hidden: !isOpen || undefined }),
@@ -421,7 +427,7 @@ export function connectNavigationMenu<T extends PropTypes>(
         // 侧向弹出：悬停或聚焦一条链接即收起不在它路上的子级（悬停等关延时，聚焦当场）
         'onPointerenter': (event: PointerEvent) => {
           if (branchPopout)
-            send({ type: 'BRANCH.HOVER', path: branchChainOf(event.currentTarget as HTMLElement) })
+            send({ type: 'BRANCH.HOVER', path: branchChainOf(event.currentTarget as HTMLElement), point: pointOf(event) })
         },
         'onFocus': (event: FocusEvent) => {
           if (branchPopout)

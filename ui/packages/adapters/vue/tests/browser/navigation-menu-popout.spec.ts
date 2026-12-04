@@ -132,3 +132,67 @@ describe('navigation-menu 子级侧向弹出的落位', () => {
     await vi.waitFor(() => expect(getComputedStyle(content).visibility).toBe('hidden'))
   })
 })
+
+describe('navigation-menu 子级侧向弹出的换枝', () => {
+  async function moveTo(x: number, y: number): Promise<void> {
+    await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  }
+
+  function center(el: Element): { x: number, y: number } {
+    const box = el.getBoundingClientRect()
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+  }
+
+  it('直着划到同层另一枝：只等悬停意图就换过去，不等收起延时', async () => {
+    await mountNav()
+    const adapters = byValue('branch-trigger', 'adapters')
+    const tools = byValue('branch-trigger', 'tools')
+    const from = center(adapters)
+    await moveTo(from.x, from.y)
+    await vi.waitFor(() => expect(adapters.getAttribute('aria-expanded')).toBe('true'))
+    const to = center(tools)
+    await moveTo(from.x, (from.y + to.y) / 2)
+    await moveTo(to.x, to.y)
+    // 悬停意图 100ms，收起延时 300ms：200ms 时应当已经换过去
+    await new Promise(resolve => setTimeout(resolve, 200))
+    expect(tools.getAttribute('aria-expanded')).toBe('true')
+    expect(adapters.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('斜着划向子级的下半截、路过下一行：子级留着，指针进得去', async () => {
+    await mountNav()
+    const adapters = byValue('branch-trigger', 'adapters')
+    const tools = byValue('branch-trigger', 'tools')
+    // 从行首出发、落到子级第二行的下沿：中途必然先低过这一行的下沿，压进下一行
+    const from = { x: adapters.getBoundingClientRect().left + 12, y: center(adapters).y }
+    await moveTo(from.x, from.y)
+    const content = byValue('branch-content', 'adapters')
+    await vi.waitFor(() => expect(content.hasAttribute('data-positioned')).toBe(true))
+    const ecosystem = byValue('branch-trigger', 'ecosystem').getBoundingClientRect()
+    const target = { x: ecosystem.left + ecosystem.width / 2, y: ecosystem.bottom - 4 }
+    // 终点在子级里、路线穿过下一行：沿直线逐帧走过去
+    const steps = 12
+    let crossed = false
+    for (let i = 1; i <= steps; i++) {
+      const x = from.x + (target.x - from.x) * i / steps
+      const y = from.y + (target.y - from.y) * i / steps
+      await moveTo(x, y)
+      // 在下一行上多停一会儿：超过悬停意图、不到停滞上限，赶路途中不该换过去
+      const over = tools.contains(document.elementFromPoint(x, y))
+      await new Promise(resolve => setTimeout(resolve, over && !crossed ? 150 : 30))
+      crossed ||= over
+    }
+    expect(crossed).toBe(true)
+    await new Promise(resolve => setTimeout(resolve, 400))
+    expect(adapters.getAttribute('aria-expanded')).toBe('true')
+    expect(tools.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('箭头收着指向弹出的那一侧，弹出着掉头朝行首', async () => {
+    await mountNav()
+    const indicator = byValue('branch-trigger', 'adapters').querySelector<HTMLElement>(`[data-part='branch-indicator']`)!
+    expect(getComputedStyle(indicator).rotate).toMatch(/^(none|0deg)$/)
+    await openBranch('adapters')
+    await vi.waitFor(() => expect(getComputedStyle(indicator).rotate).toBe('180deg'))
+  })
+})

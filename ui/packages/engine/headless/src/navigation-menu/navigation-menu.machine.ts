@@ -3,10 +3,10 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Cleanup, Params, PositionResult, Transition } from '@xihan-ui/core'
+import type { Cleanup, HoverPoint, Params, PositionResult, Transition } from '@xihan-ui/core'
 import type { IndicatorPresence } from '../shared/indicator'
 import type { NavigationMenuIndicatorRect, NavigationMenuPressedPart, NavigationMenuSchema } from './navigation-menu.types'
-import { contains, focusItem, HOVER_INTENT_CLOSE_DELAY, HOVER_INTENT_OPEN_DELAY, itemValue, overlayKit, prefetchOverlayKit, queryItems, requireOverlayKit, setTimeoutEffect, setup, tweenBoxSize, whenOverlayKit } from '@xihan-ui/core'
+import { contains, focusItem, HOVER_INTENT_CLOSE_DELAY, HOVER_INTENT_OPEN_DELAY, itemValue, overlayKit, pointInPolygon, prefetchOverlayKit, queryItems, requireOverlayKit, safeTriangle, setTimeoutEffect, setup, tweenBoxSize, whenOverlayKit } from '@xihan-ui/core'
 import { sameArray } from '../shared/collection/array'
 import { createIndicatorPresence, createLiquidIndicator, measureIndicatorBox, sameIndicatorBox, trackIndicatorLayout } from '../shared/indicator'
 import { openedAtMountCell } from '../shared/overlay/opened-at-mount'
@@ -114,6 +114,7 @@ export const navigationMenuMachine = createMachine({
     position: null,
     branchTrackers: new Map(),
     branchHoverCancel: null,
+    branchExit: null,
   }),
   initialState: () => 'idle',
   // 挂载即量一次，让指示条首帧就在位；初始就展开着的那一项同时入栈，它的子级按当前页落定
@@ -144,6 +145,7 @@ export const navigationMenuMachine = createMachine({
     'BRANCH.TOGGLE': { guard: 'hasValue', actions: ['toggleBranch'] },
     'BRANCH.DISMISS': { actions: ['dismissBranch'] },
     'BRANCH.HOVER': { guard: 'hasValue', actions: ['scheduleBranchHover'] },
+    'BRANCH.EXIT': { guard: 'hasValue', actions: ['recordBranchExit'] },
     'BRANCH.FOCUS': { guard: 'hasValue', actions: ['focusBranch'] },
   },
   states: {
@@ -273,6 +275,7 @@ export const navigationMenuMachine = createMachine({
       syncBranch: ({ context, prop, refs, scope, flush }) => {
         refs.get('branchHoverCancel')?.()
         refs.set('branchHoverCancel', null)
+        refs.set('branchExit', null)
         if ((context.get('value') ?? null) == null)
           return
         context.set('branchAuto', null)
@@ -321,8 +324,9 @@ export const navigationMenuMachine = createMachine({
           context.set('branchPath', path.slice(0, path.indexOf(e.value)))
       },
       /**
-       * 侧向弹出的悬停意图：指针停在一处够悬停意图的延时，才把展开路径落成这一处要的那条，扫过几行不连开一串。
-       * 只往里多开一层等开延时；要收起已弹出的子级等关延时：斜着划向它时路过别的行，到点之前进了子级即撤销。
+       * 侧向弹出的悬停意图：指针停在一处够悬停意图的延时，才把展开路径落成这一处要的那条，扫过几行不连开一串；
+       * 换到同层另一枝、回到面板里别的行都只等这一下。例外是指针正斜着赶往刚离开的那块子级：落点在离开点与它
+       * 围出的安全三角里时改等停滞上限，途中每动一下都续上，出了三角即回到悬停意图，进了那块子级即撤销。
        * 每台机器一个等待，换了落点重新起算。要收起的那几枝里装着焦点时不动：指针路过不拆键盘正在用的子级
        */
       scheduleBranchHover: ({ context, event, prop, refs, scope }) => {
@@ -333,10 +337,13 @@ export const navigationMenuMachine = createMachine({
         refs.set('branchHoverCancel', null)
         const target = e.path
         const current = context.get('branchPath') ?? []
+        // 进了刚离开的那块子级或回到它的开关：这一程走完了
+        if (target.includes(refs.get('branchExit')?.value ?? ''))
+          refs.set('branchExit', null)
         if (sameArray(target, current))
           return
-        const closing = current.some(value => !target.includes(value))
-        refs.set('branchHoverCancel', setTimeoutEffect(() => {
+        const commit = (): void => {
+          refs.get('branchHoverCancel')?.()
           refs.set('branchHoverCancel', null)
           const path = context.get('branchPath') ?? []
           if ((context.get('value') ?? null) == null || sameArray(target, path) || closingHoldsFocus(scope, path, target))
@@ -345,7 +352,52 @@ export const navigationMenuMachine = createMachine({
           const auto = context.get('branchAuto')
           context.set('branchAuto', opened != null && !path.includes(opened) ? opened : (auto != null && target.includes(auto) ? auto : null))
           context.set('branchPath', target)
-        }, closing ? HOVER_INTENT_CLOSE_DELAY : HOVER_INTENT_OPEN_DELAY))
+          if (!target.includes(refs.get('branchExit')?.value ?? ''))
+            refs.set('branchExit', null)
+        }
+        const exit = refs.get('branchExit')
+        // 这一下要收起指针刚离开的那一枝：之后每动一下都判一次是不是正赶往它
+        if (!exit || target.includes(exit.value) || !current.includes(exit.value)) {
+          refs.set('branchHoverCancel', setTimeoutEffect(commit, HOVER_INTENT_OPEN_DELAY))
+          return
+        }
+        /**
+         * 这一点在不在离开点与那块子级围出的安全三角里。落点就是离开点时（同一下移动先离开那一行、再进这一行）
+         * 还看不出方向，不算
+         */
+        const heading = (point: HoverPoint | undefined): boolean => {
+          if (!point || Math.hypot(point.x - exit.point.x, point.y - exit.point.y) < 1)
+            return false
+          const box = scope.getById(navigationMenuPartId(scope, 'branch-content', exit.value))?.getBoundingClientRect()
+          return !!box && pointInPolygon(point, safeTriangle(exit.point, { x: box.x, y: box.y, width: box.width, height: box.height }))
+        }
+        // 赶路时等停滞上限、每动一下续上；不朝那块子级去就按悬停意图等，已经在等的不因移动重新起算
+        let stalling = heading(e.point)
+        let wait = setTimeoutEffect(commit, stalling ? HOVER_INTENT_CLOSE_DELAY : HOVER_INTENT_OPEN_DELAY)
+        const doc = scope.getDoc()
+        const onMove = (move: PointerEvent): void => {
+          if (heading({ x: move.clientX, y: move.clientY })) {
+            wait()
+            stalling = true
+            wait = setTimeoutEffect(commit, HOVER_INTENT_CLOSE_DELAY)
+          }
+          else if (stalling) {
+            wait()
+            stalling = false
+            wait = setTimeoutEffect(commit, HOVER_INTENT_OPEN_DELAY)
+          }
+        }
+        doc.addEventListener('pointermove', onMove, { passive: true })
+        refs.set('branchHoverCancel', () => {
+          wait()
+          doc.removeEventListener('pointermove', onMove)
+        })
+      },
+      /** 指针离开一行弹出着的开关：记下离开点，随后落到别处时据它判断是不是正赶往这块子级 */
+      recordBranchExit: ({ context, event, prop, refs }) => {
+        const e = event.current()
+        if (e.type === 'BRANCH.EXIT' && prop('branchPopout') && (context.get('branchPath') ?? []).includes(e.value))
+          refs.set('branchExit', { value: e.value, point: e.point })
       },
       /** 侧向弹出时焦点落到一行：不在这一行路上的子级当场收起，键盘走出一枝子级它就合上。 */
       focusBranch: ({ context, event, prop }) => {
@@ -397,6 +449,7 @@ export const navigationMenuMachine = createMachine({
       dropBranchPopouts: ({ refs }) => {
         refs.get('branchHoverCancel')?.()
         refs.set('branchHoverCancel', null)
+        refs.set('branchExit', null)
         const trackers = refs.get('branchTrackers')
         for (const stop of trackers.values())
           stop()

@@ -646,7 +646,7 @@ describe('navigationMenu 子级侧向弹出', () => {
     c.stop()
   })
 
-  it('逐层悬停往里弹出；悬停面板里另一行等关延时收起，到点之前进了子级即撤销', () => {
+  it('逐层悬停往里弹出；停到面板里别的行、同层另一枝都只等悬停意图，到点之前进了子级即撤销', () => {
     vi.useFakeTimers()
     const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true }, panels: DEEP_PANELS })
     c.hover(c.branchTriggers.get('frameworks')!)
@@ -655,23 +655,127 @@ describe('navigationMenu 子级侧向弹出', () => {
     c.hover(c.branchTriggers.get('ecosystem')!)
     vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
     expect(c.path()).toEqual(['frameworks', 'ecosystem'])
-    // 斜着划过面板里的一行，到点之前进了子级：不收
+    // 划过面板里的一行，到点之前进了子级：不收
     c.hover(c.links.get('overview')!)
-    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY - 1)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY - 1)
     c.hover(c.links.get('router')!)
     vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
     expect(c.path()).toEqual(['frameworks', 'ecosystem'])
-    // 停在面板里的一行：等满关延时，弹出的都收起
+    // 停在面板里的一行：等满悬停意图，弹出的都收起
     c.hover(c.links.get('overview')!)
-    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY - 1)
     expect(c.path()).toEqual(['frameworks', 'ecosystem'])
-    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
+    vi.advanceTimersByTime(1)
     expect(c.path()).toEqual([])
-    // 悬停同层另一枝：换过去
+    // 停在同层另一枝：同样只等悬停意图就换过去
     c.hover(c.branchTriggers.get('frameworks')!)
     vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
     c.hover(c.branchTriggers.get('tools')!)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    expect(c.path()).toEqual(['tools'])
+    c.stop()
+  })
+
+  // 子级贴在面板行尾一侧：从一行斜着划向它的下半截，路上要经过下面几行
+  it('斜着赶往刚离开的那块子级：落点在安全三角里改等停滞上限，途中每动一下都续上，进了子级即撤销', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true } })
+    const frameworks = c.branchTriggers.get('frameworks')!
+    const tools = c.branchTriggers.get('tools')!
+    const flyout = c.branchContents.get('frameworks')!
+    flyout.getBoundingClientRect = () => ({ x: 200, y: 0, width: 100, height: 200, top: 0, left: 200, right: 300, bottom: 200, toJSON: () => ({}) })
+    const at = (type: string, el: EventTarget, x: number, y: number) => el.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y }))
+    c.hover(frameworks)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    expect(c.path()).toEqual(['frameworks'])
+
+    // 从开关的 (150, 50) 离开，落到下一行的 (170, 60)：正朝子级去
+    at('pointerleave', frameworks, 150, 50)
+    at('pointerenter', tools, 170, 60)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY - 1)
+    expect(c.path()).toEqual(['frameworks'])
+    at('pointermove', document, 185, 70)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY - 1)
+    expect(c.path()).toEqual(['frameworks'])
+    at('pointerenter', flyout, 205, 80)
+    vi.advanceTimersByTime(1000)
+    expect(c.path()).toEqual(['frameworks'])
+    c.stop()
+  })
+
+  it('赶路途中拐出三角：回到悬停意图换过去；停在三角里不动：等满停滞上限换过去', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true } })
+    const frameworks = c.branchTriggers.get('frameworks')!
+    const tools = c.branchTriggers.get('tools')!
+    c.branchContents.get('frameworks')!.getBoundingClientRect = () => ({ x: 200, y: 0, width: 100, height: 200, top: 0, left: 200, right: 300, bottom: 200, toJSON: () => ({}) })
+    const at = (type: string, el: EventTarget, x: number, y: number) => el.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y }))
+    const open = () => {
+      c.hover(frameworks)
+      vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+      expect(c.path()).toEqual(['frameworks'])
+    }
+
+    open()
+    at('pointerleave', frameworks, 150, 50)
+    at('pointerenter', tools, 170, 60)
+    // 往正下方拐：出了三角
+    at('pointermove', document, 150, 120)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY - 1)
+    expect(c.path()).toEqual(['frameworks'])
+    vi.advanceTimersByTime(1)
+    expect(c.path()).toEqual(['tools'])
+
+    open()
+    at('pointerleave', frameworks, 150, 50)
+    at('pointerenter', tools, 170, 60)
     vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
+    expect(c.path()).toEqual(['tools'])
+    c.stop()
+  })
+
+  // 一下移动跨过两行时离开与进入同一个落点：还看不出方向，先按悬停意图等，接下来往哪动再定
+  it('离开点即落点：先按悬停意图等；随后朝子级动就改等停滞上限', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true } })
+    const frameworks = c.branchTriggers.get('frameworks')!
+    const tools = c.branchTriggers.get('tools')!
+    c.branchContents.get('frameworks')!.getBoundingClientRect = () => ({ x: 200, y: 0, width: 100, height: 200, top: 0, left: 200, right: 300, bottom: 200, toJSON: () => ({}) })
+    const at = (type: string, el: EventTarget, x: number, y: number) => el.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y }))
+    const open = () => {
+      c.hover(frameworks)
+      vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+      expect(c.path()).toEqual(['frameworks'])
+    }
+
+    open()
+    at('pointerleave', frameworks, 150, 60)
+    at('pointerenter', tools, 150, 60)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    expect(c.path()).toEqual(['tools'])
+
+    open()
+    at('pointerleave', frameworks, 150, 60)
+    at('pointerenter', tools, 150, 60)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY - 10)
+    at('pointermove', document, 170, 65)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY - 1)
+    expect(c.path()).toEqual(['frameworks'])
+    vi.advanceTimersByTime(1)
+    expect(c.path()).toEqual(['tools'])
+    c.stop()
+  })
+
+  it('直着离开弹出着的那一行、落点不朝子级：只等悬停意图', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true } })
+    const frameworks = c.branchTriggers.get('frameworks')!
+    c.branchContents.get('frameworks')!.getBoundingClientRect = () => ({ x: 200, y: 0, width: 100, height: 200, top: 0, left: 200, right: 300, bottom: 200, toJSON: () => ({}) })
+    c.hover(frameworks)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    frameworks.dispatchEvent(new MouseEvent('pointerleave', { clientX: 150, clientY: 50 }))
+    c.branchTriggers.get('tools')!.dispatchEvent(new MouseEvent('pointerenter', { clientX: 150, clientY: 70 }))
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
     expect(c.path()).toEqual(['tools'])
     c.stop()
   })

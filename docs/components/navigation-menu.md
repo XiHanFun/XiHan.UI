@@ -80,7 +80,7 @@
 ### 特性
 
 - 面板里的条目可以带一枝子级，子级里的条目还可以再带，层数不限：`branch-trigger` 展开紧跟其后的 `branch-content`，每一层同时只展开一枝。
-- 子级有两种展开方式。缺省原地展开（竖向）：子级是面板里缩进一档的一段，行尾的 `branch-indicator` 转向下方，不另起浮层、不动高度、不播展开动画。开了 `branchPopout` 即侧向弹出（横向）：子级是贴着开关行尾一侧的一块浮面，悬停即弹出、离开即收起，行尾空间不够时翻到另一侧，进退场淡入淡出；顶栏这类面板里还要往下分好几层的导航用它，面板不会越铺越长。
+- 子级有两种展开方式。缺省原地展开（竖向）：子级是面板里缩进一档的一段，行尾的 `branch-indicator` 转向下方，不另起浮层、不动高度、不播展开动画。开了 `branchPopout` 即侧向弹出（横向）：子级是贴着开关行尾一侧的一块浮面，悬停即弹出、停到别的行即换过去（指针正斜着赶往子级时路过的行不算），行尾空间不够时翻到另一侧，进退场淡入淡出，弹出着的那一行箭头掉头朝行首；顶栏这类面板里还要往下分好几层的导航用它，面板不会越铺越长。
 - 每次展开面板都重新落定子级：原地展开时当前页链接所在的那几层展开、其余收起，打开面板就看得到自己在哪；侧向弹出时全部收着。
 - `value` 全树唯一，不合法的嵌套当场报错。
 - `viewport` 可让所有面板在同一位置切换。
@@ -219,7 +219,7 @@
 
 **状态**：`idle` · `opening` · `closing` · `skipping`
 
-**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `POINTER.LEAVE` · `POINTER.ENTER` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.closeDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS` · `BRANCH.HOVER` · `BRANCH.FOCUS`
+**事件**：`TRIGGER.POINTER` · `TRIGGER.FOCUS` · `TRIGGER.TOGGLE` · `POINTER.LEAVE` · `POINTER.ENTER` · `DISMISS` · `VALUE.SET` · `PRESENCE.SET` · `after.openDelay` · `after.closeDelay` · `after.skipDelay` · `PRESS.START` · `PRESS.END` · `BRANCH.TOGGLE` · `BRANCH.DISMISS` · `BRANCH.HOVER` · `BRANCH.EXIT` · `BRANCH.FOCUS`
 
 **判据**：`hasValue` · `isCurrent` · `shouldKeepOpen` · `canPress`
 

@@ -35915,9 +35915,9 @@
     rotate: 90deg;
   }
 
-  /* 侧向弹出：箭头恒指向弹出的那一侧，不随开合转向 */
+  /* 侧向弹出：收着指向弹出的那一侧，弹出着掉头朝行首，与原地展开时转向下方同一个意思——这一枝开着 */
   .xh-scope-navigation-menu[data-part='branch-indicator'][data-popout][data-state='open'] {
-    rotate: calc(90deg - 90deg * var(--xh-direction-sign));
+    rotate: calc(90deg + 90deg * var(--xh-direction-sign));
   }
 
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条规则即不命中 */
