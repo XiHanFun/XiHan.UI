@@ -128,6 +128,78 @@ function branchTree(options: { current?: string, disabledBranch?: string } = {})
   }
 }
 
+/**
+ * 多级子级：产品面板里一条直达链接，框架里还有一枝生态、生态里再有一枝插件，另有一枝工具。
+ * 文档序：branch-trigger / branch-content [0] 框架、[1] 生态、[2] 插件、[3] 工具；
+ * link[0] 概览、link[1] Vue、link[2] Router、link[3] I18n、link[4] CLI。
+ */
+function deepBranchTree(options: { current?: string } = {}): FixtureNode {
+  const link = (href: string, text: string): FixtureNode => ({
+    part: 'link',
+    tag: 'a',
+    text,
+    attrs: href === options.current ? { href, current: '' } : { href },
+  })
+  const branch = (value: string, text: string, children: FixtureNode[]): FixtureNode[] => [
+    {
+      part: 'branch-trigger',
+      tag: 'button',
+      attrs: { value },
+      children: [
+        { tag: 'span', text },
+        { part: 'branch-indicator', tag: 'span', attrs: { value } },
+      ],
+    },
+    { part: 'branch-content', attrs: { value }, children },
+  ]
+  return {
+    part: 'root',
+    tag: 'nav',
+    children: [{
+      part: 'list',
+      tag: 'ul',
+      children: [{
+        part: 'item',
+        tag: 'li',
+        children: [
+          { part: 'trigger', tag: 'button', text: 'products', attrs: { value: 'products' } },
+          {
+            part: 'content',
+            attrs: { value: 'products' },
+            children: [
+              link('/products', '概览'),
+              ...branch('frameworks', '框架', [
+                link('/vue', 'Vue'),
+                ...branch('ecosystem', '生态', [link('/router', 'Router'), ...branch('plugins', '插件', [link('/i18n', 'I18n')])]),
+              ]),
+              ...branch('tools', '工具', [link('/cli', 'CLI')]),
+            ],
+          },
+        ],
+      }],
+    }],
+  }
+}
+
+/**
+ * 指针进入第 index 个 part。派两下：pointerenter 给直接装在节点上的处理器（Vue、WC 与 React 改装成原生监听器的部件），
+ * 冒泡的 pointerover 给 React 留在合成事件里的那几个（React 的 onPointerEnter 由它推出来）
+ */
+function hoverPart(part: string, index = 0): StepWithExpect {
+  return {
+    kind: 'raw',
+    why: 'Step 没有悬停这一档；侧向弹出的子级靠悬停弹出与收起，绕不过去',
+    run: async ({ doc, flush }) => {
+      const el = doc.querySelectorAll<HTMLElement>(`[data-scope="navigation-menu"][data-part="${part}"]`)[index]
+      if (!el)
+        throw new Error(`找不到第 ${index} 个 ${part}`)
+      el.dispatchEvent(new Event('pointerover', { bubbles: true }))
+      el.dispatchEvent(new Event('pointerenter'))
+      await flush()
+    },
+  }
+}
+
 /** 悬停某个 trigger。Step 里没有"悬停"这一档，只能自己派事件。 */
 function hover(index: number): StepWithExpect {
   return {
@@ -757,6 +829,195 @@ export const navigationMenuSuite: ConformanceSuite = {
       },
     },
     {
+      name: '多级子级：逐层原地展开，每一层只展开一枝；展开同层另一枝时这一枝连同里面的一并收起',
+      spec: { apg: APG },
+      fixture: () => deepBranchTree(),
+      props: { defaultValue: 'products' },
+      steps: [
+        { kind: 'click', part: 'branch-trigger[0]' },
+        { kind: 'click', part: 'branch-trigger[1]' },
+        {
+          kind: 'click',
+          part: 'branch-trigger[2]',
+          expect: {
+            parts: {
+              'branch-trigger[0]': { 'aria-expanded': 'true' },
+              'branch-trigger[1]': { 'aria-expanded': 'true' },
+              'branch-trigger[2]': { 'aria-expanded': 'true' },
+              'branch-content[2]': { 'hidden': null, 'data-state': 'open' },
+            },
+            events: [],
+          },
+        },
+        {
+          kind: 'click',
+          part: 'branch-trigger[3]',
+          expect: {
+            parts: {
+              'branch-trigger[0]': { 'aria-expanded': 'false' },
+              'branch-content[0]': { hidden: '' },
+              'branch-content[1]': { hidden: '' },
+              'branch-content[2]': { hidden: '' },
+              'branch-trigger[3]': { 'aria-expanded': 'true' },
+              'branch-content[3]': { hidden: null },
+            },
+          },
+        },
+      ],
+    },
+    {
+      name: '多级子级的 Escape 一层层往回收：先收焦点所在的那一枝、焦点还给它的开关，最后才收起面板',
+      spec: { apg: `${APG}#kbd_label` },
+      covers: ['navigation-menu.kbd.branch-escape', 'navigation-menu.kbd.escape'],
+      fixture: () => deepBranchTree(),
+      props: { defaultValue: 'products' },
+      steps: [
+        { kind: 'click', part: 'branch-trigger[0]' },
+        { kind: 'click', part: 'branch-trigger[1]' },
+        { kind: 'focus', part: 'link[2]' },
+        {
+          kind: 'key',
+          key: 'Escape',
+          expect: {
+            activeElement: { part: 'branch-trigger[1]', exact: true },
+            parts: {
+              'branch-trigger[1]': { 'aria-expanded': 'false' },
+              'branch-content[1]': { hidden: '' },
+              'branch-trigger[0]': { 'aria-expanded': 'true' },
+            },
+            events: [],
+          },
+        },
+        {
+          kind: 'key',
+          key: 'Escape',
+          expect: {
+            activeElement: { part: 'branch-trigger[0]', exact: true },
+            parts: {
+              'branch-trigger[0]': { 'aria-expanded': 'false' },
+              'content': { hidden: null },
+            },
+            events: [],
+          },
+        },
+        {
+          kind: 'key',
+          key: 'Escape',
+          expect: {
+            activeElement: { part: 'trigger', exact: true },
+            parts: { content: { hidden: '' } },
+            events: [{ type: 'value-change', detail: { value: null } }],
+          },
+        },
+      ],
+    },
+    {
+      name: '当前页在多级子级里：展开面板时它所在的那几层一并展开',
+      spec: { apg: APG },
+      fixture: () => deepBranchTree({ current: '/i18n' }),
+      steps: [
+        {
+          kind: 'click',
+          part: 'trigger',
+          expect: {
+            parts: {
+              'branch-trigger[0]': { 'aria-expanded': 'true' },
+              'branch-trigger[1]': { 'aria-expanded': 'true' },
+              'branch-trigger[2]': { 'aria-expanded': 'true' },
+              'branch-content[2]': { hidden: null },
+              'branch-trigger[3]': { 'aria-expanded': 'false' },
+            },
+          },
+        },
+      ],
+    },
+    {
+      name: '侧向弹出：子级收着不写 hidden、撤出交互与可访问树；点开关弹出，弹出着的那一行投影 data-in-path',
+      spec: { apg: APG },
+      fixture: () => deepBranchTree(),
+      props: { defaultValue: 'products', branchPopout: true },
+      initial: {
+        parts: {
+          'branch-trigger[0]': { 'data-popout': '', 'data-in-path': null, 'aria-expanded': 'false' },
+          'branch-indicator[0]': { 'data-popout': '' },
+          'branch-content[0]': { 'hidden': null, 'inert': '', 'aria-hidden': 'true', 'data-popout': '', 'data-state': 'closed' },
+        },
+      },
+      steps: [
+        {
+          kind: 'click',
+          part: 'branch-trigger[0]',
+          expect: {
+            parts: {
+              'branch-trigger[0]': { 'aria-expanded': 'true', 'data-in-path': '' },
+              'branch-content[0]': { 'inert': null, 'aria-hidden': null, 'data-state': 'open' },
+            },
+            events: [],
+          },
+        },
+        {
+          kind: 'click',
+          part: 'branch-trigger[1]',
+          expect: {
+            parts: {
+              'branch-trigger[0]': { 'data-in-path': '' },
+              'branch-trigger[1]': { 'aria-expanded': 'true', 'data-in-path': '' },
+              'branch-content[1]': { inert: null },
+            },
+          },
+        },
+      ],
+    },
+    {
+      name: '侧向弹出：展开面板时子级全部收着，当前页在子级里也不自动弹出',
+      spec: { apg: APG },
+      fixture: () => deepBranchTree({ current: '/i18n' }),
+      props: { branchPopout: true },
+      steps: [
+        {
+          kind: 'click',
+          part: 'trigger',
+          expect: {
+            parts: {
+              'content': { hidden: null },
+              'branch-trigger[0]': { 'aria-expanded': 'false' },
+              'branch-content[0]': { inert: '' },
+            },
+          },
+        },
+      ],
+    },
+    {
+      name: '侧向弹出：悬停开关逐层弹出，悬停面板里另一行收起弹出的子级；面板始终开着',
+      spec: { apg: APG },
+      fixture: () => deepBranchTree(),
+      props: { defaultValue: 'products', branchPopout: true },
+      steps: [
+        hoverPart('branch-trigger', 0),
+        { kind: 'settle', until: { attr: { part: 'branch-trigger[0]', name: 'aria-expanded', value: 'true' } } },
+        hoverPart('branch-content', 0),
+        hoverPart('branch-trigger', 1),
+        {
+          kind: 'settle',
+          until: { attr: { part: 'branch-trigger[1]', name: 'aria-expanded', value: 'true' } },
+          expect: { parts: { 'branch-trigger[0]': { 'aria-expanded': 'true' } } },
+        },
+        hoverPart('link', 0),
+        {
+          kind: 'settle',
+          until: { attr: { part: 'branch-trigger[0]', name: 'aria-expanded', value: 'false' } },
+          expect: {
+            parts: {
+              'branch-trigger[1]': { 'aria-expanded': 'false' },
+              'branch-content[0]': { inert: '' },
+              'content': { hidden: null },
+            },
+            events: [],
+          },
+        },
+      ],
+    },
+    {
       name: '禁用的子级开关用 aria-disabled 而非原生 disabled，点不开',
       spec: { apg: APG },
       fixture: () => branchTree({ disabledBranch: 'frameworks' }),
@@ -811,6 +1072,39 @@ export const navigationMenuSuite: ConformanceSuite = {
         // 文档序首条链接就是展开着的 products 面板里的那条
         heldPressIgnored('navigation-menu', 'link', '整套导航禁用时面板链接不接受按压'),
       ],
+    },
+    {
+      name: '作者不写结构：子级里的条目带 children 照样逐层铺开',
+      spec: { apg: APG },
+      fixture: (): FixtureNode => ({ part: 'root', tag: 'nav', defaultStructure: true }),
+      props: {
+        collection: [{
+          value: 'products',
+          label: '产品',
+          children: [{ value: 'more', label: '更多', children: [{ value: 'deeper', label: '再往下', children: [{ value: 'print', label: '打印设计器', href: '#print' }] }] }],
+        }],
+      },
+      initial: {
+        order: [
+          'root',
+          'list',
+          'item',
+          'trigger',
+          'content',
+          'branch-trigger[0]',
+          'branch-indicator[0]',
+          'branch-content[0]',
+          'branch-trigger[1]',
+          'branch-indicator[1]',
+          'branch-content[1]',
+          'link',
+          'indicator',
+        ],
+        parts: {
+          'branch-trigger[1]': { 'aria-controls': '@part(branch-content[1])' },
+          'branch-content[1]': { hidden: '' },
+        },
+      },
     },
     {
       name: '作者不写结构：三端都照 navigationMenuStructure 铺出列表、直达链接、入口与面板（链接与一枝子级）、指示条；换数据按值复用',

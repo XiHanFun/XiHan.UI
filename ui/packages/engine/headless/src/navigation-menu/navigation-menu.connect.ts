@@ -7,17 +7,18 @@ import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } fro
 import type { NavigationMenuApi, NavigationMenuNode, NavigationMenuNodeMeta, NavigationMenuPressedPart, NavigationMenuSchema, NavigationMenuTriggerProps } from './navigation-menu.types'
 import { contains, createPressTracker, dataAttr, focusItem, ITEM_VALUE_ATTR, itemValue, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
 import { NAVIGATION_MENU_EN_US } from '../locale/en-US'
+import { overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { navigationMenuAnatomy, navigationMenuPartId, navigationMenuTriggerQuery } from './navigation-menu.anatomy'
-import { branchTriggerHoldingFocus } from './navigation-menu.dom'
+import { branchChainOf, branchHoldingFocus } from './navigation-menu.dom'
 
 const parts = navigationMenuAnatomy.build()
 
 /**
  * collection 推出的元信息，逐层校验，不合法的组合当场报错、不静默修正：
- * 直达链接没有下一层；面板里的条目要么是链接、要么带一枝子级；子级里只放链接、不再往下嵌套；
+ * 直达链接没有下一层；面板与子级里的条目要么是链接、要么再带一枝子级；
  * value 全树唯一——入口、面板与子级按它逐对互指，重了两处就指到同一个 id 上。
- * depth 0 是入口，1 是面板条目，2 是子级条目。
+ * depth 0 是入口，往下是面板条目与各层子级条目。
  */
 function toMeta(nodes: readonly NavigationMenuNode[], depth: number, seen: Set<string>): NavigationMenuNodeMeta[] {
   return nodes.map((node) => {
@@ -28,10 +29,8 @@ function toMeta(nodes: readonly NavigationMenuNode[], depth: number, seen: Set<s
     const children = node.children ?? []
     if (node.href != null && children.length > 0)
       throw new RangeError(`[xh] navigation-menu 条目 ${name} 同时给了 href 与 children：直达链接没有下一层`)
-    if (depth === 1 && node.href == null && children.length === 0)
-      throw new RangeError(`[xh] navigation-menu 面板条目 ${name} 既没有 href 也没有 children：面板里的条目要么是链接、要么带一枝子级`)
-    if (depth === 2 && node.href == null)
-      throw new RangeError(`[xh] navigation-menu 子级条目 ${name} 没有 href：子级只展开一层，里面的条目都是链接`)
+    if (depth >= 1 && node.href == null && children.length === 0)
+      throw new RangeError(`[xh] navigation-menu 条目 ${name} 既没有 href 也没有 children：面板与子级里的条目要么是链接、要么带一枝子级`)
     return {
       value: node.value,
       label: node.label ?? node.value,
@@ -60,7 +59,10 @@ export function connectNavigationMenu<T extends PropTypes>(
   const exitPending = context.get('exitPending') ?? false
   const switching = context.get('switching')
   const openedAtMount = context.get('openedAtMount')
-  const branchValue = context.get('branchValue') ?? null
+  const branchPath = context.get('branchPath') ?? []
+  const branchValue = branchPath.at(-1) ?? null
+  const branchPopout = !!prop('branchPopout')
+  const branchPlacements = context.get('branchPlacements') ?? {}
   // 受控 value 的新值先参与宿主渲染，机器 tracker 随后才会写 exitPending。
   // 旧 Layer 尚在即是关闭提交的第一帧；先保住 viewport，动画探测才不会被祖先 display:none 截断。
   const closingCommit = !open && refs.get('layerValue') != null && refs.get('layerDispose') != null
@@ -110,7 +112,8 @@ export function connectNavigationMenu<T extends PropTypes>(
     open,
     isOpen: target => target === value,
     branchValue,
-    isBranchOpen: target => target === branchValue,
+    branchPath,
+    isBranchOpen: target => branchPath.includes(target),
     setValue: next => send({ type: 'VALUE.SET', value: next }),
 
     // 根节点是 nav 地标，指针离开、焦点离场与 Escape 三条收起出口都在这里
@@ -144,11 +147,11 @@ export function connectNavigationMenu<T extends PropTypes>(
       'onKeydown': (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || value == null || refs.get('layerDispose') != null)
           return
-        // 焦点在展开的子级里：只收这一枝、焦点还给它的开关，面板仍开着
-        const branchTrigger = branchTriggerHoldingFocus(scope, context.get('branchValue') ?? null)
-        if (branchTrigger) {
-          send({ type: 'BRANCH.DISMISS' })
-          focusItem(branchTrigger)
+        // 焦点在展开的子级里：只收焦点所在的那一枝、焦点还给它的开关，外面几层与面板仍开着
+        const branch = branchHoldingFocus(scope, context.get('branchPath') ?? [])
+        if (branch) {
+          send({ type: 'BRANCH.DISMISS', value: branch.value })
+          focusItem(branch.trigger)
           return
         }
         const root = event.currentTarget as HTMLElement
@@ -270,13 +273,14 @@ export function connectNavigationMenu<T extends PropTypes>(
     },
 
     /**
-     * 面板里一枝子级的开关：原生按钮，aria-expanded / aria-controls 指向紧跟其后的子级容器（APG 的
-     * disclosure 导航：子级是面板里再展开一层的链接列表，Tab 顺着文档序走进去）。行归 Collection Item
-     * 导航当前（nav 语境），与面板里的链接同一种行：悬停 / 键盘聚焦 / 按下面由家族给；展开不换面、不算
-     * 打开中，由行尾转向的箭头与下面展开的子级说明
+     * 一枝子级的开关：原生按钮，aria-expanded / aria-controls 指向紧跟其后的子级容器（APG 的
+     * disclosure 导航：子级是再展开一层的链接列表，Tab 顺着文档序走进去）。行归 Collection Item
+     * 导航当前（nav 语境），与面板里的链接同一种行：悬停 / 键盘聚焦 / 按下面由家族给。原地展开时展开不换面、
+     * 不算打开中，由行尾转向的箭头与下面展开的子级说明；侧向弹出时弹出着的那一行投影 data-in-path，
+     * 与菜单里开着子菜单的那一行同一副面，看得出旁边那块浮面从哪一行长出来
      */
     getBranchTriggerProps: (item) => {
-      const isOpen = item.value === branchValue
+      const isOpen = branchPath.includes(item.value)
       const disabled = triggerDisabled(item)
       const handlers = press('branch-trigger', item.value, disabled)
       return normalize.button({
@@ -293,6 +297,8 @@ export function connectNavigationMenu<T extends PropTypes>(
         'data-xh-collection-item': '',
         'data-xh-collection-size': prop('size') ?? 'md',
         'data-xh-collection-context': 'nav',
+        'data-popout': dataAttr(branchPopout),
+        'data-in-path': dataAttr(branchPopout && isOpen),
         // Space / Enter 与触屏按住投影 data-pressed，家族的按下面同时认它与指针 :active
         'data-pressed': dataAttr(pressedPart === 'branch-trigger' && pressedValue === item.value),
         'onPointerDown': handlers.onPointerDown,
@@ -303,6 +309,17 @@ export function connectNavigationMenu<T extends PropTypes>(
         'onClick': () => {
           if (!disabled)
             send({ type: 'BRANCH.TOGGLE', value: item.value })
+        },
+        // 侧向弹出：悬停这一行即要弹出它的子级（禁用的弹不出，只收起同层别的），焦点落到这里即收起不在路上的子级
+        'onPointerenter': (event: PointerEvent) => {
+          if (!branchPopout)
+            return
+          const chain = branchChainOf(event.currentTarget as HTMLElement)
+          send({ type: 'BRANCH.HOVER', path: disabled ? chain : [...chain, item.value] })
+        },
+        'onFocus': (event: FocusEvent) => {
+          if (branchPopout)
+            send({ type: 'BRANCH.FOCUS', path: [...branchChainOf(event.currentTarget as HTMLElement), item.value] })
         },
         // 同一个 keydown 先过跟踪器再开合：React 把 onKeydown 与 onKeyDown 归成同一个合成事件，两个键会互相覆盖
         'onKeydown': (event: KeyboardEvent) => {
@@ -317,26 +334,46 @@ export function connectNavigationMenu<T extends PropTypes>(
       })
     },
 
-    // 开关里的展开方向标记是纯装饰，开合由开关的 aria-expanded 念出来
+    // 开关里的展开方向标记是纯装饰，开合由开关的 aria-expanded 念出来；侧向弹出时它恒指向弹出的那一侧
     getBranchIndicatorProps: item => normalize.element({
       ...parts['branch-indicator'].attrs,
       'data-xh-glyph': '',
       'aria-hidden': true,
-      'data-state': stateAttr(item.value === branchValue),
+      'data-state': stateAttr(branchPath.includes(item.value)),
+      'data-popout': dataAttr(branchPopout),
     }),
 
-    // 子级容器紧跟在开关之后，收着时 hidden：整段跳出 Tab 序列与可访问树。
-    // 密集披露，不动高度，刻意瞬时；只有开关里的箭头转向
+    /**
+     * 子级容器紧跟在开关之后。原地展开时收着即 hidden：整段跳出 Tab 序列与可访问树；密集披露，不动高度，
+     * 刻意瞬时，只有开关里的箭头转向。侧向弹出时它是贴着开关落位的一块浮面：落点由机器量好写成 left / top，
+     * 量到之前不现身；收着时撤出交互与可访问树、原地淡出，不写 hidden（写了就播不出退场）
+     */
     getBranchContentProps: (item) => {
-      const isOpen = item.value === branchValue
+      const isOpen = branchPath.includes(item.value)
+      const placement = branchPopout ? branchPlacements[item.value] : undefined
       return normalize.element({
         ...parts['branch-content'].attrs,
+        [ITEM_VALUE_ATTR]: item.value,
         'id': branchContentId(item.value),
         // 有 role 才能让 aria-labelledby 生效
         'role': 'group',
         'aria-labelledby': branchTriggerId(item.value),
         'data-state': stateAttr(isOpen),
-        'hidden': !isOpen || undefined,
+        ...(branchPopout
+          ? {
+              'data-popout': '',
+              'data-positioned': dataAttr(overlayPositioned(placement)),
+              'data-placement': placement?.placement,
+              'inert': !isOpen || undefined,
+              'aria-hidden': !isOpen || undefined,
+              'style': placement ? { left: `${placement.x}px`, top: `${placement.y}px` } : undefined,
+              // 指针进了弹出着的子级：留住它，路过别的行排下的收起就此撤销
+              'onPointerenter': (event: PointerEvent) => {
+                if (isOpen)
+                  send({ type: 'BRANCH.HOVER', path: [...branchChainOf(event.currentTarget as HTMLElement), item.value] })
+              },
+            }
+          : { hidden: !isOpen || undefined }),
       })
     },
 
@@ -357,6 +394,15 @@ export function connectNavigationMenu<T extends PropTypes>(
         // 按住 Enter 激活后面板收起，链接藏进 inert 的面板里不会再来 keyup，由机器随 value 变化撤下
         'data-pressed': dataAttr(pressedPart === 'link' && pressedValue === link.value),
         'onClick': () => send({ type: 'DISMISS' }),
+        // 侧向弹出：悬停或聚焦一条链接即收起不在它路上的子级（悬停等关延时，聚焦当场）
+        'onPointerenter': (event: PointerEvent) => {
+          if (branchPopout)
+            send({ type: 'BRANCH.HOVER', path: branchChainOf(event.currentTarget as HTMLElement) })
+        },
+        'onFocus': (event: FocusEvent) => {
+          if (branchPopout)
+            send({ type: 'BRANCH.FOCUS', path: branchChainOf(event.currentTarget as HTMLElement) })
+        },
         'onKeyDown': handlers.onKeyDown,
         'onKeyUp': handlers.onKeyUp,
         'onBlur': handlers.onBlur,

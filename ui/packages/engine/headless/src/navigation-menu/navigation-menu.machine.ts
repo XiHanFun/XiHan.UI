@@ -3,15 +3,16 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Cleanup, Params, Transition } from '@xihan-ui/core'
+import type { Cleanup, Params, PositionResult, Transition } from '@xihan-ui/core'
 import type { IndicatorPresence } from '../shared/indicator'
 import type { NavigationMenuIndicatorRect, NavigationMenuPressedPart, NavigationMenuSchema } from './navigation-menu.types'
-import { contains, focusItem, itemValue, overlayKit, prefetchOverlayKit, queryItems, requireOverlayKit, setTimeoutEffect, setup, tweenBoxSize, whenOverlayKit } from '@xihan-ui/core'
+import { contains, focusItem, HOVER_INTENT_CLOSE_DELAY, HOVER_INTENT_OPEN_DELAY, itemValue, overlayKit, prefetchOverlayKit, queryItems, requireOverlayKit, setTimeoutEffect, setup, tweenBoxSize, whenOverlayKit } from '@xihan-ui/core'
+import { sameArray } from '../shared/collection/array'
 import { createIndicatorPresence, createLiquidIndicator, measureIndicatorBox, sameIndicatorBox, trackIndicatorLayout } from '../shared/indicator'
 import { openedAtMountCell } from '../shared/overlay/opened-at-mount'
-import { setupLayerTransaction } from '../shared/overlay/overlay-shell'
+import { setupLayerTransaction, trackOverlayPosition } from '../shared/overlay/overlay-shell'
 import { navigationMenuPartId, navigationMenuTriggerQuery } from './navigation-menu.anatomy'
-import { branchTriggerHoldingFocus, currentBranchIn } from './navigation-menu.dom'
+import { branchChainOf, branchHoldingFocus, branchPopoutOptions, closingHoldsFocus, currentBranchPathIn } from './navigation-menu.dom'
 
 const { createMachine } = setup<NavigationMenuSchema>()
 
@@ -89,8 +90,10 @@ export const navigationMenuMachine = createMachine({
     // 按压通道：正被按住的那一个（入口与链接各按 value 记、分开认），与开合无关
     pressedPart: cell<NavigationMenuPressedPart | null>(() => ({ defaultValue: null })),
     pressedValue: cell<string | null>(() => ({ defaultValue: null })),
-    // 面板里展开着的那一枝子级；每次展开面板按当前页重新落定
-    branchValue: cell<string | null>(() => ({ defaultValue: null })),
+    // 展开着的子级，由外到内一层一枝；每次展开面板重新落定
+    branchPath: cell<string[]>(() => ({ defaultValue: [], isEqual: (a, b) => sameArray(a, b) })),
+    branchAuto: cell<string | null>(() => ({ defaultValue: null })),
+    branchPlacements: cell<Record<string, PositionResult>>(() => ({ defaultValue: {} })),
   }),
   refs: ({ prop }) => ({
     shownValue: initialValue(prop) ?? null,
@@ -105,12 +108,15 @@ export const navigationMenuMachine = createMachine({
     exitDispose: null,
     layerKitWait: null,
     layerReleaseWait: null,
+    position: null,
+    branchTrackers: new Map(),
+    branchHoverCancel: null,
   }),
   initialState: () => 'idle',
   // 挂载即量一次，让指示条首帧就在位；初始就展开着的那一项同时入栈，它的子级按当前页落定
   entry: ['measureIndicator', 'syncLayer', 'syncBranch'],
-  // 停机时把还在场的层撤掉
-  exit: ['dropLayer'],
+  // 停机时把还在场的层与子级的定位跟踪撤掉
+  exit: ['dropLayer', 'dropBranchPopouts'],
   // 窗口尺寸变化时重量指示条
   effects: ['trackResize', 'trackIndicatorLayout', 'trackLiquidIndicator'],
   watch: ({ track, context, prop, action }) => {
@@ -118,6 +124,10 @@ export const navigationMenuMachine = createMachine({
     // 链接与子级开关藏进 inert 的面板里不会再来 keyup，按压面由机器收；入口仍在场，它的按压不动。
     // 新展开的那一张按当前页落定子级
     track([context.dep('value')], () => action(['syncSwitching', 'measureIndicator', 'syncLayer', 'releasePanelPress', 'syncBranch']))
+    // 换展开方式即按新方式重新落定子级
+    track([() => prop('branchPopout')], () => action(['syncBranch']))
+    // 侧向弹出的子级各自跟着开关落位：展开的挂上定位，收起的撤下
+    track([context.dep('branchPath'), context.dep('value'), () => prop('branchPopout')], () => action(['syncBranchPopouts']))
     // 按住途中整套导航转入禁用：不会再来 keyup，按压面由机器自己收
     track([() => prop('disabled')], () => action(['releaseWhenInert']))
   },
@@ -127,9 +137,11 @@ export const navigationMenuMachine = createMachine({
     'PRESENCE.SET': { actions: ['setPresence', 'syncLayer'] },
     'PRESS.START': { guard: 'canPress', actions: ['startPress'] },
     'PRESS.END': { actions: ['endPress'] },
-    // 子级只在展开着的面板里点得到，与计时无关，三个状态都认
+    // 子级只在展开着的面板里够得着，与计时无关，三个状态都认
     'BRANCH.TOGGLE': { guard: 'hasValue', actions: ['toggleBranch'] },
-    'BRANCH.DISMISS': { actions: ['clearBranch'] },
+    'BRANCH.DISMISS': { actions: ['dismissBranch'] },
+    'BRANCH.HOVER': { guard: 'hasValue', actions: ['scheduleBranchHover'] },
+    'BRANCH.FOCUS': { guard: 'hasValue', actions: ['focusBranch'] },
   },
   states: {
     idle: {
@@ -231,32 +243,142 @@ export const navigationMenuMachine = createMachine({
         context.set('pressedValue', null)
       },
       /**
-       * 展开一张面板时按当前页落定子级：当前页链接所在的那一枝展开，其余收起，打开面板就看得到自己在哪。
-       * 只认展开，面板收起时不动——退场途中的面板先把子级塌下去，会在淡出的同时矮一截。
-       * 同步与推迟各落一遍，后者补上 WC 侧首帧才写入的 id 与 aria-current
+       * 展开一张面板时落定子级：原地展开时当前页链接所在的那几层展开、其余收起，打开面板就看得到自己在哪；
+       * 侧向弹出时全部收着，悬停或点按才弹出来。只认展开，面板收起时不动——退场途中的面板先把子级塌下去，
+       * 会在淡出的同时矮一截。原地展开要读 DOM，同步与推迟各落一遍，后者补上 WC 侧首帧才写入的 id 与 aria-current
        */
-      syncBranch: ({ context, scope, flush }) => {
+      syncBranch: ({ context, prop, refs, scope, flush }) => {
+        refs.get('branchHoverCancel')?.()
+        refs.set('branchHoverCancel', null)
+        if ((context.get('value') ?? null) == null)
+          return
+        context.set('branchAuto', null)
+        if (prop('branchPopout')) {
+          context.set('branchPath', [])
+          return
+        }
         const run = (): void => {
           const value = context.get('value') ?? null
           if (value != null)
-            context.set('branchValue', currentBranchIn(scope, value))
+            context.set('branchPath', currentBranchPathIn(scope, value))
         }
         run()
         flush(run)
       },
-      /** 同一张面板里只展开一枝：点收着的那一枝展开它、收起另一枝，点展开着的那一枝收起它。 */
-      toggleBranch: ({ context, event, scope }) => {
+      /**
+       * 每一层只展开一枝：点收着的那一枝展开它（同层另一枝连同里面的收起），点展开着的那一枝收起它与它里面的。
+       * 侧向弹出时悬停刚弹出的那一枝被点到不收，只认下这一枝，与入口的自动展开同一条成规
+       */
+      toggleBranch: ({ context, event, prop, scope }) => {
         const e = event.current()
         if (e.type !== 'BRANCH.TOGGLE')
           return
-        const previous = context.get('branchValue') ?? null
-        // 要收起的那一枝里若还留着焦点（Safari 与 macOS 上的 Firefox 点按钮不给焦点，焦点可能还停在子级链接上），
-        // 先交给这次点到的开关：焦点跟着 hidden 掉出文档，根上的 focusout 会把整张面板一起收掉
-        if (branchTriggerHoldingFocus(scope, previous))
-          focusItem(scope.getById(navigationMenuPartId(scope, 'branch-trigger', e.value)))
-        context.set('branchValue', previous === e.value ? null : e.value)
+        const path = context.get('branchPath') ?? []
+        const trigger = scope.getById(navigationMenuPartId(scope, 'branch-trigger', e.value))
+        const open = path.includes(e.value)
+        if (open && prop('branchPopout') && context.get('branchAuto') === e.value) {
+          context.set('branchAuto', null)
+          return
+        }
+        const next = open ? path.slice(0, path.indexOf(e.value)) : [...(trigger ? branchChainOf(trigger) : []), e.value]
+        // 要收起的那几枝里若还留着焦点（Safari 与 macOS 上的 Firefox 点按钮不给焦点，焦点可能还停在子级链接上），
+        // 先交给这次点到的开关：焦点跟着收起的子级掉出文档，根上的 focusout 会把整张面板一起收掉
+        if (closingHoldsFocus(scope, path, next))
+          focusItem(trigger)
+        context.set('branchAuto', null)
+        context.set('branchPath', next)
       },
-      clearBranch: ({ context }) => context.set('branchValue', null),
+      /** 只收焦点所在的那一枝，连同它里面的；外面几层仍展开着。 */
+      dismissBranch: ({ context, event }) => {
+        const e = event.current()
+        if (e.type !== 'BRANCH.DISMISS')
+          return
+        const path = context.get('branchPath') ?? []
+        if (path.includes(e.value))
+          context.set('branchPath', path.slice(0, path.indexOf(e.value)))
+      },
+      /**
+       * 侧向弹出的悬停意图：指针停在一处够悬停意图的延时，才把展开路径落成这一处要的那条，扫过几行不连开一串。
+       * 只往里多开一层等开延时；要收起已弹出的子级等关延时：斜着划向它时路过别的行，到点之前进了子级即撤销。
+       * 每台机器一个等待，换了落点重新起算。要收起的那几枝里装着焦点时不动：指针路过不拆键盘正在用的子级
+       */
+      scheduleBranchHover: ({ context, event, prop, refs, scope }) => {
+        const e = event.current()
+        if (e.type !== 'BRANCH.HOVER' || !prop('branchPopout') || prop('disabled'))
+          return
+        refs.get('branchHoverCancel')?.()
+        refs.set('branchHoverCancel', null)
+        const target = e.path
+        const current = context.get('branchPath') ?? []
+        if (sameArray(target, current))
+          return
+        const closing = current.some(value => !target.includes(value))
+        refs.set('branchHoverCancel', setTimeoutEffect(() => {
+          refs.set('branchHoverCancel', null)
+          const path = context.get('branchPath') ?? []
+          if ((context.get('value') ?? null) == null || sameArray(target, path) || closingHoldsFocus(scope, path, target))
+            return
+          const opened = target.at(-1)
+          const auto = context.get('branchAuto')
+          context.set('branchAuto', opened != null && !path.includes(opened) ? opened : (auto != null && target.includes(auto) ? auto : null))
+          context.set('branchPath', target)
+        }, closing ? HOVER_INTENT_CLOSE_DELAY : HOVER_INTENT_OPEN_DELAY))
+      },
+      /** 侧向弹出时焦点落到一行：不在这一行路上的子级当场收起，键盘走出一枝子级它就合上。 */
+      focusBranch: ({ context, event, prop }) => {
+        const e = event.current()
+        if (e.type !== 'BRANCH.FOCUS' || !prop('branchPopout'))
+          return
+        const path = context.get('branchPath') ?? []
+        let kept = 0
+        while (kept < path.length && path[kept] === e.path[kept])
+          kept++
+        if (kept < path.length) {
+          context.set('branchPath', path.slice(0, kept))
+          if (!path.slice(0, kept).includes(context.get('branchAuto') ?? ''))
+            context.set('branchAuto', null)
+        }
+      },
+      /**
+       * 侧向弹出的子级各自跟着开关落位：展开路径上的每一枝挂一份定位跟踪，收起的撤下。新展开的先清掉上一次的落点
+       * （页面滚过就不作数了），收起的留着落点原地淡出。面板收起时一并撤下，退场期间不再追位置
+       */
+      syncBranchPopouts: ({ context, prop, refs, scope, flush }) => {
+        const trackers = refs.get('branchTrackers')
+        const open = prop('branchPopout') && (context.get('value') ?? null) != null ? (context.get('branchPath') ?? []) : []
+        for (const [value, stop] of trackers) {
+          if (open.includes(value))
+            continue
+          stop()
+          trackers.delete(value)
+        }
+        for (const value of open) {
+          if (trackers.has(value))
+            continue
+          const stop = trackOverlayPosition({
+            engine: refs.get('position'),
+            flush,
+            getAnchor: () => scope.getById(navigationMenuPartId(scope, 'branch-trigger', value)),
+            getFloating: () => scope.getById(navigationMenuPartId(scope, 'branch-content', value)),
+            options: () => branchPopoutOptions(scope, value, prop('dir')),
+            clear: () => {
+              const { [value]: _stale, ...rest } = context.get('branchPlacements') ?? {}
+              context.set('branchPlacements', rest)
+            },
+            onResult: result => context.set('branchPlacements', { ...context.get('branchPlacements'), [value]: result }),
+          })
+          if (stop)
+            trackers.set(value, stop)
+        }
+      },
+      dropBranchPopouts: ({ refs }) => {
+        refs.get('branchHoverCancel')?.()
+        refs.set('branchHoverCancel', null)
+        const trackers = refs.get('branchTrackers')
+        for (const stop of trackers.values())
+          stop()
+        trackers.clear()
+      },
       releaseWhenInert: ({ context, prop }) => {
         if (context.get('pressedPart') == null || !prop('disabled'))
           return
@@ -416,11 +538,12 @@ export const navigationMenuMachine = createMachine({
             config,
             layer,
             onDismiss: (reason) => {
-              // 焦点在展开的子级里按 Escape：只收这一枝、焦点还给它的开关，面板仍开着，再按一次才收起面板
-              const branchTrigger = reason === 'escape-key' ? branchTriggerHoldingFocus(scope, context.get('branchValue') ?? null) : null
-              if (branchTrigger) {
-                send({ type: 'BRANCH.DISMISS' })
-                focusItem(branchTrigger)
+              // 焦点在展开的子级里按 Escape：只收焦点所在的那一枝、焦点还给它的开关，外面几层与面板仍开着，
+              // 一层层按回去才收起面板
+              const branch = reason === 'escape-key' ? branchHoldingFocus(scope, context.get('branchPath') ?? []) : null
+              if (branch) {
+                send({ type: 'BRANCH.DISMISS', value: branch.value })
+                focusItem(branch.trigger)
                 return
               }
               // Escape 把焦点归还给刚被收起的那个 trigger，焦点本就在导航外时不去抢。

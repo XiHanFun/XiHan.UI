@@ -51,11 +51,42 @@ export const NO_SKIN_RULE = {
 /**
  * 没有 positioner 部件、面板由皮肤 position: absolute 排布的浮层，连同理由。
  * 按解剖发现不到它们，三道门禁都用 verifySkinPositioned 逐项核实登记理由仍成立：
- * 解剖没有 positioner、connect 不碰定位引擎、皮肤 content 是 absolute 且层级走 --xh-layer-popover
- * （直接引用或经公开槽、逻辑层私有槽兜底）。
+ * 解剖没有 positioner、connect 不碰定位引擎（SKIN_POSITIONED_NESTED 登记的部件除外）、
+ * 皮肤 content 是 absolute 且层级走 --xh-layer-popover（直接引用或经公开槽、逻辑层私有槽兜底）。
  */
 export const SKIN_POSITIONED = {
   'navigation-menu': '面板贴着自己那一项落在列表下方，由皮肤 position: absolute 排布，不需要 flip / shift',
+}
+
+/**
+ * 皮肤排布的浮层里另由定位引擎落位的内嵌浮面，按组件、部件登记理由。
+ * 它们装在面板里，坐标走面板的布局系（strategy absolute），随面板一起进退场、不排页面级层序，
+ * 所以不归 fixed 坐标系那一套；面板本身仍由皮肤排布。verifySkinPositioned 逐 getter 核：
+ * 接了定位引擎的 getter 必须是这里登记的部件，登记的部件也必须真接了
+ */
+export const SKIN_POSITIONED_NESTED = {
+  'navigation-menu': {
+    'branch-content': '侧向弹出的子级贴着开关落位、行尾空间不够时翻面，装在面板里随面板进退场',
+  },
+}
+
+const ENGINE = /overlayPositioned|computePosition/
+const GETTER = /\bget[A-Z][A-Za-z0-9]*Props\s*[:=]/
+
+/** connect 里接了定位引擎的部件：逐份文件按 getter 切、不越过文件边界，getter 之外的导入与辅助不算 */
+function partsUsingEngine(sources) {
+  const out = []
+  for (const source of sources) {
+    for (const m of source.matchAll(new RegExp(GETTER.source, 'g'))) {
+      const getter = m[0].replace(/\s*[:=]$/, '')
+      const next = source.slice(m.index + getter.length).search(GETTER)
+      const body = source.slice(m.index, next < 0 ? source.length : m.index + getter.length + next)
+      const part = getter.replace(/^get/, '').replace(/Props$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+      if (ENGINE.test(body) && !out.includes(part))
+        out.push(part)
+    }
+  }
+  return out
 }
 
 export async function read(path) {
@@ -98,17 +129,28 @@ export function contentRule(css, name) {
 /** 登记为皮肤排布的浮层，三处事实都对得上才算成立。 */
 export async function verifySkinPositioned(name) {
   const anatomy = await read(`${HEADLESS}/${name}/${name}.anatomy.ts`)
-  const connect = await readConnect(name)
+  const connect = await readConnectFiles(name)
   const css = await read(`${SKINS}/${name}.css`)
   const errs = []
   if (anatomy == null)
     errs.push('找不到解剖')
   else if (anatomy.includes('\'positioner\''))
     errs.push('解剖里已有 positioner 部件，它会被当作引擎浮层发现，不该再留在 SKIN_POSITIONED')
-  if (connect == null)
+  if (connect == null) {
     errs.push('找不到 connect')
-  else if (/overlayPositioned|computePosition/.test(connect))
-    errs.push('connect 已接定位引擎（overlayPositioned / computePosition），登记理由不再成立')
+  }
+  else {
+    const nested = SKIN_POSITIONED_NESTED[name] ?? {}
+    const engineParts = partsUsingEngine(connect)
+    for (const part of engineParts) {
+      if (!Object.hasOwn(nested, part))
+        errs.push(`connect 的 ${part} 已接定位引擎（overlayPositioned / computePosition），登记理由不再成立；是装在面板里的内嵌浮面就登进 SKIN_POSITIONED_NESTED`)
+    }
+    for (const part of Object.keys(nested)) {
+      if (!engineParts.includes(part))
+        errs.push(`SKIN_POSITIONED_NESTED 登记了 ${part}，但它的 getter 没接定位引擎，登记已过期`)
+    }
+  }
   if (css == null) {
     errs.push('找不到皮肤')
   }

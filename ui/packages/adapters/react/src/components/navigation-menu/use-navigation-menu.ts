@@ -8,6 +8,7 @@ import type { NavigationMenuApi, NavigationMenuSchema } from '@xihan-ui/headless
 import type { RefObject } from 'react'
 import { createRuntimeConfig } from '@xihan-ui/core'
 import { connectNavigationMenu, navigationMenuMachine } from '@xihan-ui/headless'
+import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { useCallback, useMemo, useRef } from 'react'
 import { useFieldsetDisabled } from '../../runtime/fieldset-disabled'
 import { reactNormalize } from '../../runtime/normalize-props'
@@ -42,6 +43,8 @@ export function useNavigationMenu(props: NavigationMenuSchema['props']): Navigat
   const onCreate = useCallback((service: Service<NavigationMenuSchema>) => {
     // 指示条的量测在机器的 action 里跑，参照系经 refs 交进去
     service.refs.set('getListEl', () => listRef.current)
+    // 侧向弹出的子级经定位引擎贴着开关落位，引擎由适配器注入
+    service.refs.set('position', createDeferredPositionEngine())
     if (!config)
       return
     // 只提供注册函数，入栈出栈由机器的 syncLayer 按展开项驱动

@@ -1,4 +1,4 @@
-<!-- 面板子级 | 面板里的条目再展开一层 -->
+<!-- 面板子级 | 面板里的条目逐层原地展开，当前页所在的那几层随面板一起展开 -->
 <div style="inline-size: min(640px, 100%); padding-block-end: 260px">
   <xh-navigation-menu style="display: contents">
     <nav data-xh-part="root">
@@ -12,6 +12,11 @@
               <a data-xh-part="link" href="#/products/vue">Vue</a>
               <a data-xh-part="link" href="#/products/react">React</a>
               <a data-xh-part="link" href="#/products/wc">Web Components</a>
+              <button data-xh-part="branch-trigger" value="kits">配套集成<span data-xh-part="branch-indicator" value="kits"></span></button>
+              <div data-xh-part="branch-content" value="kits">
+                <a data-xh-part="link" href="#/products/router">路由集成</a>
+                <a data-xh-part="link" href="#/products/form">表单集成</a>
+              </div>
             </div>
             <button data-xh-part="branch-trigger" value="tools">开发工具<span data-xh-part="branch-indicator" value="tools"></span></button>
             <div data-xh-part="branch-content" value="tools">

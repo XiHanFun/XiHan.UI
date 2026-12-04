@@ -17,6 +17,7 @@ const STYLES_DIR = 'packages/design/styles/css'
 /** 刻意只有进场的部件：键写「组件:部件」，值写理由。 */
 const EXEMPT = {
   'form:error-summary-item': '条目随摘要整块进出：摘要翻成 idle 时自己播 xh-fade-out，播完才写 hidden，条目不另播退场',
+  'navigation-menu:branch-content': '侧向弹出的子级常驻在 DOM 里、收着靠 inert 撤出交互，没有 presence 那段挂载窗口：收起走 opacity 过渡就地淡出，visibility 延到淡完才藏；退场关键帧会在面板重开时随 display 恢复重播一遍',
 }
 
 /** 待办：已知缺退场的部件，只减不增。 */

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import type { PositionEnginePort, PositionOptions, PositionResult } from '@xihan-ui/core'
 import type { NavigationMenuNode, NavigationMenuSchema, NavigationMenuValueChangeDetails } from '../src/navigation-menu'
-import { createRuntimeConfig, createService, normalizeProps } from '@xihan-ui/core'
+import { createRuntimeConfig, createService, HOVER_INTENT_CLOSE_DELAY, HOVER_INTENT_OPEN_DELAY, normalizeProps } from '@xihan-ui/core'
 import { createVanillaRuntime } from '@xihan-ui/core/vanilla'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 // 直接指向组件目录：包主入口的导出由接线一并补，测试不等它
 import { connectNavigationMenu, navigationMenuMachine } from '../src/navigation-menu'
 
@@ -34,14 +35,32 @@ function spread(el: HTMLElement, props: Record<string, unknown>): void {
   }
 }
 
-/** 面板的内容：直达链接，或一枝子级（开关 + 箭头 + 子级里的链接）。 */
-type Entry = { link: string } | { branch: string, links: string[] }
+/** 面板的内容：直达链接，或一枝子级（开关 + 箭头 + 子级里的条目，条目同样可以再带一枝）。 */
+type Entry = { link: string } | { branch: string, entries: Entry[] }
+
+const linkEntries = (...names: string[]): Entry[] => names.map(link => ({ link }))
 
 const PANELS: Record<string, Entry[]> = {
   products: [
     { link: 'overview' },
-    { branch: 'frameworks', links: ['vue', 'react'] },
-    { branch: 'tools', links: ['cli'] },
+    { branch: 'frameworks', entries: linkEntries('vue', 'react') },
+    { branch: 'tools', entries: linkEntries('cli') },
+  ],
+  docs: [{ link: 'guide' }],
+}
+
+/** 多级子级：框架里还有一枝生态，生态里再有一枝插件。 */
+const DEEP_PANELS: Record<string, Entry[]> = {
+  products: [
+    { link: 'overview' },
+    {
+      branch: 'frameworks',
+      entries: [
+        { link: 'vue' },
+        { branch: 'ecosystem', entries: [{ link: 'router' }, { branch: 'plugins', entries: linkEntries('i18n') }] },
+      ],
+    },
+    { branch: 'tools', entries: linkEntries('cli') },
   ],
   docs: [{ link: 'guide' }],
 }
@@ -54,6 +73,10 @@ interface BranchMenuOptions {
   disabledBranch?: string
   /** 装上消解层（与适配器同法），Escape 走层栈仲裁；缺省只剩根上的兜底。 */
   layer?: boolean
+  /** 面板内容，缺省 PANELS。 */
+  panels?: Record<string, Entry[]>
+  /** 注入的定位引擎（侧向弹出的子级经它落位）。 */
+  position?: PositionEnginePort
 }
 
 /**
@@ -80,14 +103,10 @@ function makeBranchMenu(options: BranchMenuOptions = {}) {
     links.set(name, link)
     return link
   }
-  for (const [value, entries] of Object.entries(PANELS)) {
-    const item = document.createElement('li')
-    const trigger = document.createElement('button')
-    trigger.textContent = value
-    const content = document.createElement('div')
+  const fill = (container: HTMLElement, entries: Entry[]): void => {
     for (const entry of entries) {
       if ('link' in entry) {
-        content.appendChild(makeLink(entry.link))
+        container.appendChild(makeLink(entry.link))
         continue
       }
       const branchTrigger = document.createElement('button')
@@ -95,13 +114,19 @@ function makeBranchMenu(options: BranchMenuOptions = {}) {
       const indicator = document.createElement('span')
       branchTrigger.appendChild(indicator)
       const branchContent = document.createElement('div')
-      for (const name of entry.links)
-        branchContent.appendChild(makeLink(name))
-      content.append(branchTrigger, branchContent)
+      fill(branchContent, entry.entries)
+      container.append(branchTrigger, branchContent)
       branchTriggers.set(entry.branch, branchTrigger)
       branchIndicators.set(entry.branch, indicator)
       branchContents.set(entry.branch, branchContent)
     }
+  }
+  for (const [value, entries] of Object.entries(options.panels ?? PANELS)) {
+    const item = document.createElement('li')
+    const trigger = document.createElement('button')
+    trigger.textContent = value
+    const content = document.createElement('div')
+    fill(content, entries)
     item.append(trigger, content)
     list.appendChild(item)
     triggers.set(value, trigger)
@@ -112,6 +137,8 @@ function makeBranchMenu(options: BranchMenuOptions = {}) {
   document.body.append(root, outside)
 
   service.refs.set('getListEl', () => list)
+  if (options.position)
+    service.refs.set('position', options.position)
   if (options.layer) {
     const config = createRuntimeConfig()
     service.refs.set('config', config)
@@ -141,8 +168,14 @@ function makeBranchMenu(options: BranchMenuOptions = {}) {
       spread(el, api.getBranchTriggerProps({ value, disabled: value === options.disabledBranch || undefined }) as Record<string, unknown>)
     for (const [value, el] of branchIndicators)
       spread(el, api.getBranchIndicatorProps({ value }) as Record<string, unknown>)
-    for (const [value, el] of branchContents)
-      spread(el, api.getBranchContentProps({ value }) as Record<string, unknown>)
+    // style 是对象，spread 不认它：落点单独写成内联 left / top
+    for (const [value, el] of branchContents) {
+      const props = api.getBranchContentProps({ value }) as Record<string, unknown>
+      spread(el, props)
+      const style = props.style as Record<string, string> | undefined
+      el.style.left = style?.left ?? ''
+      el.style.top = style?.top ?? ''
+    }
     for (const [name, el] of links)
       spread(el, api.getLinkProps({ value: `link-${name}`, current: name === options.current }) as Record<string, unknown>)
   }
@@ -161,7 +194,9 @@ function makeBranchMenu(options: BranchMenuOptions = {}) {
     links,
     events,
     value: () => service.context.get('value') ?? null,
-    branch: () => service.context.get('branchValue') ?? null,
+    branch: () => (service.context.get('branchPath') ?? []).at(-1) ?? null,
+    path: () => service.context.get('branchPath') ?? [],
+    hover: (el: HTMLElement) => el.dispatchEvent(new Event('pointerenter')),
     api: () => connectNavigationMenu(service, normalizeProps),
     click: (el: HTMLElement) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })),
     press: (el: HTMLElement, key: string, init: KeyboardEventInit = {}) => {
@@ -479,7 +514,240 @@ describe('navigationMenu 的 collection 子级', () => {
       .toThrow(/同时给了 href 与 children/)
     expect(() => connect([{ value: 'a', children: [{ value: 'b' }] }])())
       .toThrow(/既没有 href 也没有 children/)
-    expect(() => connect([{ value: 'a', children: [{ value: 'b', children: [{ value: 'c', children: [{ value: 'd', href: '/d' }] }] }] }])())
-      .toThrow(/子级条目 "c" 没有 href/)
+    expect(() => connect([{ value: 'a', children: [{ value: 'b', children: [{ value: 'c', children: [{ value: 'd' }] }] }] }])())
+      .toThrow(/条目 "d" 既没有 href 也没有 children/)
+  })
+})
+
+describe('navigationMenu 多级子级：原地展开', () => {
+  it('逐层展开，每一层只展开一枝；收起外层连同里面的一并收起', () => {
+    const c = makeBranchMenu({ props: { defaultValue: 'products' }, panels: DEEP_PANELS })
+    c.click(c.branchTriggers.get('frameworks')!)
+    c.click(c.branchTriggers.get('ecosystem')!)
+    c.click(c.branchTriggers.get('plugins')!)
+    expect(c.path()).toEqual(['frameworks', 'ecosystem', 'plugins'])
+    expect(c.api().branchValue).toBe('plugins')
+    expect(c.api().isBranchOpen('ecosystem')).toBe(true)
+    expect(c.branchContents.get('plugins')!.hasAttribute('hidden')).toBe(false)
+    // 收起中间那一层：它里面的一并收起，外层仍展开着
+    c.click(c.branchTriggers.get('ecosystem')!)
+    expect(c.path()).toEqual(['frameworks'])
+    expect(c.branchContents.get('plugins')!.hasAttribute('hidden')).toBe(true)
+    // 展开同层另一枝：这一枝连同里面的收起
+    c.click(c.branchTriggers.get('ecosystem')!)
+    c.click(c.branchTriggers.get('tools')!)
+    expect(c.path()).toEqual(['tools'])
+    expect(c.branchContents.get('frameworks')!.hasAttribute('hidden')).toBe(true)
+    c.stop()
+  })
+
+  it('展开面板时当前页所在的那几层一并展开；路上哪一层禁用就停在它外面', () => {
+    const c = makeBranchMenu({ panels: DEEP_PANELS, current: 'i18n' })
+    c.click(c.triggers.get('products')!)
+    expect(c.path()).toEqual(['frameworks', 'ecosystem', 'plugins'])
+    c.stop()
+    const d = makeBranchMenu({ panels: DEEP_PANELS, current: 'i18n', disabledBranch: 'ecosystem' })
+    d.click(d.triggers.get('products')!)
+    expect(d.path()).toEqual(['frameworks'])
+    d.stop()
+  })
+
+  it('escape 一层层往回收：先收焦点所在的那一枝、焦点还给它的开关，最后才收起面板', async () => {
+    const c = makeBranchMenu({ props: { defaultValue: 'products' }, panels: DEEP_PANELS, layer: true })
+    await settle()
+    c.click(c.branchTriggers.get('frameworks')!)
+    c.click(c.branchTriggers.get('ecosystem')!)
+    const router = c.links.get('router')!
+    router.focus()
+    c.press(router, 'Escape')
+    expect(c.path()).toEqual(['frameworks'])
+    expect(document.activeElement).toBe(c.branchTriggers.get('ecosystem'))
+    c.press(c.branchTriggers.get('ecosystem')!, 'Escape')
+    expect(c.path()).toEqual([])
+    expect(document.activeElement).toBe(c.branchTriggers.get('frameworks'))
+    c.press(c.branchTriggers.get('frameworks')!, 'Escape')
+    expect(c.value()).toBeNull()
+    expect(document.activeElement).toBe(c.triggers.get('products'))
+    c.stop()
+  })
+
+  it('collection 可以逐层往下嵌套，缺省结构照样铺开', () => {
+    const runtime = createVanillaRuntime()
+    const collection: NavigationMenuNode[] = [{
+      value: 'products',
+      children: [{ value: 'frameworks', children: [{ value: 'ecosystem', children: [{ value: 'router', href: '/router' }] }] }],
+    }]
+    const service = createService(navigationMenuMachine, { props: () => ({ collection }), runtime })
+    const api = connectNavigationMenu(service, normalizeProps)
+    expect(api.collection[0]!.children[0]!.children[0]!.children[0]!.href).toBe('/router')
+  })
+})
+
+/** 记下每一次挂载与撤销的定位引擎；落点按调用方给的参数原样报回一份。 */
+function fakePosition() {
+  const attached: Array<{ floating: HTMLElement, options: PositionOptions }> = []
+  let stopped = 0
+  const engine: PositionEnginePort = {
+    attach(_anchor, floating, options, onResult) {
+      attached.push({ floating, options })
+      const result: PositionResult = { x: 120, y: 8, placement: options.placement ?? 'right-start', hidden: false }
+      onResult(result)
+      return () => {
+        stopped++
+      }
+    },
+  }
+  return { engine, attached, stopped: () => stopped }
+}
+
+describe('navigationMenu 子级侧向弹出', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('子级容器是一块浮面：收着时不写 hidden，撤出交互与可访问树；弹出着的开关投影 data-in-path', () => {
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true } })
+    const trigger = c.branchTriggers.get('frameworks')!
+    const content = c.branchContents.get('frameworks')!
+    expect(content.hasAttribute('hidden')).toBe(false)
+    expect(content.hasAttribute('inert')).toBe(true)
+    expect(content.hasAttribute('aria-hidden')).toBe(true)
+    expect(content.hasAttribute('data-popout')).toBe(true)
+    expect(trigger.hasAttribute('data-popout')).toBe(true)
+    expect(c.branchIndicators.get('frameworks')!.hasAttribute('data-popout')).toBe(true)
+    c.click(trigger)
+    expect(c.path()).toEqual(['frameworks'])
+    expect(content.hasAttribute('inert')).toBe(false)
+    expect(content.hasAttribute('aria-hidden')).toBe(false)
+    expect(trigger.hasAttribute('data-in-path')).toBe(true)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    c.stop()
+  })
+
+  it('展开面板时子级全部收着，当前页在子级里也不自动弹出', () => {
+    const c = makeBranchMenu({ props: { branchPopout: true }, current: 'react' })
+    c.click(c.triggers.get('products')!)
+    expect(c.path()).toEqual([])
+    c.stop()
+  })
+
+  it('悬停开关等满悬停意图才弹出；悬停刚弹出的这一枝再点它不收起', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true }, panels: DEEP_PANELS })
+    c.hover(c.branchTriggers.get('frameworks')!)
+    expect(c.path()).toEqual([])
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    expect(c.path()).toEqual(['frameworks'])
+    c.click(c.branchTriggers.get('frameworks')!)
+    expect(c.path()).toEqual(['frameworks'])
+    // 再点一次才收起
+    c.click(c.branchTriggers.get('frameworks')!)
+    expect(c.path()).toEqual([])
+    c.stop()
+  })
+
+  it('逐层悬停往里弹出；悬停面板里另一行等关延时收起，到点之前进了子级即撤销', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true }, panels: DEEP_PANELS })
+    c.hover(c.branchTriggers.get('frameworks')!)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    c.hover(c.branchContents.get('frameworks')!)
+    c.hover(c.branchTriggers.get('ecosystem')!)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    expect(c.path()).toEqual(['frameworks', 'ecosystem'])
+    // 斜着划过面板里的一行，到点之前进了子级：不收
+    c.hover(c.links.get('overview')!)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY - 1)
+    c.hover(c.links.get('router')!)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
+    expect(c.path()).toEqual(['frameworks', 'ecosystem'])
+    // 停在面板里的一行：等满关延时，弹出的都收起
+    c.hover(c.links.get('overview')!)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    expect(c.path()).toEqual(['frameworks', 'ecosystem'])
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
+    expect(c.path()).toEqual([])
+    // 悬停同层另一枝：换过去
+    c.hover(c.branchTriggers.get('frameworks')!)
+    vi.advanceTimersByTime(HOVER_INTENT_OPEN_DELAY)
+    c.hover(c.branchTriggers.get('tools')!)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
+    expect(c.path()).toEqual(['tools'])
+    c.stop()
+  })
+
+  it('指针路过不拆焦点所在的子级；焦点走出一枝它就合上', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true } })
+    c.click(c.branchTriggers.get('frameworks')!)
+    c.links.get('vue')!.focus()
+    c.hover(c.links.get('overview')!)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
+    expect(c.path()).toEqual(['frameworks'])
+    // Shift+Tab 回到开关：它自己的子级仍弹出着
+    c.branchTriggers.get('frameworks')!.focus()
+    expect(c.path()).toEqual(['frameworks'])
+    // 焦点落到面板里另一行：不在路上的子级当场收起
+    c.links.get('overview')!.focus()
+    expect(c.path()).toEqual([])
+    c.stop()
+  })
+
+  it('原地展开时悬停与聚焦都不动子级', () => {
+    vi.useFakeTimers()
+    const c = makeBranchMenu({ props: { defaultValue: 'products' } })
+    c.hover(c.branchTriggers.get('frameworks')!)
+    vi.advanceTimersByTime(HOVER_INTENT_CLOSE_DELAY)
+    expect(c.path()).toEqual([])
+    c.click(c.branchTriggers.get('frameworks')!)
+    c.links.get('overview')!.focus()
+    expect(c.path()).toEqual(['frameworks'])
+    c.stop()
+  })
+
+  it('弹出的每一枝各挂一份定位：贴着开关往行尾那一侧、走包含块的坐标系，落点写成 left / top；收起即撤', async () => {
+    const position = fakePosition()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true }, panels: DEEP_PANELS, position: position.engine })
+    const content = c.branchContents.get('frameworks')!
+    expect(content.hasAttribute('data-positioned')).toBe(false)
+    c.click(c.branchTriggers.get('frameworks')!)
+    await settle()
+    expect(position.attached).toHaveLength(1)
+    expect(position.attached[0]!.floating).toBe(content)
+    expect(position.attached[0]!.options).toMatchObject({ placement: 'right-start', strategy: 'absolute' })
+    expect(content.hasAttribute('data-positioned')).toBe(true)
+    expect(content.getAttribute('data-placement')).toBe('right-start')
+    expect(content.style.left).toBe('120px')
+    expect(content.style.top).toBe('8px')
+    c.click(c.branchTriggers.get('ecosystem')!)
+    await settle()
+    expect(position.attached).toHaveLength(2)
+    // 收起外层：两份一起撤，落点留着原地淡出
+    c.click(c.branchTriggers.get('frameworks')!)
+    expect(position.stopped()).toBe(2)
+    expect(content.style.left).toBe('120px')
+    c.stop()
+  })
+
+  it('rtl 时往左侧弹出', async () => {
+    const position = fakePosition()
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true, dir: 'rtl' }, position: position.engine })
+    c.click(c.branchTriggers.get('frameworks')!)
+    await settle()
+    expect(position.attached[0]!.options).toMatchObject({ placement: 'left-start', dir: 'rtl' })
+    c.stop()
+  })
+
+  it('escape 只收焦点所在的那一枝，焦点还给它的开关', async () => {
+    const c = makeBranchMenu({ props: { defaultValue: 'products', branchPopout: true }, panels: DEEP_PANELS, layer: true })
+    await settle()
+    c.click(c.branchTriggers.get('frameworks')!)
+    c.click(c.branchTriggers.get('ecosystem')!)
+    const router = c.links.get('router')!
+    router.focus()
+    c.press(router, 'Escape')
+    expect(c.path()).toEqual(['frameworks'])
+    expect(document.activeElement).toBe(c.branchTriggers.get('ecosystem'))
+    c.stop()
   })
 })

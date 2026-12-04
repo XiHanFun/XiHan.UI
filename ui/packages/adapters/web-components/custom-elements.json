@@ -47539,7 +47539,7 @@
               "name": "branch-indicator"
             },
             {
-              "description": "一枝子级的容器，须自带 value 属性与开关配对，紧跟在开关之后；收着时 hidden",
+              "description": "一枝子级的容器，须自带 value 属性与开关配对，紧跟在开关之后；里面可以再写一枝。原地展开时收着即 hidden，侧向弹出时是贴着开关落位的浮面",
               "name": "branch-content"
             },
             {
@@ -47623,6 +47623,15 @@
                 "text": "Orientation | undefined"
               },
               "attribute": "orientation"
+            },
+            {
+              "kind": "field",
+              "name": "branchPopout",
+              "privacy": "public",
+              "type": {
+                "text": "boolean | undefined"
+              },
+              "attribute": "branch-popout"
             },
             {
               "kind": "field",
@@ -47955,6 +47964,14 @@
               "description": "方向键轴向，默认 horizontal",
               "name": "orientation",
               "fieldName": "orientation"
+            },
+            {
+              "type": {
+                "text": "boolean | undefined"
+              },
+              "description": "子级侧向弹出（横向，悬停即开）；缺省原地展开在开关之后（竖向）。两种都可以多级嵌套",
+              "name": "branch-popout",
+              "fieldName": "branchPopout"
             },
             {
               "type": {

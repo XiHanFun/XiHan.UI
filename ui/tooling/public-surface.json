@@ -16273,6 +16273,7 @@
       "translations"
     ],
     "navigation-menu": [
+      "branchPopout",
       "collection",
       "defaultValue",
       "dir",
@@ -23558,6 +23559,7 @@
     "xh-markdown-stream-caret-in",
     "xh-marquee-x",
     "xh-marquee-y",
+    "xh-navigation-menu-branch-in",
     "xh-notification-stack-in",
     "xh-notification-stack-out",
     "xh-overlay-pop-in",

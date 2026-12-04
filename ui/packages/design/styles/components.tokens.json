@@ -54618,6 +54618,7 @@
       "name": "--xh-navigation-menu-content-bg",
       "component": "navigation-menu",
       "part": [
+        "branch-content",
         "content",
         "viewport"
       ],
@@ -54625,18 +54626,20 @@
         "background"
       ],
       "state": [
-        "default"
+        "default",
+        "popout"
       ],
       "defaultToken": [
         "--xh-bg-surface"
       ],
       "visibility": "public",
-      "description": "navigation-menu 的 content、viewport 部件 background 覆盖槽。"
+      "description": "navigation-menu 的 branch-content、content、viewport 部件 background 覆盖槽。"
     },
     {
       "name": "--xh-navigation-menu-content-border",
       "component": "navigation-menu",
       "part": [
+        "branch-content",
         "content",
         "viewport"
       ],
@@ -54644,13 +54647,14 @@
         "border"
       ],
       "state": [
-        "default"
+        "default",
+        "popout"
       ],
       "defaultToken": [
         "--xh-border-default"
       ],
       "visibility": "public",
-      "description": "navigation-menu 的 content、viewport 部件 border 覆盖槽。"
+      "description": "navigation-menu 的 branch-content、content、viewport 部件 border 覆盖槽。"
     },
     {
       "name": "--xh-navigation-menu-content-gap",
@@ -54675,6 +54679,7 @@
       "name": "--xh-navigation-menu-content-max-w",
       "component": "navigation-menu",
       "part": [
+        "branch-content",
         "content",
         "viewport"
       ],
@@ -54682,31 +54687,34 @@
         "max-inline-size"
       ],
       "state": [
-        "default"
+        "default",
+        "popout"
       ],
       "defaultToken": [
         "--xh-overlay-max-w-xl"
       ],
       "visibility": "public",
-      "description": "navigation-menu 的 content、viewport 部件 max-inline-size 覆盖槽。"
+      "description": "navigation-menu 的 branch-content、content、viewport 部件 max-inline-size 覆盖槽。"
     },
     {
       "name": "--xh-navigation-menu-content-min-w",
       "component": "navigation-menu",
       "part": [
+        "branch-content",
         "content"
       ],
       "property": [
         "min-inline-size"
       ],
       "state": [
-        "default"
+        "default",
+        "popout"
       ],
       "defaultToken": [
         "--xh-overlay-menu-min-w"
       ],
       "visibility": "public",
-      "description": "navigation-menu 的 content 部件 min-inline-size 覆盖槽。"
+      "description": "navigation-menu 的 branch-content、content 部件 min-inline-size 覆盖槽。"
     },
     {
       "name": "--xh-navigation-menu-content-offset",
@@ -54733,24 +54741,27 @@
       "name": "--xh-navigation-menu-content-p",
       "component": "navigation-menu",
       "part": [
+        "branch-content",
         "content"
       ],
       "property": [
         "padding"
       ],
       "state": [
-        "default"
+        "default",
+        "popout"
       ],
       "defaultToken": [
         "--xh-surface-pad-xs"
       ],
       "visibility": "public",
-      "description": "navigation-menu 的 content 部件 padding 覆盖槽。"
+      "description": "navigation-menu 的 branch-content、content 部件 padding 覆盖槽。"
     },
     {
       "name": "--xh-navigation-menu-content-radius",
       "component": "navigation-menu",
       "part": [
+        "branch-content",
         "content",
         "viewport"
       ],
@@ -54758,18 +54769,20 @@
         "border-radius"
       ],
       "state": [
-        "default"
+        "default",
+        "popout"
       ],
       "defaultToken": [
         "--xh-shape-overlay"
       ],
       "visibility": "public",
-      "description": "navigation-menu 的 content、viewport 部件 border-radius 覆盖槽。"
+      "description": "navigation-menu 的 branch-content、content、viewport 部件 border-radius 覆盖槽。"
     },
     {
       "name": "--xh-navigation-menu-content-shadow",
       "component": "navigation-menu",
       "part": [
+        "branch-content",
         "content",
         "viewport"
       ],
@@ -54777,13 +54790,14 @@
         "box-shadow"
       ],
       "state": [
-        "default"
+        "default",
+        "popout"
       ],
       "defaultToken": [
         "--xh-elevation-floating"
       ],
       "visibility": "public",
-      "description": "navigation-menu 的 content、viewport 部件 box-shadow 覆盖槽。"
+      "description": "navigation-menu 的 branch-content、content、viewport 部件 box-shadow 覆盖槽。"
     },
     {
       "name": "--xh-navigation-menu-fg",
@@ -54962,6 +54976,7 @@
         "error",
         "highlighted",
         "hover",
+        "in-path",
         "is(:focus-visible, [data-highlighted])",
         "not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])",
         "xh-collection-context=nav"
@@ -55012,6 +55027,7 @@
         "error",
         "highlighted",
         "hover",
+        "in-path",
         "is(:active, [data-pressed])",
         "is(:focus-visible, [data-highlighted])",
         "not([aria-disabled='true'], [data-disabled], [aria-busy='true'], [data-error])",

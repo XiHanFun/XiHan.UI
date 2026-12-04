@@ -30,6 +30,7 @@ export interface XhNavigationMenuRootProps extends RootElementProps {
   value?: string | null
   defaultValue?: string | null
   orientation?: Orientation
+  branchPopout?: boolean
   openDelay?: number
   skipDelay?: number
   dir?: Direction
@@ -50,6 +51,7 @@ export function XhNavigationMenuRoot({
   value,
   defaultValue,
   orientation,
+  branchPopout,
   openDelay,
   skipDelay,
   dir,
@@ -68,6 +70,7 @@ export function XhNavigationMenuRoot({
     value,
     defaultValue,
     orientation,
+    branchPopout,
     openDelay,
     skipDelay,
     dir,
@@ -234,8 +237,13 @@ export interface XhNavigationMenuBranchTriggerProps extends Omit<ComponentPropsW
 /** 面板里一枝子级的开关：展开时紧跟其后的 XhNavigationMenuBranchContent 露出来。 */
 export function XhNavigationMenuBranchTrigger({ value, disabled, children, ...rest }: XhNavigationMenuBranchTriggerProps): ReactNode {
   const ctx = useNavigationMenuContext()
+  // 侧向弹出时的聚焦上报与指针进入都不冒泡，改装成原生监听器
+  const bind = useNativeEvents(
+    ctx.api.getBranchTriggerProps({ value, disabled }),
+    ['onFocus', 'onPointerEnter'],
+  )
   return (
-    <button {...mergeReactProps(ctx.api.getBranchTriggerProps({ value, disabled }), rest)}>
+    <button {...mergeReactProps(bind.attrs, rest, { ref: bind.ref })}>
       {children}
     </button>
   )
@@ -257,11 +265,13 @@ export function XhNavigationMenuBranchIndicator({ value, children, ...rest }: Xh
 export interface XhNavigationMenuBranchContentProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string
 }
-/** 一枝子级的容器，写在面板里、紧跟自己的开关之后；收着时 hidden。 */
+/** 一枝子级的容器，写在面板里、紧跟自己的开关之后；原地展开时收着即 hidden，侧向弹出时是贴着开关落位的浮面。 */
 export function XhNavigationMenuBranchContent({ value, children, ...rest }: XhNavigationMenuBranchContentProps): ReactNode {
   const ctx = useNavigationMenuContext()
+  // 侧向弹出时指针进入不冒泡，改装成原生监听器
+  const bind = useNativeEvents(ctx.api.getBranchContentProps({ value }), ['onPointerEnter'])
   return (
-    <div {...mergeReactProps(ctx.api.getBranchContentProps({ value }), rest)}>
+    <div {...mergeReactProps(bind.attrs, rest, { ref: bind.ref })}>
       {children}
     </div>
   )

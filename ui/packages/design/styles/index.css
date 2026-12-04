@@ -35635,6 +35635,22 @@
 /* 共享关键帧由 family/motion.css 提供，入口与面板里的链接都走 Collection Item 家族的 nav 语境；本皮肤 @import 它们，单独引入仍成立。
    2px 指示线由本皮肤画两种：list 上的滑动 indicator 部件指的是「哪张面板开着」，指向当前页面的链接自画一条静态线 */
 
+@layer xihan.motion {
+  /* 侧向弹出的子级进场：淡入叠一小段横移，从开关那一侧过来；不缩放，见子级浮面那一条。
+     减弱动效下横移距离归零，只剩淡入 */
+  @keyframes xh-navigation-menu-branch-in {
+    from {
+      opacity: var(--xh-_enter-from-opacity, 0);
+      translate: var(--xh-_navigation-menu-branch-from-x, 0) 0;
+    }
+
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+
 @layer xihan.components {
   /* 皮肤在场的标记：开发模式下按 scope 探一次，取不到就说明这份皮肤没被引入。 */
   .xh-scope-navigation-menu {
@@ -35763,6 +35779,8 @@
   .xh-scope-navigation-menu[data-part='content'] {
     position: absolute;
     z-index: var(--xh-navigation-menu-layer, var(--xh-_layer, var(--xh-layer-popover)));
+    /* 侧向弹出的子级在面板里抬一层，层号关在面板内部 */
+    isolation: isolate;
     inset-block-start: calc(100% + var(--xh-navigation-menu-content-offset, var(--xh-space-1)));
     inset-inline-start: 0;
     display: flex;
@@ -35852,7 +35870,8 @@
   }
 
   /* 面板里一枝子级的开关与链接同一种行，读链接那一组槽，两种行才等高、左缘才齐。
-     展开不换面、不算打开中：由转向的箭头与露出的子级说明；按下只换面不缩放 */
+     原地展开时展开不换面、不算打开中：由转向的箭头与露出的子级说明；侧向弹出时弹出着子级的那一行由连接层投影
+     data-in-path，家族给与悬停同档的中性面，看得出旁边那块浮面从哪一行长出来。按下只换面不缩放 */
   .xh-scope-navigation-menu[data-part='branch-trigger'] {
     --xh-collection-block-padding: var(--xh-navigation-menu-link-py, var(--xh-_navigation-menu-link-py));
     --xh-collection-inline-padding: var(--xh-navigation-menu-link-px, var(--xh-_navigation-menu-link-px));
@@ -35865,6 +35884,8 @@
     --xh-collection-bg-hover: var(--xh-navigation-menu-link-bg-hover, var(--xh-_navigation-menu-highlight-bg));
     --xh-collection-bg-keyboard-highlight: var(--xh-navigation-menu-link-bg-hover, var(--xh-_navigation-menu-highlight-bg));
     --xh-collection-bg-pressed: var(--xh-navigation-menu-link-bg-pressed, var(--xh-bg-subtle-hover));
+    --xh-collection-bg-open-path: var(--xh-navigation-menu-link-bg-hover, var(--xh-_navigation-menu-highlight-bg));
+    --xh-collection-fg-open-path: var(--xh-navigation-menu-link-fg, var(--xh-fg-default));
 
     display: flex;
     align-items: center;
@@ -35894,18 +35915,61 @@
     rotate: 90deg;
   }
 
+  /* 侧向弹出：箭头恒指向弹出的那一侧，不随开合转向 */
+  .xh-scope-navigation-menu[data-part='branch-indicator'][data-popout][data-state='open'] {
+    rotate: calc(90deg - 90deg * var(--xh-direction-sign));
+  }
+
   /* 没写内容就由皮肤画兜底字形；作者往部件里塞了自己的图形，这条规则即不命中 */
   .xh-scope-navigation-menu[data-part='branch-indicator']:empty::before {
     content: '';
     --xh-_glyph-mark: var(--xh-glyph-mark-chevron-right);
   }
 
-  /* 子级紧跟在开关之后，靠缩进表出层级、行距同面板；密集披露，不动高度、刻意瞬时 */
+  /* 子级紧跟在开关之后，靠缩进表出层级（逐层再缩一档）、行距同面板；密集披露，不动高度、刻意瞬时 */
   .xh-scope-navigation-menu[data-part='branch-content'] {
     display: flex;
     flex-direction: column;
     gap: var(--xh-navigation-menu-content-gap, var(--xh-space-1));
     padding-inline-start: var(--xh-navigation-menu-branch-content-indent, var(--xh-space-4));
+  }
+
+  /* 侧向弹出：子级是贴着开关落位的一块浮面，外观与面板读同一组槽（描边、圆角、底色、投影、内衬），按内容的自然宽度
+     排开（道理同面板）。落点由机器量好写成内联 left / top，坐标系是外一层浮面，随面板一起进退场缩放；层级压过
+     面板里排在它后面的行（链接带 relative，同层按文档序画在后面会盖住它）。
+     它既是被定位的那一层、又是播进退场的那一层，进场只淡入加一小段横移、不缩放：定位引擎随时可能重量它的尺寸，
+     缩着量出来的宽会让翻到左侧的那一块差出一截。落了点之前不现身；收着时连接层不写 hidden、当场打 inert，
+     就地淡出，播完 visibility 才落成 hidden（常驻在 DOM 里、没有 presence 那段挂载窗口，退场走过渡而不是关键帧） */
+  .xh-scope-navigation-menu[data-part='branch-content'][data-popout] {
+    /* 从开关那一侧横移过来：落在右侧从左边来，翻到左侧从右边来 */
+    --xh-_navigation-menu-branch-from-x: calc(-1 * var(--xh-motion-distance-sm));
+
+    position: absolute;
+    z-index: 1;
+    inline-size: max-content;
+    min-inline-size: var(--xh-navigation-menu-content-min-w, var(--xh-overlay-menu-min-w));
+    max-inline-size: var(--xh-navigation-menu-content-max-w, var(--xh-overlay-max-w-xl));
+    padding: var(--xh-navigation-menu-content-p, var(--xh-surface-pad-xs));
+    border: var(--xh-stroke-thin) solid var(--xh-navigation-menu-content-border, var(--xh-border-default));
+    border-radius: var(--xh-navigation-menu-content-radius, var(--xh-shape-overlay));
+    background: var(--xh-navigation-menu-content-bg, var(--xh-bg-surface));
+    box-shadow: var(--xh-navigation-menu-content-shadow, var(--xh-elevation-floating));
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--xh-motion-duration-exit) var(--xh-motion-ease-exit),
+      visibility 0s var(--xh-motion-ease-exit) var(--xh-motion-duration-exit);
+  }
+
+  .xh-scope-navigation-menu[data-part='branch-content'][data-popout][data-placement^='left'] {
+    --xh-_navigation-menu-branch-from-x: var(--xh-motion-distance-sm);
+  }
+
+  .xh-scope-navigation-menu[data-part='branch-content'][data-popout][data-state='open'][data-positioned] {
+    opacity: 1;
+    visibility: visible;
+    transition: visibility 0s var(--xh-motion-ease-enter) 0s;
+    animation: xh-navigation-menu-branch-in var(--xh-motion-duration-enter) var(--xh-motion-ease-enter-strong);
   }
 
   /* 入口里表示"底下还有一张面板"的标记，排在入口文字之后，展开时转向 */

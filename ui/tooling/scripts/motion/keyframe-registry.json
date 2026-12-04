@@ -350,6 +350,15 @@
         "marquee"
       ]
     },
+    "xh-navigation-menu-branch-in": {
+      "content": "from{opacity:var(--xh-_enter-from-opacity,0);translate:var(--xh-_navigation-menu-branch-from-x,0) 0}to{opacity:1;translate:0 0}",
+      "definedIn": [
+        "navigation-menu.css"
+      ],
+      "consumers": [
+        "navigation-menu"
+      ]
+    },
     "xh-notification-stack-in": {
       "content": "from{opacity:var(--xh-_enter-from-opacity,0);translate:0 calc(var(--xh-_notification-stack-dir,1) * (var(--xh-_notification-offset,0px) - var(--xh-_notification-travel,var(--xh-motion-distance-lg))));scale:var(--xh-notification-stack-scale,var(--xh-_notification-stack-scale))}to{opacity:1;translate:0 calc(var(--xh-_notification-stack-dir,1) * var(--xh-_notification-offset,0px));scale:var(--xh-notification-stack-scale,var(--xh-_notification-stack-scale))}",
       "definedIn": [

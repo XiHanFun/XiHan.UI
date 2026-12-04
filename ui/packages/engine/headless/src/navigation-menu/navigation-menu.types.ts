@@ -3,7 +3,7 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Cleanup, Direction, Layer, MachineSchema, Orientation, PropTypes, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
+import type { Cleanup, Direction, Layer, MachineSchema, Orientation, PositionEnginePort, PositionResult, PropTypes, RuntimeConfig, Size, Tone } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
 import type { IndicatorPresence, LiquidIndicator } from '../shared/indicator'
 import type { OverlayRelease } from '../shared/overlay/overlay-shell'
@@ -22,22 +22,22 @@ export interface NavigationMenuValueChangeDetails {
 /**
  * 入口数据。提供 collection 时，入口文本、禁用与直达目标以它为准。
  *
- * 最多三层：顶层是入口；入口的 children 是面板里的条目；面板条目的 children 是它下面的一枝子级，
- * 展开在面板里、紧跟在这一条之后。value 全树唯一。
+ * 顶层是入口；入口的 children 是面板里的条目；面板条目的 children 是它下面的一枝子级，子级里的条目同样
+ * 可以再带一枝，层数不限。子级原地展开在这一条之后，或开了 branchPopout 时贴着这一条侧向弹出。value 全树唯一。
  */
 export interface NavigationMenuNode {
   value: string
   /** 入口文本；默认回退为 value。 */
   label?: string
-  /** 入口禁用：方向键跳过它，但它仍可聚焦、仍是导航起点。面板里带子级的条目禁用即展不开。 */
+  /** 入口禁用：方向键跳过它，但它仍可聚焦、仍是导航起点。面板与子级里带子级的条目禁用即展不开。 */
   disabled?: boolean
-  /** 直达目标。提供后该项即为一条链接：顶层没有面板，面板里没有子级。与 children 互斥。 */
+  /** 直达目标。提供后该项即为一条链接：顶层没有面板，面板与子级里没有下一层。与 children 互斥。 */
   href?: string
   /** 指向当前页面的链接：输出 aria-current="page"。 */
   current?: boolean
   /**
    * 下一层条目。顶层入口给了它，缺省结构就按它铺开面板（面板插槽 / renderPanel 仍优先）；
-   * 面板条目给了它即为一枝可展开的子级，子级里的条目只能是带 href 的链接，不再往下嵌套。
+   * 面板与子级里的条目给了它即为一枝可展开的子级，里面的条目同样要么是链接、要么再带一枝。
    */
   children?: NavigationMenuNode[]
 }
@@ -112,6 +112,12 @@ export interface NavigationMenuRefs {
   detachedValues: Set<string>
   /** 当前行为层归属的面板；逻辑关闭后保留到该面板真实退场完成。 */
   layerValue: string | null
+  /** 定位引擎，由适配器注入；侧向弹出的子级经它贴着开关落位。没有时弹出的子级不现身。 */
+  position: PositionEnginePort | null
+  /** 侧向弹出时每一枝展开着的子级各一份定位跟踪，按 value 记；收起即撤。 */
+  branchTrackers: Map<string, Cleanup>
+  /** 侧向弹出时悬停意图的那一次等待；换了悬停落点、收起面板或停机时撤销。 */
+  branchHoverCancel: Cleanup | null
   /** 正在等待的退出完成订阅；重开或停机时先撤销，避免旧退出误拆新会话。 */
   exitDispose: Cleanup | null
   /** 正在等浮层按需块（消解层在里面）的那一次排队；到了重走 syncLayer，收起或停机时撤销。 */
@@ -133,6 +139,11 @@ export interface NavigationMenuSchema extends MachineSchema {
     defaultValue?: string | null
     /** 方向键轴向，默认 horizontal。 */
     orientation?: Orientation
+    /**
+     * 子级的展开方式。缺省 false：原地展开在开关之后，靠缩进表出层级（竖向）；true：贴着开关侧向弹出一块浮面，
+     * 悬停即开（横向），适合顶栏这类面板里还要往下分好几层的导航。两种都可以多级嵌套，每一层同时只展开一枝。
+     */
+    branchPopout?: boolean
     /** 悬停 / 聚焦到 trigger 后等待多久才展开，默认 200ms。 */
     openDelay?: number
     /** 收起之后的静默窗口，默认 300ms；窗口内再次触及任意 trigger 直接展开。 */
@@ -183,11 +194,15 @@ export interface NavigationMenuSchema extends MachineSchema {
      */
     pressedValue: string | null
     /**
-     * 面板里展开着的那一枝子级（branch-trigger 的 value）；一张面板同时只展开一枝，都收着时为 null。
-     * 每次展开一张面板都按当前页重新落定：当前页链接所在的那一枝展开，其余收起。
-     * 面板收起时不动它，退场途中的面板才不会先塌下去一截。
+     * 展开着的子级，由外到内一层一枝（branch-trigger 的 value）；都收着时为空。每一层同时只展开一枝，
+     * 展开另一枝即把同层这一枝连同它里面的都收起。每次展开一张面板都重新落定：原地展开时当前页链接所在的
+     * 那几层展开，其余收起；侧向弹出时全部收着。面板收起时不动它，退场途中的面板才不会先塌下去一截。
      */
-    branchValue: string | null
+    branchPath: string[]
+    /** 侧向弹出时由悬停弹出的那一枝：紧随其后的点击保持展开，不当成收起。 */
+    branchAuto: string | null
+    /** 侧向弹出的子级的落点，按 value 记；收起后保留到下一次展开，退场时原地淡出。 */
+    branchPlacements: Record<string, PositionResult>
   }
   computed: Record<string, never>
   refs: NavigationMenuRefs
@@ -218,10 +233,14 @@ export interface NavigationMenuSchema extends MachineSchema {
     | { type: 'PRESS.START', part: NavigationMenuPressedPart, value: string, disabled?: boolean }
     /** 按住的部件抬起、失焦或指针取消；只松开 part + value 对应的那一个。 */
     | { type: 'PRESS.END', part: NavigationMenuPressedPart, value: string }
-    /** 点击或 Enter / Space 激活面板里的子级开关：收着的展开（同时收起同一张面板里另一枝），展开着的收起。 */
+    /** 点击或 Enter / Space 激活子级开关：收着的展开（同时收起同层另一枝），展开着的收起。 */
     | { type: 'BRANCH.TOGGLE', value: string }
-    /** 焦点在展开的子级里按 Escape：只收这一枝，面板仍开着。 */
-    | { type: 'BRANCH.DISMISS' }
+    /** 焦点在展开的子级里按 Escape：只收焦点所在的那一枝（连同它里面的），面板仍开着。 */
+    | { type: 'BRANCH.DISMISS', value: string }
+    /** 侧向弹出时指针进入一行或一块子级：path 是这一处要展开的整条路径，等满悬停意图再落定。 */
+    | { type: 'BRANCH.HOVER', path: string[] }
+    /** 侧向弹出时焦点落到一行：path 是这一行所在的路径，不在路上的子级当场收起。 */
+    | { type: 'BRANCH.FOCUS', path: string[] }
   tag: never
   guard: 'hasValue' | 'isCurrent' | 'shouldKeepOpen' | 'canPress'
   action:
@@ -243,7 +262,11 @@ export interface NavigationMenuSchema extends MachineSchema {
     | 'releaseWhenInert'
     | 'syncBranch'
     | 'toggleBranch'
-    | 'clearBranch'
+    | 'dismissBranch'
+    | 'scheduleBranchHover'
+    | 'focusBranch'
+    | 'syncBranchPopouts'
+    | 'dropBranchPopouts'
   effect: 'waitForOpenDelay' | 'waitForSkipDelay' | 'trackResize' | 'trackIndicatorLayout' | 'trackLiquidIndicator'
 }
 
@@ -255,8 +278,11 @@ export interface NavigationMenuApi<T extends PropTypes = PropTypes> {
   /** 是否有面板展开。 */
   open: boolean
   isOpen: (value: string) => boolean
-  /** 面板里展开着的那一枝子级；都收着时为 null。 */
+  /** 最里层展开着的那一枝子级；都收着时为 null。 */
   branchValue: string | null
+  /** 展开着的子级，由外到内一层一枝；都收着时为空。 */
+  branchPath: readonly string[]
+  /** 这一枝是否展开着（在展开路径上）。 */
   isBranchOpen: (value: string) => boolean
   setValue: (next: string | null) => void
   getRootProps: () => T['element']
@@ -269,7 +295,7 @@ export interface NavigationMenuApi<T extends PropTypes = PropTypes> {
   getBranchTriggerProps: (props: NavigationMenuTriggerProps) => T['button']
   /** 子级开关里的展开方向标记，按 value 与所在的开关配对。 */
   getBranchIndicatorProps: (props: NavigationMenuContentProps) => T['element']
-  /** 一枝子级的容器，按 value 与它的开关配对，收着时 hidden。 */
+  /** 一枝子级的容器，按 value 与它的开关配对。原地展开时收着即 hidden；侧向弹出时收着淡出、撤出交互与可访问树。 */
   getBranchContentProps: (props: NavigationMenuContentProps) => T['element']
   getLinkProps: (props: NavigationMenuLinkProps) => T['element']
   getIndicatorProps: () => T['element']

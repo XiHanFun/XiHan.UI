@@ -1,4 +1,4 @@
-<!-- 面板子级 | 面板里的条目再展开一层 -->
+<!-- 面板子级 | 面板里的条目逐层原地展开，当前页所在的那几层随面板一起展开 -->
 <script setup lang="ts">
 import { XhNavigationMenuRoot } from "@xihan-ui/vue";
 
@@ -15,6 +15,14 @@ const entries = [
           { value: "vue", label: "Vue", href: "#/products/vue" },
           { value: "react", label: "React", href: "#/products/react" },
           { value: "wc", label: "Web Components", href: "#/products/wc" },
+          {
+            value: "kits",
+            label: "配套集成",
+            children: [
+              { value: "router", label: "路由集成", href: "#/products/router" },
+              { value: "form", label: "表单集成", href: "#/products/form" },
+            ],
+          },
         ],
       },
       {

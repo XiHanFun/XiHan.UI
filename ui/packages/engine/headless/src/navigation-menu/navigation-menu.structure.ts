@@ -51,7 +51,7 @@ function link(node: NavigationMenuNodeMeta, key: string): NavigationMenuStructur
   return { key, tag: 'a', part: 'link', attrs, text: node.label }
 }
 
-/** 面板里的条目：带 children 的铺为一枝子级（开关里是文字与展开方向标记，容器紧跟开关之后），其余铺为链接。 */
+/** 面板与子级里的条目：带 children 的铺为一枝子级（开关里是文字与展开方向标记，容器紧跟开关之后，里面逐层同样铺），其余铺为链接。 */
 function panelEntries(entries: readonly NavigationMenuNodeMeta[]): StructureChild<NavigationMenuStructureNode['part']>[] {
   return entries.flatMap((entry): StructureChild<NavigationMenuStructureNode['part']>[] => entry.children.length > 0
     ? [
@@ -70,7 +70,7 @@ function panelEntries(entries: readonly NavigationMenuNodeMeta[]): StructureChil
           tag: 'div',
           part: 'branch-content',
           attrs: { value: entry.value },
-          children: entry.children.map(child => link(child, `link:${child.value}`)),
+          children: panelEntries(entry.children),
         },
       ]
     : [link(entry, `link:${entry.value}`)])

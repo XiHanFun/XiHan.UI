@@ -8,6 +8,7 @@ import type { NavigationMenuApi, NavigationMenuSchema } from '@xihan-ui/headless
 import type { ComputedRef, Ref } from 'vue'
 import { createScope } from '@xihan-ui/core'
 import { connectNavigationMenu, navigationMenuMachine } from '@xihan-ui/headless'
+import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { computed, ref } from 'vue'
 import { vueNormalize } from '../../runtime/normalize-props'
 import { useMachine } from '../../runtime/use-machine'
@@ -38,6 +39,8 @@ export function useNavigationMenu(
 
   // 指示条的量测在机器的 action 里跑，参照系经 refs 交进去
   service.refs.set('getListEl', () => listRef.value)
+  // 侧向弹出的子级经定位引擎贴着开关落位，引擎由适配器注入
+  service.refs.set('position', createDeferredPositionEngine())
 
   // 入栈出栈由机器的 syncLayer 按展开项驱动
   const { config } = useOverlayLayer({

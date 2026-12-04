@@ -102,7 +102,7 @@ const EXPECTED = {
   'mention': { content: ['frosted'] },
   'menu': { content: ['frosted'] },
   'menubar': { content: ['frosted'] },
-  'navigation-menu': { content: ['floating'], viewport: ['floating'] },
+  'navigation-menu': { 'content': ['floating'], 'viewport': ['floating'], 'branch-content': ['floating'] },
   'notification': { item: ['sheet'] },
   // 摊开的页码面板是锚在省略号上的浮层：有 positioner、有 pop-in 进场、吃 --xh-overlay-max-h
   'pagination': { content: ['floating'] },

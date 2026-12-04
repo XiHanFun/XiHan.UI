@@ -41,6 +41,7 @@ const IN_COMPONENT_STACKING = {
   'heatmap.css': { reason: '行首那一列钉住时抬到格子之上，详情条再抬一层压住它', isolatedBy: 'root' },
   'image-viewer.css': { reason: '工具条与关闭钮压在图上，浮层内部的两层', isolatedBy: 'content' },
   'input-group.css': { reason: '相邻段的边框重叠，靠悬停或聚焦的那一段抬一层盖住邻段边框', isolatedBy: 'root' },
+  'navigation-menu.css': { reason: '侧向弹出的子级抬一层压住面板里排在它后面的行（链接带 relative，同层按文档序会盖住它），层号只在面板内部排序', isolatedBy: 'content' },
   'marquee.css': { reason: '暂停开关压在滚动的轨道之上，层号只在窗口内部排序', isolatedBy: 'root' },
   'radio-group.css': { reason: '粗指针下隔离的 segmented 轨道内，段的命中区伪元素以负一层垫在所有段之下：折行与竖排时相邻段的盒压过别段外扩的命中区，不参与页面层序', isolatedBy: 'root', levels: new Set(['-1']) },
   'resizable.css': { reason: '把手压在容器边上，四个角再抬一层盖住相邻两条边', isolatedBy: 'root' },

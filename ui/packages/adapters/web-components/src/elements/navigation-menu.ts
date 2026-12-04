@@ -10,6 +10,7 @@ import type { ElementStructure } from '../element-base'
 import { createCounterIdGenerator, createScope } from '@xihan-ui/core'
 import { createExitGate } from '@xihan-ui/core/presence'
 import { connectNavigationMenu, navigationMenuAnatomy, navigationMenuMachine, navigationMenuMeta, navigationMenuStructure } from '@xihan-ui/headless'
+import { createDeferredPositionEngine } from '@xihan-ui/position'
 import { BOOLEAN_CONVERTER, NUMBER_CONVERTER, STRING_CONVERTER } from '../dom/converters'
 import { createDisabledDeclarations } from '../dom/declared-disabled'
 import { emitEvent } from '../dom/emit-event'
@@ -48,6 +49,7 @@ function authorFlag(el: HTMLElement, name: string): boolean {
  * @attr {string} value - 受控展开项；未提供该属性即非受控
  * @attr {string} default-value - 非受控的初始展开项
  * @attr {'horizontal'|'vertical'} orientation - 方向键轴向，默认 horizontal
+ * @attr {boolean} branch-popout - 子级侧向弹出（横向，悬停即开）；缺省原地展开在开关之后（竖向）。两种都可以多级嵌套
  * @attr {number} open-delay - 悬停 / 聚焦到展开的等待毫秒，默认 200
  * @attr {number} skip-delay - 收起之后的静默毫秒，默认 300；窗口内再次触及 trigger 直接展开
  * @attr {'ltr'|'rtl'} dir - 文字方向，只影响水平轴上 ArrowLeft / ArrowRight 的前后语义
@@ -64,7 +66,7 @@ function authorFlag(el: HTMLElement, name: string): boolean {
  * @csspart content - 面板，须自带 value 属性与 trigger 配对；收起时 hidden
  * @csspart branch-trigger - 面板里一枝子级的开关，须自带 value 属性标识身份；禁用写 aria-disabled="true"
  * @csspart branch-indicator - 子级开关里的展开方向标记，须自带 value 属性与所在的开关配对；对读屏隐藏
- * @csspart branch-content - 一枝子级的容器，须自带 value 属性与开关配对，紧跟在开关之后；收着时 hidden
+ * @csspart branch-content - 一枝子级的容器，须自带 value 属性与开关配对，紧跟在开关之后；里面可以再写一枝。原地展开时收着即 hidden，侧向弹出时是贴着开关落位的浮面
  * @csspart link - 面板中的链接；指向当前页面的条目写 current 属性，得到 aria-current="page"
  * @csspart indicator - 指示条，须写为 `<li>` 并位于 list 中；对读屏隐藏，位置由状态机测量后写为内联样式
  * @csspart viewport - 可选的共享面板外壳，放在 root 中；全部收起时 hidden
@@ -96,6 +98,7 @@ export class XhNavigationMenuElement extends XhElement {
     value: { converter: STRING_CONVERTER },
     defaultValue: { converter: STRING_CONVERTER, attribute: 'default-value' },
     orientation: { converter: STRING_CONVERTER },
+    branchPopout: { converter: BOOLEAN_CONVERTER, attribute: 'branch-popout' },
     openDelay: { converter: NUMBER_CONVERTER, attribute: 'open-delay' },
     skipDelay: { converter: NUMBER_CONVERTER, attribute: 'skip-delay' },
     direction: { converter: STRING_CONVERTER, attribute: 'dir' },
@@ -111,6 +114,7 @@ export class XhNavigationMenuElement extends XhElement {
   declare value?: string
   declare defaultValue?: string
   declare orientation?: Orientation
+  declare branchPopout?: boolean
   declare openDelay?: number
   declare skipDelay?: number
   declare direction?: Direction
@@ -170,6 +174,7 @@ export class XhNavigationMenuElement extends XhElement {
       value: this.value,
       defaultValue: this.defaultValue,
       orientation: this.orientation,
+      branchPopout: this.branchPopout,
       openDelay: this.openDelay,
       skipDelay: this.skipDelay,
       dir: this.direction,
@@ -187,6 +192,8 @@ export class XhNavigationMenuElement extends XhElement {
   // 惰性 getter：量测推迟到 DOM 就位之后才调它。
   private injectRefs(svc: Service<NavigationMenuSchema>): void {
     svc.refs.set('getListEl', () => this.getPart('list'))
+    // 侧向弹出的子级经定位引擎贴着开关落位
+    svc.refs.set('position', createDeferredPositionEngine())
     this.overlay.injectLayer(svc.refs)
   }
 
