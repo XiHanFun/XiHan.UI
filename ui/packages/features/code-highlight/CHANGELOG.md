@@ -1,5 +1,16 @@
 # @xihan-ui/code-highlight
 
+## 6.1.0
+
+### Patch Changes
+
+- bd2d5ac: **修复** SQL 关键字不分大小写：`SELECT`、`From` 与 `select` 一样着色。`LangSpec` 新增可选的 `caseInsensitive`，为 `true` 时关键字表写小写、比对前把词转成小写；其余语言照旧区分大小写。
+- Updated dependencies [86f9bda]
+- Updated dependencies [0e376ac]
+- Updated dependencies [9382d26]
+- Updated dependencies [2afe5b9]
+  - @xihan-ui/core@6.1.0
+
 ## 6.0.1
 
 ### Patch Changes

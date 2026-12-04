@@ -1,5 +1,16 @@
 # @xihan-ui/sound
 
+## 6.1.0
+
+### Patch Changes
+
+- b4e82b8: **修复** `withDialogSound` / `withNotificationSound`（及底层的 `withDialogSoundService` / `withNotificationSoundService`）包装后的服务，访问器成员改为原样转发。此前包装时用对象展开复制服务，Dialog 服务的 `actionError` 被读成包装那一刻的值，之后始终是 `null`。
+- Updated dependencies [86f9bda]
+- Updated dependencies [0e376ac]
+- Updated dependencies [9382d26]
+- Updated dependencies [2afe5b9]
+  - @xihan-ui/core@6.1.0
+
 ## 6.0.1
 
 ### Patch Changes

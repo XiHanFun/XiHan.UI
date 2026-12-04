@@ -1,5 +1,19 @@
 # @xihan-ui/core
 
+## 6.1.0
+
+### Patch Changes
+
+- 86f9bda: **修复** 两处类型说明与实现不符：`Diagnostics.setDedupe` 的去重键还含 `message`，同一 code 下文案不同的两条都会报；日历族的 `timeZone` 只用来判定「今天」（今天的标记、没有值时首屏落在哪个月），日期文案本身不带时区、不受它影响。行为未变。
+- 0e376ac: **修复** `XIHAN_UI_METADATA.description` 仍是旧定位「框架无关跨端组件库」，`getMetadataSummary`、`getMetadataDetails` 与启动横幅跟着打出旧说法；改为现行定位「快速、轻量、高效、用心的框架无关 Headless UI 组件库。」。
+- 9382d26: **修复** 富文本的字体名改按白名单判定，`serializeRichTextHtml` 写出的 `style` 不会再被字体名带进别的 CSS 声明。原先 `isRichFontFamily` 只拒空串、超长与控制字符，`fontFamily: 'Arial; position: fixed; inset: 0'` 照收，写 HTML 时落成 `<span style="font-family: Arial; position: fixed; inset: 0">`；`renderRichText` 走 `style.setProperty`，不受影响。现在字体名是逗号分隔的字体栈，每一项不空，只含字母、组合记号、数字、空格与 `-`、`_`、`.`、`+`，可以整项包在一对单引号或双引号里；分号、冒号、花括号、圆括号、反斜杠、`/`、`!` 与落单的引号都不认，结尾多一个逗号留下的空项也不认。
+
+  模型里的字体名本来就是 CSS 字体栈（如 `SimSun, "Song"`，`<code>` 读成的 `monospace`），所以收紧判定，而不是写出时整串加引号：整串加引号会把字体栈变成一个字体名，把 `monospace` 这类通用族名变成同名字体。判定只有这一处，`checkRichTextDocument` 对这类字体名报 `invalid-value`，`parseRichTextHtml` 读到这类 `font-family` 时丢掉并在 `dropped` 记一条 `style` / `font-family`；`<font face>` 不合法时原先静默丢掉，现在同样记这一条。
+
+  升级须知：已存文档里字体名带白名单外字符的（如名字里有括号、撇号），`checkRichTextDocument` 会报出来，写 HTML 与渲染时这一项样式不再写出。
+- 2afe5b9: **修复** `serializeRichTextHtml` 写块之前先判定块上的取值，与 `renderRichText` 一致。原先它照 TypeScript 类型直接拼串：对齐原样写进 `style="text-align: …"`，标题级别直接拼进标签名，有序列表的 `start` 不转义就写进属性。模型来自 JSON 而没先过 `checkRichTextDocument` 时，`align: 'left; position: fixed'` 会在 `style` 里多出别的声明，`level: '1><img src=x onerror=…><h1'` 与 `start: '2" onclick="…'` 会写出作者没给的元素和事件属性。现在对齐不是 `left`、`center`、`right`、`justify` 时不写，`start` 是整数才写，标题级别不是 1 到 3 的整块跳过。颜色、底色与字号原本就只写判定合法的值，不受影响。
+- @xihan-ui/motion@6.1.0
+
 ## 6.0.1
 
 ### Patch Changes

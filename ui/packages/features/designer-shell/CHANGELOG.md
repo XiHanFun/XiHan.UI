@@ -1,5 +1,32 @@
 # @xihan-ui/designer-shell
 
+## 6.1.0
+
+### Patch Changes
+
+- 8585b08: **修复** `<xh-designer-frame>` 窄屏抽屉的无障碍名按当前 `locale` 把这一侧的面板标题列成一句（`Intl.ListFormat`），英文读作「Properties and Outline」；此前不论语言都用中文顿号「、」连接。
+- 2729154: **修复** `<xh-designer-field-import>` 的页签画出字段来源的 `icon`：给了图标时排在页签名字之前，作为装饰不参与页签的名字。此前 `DesignerFieldSource.icon` 写了也不显示。
+- d21e7a4: **修复** `<xh-designer-transform>` 的 `rotateStep`（`rotate-step`）不是有限的正数时，赋值后的那次更新就抛 `RangeError`；此前要等到按住 Shift 拖旋转柄时才在指针事件里抛出。
+- 61c0fc3: **修复** 类型说明里的几处过期描述：引导步骤 `order` 写明零件的通用步骤占 0–60、设置那一步是 900；外观子菜单与内置命令只列显示工具栏、显示状态栏两条开关；`designerShellCommands` 的 `icons` 键是 `DESIGNER_SHELL_COMMANDS` 的键名而不是命令 id；自动保存的 `changed` 写清变干净时不论开关都删草稿。行为未变。
+- 3db7e6b: **修复** `<xh-designer-transform>` 的样式只落在它自己生成的部件上：上下文工具条里作者写的节点即使带着 `data-part="handle"`、`data-part="frame"` 这类同名属性，也不再被摆成绝对定位、加上描边或换指针形状。
+- Updated dependencies [7a84c9c]
+- Updated dependencies [86f9bda]
+- Updated dependencies [0e376ac]
+- Updated dependencies [287f388]
+- Updated dependencies [a5f9d4f]
+- Updated dependencies [cc5649b]
+- Updated dependencies [c822c5d]
+- Updated dependencies [9382d26]
+- Updated dependencies [2afe5b9]
+- Updated dependencies [e4078ad]
+- Updated dependencies [1435b32]
+  - @xihan-ui/web-components@6.1.0
+  - @xihan-ui/core@6.1.0
+  - @xihan-ui/pointer@6.1.0
+  - @xihan-ui/tokens@6.1.0
+  - @xihan-ui/viz@6.1.0
+  - @xihan-ui/designer-kit@6.1.0
+
 ## 6.0.1
 
 ### Patch Changes

@@ -1,5 +1,38 @@
 # @xihan-ui/headless
 
+## 6.1.0
+
+### Minor Changes
+
+- 287f388: **新增** NavigationMenu 子级多级嵌套与侧向弹出：面板里的子级可以层层往下带，每一层同时只展开一枝；新属性 `branchPopout`（Web Components 为 `branch-popout`）开启后子级贴着开关行尾一侧弹出一块浮面，悬停即开、离开即收起，行尾空间不够时翻到另一侧。缺省仍是原地展开，当前页所在的那几层随面板一起展开。Escape 一层层往回收。Headless 连接层另有 `branchPath`，`branchValue` 改指最里层展开着的那一枝。
+
+  皮肤体积：`navigation-menu.css` 从 16657 涨到 18704 字节（子级浮面的外观、落位与进退场，多级缩进与弹出态的方向标记）。
+- cc5649b: **修复** NavigationMenu 指针从入口划向面板时容易收起：入口与面板之间隔着一段空隙，指针穿过它就离开了整套导航，此前当场收起，只有划得够快才进得了面板。现在指针离开后等 `closeDelay`（新属性，缺省 300ms，Web Components 为 `close-delay`）才收起，期间回到入口、面板或外壳里即撤销，与菜单、悬停卡片同一档；Headless 机器多了 `closing` 状态与 `POINTER.ENTER` / `POINTER.LEAVE` 事件。
+
+  **修复** NavigationMenu 面板装在共享外壳 `viewport` 里时键盘进不了面板：外壳在文档序上排在整条列表之后，Tab 从展开的入口直接跳到下一个入口。现在按「面板紧跟入口」的顺序走：Tab 从入口进面板、走完面板到下一项，Shift+Tab 反过来，走出导航的那一下交给浏览器。
+- e4078ad: **新增** Transfer 分组全选：条目可写 `group` 声明所属分组，新部件 `group-select-all-trigger`（Vue / React 的 `XhTransferGroupSelectAllTrigger`）是分组标题行的三态勾选钮，组名写在它里面，只勾选或取消本组在本侧可见且未禁用的条目；它不进 Tab 序列、按下不抢焦点，只是指针的快捷入口、对读屏隐藏（listbox 里只许有选项与分组），三态落在 `data-state` 上；读屏与键盘上焦点条目所在的组由 `Ctrl+Shift+A` / `Cmd+Shift+A` 切换，组名经分组的 `aria-labelledby` 报出。Headless 连接层另有 `groupCheckState(side, group)` 与 `toggleGroup(side, group)`。有组首的分组里，组员像树的子级一样缩进一级，方框落在组名底下。
+
+### Patch Changes
+
+- 5e4337c: **修复** BackTop `size` 的类型说明把三档直径写成 32 / 40 / 48px，实际是 28 / 40 / 44px（sm / lg 取控件盒档，md 取浮钮档），现与皮肤一致。
+- 7a84c9c: **修复** 图表组件与 Sparkline 的 `locale` 类型说明与 CEM 描述写成「数字、日期格式与内建文案的语言」，实际 `locale` 只决定数字与日期的格式，内建文案的语言由 `translations` 与全局语言包决定，现已与行为一致。
+- 86f9bda: **修复** 两处类型说明与实现不符：`Diagnostics.setDedupe` 的去重键还含 `message`，同一 code 下文案不同的两条都会报；日历族的 `timeZone` 只用来判定「今天」（今天的标记、没有值时首屏落在哪个月），日期文案本身不带时区、不受它影响。行为未变。
+- 2893919: **修复** 九份键盘规格表的 `source` 指向 W3C 站点上已不存在的页面或锚点：`anchorKeyboard` 改指 APG 的导航地标示例，`separatorKeyboard` 改指 WAI-ARIA 1.2 的 `separator` 角色，`emptyStateKeyboard` 与 `spinnerKeyboard` 改指 WAI-ARIA 1.2 的 `aria-live` 属性；`tableKeyboard`、`heatmapKeyboard`、`tagGroupKeyboard` 改指 APG 网格模式的数据网格一节，`gridListKeyboard` 改指布局网格一节；`pinInputKeyboard` 改指 HTML 标准的文本输入框。组件页「无障碍」一节的交互模式随之更新。
+- a5f9d4f: **修复** NavigationMenu 侧向弹出的子级换枝慢：指针从弹出着的一行停到同层另一行、或回到面板里别的行，此前都要等满 300ms 的收起延时才换过去。现在只等 100ms 的悬停意图；指针正斜着赶往刚离开的那块子级（落点在离开点与子级围出的安全三角里）时才改等停滞上限，途中每动一下都续上，出了三角即回到悬停意图，与菜单的子菜单同一套判据。Headless 机器多了 `BRANCH.EXIT` 事件，`BRANCH.HOVER` 带上指针落点。
+
+  **修复** NavigationMenu 侧向弹出时开关的箭头不随开合转向：弹出着的那一行箭头现在掉头朝行首，与原地展开时转向下方同一个意思。
+- 73ccd8d: **修复** TimePicker 多选时用 Enter / Space 按下「添加」：收完这一个钮就变禁用、不会再来 keyup，按压面此前一直留着。现在「添加」按不下去时由机器当场松开，与清空钮没东西可清时同一个处理。
+- Updated dependencies [86f9bda]
+- Updated dependencies [0e376ac]
+- Updated dependencies [c822c5d]
+- Updated dependencies [9382d26]
+- Updated dependencies [2afe5b9]
+  - @xihan-ui/core@6.1.0
+  - @xihan-ui/pointer@6.1.0
+  - @xihan-ui/expression@6.1.0
+  - @xihan-ui/motion@6.1.0
+  - @xihan-ui/viz@6.1.0
+
 ## 6.0.1
 
 ### Patch Changes

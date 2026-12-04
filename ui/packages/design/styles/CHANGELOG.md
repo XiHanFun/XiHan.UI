@@ -1,5 +1,22 @@
 # @xihan-ui/styles
 
+## 6.1.0
+
+### Minor Changes
+
+- 287f388: **新增** NavigationMenu 子级多级嵌套与侧向弹出：面板里的子级可以层层往下带，每一层同时只展开一枝；新属性 `branchPopout`（Web Components 为 `branch-popout`）开启后子级贴着开关行尾一侧弹出一块浮面，悬停即开、离开即收起，行尾空间不够时翻到另一侧。缺省仍是原地展开，当前页所在的那几层随面板一起展开。Escape 一层层往回收。Headless 连接层另有 `branchPath`，`branchValue` 改指最里层展开着的那一枝。
+
+  皮肤体积：`navigation-menu.css` 从 16657 涨到 18704 字节（子级浮面的外观、落位与进退场，多级缩进与弹出态的方向标记）。
+- e4078ad: **新增** Transfer 分组全选：条目可写 `group` 声明所属分组，新部件 `group-select-all-trigger`（Vue / React 的 `XhTransferGroupSelectAllTrigger`）是分组标题行的三态勾选钮，组名写在它里面，只勾选或取消本组在本侧可见且未禁用的条目；它不进 Tab 序列、按下不抢焦点，只是指针的快捷入口、对读屏隐藏（listbox 里只许有选项与分组），三态落在 `data-state` 上；读屏与键盘上焦点条目所在的组由 `Ctrl+Shift+A` / `Cmd+Shift+A` 切换，组名经分组的 `aria-labelledby` 报出。Headless 连接层另有 `groupCheckState(side, group)` 与 `toggleGroup(side, group)`。有组首的分组里，组员像树的子级一样缩进一级，方框落在组名底下。
+
+### Patch Changes
+
+- a5f9d4f: **修复** NavigationMenu 侧向弹出的子级换枝慢：指针从弹出着的一行停到同层另一行、或回到面板里别的行，此前都要等满 300ms 的收起延时才换过去。现在只等 100ms 的悬停意图；指针正斜着赶往刚离开的那块子级（落点在离开点与子级围出的安全三角里）时才改等停滞上限，途中每动一下都续上，出了三角即回到悬停意图，与菜单的子菜单同一套判据。Headless 机器多了 `BRANCH.EXIT` 事件，`BRANCH.HOVER` 带上指针落点。
+
+  **修复** NavigationMenu 侧向弹出时开关的箭头不随开合转向：弹出着的那一行箭头现在掉头朝行首，与原地展开时转向下方同一个意思。
+- ec8689a: **修复** 皮肤与配方注释里的几处过期说明：返回顶部、走马灯、浮动按钮的磨砂面改称 frosted 材质，引导气泡写明取 material-elevated 三件套；开关滑块的投影槽不再写「缺省 none」；动作钮配方写明按下 150ms（press）进入 active 面。样式取值未变。
+- @xihan-ui/tokens@6.1.0
+
 ## 6.0.1
 
 ### Patch Changes
