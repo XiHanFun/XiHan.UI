@@ -13,7 +13,7 @@ export interface TransferPanelContext {
   panel: ComputedRef<TransferPanelProps>
 }
 
-/** 分组声明的值与所属面板，供分组标题取到同一份身份（标题的 id 由它派生）。 */
+/** 分组声明的值与所属面板，供分组标题与分组全选格取到同一份身份（标题的 id 由它派生）。 */
 export interface TransferGroupContext {
   group: ComputedRef<TransferGroupProps>
 }
@@ -25,7 +25,7 @@ export interface TransferItemContext {
 
 const ctx = createStrictContext<TransferContext>('xh-transfer', '[xh] Transfer 部件必须用在 XhTransferRoot 内')
 const panelCtx = createStrictContext<TransferPanelContext>('xh-transfer-panel', '[xh] Transfer 面板子部件必须用在 XhTransferSourcePanel / XhTransferTargetPanel 内')
-const groupCtx = createStrictContext<TransferGroupContext>('xh-transfer-group', '[xh] Transfer 分组标题必须用在 XhTransferGroup 内')
+const groupCtx = createStrictContext<TransferGroupContext>('xh-transfer-group', '[xh] Transfer 分组标题与分组全选格必须用在 XhTransferGroup 内')
 const itemCtx = createStrictContext<TransferItemContext>('xh-transfer-item', '[xh] Transfer 条目子部件必须用在 XhTransferItem 内')
 
 export const provideTransfer = ctx.provide

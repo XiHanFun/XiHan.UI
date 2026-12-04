@@ -7,6 +7,7 @@ import {
   connectTransfer,
   transferCheckState,
   transferClampPage,
+  transferGroupItems,
   transferIsCheckable,
   transferMachine,
   transferMove,
@@ -969,6 +970,148 @@ describe('连接层：分组', () => {
     expect(focusedValue()).toBe('cherry')
     press(active(), ' ')
     expect(h.selection()).toEqual(['cherry'])
+  })
+})
+
+/** 两组加一条无组的条目：fruit 里 banana 禁用，salt 不属于任何组。 */
+const GROUPED: TransferItem[] = [
+  { value: 'apple', label: 'Apple', group: 'fruit' },
+  { value: 'banana', label: 'Banana', group: 'fruit', disabled: true },
+  { value: 'cherry', label: 'Cherry', group: 'fruit' },
+  { value: 'carrot', label: 'Carrot', group: 'veg' },
+  { value: 'leek', label: 'Leek', group: 'veg' },
+  { value: 'salt', label: 'Salt' },
+]
+
+/** 某一侧某一组的分组全选格此刻的属性：每次现取，读到的是最新一轮的投影。 */
+function groupTrigger(h: Harness, side: TransferSide, group: string): Record<string, any> {
+  return h.api().getGroupSelectAllTriggerProps({ value: group, side }) as Record<string, any>
+}
+
+describe('分组的组员', () => {
+  it('只认条目自己写的 group，顺序随传进来的集合', () => {
+    expect(transferGroupItems(GROUPED, 'veg').map(item => item.value)).toEqual(['carrot', 'leek'])
+    expect(transferGroupItems(GROUPED, 'none')).toEqual([])
+  })
+})
+
+describe('连接层：分组全选格', () => {
+  it('是不进 Tab 序列的三态勾选钮：可及名取组名、控制本侧列表', () => {
+    const h = mount({ collection: GROUPED }, { group: true })
+    const props = groupTrigger(h, 'source', GROUP)
+    expect(props.type).toBe('button')
+    expect(props.role).toBe('checkbox')
+    expect(props.tabindex).toBe(-1)
+    expect(props['aria-labelledby']).toBe(h.side('source').groupLabel.id)
+    expect(props['aria-controls']).toBe(h.side('source').list.id)
+    expect(props['data-side']).toBe('source')
+  })
+
+  it('空 → 半选 → 全选只算这一组：禁用条目与别的组都不进', () => {
+    const h = mount({ collection: GROUPED })
+    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('false')
+    click(h.item('source', 'apple'))
+    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('mixed')
+    expect(groupTrigger(h, 'source', 'fruit')['data-state']).toBe('indeterminate')
+    expect(h.api().groupCheckState('source', 'fruit')).toBe('indeterminate')
+    click(h.item('source', 'cherry'))
+    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('true')
+    expect(groupTrigger(h, 'source', 'veg')['aria-checked']).toBe('false')
+  })
+
+  it('点一下勾中组内全部可操作条目，再点一下取消，组外的勾选原样留着', () => {
+    const h = mount({ collection: GROUPED, defaultSelection: ['carrot'] })
+    groupTrigger(h, 'source', 'fruit').onClick()
+    expect(h.selection()).toEqual(['carrot', 'apple', 'cherry'])
+    groupTrigger(h, 'source', 'fruit').onClick()
+    expect(h.selection()).toEqual(['carrot'])
+  })
+
+  it('只算本侧：组员搬到对面后归对面那一份分组全选格', () => {
+    const h = mount({ collection: GROUPED, defaultValue: ['cherry'] })
+    groupTrigger(h, 'source', 'fruit').onClick()
+    expect(h.selection()).toEqual(['apple'])
+    groupTrigger(h, 'target', 'fruit').onClick()
+    expect(h.selection()).toEqual(['apple', 'cherry'])
+  })
+
+  it('被搜索藏起来的组员不算：三态与整组勾选都按看得见的那些', () => {
+    const h = mount({ collection: GROUPED, searchable: true })
+    typeIn(h.side('source').search, 'ch')
+    groupTrigger(h, 'source', 'fruit').onClick()
+    expect(h.selection()).toEqual(['cherry'])
+    expect(groupTrigger(h, 'source', 'fruit')['aria-checked']).toBe('true')
+  })
+
+  it('组内一个可操作条目都没有时原生禁用，点了也不动', () => {
+    const h = mount({ collection: GROUPED, defaultValue: ['apple', 'cherry'] })
+    // 源侧的 fruit 只剩禁用的 banana
+    const props = groupTrigger(h, 'source', 'fruit')
+    expect(props.disabled).toBe(true)
+    expect(props['data-disabled']).toBe('')
+    props.onClick()
+    expect(h.selection()).toEqual([])
+  })
+
+  it('只读、整体禁用与 oneWay 的目标侧都改不了勾选', () => {
+    for (const [initial, side] of [
+      [{ readOnly: true }, 'source'],
+      [{ disabled: true }, 'source'],
+      [{ oneWay: true, defaultValue: ['apple', 'cherry'] as string[] }, 'target'],
+    ] as const) {
+      const h = mount({ collection: GROUPED, ...initial })
+      const props = groupTrigger(h, side, 'fruit')
+      expect(props.disabled).toBe(true)
+      props.onClick()
+      expect(h.selection()).toEqual([])
+    }
+  })
+
+  it('主键按下不抢焦点', () => {
+    const h = mount({ collection: GROUPED })
+    const down = new PointerEvent('pointerdown', { button: 0, cancelable: true })
+    groupTrigger(h, 'source', 'fruit').onPointerDown(down)
+    expect(down.defaultPrevented).toBe(true)
+  })
+})
+
+describe('连接层：Ctrl+Shift+A 切换焦点条目所在的组', () => {
+  it('勾中焦点条目那一组本侧的可操作条目，再按一次取消', () => {
+    const h = mount({ collection: GROUPED })
+    h.item('source', 'carrot').focus()
+    expect(press(active(), 'A', { ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(true)
+    expect(h.selection()).toEqual(['carrot', 'leek'])
+    press(active(), 'A', { metaKey: true, shiftKey: true })
+    expect(h.selection()).toEqual([])
+  })
+
+  it('按住连发只认第一下', () => {
+    const h = mount({ collection: GROUPED })
+    h.item('source', 'apple').focus()
+    press(active(), 'A', { ctrlKey: true, shiftKey: true })
+    press(active(), 'A', { ctrlKey: true, shiftKey: true, repeat: true })
+    expect(h.selection()).toEqual(['apple', 'cherry'])
+  })
+
+  it('焦点条目不属于任何组时放行给页面，也不退成整侧全选', () => {
+    const h = mount({ collection: GROUPED })
+    h.item('source', 'salt').focus()
+    expect(press(active(), 'A', { ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false)
+    expect(h.selection()).toEqual([])
+  })
+
+  it('只读时不认', () => {
+    const h = mount({ collection: GROUPED, readOnly: true })
+    h.item('source', 'apple').focus()
+    press(active(), 'A', { ctrlKey: true, shiftKey: true })
+    expect(h.selection()).toEqual([])
+  })
+
+  it('不带 Shift 的 Ctrl+A 仍是整侧全选', () => {
+    const h = mount({ collection: GROUPED })
+    h.item('source', 'apple').focus()
+    press(active(), 'a', { ctrlKey: true })
+    expect(h.selection()).toEqual(['apple', 'cherry', 'carrot', 'leek', 'salt'])
   })
 })
 

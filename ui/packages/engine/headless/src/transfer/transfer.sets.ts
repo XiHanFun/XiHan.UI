@@ -74,6 +74,11 @@ export function transferOperableValues(visible: readonly TransferItem[]): string
   return visible.filter(item => !item.disabled).map(item => item.value)
 }
 
+/** 属于某一组的条目，顺序随传进来的集合；组员只认条目自己写的 group。 */
+export function transferGroupItems(items: readonly TransferItem[], group: string): TransferItem[] {
+  return items.filter(item => item.group === group)
+}
+
 /** 可操作条目里被勾中的那些，顺序随可操作集合。 */
 export function transferCheckedValues(operable: readonly string[], selection: readonly string[]): string[] {
   return operable.filter(v => selection.includes(v))

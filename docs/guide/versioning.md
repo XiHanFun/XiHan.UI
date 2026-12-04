@@ -60,8 +60,8 @@ tools      @xihan-ui/cli
 | --- | --- | --- |
 | 包名 | 23 | 把代码从一个包移到另一个包 = major |
 | `exports` 子路径 | 71 个 JS 入口 | 如 `@xihan-ui/vue/backgrounds`、`@xihan-ui/web-components/define`、`@xihan-ui/core/metadata`。没有 `./*` 通配，深路径引用（`.../dist/xxx.js`）会被 Node 与打包器拒绝，这些路径不是 API |
-| Vue 组件导出 `Xh*` | 1269（148 个家族） | `XhButton`、`XhSelectRoot`、`XhSelectItemIndicator` |
-| Vue 组件 props 类型 `Xh*Props` | 1265 | `XhSelectRootProps`、`XhDialogContentProps`。每个组件一个，名字与 React 一一对应，内容随下方 prop 名与 emit 名两行走；带类型参数的几个根组件，参数的个数与缺省同样受约束 |
+| Vue 组件导出 `Xh*` | 1270（148 个家族） | `XhButton`、`XhSelectRoot`、`XhSelectItemIndicator` |
+| Vue 组件 props 类型 `Xh*Props` | 1266 | `XhSelectRootProps`、`XhDialogContentProps`。每个组件一个，名字与 React 一一对应，内容随下方 prop 名与 emit 名两行走；带类型参数的几个根组件，参数的个数与缺省同样受约束 |
 | Vue 组合式函数 `use<家族>` | 118 | `useSelect`、`useCombobox`。不使用库内部件、自行编写标记时的唯一入口 |
 | Vue 上下文读钩子 `use*Context` | 205 | `useSelectContext`、`useAccordionItemContext`。供自行编写的部件放进现成组件后读取同一份 `api` 与部件身份，名字与 React 一一对应，只能在对应部件之内调用。上下文只由库内部件提供，提供方不导出 |
 | Vue 指令 | 2 | `vBackground`（`@xihan-ui/vue/backgrounds`）、`vSound`（`@xihan-ui/vue/sound`），两个子入口各依赖一个可选 peer |
@@ -106,8 +106,8 @@ tools      @xihan-ui/cli
 | 类别 | 数量 | 档位 |
 | --- | --- | --- |
 | `data-scope` 取值（组件身份） | 148 | **受约束**（新增第 149 个组件是 minor） |
-| `data-part` 取值（部件名） | 398 个不同名字 / 1439 条「组件 × 部件」配对 | **受约束** |
-| `data-xh-part`（WC 作者书写的角色声明） | 属性名 1 个，取值即上面 398 个 | **受约束** |
+| `data-part` 取值（部件名） | 399 个不同名字 / 1440 条「组件 × 部件」配对 | **受约束** |
+| `data-xh-part`（WC 作者书写的角色声明） | 属性名 1 个，取值即上面 399 个 | **受约束** |
 | `meta.requiredParts`（必备部件） | 318 条 | **受约束**（加条目 = major），方向见下 |
 
 `data-scope` 的取值与三处完全同名，不做任何转换：headless 目录名、自定义元素标签 `xh-<scope>`、皮肤文件 `<scope>.css`。改动一处即四处同时破坏。
@@ -449,7 +449,7 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 
 | 包 | 说明 |
 | --- | --- |
-| `@xihan-ui/vue` | 1269 个组件、118 个组合式函数 |
+| `@xihan-ui/vue` | 1270 个组件、118 个组合式函数 |
 | `@xihan-ui/react` | 全部组件与 hooks |
 | `@xihan-ui/web-components` | 153 个自定义元素 |
 | `@xihan-ui/headless` | `connect*` / `*Machine` / 各类公开类型；内部算子在排除清单里 |
@@ -487,10 +487,10 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 ### 已由门禁保证
 
 六种介质的改名即 major 已有门禁保证。`pnpm gate:surface` 运行的 `check-public-surface`
-以入库基线（`ui/tooling/public-surface.json`，22528 个名字）比对当前状态：
+以入库基线（`ui/tooling/public-surface.json`，22534 个名字）比对当前状态：
 基线中有而当前没有，即为删除或改名，构建失败。新增一律放行，因为新增是 minor。
 
-覆盖：包名与 257 条子入口、12648 个导出名、148 个 `data-scope` 与 1439 条部件配对、
+覆盖：包名与 257 条子入口、12653 个导出名、148 个 `data-scope` 与 1440 条部件配对、
 148 个组件的 2451 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
 5 个 `@layer` 名、4854 个组件覆盖槽、46 个关键帧名、152 个自定义元素及其 attribute 与事件。
 

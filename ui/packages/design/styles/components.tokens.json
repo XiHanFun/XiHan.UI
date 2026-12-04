@@ -90905,6 +90905,7 @@
       "name": "--xh-transfer-checkbox-bg",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -90918,12 +90919,13 @@
         "transparent"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 background 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 background 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-bg-checked",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -90939,7 +90941,7 @@
         "--xh-_transfer-accent"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 background 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 background 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-bg-disabled",
@@ -90963,6 +90965,7 @@
       "name": "--xh-transfer-checkbox-border",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -90976,12 +90979,13 @@
         "--xh-border-strong"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 border 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 border 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-border-checked",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -90997,7 +91001,7 @@
         "--xh-_transfer-accent"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 border-color 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-border-disabled",
@@ -91021,6 +91025,7 @@
       "name": "--xh-transfer-checkbox-border-hover",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item",
         "item-checkbox",
         "select-all-trigger"
@@ -91044,12 +91049,13 @@
         "--xh-border-control-hover"
       ],
       "visibility": "public",
-      "description": "transfer 的 item、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item、item-checkbox、select-all-trigger 部件 border-color 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-fg",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -91064,12 +91070,13 @@
         "--xh-_transfer-on-accent"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 --xh-check-mark-fg、color 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 --xh-check-mark-fg、color 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-font-size",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -91083,12 +91090,13 @@
         "--xh-_transfer-box"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 font-size 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 font-size 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-radius",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -91102,12 +91110,15 @@
         "--xh-shape-inset"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 border-radius 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item-checkbox、select-all-trigger 部件 border-radius 覆盖槽。"
     },
     {
       "name": "--xh-transfer-checkbox-size",
       "component": "transfer",
       "part": [
+        "group",
+        "group-select-all-trigger",
+        "item",
         "item-checkbox",
         "select-all-trigger"
       ],
@@ -91115,16 +91126,19 @@
         "--xh-check-mark-box-size",
         "--xh-icon-size",
         "block-size",
-        "inline-size"
+        "inline-size",
+        "margin-inline-start",
+        "padding-inline-start"
       ],
       "state": [
-        "default"
+        "default",
+        "has([data-part='group-select-all-trigger'], [data-part='group-label'])"
       ],
       "defaultToken": [
         "--xh-_transfer-box"
       ],
       "visibility": "public",
-      "description": "transfer 的 item-checkbox、select-all-trigger 部件 --xh-check-mark-box-size、--xh-icon-size、block-size、inline-size 覆盖槽。"
+      "description": "transfer 的 group、group-select-all-trigger、item、item-checkbox、select-all-trigger 部件 --xh-check-mark-box-size、--xh-icon-size、block-size、inline-size、margin-inline-start、padding-inline-start 覆盖槽。"
     },
     {
       "name": "--xh-transfer-empty-fg",
@@ -91531,19 +91545,23 @@
       "name": "--xh-transfer-item-gap",
       "component": "transfer",
       "part": [
+        "group",
+        "group-select-all-trigger",
         "item"
       ],
       "property": [
-        "gap"
+        "gap",
+        "padding-inline-start"
       ],
       "state": [
-        "default"
+        "default",
+        "has([data-part='group-select-all-trigger'], [data-part='group-label'])"
       ],
       "defaultToken": [
         "--xh-_transfer-gap"
       ],
       "visibility": "public",
-      "description": "transfer 的 item 部件 gap 覆盖槽。"
+      "description": "transfer 的 group、group-select-all-trigger、item 部件 gap、padding-inline-start 覆盖槽。"
     },
     {
       "name": "--xh-transfer-item-h",
@@ -91585,19 +91603,24 @@
       "name": "--xh-transfer-item-px",
       "component": "transfer",
       "part": [
+        "group",
+        "group-select-all-trigger",
         "item"
       ],
       "property": [
-        "padding-inline"
+        "margin-inline-start",
+        "padding-inline",
+        "padding-inline-start"
       ],
       "state": [
-        "default"
+        "default",
+        "has([data-part='group-select-all-trigger'], [data-part='group-label'])"
       ],
       "defaultToken": [
         "--xh-_transfer-px"
       ],
       "visibility": "public",
-      "description": "transfer 的 item 部件 padding-inline 覆盖槽。"
+      "description": "transfer 的 group、group-select-all-trigger、item 部件 margin-inline-start、padding-inline、padding-inline-start 覆盖槽。"
     },
     {
       "name": "--xh-transfer-item-py",
@@ -91621,6 +91644,7 @@
       "name": "--xh-transfer-item-radius",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "item"
       ],
       "property": [
@@ -91633,7 +91657,7 @@
         "--xh-shape-inset"
       ],
       "visibility": "public",
-      "description": "transfer 的 item 部件 border-radius 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、item 部件 border-radius 覆盖槽。"
     },
     {
       "name": "--xh-transfer-list-gap",
@@ -92169,6 +92193,7 @@
       "name": "--xh-transfer-select-all-bg-hover",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "select-all-trigger"
       ],
       "property": [
@@ -92185,12 +92210,13 @@
         "--xh-_action-variant-bg-hover"
       ],
       "visibility": "public",
-      "description": "transfer 的 select-all-trigger 部件 background-color 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、select-all-trigger 部件 background-color 覆盖槽。"
     },
     {
       "name": "--xh-transfer-select-all-bg-pressed",
       "component": "transfer",
       "part": [
+        "group-select-all-trigger",
         "select-all-trigger"
       ],
       "property": [
@@ -92208,7 +92234,7 @@
         "--xh-_action-variant-bg-pressed"
       ],
       "visibility": "public",
-      "description": "transfer 的 select-all-trigger 部件 background-color 覆盖槽。"
+      "description": "transfer 的 group-select-all-trigger、select-all-trigger 部件 background-color 覆盖槽。"
     },
     {
       "name": "--xh-transfer-select-all-fg",

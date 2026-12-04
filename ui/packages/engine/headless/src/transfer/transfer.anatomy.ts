@@ -21,6 +21,7 @@ export const transferAnatomy = createAnatomy('transfer', [
   'list',
   'group',
   'group-label',
+  'group-select-all-trigger',
   'item',
   'item-text',
   'item-description',

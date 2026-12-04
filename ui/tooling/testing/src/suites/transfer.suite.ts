@@ -60,6 +60,28 @@ const FIXTURE: FixtureNode = {
 /** 条目的标签与禁用只由 collection 决定，标记里没有第二份，每个用例都要给全集。 */
 const BASE = { collection: ITEMS }
 
+/** 同一份全集按 group 分成两组：fruit 是前三条（banana 禁用），exotic 只有 durian。 */
+const GROUPED_ITEMS: readonly TransferItem[] = ITEMS.map(item => ({ ...item, group: item.value === 'durian' ? 'exotic' : 'fruit' }))
+
+/** 一侧的列表按组摆：组名写在分组全选格里，组员跟在后面；条目顺序与不分组时一致，itemsOn 照用。 */
+function groupedListNodes(): FixtureNode[] {
+  return ([['fruit', '水果'], ['exotic', '热带']] as const).map(([group, label]): FixtureNode => ({
+    part: 'group',
+    attrs: { value: group },
+    children: [
+      { part: 'group-select-all-trigger', tag: 'button', children: [{ part: 'group-label', tag: 'span', text: label }] },
+      ...itemNodes().filter(node => GROUPED_ITEMS.find(item => item.value === node.attrs?.value)?.group === group),
+    ],
+  }))
+}
+
+/** 默认夹具里两侧的 list 换成分好组的那一份。 */
+function withGroups(node: FixtureNode): FixtureNode {
+  if (node.part === 'list')
+    return { ...node, children: groupedListNodes() }
+  return node.children ? { ...node, children: node.children.map(withGroups) } : node
+}
+
 /** 某一侧的某个部件：两侧各挂一份同名部件，身份要连 side 一起算。 */
 function onSide(side: TransferSide, part: string, value?: string): string {
   const base = `[data-scope="transfer"][data-part="${part}"][data-side="${side}"]`
@@ -502,6 +524,69 @@ export const transferSuite: ConformanceSuite = {
           key: 'a',
           modifiers: ['Control'],
           expect: { parts: { 'item': itemsOn(['durian'], []), 'select-all-trigger[0]': { 'aria-checked': 'false' } } },
+        },
+      ],
+    },
+    {
+      name: '分组全选格只算本组：点一下勾中组内可操作条目、再点一下取消；不进 Tab 序列，可及名取组名',
+      spec: { apg: 'https://www.w3.org/TR/wai-aria-1.2/#checkbox' },
+      props: { collection: GROUPED_ITEMS },
+      fixture: withGroups,
+      initial: {
+        parts: {
+          'group-select-all-trigger[0]': { 'role': 'checkbox', 'tabindex': '-1', 'aria-checked': 'false', 'data-state': 'unchecked' },
+          'group-select-all-trigger[1]': { 'aria-checked': 'false' },
+        },
+      },
+      steps: [
+        {
+          kind: 'click',
+          part: 'item[0]',
+          expect: { parts: { 'group-select-all-trigger[0]': { 'aria-checked': 'mixed', 'data-state': 'indeterminate' } } },
+        },
+        {
+          kind: 'click',
+          part: 'group-select-all-trigger[0]',
+          expect: {
+            parts: {
+              'item': itemsOn([], ['apple', 'cherry']),
+              'group-select-all-trigger[0]': { 'aria-checked': 'true', 'data-state': 'checked' },
+              'group-select-all-trigger[1]': { 'aria-checked': 'false', 'data-state': 'unchecked' },
+              'select-all-trigger[0]': { 'aria-checked': 'mixed' },
+            },
+          },
+        },
+        {
+          kind: 'click',
+          part: 'group-select-all-trigger[0]',
+          expect: { parts: { 'item': itemsOn([], []), 'group-select-all-trigger[0]': { 'aria-checked': 'false' } } },
+        },
+      ],
+    },
+    {
+      name: 'Ctrl+Shift+A 勾中焦点条目所在那一组本侧的可操作条目，再按一次取消；别的组纹丝不动',
+      spec: { apg: `${APG}#keyboardinteraction` },
+      covers: ['transfer.kbd.group-select-all'],
+      props: { collection: GROUPED_ITEMS, defaultSelection: ['durian'] },
+      fixture: withGroups,
+      steps: [
+        { kind: 'focus', part: 'item[0]' },
+        {
+          kind: 'key',
+          key: 'A',
+          modifiers: ['Control', 'Shift'],
+          expect: {
+            parts: {
+              'item': itemsOn([], ['apple', 'cherry', 'durian']),
+              'group-select-all-trigger[0]': { 'aria-checked': 'true' },
+            },
+          },
+        },
+        {
+          kind: 'key',
+          key: 'A',
+          modifiers: ['Control', 'Shift'],
+          expect: { parts: { 'item': itemsOn([], ['durian']), 'group-select-all-trigger[0]': { 'aria-checked': 'false' } } },
         },
       ],
     },

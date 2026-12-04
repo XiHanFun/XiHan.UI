@@ -110,6 +110,9 @@ const CROSS_PART = {
   'pagination.item': ['summary', 'jumper'],
   // 星星之间的间距由装它们的那一行排
   'rating.item': ['control'],
+  // 分组全选格是组首那一行，方框与组名要与组内条目的勾选框、文字各在一条竖线上：内缩、方框到文字的间距与圆角读条目那三支槽，
+  // 作者改了条目的内缩，组首一起跟
+  'transfer.item': ['group-select-all-trigger'],
   // 粗指针下控件的命中区朝标签那一侧最多扩到标签与控件之间的间距：上限读标签间距槽，
   // 作者改了标签间距，命中区的上限一起跟，点在标签上才始终归标签
   'slider.label': ['control'],

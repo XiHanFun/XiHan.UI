@@ -12,6 +12,7 @@ export {
   transferCheckedValues,
   transferCheckState,
   transferClampPage,
+  transferGroupItems,
   transferIsCheckable,
   transferMatchesQuery,
   transferMove,

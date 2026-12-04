@@ -90,6 +90,7 @@ function stripNativeDisabled(el: HTMLElement): void {
  * @csspart loading - 在途占位，与空态占位同一位置，加载期间显示
  * @csspart group - role=group 分组容器，须自带 value 属性标识身份；条目挂在其中，两侧各挂一份
  * @csspart group-label - 分组标题（本组 aria-labelledby 的目标），须放在 group 中
+ * @csspart group-select-all-trigger - 本组的分组全选格，须是原生 button、放在 group 中，组名（group-label）写在它里面；三态经 aria-checked 上报，不进 Tab 序列
  * @csspart item - role=option 条目，须自带 value 属性标识身份；禁用写在 collection 中，不写在节点上
  * @csspart item-text - 条目文本
  * @csspart item-description - 条目的第 2 行副文本
@@ -370,6 +371,8 @@ export class XhTransferElement extends XhElement {
         this.spreader.spread(el, api.getGroupProps(group))
         for (const label of this.partsIn(el, 'group-label'))
           this.spreader.spread(label, api.getGroupLabelProps(group))
+        for (const trigger of this.partsIn(el, 'group-select-all-trigger'))
+          this.spreader.spread(trigger, api.getGroupSelectAllTriggerProps(group))
       }
 
       // 条目是多实例 part，逐个打：身份取作者写的 value，归属取它落在哪个面板里

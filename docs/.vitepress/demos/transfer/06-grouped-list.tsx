@@ -1,9 +1,10 @@
-// 列表分组 | 本侧当前可见的条目由组件给出，据此分组渲染；group 是 role=group 的段落壳，段标题不进入方向键也不参与移动
+// 列表分组 | 条目写 group，本侧可见的条目按它摆进同名分组；组名写在分组全选格里，点一下勾中或取消整组，焦点在条目上时 Ctrl+Shift+A 同理
 import type { TransferItem } from "@xihan-ui/headless";
 import type { ReactNode } from "react";
 import {
   XhTransferGroup,
   XhTransferGroupLabel,
+  XhTransferGroupSelectAllTrigger,
   XhTransferItem,
   XhTransferItemCheckbox,
   XhTransferItemText,
@@ -37,11 +38,9 @@ const permissions = [
   { value: "audit", label: "审计", group: "admin" },
 ];
 
-// 面板插槽给的条目只带 value / label，分组信息回自己那份数据里查
+// 面板插槽给的是本侧看得见的条目，条目自己带着 group
 function inGroup(list: readonly TransferItem[], group: string): TransferItem[] {
-  return list.filter(item =>
-    permissions.some(p => p.value === item.value && p.group === group),
-  );
+  return list.filter(item => item.group === group);
 }
 
 export default function Demo(): ReactNode {
@@ -66,7 +65,9 @@ export default function Demo(): ReactNode {
               <XhTransferList>
                 {groups.map(g => (
                   <XhTransferGroup key={g.key} value={g.key}>
-                    <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    <XhTransferGroupSelectAllTrigger>
+                      <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    </XhTransferGroupSelectAllTrigger>
                     {inGroup(items, g.key).map(item => (
                       <XhTransferItem key={item.value} value={item.value}>
                         <XhTransferItemCheckbox />
@@ -94,7 +95,9 @@ export default function Demo(): ReactNode {
               <XhTransferList>
                 {groups.map(g => (
                   <XhTransferGroup key={g.key} value={g.key}>
-                    <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    <XhTransferGroupSelectAllTrigger>
+                      <XhTransferGroupLabel>{g.label}</XhTransferGroupLabel>
+                    </XhTransferGroupSelectAllTrigger>
                     {inGroup(items, g.key).map(item => (
                       <XhTransferItem key={item.value} value={item.value}>
                         <XhTransferItemCheckbox />

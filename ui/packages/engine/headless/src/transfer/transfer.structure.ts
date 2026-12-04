@@ -32,11 +32,12 @@ export const TRANSFER_STRUCTURE_PARTS = [
   'to-source-trigger',
 ] as const satisfies readonly TransferPart[]
 
-/** anatomy 里不进标准结构的部件：表单影子由组件自己按值装配，分组与条目行尾由作者手写结构时自己摆。 */
+/** anatomy 里不进标准结构的部件：表单影子由组件自己按值装配，分组（连同组名与分组全选格）与条目行尾由作者手写结构时自己摆。 */
 export const TRANSFER_STRUCTURE_OMITS = [
   'hidden-input',
   'group',
   'group-label',
+  'group-select-all-trigger',
   'item-suffix',
 ] as const satisfies readonly TransferPart[]
 

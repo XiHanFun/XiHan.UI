@@ -79330,6 +79330,10 @@
               "name": "group-label"
             },
             {
+              "description": "本组的分组全选格，须是原生 button、放在 group 中，组名（group-label）写在它里面；三态经 aria-checked 上报，不进 Tab 序列",
+              "name": "group-select-all-trigger"
+            },
+            {
               "description": "role=option 条目，须自带 value 属性标识身份；禁用写在 collection 中，不写在节点上",
               "name": "item"
             },

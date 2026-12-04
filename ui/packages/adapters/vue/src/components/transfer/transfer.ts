@@ -313,6 +313,16 @@ export const XhTransferGroupLabel = defineComponent({
   },
 })
 
+export const XhTransferGroupSelectAllTrigger = defineComponent({
+  name: 'XhTransferGroupSelectAllTrigger',
+  setup(_, { slots }) {
+    const ctx = useTransferContext()
+    const { group } = useTransferGroupContext()
+    // 用原生 button，激活与禁用交给平台；组名（XhTransferGroupLabel）写在它里面
+    return () => h('button', ctx.api.value.getGroupSelectAllTriggerProps(group.value), slots.default?.())
+  },
+})
+
 export const XhTransferItem = defineComponent({
   name: 'XhTransferItem',
   props: {
@@ -442,6 +452,7 @@ function renderDefaultStructure(api: TransferApi): VNode[] {
 export type XhTransferEmptyProps = PropsOf<typeof XhTransferEmpty>
 export type XhTransferGroupProps = PropsOf<typeof XhTransferGroup>
 export type XhTransferGroupLabelProps = PropsOf<typeof XhTransferGroupLabel>
+export type XhTransferGroupSelectAllTriggerProps = PropsOf<typeof XhTransferGroupSelectAllTrigger>
 export type XhTransferItemProps = PropsOf<typeof XhTransferItem>
 export type XhTransferItemCheckboxProps = PropsOf<typeof XhTransferItemCheckbox>
 export type XhTransferItemDescriptionProps = PropsOf<typeof XhTransferItemDescription>

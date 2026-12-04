@@ -1556,6 +1556,7 @@ export {
   XhTransferEmpty,
   XhTransferGroup,
   XhTransferGroupLabel,
+  XhTransferGroupSelectAllTrigger,
   XhTransferItem,
   XhTransferItemCheckbox,
   XhTransferItemDescription,
@@ -1574,7 +1575,7 @@ export {
   XhTransferToSourceTrigger,
   XhTransferToTargetTrigger,
 } from './components/transfer/transfer'
-export type { TransferPanelSlotProps, TransferRootSlotProps, XhTransferEmptyProps, XhTransferGroupLabelProps, XhTransferGroupProps, XhTransferItemCheckboxProps, XhTransferItemDescriptionProps, XhTransferItemProps, XhTransferItemSuffixProps, XhTransferItemTextProps, XhTransferListProps, XhTransferLoadingProps, XhTransferPanelCountProps, XhTransferPanelHeaderProps, XhTransferPanelTitleProps, XhTransferRootProps, XhTransferSearchProps, XhTransferSelectAllTriggerProps, XhTransferSourcePanelProps, XhTransferTargetPanelProps, XhTransferToSourceTriggerProps, XhTransferToTargetTriggerProps } from './components/transfer/transfer'
+export type { TransferPanelSlotProps, TransferRootSlotProps, XhTransferEmptyProps, XhTransferGroupLabelProps, XhTransferGroupProps, XhTransferGroupSelectAllTriggerProps, XhTransferItemCheckboxProps, XhTransferItemDescriptionProps, XhTransferItemProps, XhTransferItemSuffixProps, XhTransferItemTextProps, XhTransferListProps, XhTransferLoadingProps, XhTransferPanelCountProps, XhTransferPanelHeaderProps, XhTransferPanelTitleProps, XhTransferRootProps, XhTransferSearchProps, XhTransferSelectAllTriggerProps, XhTransferSourcePanelProps, XhTransferTargetPanelProps, XhTransferToSourceTriggerProps, XhTransferToTargetTriggerProps } from './components/transfer/transfer'
 export { useTransfer } from './components/transfer/use-transfer'
 export type { TransferContext } from './components/transfer/use-transfer'
 export {

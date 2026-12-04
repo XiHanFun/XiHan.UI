@@ -26,6 +26,7 @@ import {
   transferCheckedValues,
   transferCheckState,
   transferClampPage,
+  transferGroupItems,
   transferIsCheckable,
   transferOperableValues,
   transferPageCount,
@@ -92,6 +93,9 @@ export function connectTransfer<T extends PropTypes>(
   const operable = bySide(side => transferOperableValues(filtered[side]))
   const checked = bySide(side => transferCheckedValues(operable[side], selection))
   const checkStates = bySide<TransferCheckState>(side => transferCheckState(operable[side], selection))
+  /** 某一侧某一组的可操作值：组员按条目的 group 认，可操作口径与整侧相同（分页不影响）。 */
+  const groupOperable = (side: TransferSide, group: string): string[] =>
+    transferOperableValues(transferGroupItems(filtered[side], group))
 
   const selectable = bySide(side => transferIsCheckable(side, oneWay))
   // 只读与禁用都改不了勾选、也搬不动，区别在于禁用连键盘入口都收走
@@ -246,6 +250,7 @@ export function connectTransfer<T extends PropTypes>(
     setPage: (side, page) => send({ type: 'PAGE.SET', side, page }),
     checkedValues: side => checked[side],
     checkState: side => checkStates[side],
+    groupCheckState: (side, group) => transferCheckState(groupOperable(side, group), selection),
     query: side => queries[side],
     canMove,
     isChecked,
@@ -255,6 +260,7 @@ export function connectTransfer<T extends PropTypes>(
     setQuery: (side, next) => send({ type: 'SEARCH.SET', side, query: next }),
     toggle: (v, options) => send({ type: 'ITEM.TOGGLE', value: v, extend: options?.extend }),
     toggleAll: side => send({ type: 'SIDE.TOGGLE_ALL', side }),
+    toggleGroup: (side, group) => send({ type: 'GROUP.TOGGLE_ALL', side, group }),
     move: to => send({ type: 'ITEMS.MOVE', to }),
 
     getHiddenInputProps: input => input
@@ -380,6 +386,18 @@ export function connectTransfer<T extends PropTypes>(
         const key = event.key
         const command = event.ctrlKey || event.metaKey
 
+        // Ctrl/Cmd + Shift + A 全选焦点条目所在的组，再按一次取消；焦点条目不属于任何组时放行给页面
+        if (command && !event.altKey && event.shiftKey && (key === 'a' || key === 'A')) {
+          const focused = focusedValue[side]
+          const group = focused == null ? undefined : index.get(focused)?.group
+          if (group == null || !editable[side])
+            return
+          event.preventDefault()
+          if (event.repeat)
+            return
+          send({ type: 'GROUP.TOGGLE_ALL', side, group })
+          return
+        }
         // Ctrl/Cmd + A 全选本侧可操作条目，再按一次取消
         if (command && !event.altKey && (key === 'a' || key === 'A')) {
           if (!editable[side])
@@ -548,6 +566,54 @@ export function connectTransfer<T extends PropTypes>(
       'data-side': group.side,
       'data-disabled': dataAttr(disabled),
     }),
+
+    /**
+     * 分组全选格：与整侧全选格同一副按钮（原生 button + role=checkbox，三态经 aria-checked 上报），
+     * 只把可操作集合收窄到这一组。组名写在它里面，可及名经 aria-labelledby 取组名、不连带作者塞进来的副文本。
+     * 它长在 listbox 里：进了 Tab 序列，每一侧列表就不再只占一个 Tab 位，所以退出 Tab 序列、按下不抢焦点，
+     * 焦点留在条目上、roving 锚点不丢；键盘由列表上的 Ctrl+Shift+A 承担
+     */
+    getGroupSelectAllTriggerProps: (group) => {
+      const groupValues = groupOperable(group.side, group.value)
+      const state = transferCheckState(groupValues, selection)
+      const off = !editable[group.side] || groupValues.length === 0
+      const nativeOff = nativeDisabled || readOnly || !selectable[group.side] || groupValues.length === 0
+      const pressHandlers = press(`group-select-all:${group.side}:${group.value}`, off)
+      return normalize.button({
+        ...parts['group-select-all-trigger'].attrs,
+        ...pressHandlers,
+        'type': 'button',
+        'role': 'checkbox',
+        // 「方框 + 组名」的整行命中区：接 Action Control text 档、ghost 形态，悬停 / 按下 / 禁用面由家族给，
+        // 按下只换面不缩放；方框与勾、半选杠的画法与整侧全选格同一份
+        'data-xh-action-control': '',
+        'data-xh-action-profile': 'text',
+        'data-xh-action-variant': 'ghost',
+        'data-xh-action-display': 'always',
+        'data-xh-action-size': 'xs',
+        'tabindex': -1,
+        'aria-checked': state === 'checked' ? 'true' : state === 'indeterminate' ? 'mixed' : 'false',
+        'aria-labelledby': groupLabelId(group),
+        'aria-controls': listId[group.side],
+        'disabled': nativeOff || undefined,
+        'data-side': group.side,
+        'data-state': state,
+        'data-xh-check-mark': state,
+        'data-xh-check-mark-profile': 'row',
+        'data-disabled': dataAttr(off),
+        // 主键按下不抢焦点；按压通道照常记下这一下
+        'onPointerDown': (event: PointerEvent) => {
+          if (event.button === 0)
+            event.preventDefault()
+          pressHandlers.onPointerDown(event)
+        },
+        'onClick': () => {
+          if (off)
+            return
+          send({ type: 'GROUP.TOGGLE_ALL', side: group.side, group: group.value })
+        },
+      })
+    },
 
     getItemProps: (item) => {
       const shown = isShown(item)

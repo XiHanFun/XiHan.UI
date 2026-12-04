@@ -12,7 +12,7 @@ import type { CollectionVirtualizer } from '../virtualizer'
  */
 export type TransferSide = 'source' | 'target'
 
-/** 一侧的整体勾选态：全选 / 半选 / 未勾选。select-all-trigger 的 aria-checked 由它翻译。 */
+/** 一侧或一组的整体勾选态：全选 / 半选 / 未勾选。select-all-trigger 与 group-select-all-trigger 的 aria-checked 由它翻译。 */
 export type TransferCheckState = 'checked' | 'indeterminate' | 'unchecked'
 
 /**
@@ -38,6 +38,11 @@ export interface TransferItem {
    * 一句话能说清的写进 label。
    */
   description?: string
+  /**
+   * 所属分组，与 group 部件的 value 对应。分组全选按它认组员：组内这一侧可见且未禁用的条目才算，
+   * 条目搬到另一侧仍属于同名分组。不写即不属于任何分组，分组全选格与 Ctrl+Shift+A 都够不着它。
+   */
+  group?: string
 }
 
 /**
@@ -91,6 +96,7 @@ export type TransferPressedKey
     | 'to-source'
     | `item:${string}`
     | `select-all:${TransferSide}`
+    | `group-select-all:${TransferSide}:${string}`
 
 export interface TransferSchema extends MachineSchema {
   props: {
@@ -196,6 +202,8 @@ export interface TransferSchema extends MachineSchema {
     | { type: 'ITEM.TOGGLE', value: string, extend?: boolean }
     /** 全选 / 取消全选某一侧（只影响该侧可见且未禁用的条目）。 */
     | { type: 'SIDE.TOGGLE_ALL', side: TransferSide }
+    /** 全选 / 取消全选某一侧的某一组（只影响组内该侧可见且未禁用的条目）。 */
+    | { type: 'GROUP.TOGGLE_ALL', side: TransferSide, group: string }
     /** 把对面勾选的条目移到 to 侧。 */
     | { type: 'ITEMS.MOVE', to: TransferSide }
     | { type: 'LIST.TRACKED' }
@@ -220,6 +228,7 @@ export interface TransferSchema extends MachineSchema {
     | 'setSelection'
     | 'toggleItem'
     | 'toggleAll'
+    | 'toggleGroup'
     | 'moveItems'
     | 'setQuery'
     | 'setPage'
@@ -263,6 +272,8 @@ export interface TransferApi<T extends PropTypes = PropTypes> {
   /** 某一侧当前实际勾选的值（只计分侧 + 搜索之后未禁用的条目，与三态、移动同一口径；分页不影响）。 */
   checkedValues: (side: TransferSide) => string[]
   checkState: (side: TransferSide) => TransferCheckState
+  /** 某一侧某一组的勾选态，与该组的分组全选格同一口径（组内分侧 + 搜索之后未禁用的条目；分页不影响）。 */
+  groupCheckState: (side: TransferSide, group: string) => TransferCheckState
   query: (side: TransferSide) => string
   /** 向 to 侧移动当前是否可行：对面有勾选的可操作条目，且该路径未被 oneWay 关闭。 */
   canMove: (to: TransferSide) => boolean
@@ -274,6 +285,8 @@ export interface TransferApi<T extends PropTypes = PropTypes> {
   /** 切换某一项的勾选。extend 为真时选中锚点到该项的范围（同侧才成立）。 */
   toggle: (value: string, options?: { extend?: boolean }) => void
   toggleAll: (side: TransferSide) => void
+  /** 全选 / 取消全选某一侧的某一组；组员按条目的 group 认。 */
+  toggleGroup: (side: TransferSide, group: string) => void
   /** 程序化移动；焦点安排不在这里处理，那需要知道触发的节点。 */
   move: (to: TransferSide) => void
   getRootProps: () => T['element']
@@ -294,6 +307,11 @@ export interface TransferApi<T extends PropTypes = PropTypes> {
   getGroupProps: (props: TransferGroupProps) => T['element']
   /** 分组标题：不是选项、不进入导航，只作为本组的可及名。 */
   getGroupLabelProps: (props: TransferGroupProps) => T['element']
+  /**
+   * 分组全选格：本组的三态勾选钮，组名（group-label）写在它里面，方框与组名合成一个命中区。
+   * 它在列表里、不进 Tab 序列，按下不抢焦点；键盘由列表上的 Ctrl+Shift+A 切换焦点条目所在的组。
+   */
+  getGroupSelectAllTriggerProps: (props: TransferGroupProps) => T['button']
   getItemProps: (props: TransferItemProps) => T['element']
   getItemTextProps: (props: TransferItemProps) => T['element']
   getItemDescriptionProps: (props: TransferItemProps) => T['element']

@@ -10,6 +10,7 @@ import { sameArray as sameValues, uniqueArray as unique } from '../shared/collec
 import {
   transferCheckedValues,
   transferClampPage,
+  transferGroupItems,
   transferIsCheckable,
   transferMove,
   transferOperableValues,
@@ -51,6 +52,11 @@ type SetParams = Pick<Params<TransferSchema>, 'prop' | 'context'>
  */
 function operableOn(params: SetParams, side: TransferSide): string[] {
   return transferOperableValues(filteredOn(params, side))
+}
+
+/** 某一侧某一组此刻可操作的值：组员按条目的 group 认，可操作口径与整侧相同。 */
+function groupOperableOn(params: SetParams, side: TransferSide, group: string): string[] {
+  return transferOperableValues(transferGroupItems(filteredOn(params, side), group))
 }
 
 /** 某一侧分侧 + 搜索之后的全部条目（不分页）。 */
@@ -149,6 +155,7 @@ export const transferMachine = createMachine({
         'SELECTION.SET': { actions: ['setSelection'] },
         'ITEM.TOGGLE': { actions: ['toggleItem'] },
         'SIDE.TOGGLE_ALL': { actions: ['toggleAll'] },
+        'GROUP.TOGGLE_ALL': { actions: ['toggleGroup'] },
         'ITEMS.MOVE': { actions: ['moveItems'] },
         'LIST.TRACKED': { actions: ['markListTracked'] },
         'SEARCH.SET': { actions: ['setQuery'] },
@@ -299,6 +306,16 @@ export const transferMachine = createMachine({
         if (!transferIsCheckable(e.side, prop('oneWay')))
           return
         context.set('selection', transferToggleAll(operableOn({ prop, context }, e.side), context.get('selection')))
+      },
+
+      // 与整侧全选同一副闸门，只把可操作集合收窄到这一组
+      toggleGroup: ({ prop, context, event }) => {
+        const e = event.current()
+        if (e.type !== 'GROUP.TOGGLE_ALL' || locked(prop))
+          return
+        if (!transferIsCheckable(e.side, prop('oneWay')))
+          return
+        context.set('selection', transferToggleAll(groupOperableOn({ prop, context }, e.side, e.group), context.get('selection')))
       },
 
       /**

@@ -355,6 +355,18 @@ export function XhTransferGroupLabel({ children, ...rest }: XhTransferGroupLabel
   return <span {...mergeReactProps(ctx.api.getGroupLabelProps(group), rest)}>{children}</span>
 }
 
+export interface XhTransferGroupSelectAllTriggerProps extends ComponentPropsWithRef<'button'> {}
+/** 使用原生 button，激活与禁用交给平台；组名（XhTransferGroupLabel）写在它里面。 */
+export function XhTransferGroupSelectAllTrigger({ children, ...rest }: XhTransferGroupSelectAllTriggerProps): ReactNode {
+  const ctx = useTransferContext()
+  const group = useTransferGroupContext()
+  return (
+    <button {...mergeReactProps(ctx.api.getGroupSelectAllTriggerProps(group), rest)}>
+      {children}
+    </button>
+  )
+}
+
 /** 本条目持有焦点时，value 变更重新报告焦点条目，卸载时上报本侧列表失焦。 */
 function useItemFocusReport(
   service: Service<TransferSchema>,

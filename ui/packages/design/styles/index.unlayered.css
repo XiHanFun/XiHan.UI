@@ -50508,6 +50508,15 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   margin-block-start: var(--xh-transfer-group-spacing, var(--xh-space-1_5));
 }
 
+/* 有组首的分组像树的子级一样缩进一级：缩进量是方框加方框到文字的间距，组员的方框正好落在组名底下；
+   方框尺与间距被覆盖时缩进跟着走 */
+.xh-scope-transfer[data-part='group']:has([data-part='group-select-all-trigger'], [data-part='group-label']) .xh-scope-transfer[data-part='item'] {
+  padding-inline-start: calc(
+    var(--xh-transfer-item-px, var(--xh-_transfer-px)) + var(--xh-transfer-checkbox-size, var(--xh-_transfer-box)) +
+      var(--xh-transfer-item-gap, var(--xh-_transfer-gap))
+  );
+}
+
 /* 分组标题不是选项、进不了导航，画成小号次要文字，
    内缩与条目对齐（同一个 padding-inline），标题与条目文字才在一条竖线上 */
 .xh-scope-transfer[data-part='group-label'] {
@@ -50581,10 +50590,11 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   text-overflow: ellipsis;
 }
 
-/* 条目的勾选格与全选格共用同一套盒子，并成一条规则写：分开写迟早只改到一半，
-   两个方框就此走形。全选格没有对应的角色节点（它自己就是按钮），由伪元素补出来 */
+/* 条目的勾选格、全选格与分组全选格共用同一套盒子，并成一条规则写：分开写迟早只改到一半，
+   几个方框就此走形。两种全选格没有对应的角色节点（它们自己就是按钮），由伪元素补出来 */
 .xh-scope-transfer[data-part='item-checkbox'],
-.xh-scope-transfer[data-part='select-all-trigger']::before {
+.xh-scope-transfer[data-part='select-all-trigger']::before,
+.xh-scope-transfer[data-part='group-select-all-trigger']::before {
   /* 方框里的勾按边长的比例取尺（与 Checkbox 同一比例），不吃家族按档下发的行内字形尺 */
   --xh-icon-size: calc(var(--xh-transfer-checkbox-size, var(--xh-_transfer-box)) * 0.75);
 
@@ -50607,13 +50617,15 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 
 /* content 只能给伪元素，绝不能并进上面那条：content 落在普通元素上会顶掉它的全部子节点，
    item-checkbox 里作者写的图标就此消失 */
-.xh-scope-transfer[data-part='select-all-trigger']::before {
+.xh-scope-transfer[data-part='select-all-trigger']::before,
+.xh-scope-transfer[data-part='group-select-all-trigger']::before {
   content: '';
 }
 
 /* 勾中即填色。全选格三态里 all 与 some 都算"有值"，与条目共用同一副填色 */
 .xh-scope-transfer[data-part='item-checkbox'][data-state='checked'],
-.xh-scope-transfer[data-part='select-all-trigger']:is([data-state='checked'], [data-state='indeterminate'])::before {
+.xh-scope-transfer[data-part='select-all-trigger']:is([data-state='checked'], [data-state='indeterminate'])::before,
+.xh-scope-transfer[data-part='group-select-all-trigger']:is([data-state='checked'], [data-state='indeterminate'])::before {
   border-color: var(--xh-transfer-checkbox-border-checked, var(--xh-_transfer-accent));
   background: var(--xh-transfer-checkbox-bg-checked, var(--xh-_transfer-accent));
 }
@@ -50633,7 +50645,8 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
 @media (hover: hover) {
   .xh-scope-transfer[data-part='item']:not([aria-disabled='true'], [data-disabled]):hover
     .xh-scope-transfer[data-part='item-checkbox'][data-state='unchecked']:not([data-disabled]),
-  .xh-scope-transfer[data-part='select-all-trigger']:not([data-disabled]):not([data-state='checked']):not([data-state='indeterminate']):hover::before {
+  .xh-scope-transfer[data-part='select-all-trigger']:not([data-disabled]):not([data-state='checked']):not([data-state='indeterminate']):hover::before,
+  .xh-scope-transfer[data-part='group-select-all-trigger']:not([data-disabled]):not([data-state='checked']):not([data-state='indeterminate']):hover::before {
     border-color: var(--xh-transfer-checkbox-border-hover, var(--xh-border-control-hover));
   }
 }
@@ -50643,12 +50656,12 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   background: var(--xh-transfer-checkbox-bg-disabled, var(--xh-bg-subtle));
 }
 
-/* 全选格是原生按钮（三态经 aria-checked 上报，激活由平台负责），禁用同时打原生 disabled 与 data-disabled。
-   它是「方框 + 文案」的整行命中区：接 Action Control text 档、ghost 形态，悬停 / 按下 / 禁用面与过渡由家族给
+/* 两种全选格都是原生按钮（三态经 aria-checked 上报，激活由平台负责），禁用同时打原生 disabled 与 data-disabled。
+   它们是「方框 + 文字」的整行命中区：接 Action Control text 档、ghost 形态，悬停 / 按下 / 禁用面与过渡由家族给
    （白底承载 hover 100 → pressed 200），按下只换面不缩放（--xh-action-scale-pressed: none），勾选回执落在方框上；
-   盒随内容收宽、高度取 xs 档的 24px 命中地板（方框 16px 居中其间），text 档的内距与最小宽度归零。
-   position 是给叠在方框上的那颗字形 ::after 当定位基准 */
-.xh-scope-transfer[data-part='select-all-trigger'] {
+   高度取 xs 档的 24px 命中地板（方框 16px 居中其间），text 档的最小宽度归零 */
+.xh-scope-transfer[data-part='select-all-trigger'],
+.xh-scope-transfer[data-part='group-select-all-trigger'] {
   /* 叠在方框上的那颗字形 ::after 与方框里的勾同一把尺 */
   --xh-icon-size: calc(var(--xh-transfer-checkbox-size, var(--xh-_transfer-box)) * 0.75);
   /* 勾选标记叠在行首方框正中：方框边长与标记色交给配方 */
@@ -50656,23 +50669,54 @@ xh-menu ~ .xh-scope-table[data-part='column-resize-trigger'] {
   --xh-check-mark-fg: var(--xh-transfer-checkbox-fg, var(--xh-_transfer-on-accent));
 
   --xh-action-min-inline-size: 0;
+  --xh-action-bg-hover: var(--xh-transfer-select-all-bg-hover, var(--xh-_action-variant-bg-hover));
+  --xh-action-bg-pressed: var(--xh-transfer-select-all-bg-pressed, var(--xh-_action-variant-bg-pressed));
+  --xh-action-scale-pressed: none;
+
+  justify-content: start;
+}
+
+/* 全选格嵌在面板头里：盒随内容收宽，text 档的内距归零 */
+.xh-scope-transfer[data-part='select-all-trigger'] {
   --xh-action-padding-inline: 0;
   --xh-action-gap: var(--xh-transfer-select-all-gap, var(--xh-control-gap-sm));
   /* 全选格是嵌在面板头里的勾选小块：inset 档圆角（身份表登记） */
   --xh-action-radius: var(--xh-transfer-select-all-radius, var(--xh-shape-inset));
-  --xh-action-bg-hover: var(--xh-transfer-select-all-bg-hover, var(--xh-_action-variant-bg-hover));
-  --xh-action-bg-pressed: var(--xh-transfer-select-all-bg-pressed, var(--xh-_action-variant-bg-pressed));
   --xh-action-fg-rest: var(--xh-transfer-select-all-fg, var(--xh-fg-muted));
   --xh-action-fg-hover: var(--xh-transfer-select-all-fg, var(--xh-fg-muted));
   --xh-action-fg-pressed: var(--xh-transfer-select-all-fg, var(--xh-fg-muted));
   --xh-action-fg-focus-visible: var(--xh-transfer-select-all-fg, var(--xh-fg-muted));
   --xh-action-font-size: var(--xh-transfer-select-all-font-size, var(--xh-text-caption-size));
-  --xh-action-scale-pressed: none;
 
   flex: none;
-  justify-content: start;
   padding: 0;
   font-weight: var(--xh-font-weight-medium);
+}
+
+/* 分组全选格横贯组首整行，组名写在它里面、字色字号归组名自己。内缩、方框到文字的间距与圆角取条目那三支槽：
+   方框与条目的勾选框、组名与条目文字各在一条竖线上，覆盖条目的内缩时组首跟着走；
+   动作控件带一道透明描边、条目没有，行内方向撤掉这道描边才对得齐（描边按设备像素取整，减宽对不准） */
+.xh-scope-transfer[data-part='group-select-all-trigger'] {
+  --xh-action-padding-inline: var(--xh-transfer-item-px, var(--xh-_transfer-px));
+  --xh-action-gap: var(--xh-transfer-item-gap, var(--xh-_transfer-gap));
+  --xh-action-radius: var(--xh-transfer-item-radius, var(--xh-shape-inset));
+
+  align-self: stretch;
+  min-inline-size: 0;
+  border-inline-width: 0;
+}
+
+/* 勾选标记配方按「方框贴着行首」把标记内推半个差；组首的方框前还有一段条目内缩，内推量加上它。
+   标记边长是方框的 0.75（见上面的 --xh-icon-size），半个差即方框的 0.125 */
+.xh-scope-transfer[data-part='group-select-all-trigger']::after {
+  margin-inline-start: calc(
+    var(--xh-transfer-item-px, var(--xh-_transfer-px)) + var(--xh-transfer-checkbox-size, var(--xh-_transfer-box)) * 0.125
+  );
+}
+
+/* 组名写在分组全选格里时，内缩与命中区都归这一行，组名自己的内边距归零 */
+.xh-scope-transfer[data-part='group-select-all-trigger'] .xh-scope-transfer[data-part='group-label'] {
+  padding: 0;
 }
 
 /* 两颗搬运钮是只有字形的离散动作钮：接 Action Control 的 icon 档、subtle 形态（淡底、无边，

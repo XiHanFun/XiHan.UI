@@ -710,6 +710,9 @@
     "group-list": [
       "side-nav"
     ],
+    "group-select-all-trigger": [
+      "transfer"
+    ],
     "guide": [
       "signature-pad"
     ],
