@@ -1,0 +1,1 @@
+import{aP as e,oP as t}from"./theme.CRd_AMCz.js";import{t as n}from"./react.CbNV8_UV.js";import{t as r}from"./layout-effect.C5FjdHgx.js";var i=n();function a(n){let[a,o]=(0,i.useState)(!1);return r(()=>{let r=n?.current;if(!r)return;o(e(r));let i=t(r,o);return()=>i.dispose()},[n]),a}export{a as t};

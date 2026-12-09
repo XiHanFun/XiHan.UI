@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.DRrn0GJI.js";import{la as i}from"./theme.CRd_AMCz.js";var a=n({__name:`08-collection`,setup(n){let a=[{title:`填写地址`,description:`收货人与联系方式`},{title:`选择支付`,description:`支付方式与优惠`},{title:`确认订单`,description:`核对金额`}];return(n,o)=>(r(),t(e(i),{collection:a,"default-value":1}))}});export{a as default};

@@ -1,0 +1,1 @@
+import{n as e,s as t}from"./dist.A2w1Xe4H.js";var n=e();function r(e,t={}){return n.withNotificationSound(e,t)}var i=new WeakMap,a={mounted(e,r){let a={options:t(r.value),detach:(()=>{})};a.detach=n.bindSoundPress(e,()=>a.options),i.set(e,a)},updated(e,n){let r=i.get(e);r&&(r.options=t(n.value))},unmounted(e){i.get(e)?.detach(),i.delete(e)}};export{r as n,a as t};

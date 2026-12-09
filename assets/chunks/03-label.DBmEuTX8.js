@@ -1,0 +1,1 @@
+import{at as e}from"./theme.CRd_AMCz.js";import{n as t}from"./normalize-props.s-E9xiuS.js";import{t as n}from"./icon.CLEuS-rE.js";var r=t();function i(){return(0,r.jsx)(n,{icon:e,label:`关闭`})}export{i as default};

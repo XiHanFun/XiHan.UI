@@ -1,0 +1,1 @@
+import{i as e}from"./define.DTNJNl9x.js";export{e as n};
