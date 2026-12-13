@@ -1,5 +1,16 @@
 # @xihan-ui/react
 
+## 6.1.1
+
+### Patch Changes
+
+- Updated dependencies [d9cd717]
+  - @xihan-ui/headless@6.1.1
+  - @xihan-ui/core@6.1.1
+  - @xihan-ui/expression@6.1.1
+  - @xihan-ui/pointer@6.1.1
+  - @xihan-ui/position@6.1.1
+
 ## 6.1.0
 
 ### Minor Changes

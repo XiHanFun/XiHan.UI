@@ -1,5 +1,12 @@
 # @xihan-ui/backgrounds
 
+## 6.1.1
+
+### Patch Changes
+
+- @xihan-ui/core@6.1.1
+  - @xihan-ui/motion@6.1.1
+
 ## 6.1.0
 
 ### Patch Changes

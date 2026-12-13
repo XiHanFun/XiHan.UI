@@ -1,5 +1,11 @@
 # @xihan-ui/styles
 
+## 6.1.1
+
+### Patch Changes
+
+- @xihan-ui/tokens@6.1.1
+
 ## 6.1.0
 
 ### Minor Changes
