@@ -1,0 +1,1 @@
+import{tb as e}from"./theme.186GtnAe.js";import{i as t,n,t as r}from"./normalize-props.CW4yMcLI.js";import{r as i}from"./config.CZReR7jN.js";var a=n();function o({focusable:n,children:o,...s}){let c=i(`visually-hidden`,{focusable:n}),l=e({focusable:c.focusable},r);return(0,a.jsx)(`span`,{...t(l.getRootProps(),s),children:o})}export{o as t};

@@ -1,0 +1,1 @@
+import{n as e}from"./normalize-props.CW4yMcLI.js";import{o as t}from"./radio-group.C2B1V2xF.js";var n=e(),r=[{value:`free`,label:`免费版`},{value:`standard`,label:`标准版`},{value:`pro`,label:`专业版`}];function i(){return(0,n.jsx)(t,{collection:r,defaultValue:`standard`,label:`套餐`,name:`plan`})}export{i as default};
