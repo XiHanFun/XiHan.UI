@@ -16,7 +16,7 @@
 
 ## 开始
 
-- [更新日志 · XiHan.UI](https://ui.docs.xihanfun.com/changelog): 本文件记录 XiHan.UI 各版本的变更。
+- [更新日志 · XiHan.UI](https://ui.docs.xihanfun.com/changelog): 只记录使用者能感知的变更，按 新增 / 调整 / 优化 / 修复 / 移除 排列。
 - [常见问题](https://ui.docs.xihanfun.com/faq): 按「选型 → 安装与样式 → 行为与交互 → 开发与诊断 → 参与开发」分组。
 - [曦寒视图组件](https://ui.docs.xihanfun.com/): 快速 轻量 高效 用心的框架无关 Headless UI 组件库
 - [安装与接入](https://ui.docs.xihanfun.com/installation): 本页把 XiHan.UI 接进一个已有项目：选包、装包、在入口引样式、注册组件，再按项目体量选一种样式接法。
