@@ -741,6 +741,32 @@ export const dateRangePickerSuite: ConformanceSuite = {
       ],
     },
     {
+      name: '起止同一天：同一格点两次即两端都落定，照常写值并收起',
+      spec: { apg: APG },
+      props: EMPTY_PROPS,
+      steps: [
+        { kind: 'click', part: 'trigger' },
+        {
+          kind: 'raw',
+          why: '格子是内嵌日历的部件，段位是内嵌分段输入的部件',
+          run: async (ctx) => {
+            await pickDay(ctx, '2024-02-10')
+            await pickDay(ctx, '2024-02-10')
+            expectTexts(ctx.doc, ['2024', '02', '10'], '起点落进第一组', 0)
+            expectTexts(ctx.doc, ['2024', '02', '10'], '终点是同一天，落进第二组', 1)
+            expectRange(ctx.doc, '2024-02-10', '2024-02-10', '两端各自的表单出口')
+          },
+          expect: {
+            parts: { content: { hidden: '' } },
+            events: [
+              { type: 'value-change', detail: { value: ['2024-02-10', '2024-02-10'] } },
+              { type: 'open-change', detail: { open: false, reason: 'selection' } },
+            ],
+          },
+        },
+      ],
+    },
+    {
       name: 'showTime：只点日期时起止按 defaultTime 各补时刻，选完不收起，由确认钮收口',
       spec: { apg: APG },
       fixture: showTimeFixture,

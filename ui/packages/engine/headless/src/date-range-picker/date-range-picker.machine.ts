@@ -57,9 +57,19 @@ function trimTrailingHoles(value: readonly string[]): string[] {
   return out
 }
 
-/** 收口整份写入的区间：空串是占位先丢掉，去重升序后最多两端。 */
+/** 日历把同一天的起止收成一个值，这里拆回两端。 */
+function bothEnds(dates: readonly string[]): string[] {
+  return dates.length === 1 ? [dates[0]!, dates[0]!] : dates.slice(0, 2)
+}
+
+/**
+ * 收口整份写入的区间：空串是占位先丢掉，去重升序后最多两端。
+ * 给了两端却只剩一天时两端都是它：起止同一天也是一段合法的区间。
+ */
 function normalizeRange(next: readonly string[]): string[] {
-  return sortIso(next.filter(v => v !== '')).slice(0, 2)
+  const filled = next.filter(v => v !== '')
+  const dates = sortIso(filled)
+  return filled.length > 1 ? bothEnds(dates) : dates
 }
 
 /** 解析日期（时间）串；写坏的给 null。 */
@@ -177,7 +187,6 @@ export function dateRangePickerDefaultTime(
 
 /**
  * 日历挑出来的日期拼上时刻：每一端先认它原来的时刻，没有再用 defaultTime 那一端，再没有补零点。
- * 日历把同一天的起止收成一个值，这里拆回两端。
  */
 export function dateRangePickerJoinTimes(
   service: Pick<Service<DateRangePickerSchema>, 'prop' | 'context'>,
@@ -185,8 +194,7 @@ export function dateRangePickerJoinTimes(
 ): string[] {
   const current = service.context.get('value')
   const granularity = dateRangePickerTimeGranularity(service)
-  const both = dates.length === 1 ? [dates[0]!, dates[0]!] : dates.slice(0, 2)
-  return both.map((date, i) => {
+  return bothEnds(dates).map((date, i) => {
     const index = i as DateRangePickerEndIndex
     const time = datePickerTimePart(current[index] ?? '') ?? dateRangePickerDefaultTime(service, index)
     return datePickerJoinDateTime(date, time, granularity)
@@ -231,7 +239,7 @@ export function dateRangePickerCalendarProps(service: Service<DateRangePickerSch
     onValueChange: ({ value }) => send({
       type: 'VALUE.SET',
       // showTime 下日期拼上时刻：原来有的留着，没有的按 defaultTime 那一端补
-      value: withTime ? dateRangePickerJoinTimes(service, value) : value,
+      value: withTime ? dateRangePickerJoinTimes(service, value) : bothEnds(value),
       src: 'calendar',
     }),
     onFocusedValueChange: ({ focusedValue }) => send({ type: 'FOCUSED.SET', value: focusedValue }),

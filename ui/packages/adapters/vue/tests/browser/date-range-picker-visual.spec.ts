@@ -331,6 +331,21 @@ describe('浮层里的范围日历', () => {
     expect(part('root').getAttribute('data-state')).toBe('closed')
   })
 
+  it('同一格点两次：起止落在同一天，写值并收起；再展开那一格首尾都在它身上', async () => {
+    await mountPicker()
+    await userEvent.click(part('trigger'))
+    await nextTick()
+    await userEvent.click(trigger('2026-09-07'))
+    await userEvent.click(trigger('2026-09-07'))
+    await nextTick()
+    expect(values).toEqual([['2026-09-07', '2026-09-07']])
+    expect(part('root').getAttribute('data-state')).toBe('closed')
+    await userEvent.click(part('trigger'))
+    await nextTick()
+    expect(cell('2026-09-07').hasAttribute('data-range-start')).toBe(true)
+    expect(cell('2026-09-07').hasAttribute('data-range-end')).toBe(true)
+  })
+
   it('终点点在邻月格上：落的是被点的那一格，不是翻页后压在指针下的另一格', async () => {
     await mountPicker({ closeOnSelect: false })
     await userEvent.click(part('trigger'))

@@ -1441,6 +1441,72 @@ describe('浮层里的标题钻取', () => {
   })
 })
 
+describe('起止同一天也是一段区间', () => {
+  it('日历上同一天点两次：两端都落定，照常收起', () => {
+    const onValueChange = vi.fn()
+    const h = mount({ defaultOpen: true, defaultFocusedValue: '2026-07-15', onValueChange })
+    pickRange(h, '2026-07-10', '2026-07-10')
+    expect(h.value()).toEqual(['2026-07-10', '2026-07-10'])
+    expect(onValueChange).toHaveBeenLastCalledWith({ value: ['2026-07-10', '2026-07-10'] })
+    expect(h.state()).toBe('closed')
+    expect(h.segmentTexts().slice(0, 3)).toEqual(['2026', '07', '10'])
+    expect(h.segmentEndTexts().slice(0, 3)).toEqual(['2026', '07', '10'])
+    expect(h.hiddenInputEnd.value).toBe('2026-07-10')
+  })
+
+  it('落定后那一格既是起点也是终点，接着仍能改挑成多天', () => {
+    const h = mount({ defaultOpen: true, closeOnSelect: false, defaultFocusedValue: '2026-07-15' })
+    pickRange(h, '2026-07-10', '2026-07-10')
+    expect(h.gridcell('2026-07-10').getAttribute('data-range-start')).toBe('')
+    expect(h.gridcell('2026-07-10').getAttribute('data-range-end')).toBe('')
+    expect(h.gridcell('2026-07-11').hasAttribute('data-in-range')).toBe(false)
+    pickRange(h, '2026-07-10', '2026-07-12')
+    expect(h.value()).toEqual(['2026-07-10', '2026-07-12'])
+  })
+
+  it('只改终点那一档：点在起点那一天，终点收到同一天', async () => {
+    const h = mount({ defaultValue: ['2026-07-10', '2026-07-20'] })
+    const segment = h.segmentsEnd()[0]!
+    segment.focus()
+    click(segment)
+    await settle()
+    await tick()
+    click(h.cell('2026-07-10'))
+    expect(h.value()).toEqual(['2026-07-10', '2026-07-10'])
+    expect(h.state()).toBe('closed')
+  })
+
+  it('「今天」这类两端同日的快捷选项：两端都写进去并命中自己', () => {
+    const value = '2026-07-10/2026-07-10'
+    const h = mount({
+      defaultOpen: true,
+      presets: [
+        { value, label: '今天' },
+      ],
+    })
+    ;(h.api().getPresetProps({ value }) as { onClick: () => void }).onClick()
+    expect(h.value()).toEqual(['2026-07-10', '2026-07-10'])
+    expect(h.state()).toBe('closed')
+    expect(h.api().presets[0]!.selected).toBe(true)
+  })
+
+  it('setValue 给了相同的两端照写；只给一端仍只有起点', () => {
+    const h = mount()
+    h.api().setValue(['2026-07-10', '2026-07-10'])
+    expect(h.value()).toEqual(['2026-07-10', '2026-07-10'])
+    h.api().setValue(['2026-07-11'])
+    expect(h.value()).toEqual(['2026-07-11'])
+  })
+
+  it('按月挑：同一个月点两次即那一个月，周期首尾照常给出', () => {
+    const h = mount({ defaultOpen: true, granularity: 'month', defaultFocusedValue: '2026-07-15' })
+    h.api().calendar.select('2026-07-01')
+    h.api().calendar.select('2026-07-01')
+    expect(h.value()).toEqual(['2026-07-01', '2026-07-01'])
+    expect(h.api().periodValue).toMatchObject({ start: '2026-07-01', end: '2026-07-31' })
+  })
+})
+
 describe('快捷选项', () => {
   const pick = (h: Harness, value: string): void => {
     (h.api().getPresetProps({ value }) as { onClick: () => void }).onClick()
