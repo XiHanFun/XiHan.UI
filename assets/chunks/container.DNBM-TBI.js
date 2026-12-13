@@ -1,1 +1,0 @@
-import{VA as e}from"./theme.186GtnAe.js";import{i as t,n,t as r}from"./normalize-props.CW4yMcLI.js";import{r as i}from"./config.CZReR7jN.js";var a=n();function o({maxWidth:n,children:o,...s}){let c=i(`container`,{maxWidth:n}),l=e({maxWidth:c.maxWidth},r);return(0,a.jsx)(`div`,{...t(l.getRootProps(),s),children:o})}export{o as t};

@@ -1,1 +1,0 @@
-import{n as e}from"./normalize-props.CW4yMcLI.js";import{t}from"./kbd.66M8m8Gx.js";var n=e();function r(){return(0,n.jsxs)(`div`,{style:{display:`flex`,alignItems:`center`,gap:`12px`},children:[(0,n.jsx)(t,{keys:[`Escape`]}),(0,n.jsx)(t,{keys:[`Mod`,`K`]})]})}export{r as default};

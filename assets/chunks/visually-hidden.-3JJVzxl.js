@@ -1,0 +1,1 @@
+import{tb as e}from"./theme.C4f-Vo-x.js";import{i as t,n,t as r}from"./normalize-props.C4psiRIu.js";import{r as i}from"./config.ClgumKAm.js";var a=n();function o({focusable:n,children:o,...s}){let c=i(`visually-hidden`,{focusable:n}),l=e({focusable:c.focusable},r);return(0,a.jsx)(`span`,{...t(l.getRootProps(),s),children:o})}export{o as t};
