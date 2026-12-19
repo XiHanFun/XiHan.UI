@@ -7,6 +7,7 @@ import type { PositionResult } from '@xihan-ui/core'
 import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { MentionRange, MentionSchema, MentionTrigger } from './mention.types'
 import { caretClientRect, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
+import { scrollResultsToStart } from '../shared/collection/results-scroll'
 import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { closeReasonOf } from '../shared/overlay/close-reason'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
@@ -186,7 +187,7 @@ export const mentionMachine = createMachine({
        * 开合是算出来的，所以这里发 OPEN / CLOSE 而不是自己改状态——
        * 已经开着时再发 OPEN 是空转，收起态发 CLOSE 同理，两边都不会重复通知。
        */
-      syncTrigger: ({ prop, context, event, send }) => {
+      syncTrigger: ({ prop, context, refs, state, event, send, flush }) => {
         const e = event.current()
         if (e.type !== 'INPUT.CHANGE' && e.type !== 'CARET.SYNC')
           return
@@ -210,7 +211,17 @@ export const mentionMachine = createMachine({
         if (!found || found.index !== dismissed)
           context.set('dismissedIndex', null)
         const next = found && found.index === dismissed ? null : found
+        const previous = context.get('trigger')
         context.set('trigger', next)
+        // 展开着换了查询串或前缀：候选随之换一批，等宿主重渲后列表滚回开头，高亮那条还在就保证它看得见。
+        // 只挪光标、查询串没变的不动，免得把用户滚到的位置拽走
+        if (previous && next && (previous.query !== next.query || previous.prefix !== next.prefix)) {
+          flush(() => {
+            const content = state.get() === 'open' ? refs.get('getContentEl')() : null
+            const highlighted = context.get('highlightedValue')
+            scrollResultsToStart(content, content && visibleItems(content).find(el => itemValue(el) === highlighted))
+          })
+        }
         send(next ? { type: 'OPEN' } : { type: 'CLOSE' })
       },
 

@@ -1294,3 +1294,42 @@ describe('mention 鼠标停着时的高亮', () => {
     expect(m.highlighted()).toBe('poly')
   })
 })
+
+describe('查询串变了之后候选列表回到开头', () => {
+  it('滚下去之后接着打字：滚回第一条', async () => {
+    const m = mount({}, { filterOnQuery: true })
+    type(m.input, '@')
+    await tick()
+    m.content.scrollTop = 120
+    type(m.input, '@l')
+    await tick()
+    expect(m.content.scrollTop).toBe(0)
+  })
+
+  it('高亮那条仍在候选里：回到开头后再把它带进视野，回车插入的就是看得见的那条', async () => {
+    const m = mount()
+    type(m.input, '@')
+    await tick()
+    press(m.input, 'ArrowUp')
+    const highlighted = m.highlighted()!
+    expect(highlighted).toBe('poly')
+    const reveal = vi.fn()
+    m.item(highlighted).scrollIntoView = reveal
+    type(m.input, '@l')
+    await tick()
+    expect(m.highlighted()).toBe(highlighted)
+    expect(reveal).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+  })
+
+  it('查询串没变就不动滚动位置：只挪光标、宿主自己换候选', async () => {
+    const m = mount()
+    type(m.input, '@l x', 2)
+    await tick()
+    m.content.scrollTop = 120
+    moveCaret(m.input, 2)
+    m.setItems(['lilei', 'hanmeimei'])
+    await tick()
+    expect(m.state()).toBe('open')
+    expect(m.content.scrollTop).toBe(120)
+  })
+})
