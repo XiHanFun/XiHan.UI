@@ -591,24 +591,73 @@ describe('连接层：roving tabindex 与焦点', () => {
     expect(h.side('target').list.scrollTop).toBe(80)
   })
 
-  it('虚拟化的一侧搜索之后由虚拟器滚回第一条；一条都没匹配时不滚', async () => {
-    const scrollToIndex = vi.fn()
-    let count = ITEMS.length
-    const bridge = { scrollToIndex, focusIndex: vi.fn(), getRenderedItemRoots: () => [], getViewportElement: () => null }
-    const h = mount({
-      searchable: true,
-      virtualizers: {
-        source: { ...bridge, get count() { return count } },
-      },
+  describe('虚拟化的一侧条数晚一拍才跟上', () => {
+    /** 条数由用例放行的虚拟器：宿主从面板取到新条目、重新渲染之后它才变。 */
+    function mountVirtual() {
+      const scrollToIndex = vi.fn()
+      const focusIndex = vi.fn()
+      let count = ITEMS.length
+      const setCount = (next: number): void => {
+        count = next
+      }
+      const h = mount({
+        searchable: true,
+        virtualizers: {
+          source: {
+            get count() {
+              return count
+            },
+            scrollToIndex,
+            focusIndex,
+            getRenderedItemRoots: () => [],
+            getViewportElement: () => null,
+          },
+        },
+      })
+      return { h, scrollToIndex, focusIndex, setCount }
+    }
+
+    /** 直接调键盘处理器：事件里抛的错会被 DOM 吞成全局错误，断言不到。 */
+    function pressOnList(h: Harness, key: string): void {
+      const props = h.api().getListProps({ side: 'source' }) as { onKeyDown: (event: unknown) => void }
+      const event = new KeyboardEvent('keydown', { key, cancelable: true })
+      Object.defineProperty(event, 'currentTarget', { value: h.side('source').list })
+      props.onKeyDown(event)
+    }
+
+    it('搜索当时不报错，由虚拟器滚回第一条；跟上之后方向键按匹配的那批走', async () => {
+      const { h, scrollToIndex, focusIndex, setCount } = mountVirtual()
+      typeIn(h.side('source').search, 'ch')
+      setCount(1)
+      await vi.waitFor(() => expect(scrollToIndex).toHaveBeenCalledWith(0, { align: 'start' }))
+      pressOnList(h, 'End')
+      expect(focusIndex).toHaveBeenLastCalledWith(0, expect.objectContaining({ align: 'auto' }))
     })
-    count = 1
-    typeIn(h.side('source').search, 'ch')
-    await vi.waitFor(() => expect(scrollToIndex).toHaveBeenCalledTimes(1))
-    expect(scrollToIndex).toHaveBeenLastCalledWith(0, { align: 'start' })
-    count = 0
-    typeIn(h.side('source').search, 'zzz')
-    await new Promise(resolve => setTimeout(resolve, 0))
-    expect(scrollToIndex).toHaveBeenCalledTimes(1)
+
+    it('一条都没匹配时不滚', async () => {
+      const { h, scrollToIndex, setCount } = mountVirtual()
+      typeIn(h.side('source').search, 'zzz')
+      setCount(0)
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(scrollToIndex).not.toHaveBeenCalled()
+    })
+
+    it('搬运当时不报错，跟上之后方向键按剩下的走', () => {
+      const { h, focusIndex, setCount } = mountVirtual()
+      click(h.item('source', 'apple'))
+      click(h.toTarget)
+      expect(h.value()).toEqual(['apple'])
+      setCount(ITEMS.length - 1)
+      pressOnList(h, 'End')
+      expect(focusIndex).toHaveBeenLastCalledWith(ITEMS.length - 2, expect.objectContaining({ align: 'auto' }))
+    })
+
+    it('条数一直没跟上就是接错了：按方向键时报错，不把焦点送到别的条目', () => {
+      const { h, focusIndex } = mountVirtual()
+      typeIn(h.side('source').search, 'ch')
+      expect(() => pressOnList(h, 'End')).toThrow(RangeError)
+      expect(focusIndex).not.toHaveBeenCalled()
+    })
   })
 
   it('方向键不跨侧：左栏走到尽头也不会跑到右栏去', () => {

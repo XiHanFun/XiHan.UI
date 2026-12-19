@@ -15,7 +15,7 @@ import type {
 } from './transfer.types'
 import { contains, dataAttr, focusItem, inlineArrowKeys, isItemDisabled, ITEM_VALUE_ATTR, itemQuerySelector, itemValue, navigateItems, navIntentFromKey, queryItems, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { TRANSFER_EN_US } from '../locale/en-US'
-import { assertCollectionVirtualizer, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
+import { assertVirtualizerCollection, assertVirtualizerCount, virtualCollectionAria, virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
 import { keyedPressProps } from '../shared/press'
@@ -89,8 +89,9 @@ export function connectTransfer<T extends PropTypes>(
   const pages = bySide(side => transferClampPage(context.get(transferPageKey(side)), pageCounts[side]))
   const visible = bySide(side => transferPageItems(filtered[side], pages[side], pageSize))
   const virtualizers = prop('virtualizers') ?? {}
-  assertCollectionVirtualizer('Transfer source', virtualizers.source, visible.source.length, prop('collection') != null)
-  assertCollectionVirtualizer('Transfer target', virtualizers.target, visible.target.length, prop('collection') != null)
+  // 条数不在这里核：虚拟列表嵌在面板里，搜索或搬运之后要等面板渲染完才拿到新条数（见 focusVirtualTarget）
+  assertVirtualizerCollection('Transfer source', virtualizers.source, prop('collection') != null)
+  assertVirtualizerCollection('Transfer target', virtualizers.target, prop('collection') != null)
   const visibleIndex = bySide(side => new Map(visible[side].map((item, index) => [item.value, index])))
   const operable = bySide(side => transferOperableValues(filtered[side]))
   const checked = bySide(side => transferCheckedValues(operable[side], selection))
@@ -208,6 +209,8 @@ export function connectTransfer<T extends PropTypes>(
     // 没有可落的目标，或这一侧并非虚拟化：不动
     if (!target || !virtualizer)
       return null
+    // 到这里面板早已渲染完，条数仍对不上就是接线错了：下标会指到别的条目，直接报错
+    assertVirtualizerCount(`Transfer ${side}`, virtualizer, visible[side].length)
     send({ type: 'ITEM.FOCUS', side, value: target.value })
     virtualizer.focusIndex(target.index, { align: 'auto', selector: itemQuerySelector(transferItemQuery) })
     return target.value

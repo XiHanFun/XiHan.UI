@@ -21,22 +21,31 @@ export interface VirtualCollectionTarget<T> {
   value: string
 }
 
-/** 接线必须同时给完整 collection，并让 Virtualizer.count 与当前语义序列严格一致。 */
+/** 接了虚拟列表就必须同时给完整 collection：只有它知道有哪些条目。 */
+export function assertVirtualizerCollection(component: string, virtualizer: CollectionVirtualizer | undefined, hasCollection: boolean): void {
+  if (virtualizer && !hasCollection)
+    throw new Error(`[xh] ${component} 接入 CollectionVirtualizer 时必须提供 collection`)
+}
+
+/** 虚拟列表报的总数必须等于语义条目数，否则按下标滚动与聚焦会落到别的条目上。 */
+export function assertVirtualizerCount(component: string, virtualizer: CollectionVirtualizer | undefined, count: number): void {
+  if (virtualizer && virtualizer.count !== count)
+    throw new RangeError(`[xh] ${component} 的 CollectionVirtualizer.count 必须等于 ${count}，实际为 ${virtualizer.count}`)
+}
+
+/**
+ * 渲染时一次核完上面两条，给虚拟列表包在组件外面的用：条数由宿主先算好，渲染当时就该对得上。
+ * 虚拟列表嵌在组件里面、条数取自组件算出的条目时（穿梭框的两侧），条数要等组件渲染完才跟上，
+ * 渲染时只核 collection，条数留到按下标滚动与聚焦之前再核。
+ */
 export function assertCollectionVirtualizer(
   component: string,
   virtualizer: CollectionVirtualizer | undefined,
   count: number,
   hasCollection: boolean,
 ): void {
-  // 没接虚拟列表：不用校验
-  if (!virtualizer)
-    return
-  // 虚拟列表要靠完整的 collection 才知道有哪些条目
-  if (!hasCollection)
-    throw new Error(`[xh] ${component} 接入 CollectionVirtualizer 时必须提供 collection`)
-  // 虚拟列表报的总数与语义条目数不一致：报错
-  if (virtualizer.count !== count)
-    throw new RangeError(`[xh] ${component} 的 CollectionVirtualizer.count 必须等于 ${count}，实际为 ${virtualizer.count}`)
+  assertVirtualizerCollection(component, virtualizer, hasCollection)
+  assertVirtualizerCount(component, virtualizer, count)
 }
 
 /** 按完整数据序求方向键目标；禁用项跳过，Home / End 与回绕语义与 DOM 导航一致。 */

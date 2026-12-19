@@ -166,7 +166,7 @@ page-size 让每侧只渲染当前这一页，两侧各翻各的；翻页器用�
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `collection` | `TransferItem[]` |  | 条目全集，元信息的唯一事实源。默认为空。 |
-| `virtualizers` | `Partial<Record<TransferSide, CollectionVirtualizer>>` |  | 两侧各自的虚拟化桥；count 必须等于该侧搜索过滤后的 visibleItems.length。 |
+| `virtualizers` | `Partial<Record<TransferSide, CollectionVirtualizer>>` |  | 两侧各自的虚拟化桥；count 取该侧当前可见条目（visibleItems）的条数，搜索或搬运后随面板渲染更新。 按方向键或焦点进入列表时条数仍对不上会报错。 |
 | `value` | `string[]` |  | 落在 target 侧的值。提供即受控：cell 直读 prop，写入只发 onValueChange 不落内部值。 |
 | `defaultValue` | `string[]` |  |  |
 | `name` | `string` |  | 原生表单字段名；目标侧每个值提交一个同名字段。 |

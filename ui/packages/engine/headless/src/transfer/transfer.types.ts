@@ -102,7 +102,10 @@ export interface TransferSchema extends MachineSchema {
   props: {
     /** 条目全集，元信息的唯一事实源。默认为空。 */
     collection?: TransferItem[]
-    /** 两侧各自的虚拟化桥；count 必须等于该侧搜索过滤后的 visibleItems.length。 */
+    /**
+     * 两侧各自的虚拟化桥；count 取该侧当前可见条目（visibleItems）的条数，搜索或搬运后随面板渲染更新。
+     * 按方向键或焦点进入列表时条数仍对不上会报错。
+     */
     virtualizers?: Partial<Record<TransferSide, CollectionVirtualizer>>
     /**
      * 落在 target 侧的值。提供即受控：cell 直读 prop，写入只发 onValueChange 不落内部值。
