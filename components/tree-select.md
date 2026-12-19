@@ -4136,7 +4136,7 @@ export default function Demo(): ReactNode {
 ### 组合
 
 - 外层放[表单字段](./field)。
-- 大树接[虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。焦点由桥把目标行滚进窗口再交接；窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上。
+- 大树接[虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。焦点由桥把目标行滚进窗口再交接，用滚轮把焦点行滚出窗口时交给树本体，方向键从原来那一行接着走；窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上。
 
 ### 最佳实践
 
@@ -4378,7 +4378,7 @@ export default function Demo(): ReactNode {
 | `getEmptyProps` | `() => T['element']` | 空态占位：放在 content 中、tree 的兄弟。 collection 与手写节点都由连接层按 Headless 空态收放；作者可更换内容，不必自行重新计算。 |
 | `getLoadingProps` | `() => T['element']` | 在途占位：与空态占位同一位置，两者不同时显示：加载期间显示它，空态让位。 collection 与手写节点都由连接层按 Headless 空态收放。 |
 | `getFooterProps` | `() => T['element']` | 浮层底部的操作区：放在 content 中、tree 的兄弟，不进入树的拥有关系，方向键也无法到达。 |
-| `getHiddenInputProps` | `(props?: { value: string }) => T['input']` | 一个选中值的表单影子；不给 value 是必填且没选值时的空值占位，带原生 required。 |
+| `getHiddenInputProps` | `(props?: { value: string }) => T['input']` | 一个选中值的表单影子：按 api.value 逐个调用并生成同名 input，零选中不生成提交项。 不给 value 是必填且没选值时的空值占位，带原生 required。 |
 | `isContentMounted` | `(present: boolean) => boolean` | content 里的树与搜索框此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner、content 与空态、在途两个占位不受它管，一向常驻。 |
 
 ## 无障碍

@@ -1,0 +1,1 @@
+import{n as e}from"./toggle-group.97IxDdRA.js";import{t}from"./react.CoA_Z5ci.js";import{n}from"./normalize-props.Cj6Cnj0r.js";var r=t(),i=n(),a=[{value:`day`,label:`日`},{value:`week`,label:`周`},{value:`month`,label:`月`}];function o(){let[t,n]=r.useState(`week`);return i.jsx(e,{value:t,collection:a,allowEmpty:!1,onValueChange:e=>n(e.value)})}export{o as default};

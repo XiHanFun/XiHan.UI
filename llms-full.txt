@@ -15339,7 +15339,7 @@ typeahead.clear(); // 收起浮层、切换焦点组时丢弃缓冲
 
 ## 悬停意图
 
-`trackHoverIntent(options)` 管「指针进来多久算想打开、离开多久算想关闭」，以及指针从触发器斜着移向浮层时穿过空隙不误关：离开点与浮层近边围成一个安全三角，指针在三角里且没有停滞超过 `closeDelay`，就不报关。返回停止函数。
+`trackHoverIntent(options)` 管「指针进来多久算想打开、离开多久算想关闭」，以及指针从触发器斜着移向浮层时穿过空隙不误关：离开点与浮层近边围成一个安全三角，指针在三角里且没有停滞超过 `closeDelay`，就不报关。返回停止函数；它带一个 `cancelOpen()`，作废已经起头、还没到点的报开：浮层被点击、按键或程序收起时调用，指针刚进触发器时起的那次计时就不会把它又打开。
 
 | 选项 | 缺省 | 说明 |
 | --- | --- | --- |
@@ -23666,10 +23666,10 @@ Web Components 侧不构成额外约束：全部 Light DOM，不使用 shadow DO
 ### 已由门禁保证
 
 六种介质的改名即 major 已有门禁保证。`pnpm gate:surface` 运行的 `check-public-surface`
-以入库基线（`ui/tooling/public-surface.json`，22537 个名字）比对当前状态：
+以入库基线（`ui/tooling/public-surface.json`，22538 个名字）比对当前状态：
 基线中有而当前没有，即为删除或改名，构建失败。新增一律放行，因为新增是 minor。
 
-覆盖：包名与 257 条子入口、12654 个导出名、148 个 `data-scope` 与 1440 条部件配对、
+覆盖：包名与 257 条子入口、12655 个导出名、148 个 `data-scope` 与 1440 条部件配对、
 148 个组件的 2453 个 prop 名、330 种 `data-*`、33 个 `data-state` 取值、806 个令牌、
 5 个 `@layer` 名、4854 个组件覆盖槽、47 个关键帧名、152 个自定义元素及其 attribute 与事件。
 
@@ -26545,7 +26545,7 @@ JSON Schema 的其余规则：
 
 - `$ref` 只认本文档内的 `#` 与 `#/…`（含 `$defs`、`definitions`），外部引用按文本并记一条说明；循环引用在第二次出现时截断。
 - `allOf` 合并各支，后者覆盖同名属性。
-- `oneOf` / `anyOf`：只差一支 `null` 的取另一支并标可空；全是对象的取属性并集；其余取第一支。
+- `oneOf` / `anyOf`：只差一支 `null` 的取另一支并标可空；全是对象的取属性并集，每一支都必填的字段才算必填；其余取第一支。
 - `type` 写成数组时去掉 `null` 并标可空，还剩几种就按文本。
 - 只有 `additionalProperties` / `patternProperties` 的对象不展开；按位置给出元素的数组（`prefixItems`，或 draft-07 的 `items` 数组）取第一项。
 
@@ -62327,7 +62327,7 @@ export default function Demo(): ReactNode {
 | `retryBranch` | `(value: string) => void` | 重新取这个懒分支的直接子项，与失败提示里的重试按钮同一语义。 |
 | `deselect` | `(path: readonly string[]) => void` | 移除一条选中路径，其余保持选中先后。 |
 | `getRootProps` | `() => T['element']` |  |
-| `getHiddenInputProps` | `(props?: { path: readonly string[] }) => T['input']` | 一条完整路径的表单影子；不给 path 是必填且没选值时的空值占位，带原生 required。 |
+| `getHiddenInputProps` | `(props?: { path: readonly string[] }) => T['input']` | 一条完整路径的表单影子：每条路径独立编码，多个值由适配器渲染成重复的同名字段。 不给 path 是必填且没选值时的空值占位，带原生 required。 |
 | `getLabelProps` | `() => T['element']` |  |
 | `getControlProps` | `() => T['element']` |  |
 | `getTriggerProps` | `() => T['button']` |  |
@@ -74633,12 +74633,13 @@ export default function Demo(): ReactNode {
   const virtualizer = document.getElementById("combobox-virtualizer");
   const content = virtualizer.querySelector('[data-xh-part="content"]');
   const cities = Array.from({ length: 1000 }, (_, index) => ({ value: `city-${index + 1}`, label: `城市 ${index + 1}` }));
-  combobox.collection = cities;
+  let filtered = cities;
+  combobox.collection = filtered;
   function render(virtualItems) {
     content.replaceChildren(...virtualItems.map((virtualItem) => {
       const shell = document.createElement("div"); shell.dataset.xhPart = "item"; shell.setAttribute("value", virtualItem.index); shell.style.blockSize = "36px";
-      const option = document.createElement("div"); option.dataset.xhPart = "item"; option.dataset.xhPartOwner = "combobox"; option.setAttribute("value", cities[virtualItem.index].value);
-      const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = cities[virtualItem.index].label;
+      const option = document.createElement("div"); option.dataset.xhPart = "item"; option.dataset.xhPartOwner = "combobox"; option.setAttribute("value", filtered[virtualItem.index].value);
+      const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = filtered[virtualItem.index].label;
       const indicator = document.createElement("span"); indicator.dataset.xhPart = "item-indicator";
       option.append(text, indicator); shell.append(option); return shell;
     }));
@@ -74646,6 +74647,14 @@ export default function Demo(): ReactNode {
   }
   render(virtualizer.virtualItems);
   virtualizer.addEventListener("range-change", event => render(event.detail.virtualItems));
+  combobox.addEventListener("input-value-change", async (event) => {
+    const query = event.detail.inputValue.trim();
+    filtered = cities.filter(city => city.label.includes(query));
+    combobox.collection = filtered;
+    virtualizer.count = filtered.length;
+    await virtualizer.updateComplete;
+    render(virtualizer.virtualItems);
+  });
 </script>
 ```
 
@@ -81981,7 +81990,7 @@ export default function Demo(): ReactNode {
 | `locale` | `string` |  | 决定周首日、月份文案与段位先后（zh-CN 年月日、en-US 月日年）。 未提供时按宿主语言，宿主也没有时按 en-US。 |
 | `timeZone` | `string` |  | 判定今天与格式化文案使用的时区，默认取宿主本地时区。 |
 | `firstDayOfWeek` | `number` |  | 周首日，0 = 星期日 … 6 = 星期六（与日历选择器同一套写法）；不给按 locale。 只改浮层日历的表头、每一行的行首与 Home / End，月份名、星期名与段位先后仍按 locale。 |
-| `multiple` | `boolean` |  | 多选：选中的周期在输入行里排成标签；缺省单选。 |
+| `multiple` | `boolean` |  | 多选：选中的周期在输入行里排成标签；缺省单选。区间选择是另一个组件（日期范围选择器）。 |
 | `maxSelected` | `number` |  | multiple 下最多选几个周期，交给内嵌日历：选满后没选中的格子不可再加选，已选的仍可点掉。 带的日期比它多的快捷选项不可按下。非整数向下取整，小于 1 或不是有限数时不设上限。 |
 | `maxTagCount` | `number` |  | 多选时输入行最多摆几枚标签，其余折进 +N 那一枚；默认 3。 |
 | `isDateUnavailable` | `(value: string) => boolean` |  | 不可用判定，接收 ISO 串。界外与判定为真的日期同等处理。 |
@@ -136683,7 +136692,7 @@ export default function Demo(): ReactNode {
 
 **状态**：`idle` · `open`
 
-**事件**：`TRIGGER.TOGGLE` · `TRIGGER.OPEN` · `TRIGGER.POINTER` · `TRIGGER.FOCUS` · `CLOSE` · `MENUBAR.BLUR` · `VALUE.SET` · `PRESENCE.SET` · `ITEM.FOCUS` · `ITEM.LOST` · `ITEM.SELECT` · `CHECKBOX.VALUE.SET` · `RADIO.VALUE.SET` · `PRESS.START` · `PRESS.END` · `SYNC.OPEN` · `SYNC.CLOSE`
+**事件**：`TRIGGER.TOGGLE` · `TRIGGER.OPEN` · `TRIGGER.POINTER` · `TRIGGER.FOCUS` · `CLOSE` · `MENUBAR.BLUR` · `ITEM.BLUR` · `VALUE.SET` · `PRESENCE.SET` · `ITEM.FOCUS` · `ITEM.LOST` · `ITEM.SELECT` · `CHECKBOX.VALUE.SET` · `RADIO.VALUE.SET` · `PRESS.START` · `PRESS.END` · `SYNC.OPEN` · `SYNC.CLOSE`
 
 **判据**：`hasValue` · `isCurrent` · `shouldAbsorbToggle` · `shouldSwitch` · `canPress` · `keepsMenuOpen`
 
@@ -170747,7 +170756,7 @@ export default function Demo(): ReactNode {
 ### 组合
 
 - 与[表单字段](./field)组合。
-- 长选项列表不写结构时只写 `virtual`：浮层里只铺滚到的那一屏条目，方向键、Home / End 与按字跳转仍跨完整 collection，自绘滚动条跟着视口走；条目按 `estimateSize`（缺省 36）起算、渲出后按实测校正，带副文本的两行条目也对得齐。虚拟化那一块按需加载，没开的选择器不为 Virtualizer 的内核付体积；挂载后立刻展开、或 `lazyMount` 下第一次展开时它还在路上，到了之后焦点照样补进列表。
+- 长选项列表不写结构时只写 `virtual`：浮层里只铺滚到的那一屏条目，方向键、Home / End 与按字跳转仍跨完整 collection，自绘滚动条跟着视口走；条目按 `estimateSize`（缺省 36）起算、渲出后按实测校正，带副文本的两行条目也对得齐。虚拟化那一块按需加载，没开的选择器不为 Virtualizer 的内核付体积；挂载后立刻展开、或 `lazyMount` 下第一次展开时它还在路上，到了之后焦点照样补进列表。用滚轮把焦点所在的条目滚出窗口时，焦点交给列表本体、滚到的位置不动，方向键从原来那一条接着走。
 - 手写结构时照旧把完整 collection 与 [Virtualizer](./virtualizer) 的 `collectionVirtualizer` 同时交给根，浮层内只渲染 `virtualItems`；`virtual` 只管标准结构。
 
 ### 最佳实践
@@ -193956,7 +193965,7 @@ export default function Demo(): ReactNode {
 | `getOverflowTriggerProps` | `() => T['button']` | 标签带之后的「更多」钮，也是「更多」下拉（一张 Menu）的触发器：放不下时露面，放得下时 hidden。 它在 tablist 之外、自占一个 Tab 位，不是方向键走位的一站。适配器按 asChild 的规则把菜单的开合接线合进来， 解剖标记归标签页。 |
 | `getContentProps` | `(props: TabsContentProps) => T['element']` |  |
 | `getTabDragTriggerProps` | `(props: TabsTriggerProps) => T['element']` | 标签拖动把手。触屏路径唯一的入口，不占 Tab 位。 常驻即可：reorderable 关闭或该标签禁用时它声明 data-disabled、也不再让出滚动， 渲染不会出错。按是否可拖动决定是否渲染，会使 DOM 结构随状态变化。 |
-| `getLiveRegionProps` | `() => T['element']` |  |
+| `getLiveRegionProps` | `() => T['element']` | 拖动过程的读屏播报区。视觉隐藏，文本取自 announcement。 它必须在拖动开始之前就在 DOM 上：读屏不播报后插入的节点。 |
 
 ## 无障碍
 
@@ -201722,7 +201731,7 @@ export default function Demo(): ReactNode {
 | `tone` | `Tone` |  | 语气：brand / neutral / success / warning / danger / info，决定聚焦与强调使用哪族颜色。 |
 | `size` | `Size` |  | 尺寸：sm / md / lg。 |
 | `translations` | `Partial<TimeFieldTranslations>` |  | 段位读屏名的覆盖；未提供时取英文语言包里的语义名。 |
-| `onValueChange` | `(details: TimeFieldValueChangeDetails) => void` |  |  |
+| `onValueChange` | `(details: TimeFieldValueChangeDetails) => void` |  | value 变化意图回调；受控时是唯一出口，非受控时随内部写入一并通知。 |
 | `onClear` | `() => void` |  | 用户按清空钮（clear-trigger）清掉了值；先发值变化，再发它。程序化的 clear() 不发。 |
 
 ### 事件
@@ -219870,25 +219879,42 @@ export default function Demo(): ReactNode {
   const items = Array.from({ length: 500 }, (_, index) => ({ value: `permission-${index + 1}`, label: `权限 ${index + 1}` }));
   transfer.collection = items; transfer.value = items.slice(0, 20).map(item => item.value);
   const hosts = { source: document.getElementById("transfer-source-virtualizer"), target: document.getElementById("transfer-target-virtualizer") };
-  function sideItems(side) { const targets = new Set(transfer.value ?? []); return items.filter(item => side === "target" ? targets.has(item.value) : !targets.has(item.value)); }
-  function render(side, virtualItems) {
-    const host = hosts[side]; const visible = sideItems(side); const content = host.querySelector('[data-xh-part="content"]');
-    content.replaceChildren(...virtualItems.map((virtualItem) => {
-      const shell = document.createElement("div"); shell.dataset.xhPart = "item"; shell.setAttribute("value", virtualItem.index); shell.style.blockSize = "36px";
-      const item = document.createElement("div"); item.dataset.xhPart = "item"; item.dataset.xhPartOwner = "transfer"; item.setAttribute("value", visible[virtualItem.index].value);
-      const checkbox = document.createElement("span"); checkbox.dataset.xhPart = "item-checkbox";
-      const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = visible[virtualItem.index].label;
-      item.append(checkbox, text); shell.append(item); return shell;
-    }));
+
+  function createRow({ value, label }) {
+    const shell = document.createElement("div"); shell.dataset.xhPart = "item"; shell.style.blockSize = "36px";
+    const item = document.createElement("div"); item.dataset.xhPart = "item"; item.dataset.xhPartOwner = "transfer"; item.setAttribute("value", value);
+    const checkbox = document.createElement("span"); checkbox.dataset.xhPart = "item-checkbox";
+    const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = label;
+    item.append(checkbox, text); shell.append(item); return shell;
+  }
+
+  // 铺窗口里的条目：哪些条目可见问穿梭框要，分侧与搜索都算好了；同一条目沿用原来的节点，焦点才留得住
+  function render(side) {
+    const host = hosts[side]; const visible = transfer.visibleItems(side); const content = host.querySelector('[data-xh-part="content"]');
+    const kept = new Map([...content.children].map(shell => [shell.firstElementChild.getAttribute("value"), shell]));
+    const rows = host.virtualItems.map(({ index }) => {
+      const shell = kept.get(visible[index].value) ?? createRow(visible[index]);
+      shell.setAttribute("value", index); return shell;
+    });
+    for (const shell of kept.values()) if (!rows.includes(shell)) shell.remove();
+    rows.forEach((shell, at) => { if (content.children[at] !== shell) content.insertBefore(shell, content.children[at] ?? null); });
     host.requestUpdate();
     transfer.virtualizers = { source: hosts.source.collectionVirtualizer, target: hosts.target.collectionVirtualizer };
-    transfer.requestUpdate();
   }
-  for (const side of ["source", "target"]) {
-    const host = hosts[side]; host.count = sideItems(side).length;
-    render(side, host.virtualItems); host.addEventListener("range-change", event => render(side, event.detail.virtualItems));
+
+  // 条目换了一批：先把新的条数交给虚拟滚动，窗口算好再铺
+  async function sync() {
+    for (const side of ["source", "target"]) {
+      hosts[side].count = transfer.visibleItems(side).length;
+      await hosts[side].updateComplete;
+      render(side);
+    }
   }
-  transfer.addEventListener("value-change", event => { transfer.value = event.detail.value; for (const side of ["source", "target"]) { hosts[side].count = sideItems(side).length; hosts[side].requestUpdate(); } });
+
+  transfer.updateComplete.then(sync);
+  for (const side of ["source", "target"]) hosts[side].addEventListener("range-change", () => render(side));
+  transfer.addEventListener("input", sync);
+  transfer.addEventListener("value-change", (event) => { transfer.value = event.detail.value; sync(); });
 </script>
 ```
 
@@ -220241,7 +220267,7 @@ export default function Demo(): ReactNode {
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `collection` | `TransferItem[]` |  | 条目全集，元信息的唯一事实源。默认为空。 |
-| `virtualizers` | `Partial<Record<TransferSide, CollectionVirtualizer>>` |  | 两侧各自的虚拟化桥；count 必须等于该侧搜索过滤后的 visibleItems.length。 |
+| `virtualizers` | `Partial<Record<TransferSide, CollectionVirtualizer>>` |  | 两侧各自的虚拟化桥；count 取该侧当前可见条目（visibleItems）的条数，搜索或搬运后随面板渲染更新。 按方向键或焦点进入列表时条数仍对不上会报错。 |
 | `value` | `string[]` |  | 落在 target 侧的值。提供即受控：cell 直读 prop，写入只发 onValueChange 不落内部值。 |
 | `defaultValue` | `string[]` |  |  |
 | `name` | `string` |  | 原生表单字段名；目标侧每个值提交一个同名字段。 |
@@ -224814,7 +224840,7 @@ export default function Demo(): ReactNode {
 ### 组合
 
 - 外层放[表单字段](./field)。
-- 大树接[虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。焦点由桥把目标行滚进窗口再交接；窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上。
+- 大树接[虚拟列表](./virtualizer)：把展开后的可见行数（`flattenTree(collection, expandedValue)` 的长度）交给它的 `count`，再把它的 `collectionVirtualizer` 回传给 `virtualizer`，展开收起后同步更新 `count`。焦点由桥把目标行滚进窗口再交接，用滚轮把焦点行滚出窗口时交给树本体，方向键从原来那一行接着走；窗口里的行平铺渲染，层级缩进按行的 `level` 由作者补上。
 
 ### 最佳实践
 
@@ -225056,7 +225082,7 @@ export default function Demo(): ReactNode {
 | `getEmptyProps` | `() => T['element']` | 空态占位：放在 content 中、tree 的兄弟。 collection 与手写节点都由连接层按 Headless 空态收放；作者可更换内容，不必自行重新计算。 |
 | `getLoadingProps` | `() => T['element']` | 在途占位：与空态占位同一位置，两者不同时显示：加载期间显示它，空态让位。 collection 与手写节点都由连接层按 Headless 空态收放。 |
 | `getFooterProps` | `() => T['element']` | 浮层底部的操作区：放在 content 中、tree 的兄弟，不进入树的拥有关系，方向键也无法到达。 |
-| `getHiddenInputProps` | `(props?: { value: string }) => T['input']` | 一个选中值的表单影子；不给 value 是必填且没选值时的空值占位，带原生 required。 |
+| `getHiddenInputProps` | `(props?: { value: string }) => T['input']` | 一个选中值的表单影子：按 api.value 逐个调用并生成同名 input，零选中不生成提交项。 不给 value 是必填且没选值时的空值占位，带原生 required。 |
 | `isContentMounted` | `(present: boolean) => boolean` | content 里的树与搜索框此刻该不该挂载。`present` 是适配器的退场闸门：展开中或收起动画还没播完为真。 缺省恒为真；lazyMount 下没展开过为假；unmountOnExit 下闸门落下（退场播完）即为假。 positioner、content 与空态、在途两个占位不受它管，一向常驻。 |
 
 ## 无障碍
@@ -230010,7 +230036,7 @@ export default function Demo(): ReactNode {
 | `getEmptyProps` | `() => T['element']` | 空态占位：放在 root 中、tree 的兄弟（role=tree 只允许拥有 treeitem 与 group）。 提供 collection 时由连接层按条数收放；节点手写时不写 hidden，是否显示由作者决定。 |
 | `getLoadingProps` | `() => T['element']` | 在途占位：与空态占位同一位置，两者不同时显示：加载期间显示它，空态让位。 提供 collection 时由连接层按条数收放；节点手写时只按 loading 收放。 |
 | `getNodeDragTriggerProps` | `(props: TreeNodeProps) => T['element']` | 节点拖动把手。触屏路径唯一的入口，不占 Tab 位。 常驻即可：nodeReorderable 关闭或该节点禁用时它声明 data-disabled、也不再让出滚动， 渲染不会出错。按是否可拖动决定是否渲染，会使 DOM 结构随状态变化。 |
-| `getLiveRegionProps` | `() => T['element']` |  |
+| `getLiveRegionProps` | `() => T['element']` | 拖动过程的读屏播报区。视觉隐藏，文本取自 announcement。 它必须在拖动开始之前就在 DOM 上：读屏不播报后插入的节点。 |
 | `getItemProps` | `(props: TreeNodeProps) => T['element']` |  |
 | `getItemTextProps` | `(props: TreeNodeProps) => T['element']` |  |
 | `getItemDescriptionProps` | `(props: TreeNodeProps) => T['element']` |  |

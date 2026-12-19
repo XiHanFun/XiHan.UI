@@ -1,1 +1,0 @@
-import{n as e}from"./normalize-props.BUySUE2h.js";import{t}from"./button.C32xChB9.js";var n=e();function r(){return(0,n.jsx)(t,{fullWidth:!0,children:`继续`})}export{r as default};

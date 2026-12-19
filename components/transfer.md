@@ -3533,25 +3533,42 @@ export default function Demo(): ReactNode {
   const items = Array.from({ length: 500 }, (_, index) => ({ value: `permission-${index + 1}`, label: `权限 ${index + 1}` }));
   transfer.collection = items; transfer.value = items.slice(0, 20).map(item => item.value);
   const hosts = { source: document.getElementById("transfer-source-virtualizer"), target: document.getElementById("transfer-target-virtualizer") };
-  function sideItems(side) { const targets = new Set(transfer.value ?? []); return items.filter(item => side === "target" ? targets.has(item.value) : !targets.has(item.value)); }
-  function render(side, virtualItems) {
-    const host = hosts[side]; const visible = sideItems(side); const content = host.querySelector('[data-xh-part="content"]');
-    content.replaceChildren(...virtualItems.map((virtualItem) => {
-      const shell = document.createElement("div"); shell.dataset.xhPart = "item"; shell.setAttribute("value", virtualItem.index); shell.style.blockSize = "36px";
-      const item = document.createElement("div"); item.dataset.xhPart = "item"; item.dataset.xhPartOwner = "transfer"; item.setAttribute("value", visible[virtualItem.index].value);
-      const checkbox = document.createElement("span"); checkbox.dataset.xhPart = "item-checkbox";
-      const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = visible[virtualItem.index].label;
-      item.append(checkbox, text); shell.append(item); return shell;
-    }));
+
+  function createRow({ value, label }) {
+    const shell = document.createElement("div"); shell.dataset.xhPart = "item"; shell.style.blockSize = "36px";
+    const item = document.createElement("div"); item.dataset.xhPart = "item"; item.dataset.xhPartOwner = "transfer"; item.setAttribute("value", value);
+    const checkbox = document.createElement("span"); checkbox.dataset.xhPart = "item-checkbox";
+    const text = document.createElement("span"); text.dataset.xhPart = "item-text"; text.textContent = label;
+    item.append(checkbox, text); shell.append(item); return shell;
+  }
+
+  // 铺窗口里的条目：哪些条目可见问穿梭框要，分侧与搜索都算好了；同一条目沿用原来的节点，焦点才留得住
+  function render(side) {
+    const host = hosts[side]; const visible = transfer.visibleItems(side); const content = host.querySelector('[data-xh-part="content"]');
+    const kept = new Map([...content.children].map(shell => [shell.firstElementChild.getAttribute("value"), shell]));
+    const rows = host.virtualItems.map(({ index }) => {
+      const shell = kept.get(visible[index].value) ?? createRow(visible[index]);
+      shell.setAttribute("value", index); return shell;
+    });
+    for (const shell of kept.values()) if (!rows.includes(shell)) shell.remove();
+    rows.forEach((shell, at) => { if (content.children[at] !== shell) content.insertBefore(shell, content.children[at] ?? null); });
     host.requestUpdate();
     transfer.virtualizers = { source: hosts.source.collectionVirtualizer, target: hosts.target.collectionVirtualizer };
-    transfer.requestUpdate();
   }
-  for (const side of ["source", "target"]) {
-    const host = hosts[side]; host.count = sideItems(side).length;
-    render(side, host.virtualItems); host.addEventListener("range-change", event => render(side, event.detail.virtualItems));
+
+  // 条目换了一批：先把新的条数交给虚拟滚动，窗口算好再铺
+  async function sync() {
+    for (const side of ["source", "target"]) {
+      hosts[side].count = transfer.visibleItems(side).length;
+      await hosts[side].updateComplete;
+      render(side);
+    }
   }
-  transfer.addEventListener("value-change", event => { transfer.value = event.detail.value; for (const side of ["source", "target"]) { hosts[side].count = sideItems(side).length; hosts[side].requestUpdate(); } });
+
+  transfer.updateComplete.then(sync);
+  for (const side of ["source", "target"]) hosts[side].addEventListener("range-change", () => render(side));
+  transfer.addEventListener("input", sync);
+  transfer.addEventListener("value-change", (event) => { transfer.value = event.detail.value; sync(); });
 </script>
 ```
 
@@ -3904,7 +3921,7 @@ export default function Demo(): ReactNode {
 | 属性 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `collection` | `TransferItem[]` |  | 条目全集，元信息的唯一事实源。默认为空。 |
-| `virtualizers` | `Partial<Record<TransferSide, CollectionVirtualizer>>` |  | 两侧各自的虚拟化桥；count 必须等于该侧搜索过滤后的 visibleItems.length。 |
+| `virtualizers` | `Partial<Record<TransferSide, CollectionVirtualizer>>` |  | 两侧各自的虚拟化桥；count 取该侧当前可见条目（visibleItems）的条数，搜索或搬运后随面板渲染更新。 按方向键或焦点进入列表时条数仍对不上会报错。 |
 | `value` | `string[]` |  | 落在 target 侧的值。提供即受控：cell 直读 prop，写入只发 onValueChange 不落内部值。 |
 | `defaultValue` | `string[]` |  |  |
 | `name` | `string` |  | 原生表单字段名；目标侧每个值提交一个同名字段。 |

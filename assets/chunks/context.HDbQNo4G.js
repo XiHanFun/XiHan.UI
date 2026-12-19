@@ -1,0 +1,1 @@
+import{t as e}from"./react.CoA_Z5ci.js";var t=e(),n=t.createContext(void 0),r=n;function i(){return t.useContext(n)}function a(){let e=t.useContext(n);if(!e)throw Error(`[xh] XhField 的部件要放在 XhFieldRoot 里`);return e}export{a as n,i as r,r as t};

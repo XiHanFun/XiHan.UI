@@ -1,0 +1,1 @@
+import{t as e}from"./react.CoA_Z5ci.js";import{t}from"./strict-context.DnUz18KT.js";var n=e(),r=t(`[xh] Tooltip 部件必须用在 XhTooltipRoot 内`),i=r.context,a=n.createContext(null),o=r.use;export{i as n,o as r,a as t};

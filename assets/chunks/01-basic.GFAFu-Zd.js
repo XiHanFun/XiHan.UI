@@ -1,0 +1,1 @@
+import{Zt as e,at as t,ft as n,wt as r}from"./framework.yLvrKbVd.js";import{ah as i}from"./theme.DK79Vs0H.js";var a=n({__name:`01-basic`,setup(n){return(n,a)=>(r(),t(e(i),{label:`交付日期`,locale:`zh-CN`,name:`delivery-date`}))}});export{a as default};

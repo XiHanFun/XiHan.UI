@@ -25,6 +25,7 @@ node .agents/skills/component-development/scripts/get-skin.mjs <组件标识>
 - Vue、React 和 Web Components 的 props、事件、parts、默认值与状态语义必须一致。
 - 共享 CSS 只消费语义令牌、parts 和状态事实；不从 DOM 内容猜业务状态。
 - 删除或改名公开面时显式破坏并添加 major changeset，不保留推测性别名或静默兜底。
+- 函数（含私有与局部函数）、判断点和状态流转都写中文注释，与代码同一次写完；规则见 `AGENTS.md`「代码注释」，示例见 `references/repository-workflow.md`「源码注释」。
 - 一个组件或一个共享配方独立提交，契约、三端、测试、文档和生成物形成同一闭环。
 
 ## 验证

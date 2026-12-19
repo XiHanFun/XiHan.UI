@@ -1,0 +1,1 @@
+import{t as e}from"./react.CoA_Z5ci.js";var t=e(),n=typeof window>`u`?t.useEffect:t.useLayoutEffect;export{n as t};

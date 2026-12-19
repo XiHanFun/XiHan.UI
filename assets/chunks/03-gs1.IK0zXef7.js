@@ -1,0 +1,1 @@
+async function e(){let e=document.getElementById(`bar-code-gs1`);e.value=`01095011015300031725063010ABC12321SN001`}export{e as default};

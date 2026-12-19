@@ -1,0 +1,1 @@
+async function e(){for(let e of[`matrix-code-gs1-dm`,`matrix-code-gs1-qr`])document.getElementById(e).value=`01095011015300031725063010ABC12321SN001`}export{e as default};

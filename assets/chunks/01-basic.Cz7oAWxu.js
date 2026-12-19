@@ -1,0 +1,1 @@
+import{t as e}from"./truncate.B5cBkcUA.js";import{n as t}from"./normalize-props.Cj6Cnj0r.js";var n=t();function r(){return n.jsx(`div`,{style:{inlineSize:`280px`,maxInlineSize:`100%`},children:n.jsx(e,{children:`XiHan.UI 提供框架无关的 Headless UI 组件与多端适配器。`})})}export{r as default};

@@ -1,0 +1,1 @@
+import{t as e}from"./aspect-ratio.B7X4OIbC.js";import{n as t}from"./normalize-props.Cj6Cnj0r.js";var n=t(),r={"--xh-demo-block-block-size":`100%`};function i(){return n.jsx(e,{ratio:16/9,children:n.jsx(`span`,{"data-demo-block":!0,"data-tone":`brand`,style:r})})}export{i as default};

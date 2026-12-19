@@ -1,0 +1,1 @@
+import{g as e}from"./select.CaZBiDlf.js";import{n as t}from"./normalize-props.Cj6Cnj0r.js";var n=t(),r=Array.from(`ABCDEFGHIJKLMNOPQRSTUVWXYZ`,e=>({value:e,label:`${e} 区`}));function i(){return n.jsx(e,{collection:r,label:`仓位`,placeholder:`敲 M 试试`})}export{i as default};
