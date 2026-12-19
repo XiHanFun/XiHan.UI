@@ -1,6 +1,7 @@
 import type { Placement, PositionEnginePort } from '@xihan-ui/core'
 import type { TestHooks } from '../conformance/types'
 import {
+  afterFrame,
   attachProbe,
   createStage,
   expectAtLeast,
@@ -673,6 +674,80 @@ export function runPositionEngine(engine: PositionEnginePort, hooks: TestHooks, 
         // 锚点自身尺寸一点没变，变的是它在页面上的位置
         spacer.style.height = '260px'
         await probe.settle()
+        expectPlacedAt(anchor.getBoundingClientRect(), floating.getBoundingClientRect(), 'bottom-start', OFFSET)
+        probe.stop()
+      }
+      finally {
+        stage.cleanup()
+      }
+    })
+
+    /** 容器自己会动的场景：锚点在容器里，浮层放在外面（与 portal 一致），容器动时浮层不跟着动。 */
+    function sheetScene(stage: ReturnType<typeof createStage>): { sheet: HTMLElement, anchor: HTMLElement, floating: HTMLElement } {
+      const sheet = document.createElement('div')
+      sheet.style.cssText = 'position:absolute;inset:0'
+      stage.root.appendChild(sheet)
+      return { sheet, anchor: stage.putAnchor(60, 80, 100, 40, sheet), floating: stage.putFloating() }
+    }
+
+    /** 容器的进场：只改 transform，布局尺寸一点没变。第二种里锚点起初还在视口外 */
+    const entrances = [
+      { name: '缩放着打开', from: { scale: 0.7, translate: '0 60px' } },
+      { name: '从视口外滑进来', from: { scale: 1, translate: '100vw 0' } },
+    ]
+
+    for (const { name, from } of entrances) {
+      hooks.it(`锚点所在容器还在${name}时挂上：途中贴着锚点走，播完停在最终位置`, async () => {
+        const stage = createStage()
+        try {
+          const { sheet, anchor, floating } = sheetScene(stage)
+          const motion = sheet.animate([from, { scale: 1, translate: '0 0' }], { duration: 400 })
+          await nextFrame()
+          const probe = attachProbe(engine, anchor, floating, { placement: 'bottom-start', offset: OFFSET, flip: false, shift: false })
+          for (let round = 0; round < 8; round++) {
+            await afterFrame()
+            expectSame(motion.playState, 'running', '量的这一刻容器还在播')
+            expectPlacedAt(anchor.getBoundingClientRect(), floating.getBoundingClientRect(), 'bottom-start', OFFSET)
+          }
+          await motion.finished
+          await probe.settle()
+          expectPlacedAt(anchor.getBoundingClientRect(), floating.getBoundingClientRect(), 'bottom-start', OFFSET)
+          probe.stop()
+        }
+        finally {
+          stage.cleanup()
+        }
+      })
+    }
+
+    hooks.it('挂上之后容器才起播：跟到播完，停在最终位置', async () => {
+      const stage = createStage()
+      try {
+        const { sheet, anchor, floating } = sheetScene(stage)
+        const probe = attachProbe(engine, anchor, floating, { placement: 'bottom-start', offset: OFFSET })
+        await probe.settle()
+        await sheet.animate([{ translate: '0 0' }, { translate: '160px 120px' }], { duration: 400, easing: 'ease-out', fill: 'forwards' }).finished
+        await probe.settle()
+        expectClose(anchor.getBoundingClientRect().left, 220, '容器停在挪过去的地方')
+        expectPlacedAt(anchor.getBoundingClientRect(), floating.getBoundingClientRect(), 'bottom-start', OFFSET)
+        probe.stop()
+      }
+      finally {
+        stage.cleanup()
+      }
+    })
+
+    hooks.it('锚点一帧挪不到 1px：慢慢挪也一路跟到停下', async () => {
+      const stage = createStage()
+      try {
+        const { sheet, anchor, floating } = sheetScene(stage)
+        const probe = attachProbe(engine, anchor, floating, { placement: 'bottom-start', offset: OFFSET })
+        for (let round = 1; round <= 40; round++) {
+          sheet.style.translate = `${round * 0.6}px ${round * 0.6}px`
+          await nextFrame()
+        }
+        await probe.settle()
+        expectClose(anchor.getBoundingClientRect().left, 84, '容器停在挪过去的地方')
         expectPlacedAt(anchor.getBoundingClientRect(), floating.getBoundingClientRect(), 'bottom-start', OFFSET)
         probe.stop()
       }

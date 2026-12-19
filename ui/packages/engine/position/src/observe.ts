@@ -5,10 +5,18 @@
 
 import { getWindow, scrollableAncestors, viewportEdges } from './dom'
 
+/** 两个矩形的位置与尺寸是否一样。不留容差：动画收尾时一帧挪不到 1px，放过去就停在半路 */
+function sameSpot(a: DOMRect, b: DOMRect): boolean {
+  return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height
+}
+
 /**
  * 跟随更新：锚点或浮层一动就重算。
  * 触发源在一帧内合并成一次计算——滚动事件在同一帧的绘制之前就派完了，
  * 合并到 rAF 里既不掉帧也不多算。
+ *
+ * 锚点被动画带着走时（所在的对话框缩放着打开、抽屉滑进来）没有滚动、缩放与尺寸变化可听，
+ * 靠矩形认：重算时它与上一次不在同一处，下一帧就接着算，停住了才圈定位置、等它下一次挪动。
  */
 export function observePosition(
   anchor: Element | null,
@@ -28,12 +36,8 @@ export function observePosition(
   /** 重挂次数上限。校准不收敛时宁可放弃移动检测，也不能挂了又挂没完没了。 */
   const MAX_ARM_ATTEMPTS = 5
   let armAttempts = 0
-
-  // 两个矩形的位置与尺寸相差都不到 1px，视为没动
-  function sameSpot(a: DOMRect, b: DOMRect): boolean {
-    return Math.abs(a.top - b.top) < 1 && Math.abs(a.left - b.left) < 1
-      && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1
-  }
+  /** 上一次重算时锚点所在的矩形 */
+  let spot = anchor?.getBoundingClientRect()
 
   /**
    * 锚点没改尺寸、只是被别处的布局挤走时的检测。
@@ -73,6 +77,11 @@ export function observePosition(
     // 观察交叉比：锚点一挪动，交叉比就不再是圈定时的值
     moveObserver = new win.IntersectionObserver((entries) => {
       const ratio = entries[entries.length - 1]?.intersectionRatio ?? 0
+      // 从圈定到首帧之间锚点就动了：比例对不对得上都不作数，去跟着它走，不算校准失败
+      if (initial && !sameSpot(rect, anchor.getBoundingClientRect())) {
+        schedule()
+        return
+      }
       // 交叉比与阈值不一致
       if (ratio !== threshold) {
         // 已校准过，现在对不上：锚点被挪走了，重置计数并安排一次重算
@@ -81,17 +90,12 @@ export function observePosition(
           schedule()
           return
         }
-        // 首帧就对不上：拿实测比例重挂来校准。完全不相交说明刚挂上就被挪走了，交给下一轮
+        // 锚点没动而首帧就对不上：拿实测比例重挂来校准。完全不相交时没有比例可用，重算一次再挂
         armAttempts += 1
         if (ratio > 0)
           armMove(ratio)
         else
           schedule()
-        return
-      }
-      // 阈值对上了，但锚点可能在挂的这一拍里就已经动了
-      if (initial && !sameSpot(rect, anchor.getBoundingClientRect())) {
-        schedule()
         return
       }
       initial = false
@@ -116,8 +120,18 @@ export function observePosition(
       // 帧回调时已销毁
       if (disposed)
         return
+      const last = spot
+      spot = anchor?.getBoundingClientRect()
       update()
-      // 重算落点之后，按锚点的新位置重挂移动检测
+      // 锚点与上一次重算时不在同一处，可能还在动：下一帧接着算，移动检测等它停住再挂；
+      // 换了位置，校准从头计数
+      if (last && spot && !sameSpot(last, spot)) {
+        disarmMove()
+        armAttempts = 0
+        schedule()
+        return
+      }
+      // 锚点停住了：按它此刻的位置重挂移动检测
       armMove()
     })
   }
@@ -140,7 +154,8 @@ export function observePosition(
     resizeObserver?.observe(anchor)
   resizeObserver?.observe(floating)
 
-  armMove()
+  // 挂上时锚点可能正被动画带着走：下一帧再量一次，动着就一路跟，没动就挂移动检测
+  schedule()
 
   return () => {
     disposed = true

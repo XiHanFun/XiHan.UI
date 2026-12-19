@@ -26,6 +26,19 @@ export function nextFrame(): Promise<void> {
   return new Promise(resolve => requestAnimationFrame(() => resolve()))
 }
 
+/**
+ * 下一帧的帧回调全部跑完之后。动画时间到再下一帧才往前走，
+ * 这时量锚点与浮层，量到的是同一帧画面，逐帧跟随的用例据此比对途中的位置。
+ */
+export async function afterFrame(): Promise<void> {
+  await nextFrame()
+  await new Promise<void>((resolve) => {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => resolve()
+    channel.port2.postMessage(null)
+  })
+}
+
 function rectKey(el: HTMLElement): string {
   const r = el.getBoundingClientRect()
   return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`

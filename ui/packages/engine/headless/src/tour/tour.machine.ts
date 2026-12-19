@@ -460,8 +460,8 @@ export const tourMachine = createMachine({
               action(['endStepping', 'measureSpotlight'])
           })
         }
-        // 限定区域或目标的祖先还在播动画（对话框缩放着打开、抽屉滑进来）：高亮框与气泡逐帧跟着走，
-        // 播完那一帧再量一次最终位置。每次从头找一遍在播的动画，上一轮跟随随之作废
+        // 限定区域或目标的祖先还在播动画（对话框缩放着打开、抽屉滑进来）：高亮框逐帧跟着走，播完那一帧
+        // 再量一次最终位置；气泡由定位引擎自己跟。每次从头找一遍在播的动画，上一轮跟随随之作废
         let stopFollowing: (() => void) | undefined
         refs.set('followMotion', () => {
           stopFollowing?.()
@@ -470,13 +470,10 @@ export const tourMachine = createMachine({
             [resolveTourBoundary(scope, prop('boundary')), resolveTourTarget(scope, step)],
             () => {
               // 换步正滑着时不逐帧改终点：过渡会每帧从头起播、原地拖着不走，留到播完那一帧改一次
-              if (context.get('stepping'))
-                return
-              // 定位引擎自己的跟随只管滚动、缩放与偶尔被挤走的锚点，跟不上一路在动的，要重挂一轮
-              refs.get('reanchor')?.()
-              measureGeometry(params)
+              if (!context.get('stepping'))
+                measureGeometry(params)
             },
-            () => action(['reanchorPosition', 'measureSpotlight']),
+            () => action(['measureSpotlight']),
           )
         })
         action(['scrollTargetIntoView', 'measureSpotlight'])
