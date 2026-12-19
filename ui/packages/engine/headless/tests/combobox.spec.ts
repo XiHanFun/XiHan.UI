@@ -944,6 +944,73 @@ describe('inputBehavior', () => {
   })
 })
 
+describe('筛选后列表回到开头', () => {
+  const collection = ITEMS.map(item => ({ value: item.value, label: item.text, disabled: 'disabled' in item ? item.disabled : false }))
+
+  /** 宿主按输入串筛 collection 的虚拟列表；虚拟器是假的，只记滚动请求。 */
+  function mountVirtualized() {
+    const scrollToIndex = vi.fn()
+    const listOf = (query: string): Partial<Props> => {
+      const shown = collection.filter(item => item.label.toLowerCase().includes(query))
+      return {
+        collection: shown,
+        virtualizer: { count: shown.length, scrollToIndex, focusIndex: vi.fn(), getRenderedItemRoots: () => [], getViewportElement: () => null },
+      }
+    }
+    const h: Harness = mount({ defaultOpen: true, ...listOf(''), onInputValueChange: details => h.setProps(listOf(details.inputValue)) })
+    return { h, scrollToIndex }
+  }
+
+  it('候选列表滚下去之后接着打字：滚回第一条', async () => {
+    const h = mount({ defaultOpen: true }, { filterOnInput: true })
+    h.content.scrollTop = 120
+    type(h.input, 'c')
+    await tick()
+    expect(h.content.scrollTop).toBe(0)
+  })
+
+  it('不是打字引起的候选变化不动滚动位置', async () => {
+    const h = mount({ defaultOpen: true })
+    h.content.scrollTop = 120
+    h.setItems(['apple', 'cherry', 'durian'])
+    await tick()
+    expect(h.content.scrollTop).toBe(120)
+  })
+
+  it('高亮的候选仍在结果里：回到开头后再把它带进视野', async () => {
+    const h = mount({ defaultOpen: true }, { filterOnInput: true })
+    press(h.input, 'End')
+    const reveal = vi.fn()
+    h.item('durian').scrollIntoView = reveal
+    type(h.input, 'd')
+    await tick()
+    expect(h.api().highlightedValue).toBe('durian')
+    expect(reveal).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+  })
+
+  it('虚拟列表经虚拟器滚回第一条；一条都没匹配时不滚', async () => {
+    const { h, scrollToIndex } = mountVirtualized()
+    type(h.input, 'e')
+    await tick()
+    expect(scrollToIndex.mock.calls).toEqual([[0, { align: 'start' }]])
+    scrollToIndex.mockClear()
+    type(h.input, 'zzz')
+    await tick()
+    expect(scrollToIndex).not.toHaveBeenCalled()
+  })
+
+  it('虚拟列表里高亮的候选仍在结果里：按它在新结果里的位置带进视野', async () => {
+    const { h, scrollToIndex } = mountVirtualized()
+    press(h.input, 'End')
+    expect(h.api().highlightedValue).toBe('durian')
+    scrollToIndex.mockClear()
+    // 含 r 的是 Cherry 与 Durian，高亮那条现在排第二
+    type(h.input, 'r')
+    await tick()
+    expect(scrollToIndex.mock.calls).toEqual([[0, { align: 'start' }], [1, { align: 'auto' }]])
+  })
+})
+
 describe('禁用与只读', () => {
   it('禁用：输入框与下拉钮用原生 disabled、清空钮收起，键盘展不开列表', () => {
     const h = mount({ disabled: true })

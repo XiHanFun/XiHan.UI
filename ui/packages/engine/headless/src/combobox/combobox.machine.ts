@@ -38,6 +38,42 @@ function visibleCollection({ prop, context }: Pick<Params<ComboboxSchema>, 'prop
   return filterComboboxNodes(collection, comboboxFilterQuery(context.get('inputValue'), context.get('filterQuery')), prop('filter'))
 }
 
+/** 打字换了一批候选：列表滚回第一条，免得还停在上一批滚到的位置、看不见最前面的匹配。 */
+function scrollResultsToStart({ refs, prop }: Params<ComboboxSchema>, collection: readonly ComboboxNode[] | undefined): void {
+  const virtualizer = prop('virtualizer')
+  // 虚拟列表：滚动面在虚拟器手里；一条都没匹配时没有可滚到的
+  if (collection && virtualizer) {
+    if (collection.length > 0)
+      virtualizer.scrollToIndex(0, { align: 'start' })
+    return
+  }
+  const content = refs.get('getContentEl')()
+  if (content)
+    content.scrollTop = 0
+}
+
+/**
+ * 筛过之后高亮的候选还在：列表滚回开头后再把它带进视野，接着按方向键看得见从哪一条走起。
+ * 只给打字之前就有的高亮用：那时浮层早已定位好，scrollIntoView 不会牵动页面。
+ */
+function revealKeptHighlight({ refs, prop, context }: Params<ComboboxSchema>, collection: readonly ComboboxNode[] | undefined): void {
+  const highlighted = context.get('highlightedValue')
+  // 没有高亮，或刚才那条已被筛掉
+  if (highlighted == null)
+    return
+  const virtualizer = prop('virtualizer')
+  // 虚拟列表：候选未必在 DOM 里，按它在新结果里的位置请虚拟器滚
+  if (collection && virtualizer) {
+    virtualizer.scrollToIndex(collection.findIndex(item => item.value === highlighted), { align: 'auto' })
+    return
+  }
+  const content = refs.get('getContentEl')()
+  // 列表还没挂上
+  if (!content)
+    return
+  queryItems(content, comboboxItemQuery).find(el => itemValue(el) === highlighted)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+}
+
 // 选中值与输入串走 cell 原生受控（给定 prop 即受控），不需要影子事件；
 // 开合编进 FSM 状态，走守卫对 + CONTROLLED.* 影子事件 + watch。
 export const comboboxMachine = createMachine({
@@ -373,10 +409,12 @@ export const comboboxMachine = createMachine({
       },
 
       /**
-       * 输入串变化后的收尾。必须推迟一拍：没给 filter 时调用方要等收到 onInputValueChange 才重渲，此刻查到的是旧候选。
+       * 输入串变化后的收尾：结算条数、列表滚回开头、按 inputBehavior 处置高亮与补全。
+       * 必须推迟一拍：没给 filter 时调用方要等收到 onInputValueChange 才重渲，此刻查到的是旧候选。
        * 内联补全只改输入框，不改检索词：补出整段文字后候选仍按用户打的那几个字筛。
        */
-      refreshAfterInput: ({ refs, prop, context, state, event, flush }) => {
+      refreshAfterInput: (params) => {
+        const { refs, prop, context, state, event, flush } = params
         const e = event.current()
         // 删字时不做内联补全，否则退格补回来、字永远删不掉
         const deleting = e.type === 'INPUT.CHANGE' && !!e.deleting
@@ -388,12 +426,14 @@ export const comboboxMachine = createMachine({
           // 数据驱动：条数、高亮与内联补全都按数据算，不读 DOM
           if (collection) {
             context.set('itemCount', collection.length)
+            scrollResultsToStart(params, collection)
             const behavior = prop('inputBehavior') ?? 'none'
             // 不预选：只把已被筛掉的高亮摘掉
             if (behavior === 'none') {
               const highlighted = context.get('highlightedValue')
               if (highlighted != null && !collection.some(item => item.value === highlighted))
                 context.set('highlightedValue', null)
+              revealKeptHighlight(params, collection)
               return
             }
             const index = collection.findIndex(item => !item.disabled)
@@ -425,6 +465,7 @@ export const comboboxMachine = createMachine({
             return
           const items = queryItems(content, comboboxItemQuery)
           context.set('itemCount', items.length)
+          scrollResultsToStart(params, undefined)
 
           const behavior = prop('inputBehavior') ?? 'none'
           // 不预选：只把已被筛掉的高亮摘掉
@@ -432,6 +473,7 @@ export const comboboxMachine = createMachine({
             const highlighted = context.get('highlightedValue')
             if (highlighted != null && !items.some(el => itemValue(el) === highlighted))
               context.set('highlightedValue', null)
+            revealKeptHighlight(params, undefined)
             return
           }
 
