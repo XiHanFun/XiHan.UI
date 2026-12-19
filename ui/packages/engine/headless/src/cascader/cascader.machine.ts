@@ -22,6 +22,7 @@ import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { dismissCloseSrc, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { revealInOverlay } from '../shared/overlay/reveal-item'
 import { CASCADER_TAG_LIST_SELECTOR, cascaderAnatomy, cascaderItemQuery } from './cascader.anatomy'
 import {
   cascaderBuildColumns,
@@ -699,6 +700,11 @@ export const cascaderMachine = createMachine({
           size: true,
         }),
         onResult: result => context.set('position', result),
+        // 打开时每一列都露出锚点路径上的那一条：已选路径，或键盘打开落到的那一条
+        reveal: floating => context.get('focusedPath')?.forEach((value, level) => revealInOverlay(floating, findCascaderItemEl(
+          refs.get('getContentEl')()?.querySelector<HTMLElement>(`${cascaderAnatomy.build().column.selector}[data-level='${level}']`) ?? null,
+          value,
+        ))),
       }),
 
       /** 多选标签行的到达、离场与换位。标签行在触发器里；触发按钮即定位锚点，经适配器的 ref 取。 */

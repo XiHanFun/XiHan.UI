@@ -30,6 +30,7 @@ import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { dismissCloseSrc, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { revealInOverlay } from '../shared/overlay/reveal-item'
 import { flattenTree } from '../tree'
 import { TREE_SELECT_TAG_LIST_SELECTOR, treeSelectAnatomy, treeSelectBranchQuery, treeSelectItemQuery } from './tree-select.anatomy'
 import { resolveTreeSelectSearch } from './tree-select.search'
@@ -775,6 +776,8 @@ export const treeSelectMachine = createMachine({
           size: true,
         }),
         onResult: result => context.set('position', result),
+        // 打开时露出锚点那一行：已选的节点或键盘打开落到的那一行
+        reveal: floating => revealInOverlay(floating, findTreeSelectNodeEl(refs.get('getContentEl')(), context.get('focusedValue'))),
       }),
 
       // Layer、DismissableLayer 与 FocusScope 共用 Presence 生命周期；退场中仍占栈顶但不再响应关闭。

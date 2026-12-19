@@ -81,6 +81,11 @@ export interface OverlayPositionOptions {
   /** 引擎每次回报位置时调用。 */
   onResult: (result: PositionResult) => void
   /**
+   * 露出锚点条目（高亮或已选的那一条），传入浮层节点，一般交给 revealInOverlay。
+   * 只在这次展开第一次落位后调一次：那时列表高度才是最终的；之后滚到哪儿归用户。
+   */
+  reveal?: (floating: HTMLElement) => void
+  /**
    * 挂之前先把上一轮坐标清掉。不给即保留上一轮的坐标。
    * 每次展开都重新定位的浮层要给：引擎量完之前不算落位，皮肤据此藏着；不清的话重开会按上次的位置判「已落位」，
    * 页面滚过就在旧位置闪一帧。
@@ -109,6 +114,8 @@ export function trackOverlayPosition(o: OverlayPositionOptions): Cleanup | undef
   let stop: (() => void) | undefined
   let queued = false
   let disposed = false
+  // 还没做的那一次露出；做过就清掉，组件没要时从一开始就没有
+  let reveal = o.reveal
 
   // 挂定位：先撤旧订阅，再取浮层与锚点节点，两者都在才交给引擎跟随
   const attach = (): void => {
@@ -126,7 +133,14 @@ export function trackOverlayPosition(o: OverlayPositionOptions): Cleanup | undef
     // 锚点还没就位
     if (!anchor)
       return
-    stop = engine.attach(anchor, floating, o.options(), o.onResult)
+    stop = engine.attach(anchor, floating, o.options(), (result) => {
+      o.onResult(result)
+      // 第一次落位：等宿主把坐标与限高写进 DOM 再露出锚点条目，等的途中收起了就算了
+      const run = reveal
+      reveal = undefined
+      if (run)
+        o.flush(() => !disposed && run(floating))
+    })
   }
 
   // 排一次挂载：同一拍里合并，等宿主提交后再执行

@@ -18,6 +18,7 @@ import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { revealInOverlay } from '../shared/overlay/reveal-item'
 import { SELECT_LIST_SELECTOR, SELECT_TAG_LIST_SELECTOR, selectItemQuery, selectItemText } from './select.anatomy'
 
 const { createMachine } = setup<SelectSchema>()
@@ -494,6 +495,8 @@ export const selectMachine = createMachine({
           size: true,
         }),
         onResult: result => context.set('position', result),
+        // 打开时露出锚点条目：已选项或键盘打开落到的那一条
+        reveal: floating => revealInOverlay(floating, queryItems(refs.get('getContentEl')(), selectItemQuery).find(el => itemValue(el) === context.get('highlightedValue'))),
       }),
       // 展开期间的触底取数：滚到末端那一下才派发，收起时撤销监听
       // 列表滚到末端时请求下一页；回调与在途、失败、禁用都在跨进末端那一下现读

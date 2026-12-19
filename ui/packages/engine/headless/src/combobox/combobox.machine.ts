@@ -18,6 +18,7 @@ import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { revealInOverlay } from '../shared/overlay/reveal-item'
 import { COMBOBOX_TAG_LIST_SELECTOR, comboboxItemQuery, comboboxItemText } from './combobox.anatomy'
 import { comboboxFilterQuery, filterComboboxNodes } from './combobox.filter'
 
@@ -716,6 +717,8 @@ export const comboboxMachine = createMachine({
           size: true,
         }),
         onResult: result => context.set('position', result),
+        // 打开时露出高亮的那一条：已选项或键盘打开落到的那一条
+        reveal: floating => revealInOverlay(floating, queryItems(refs.get('getContentEl')(), comboboxItemQuery).find(el => itemValue(el) === context.get('highlightedValue'))),
       }),
 
       /**
