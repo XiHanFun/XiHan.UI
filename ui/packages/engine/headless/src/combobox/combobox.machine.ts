@@ -14,6 +14,7 @@ import { encodeSelectionProps, originalNode, valueCodecOf } from '../shared/coll
 import { virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -93,7 +94,7 @@ export const comboboxMachine = createMachine({
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer 与消解资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
-  effects: ['trackLayer', 'trackTagListMotion'],
+  effects: ['trackLayer', 'trackTagListMotion', 'trackPointerRest'],
   // 挂载即按选中值结算一次显示文本，并据此把输入框填成选中项的文字
   entry: ['syncValueText', 'prefillInputValue'],
   // 订阅外部写入：开合受控时回写状态；值变了重算显示文本；值、输入串、禁用、只读、加载变化时松开已失效的按压
@@ -653,6 +654,9 @@ export const comboboxMachine = createMachine({
       },
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 定位全程在 effect 里：引擎订阅的返回值即 cleanup，位置结果写进 context 供 connect 读
       trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
         // 无引擎时不定位，其余照常

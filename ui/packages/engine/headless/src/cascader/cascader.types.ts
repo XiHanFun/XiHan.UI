@@ -488,7 +488,7 @@ export interface CascaderSchema extends MachineSchema {
     | 'cancelBranchLoads'
     | 'clearOpenedAtMount'
     | 'markOpened'
-  effect: 'trackPosition' | 'trackLayer' | 'trackTagListMotion' | 'trackBranchLoads'
+  effect: 'trackPosition' | 'trackLayer' | 'trackTagListMotion' | 'trackBranchLoads' | 'trackPointerRest'
 }
 
 export interface CascaderApi<T extends PropTypes = PropTypes> {

@@ -7,6 +7,7 @@ import type { NavIntent, NormalizeProps, PressHandlers, PropTypes, Service } fro
 import type { CommandApi, CommandGroupMeta, CommandItemProps, CommandNodeMeta, CommandSchema } from './command.types'
 import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, ITEM_VALUE_ATTR, itemValue, queryItems } from '@xihan-ui/core'
 import { COMMAND_EN_US } from '../locale/en-US'
+import { pointerAtRest } from '../shared/dom/pointer-rest'
 import { resolveTranslations } from '../shared/translations'
 import { commandAnatomy, commandItemQuery, commandItemText } from './command.anatomy'
 import { flattenCommandGroups, navigateCommandResults, resolveCommandGroups } from './command.filter'
@@ -355,8 +356,8 @@ export function connectCommand<T extends PropTypes>(
         },
         // 指针划过即挪锚点：不同步的话，鼠标停在 A 上、回车却执行了键盘锚点所在的 B
         'onPointerMove': (event: PointerEvent) => {
-          // 指针划过一条可用且尚未成为锚点的命令：登记为指针造成的锚点，并移过去
-          if (!itemDisabled(item) && !renderedHidden().has(item.value) && highlighted !== item.value) {
+          // 指针划过一条可用且尚未成为锚点的命令：登记为指针造成的锚点，并移过去；鼠标其实没动（键盘把列表滚走了）的不算
+          if (!itemDisabled(item) && !renderedHidden().has(item.value) && highlighted !== item.value && !pointerAtRest(event)) {
             pointerHot.add(event.currentTarget as Element)
             send({ type: 'ITEM.HIGHLIGHT', value: item.value })
           }

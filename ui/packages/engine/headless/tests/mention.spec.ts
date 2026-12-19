@@ -1271,3 +1271,26 @@ describe('mentionMachine 关闭原因', () => {
     expect(onOpenChange.mock.calls.map(c => c[0]).filter(d => d.open).every(d => d.reason === undefined)).toBe(true)
   })
 })
+
+describe('mention 鼠标停着时的高亮', () => {
+  /** 鼠标移到 (x, 20)；坐标与上次相同即鼠标没动。 */
+  const move = (el: HTMLElement, x: number): void => {
+    el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: 20 }))
+  }
+
+  // 键盘把列表滚走后，浏览器会替停着的鼠标补发指针事件，坐标还是鼠标上一次的位置
+  it('鼠标没动的移动事件不改高亮，真的划过才跟过去', async () => {
+    const m = mount()
+    type(m.input, '@')
+    await tick()
+    move(m.item('poly'), 100)
+    expect(m.highlighted()).toBe('poly')
+    press(m.input, 'ArrowUp')
+    const byKey = m.highlighted()
+    expect(byKey).not.toBe('poly')
+    move(m.item('poly'), 100)
+    expect(m.highlighted()).toBe(byKey)
+    move(m.item('poly'), 101)
+    expect(m.highlighted()).toBe('poly')
+  })
+})

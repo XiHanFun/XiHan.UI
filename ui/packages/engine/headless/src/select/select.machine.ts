@@ -14,6 +14,7 @@ import { encodeSelectionProps, valueCodecOf } from '../shared/collection/value-c
 import { virtualCollectionTarget } from '../shared/collection/virtual-collection'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -99,7 +100,7 @@ export const selectMachine = createMachine({
   // 挂载即结算一次显示文本：defaultValue / 受控初值都得在首帧就有文字可显示
   entry: ['syncValueText'],
   // 行为资源由顶层 effect 持有：逻辑关闭后仍等 Presence 结清真实退场才归还。
-  effects: ['trackLayer', 'trackTagListMotion'],
+  effects: ['trackLayer', 'trackTagListMotion', 'trackPointerRest'],
   // 开合受控时用户事件只发意图，宿主写回 open 后由 watch 派发 CONTROLLED.* 无条件回写；值受控走 cell。
   // 值这一路的 watch 只兜宿主侧写入，内部选中当场已同步过文本。
   watch: ({ track, prop, context, action }) => {
@@ -472,6 +473,9 @@ export const selectMachine = createMachine({
       clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 展开期间的定位：引擎量出的结果写进 context，收起或停机时随订阅一并撤销
       // 定位全程在 effect 里：引擎订阅的返回值即 cleanup，位置结果写进 context 供 connect 读。
       trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({

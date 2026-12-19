@@ -14,6 +14,7 @@ import { decodeMetas, decodeValues, encodeSelection, keyedGetters, valueCodecOf 
 import { virtualCollectionAria, virtualCollectionMatch } from '../shared/collection/virtual-collection'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
+import { pointerAtRest } from '../shared/dom/pointer-rest'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { selectAnatomy, selectItemQuery, selectItemText } from './select.anatomy'
@@ -598,8 +599,8 @@ function connectSelectKeys<T extends PropTypes>(
         // 指针划过即把焦点连同高亮一起搬来：不同步的话，鼠标停在 A 上、回车却提交了键盘高亮的 B；
         // 只聚焦不滚动，滚动留给键盘导航
         'onPointerMove': (event: PointerEvent) => {
-          // 条目禁用，或本来就是高亮的：不用再搬焦点
-          if (itemDisabled(item) || highlighted === item.value)
+          // 条目禁用、本来就是高亮的，或鼠标其实没动（键盘把列表滚走了）：不搬焦点
+          if (itemDisabled(item) || highlighted === item.value || pointerAtRest(event))
             return
           const el = event.currentTarget as HTMLElement
           pointerHot.add(el)

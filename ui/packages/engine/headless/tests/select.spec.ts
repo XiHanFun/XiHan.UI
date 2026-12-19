@@ -1592,3 +1592,28 @@ describe('多选上限 maxSelected', () => {
     expect(h.value()).toEqual(['banana'])
   })
 })
+
+describe('select 鼠标停着时的高亮', () => {
+  /** 鼠标移到 (x, 20)；坐标与上次相同即鼠标没动。 */
+  const move = (el: HTMLElement, x: number): void => {
+    el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: 20 }))
+  }
+
+  // 键盘把列表滚走后，浏览器会替停着的鼠标补发指针事件，坐标还是鼠标上一次的位置
+  it('鼠标没动的移动事件不改高亮也不挪焦点，真的划过才跟过去', async () => {
+    const h = mount({ defaultValue: 'apple' })
+    h.send({ type: 'OPEN' })
+    await frames()
+    expect(document.activeElement).toBe(h.item('apple'))
+    move(h.item('banana'), 100)
+    expect(h.highlighted()).toBe('banana')
+    press(h.item('banana'), 'Home')
+    expect(h.highlighted()).toBe('apple')
+    move(h.item('banana'), 100)
+    expect(h.highlighted()).toBe('apple')
+    expect(document.activeElement).toBe(h.item('apple'))
+    move(h.item('banana'), 101)
+    expect(h.highlighted()).toBe('banana')
+    expect(document.activeElement).toBe(h.item('banana'))
+  })
+})

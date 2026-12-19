@@ -312,7 +312,7 @@ export interface ExpressionInputSchema extends MachineSchema {
     | 'endPress'
     | 'releasePress'
     | 'releaseWhenInert'
-  effect: 'trackPosition' | 'trackLayer' | 'trackCheck' | 'trackMirror'
+  effect: 'trackPosition' | 'trackLayer' | 'trackCheck' | 'trackMirror' | 'trackPointerRest'
 }
 
 export interface ExpressionInputApi<T extends PropTypes = PropTypes> {

@@ -10,6 +10,7 @@ import { DIAGNOSTIC_CODES, reportDiagnostic, setTimeoutEffect, setup } from '@xi
 import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened } from '../shared/disclosure/disclosure-mount'
+import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -85,7 +86,7 @@ export const contextMenuMachine = createMachine({
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解与焦点资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
-  effects: ['trackLayer', 'trackInnerTabStop'],
+  effects: ['trackLayer', 'trackInnerTabStop', 'trackPointerRest'],
   // 监听属性与坐标的变化，驱动受控同步、禁用收起与坐标重挂
   watch: ({ track, prop, context, action }) => {
     // 受控（open 给定）时用户事件只发意图、不自改状态，由这条 track 派发 CONTROLLED.* 回写
@@ -278,6 +279,9 @@ export const contextMenuMachine = createMachine({
       }),
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 长按计时。手指抬起/滑走会离开 pressing，效应随之撤掉，定时器一并清掉。
       trackLongPress: ({ send, prop }) =>
         setTimeoutEffect(

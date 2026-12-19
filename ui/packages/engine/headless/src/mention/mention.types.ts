@@ -294,7 +294,7 @@ export interface MentionSchema extends MachineSchema {
     | 'endPress'
     | 'releasePress'
     | 'releaseWhenInert'
-  effect: 'trackPosition' | 'trackLayer'
+  effect: 'trackPosition' | 'trackLayer' | 'trackPointerRest'
 }
 
 export interface MentionApi<T extends PropTypes = PropTypes> {

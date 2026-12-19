@@ -831,3 +831,28 @@ describe('menu 按压通道：Space / Enter 与触屏按住投影 data-pressed�
     expect(itemProps(h, 'copy')['data-pressed']).toBeUndefined()
   })
 })
+
+describe('menu 鼠标停着时的焦点', () => {
+  const point = (type: 'pointerenter' | 'pointermove', x: number): PointerEvent =>
+    new PointerEvent(type, { bubbles: type === 'pointermove', pointerType: 'mouse', clientX: x, clientY: 20 })
+
+  // 键盘把菜单滚走后，浏览器会替停着的鼠标补发 pointerenter，坐标还是鼠标上一次的位置
+  it('鼠标没动时滚到指针下的条目不抢焦点，鼠标在它上面动了才跟过去', async () => {
+    const h = mount({ defaultOpen: true })
+    await frames()
+    document.body.dispatchEvent(point('pointermove', 100))
+    press(h.content, 'Home')
+    const first = document.activeElement
+    const last = h.item(ITEMS.at(-1)!.value)
+    expect(first).not.toBe(last)
+    last.dispatchEvent(point('pointerenter', 100))
+    last.dispatchEvent(point('pointermove', 100))
+    expect(document.activeElement).toBe(first)
+    last.dispatchEvent(point('pointermove', 101))
+    expect(document.activeElement).toBe(last)
+    // 只补那一次：焦点由键盘挪走之后，鼠标再在原来那条里动不重复抢
+    press(last, 'Home')
+    last.dispatchEvent(point('pointermove', 102))
+    expect(document.activeElement).toBe(first)
+  })
+})

@@ -373,7 +373,7 @@ export interface ComboboxSchema<V = string> extends MachineSchema {
     | 'releaseWhenInert'
     | 'clearOpenedAtMount'
     | 'markOpened'
-  effect: 'trackPosition' | 'trackLoadMore' | 'trackLayer' | 'trackTagListMotion'
+  effect: 'trackPosition' | 'trackLoadMore' | 'trackLayer' | 'trackTagListMotion' | 'trackPointerRest'
 }
 
 /** 标签声明的身份：代表哪个选中值。 */

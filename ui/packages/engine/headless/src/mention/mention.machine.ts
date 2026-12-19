@@ -7,6 +7,7 @@ import type { PositionResult } from '@xihan-ui/core'
 import type { CloseEventLike } from '../shared/overlay/close-reason'
 import type { MentionRange, MentionSchema, MentionTrigger } from './mention.types'
 import { caretClientRect, itemValue, navigateItems, queryItems, resetDeclaredValue, setup } from '@xihan-ui/core'
+import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { closeReasonOf } from '../shared/overlay/close-reason'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -85,7 +86,7 @@ export const mentionMachine = createMachine({
   // 挂载时光标在哪还不知道，一律从收起态起步
   initialState: () => 'closed',
   // Layer 与消解资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
-  effects: ['trackLayer'],
+  effects: ['trackLayer', 'trackPointerRest'],
   // 按住途中转入禁用 / 只读 / 加载：不会再来 pointerup，由机器自己收。
   // 正文从哪条路变的都一样（打字、插入、程序化改写、受控写回、表单重置），提及的位置跟着挪
   watch: ({ track, prop, context, action }) => {
@@ -377,6 +378,9 @@ export const mentionMachine = createMachine({
       },
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 定位全程在 effect 里：引擎订阅的返回值即 cleanup，位置结果写进 context 供 connect 读
       trackPosition: ({ refs, prop, context, flush, track }) => {
         let reattach: (() => void) | null = null

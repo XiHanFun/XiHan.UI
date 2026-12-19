@@ -9,11 +9,15 @@ import { createPressTracker, dataAttr, focusSafely, inlineArrowKeys, isItemDisab
 import { createMenuFrame, menuNodeMeta } from '../shared/collection/menu-frame'
 import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
+import { createRestedEnter } from '../shared/dom/pointer-rest'
 import { overlayArrowVars, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { menuAnatomy, menuItemQuery, menuItemText } from './menu.anatomy'
 import { menuFallbackPlacement } from './menu.machine'
 
 const parts = menuAnatomy.build()
+
+// 子菜单入口的欠账：同一个节点上还挂着父层条目的那一套，各记各的
+const restedEnter = createRestedEnter()
 
 /** 把菜单机器的状态投影成各部件的属性与事件处理器，并给出命令式 API（开合、勾选值与单选值）。 */
 export function connectMenu<T extends PropTypes>(
@@ -51,6 +55,7 @@ export function connectMenu<T extends PropTypes>(
     groupLabelId,
     itemClick,
     itemPointerEnter,
+    itemPointerMove,
     itemPointerLeave,
     contentKeyDown,
   } = createMenuFrame(service, {
@@ -120,6 +125,7 @@ export function connectMenu<T extends PropTypes>(
       'onPointerUp': handlers.onPointerUp,
       'onPointerCancel': handlers.onPointerCancel,
       'onPointerenter': (event: PointerEvent) => itemPointerEnter(event, item),
+      'onPointerMove': (event: PointerEvent) => itemPointerMove(event, item),
       'onPointerleave': (event: PointerEvent) => itemPointerLeave(event, ids.content),
     })
   }
@@ -335,8 +341,14 @@ export function connectMenu<T extends PropTypes>(
         // 指针划过触发条目：把焦点搬到它上面
         'onPointerenter': (event: PointerEvent) => {
           const el = event.currentTarget as HTMLElement
-          // 禁用的条目不抢焦点
-          if (!isItemDisabled(el))
+          // 禁用的条目不抢焦点；键盘把父层滚走、鼠标其实没动的先欠着
+          if (!isItemDisabled(el) && !restedEnter.skip(event))
+            focusSafely(el)
+        },
+        // 欠着一次划入、这回鼠标真的动了：补上搬焦点
+        'onPointerMove': (event: PointerEvent) => {
+          const el = event.currentTarget as HTMLElement
+          if (!isItemDisabled(el) && restedEnter.resume(event))
             focusSafely(el)
         },
         // 键盘：先走按压跟踪；前进方向键、Enter、空格展开子菜单并落在首项

@@ -2224,3 +2224,46 @@ describe('多选上限 maxSelected（不开级联才生效）', () => {
     expect(mount({ multiple: true, maxSelected: 0 }).api().maxSelected).toBeNull()
   })
 })
+
+describe('cascader 鼠标停着时', () => {
+  const point = (type: 'pointerenter' | 'pointermove', x: number): PointerEvent =>
+    new PointerEvent(type, { bubbles: type === 'pointermove', pointerType: 'mouse', clientX: x, clientY: 20 })
+
+  // 键盘把列表滚走后，浏览器会替停着的鼠标补发指针事件，坐标还是鼠标上一次的位置
+  it('搜索结果：鼠标没动的移动事件不改高亮，真的划过才跟过去', () => {
+    const h = mount({ searchable: true, defaultOpen: true })
+    h.send({ type: 'INPUT.CHANGE', value: 'a' })
+    const results = h.api().searchResults
+    expect(results.length).toBeGreaterThan(1)
+    const props = (index: number): Record<string, unknown> => h.api().getSearchItemProps({ path: results[index]!.path }) as Record<string, unknown>
+    const mouseTo = (x: number): void => {
+      const el = document.body.appendChild(document.createElement('div'))
+      el.addEventListener('pointermove', props(1).onPointerMove as EventListener)
+      el.dispatchEvent(point('pointermove', x))
+      el.remove()
+    }
+    mouseTo(100)
+    expect(props(1)['data-highlighted']).toBe('')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
+    h.send({ type: 'SEARCH.HIGHLIGHT', index: 0 })
+    mouseTo(100)
+    expect(props(0)['data-highlighted']).toBe('')
+    mouseTo(101)
+    expect(props(1)['data-highlighted']).toBe('')
+  })
+
+  it('expandOnHover：鼠标没动时滚到指针下的条目不展开，鼠标在它上面动了才展开', () => {
+    const h = mount({ defaultOpen: true, expandOnHover: true })
+    const jiangsu = h.item('jiangsu').item
+    document.body.dispatchEvent(point('pointermove', 100))
+    click(h.item('zhejiang').item)
+    press(h.item('zhejiang').item, 'Home')
+    const before = h.activePath()
+    expect(before).not.toEqual(['jiangsu'])
+    jiangsu.dispatchEvent(point('pointerenter', 100))
+    jiangsu.dispatchEvent(point('pointermove', 100))
+    expect(h.activePath()).toEqual(before)
+    jiangsu.dispatchEvent(point('pointermove', 101))
+    expect(h.activePath()).toEqual(['jiangsu'])
+  })
+})

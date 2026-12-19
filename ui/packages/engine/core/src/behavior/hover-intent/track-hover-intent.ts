@@ -31,6 +31,11 @@ export interface HoverIntentOptions {
   closeDelay?: number
   /** 安全三角沿浮层近边外扩的余量（px），默认 6。 */
   buffer?: number
+  /**
+   * 这个指针事件是不是浏览器替停着的鼠标补发的（键盘滚动把触发器送到了鼠标下面）。
+   * 返回 true 则这次进入先不算，等指针在触发器里真的动了才开始计时；默认每次进入都算。
+   */
+  isAtRest?: (event: PointerEvent) => boolean
   onOpenIntent: () => void
   onCloseIntent: () => void
 }
@@ -68,6 +73,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
   let travelOrigin: HoverPoint | null = null
   let travelSource: HTMLElement | null = null
   let travelCleanup: (() => void) | null = null
+  let restCleanup: (() => void) | null = null
   let regionCleanups = new Map<HTMLElement, () => void>()
   let disposed = false
 
@@ -376,8 +382,30 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     travelCleanup = () => doc.removeEventListener('pointermove', onMove)
   }
 
-  // 指针进入触发器：取消关闭，开始打开计时，openDelay 后通知打开意图
-  const onTriggerEnter = (): void => {
+  // 不再等停着的鼠标动起来
+  const stopRest = (): void => {
+    restCleanup?.()
+    restCleanup = null
+  }
+
+  // 鼠标停着、触发器自己到了它下面：盯住触发器里的移动，真的动了才交给 enter 当作进入
+  const waitForMove = (enter: (event: PointerEvent) => void): void => {
+    stopRest()
+    const onMove = (event: PointerEvent): void => {
+      if (!options.isAtRest?.(event))
+        enter(event)
+    }
+    trigger.addEventListener('pointermove', onMove, { passive: true })
+    restCleanup = () => trigger.removeEventListener('pointermove', onMove)
+  }
+
+  // 指针进入触发器：取消关闭，开始打开计时，openDelay 后通知打开意图；鼠标其实没动的先等着
+  const onTriggerEnter = (event: PointerEvent): void => {
+    if (options.isAtRest?.(event)) {
+      waitForMove(onTriggerEnter)
+      return
+    }
+    stopRest()
     assertTriggerDocument()
     syncRegions()
     // 已释放
@@ -397,6 +425,11 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
 
   // 指针离开触发器：取消打开计时；直接进了浮层不用处理；没有浮层可去就按关闭延时关；有就以离开点为起点盯住走向
   const onTriggerLeave = (event: PointerEvent): void => {
+    // 进入一直没算数就离开了：没有打开计时，也没有要关的
+    if (restCleanup) {
+      stopRest()
+      return
+    }
     assertTriggerDocument()
     syncRegions()
     // 已释放
@@ -457,6 +490,7 @@ export function trackHoverIntent(options: HoverIntentOptions): () => void {
     trigger.removeEventListener('pointerenter', onTriggerEnter)
     trigger.removeEventListener('pointerleave', onTriggerLeave)
     releaseRegions()
+    stopRest()
     clearOpenTimer()
     cancelCloseSession()
   }

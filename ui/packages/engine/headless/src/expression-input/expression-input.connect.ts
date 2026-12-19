@@ -7,6 +7,7 @@ import type { NormalizeProps, PressHandlers, PropTypes, Service } from '@xihan-u
 import type { ExpressionInputApi, ExpressionInputEl, ExpressionInputInputProps, ExpressionInputItemProps, ExpressionInputSchema } from './expression-input.types'
 import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent } from '@xihan-ui/core'
 import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
+import { pointerAtRest } from '../shared/dom/pointer-rest'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { expressionInputAnatomy } from './expression-input.anatomy'
 import { EXPRESSION_INPUT_DEFAULT_PLACEMENT, expressionInputItems, expressionInputTranslations } from './expression-input.machine'
@@ -334,9 +335,9 @@ export function connectExpressionInput<T extends PropTypes>(
           send({ type: 'ITEM.SELECT', key: props.item.key })
         },
         // 指针划过即高亮：不同步的话，鼠标停在 A 上、回车却接受了键盘高亮的 B
-        'onPointerMove': () => {
-          // 指针划过的不是当前高亮：同步高亮到它
-          if (!disabled && highlighted !== props.item.key)
+        'onPointerMove': (event: PointerEvent) => {
+          // 指针划过的不是当前高亮：同步高亮到它；鼠标其实没动（键盘把列表滚走了）的不算
+          if (!disabled && highlighted !== props.item.key && !pointerAtRest(event))
             send({ type: 'ITEM.HIGHLIGHT', key: props.item.key })
         },
       })

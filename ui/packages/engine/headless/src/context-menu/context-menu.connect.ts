@@ -58,6 +58,7 @@ export function connectContextMenu<T extends PropTypes>(
     groupLabelId,
     itemClick,
     itemPointerEnter,
+    itemPointerMove,
     itemPointerLeave,
     contentKeyDown,
   } = createMenuFrame(service, {
@@ -120,6 +121,7 @@ export function connectContextMenu<T extends PropTypes>(
       'onPointerUp': handlers.onPointerUp,
       'onPointerCancel': handlers.onPointerCancel,
       'onPointerenter': (event: PointerEvent) => itemPointerEnter(event, item),
+      'onPointerMove': (event: PointerEvent) => itemPointerMove(event, item),
       'onPointerleave': (event: PointerEvent) => itemPointerLeave(event, ids.content),
     })
   }

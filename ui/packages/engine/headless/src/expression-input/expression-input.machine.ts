@@ -9,6 +9,7 @@ import type { ExpressionInputItem, ExpressionInputSchema, ExpressionInputTransla
 import { caretClientRect, createResizeObserver, readDirection, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { DEFAULT_FUNCTION_TABLE } from '@xihan-ui/expression'
 import { EXPRESSION_INPUT_EN_US } from '../locale/en-US'
+import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { closeReasonOf } from '../shared/overlay/close-reason'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -93,7 +94,7 @@ export const expressionInputMachine = createMachine({
   }),
   initialState: () => 'closed',
   // Layer 与消解资源跟着 Presence 走；检查与镜像层同步与开合无关
-  effects: ['trackLayer', 'trackCheck', 'trackMirror'],
+  effects: ['trackLayer', 'trackCheck', 'trackMirror', 'trackPointerRest'],
   watch: ({ track, prop, action }) => {
     track([() => prop('disabled'), () => prop('readOnly')], () => action(['releaseWhenInert']))
   },
@@ -354,6 +355,9 @@ export const expressionInputMachine = createMachine({
       },
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 打开期间的定位：进入 open 时建立，离开时撤销；多行时光标移动会重挂
       trackPosition: ({ refs, prop, context, flush, track }) => {
         let reattach: (() => void) | null = null

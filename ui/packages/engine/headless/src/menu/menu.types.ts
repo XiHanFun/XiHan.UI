@@ -301,7 +301,7 @@ export interface MenuSchema extends MachineSchema {
     | 'clearOpenedAtMount'
     | 'markOpened'
     | 'reanchor'
-  effect: 'trackPosition' | 'trackLayer' | 'trackHover' | 'trackAnchorAria'
+  effect: 'trackPosition' | 'trackLayer' | 'trackHover' | 'trackAnchorAria' | 'trackPointerRest'
 }
 
 export interface MenuApi<T extends PropTypes = PropTypes> {

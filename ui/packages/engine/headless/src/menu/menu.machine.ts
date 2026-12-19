@@ -10,6 +10,7 @@ import { DIAGNOSTIC_CODES, reportDiagnostic, setup, trackHoverIntent } from '@xi
 import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened } from '../shared/disclosure/disclosure-mount'
+import { pointerAtRest, retainPointerRest } from '../shared/dom/pointer-rest'
 import { trackExternalAnchorAria } from '../shared/overlay/external-anchor'
 import { clearOpenedAtMount, openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
@@ -68,7 +69,7 @@ export const menuMachine = createMachine({
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // 悬停意图跟机器不跟状态位：关着要接得住进入、开着要接得住离开
   // 外部锚点上的读屏属性跟着展开态与 anchor 走，同样常驻
-  effects: ['trackHover', 'trackLayer', 'trackAnchorAria'],
+  effects: ['trackHover', 'trackLayer', 'trackAnchorAria', 'trackPointerRest'],
   // 受控时用户事件只发意图，宿主写回 open 后由 watch 派发 CONTROLLED.*
   watch: ({ track, prop, action }) => {
     track([() => prop('open')], () => action(['syncOpen']))
@@ -187,6 +188,9 @@ export const menuMachine = createMachine({
       }),
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 悬停触发：进锚点延时开、经安全三角离开才收。挂载后推迟一拍再接线，
       // 机器启动那一刻锚点元素还没就位
       trackHover: ({ refs, prop, send, flush }) => {
@@ -209,6 +213,8 @@ export const menuMachine = createMachine({
             getHoverBranches: () => refs.get('getHoverBranches')(),
             openDelay: prop('openDelay'),
             closeDelay: prop('closeDelay'),
+            // 键盘把父层滚走、入口到了停着的鼠标下面：不算悬停，子菜单不自己弹开
+            isAtRest: pointerAtRest,
             onOpenIntent: () => send({ type: 'OPEN', focus: 'none' }),
             // 悬停意图判定该关：发关闭事件（来源 hover，不归还焦点），并把残留的焦点让给父层
             onCloseIntent: () => {

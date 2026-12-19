@@ -14,6 +14,7 @@ import { virtualCollectionAria } from '../shared/collection/virtual-collection'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
+import { pointerAtRest } from '../shared/dom/pointer-rest'
 import { overlayAnchorWidthVar, overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { comboboxAnatomy, comboboxItemQuery, comboboxItemText } from './combobox.anatomy'
@@ -640,8 +641,8 @@ function connectComboboxKeys<T extends PropTypes>(
         },
         // 指针划过即高亮：不同步的话，鼠标停在 A 上、回车却提交了键盘高亮的 B
         'onPointerMove': (event: PointerEvent) => {
-          // 指针划过一个可操作、尚未高亮的候选：登记为指针造成的高亮，并移过去
-          if (interactive && !itemDisabled(item) && highlighted !== item.value) {
+          // 指针划过一个可操作、尚未高亮的候选：登记为指针造成的高亮，并移过去；鼠标其实没动（键盘把列表滚走了）的不算
+          if (interactive && !itemDisabled(item) && highlighted !== item.value && !pointerAtRest(event)) {
             pointerHot.add(event.currentTarget as Element)
             send({ type: 'ITEM.HIGHLIGHT', value: item.value })
           }

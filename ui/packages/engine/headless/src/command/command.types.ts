@@ -220,7 +220,7 @@ export interface CommandSchema extends MachineSchema {
     | 'markArrivalsTracked'
     | 'resetArrivals'
     | 'clearOpenedAtMount'
-  effect: 'trackOverlay' | 'trackItemVisibility'
+  effect: 'trackOverlay' | 'trackItemVisibility' | 'trackPointerRest'
 }
 
 export interface CommandItemProps {

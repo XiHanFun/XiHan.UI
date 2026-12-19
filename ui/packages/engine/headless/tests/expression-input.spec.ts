@@ -419,3 +419,28 @@ describe('expressionInputMachine 关闭原因', () => {
     expect(reasons(onOpenChange)).toEqual(['interact-outside', 'esc'])
   })
 })
+
+describe('expression-input 补全在鼠标停着时的高亮', () => {
+  // 键盘把列表滚走后，浏览器会替停着的鼠标补发指针事件，坐标还是鼠标上一次的位置
+  it('鼠标没动的移动事件不改高亮，真的划过才跟过去', () => {
+    const { api } = makeService({ completions: VARIABLES })
+    type(api(), 'a')
+    const [first, second] = api().items
+    const mouseTo = (x: number): void => {
+      const event = new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: 20 })
+      const el = document.body.appendChild(document.createElement('div'))
+      el.addEventListener('pointermove', (api().getItemProps({ item: second! }) as Dict).onPointerMove as EventListener)
+      el.dispatchEvent(event)
+      el.remove()
+    }
+    mouseTo(100)
+    expect(api().highlightedKey).toBe(second!.key)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
+    ;(api().getInputProps() as Dict & { onKeyDown: (event: unknown) => void }).onKeyDown(keyEvent('ArrowUp'))
+    expect(api().highlightedKey).toBe(first!.key)
+    mouseTo(100)
+    expect(api().highlightedKey).toBe(first!.key)
+    mouseTo(101)
+    expect(api().highlightedKey).toBe(second!.key)
+  })
+})

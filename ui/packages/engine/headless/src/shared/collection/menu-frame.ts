@@ -12,10 +12,14 @@ import type { AnatomyPart, Direction, ItemQuery, MachineSchema, NavIntent, Servi
 import type { MenuNode, MenuNodeMeta } from '../../menu/menu.types'
 import type { MenuCheckboxItemProps, MenuChoiceKind, MenuRadioItemProps, MenuRadioValue } from './menu-choice'
 import { focusItem, focusSafely, hasCommandModifier, indexOfValue, isItemDisabled, itemValue, matchTypeahead, navigateItems, navIntentFromKey, queryItems } from '@xihan-ui/core'
+import { createRestedEnter } from '../dom/pointer-rest'
 import { menuChoiceCloses } from './menu-choice'
 
 // 指针亲手点亮过的条目：pointerleave 只收自己点的漆，键盘建立的锚点被指针路过不受影响
 const pointerHot = new WeakSet<Element>()
+
+// 鼠标没动时跳过的进入，等鼠标在条目里真的动了再补
+const restedEnter = createRestedEnter()
 
 /** 三个菜单组件的机器都备着的那几样：骨架只读这些，只发三家同形的事件。 */
 export interface MenuFrameSchema extends MachineSchema {
@@ -108,8 +112,10 @@ export interface MenuFrame {
   groupLabelId: (group: string) => string
   /** 条目的点击：子菜单触发条目（带 aria-haspopup）归子层管，禁用的不选。 */
   itemClick: (event: MouseEvent, item: MenuFrameAnyItem, kind: MenuChoiceKind, group?: string) => void
-  /** 指针移入条目：焦点搬过去并记下这是指针点的漆；禁用的与已是锚点的不动。 */
+  /** 指针移入条目：焦点搬过去并记下这是指针点的漆；禁用的、已是锚点的与鼠标其实没动的不动。 */
   itemPointerEnter: (event: PointerEvent, item: MenuFrameItem) => void
+  /** 指针在条目里移动：移入那次因鼠标没动被跳过的，这时补上。 */
+  itemPointerMove: (event: PointerEvent, item: MenuFrameItem) => void
   /**
    * 指针离开自己点亮的那一条、且移出了这张菜单的 content：焦点退回 content，锚点随之清空。
    * 触屏、键盘建立的锚点与子层开着的触发条目不动。
@@ -229,6 +235,16 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
     } as S['event'])
   }
 
+  /** 焦点跟到指针所在的条目，并记为指针带来的 */
+  const followPointer = (event: PointerEvent, item: MenuFrameItem): void => {
+    const el = event.currentTarget as HTMLElement
+    // 禁用，或已经是焦点锚点：不处理
+    if (isItemDisabled(el) || focusedItem === item.value)
+      return
+    pointerHot.add(el)
+    focusSafely(el)
+  }
+
   return {
     loop,
     checkboxValue,
@@ -279,14 +295,16 @@ export function createMenuFrame<S extends MenuFrameSchema>(service: Service<S>, 
         selectItem(item, kind, group)
     },
 
-    // 指针移入条目：把焦点跟到这一条，并记为指针带来的；禁用或已是当前锚点则不处理
+    // 指针移入条目：把焦点跟到这一条；键盘把菜单滚走、鼠标其实没动的先欠着，焦点留在键盘那一条
     itemPointerEnter: (event, item) => {
-      const el = event.currentTarget as HTMLElement
-      // 禁用，或已经是焦点锚点：不处理
-      if (isItemDisabled(el) || focusedItem === item.value)
-        return
-      pointerHot.add(el)
-      focusSafely(el)
+      if (!restedEnter.skip(event))
+        followPointer(event, item)
+    },
+
+    // 指针在条目里移动：欠着一次移入才补，其余不处理
+    itemPointerMove: (event, item) => {
+      if (restedEnter.resume(event))
+        followPointer(event, item)
     },
 
     // 指针移出条目：焦点是指针带来的、子菜单没展开、也没移进内容区别处时，把焦点收回内容区本身

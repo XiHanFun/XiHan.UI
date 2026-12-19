@@ -1629,3 +1629,35 @@ describe('comboboxMachine 关闭原因', () => {
     expect(onOpenChange.mock.calls.map(c => c[0]).filter(d => d.open).every(d => d.reason === undefined)).toBe(true)
   })
 })
+
+describe('combobox 鼠标停着时的高亮', () => {
+  /** 鼠标移到 (x, 20)；坐标与上次相同即鼠标没动。 */
+  const move = (el: HTMLElement, x: number): void => {
+    el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: 20 }))
+  }
+
+  // 键盘把列表滚走后，浏览器会替停着的鼠标补发指针事件，坐标还是鼠标上一次的位置
+  it('鼠标没动的移动事件不改高亮，真的划过才跟过去', () => {
+    const h = mount()
+    press(h.input, 'ArrowDown')
+    move(h.item('cherry'), 100)
+    expect(h.api().highlightedValue).toBe('cherry')
+    press(h.input, 'ArrowUp')
+    const byKey = h.api().highlightedValue
+    expect(byKey).not.toBe('cherry')
+    move(h.item('cherry'), 100)
+    expect(h.api().highlightedValue).toBe(byKey)
+    move(h.item('cherry'), 101)
+    expect(h.api().highlightedValue).toBe('cherry')
+  })
+
+  it('滚轮滚动后指针下换了一条：高亮照常跟过去', () => {
+    const h = mount()
+    press(h.input, 'ArrowDown')
+    move(h.item('cherry'), 100)
+    press(h.input, 'ArrowUp')
+    h.input.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+    move(h.item('cherry'), 100)
+    expect(h.api().highlightedValue).toBe('cherry')
+  })
+})

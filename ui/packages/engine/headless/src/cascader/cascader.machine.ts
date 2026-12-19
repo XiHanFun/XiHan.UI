@@ -17,6 +17,7 @@ import { resolveMaxSelected } from '../shared/collection/max-selected'
 import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
+import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
 import { dismissCloseSrc, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
@@ -286,7 +287,7 @@ export const cascaderMachine = createMachine({
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解与焦点资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
   // 请求控制器随服务存活，展开路径离开、浮层收起与卸载都会中止在途的那几个
-  effects: ['trackLayer', 'trackTagListMotion', 'trackBranchLoads'],
+  effects: ['trackLayer', 'trackTagListMotion', 'trackBranchLoads', 'trackPointerRest'],
   // 开合受控时用户事件只发意图，宿主写回 open 后由 watch 派发 CONTROLLED.* 回写
   watch: ({ track, prop, context, action }) => {
     track([() => prop('open')], () => action(['syncOpen']))
@@ -670,6 +671,9 @@ export const cascaderMachine = createMachine({
       },
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 定位全程在 effect 里：引擎订阅的返回值即 cleanup，位置结果写进 context 供 connect 读
       trackPosition: ({ refs, prop, context, flush }) => trackOverlayPosition({
         // 无引擎（纯逻辑测试 / 无布局环境 / SSR）：不定位，其余照常

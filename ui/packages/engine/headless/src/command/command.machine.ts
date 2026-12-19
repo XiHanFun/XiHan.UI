@@ -6,6 +6,7 @@
 import type { CommandNodeMeta, CommandSchema } from './command.types'
 import { requireOverlayKit, setup, trackArrivals } from '@xihan-ui/core'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
+import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { createModalLayerResources, dismissCloseSrc, setupLayerTransaction, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { flattenCommandGroups, navigateCommandResults, resolveCommandGroups } from './command.filter'
@@ -63,7 +64,7 @@ export const commandMachine = createMachine({
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解、焦点与模态资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
-  effects: ['trackOverlay'],
+  effects: ['trackOverlay', 'trackPointerRest'],
   // 订阅外部写入：开合受控时回写状态；模态策略变了切换行为资源；检索串与清单变化时重挑锚点；隐藏镜像变化时重核锚点；转入加载时松开按压
   watch: ({ track, prop, context, action }) => {
     // 受控时用户事件只发意图；宿主写回 open 后由这条 watch 派发 CONTROLLED.* 回写状态
@@ -239,6 +240,9 @@ export const commandMachine = createMachine({
       syncModalResources: ({ refs }) => refs.get('syncModalResources')?.(),
     },
     effects: {
+      // 记鼠标停在哪、最近用的是不是键盘：连接层据此认出鼠标没动时浏览器补发的指针事件
+      trackPointerRest: ({ scope }) => retainPointerRest(scope),
+
       // 观察列表里命令的 hidden 变化并镜像进 hiddenValues，列表节点换代时重新绑定；返回的清理函数撤销观察与到达追踪
       trackItemVisibility: ({ refs, context, send, flush }) => {
         let alive = true

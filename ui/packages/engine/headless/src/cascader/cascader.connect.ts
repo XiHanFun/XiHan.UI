@@ -13,6 +13,7 @@ import { overlayContentMounted } from '../shared/disclosure/disclosure-mount'
 import { clearTriggerProps } from '../shared/dom/clear-trigger'
 import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
 import { hiddenInputProps } from '../shared/dom/hidden-input'
+import { createRestedEnter, pointerAtRest } from '../shared/dom/pointer-rest'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { cascaderAnatomy } from './cascader.anatomy'
@@ -38,6 +39,9 @@ import {
 import { assertCascaderPath, encodeCascaderPath } from './cascader.value'
 
 const parts = cascaderAnatomy.build()
+
+// 鼠标没动时跳过的悬停展开，等鼠标在条目里真的动了再补
+const restedEnter = createRestedEnter()
 
 /** 把机器当下的状态投影成各部件的属性与操作方法；每次渲染重算一遍，只做纯计算，不读 DOM。 */
 export function connectCascader<T extends PropTypes>(
@@ -873,9 +877,9 @@ export function connectCascader<T extends PropTypes>(
         'onPointerCancel': handlers.onPointerCancel,
         'onClick': () => selectSearchResult(result),
         // 指针划过候选：高亮跟着移过去
-        'onPointerMove': () => {
-          // 候选在当前结果里、还没高亮、且可选才跟
-          if (index >= 0 && index !== searchHighlightIndex && !searchDisabled)
+        'onPointerMove': (event: PointerEvent) => {
+          // 候选在当前结果里、还没高亮、且可选才跟；鼠标其实没动（键盘把列表滚走了）的不算
+          if (index >= 0 && index !== searchHighlightIndex && !searchDisabled && !pointerAtRest(event))
             send({ type: 'SEARCH.HIGHLIGHT', index })
         },
       })
@@ -1084,11 +1088,19 @@ export function connectCascader<T extends PropTypes>(
             send({ type: 'ITEM.FOCUS', level: meta.level, value: meta.value })
         },
         // 悬停展开只改展开路径，不碰焦点；没开 expandOnHover 时整条让开
-        'onPointerEnter': () => {
+        'onPointerEnter': (event: PointerEvent) => {
           // 悬停展开只在允许操作、开了 expandOnHover、条目可见且没禁用时才生效
           if (!interactive || !expandOnHover || !meta || !visible || isDisabled(meta))
             return
+          // 鼠标其实没动（键盘把列滚走了）：先欠着，展开路径留给键盘
+          if (restedEnter.skip(event))
+            return
           send({ type: 'ITEM.EXPAND', level: meta.level, value: meta.value })
+        },
+        // 欠着一次进入、这回鼠标真的动了：补上展开
+        'onPointerMove': (event: PointerEvent) => {
+          if (interactive && expandOnHover && meta && visible && !isDisabled(meta) && restedEnter.resume(event))
+            send({ type: 'ITEM.EXPAND', level: meta.level, value: meta.value })
         },
       })
     },

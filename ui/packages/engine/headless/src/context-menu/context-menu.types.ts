@@ -316,7 +316,7 @@ export interface ContextMenuSchema extends MachineSchema {
     | 'closeWhenDisabled'
     | 'clearOpenedAtMount'
     | 'markOpened'
-  effect: 'trackPosition' | 'trackLayer' | 'trackLongPress' | 'trackInnerTabStop'
+  effect: 'trackPosition' | 'trackLayer' | 'trackLongPress' | 'trackInnerTabStop' | 'trackPointerRest'
 }
 
 export interface ContextMenuApi<T extends PropTypes = PropTypes> {

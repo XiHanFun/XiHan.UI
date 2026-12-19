@@ -160,3 +160,25 @@ it('条目到达：打开时已有的结果带 data-instant、list 撤掉标记�
   f.api().setOpen(true)
   expect(f.api().getListProps()['data-instant']).toBe('')
 })
+
+// 键盘把列表滚走后，浏览器会替停着的鼠标补发指针事件，坐标还是鼠标上一次的位置
+it('鼠标没动的移动事件不改活动候选，真的划过才跟过去', async () => {
+  const f = await fixture()
+  const item = f.list.querySelector<HTMLElement>('[data-value="second"]')!
+  const onMove = (event: Event): void => {
+    const handler = f.api().getItemProps({ value: 'second' }).onPointerMove as (event: Event) => void
+    handler(event)
+  }
+  item.addEventListener('pointermove', onMove)
+  const move = (x: number): boolean =>
+    item.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: 20 }))
+  move(100)
+  expect(f.api().highlightedValue).toBe('second')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+  f.press('Home')
+  expect(f.api().highlightedValue).toBe('first')
+  move(100)
+  expect(f.api().highlightedValue).toBe('first')
+  move(101)
+  expect(f.api().highlightedValue).toBe('second')
+})

@@ -8,6 +8,7 @@ import type { MentionApi, MentionInputEl, MentionInputProps, MentionItemProps, M
 import { contains, createPressTracker, dataAttr, hasCommandModifier, isComposingEvent, isItemDisabled, ITEM_VALUE_ATTR, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { MENTION_EN_US } from '../locale/en-US'
 import { disabledByFieldset } from '../shared/dom/fieldset-disabled'
+import { pointerAtRest } from '../shared/dom/pointer-rest'
 import { overlayAvailableSpaceVars, overlayFixedStyle, overlayPositioned } from '../shared/overlay/overlay'
 import { resolveTranslations } from '../shared/translations'
 import { mentionAnatomy, mentionItemQuery, mentionItemText } from './mention.anatomy'
@@ -438,8 +439,8 @@ export function connectMention<T extends PropTypes>(
         },
         // 指针划过即高亮：不同步的话，鼠标停在 A 上、回车却插进了键盘高亮的 B
         'onPointerMove': (event: PointerEvent) => {
-          // 节点可见、候选可用且还不是高亮：把高亮同步到指针下这一条
-          if (!(event.currentTarget as HTMLElement).hidden && !disabled && !itemDisabled(item) && highlighted !== item.value)
+          // 节点可见、候选可用且还不是高亮：把高亮同步到指针下这一条；鼠标其实没动（键盘把列表滚走了）的不算
+          if (!(event.currentTarget as HTMLElement).hidden && !disabled && !itemDisabled(item) && highlighted !== item.value && !pointerAtRest(event))
             send({ type: 'ITEM.HIGHLIGHT', value: item.value })
         },
       })

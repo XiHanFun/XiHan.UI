@@ -323,7 +323,7 @@ export interface SelectSchema<V = string> extends MachineSchema {
     | 'releaseWhenInert'
     | 'markTagListTracked'
     | 'clearOpenedAtMount'
-  effect: 'trackPosition' | 'trackLoadMore' | 'trackLayer' | 'trackTagListMotion'
+  effect: 'trackPosition' | 'trackLoadMore' | 'trackLayer' | 'trackTagListMotion' | 'trackPointerRest'
 }
 
 /** V 是选中值的类型：value、tags、collection 与高亮交出原值，收值的 getter 与动作也收原值。 */

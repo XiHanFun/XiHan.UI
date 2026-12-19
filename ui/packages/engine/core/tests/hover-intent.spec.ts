@@ -103,6 +103,7 @@ describe('trackHoverIntent', () => {
     openDelay?: number
     closeDelay?: number
     getHoverBranches?: () => readonly HTMLElement[]
+    isAtRest?: (event: PointerEvent) => boolean
   } = {}): void {
     dispose = trackHoverIntent({
       trigger,
@@ -110,6 +111,7 @@ describe('trackHoverIntent', () => {
       getHoverBranches: opts.getHoverBranches,
       openDelay: opts.openDelay ?? 100,
       closeDelay: opts.closeDelay ?? 300,
+      isAtRest: opts.isAtRest,
       onOpenIntent: openIntent,
       onCloseIntent: closeIntent,
     })
@@ -160,6 +162,37 @@ describe('trackHoverIntent', () => {
     pointer('pointerenter', trigger)
     pointer('pointerleave', trigger, 0, 0)
     vi.advanceTimersByTime(200)
+    expect(openIntent).toHaveBeenCalledTimes(1)
+  })
+
+  it('触发器自己到了停着的鼠标下面：不报开，鼠标在里面真的动了才开始计时', () => {
+    // 鼠标一直停在 (10, 10)
+    mount({ isAtRest: event => event.clientX === 10 && event.clientY === 10 })
+    pointer('pointerenter', trigger, 10, 10)
+    pointer('pointermove', trigger, 10, 10)
+    vi.advanceTimersByTime(500)
+    expect(openIntent).not.toHaveBeenCalled()
+
+    pointer('pointermove', trigger, 11, 10)
+    vi.advanceTimersByTime(99)
+    expect(openIntent).not.toHaveBeenCalled()
+    // 已经算作进入：接着动不重新计时
+    pointer('pointermove', trigger, 12, 10)
+    vi.advanceTimersByTime(1)
+    expect(openIntent).toHaveBeenCalledTimes(1)
+  })
+
+  it('鼠标没动的进入随后离开：既不报开也不报关，再移进来照常计时', () => {
+    mount({ isAtRest: event => event.clientX === 10 && event.clientY === 10 })
+    pointer('pointerenter', trigger, 10, 10)
+    pointer('pointerleave', trigger, 10, 10)
+    pointer('pointermove', trigger, 11, 10)
+    vi.advanceTimersByTime(1000)
+    expect(openIntent).not.toHaveBeenCalled()
+    expect(closeIntent).not.toHaveBeenCalled()
+
+    pointer('pointerenter', trigger, 11, 10)
+    vi.advanceTimersByTime(100)
     expect(openIntent).toHaveBeenCalledTimes(1)
   })
 
