@@ -1,5 +1,17 @@
 # @xihan-ui/core
 
+## 6.2.0
+
+### Minor Changes
+
+- 25bcb84: **新增** `trackHoverIntent` 的 `isAtRest` 选项：告诉它这次进入是不是浏览器替停着的鼠标补发的。返回 `true` 时先不开始打开计时，等指针在触发器里真的动了才算进入。不传时行为不变。
+- 53e6b85: **新增** `trackHoverIntent` 返回的停止函数带 `cancelOpen()`：作废已经起头、还没到点的报开，浮层被点击、按键或程序收起时调用，免得收起后又被那次计时打开。返回值的类型是新导出的 `HoverIntentTracker`，直接调用仍是停止跟踪。
+
+### Patch Changes
+
+- 0783dbb: **修复** 富文本解析把对象原型上的名字误当成认识的名字：`<constructor>` 会变成没有级别的标题，`&constructor;` 会显示成一段函数源码，`parseCssColor('constructor')` 返回一个函数，`color: constructor` 也会写进模型。现在标签去掉、文字保留并记进丢弃清单，字符引用原样保留，颜色返回 `undefined`。
+- @xihan-ui/motion@6.2.0
+
 ## 6.1.1
 
 ### Patch Changes

@@ -1,5 +1,9 @@
 # @xihan-ui/icons
 
+## 6.2.0
+
+No changes in this release.
+
 ## 6.1.1
 
 No changes in this release.

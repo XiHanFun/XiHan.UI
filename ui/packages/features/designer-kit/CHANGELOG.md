@@ -1,5 +1,18 @@
 # @xihan-ui/designer-kit
 
+## 6.2.0
+
+### Patch Changes
+
+- 36bc7d3: **修复** `dataFieldsFromJsonSchema` 把 `oneOf` / `anyOf` 里只在一支必填的字段也标成必填：「刷卡或转账」二选一时卡号与账号会同时必填，只写 `required` 表示「至少给一个」时第一支被当成必填。现在每一支都必填的才算必填，节点自己写的照算。
+- Updated dependencies [25bcb84]
+- Updated dependencies [53e6b85]
+- Updated dependencies [0783dbb]
+  - @xihan-ui/core@6.2.0
+  - @xihan-ui/expression@6.2.0
+  - @xihan-ui/pointer@6.2.0
+  - @xihan-ui/viz@6.2.0
+
 ## 6.1.1
 
 ### Patch Changes

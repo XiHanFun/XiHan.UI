@@ -1,5 +1,63 @@
 # @xihan-ui/react
 
+## 6.2.0
+
+### Patch Changes
+
+- 806b728: **修复** `Cascader` 已选了靠后的一项时，打开后各列停在开头，看不见选中的那一条。现在已选路径经过的每一列都滚到路径上的那一项。
+- b6d5649: **修复** `Cascader` 的搜索候选滚下去之后再打字，列表停在原来滚到的位置，看不见最前面的匹配，高亮也落在看不见的第一条上。现在搜索词一变列表就回到第一条。
+- e923561: **修复** `Combobox` 的候选列表滚下去之后再打字，列表停在原来滚到的位置，看不见最前面的匹配；虚拟化时会停在新结果的底部。现在每次打字后列表回到第一条；键盘高亮的那一条筛完还在时，仍保证它看得见。
+- 806b728: **修复** `Combobox` 打开时列表停在开头，看不见高亮的那一条：已选了靠后的一项，或用上方向键打开落到末条时都是这样。现在打开就滚到它那里。
+- 4c3ee66: **修复** `Command` 的结果列表滚下去之后再打字，列表停在原来滚到的位置，看不见最前面的匹配，高亮也落在看不见的第一条上。现在检索串一变列表就回到第一条；宿主远程检索、先清空旧结果再给新结果时也一样。
+- 13a5a06: **修复** `ExpressionInput` 绑定值（Vue 的 `v-model:value`、React 的 `value` + `onValueChange`）时打字不弹补全：补全原来按宿主写回之前的旧值取光标处的名字，现在等写回后再取，宿主改写或没收下这次输入时按它留下的值取。
+- b41589a: **修复** `ExpressionInput` 的补全列表滚下去之后再打字，列表停在原来滚到的位置，看不见最前面的匹配。现在光标处的名字一变列表就回到第一条；高亮的那条筛完还在时，保证它留在视野里。
+- 25bcb84: **修复** 鼠标停在展开的列表上、改用方向键走时，列表一滚动，高亮就被鼠标下面那一条抢回去，走几步退几步。`Menu` 与 `ContextMenu` 在各浏览器里都会出现，`Select`、`Combobox`、`Command`、`Mention`、`ExpressionInput` 与 `Cascader` 的搜索结果出现在 Safari（WebKit）里。现在鼠标没有真的移动就不改高亮；鼠标一动，高亮照常跟到鼠标下面，滚轮滚动后也照常跟随。同时修正两处同因的问题：带子菜单的条目滚到停着的鼠标下面时，子菜单不再自己弹开并把焦点带进去；`Cascader` 开 `expandOnHover` 时，展开的列不再停在鼠标下那一条、与键盘所在的条目对不上。
+- b0231f3: **修复** `Mention` 的候选列表滚下去之后再打字，列表停在原来滚到的位置，看不见最前面的匹配。现在查询串一变列表就回到第一条；高亮的那一条筛完还在时，仍保证它看得见。
+- 53e6b85: **修复** 悬停展开的 `Menu`：鼠标移入触发按钮后抢在悬停展开之前点开、随即按 Escape 或再点一次收起，菜单会自己再打开。现在菜单一收起，还没到点的悬停展开就作废，鼠标离开再移入才重新计时。
+- 2ff1722: **修复** `Menu`、`ContextMenu`、`Menubar` 与 `Cascader` 展开期间，数据更新把焦点所在的条目移走后，焦点掉到页面上、方向键与 Escape 全部失灵；`Menubar` 在 Chromium 里还会整张菜单直接收起。现在焦点交给同一层首个可停留条目，一条都没有时留在浮层里，方向键接着走。带子菜单的条目被移走时同样处理，焦点正在它的子菜单里就回到上一层。`Cascader` 深处那一列的条目被移走时焦点留在本列，已经展开的列不再全部收起。
+- a497845: **修复** `Menu` 与 `Menubar` 的长菜单用上方向键打开时，焦点落在末条，菜单却停在开头看不见它；滚动过的菜单收起再打开（含 `ContextMenu`），会停在上次滚到的位置。现在每次打开都露出落焦的那一条，没有落焦条目时从头看起，页面不跟着滚。
+- 806b728: **修复** `Select` 打开时列表停在开头，看不见高亮的那一条：已选了靠后的一项，或用上方向键打开落到末条时都是这样。现在打开就滚到它那里，页面不跟着滚。
+- 3f95f70: **修复** `Transfer` 某一侧滚下去之后再搜索，列表停在原来滚到的位置，看不见最前面的匹配。现在被搜索的一侧回到第一条，另一侧不动。
+- 602f148: **修复** 接了虚拟滚动的 `Transfer` 一搜索或搬运就报「CollectionVirtualizer.count 必须等于…」：React 下整个组件消失，Vue 与 Web Components 的列表不再跟着变。条数取自面板给出的可见条目，总要等面板渲染完才跟上，所以渲染当时不再核对；按方向键或焦点进入列表时条数仍对不上才报错。搜索之后列表同样回到第一条。
+- 806b728: **修复** `TreeSelect` 已选了靠后的节点时，打开后树停在开头，看不见选中的那一行。现在打开就滚到它那里，页面不跟着滚。
+- f876dc2: **修复** `TreeSelect` 的树滚下去之后在搜索框里打字，树停在原来滚到的位置，看不见最前面的匹配。现在检索词一变树就回到第一行；已选的那一行不会把列表带走，按下方向键时焦点仍落到它上面。
+- 7201a4d: **修复** 接了虚拟滚动的列表，用滚轮把持有焦点的那一行滚出窗口后，整个列表不再有 Tab 停靠点，键盘进不来。React 的 `Tree` 在各浏览器里都会这样；Vue 的 `Tree` 与 Web Components 的 `xh-tree`、`xh-listbox`、`xh-transfer` 在移除节点时不派失焦事件的浏览器（如 Safari）里会这样。现在焦点行离开窗口就如实上报失焦，列表容器重新进 Tab 序列。
+- 5cd480d: **修复** `Virtualizer` 在用户刚滚走、滚动事件还没到的那一刻调用 `scrollToIndex`，会按旧的滚动位置判断，误以为已经在目标处而不滚。
+- 70512bb: **修复** `Virtualizer` 滚下去之后条目总数变少时，React 里会先拿旧窗口渲染一遍：`virtualItems` 带着已经越界的下标，按下标取数据得到 `undefined`，常见写法直接抛错、整块界面消失（例如虚拟化的 `Combobox` 滚到中间再打字筛选）。现在交出的窗口不会越过当前的 `count`。
+- Updated dependencies [806b728]
+- Updated dependencies [b6d5649]
+- Updated dependencies [52ff9cc]
+- Updated dependencies [5069990]
+- Updated dependencies [e923561]
+- Updated dependencies [806b728]
+- Updated dependencies [4c3ee66]
+- Updated dependencies [c6b1b93]
+- Updated dependencies [ee0e9e2]
+- Updated dependencies [643cc9e]
+- Updated dependencies [13a5a06]
+- Updated dependencies [b41589a]
+- Updated dependencies [25bcb84]
+- Updated dependencies [53e6b85]
+- Updated dependencies [25bcb84]
+- Updated dependencies [b0231f3]
+- Updated dependencies [53e6b85]
+- Updated dependencies [2ff1722]
+- Updated dependencies [a497845]
+- Updated dependencies [6a3ad50]
+- Updated dependencies [0783dbb]
+- Updated dependencies [806b728]
+- Updated dependencies [3f95f70]
+- Updated dependencies [602f148]
+- Updated dependencies [806b728]
+- Updated dependencies [f876dc2]
+- Updated dependencies [5cd480d]
+- Updated dependencies [70512bb]
+  - @xihan-ui/headless@6.2.0
+  - @xihan-ui/core@6.2.0
+  - @xihan-ui/expression@6.2.0
+  - @xihan-ui/pointer@6.2.0
+  - @xihan-ui/position@6.2.0
+
 ## 6.1.1
 
 ### Patch Changes

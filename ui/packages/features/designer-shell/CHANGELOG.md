@@ -1,5 +1,44 @@
 # @xihan-ui/designer-shell
 
+## 6.2.0
+
+### Patch Changes
+
+- 7c2d44b: **修复** `<xh-designer-outline>` 搜索时，换选中或其他属性会把整棵大纲重画一遍，行节点全部换新。现在只有节点、搜索词、只读状态或文案变了才重画。
+- Updated dependencies [806b728]
+- Updated dependencies [b6d5649]
+- Updated dependencies [e923561]
+- Updated dependencies [806b728]
+- Updated dependencies [4c3ee66]
+- Updated dependencies [36bc7d3]
+- Updated dependencies [13a5a06]
+- Updated dependencies [b41589a]
+- Updated dependencies [25bcb84]
+- Updated dependencies [53e6b85]
+- Updated dependencies [25bcb84]
+- Updated dependencies [b0231f3]
+- Updated dependencies [53e6b85]
+- Updated dependencies [2ff1722]
+- Updated dependencies [a497845]
+- Updated dependencies [6a3ad50]
+- Updated dependencies [0783dbb]
+- Updated dependencies [806b728]
+- Updated dependencies [3f95f70]
+- Updated dependencies [602f148]
+- Updated dependencies [806b728]
+- Updated dependencies [f876dc2]
+- Updated dependencies [7201a4d]
+- Updated dependencies [5cd480d]
+- Updated dependencies [70512bb]
+- Updated dependencies [b5c475d]
+- Updated dependencies [377353b]
+  - @xihan-ui/web-components@6.2.0
+  - @xihan-ui/designer-kit@6.2.0
+  - @xihan-ui/core@6.2.0
+  - @xihan-ui/tokens@6.2.0
+  - @xihan-ui/pointer@6.2.0
+  - @xihan-ui/viz@6.2.0
+
 ## 6.1.1
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @xihan-ui/animations
 
+## 6.2.0
+
+### Patch Changes
+
+- Updated dependencies [25bcb84]
+- Updated dependencies [53e6b85]
+- Updated dependencies [0783dbb]
+  - @xihan-ui/core@6.2.0
+  - @xihan-ui/motion@6.2.0
+
 ## 6.1.1
 
 ### Patch Changes
