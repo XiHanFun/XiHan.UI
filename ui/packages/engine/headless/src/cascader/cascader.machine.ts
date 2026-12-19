@@ -14,6 +14,7 @@ import {
   syncBranchLoads as syncLazyBranchLoads,
 } from '../shared/collection/lazy-branch'
 import { resolveMaxSelected } from '../shared/collection/max-selected'
+import { scrollResultsToStart } from '../shared/collection/results-scroll'
 import { trackSelectionTagMotion } from '../shared/collection/selection-tags'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
@@ -359,7 +360,7 @@ export const cascaderMachine = createMachine({
           { guard: 'isOpenControlled', actions: ['selectPath', 'setReturnFocus', 'invokeOnClose'] },
           { target: 'closed', actions: ['selectPath', 'setReturnFocus', 'invokeOnClose'] },
         ],
-        'INPUT.CHANGE': { actions: ['setInputValue'] },
+        'INPUT.CHANGE': { actions: ['setInputValue', 'scrollToFirstResult'] },
         'SEARCH.HIGHLIGHT': { actions: ['setSearchIndex'] },
         // 持有焦点的条目被移出 DOM：锚点悬空，就地按当前数据重挑一个，并把掉到页面上的焦点取回来
         'ITEM.LOST': { actions: ['repickFocusedPath', 'reclaimLostFocus'] },
@@ -434,6 +435,13 @@ export const cascaderMachine = createMachine({
         context.set('inputValue', e.value)
         // 候选随词换，高亮回到第 0 条
         context.set('searchIndex', 0)
+      },
+      /** 搜索词变了：等新候选提交后候选列表滚回开头，与落回首条的高亮对上。收起态不动。 */
+      scrollToFirstResult: ({ state, scope, flush }) => {
+        flush(() => {
+          if (state.get() === 'open')
+            scrollResultsToStart(scope.getById(scope.partId('cascader', 'search-list')))
+        })
       },
       // 候选高亮挪到指定位置
       setSearchIndex: ({ context, event }) => {

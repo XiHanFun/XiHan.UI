@@ -1341,6 +1341,28 @@ describe('空态占位', () => {
   })
 })
 
+describe('换搜索词后候选列表回到开头', () => {
+  it('候选列表滚下去之后接着打字：滚回第一条；移动高亮不动滚动位置', async () => {
+    const h = mount({ searchable: true, defaultOpen: true })
+    h.send({ type: 'INPUT.CHANGE', value: 'H' })
+    await tick()
+    // 夹具不铺候选列表，照连接层给的 id 放一个
+    const list = document.createElement('div')
+    list.id = (h.api().getSearchListProps() as { id: string }).id
+    h.content.append(list)
+
+    list.scrollTop = 120
+    h.send({ type: 'INPUT.CHANGE', value: 'Ha' })
+    await tick()
+    expect(list.scrollTop).toBe(0)
+
+    list.scrollTop = 120
+    h.send({ type: 'SEARCH.HIGHLIGHT', index: 1 })
+    await tick()
+    expect(list.scrollTop).toBe(120)
+  })
+})
+
 describe('搜索候选与列项共用选择状态', () => {
   const searchProps = (h: Harness, path: string[]): Record<string, unknown> =>
     h.api().getSearchItemProps({ path }) as Record<string, unknown>

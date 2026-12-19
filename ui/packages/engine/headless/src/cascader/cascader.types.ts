@@ -476,6 +476,7 @@ export interface CascaderSchema extends MachineSchema {
     | 'setValue'
     | 'clearValue'
     | 'setInputValue'
+    | 'scrollToFirstResult'
     | 'setSearchIndex'
     | 'clearInput'
     | 'startPress'
