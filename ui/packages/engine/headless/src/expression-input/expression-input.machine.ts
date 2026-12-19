@@ -9,6 +9,7 @@ import type { ExpressionInputItem, ExpressionInputSchema, ExpressionInputTransla
 import { caretClientRect, createResizeObserver, readDirection, resetDeclaredValue, setTimeoutEffect, setup } from '@xihan-ui/core'
 import { DEFAULT_FUNCTION_TABLE } from '@xihan-ui/expression'
 import { EXPRESSION_INPUT_EN_US } from '../locale/en-US'
+import { scrollResultsToStart } from '../shared/collection/results-scroll'
 import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { closeReasonOf } from '../shared/overlay/close-reason'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
@@ -27,6 +28,12 @@ export const EXPRESSION_INPUT_DEFAULT_PLACEMENT = OVERLAY_PLACEMENT_LIST
 export const EXPRESSION_INPUT_CHECK_DELAY = 150
 
 const CONTROL_SELECTOR = expressionInputAnatomy.build().control.selector
+
+/** 补全列表：它自己就是滚动面。 */
+const CONTENT_SELECTOR = expressionInputAnatomy.build().content.selector
+
+/** 补全列表里高亮的那一条。 */
+const HIGHLIGHTED_ITEM_SELECTOR = `${expressionInputAnatomy.build().item.selector}[data-highlighted]`
 
 const NO_ISSUES: readonly ExpressionInputIssue[] = Object.freeze([])
 
@@ -56,7 +63,7 @@ export function expressionInputItems(
 }
 
 /** 按机器此刻记着的值与光标取名字，并据此开合补全。 */
-function resolveWord({ context, prop, state, send }: Params<ExpressionInputSchema>): void {
+function resolveWord({ context, prop, refs, state, send, flush }: Params<ExpressionInputSchema>): void {
   // 不可编辑或正在组合：清名字并收起
   if (prop('disabled') || prop('readOnly') || context.get('composing')) {
     context.set('word', null)
@@ -74,6 +81,7 @@ function resolveWord({ context, prop, state, send }: Params<ExpressionInputSchem
     send({ type: 'CLOSE' })
     return
   }
+  const previous = context.get('word')
   context.set('word', word)
   // 有名字但没有匹配（强开除外）：收起
   if (!forced && expressionInputItems(prop, value, caret, word).length === 0) {
@@ -82,6 +90,14 @@ function resolveWord({ context, prop, state, send }: Params<ExpressionInputSchem
   }
   // 补全已开则通知名字变了去校正高亮，没开则打开
   send(open ? { type: 'WORD.CHANGED' } : { type: 'OPEN' })
+  // 开着换了名字：条目随之换一批，等新条目提交后列表滚回开头，高亮那条还在就保证它看得见。
+  // 只挪光标、名字没变的不动，免得把用户滚到的位置拽走
+  if (open && previous && (previous.word !== word.word || previous.member !== word.member)) {
+    flush(() => {
+      const content = state.get() === 'open' ? refs.get('getFloatingEl')()?.querySelector<HTMLElement>(CONTENT_SELECTOR) : null
+      scrollResultsToStart(content, content?.querySelector<HTMLElement>(HIGHLIGHTED_ITEM_SELECTOR))
+    })
+  }
 }
 
 /**

@@ -445,6 +445,45 @@ describe('expression-input 补全在鼠标停着时的高亮', () => {
   })
 })
 
+describe('expression-input 换名字后补全滚回第一条', () => {
+  /** 带一面真的补全列表的机器；jsdom 不做布局，滚动位置只看有没有被写回 0。 */
+  function makeScrolled() {
+    const made = makeService({ completions: VARIABLES })
+    const floating = document.createElement('div')
+    const content = document.createElement('div')
+    const { 'data-scope': scope, 'data-part': part } = made.api().getContentProps() as Dict
+    content.setAttribute('data-scope', String(scope))
+    content.setAttribute('data-part', String(part))
+    floating.append(content)
+    made.service.refs.set('getFloatingEl', () => floating)
+    return { ...made, content, settle: () => new Promise(resolve => setTimeout(resolve, 0)) }
+  }
+
+  it('接着打字、再删掉一个字，都滚回开头', async () => {
+    const { api, content, settle } = makeScrolled()
+    type(api(), 'a')
+    await settle()
+    content.scrollTop = 120
+    type(api(), 'am')
+    await settle()
+    expect(content.scrollTop).toBe(0)
+    content.scrollTop = 120
+    type(api(), 'a')
+    await settle()
+    expect(content.scrollTop).toBe(0)
+  })
+
+  it('方向键换高亮时名字没变，不动用户滚到的位置', async () => {
+    const { api, content, settle } = makeScrolled()
+    type(api(), 'a')
+    await settle()
+    content.scrollTop = 120
+    ;(api().getInputProps() as Dict & { onKeyDown: (event: unknown) => void }).onKeyDown(keyEvent('ArrowDown'))
+    await settle()
+    expect(content.scrollTop).toBe(120)
+  })
+})
+
 describe('expression-input 受控值', () => {
   /** 宿主晚一拍才写回的受控值；accept 决定写回什么，缺省原样收下。 */
   function makeControlled(accept: (next: string, current: string) => string = next => next) {
