@@ -410,6 +410,10 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
 
   // 统一换行后逐行解析：diff 头开新文件，--- / +++ 记路径，@@ 开新 hunk，其余按首字符记成行
   for (const raw of patch.replace(/\r\n?/g, '\n').split('\n')) {
+    // 当前 hunk 头声明的行数，两侧各自还有没有没取到的。没取够的那一侧，--- / +++ 开头的是内容行
+    // （被删的「-- x」、新增的「++ x」），不是路径
+    const oldPending = hunk !== null && oldNumber - hunk.oldStart < hunk.oldLines
+    const newPending = hunk !== null && newNumber - hunk.newStart < hunk.newLines
     // git 的 diff 头：收掉上一个文件，开新文件
     if (raw.startsWith('diff --git ')) {
       closeFile()
@@ -417,7 +421,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
       continue
     }
     // 旧路径行：没有 diff 头的单文件补丁也从这里补建文件，同时结束上一个 hunk
-    if (raw.startsWith('--- ')) {
+    if (!oldPending && raw.startsWith('--- ')) {
       if (!current)
         current = { hunks: [] }
       closeHunk()
@@ -425,7 +429,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
       continue
     }
     // 新路径行
-    if (raw.startsWith('+++ ')) {
+    if (!newPending && raw.startsWith('+++ ')) {
       if (!current)
         current = { hunks: [] }
       current.newPath = raw.slice(4).trim()
@@ -457,7 +461,7 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
       continue
     // hunk 头声明的两侧行数都取够了，后面的行就不属于它：git diff 的输出以换行结尾，
     // 不收的话末尾那个空串会被当成一行去掉行尾空格的空上下文
-    if (oldNumber - hunk.oldStart >= hunk.oldLines && newNumber - hunk.newStart >= hunk.newLines) {
+    if (!oldPending && !newPending) {
       closeHunk()
       continue
     }

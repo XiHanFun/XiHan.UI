@@ -161,6 +161,49 @@ describe('parseUnifiedPatch', () => {
     const blank = parseUnifiedPatch('@@ -1,3 +1,3 @@\n a\n\n-b\n+c\n')[0]!.hunks[0]!.lines
     expect(blank.map(l => `${l.change}:${l.text}`)).toEqual(['context:a', 'context:', 'removed:b', 'added:c'])
   })
+
+  it('hunk 里以 -- 或 ++ 开头的内容行不当成路径：路径不变，后面的行也不丢', () => {
+    // SQL / Lua 的注释被删、自增语句被加，在补丁里就是 `--- ` 与 `+++ ` 开头
+    const [model, ...rest] = parseUnifiedPatch([
+      'diff --git a/q.sql b/q.sql',
+      '--- a/q.sql',
+      '+++ b/q.sql',
+      '@@ -1,3 +1,3 @@',
+      ' select 1',
+      '--- old note',
+      '+++ counter',
+      ' select 2',
+      '',
+    ].join('\n'))
+    expect(rest).toEqual([])
+    expect([model!.oldPath, model!.newPath]).toEqual(['a/q.sql', 'b/q.sql'])
+    expect(model!.hunks).toHaveLength(1)
+    expect(model!.hunks[0]!.lines.map(l => `${l.change}:${l.text}`)).toEqual([
+      'context:select 1',
+      'removed:-- old note',
+      'added:++ counter',
+      'context:select 2',
+    ])
+  })
+
+  it('hunk 的末行就是这种内容行时，下一个文件照常另起', () => {
+    const models = parseUnifiedPatch([
+      'diff --git a/a.lua b/a.lua',
+      '--- a/a.lua',
+      '+++ b/a.lua',
+      '@@ -1,2 +1 @@',
+      ' x = 1',
+      '--- gone',
+      'diff --git a/b.lua b/b.lua',
+      '--- a/b.lua',
+      '+++ b/b.lua',
+      '@@ -1 +1 @@',
+      '-y',
+      '+z',
+    ].join('\n'))
+    expect(models.map(m => [m.oldPath, m.newPath])).toEqual([['a/a.lua', 'b/a.lua'], ['a/b.lua', 'b/b.lua']])
+    expect(models[0]!.hunks[0]!.lines.map(l => `${l.change}:${l.text}`)).toEqual(['context:x = 1', 'removed:-- gone'])
+  })
 })
 
 describe('connectDiffView 截断提示', () => {
