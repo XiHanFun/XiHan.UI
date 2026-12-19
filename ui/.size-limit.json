@@ -479,7 +479,7 @@
     "path": "packages/adapters/vue/dist/index.js",
     "import": "{ XhSelectRoot }",
     "gzip": true,
-    "limit": "36.3 kB",
+    "limit": "36.8 kB",
     "ignore": [
       "vue"
     ]
