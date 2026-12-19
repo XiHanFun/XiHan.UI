@@ -312,7 +312,8 @@ export function connectHierarchyChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
-      // 点有子节点的节点下钻、点叶子报告按下；旭日图点空洞上钻
+      // 点有子节点的节点下钻、点叶子报告按下；旭日图点空洞上钻。
+      // 指针正悬停着就取悬停的节点；触屏点按没有悬停（抬手时 pointerleave 先到），按点击的位置重新拾取
       'onClick': (event: MouseEvent) => {
         const at = pointerAt(event)
         // 旭日图点中间的空洞：上钻一层
@@ -320,10 +321,10 @@ export function connectHierarchyChart<T extends PropTypes>(
           drillUp(false)
           return
         }
-        const hover = context.get('hover')
-        const node = hover ? model.spec.byKey.get(hover.ref.seriesId) : undefined
-        // 没有悬停的节点：不处理
-        if (!node)
+        const ref = context.get('hover')?.ref ?? (at ? hierarchyHitTest(model, at.x, at.y) : null)
+        const node = ref ? model.spec.byKey.get(ref.seriesId) : undefined
+        // 没点在节点上：不处理
+        if (!ref || !node)
           return
         // 有子节点的下钻
         if (node.children) {
@@ -331,7 +332,7 @@ export function connectHierarchyChart<T extends PropTypes>(
           return
         }
         // 叶子：报告按下，载荷与悬停详情同源
-        const pressed = hierarchyDetails(model, hover!.ref)
+        const pressed = hierarchyDetails(model, ref)
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },

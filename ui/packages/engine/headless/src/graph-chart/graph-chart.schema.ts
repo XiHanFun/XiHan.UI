@@ -75,6 +75,8 @@ export interface GraphChartSchema extends MachineSchema {
     settle: VoidFunction | null
     /** 这一次按下之后拖动过：松手后浏览器补派的 click 不算按下。 */
     dragMoved: boolean
+    /** 正拖着的节点已钉进模拟、布局跟着动；只是按下还没挪过阈值时为假。 */
+    dragPinned: boolean
     /** 键盘缩放那一段补间：从哪个视图补到哪个视图、几时起播、时长与曲线，以及停掉逐帧循环的函数。 */
     viewTween: { from: GraphView, to: GraphView, startedAt: number, duration: number, ease: (t: number) => number, stop: VoidFunction } | null
     /** 键盘缩放要补到的目标：view 落到它时从画面此刻的视图补过去；受控时等宿主写回才落到。 */

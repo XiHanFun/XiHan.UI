@@ -115,7 +115,7 @@ export const cartesianChartMachine = createMachine({
     })),
     dataVersion: params.cell<number>(() => ({ defaultValue: 0 })),
   }),
-  refs: () => ({ ...chartBaseRefs(), pipeline: createCartesianPipeline(), touches: new Map(), zoomRatio: null, getCanvasEl: () => null, canvas: null, sourceStop: null, lastKey: null }),
+  refs: () => ({ ...chartBaseRefs(), pipeline: createCartesianPipeline(), touches: new Map(), dragMoved: false, zoomRatio: null, getCanvasEl: () => null, canvas: null, sourceStop: null, lastKey: null }),
   computed: {
     scene: params => cartesianModelOf(params).scene?.scene ?? null,
     dataIssues: params => cartesianModelOf(params).columns?.data.issues.map(issue => `${issue.code} ${JSON.stringify(issue.detail)}`).join('|') ?? '',

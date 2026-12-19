@@ -136,6 +136,8 @@ export interface CartesianChartSchema extends MachineSchema {
     pipeline: CartesianPipeline
     /** 触屏捏合：按下着的触点（pointerId → 绘图区里的坐标）。 */
     touches: Map<number, { x: number, y: number }>
+    /** 这一次按下之后拖动平移过：松手后浏览器补派的 click 不算按下。 */
+    dragMoved: boolean
     /**
      * 手势上一次算出的窗口比例与它写成的窗口：类目轴的窗口取整到类目，连续几次细小的滚轮若都从取整后的
      * 窗口起算会原地不动；窗口还是那一份时从这里接着算。

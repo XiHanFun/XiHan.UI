@@ -11,7 +11,7 @@ import type { SankeyChartApi, SankeyChartSchema } from './sankey-chart.schema'
 import type { SankeyGradient, SankeyLegendItem, SankeyMarkTag, SankeyTooltipRow } from './sankey-chart.types'
 import { contains, dataAttr, hasCommandModifier, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
-import { chartLegendPressHandlers, chartMarkPath, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { chartClickPointerType, chartLegendPressHandlers, chartMarkPath, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { sankeyChartAnatomy } from './sankey-chart.anatomy'
 import {
   sankeyActive,
@@ -319,10 +319,12 @@ export function connectSankeyChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
-      // 点击当前悬停着的节点或流带，报告一次按下
-      'onClick': () => {
-        const hover = context.get('hover')
-        const pressed = hover ? sankeyDetails(model, hover.ref) : null
+      // 点击：指针正悬停着就取悬停的节点或流带；触屏点按没有悬停（抬手时 pointerleave 先到），按点击的位置重新拾取
+      'onClick': (event: MouseEvent) => {
+        const at = pointerAt(event)
+        const ref = context.get('hover')?.ref ?? (at ? sankeyHitTest(model, at.x, at.y, chartClickPointerType(event)) : null)
+        const pressed = ref ? sankeyDetails(model, ref) : null
+        // 点在空白处：不报
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },

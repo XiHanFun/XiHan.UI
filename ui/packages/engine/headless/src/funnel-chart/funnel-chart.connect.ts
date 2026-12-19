@@ -182,11 +182,12 @@ export function connectFunnelChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
-      // 点击：按当前悬停的阶段报「按下」
-      'onClick': () => {
-        const hover = context.get('hover')
-        const pressed = hover ? funnelDetails(model, hover.ref) : null
-        // 悬停的阶段还在图里才报，已被隐藏的不报
+      // 点击：指针正悬停着就取悬停的阶段；触屏点按没有悬停（抬手时 pointerleave 先到），按点击的位置重新拾取
+      'onClick': (event: MouseEvent) => {
+        const at = pointerAt(event)
+        const ref = context.get('hover')?.ref ?? (at ? funnelHitTest(model, at.x, at.y) : null)
+        const pressed = ref ? funnelDetails(model, ref) : null
+        // 点中的阶段还在图里才报，已被隐藏的不报
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },

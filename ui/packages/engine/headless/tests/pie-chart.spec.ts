@@ -450,4 +450,32 @@ describe('粗指针命中区', () => {
     await move('touch')
     expect(rig.api().tooltip?.header).toBe('华南')
   })
+
+  it('没有悬停时点击按位置拾取：触屏按粗指针放宽，指针类型从原生事件或合成事件包着的原生事件上读', async () => {
+    const onDatumPress = vi.fn()
+    const rig = await makeRig({ ...BASE, onDatumPress })
+    const arc = slices(rig.api())[1]!
+    const { hitMin, hitCoarse } = rig.api().model.scene!.layout.metrics
+    // 外缘之外，落在两种放宽量之间
+    const r = arc.outerRadius + (hitMin / 4 + hitCoarse / 4) / 2
+    const mid = (arc.startAngle + arc.endAngle) / 2
+    const click = async (source: Dict): Promise<void> => {
+      ;(rig.api().getPlotProps() as Dict).onClick({
+        clientX: arc.cx + Math.sin(mid) * r,
+        clientY: arc.cy - Math.cos(mid) * r,
+        currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 320 }) },
+        ...source,
+      })
+      await settle()
+    }
+    await click({ pointerType: 'mouse' })
+    await click({ nativeEvent: { pointerType: 'mouse' } })
+    await click({})
+    expect(onDatumPress).not.toHaveBeenCalled()
+    await click({ pointerType: 'touch' })
+    expect(onDatumPress).toHaveBeenCalledTimes(1)
+    expect(onDatumPress).toHaveBeenLastCalledWith(expect.objectContaining({ seriesName: '华南' }))
+    await click({ nativeEvent: { pointerType: 'touch' } })
+    expect(onDatumPress).toHaveBeenCalledTimes(2)
+  })
 })

@@ -12,7 +12,7 @@ import type { GraphLegendItem, GraphMarkTag, GraphTooltipRow, GraphView } from '
 import { contains, dataAttr, hasCommandModifier, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { createScene } from '@xihan-ui/viz'
-import { chartLegendPressHandlers, chartMarkPath, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { chartClickPointerType, chartLegendPressHandlers, chartMarkPath, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { graphChartAnatomy } from './graph-chart.anatomy'
 import {
   graphActive,
@@ -336,6 +336,8 @@ export function connectGraphChart<T extends PropTypes>(
         // 不是左键，或还没排好版：不处理
         if (event.button !== 0 || !layout)
           return
+        // 新的一次按下：上一次拖动留下的标记作废
+        refs.set('dragMoved', false)
         const at = pointerAt(event)
         // 坐标换算不出来：不处理
         if (!at)
@@ -389,14 +391,15 @@ export function connectGraphChart<T extends PropTypes>(
         endPointer(event)
         send({ type: 'HOVER.CLEAR' })
       },
-      // 点击：按当前悬停的节点报「按下」
-      'onClick': () => {
+      // 点击：指针正悬停着就取悬停的节点；触屏点按没有悬停，可拖的节点按下时也已清掉悬停，都按点击的位置重新拾取
+      'onClick': (event: MouseEvent) => {
         // 拖动过节点或画布：松手后浏览器补派的 click 不算按下
         if (refs.get('dragMoved'))
           return
-        const hover = context.get('hover')
-        const pressed = hover ? graphDetails(model, hover.ref) : null
-        // 悬停的节点还在图里才报
+        const at = pointerAt(event)
+        const ref = context.get('hover')?.ref ?? (at ? graphHitTest(model, at.x, at.y, chartClickPointerType(event)) : null)
+        const pressed = ref ? graphDetails(model, ref) : null
+        // 点中的节点还在图里才报
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },

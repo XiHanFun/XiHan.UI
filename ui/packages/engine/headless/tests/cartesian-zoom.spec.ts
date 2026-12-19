@@ -107,6 +107,29 @@ describe('手势与键盘', () => {
     expect(rig.service.context.get('drag')).toBeNull()
   })
 
+  it('拖动平移松手后补派的 click 不算按下；重新按下再点照常报告', async () => {
+    const onDatumPress = vi.fn()
+    const rig = await makeRig({ ...LINE, defaultWindow: { x: [40, 60] }, onDatumPress })
+    const plot = (): Dict => rig.api().getPlotProps() as Dict
+    // 指针先悬停着数据再按下：平移期间悬停不清，补派的 click 不能拿它当按下
+    plot().onPointerMove(plotEvent(rig, 0.5, 0.5))
+    await settle()
+    expect(rig.service.context.get('hover')).not.toBeNull()
+    plot().onPointerDown(plotEvent(rig, 0.5, 0.5))
+    await settle()
+    plot().onPointerMove(plotEvent(rig, 0.75, 0.5))
+    await settle()
+    plot().onPointerUp(plotEvent(rig, 0.75, 0.5))
+    plot().onClick(plotEvent(rig, 0.75, 0.5))
+    await settle()
+    expect(onDatumPress).not.toHaveBeenCalled()
+    plot().onPointerDown(plotEvent(rig, 0.75, 0.5))
+    plot().onPointerUp(plotEvent(rig, 0.75, 0.5))
+    plot().onClick(plotEvent(rig, 0.75, 0.5))
+    await settle()
+    expect(onDatumPress).toHaveBeenCalledTimes(1)
+  })
+
   it('键盘 + / − 以焦点为中心缩放；焦点走出窗口时窗口跟过去', async () => {
     const rig = await makeRig(BARS)
     rig.service.send({ type: 'DATUM.FOCUS', ref: { seriesId: 'v', index: 0 }, key: '一月' })

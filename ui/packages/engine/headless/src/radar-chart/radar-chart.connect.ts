@@ -11,7 +11,7 @@ import type { RadarChartApi, RadarChartSchema } from './radar-chart.schema'
 import type { RadarLegendItem, RadarMarkTag, RadarTooltipRow } from './radar-chart.types'
 import { contains, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
-import { chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { chartClickPointerType, chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { radarChartAnatomy } from './radar-chart.anatomy'
 import {
   radarActive,
@@ -257,11 +257,12 @@ export function connectRadarChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
-      // 点击：只上报当前悬停的那个顶点
-      'onClick': () => {
-        const hover = context.get('hover')
-        const pressed = hover ? radarDetails(model, hover.ref) : null
-        // 没有悬停的顶点：忽略
+      // 点击：指针正悬停着就取悬停的顶点；触屏点按没有悬停（抬手时 pointerleave 先到），按点击的位置重新拾取
+      'onClick': (event: MouseEvent) => {
+        const at = pointerAt(event)
+        const ref = context.get('hover')?.ref ?? (at ? radarHitTest(model, at.x, at.y, chartClickPointerType(event)) : null)
+        const pressed = ref ? radarDetails(model, ref) : null
+        // 没点在顶点上：忽略
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },

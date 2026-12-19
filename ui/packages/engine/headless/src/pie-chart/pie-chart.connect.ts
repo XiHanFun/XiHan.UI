@@ -11,7 +11,7 @@ import type { PieChartApi, PieChartSchema } from './pie-chart.schema'
 import type { PieLegendItem, PieMarkTag, PieTooltipRow } from './pie-chart.types'
 import { contains, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { createScene } from '@xihan-ui/viz'
-import { chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { chartClickPointerType, chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { pieChartAnatomy } from './pie-chart.anatomy'
 import {
   pieActive,
@@ -287,11 +287,12 @@ export function connectPieChart<T extends PropTypes>(
       'onPointerLeave': () => send({ type: 'HOVER.CLEAR' }),
       // 指针被系统收走（拖拽、右键菜单）时也要收起，否则提示框会一直挂着
       'onPointerCancel': () => send({ type: 'HOVER.CLEAR' }),
-      // 点击：只有指针正悬停在某个扇区上才算按下，把它的详情送出去
-      'onClick': () => {
-        const hover = context.get('hover')
-        const pressed = hover ? pieDetails(model, hover.ref, translations) : null
-        // 悬停着扇区才触发
+      // 点击：指针正悬停着就取悬停的扇区；触屏点按没有悬停（抬手时 pointerleave 先到），按点击的位置重新拾取
+      'onClick': (event: MouseEvent) => {
+        const at = pointerAt(event)
+        const ref = context.get('hover')?.ref ?? (at ? pieHitTest(model, at.x, at.y, chartClickPointerType(event)) : null)
+        const pressed = ref ? pieDetails(model, ref, translations) : null
+        // 点在扇区上才触发
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },

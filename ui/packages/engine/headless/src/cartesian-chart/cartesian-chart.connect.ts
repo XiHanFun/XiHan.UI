@@ -21,7 +21,7 @@ import type {
 import { contains, dataAttr, VISUALLY_HIDDEN_STYLE } from '@xihan-ui/core'
 import { wheelPixels } from '@xihan-ui/pointer'
 import { clampWindow, createScene, domainToWindow, indexRangeToWindow, isFullWindow, pan, windowToDomain, windowToIndexRange, zoomAt } from '@xihan-ui/viz'
-import { chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, chartSequentialStop, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
+import { CHART_DRAG_SLOP, chartClickPointerType, chartLegendPressHandlers, chartMarkPath, chartNavIntentFromKey, chartPatternFill, chartPatterns, chartPlotNameAttrs, chartSequentialStop, moveChartLegendFocus, placeChartTooltip, retainChartTooltip } from '../shared/chart'
 import { cartesianChartAnatomy } from './cartesian-chart.anatomy'
 import {
   cartesianActive,
@@ -665,6 +665,8 @@ export function connectCartesianChart<T extends PropTypes>(
       },
       // 按下：多指触屏转为捏合；开了刷选就起刷选，否则（已缩放时）起平移
       'onPointerDown': (event: PointerEvent) => {
+        // 新的一次按下：上一次拖动留下的标记作废
+        service.refs.set('dragMoved', false)
         // 没开缩放也没开刷选、不是主键、或还没有布局：不处理
         if (!(zoomable || brushable) || event.button !== 0 || !layout)
           return
@@ -695,7 +697,7 @@ export function connectCartesianChart<T extends PropTypes>(
           // 拦下按下：鼠标按下的缺省动作会把焦点给绘图区、转投到锚点上弹出提示框，拖动时还会选中页面文字
           event.preventDefault()
           target.setPointerCapture?.(event.pointerId)
-          // 收起提示框：松手后浏览器补派的 click 不该把悬停的数据当成按下
+          // 收起提示框：刷选时它跟着指针没有意义
           send({ type: 'HOVER.CLEAR' })
           send({ type: 'BRUSH.START', brushing: { pointerId: event.pointerId, from: at, to: at } })
           return
@@ -740,9 +742,12 @@ export function connectCartesianChart<T extends PropTypes>(
         }
         // 拖着平移时不命中数据：提示框跟着指针乱跳没有意义
         if (drag?.target === 'plot' && drag.pointerId === event.pointerId) {
-          // 平移中：窗口跟着指针挪
-          if (at)
+          // 平移中：窗口跟着指针挪；挪过了阈值就记为拖动，松手补派的 click 据此不当作按下
+          if (at) {
+            if (Math.hypot(at.x - drag.from.x, at.y - drag.from.y) > CHART_DRAG_SLOP)
+              service.refs.set('dragMoved', true)
             panTo(at)
+          }
           return
         }
         const hit = at ? cartesianHitTest(model, at.x, at.y, trigger, event.pointerType) : null
@@ -764,11 +769,15 @@ export function connectCartesianChart<T extends PropTypes>(
           send({ type: 'BRUSH.END' })
         send({ type: 'HOVER.CLEAR' })
       },
-      // 点击：悬停着数据时当作按下，发出按压详情
-      'onClick': () => {
-        const hover = context.get('hover')
-        const pressed = hover ? cartesianDetails(model, hover.ref, trigger) : null
-        // 悬停的数据已不存在：不发
+      // 点击：指针正悬停着就取悬停的数据；触屏点按没有悬停（抬手时 pointerleave 先到），按点击的位置重新拾取
+      'onClick': (event: MouseEvent) => {
+        // 开了刷选时按下归刷选，拖动平移过的那次按下归平移：松手后浏览器补派的 click 都不算按下
+        if (brushable || service.refs.get('dragMoved'))
+          return
+        const at = pointerAt(event)
+        const ref = context.get('hover')?.ref ?? (at ? cartesianHitTest(model, at.x, at.y, trigger, chartClickPointerType(event) ?? 'mouse')?.ref : undefined)
+        const pressed = ref ? cartesianDetails(model, ref, trigger) : null
+        // 没点在数据上，或点中的数据已不存在：不发
         if (pressed)
           send({ type: 'PRESS', details: pressed })
       },

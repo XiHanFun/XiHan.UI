@@ -6,10 +6,11 @@
 import type { Params } from '@xihan-ui/core'
 import type { GraphSimulationRef } from './graph-chart.model'
 import type { GraphChartSchema } from './graph-chart.schema'
-import type { GraphView } from './graph-chart.types'
+import type { GraphDrag, GraphView } from './graph-chart.types'
 import { reportDiagnostic, setup } from '@xihan-ui/core'
 import { frameLoop, frameNow, readMotion, resolveMotionPreference } from '@xihan-ui/motion'
 import {
+  CHART_DRAG_SLOP,
   chartBaseActions,
   chartBaseContext,
   chartBaseRefs,
@@ -25,8 +26,6 @@ const { createMachine } = setup<GraphChartSchema>()
 
 /** 拖着的节点：模拟一直保持这么热，邻居跟着动；松手后降到 0、冷却到收敛。 */
 const DRAG_ALPHA = 0.3
-/** 按下后挪过这么远（px）才算拖动：再近的是点击。 */
-const DRAG_SLOP = 3
 
 type GraphParams = Params<GraphChartSchema>
 
@@ -84,6 +83,39 @@ function reduced({ refs, prop }: GraphParams): boolean {
   return prop('animated') === false || resolveMotionPreference(refs.get('getViewportEl')() ?? refs.get('getRootEl')()) === 'reduce'
 }
 
+/** 拖着的节点开始推动布局：建（或接上）力导向模拟，把它钉在指针处并加热，邻居跟着动。拖的是空白（平移画布）时不做事。 */
+function pinDragged(params: GraphParams, drag: GraphDrag, at: { x: number, y: number }): void {
+  const { refs, scope, send } = params
+  // 拖的是空白（平移画布）：不需要模拟
+  if (drag.id == null)
+    return
+  const model = graphModelOf(params)
+  const layout = model.scene?.layout
+  // 没有底图或布局（还没量过尺寸）：不模拟
+  if (!model.base || !layout)
+    return
+  // 接着上一次还没冷却完的模拟拖：位置连续，不重建
+  let ref = refs.get('simulation')
+  // 没有可接的模拟，或底图已换了：重建，起点取当前已摆好的位置
+  if (!ref || ref.base !== model.base) {
+    ref = createGraphSimulation(model.base, layout.placed)
+    refs.set('simulation', ref)
+  }
+  const i = ref.index.get(drag.id)
+  // 拖的节点不在模拟里：不处理
+  if (i == null)
+    return
+  const world = toWorld(drag.view, at)
+  ref.sim.fix(i, world.x, world.y)
+  ref.sim.reheat(Math.max(ref.sim.alpha(), DRAG_ALPHA))
+  ref.sim.setAlphaTarget(DRAG_ALPHA)
+  refs.set('dragPinned', true)
+  const win = scope.getWin()
+  // 减弱动效、没有窗口，或已有冷却循环在跑：不另起逐帧循环
+  if (!reduced(params) && win && !refs.get('settle'))
+    refs.set('settle', frameLoop(win, () => send({ type: 'SIM.FRAME' })))
+}
+
 // 关系图的机器只存事实：视口量出来的尺寸与度量、指针命中了哪个节点、键盘锚点在哪、图例怎么显隐、拖动后的位置与画布视图。
 // 底图在管线里；拖动时另建一个活着的模拟，逐帧把位置写回 positions，管线只把它盖在底图上。
 export const graphChartMachine = createMachine({
@@ -110,6 +142,7 @@ export const graphChartMachine = createMachine({
     simulation: null,
     settle: null,
     dragMoved: false,
+    dragPinned: false,
     viewTween: null,
     viewTarget: null,
     extent: memoizeLast((positions: GraphChartSchema['context']['positions'], view: GraphView) => ({ positions, view })),
@@ -178,42 +211,18 @@ export const graphChartMachine = createMachine({
         },
       }),
 
-      // 开始拖动：记下拖动并清掉悬停；拖的是节点时再建（或接上）力导向模拟，把该节点钉在指针处并加热
+      // 开始拖动：记下拖动并清掉悬停。只是按下还不推动布局，挪过阈值（见 moveDrag）才开始模拟，单纯点一下节点不惊动别的节点；
+      // 上一次拖动还在冷却、节点正在动时例外，当场钉住按下的那个，免得它从指针下面滑走
       startDrag: (params) => {
-        const { context, refs, event, scope, send } = params
+        const { context, refs, event } = params
         const e = event.current()
         if (e.type !== 'DRAG.START')
           return
         context.set('drag', e.drag)
         context.set('hover', null)
-        refs.set('dragMoved', false)
-        // 拖的是空白（平移画布）：不需要模拟
-        if (e.drag.id == null)
-          return
-        const model = graphModelOf(params)
-        const layout = model.scene?.layout
-        // 没有底图或布局（还没量过尺寸）：不模拟
-        if (!model.base || !layout)
-          return
-        // 接着上一次还没冷却完的模拟拖：位置连续，不重建
-        let ref = refs.get('simulation')
-        // 没有可接的模拟，或底图已换了：重建，起点取当前已摆好的位置
-        if (!ref || ref.base !== model.base) {
-          ref = createGraphSimulation(model.base, layout.placed)
-          refs.set('simulation', ref)
-        }
-        const i = ref.index.get(e.drag.id)
-        // 拖的节点不在模拟里：不处理
-        if (i == null)
-          return
-        const at = toWorld(e.drag.view, e.at)
-        ref.sim.fix(i, at.x, at.y)
-        ref.sim.reheat(Math.max(ref.sim.alpha(), DRAG_ALPHA))
-        ref.sim.setAlphaTarget(DRAG_ALPHA)
-        const win = scope.getWin()
-        // 减弱动效、没有窗口，或已有冷却循环在跑：不另起逐帧循环
-        if (!reduced(params) && win && !refs.get('settle'))
-          refs.set('settle', frameLoop(win, () => send({ type: 'SIM.FRAME' })))
+        refs.set('dragPinned', false)
+        if (refs.get('settle'))
+          pinDragged(params, e.drag, e.at)
       },
 
       // 拖动中移动：把节点钉在新的指针位置
@@ -225,8 +234,14 @@ export const graphChartMachine = createMachine({
         if (e.type !== 'DRAG.MOVE' || !drag || drag.id == null)
           return
         // 位移超过阈值才算拖过，松手后补派的 click 据此不当作按下
-        if (Math.hypot(e.at.x - drag.from.x, e.at.y - drag.from.y) > DRAG_SLOP)
+        if (Math.hypot(e.at.x - drag.from.x, e.at.y - drag.from.y) > CHART_DRAG_SLOP)
           refs.set('dragMoved', true)
+        // 节点还没钉住：没挪过阈值按点击算，布局不动；挪过了从这里开始模拟
+        if (!refs.get('dragPinned')) {
+          if (!refs.get('dragMoved'))
+            return
+          pinDragged(params, drag, e.at)
+        }
         const ref = refs.get('simulation')
         const i = ref?.index.get(drag.id)
         // 模拟已撤掉，或节点不在模拟里：不处理
@@ -246,8 +261,8 @@ export const graphChartMachine = createMachine({
         const { context, refs } = params
         const drag = context.get('drag')
         context.set('drag', null)
-        // 没有拖动，或拖的是画布：到此为止
-        if (!drag || drag.id == null)
+        // 没有拖动，拖的是画布，或只是点了一下节点、没推动过布局：到此为止
+        if (!drag || drag.id == null || !refs.get('dragPinned'))
           return
         const ref = refs.get('simulation')
         const i = ref?.index.get(drag.id)

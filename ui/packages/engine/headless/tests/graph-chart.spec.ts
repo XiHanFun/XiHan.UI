@@ -392,9 +392,33 @@ describe('拖动与平移缩放', () => {
     await settle()
     expect(rig.service.context.get('drag')).toBeNull()
     expect(rig.service.context.get('positions')).not.toBeNull()
-    plot().onClick({})
+    plot().onClick({ clientX: moved.cx, clientY: moved.cy, currentTarget: target })
     await settle()
     expect(onDatumPress).not.toHaveBeenCalled()
+    // 原地点一下：按下时悬停已清掉，按点击的位置拾取；上一次拖动的标记不再作数
+    const at = node(rig.api(), 'a')
+    plot().onPointerDown({ button: 0, pointerId: 1, clientX: at.cx, clientY: at.cy, currentTarget: target, preventDefault: vi.fn() })
+    plot().onPointerUp({ pointerId: 1 })
+    plot().onClick({ clientX: at.cx, clientY: at.cy, currentTarget: target })
+    await settle()
+    expect(onDatumPress).toHaveBeenCalledTimes(1)
+    expect(onDatumPress).toHaveBeenLastCalledWith(expect.objectContaining({ seriesId: 'a' }))
+  })
+
+  it('只是点一下节点不惊动布局：没挪过阈值不开始模拟', async () => {
+    const rig = await makeRig(BASE)
+    const a = node(rig.api(), 'a')
+    const b = node(rig.api(), 'b')
+    const plot = (): Dict => rig.api().getPlotProps() as Dict
+    const target = { ...plotRect(rig.api()), setPointerCapture: vi.fn() }
+    plot().onPointerDown({ button: 0, pointerId: 1, clientX: a.cx + 4, clientY: a.cy, currentTarget: target, preventDefault: vi.fn() })
+    await settle()
+    plot().onPointerMove({ pointerId: 1, clientX: a.cx + 6, clientY: a.cy, currentTarget: target })
+    await settle()
+    plot().onPointerUp({ pointerId: 1 })
+    await settle()
+    expect(rig.service.context.get('positions')).toBeNull()
+    expect([node(rig.api(), 'a').cx, node(rig.api(), 'b').cx]).toEqual([a.cx, b.cx])
   })
 
   it('换数据后拖动的位置作废', async () => {
