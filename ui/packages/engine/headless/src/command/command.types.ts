@@ -29,6 +29,8 @@ export interface CommandRefs {
   /** 私有接线：List 提交或释放后通知当前可见性效应重新绑定。 */
   syncListVisibility: (() => void) | null
   getInputEl: () => HTMLInputElement | null
+  /** 检索串变过、列表还没滚回开头：一条结果都没有时列表整个藏着、滚不动，要等它重新露面。 */
+  scrollToStartPending: boolean
 }
 
 /** 一条命令。 */
@@ -209,6 +211,8 @@ export interface CommandSchema extends MachineSchema {
     | 'setHighlightedValue'
     | 'clearHighlightedValue'
     | 'highlightFirst'
+    | 'scrollToFirstResult'
+    | 'cancelScrollToStart'
     | 'highlightIfDangling'
     | 'highlightVisibleIfDangling'
     | 'invokeOnItemSelect'

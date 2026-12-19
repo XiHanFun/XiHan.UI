@@ -3,8 +3,10 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
+import type { Params } from '@xihan-ui/core'
 import type { CommandNodeMeta, CommandSchema } from './command.types'
 import { requireOverlayKit, setup, trackArrivals } from '@xihan-ui/core'
+import { scrollResultsToStart } from '../shared/collection/results-scroll'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { retainPointerRest } from '../shared/dom/pointer-rest'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
@@ -30,6 +32,20 @@ function commandResults(
     query,
     { filter: prop('filter') ?? true, caseSensitive: !!prop('caseSensitive') },
   ))
+}
+
+/**
+ * 检索串变过之后把列表滚回开头，新结果提交后与列表内容变化时各试一次。
+ * 宿主远程检索常先清空旧结果，那一刻列表整个藏着：滚动位置改不动，重新露面时浏览器还会恢复旧的，
+ * 所以记着这一笔，等列表有了尺寸再滚。
+ */
+function settleScrollToStart(refs: Params<CommandSchema>['refs']): void {
+  const list = refs.get('getListEl')()
+  // 没有要补的，或列表还没挂上、正藏着：留到下一次
+  if (!refs.get('scrollToStartPending') || !list || list.getClientRects().length === 0)
+    return
+  refs.set('scrollToStartPending', false)
+  scrollResultsToStart(list)
 }
 
 // 开合编进 FSM 状态，走守卫对 + CONTROLLED.* 影子事件 + watch；
@@ -61,6 +77,7 @@ export const commandMachine = createMachine({
     getListEl: () => null,
     syncListVisibility: null,
     getInputEl: () => null,
+    scrollToStartPending: false,
   }),
   initialState: ({ prop }) => (openAtMount(prop) ? 'open' : 'closed'),
   // Layer、消解、焦点与模态资源由顶层 effect 持有，逻辑关闭后等 Presence 真实退场再释放。
@@ -73,7 +90,7 @@ export const commandMachine = createMachine({
     track([() => prop('modal')], () => action(['syncModalResources']))
     // 检索串一变结果就换了一批，锚点跟着钉回首条。
     // 挂在 watch 上而不是转移上：受控检索串要等宿主写回才真的变，那一拍才是结果换掉的时刻
-    track([context.dep('inputValue')], () => action(['highlightFirst']))
+    track([context.dep('inputValue')], () => action(['highlightFirst', 'scrollToFirstResult']))
     // 清单换了一批（远端取回、宿主自己筛完）：锚点还指得着就别动它，
     // 指不着了才补挑一次。不无条件重挑——宿主在模板里就地造数组时这条 watch 每帧都跳，
     // 无条件重挑会把方向键刚挪过去的锚点一次次拽回首条
@@ -110,7 +127,7 @@ export const commandMachine = createMachine({
       // 每次开都从空检索串起步，锚点落在首条上；打开时已有的结果直接呈现，等列表接上到达追踪
       entry: ['resetInputValue', 'highlightFirst', 'resetArrivals'],
       // 收起即松开：按住 Enter 选中后命令随面板藏起，不会再来 keyup
-      exit: ['clearHighlightedValue', 'releasePress'],
+      exit: ['clearHighlightedValue', 'releasePress', 'cancelScrollToStart'],
       // 条目可见性只服务逻辑展开；行为与模态资源由顶层 effect 延后到真实退场释放。
       effects: ['trackItemVisibility'],
       on: {
@@ -204,6 +221,14 @@ export const commandMachine = createMachine({
         context.set('highlightedValue', first?.value ?? null)
       },
 
+      /** 检索串变了：等新结果提交后列表滚回开头，与落回首条的锚点对上。 */
+      scrollToFirstResult: ({ refs, flush }) => {
+        refs.set('scrollToStartPending', true)
+        flush(() => settleScrollToStart(refs))
+      },
+      // 收起：还没等到的那一下作废，免得下次展开后突然把列表拽回开头
+      cancelScrollToStart: ({ refs }) => refs.set('scrollToStartPending', false),
+
       /** 锚点还指得着就不动；指不着了（清单换了、那条被禁用了）才落回首条。 */
       highlightIfDangling: ({ context, prop, state }) => {
         // 收起态不动锚点
@@ -259,6 +284,8 @@ export const commandMachine = createMachine({
           // 排序后逐项对比，有变化才写入
           if (next.length !== previous.length || next.some((value, index) => value !== previous[index]))
             context.set('hiddenValues', next)
+          // 检索串变的那一刻列表没有结果、整个藏着：新结果进来、列表重新露面后补上那一下
+          settleScrollToStart(refs)
         }
         // 列表节点出现、消失或换代时：撤旧观察，对新列表接上到达追踪与 hidden 观察
         const rebind = (): void => {
