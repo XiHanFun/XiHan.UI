@@ -172,6 +172,17 @@ describe('parseUnifiedPatch', () => {
     expect(models[0]!.hunks[0]!.lines.map(l => `${l.change}:${l.text}`)).toEqual(['removed:a', 'added:b'])
   })
 
+  it('路径行里制表符后面的时间戳不进路径，路径里的空格保留', () => {
+    const [model] = parseUnifiedPatch([
+      '--- a/my notes.ts\t2026-01-02 03:04:05.000000000 +0800',
+      '+++ b/my notes.ts\t2026-01-02 03:04:06.000000000 +0800',
+      '@@ -1 +1 @@',
+      '-a',
+      '+b',
+    ].join('\n'))
+    expect([model!.oldPath, model!.newPath]).toEqual(['a/my notes.ts', 'b/my notes.ts'])
+  })
+
   it('「没有行尾换行」那一行不是内容行', () => {
     const withMarker = `${patch}\n\\ No newline at end of file`
     const lines = parseUnifiedPatch(withMarker)[0]!.hunks[0]!.lines

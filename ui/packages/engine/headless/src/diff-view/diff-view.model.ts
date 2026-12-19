@@ -375,6 +375,11 @@ export function computeTextDiff(before: string, after: string, options: ComputeT
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
+/** 从 `--- ` 或 `+++ ` 开头的路径行取出路径：去掉前四个字符；`diff -u` 会在路径后面用制表符接上修改时间，一并去掉。 */
+function patchPath(line: string): string {
+  return line.slice(4).replace(/\t.*/, '').trim()
+}
+
 /**
  * 解析统一格式的补丁，一份补丁里可以有多个文件。
  *
@@ -428,14 +433,14 @@ export function parseUnifiedPatch(patch: string, options: { wordDiff?: boolean }
         closeFile()
       if (!current)
         current = { hunks: [] }
-      current.oldPath = raw.slice(4).trim()
+      current.oldPath = patchPath(raw)
       continue
     }
     // 新路径行
     if (!newPending && raw.startsWith('+++ ')) {
       if (!current)
         current = { hunks: [] }
-      current.newPath = raw.slice(4).trim()
+      current.newPath = patchPath(raw)
       continue
     }
     const header = HUNK_HEADER.exec(raw)
