@@ -122,3 +122,22 @@ export function useMenuWithParent(
 ): MenuContext {
   return useMenuImpl(props, treeParent)
 }
+
+/** 上报子菜单触发条目离场要用到的父层服务：Menu、ContextMenu 与 Menubar 三台机器都满足。 */
+interface SubTriggerOwner {
+  getStatus: Service<MenuSchema>['getStatus']
+  send: (event: { type: 'ITEM.LOST' }) => void
+}
+
+/**
+ * 子菜单触发条目卸载时，父层的焦点锚点还停在它身上就上报焦点丢失，由父层重挑锚点并取回焦点。
+ * 按锚点判而不看谁持有焦点：焦点走进子菜单后父层锚点仍是这一条，它一走，子菜单连同里面的焦点一起没了。
+ */
+export function useSubTriggerRelease(owner: SubTriggerOwner, anchored: () => boolean): void {
+  const anchoredRef = useLatest(anchored)
+  useIsomorphicLayoutEffect(() => () => {
+    // 父层已停机（整棵菜单一起卸载），或锚点不在这一条上：无事可报
+    if (owner.getStatus() === 'Started' && anchoredRef.current())
+      owner.send({ type: 'ITEM.LOST' })
+  }, [owner])
+}

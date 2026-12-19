@@ -16,7 +16,7 @@ import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { LazyContent } from '../runtime/lazy-content'
 import { MachineController } from '../runtime/machine-controller'
-import { findMenuSubmenuOwner, setMenuSubmenuOwner } from '../runtime/menu-submenu-owner'
+import { findMenuSubmenuOwner, reportSubmenuTriggerLost, setMenuSubmenuOwner } from '../runtime/menu-submenu-owner'
 import { OverlayController } from '../runtime/overlay-controller'
 import { withoutHidden } from '../runtime/overlay-exit'
 import { OverlayScrollbarsController } from '../runtime/overlay-scrollbars-controller'
@@ -210,6 +210,10 @@ export class XhMenuElement extends XhPortalHostElement {
   private readonly submenuOwner: MenuSubmenuOwner = {
     tree: this.menuTree,
     registerSubmenu: child => this.registerSubmenu(child),
+    submenuTriggerLost: (lost, next) => {
+      const { service } = this.ctrl
+      reportSubmenuTriggerLost(service, { content: service.refs.get('getContentEl')(), anchor: service.context.get('focusedValue') }, lost, next)
+    },
     fitAvailableHeight: () => this.ctrl.service.prop('fitAvailableHeight'),
   }
 
@@ -389,6 +393,8 @@ export class XhMenuElement extends XhPortalHostElement {
     // 父菜单与触发条目都没变：不重复登记
     if (owner === this.parentTriggerOwner && trigger === this.parentTrigger)
       return
+    const lostOwner = this.parentTriggerOwner
+    const lostTrigger = this.parentTrigger
     this.parentRegistration?.dispose()
     this.parentRegistration = null
     this.parentTriggerOwner = owner
@@ -403,6 +409,9 @@ export class XhMenuElement extends XhPortalHostElement {
         getDisabled: () => this.disabled,
       })
     }
+    // 排在新登记之后：同一个父菜单里换了触发条目时，新的那一个已经接好线，接得住锚点与焦点
+    if (lostOwner && lostTrigger && lostTrigger !== trigger)
+      lostOwner.submenuTriggerLost(lostTrigger, owner === lostOwner ? trigger : null)
   }
 
   /** 被搬到 portal 落点的部件根，部件查询把它们也算进来。 */

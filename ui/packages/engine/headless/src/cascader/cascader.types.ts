@@ -466,6 +466,8 @@ export interface CascaderSchema extends MachineSchema {
     | 'setFocusIntent'
     | 'setReturnFocus'
     | 'setInitialFocusedPath'
+    | 'repickFocusedPath'
+    | 'reclaimLostFocus'
     | 'setFocusedPath'
     | 'expandPath'
     | 'setActivePath'

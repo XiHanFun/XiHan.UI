@@ -613,6 +613,23 @@ describe('roving tabindex 与焦点锚点', () => {
     expect(h.api().focusedValue).toBe('delete')
     expect(h.item('delete').getAttribute('tabindex')).toBe('0')
   })
+
+  it('持焦点的条目被移走：焦点交给重挑出来的条目，一条都停不了就交给 content', async () => {
+    const h = mount()
+    menuKey(h.trigger)
+    h.item('copy').focus()
+    h.item('copy').remove()
+    h.service.send({ type: 'ITEM.LOST' })
+    await flushed()
+    expect(document.activeElement).toBe(h.item('delete'))
+
+    // 剩下的 paste 是禁用的，停不住
+    h.item('delete').remove()
+    h.service.send({ type: 'ITEM.LOST' })
+    await flushed()
+    expect(h.api().focusedValue).toBeNull()
+    expect(document.activeElement).toBe(h.content)
+  })
 })
 
 describe('方向键导航', () => {

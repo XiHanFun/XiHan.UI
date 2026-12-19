@@ -3,13 +3,13 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-// 菜单族（Menu / ContextMenu / Menubar）状态机的共同部分：勾选与单选两格受控值、浮层菜单的 context 与 refs 初值、选中与焦点锚点的 action、选中不收起的守卫和行为层的释放判据。
+// 菜单族（Menu / ContextMenu / Menubar）状态机的共同部分：勾选与单选两格受控值、浮层菜单的 context 与 refs 初值、选中与焦点锚点的 action、展开后挑锚点与条目离场后重挑、选中不收起的守卫和行为层的释放判据。
 
-import type { ActionFn, Bindable, Cleanup, ContextParams, GuardFn, Layer, PositionEnginePort, PositionResult, RuntimeConfig, Typeahead } from '@xihan-ui/core'
+import type { ActionFn, Bindable, Cleanup, ContextParams, GuardFn, ItemQuery, Layer, PositionEnginePort, PositionResult, RuntimeConfig, Typeahead } from '@xihan-ui/core'
 import type { PresenceHandle } from '@xihan-ui/core/presence'
 import type { MenuCheckboxValueChangeDetails, MenuChoiceKind, MenuRadioValue, MenuRadioValueChangeDetails } from './menu-choice'
 import type { MenuFrameSchema } from './menu-frame'
-import { createTypeahead } from '@xihan-ui/core'
+import { createTypeahead, itemValue, navigateItems, queryItems } from '@xihan-ui/core'
 import { openedCell } from '../disclosure/disclosure-mount'
 import { openAtMount, openedAtMountCell } from '../overlay/opened-at-mount'
 import { sameArray } from './array'
@@ -227,6 +227,80 @@ export function menuItemPress<S extends MenuPopupMachineSchema>(
     },
     release: ({ context }) => context.set('pressedValue', null),
   }
+}
+
+/** 挑条目锚点要读写的那几样：三台机器的锚点分别记在 focusedValue 与 focusedItem，由调用方接上。 */
+export interface MenuAnchorPort {
+  flush: (fn: () => void) => void
+  /** 菜单此刻是否仍展开；落定前收起的不再挑。 */
+  open: () => boolean
+  /** 本次展开把焦点落在哪一端；none 是指针与命令式入口，不预先落锚点。 */
+  intent: () => 'first' | 'last' | 'none'
+  /** 条目集合的查询容器；还没挂上时返回 null。 */
+  content: () => HTMLElement | null
+  itemQuery: ItemQuery
+  /** 当前锚点条目的值；没有锚点时返回 null。 */
+  get: () => string | null
+  set: (value: string | null) => void
+}
+
+/** 锚点条目此刻在 DOM 里的节点；没有锚点或条目不在时返回 null。 */
+export function menuAnchorEl(port: Pick<MenuAnchorPort, 'content' | 'itemQuery' | 'get'>): HTMLElement | null {
+  const content = port.content()
+  const anchor = port.get()
+  // 内容还没挂上，或没有锚点
+  if (!content || anchor == null)
+    return null
+  return queryItems(content, port.itemQuery).find(el => itemValue(el) === anchor) ?? null
+}
+
+/** 从指定一端找第一个可停留条目写成锚点，禁用项跳过；一条都停不了时锚点清空，内容还没挂上时不动。 */
+function setEdgeAnchor(port: MenuAnchorPort, edge: 'first' | 'last'): void {
+  const content = port.content()
+  // 无 DOM 环境：锚点留空，状态转移不受影响
+  if (!content)
+    return
+  port.set(itemValue(navigateItems(queryItems(content, port.itemQuery), null, edge)))
+}
+
+/** 展开（菜单栏还有换张）后挑条目锚点，由它认领 tabindex=0；指针与命令式入口不挑，焦点歇在内容面上。 */
+export function pickMenuAnchor(port: MenuAnchorPort): void {
+  const pick = (): void => {
+    const intent = port.intent()
+    // none：不预先落锚点
+    if (intent !== 'none')
+      setEdgeAnchor(port, intent)
+  }
+  pick()
+  // 初始即展开时 Web Components 条目的身份标记要等首次铺属性才写上，这一刻查不到条目，推迟一拍补挑一次
+  port.flush(() => {
+    // 补挑时仍展开且还没有锚点，才再挑一次
+    if (port.open() && port.get() == null)
+      pick()
+  })
+}
+
+/**
+ * 锚点条目离场后重挑一个可停留条目，不因本次展开的意图是 none 而留空。
+ * 只在此前真有过锚点时补：误报时凭空补一个，会点亮一个本轮不该高亮的条目，并把 Tab 位从容器上摘走。
+ */
+export function repickMenuAnchor(port: MenuAnchorPort): void {
+  // 此前没有锚点：误报，不补
+  if (port.get() == null)
+    return
+  const repick = (): void => {
+    const intent = port.intent()
+    port.set(null)
+    setEdgeAnchor(port, intent === 'none' ? 'first' : intent)
+  }
+  // 已经不在 DOM 里：当场重挑。还查得到时先不动——可能是上报早于摘除，也可能是同值的新节点已经接上，等落定再看
+  if (!menuAnchorEl(port))
+    repick()
+  port.flush(() => {
+    // 落定后仍展开、锚点却指不到条目：重挑。同值的新节点还在就留着原来的锚点
+    if (port.open() && !menuAnchorEl(port))
+      repick()
+  })
 }
 
 /** trackLayer 交给 trackOverlayLayer 与 trackPresenceResources 的三项。 */

@@ -3,16 +3,17 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { Placement } from '@xihan-ui/core'
+import type { ActionFn, Placement } from '@xihan-ui/core'
+import type { MenuAnchorPort } from '../shared/collection/menu-machine'
 import type { MenuFocusIntent, MenuSchema } from './menu.types'
-import { DIAGNOSTIC_CODES, itemValue, navigateItems, queryItems, reportDiagnostic, setup, trackHoverIntent } from '@xihan-ui/core'
-import { menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs } from '../shared/collection/menu-machine'
+import { DIAGNOSTIC_CODES, reportDiagnostic, setup, trackHoverIntent } from '@xihan-ui/core'
+import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened } from '../shared/disclosure/disclosure-mount'
 import { trackExternalAnchorAria } from '../shared/overlay/external-anchor'
 import { clearOpenedAtMount, openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { menuAnatomy, menuItemQuery } from './menu.anatomy'
 
 const { createMachine } = setup<MenuSchema>()
@@ -34,6 +35,19 @@ export function menuFallbackPlacement(submenu: boolean | undefined, dir: string 
  */
 export function menuOpensOnHover(props: Pick<MenuSchema['props'], 'openOnHover' | 'submenu'>): boolean {
   return props.openOnHover ?? !!props.submenu
+}
+
+/** 挑锚点要读写的那几样：锚点记在 focusedValue，落点意图取本次展开的 focusIntent。 */
+function anchorPort({ refs, context, state, flush }: Pick<Parameters<ActionFn<MenuSchema>>[0], 'refs' | 'context' | 'state' | 'flush'>): MenuAnchorPort {
+  return {
+    flush,
+    open: () => state.get() === 'open',
+    intent: () => context.get('focusIntent'),
+    content: () => refs.get('getContentEl')(),
+    itemQuery: menuItemQuery,
+    get: () => context.get('focusedValue'),
+    set: value => context.set('focusedValue', value),
+  }
 }
 
 // startPress / endPress / releasePress：条目按压认 PRESS.*
@@ -116,8 +130,8 @@ export const menuMachine = createMachine({
         ],
         'ITEM.FOCUS': { actions: ['setFocusedValue'] },
         'FOCUS.CLEAR': { actions: ['clearFocusedValue'] },
-        // 焦点条目被移出 DOM 时重挑锚点
-        'ITEM.LOST': { actions: ['setInitialFocusedValue'] },
+        // 焦点条目被移出 DOM：重挑锚点，并把掉到页面上的焦点取回来
+        'ITEM.LOST': { actions: ['repickFocusedValue', 'reclaimLostFocus'] },
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
     },
@@ -159,41 +173,18 @@ export const menuMachine = createMachine({
         const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside' || e.src === 'hover')
         context.set('returnFocus', !handedOff)
       },
-      // 挑出展开后的焦点锚点条目，由它认领 tabindex=0；条目离场（ITEM.LOST）时按同一规则重挑
-      setInitialFocusedValue: ({ refs, context, state, event, flush }) => {
-        // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
-        // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
-        const repick = event.current().type === 'ITEM.LOST'
-        // 重挑路径：先清掉已失效的旧锚点
-        if (repick) {
-          // 此前本来就没有锚点：不补
-          if (context.get('focusedValue') == null)
-            return
-          context.set('focusedValue', null)
-        }
-        // 按本次展开意图在 content 里找第一个可停留条目写成锚点
-        const pick = (): void => {
-          const intent = context.get('focusIntent')
-          // 指针与命令式入口不预先落焦，焦点由焦点域兜底落到 content 上；重挑时不认这一条
-          if (intent === 'none' && !repick)
-            return
-          const content = refs.get('getContentEl')()
-          // 无 DOM 环境时锚点留空
-          if (!content)
-            return
-          const items = queryItems(content, menuItemQuery)
-          // 从边界起步找第一个可停留条目，禁用项跳过
-          // 重挑时本次展开的意图可能是 none，落点退回首个可停留条目
-          context.set('focusedValue', itemValue(navigateItems(items, null, intent === 'none' ? 'first' : intent)))
-        }
-        pick()
-        // WC 条目身份标记在首次 wire() 后才写上，推迟一帧补挑一次
-        flush(() => {
-          // 补挑时菜单仍展开且还没有锚点，才再挑一次
-          if (state.get() === 'open' && context.get('focusedValue') == null)
-            pick()
-        })
-      },
+      // 展开后挑焦点锚点条目，由它认领 tabindex=0
+      setInitialFocusedValue: params => pickMenuAnchor(anchorPort(params)),
+      // 锚点条目离场后重挑一条
+      repickFocusedValue: params => repickMenuAnchor(anchorPort(params)),
+      // 持焦点的条目离场、焦点掉回 body：交给重挑出来的锚点条目，一条都停不了就交给 content
+      reclaimLostFocus: params => reclaimLostFocus({
+        scope: params.scope,
+        flush: params.flush,
+        open: () => params.state.get() === 'open',
+        anchor: () => menuAnchorEl(anchorPort(params)),
+        fallback: () => params.refs.get('getContentEl')(),
+      }),
     },
     effects: {
       // 悬停触发：进锚点延时开、经安全三角离开才收。挂载后推迟一拍再接线，
@@ -300,14 +291,8 @@ export const menuMachine = createMachine({
               // 每次读最新 ref，容器晚一拍就位也能命中
               container: () => refs.get('getContentEl')(),
               // 显式指定初始焦点为锚点条目，每次求值现查。
-              initialFocus: () => {
-                const content = refs.get('getContentEl')()
-                const anchor = context.get('focusedValue')
-                // 没有 content 或还没有锚点条目：不指定初始焦点，交给焦点域兜底落到 content
-                if (!content || anchor == null)
-                  return null
-                return queryItems(content, menuItemQuery).find(el => itemValue(el) === anchor) ?? null
-              },
+              // 没有 content 或还没有锚点条目时是 null：不指定初始焦点，交给焦点域兜底落到 content
+              initialFocus: () => menuAnchorEl(anchorPort({ refs, context, state, flush })),
               restoreFocus: () => context.get('returnFocus'),
               // 给了外部锚点就还给它
               restoreTarget: () => prop('anchor') ?? refs.get('getAnchorEl')(),

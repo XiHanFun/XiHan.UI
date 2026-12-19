@@ -302,6 +302,8 @@ export interface ContextMenuSchema extends MachineSchema {
     | 'setReturnFocus'
     | 'setFocusedValue'
     | 'setInitialFocusedValue'
+    | 'repickFocusedValue'
+    | 'reclaimLostFocus'
     | 'clearFocusedValue'
     | 'clearTypeahead'
     | 'reanchor'

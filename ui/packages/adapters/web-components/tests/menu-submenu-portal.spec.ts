@@ -171,6 +171,9 @@ describe('web Components Menu 子菜单 Portal', () => {
     expect(handles.positioner.parentElement?.dataset.xhPortalShell).toBe('')
     expect(handles.positioner.parentElement).not.toBe(oldShell)
     expect(oldShell.isConnected).toBe(false)
+    // 焦点原在旧触发条目上：交给顶替它的那一个
+    expect(document.activeElement).toBe(next)
+    expect(next.getAttribute('tabindex')).toBe('0')
     next.click()
     await settle()
     expect(handles.sub.contains(handles.positioner)).toBe(true)

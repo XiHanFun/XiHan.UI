@@ -32,7 +32,7 @@ import {
   useMenuItemContext,
   useMenuSubContext,
 } from './context'
-import { useMenu, useMenuWithParent } from './use-menu'
+import { useMenu, useMenuWithParent, useSubTriggerRelease } from './use-menu'
 
 type MenuProps = MenuSchema['props']
 
@@ -477,6 +477,7 @@ export function XhMenuSubTrigger({ children, ...rest }: XhMenuSubTriggerProps): 
   const handle = useMenuSubContext()
   const ctx = useMenuContext()
   const item = { value: handle.value, disabled: handle.disabled }
+  useSubTriggerRelease(handle.parent.service, () => handle.parent.service.context.get('focusedValue') === handle.value)
   // 指针划过要把焦点搬来，那一下不冒泡，改装成原生监听器
   const bind = useNativeEvents(
     mergeProps(

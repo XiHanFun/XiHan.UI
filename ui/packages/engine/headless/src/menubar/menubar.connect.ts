@@ -28,6 +28,7 @@ import {
   menubarItemText,
   menubarTriggerQuery,
 } from './menubar.anatomy'
+import { withinMenubar } from './menubar.logic'
 import { MENUBAR_DEFAULT_PLACEMENT } from './menubar.machine'
 
 const parts = menubarAnatomy.build()
@@ -144,41 +145,9 @@ export function connectMenubar<T extends PropTypes>(
     'data-highlighted': dataAttr(focusedItem === item.value),
   })
 
-  /**
-   * 顺着 aria-controls 往下找：条目开出来的子菜单也被搬去了浮层落点，
-   * 它既不是 root 的后代、也不是本菜单栏那一张浮层的后代。子菜单还能再套子菜单，
-   * 所以逐层展开找，深度设上限免得作者把 aria-controls 写成环。
-   */
-  const withinControlled = (scope: ParentNode | null, node: Node | null, depth: number): boolean => {
-    // 没有可查的范围或节点，或层数超限（防 aria-controls 写成环）：认为不在里面
-    if (!scope || !node || depth > 4)
-      return false
-    const doc = (scope as Element).ownerDocument ?? (scope as Document)
-    // 范围里每个带 aria-controls 的元素，看它控制的面板
-    for (const owner of scope.querySelectorAll('[aria-controls]')) {
-      const panel = doc.getElementById(owner.getAttribute('aria-controls') ?? '')
-      // aria-controls 指向的面板不存在：跳过
-      if (!panel)
-        continue
-      // 节点就在这块面板里，或在面板里更深一层控制的子面板里
-      if (contains(panel, node) || withinControlled(panel, node, depth + 1))
-        return true
-    }
-    return false
-  }
-
-  /**
-   * 节点算不算还在这套菜单栏里：在 root、当前展开的浮层，或它们经 aria-controls 引出的子菜单里都算。
-   * 浮层搬去了 portal 落点、不再是 root 的后代，光问 root 会把「焦点走进菜单」当成离场。
-   */
-  const withinMenubar = (root: HTMLElement | null, node: Node | null): boolean => {
-    // 就在 root 或当前浮层里：直接算在内
-    if (contains(root, node) || contains(refs.get('getFloatingEl')(), node))
-      return true
-    // 焦点走进子菜单不算离场，否则一进去整条菜单栏就收起
-    const floating = refs.get('getFloatingEl')()
-    return withinControlled(root, node, 0) || withinControlled(floating, node, 0)
-  }
+  /** 节点算不算还在这套菜单栏里；浮层每次现查，换张后认新的那一张。 */
+  const inMenubar = (root: HTMLElement | null, node: Node | null): boolean =>
+    withinMenubar(root, refs.get('getFloatingEl')(), node)
 
   /**
    * 焦点从 owns 认下的节点离开：落点还在这套菜单栏里（trigger 之间、走进浮层、走进子菜单）就不算离场，
@@ -196,9 +165,23 @@ export function connectMenubar<T extends PropTypes>(
     if (!target || !owns(target))
       return
     // 落点还在菜单栏里（trigger 之间、浮层、子菜单）：不算离场
-    if (withinMenubar(refs.get('getRootEl')(), event.relatedTarget as Node | null))
+    if (inMenubar(refs.get('getRootEl')(), event.relatedTarget as Node | null))
       return
     send({ type: 'MENUBAR.BLUR' })
+  }
+
+  /**
+   * 这次失焦是不是「某个条目丢了焦点、焦点哪儿也没落到」，是就返回那个条目，否则返回 null。
+   * 移除持焦点的条目时 Chromium 会先派一次失焦，那一刻条目还在文档里，与程序化 blur 看不出区别；
+   * 窗口失活时焦点仍记在条目上，进了 iframe 时落在 iframe 上，都不是这一种。
+   */
+  const lostItem = (event: FocusEvent, content: HTMLElement): HTMLElement | null => {
+    const doc = scope.getDoc()
+    // 焦点有去处，或文档还记着一个持焦点的元素：不是掉到页面上
+    if (event.relatedTarget || (doc.activeElement && doc.activeElement !== doc.body))
+      return null
+    const item = (event.target as Element).closest<HTMLElement>(parts.item.selector)
+    return item && contains(content, item) ? item : null
   }
 
   /** 在 trigger 之间走一步并聚焦落点，禁用项跳过但仍可作起点。 */
@@ -295,7 +278,7 @@ export function connectMenubar<T extends PropTypes>(
       'onFocus': (event: FocusEvent) => {
         const root = event.currentTarget as HTMLElement
         // 只接管从菜单栏外进来的焦点
-        if (withinMenubar(root, event.relatedTarget as Node | null))
+        if (inMenubar(root, event.relatedTarget as Node | null))
           return
         const triggers = queryItems(root, menubarTriggerQuery)
         // 优先落到展开项或 roving 锚点的 trigger，取不到则退回首个可停留 trigger
@@ -461,6 +444,12 @@ export function connectMenubar<T extends PropTypes>(
         // 只认自己子树里的节点：子菜单的浮层另有落点，它的离场归子层的 menu 机器
         'onFocusOut': (event: FocusEvent) => {
           const content = event.currentTarget as HTMLElement
+          const el = lostItem(event, content)
+          // 条目失焦、焦点掉到页面上：可能是条目被移走了，交给机器等落定再分辨
+          if (el) {
+            send({ type: 'ITEM.BLUR', el })
+            return
+          }
           leaveIfOutside(event, target => contains(content, target))
         },
         'onKeyDown': (event: KeyboardEvent) => contentKeyDown(event, {

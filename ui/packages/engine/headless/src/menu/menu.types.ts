@@ -287,6 +287,8 @@ export interface MenuSchema extends MachineSchema {
     | 'setReturnFocus'
     | 'setFocusedValue'
     | 'setInitialFocusedValue'
+    | 'repickFocusedValue'
+    | 'reclaimLostFocus'
     | 'clearFocusedValue'
     | 'clearTypeahead'
     | 'startPress'

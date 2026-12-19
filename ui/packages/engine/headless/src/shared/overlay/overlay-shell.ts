@@ -851,13 +851,13 @@ export interface ReclaimLostFocusOptions {
   open: () => boolean
   /** 机器记着的锚点此刻在 DOM 里的条目；不在窗口里或没有锚点时返回 null。 */
   anchor: () => HTMLElement | null
-  /** 锚点条目不在 DOM 里时的落点：列表或树本体，与没有锚点时展开的落点同一个。 */
-  list: () => HTMLElement | null
+  /** 锚点条目不在 DOM 里时的落点：列表、树或菜单内容面这类接得住方向键的容器，与没有锚点时展开的落点同一个。 */
+  fallback: () => HTMLElement | null
 }
 
 /**
  * 持有焦点的条目离场（虚拟滚动滚出窗口、节点重建，或数据换掉）后，浏览器把焦点退回 body，浮层里的键盘随之全部失灵。
- * 等 DOM 落定后取回：锚点条目还在就给它，滚出窗口了就给列表本体——键盘事件照旧冒泡到浮层，方向键从机器记着的锚点接着走。
+ * 等 DOM 落定后取回：锚点条目还在就给它，不在了就给容器本体——键盘事件照旧冒泡到浮层，方向键从机器记着的锚点接着走。
  * 只聚焦、不滚动，用户刚滚到的位置不被拽走。
  */
 export function reclaimLostFocus(o: ReclaimLostFocusOptions): void {
@@ -871,7 +871,7 @@ export function reclaimLostFocus(o: ReclaimLostFocusOptions): void {
     // 焦点有着落（新条目接住了，或用户去了别处）：不抢
     if (active && active !== doc.body)
       return
-    const target = o.anchor() ?? o.list()
+    const target = o.anchor() ?? o.fallback()
     target?.focus({ preventScroll: true })
   })
 }

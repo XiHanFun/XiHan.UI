@@ -18436,7 +18436,7 @@
               },
               "privacy": "private",
               "readonly": true,
-              "default": "{ tree: this.menuTree, registerSubmenu: child => this.registerSubmenu(child), }"
+              "default": "{ tree: this.menuTree, registerSubmenu: child => this.registerSubmenu(child), submenuTriggerLost: (lost, next) => { const { service } = this.ctrl reportSubmenuTriggerLost(service, { content: service.refs.get('getContentEl')(), anchor: service.context.get('focusedValue') }, lost, next) }, }"
             },
             {
               "kind": "field",
@@ -45833,7 +45833,7 @@
               },
               "privacy": "private",
               "readonly": true,
-              "default": "{ tree: this.menuTree, registerSubmenu: child => this.registerSubmenu(child), fitAvailableHeight: () => this.ctrl.service.prop('fitAvailableHeight'), }"
+              "default": "{ tree: this.menuTree, registerSubmenu: child => this.registerSubmenu(child), submenuTriggerLost: (lost, next) => { const { service } = this.ctrl reportSubmenuTriggerLost(service, { content: service.refs.get('getContentEl')(), anchor: service.context.get('focusedValue') }, lost, next) }, fitAvailableHeight: () => this.ctrl.service.prop('fitAvailableHeight'), }"
             },
             {
               "kind": "field",
@@ -46797,7 +46797,7 @@
               },
               "privacy": "private",
               "readonly": true,
-              "default": "{ tree: this.menuTree, registerSubmenu: child => this.registerSubmenu(child), // 菜单栏的子菜单与下拉同一种上限：只按可用高度封顶 fitAvailableHeight: () => true, }"
+              "default": "{ tree: this.menuTree, registerSubmenu: child => this.registerSubmenu(child), submenuTriggerLost: (lost, next) => { const { service } = this.ctrl reportSubmenuTriggerLost(service, { content: service.refs.get('getContentEl')(), anchor: service.context.get('focusedItem') }, lost, next) }, // 菜单栏的子菜单与下拉同一种上限：只按可用高度封顶 fitAvailableHeight: () => true, }"
             },
             {
               "kind": "field",

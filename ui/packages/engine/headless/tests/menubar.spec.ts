@@ -565,18 +565,74 @@ describe('menubar 浮层里的离场', () => {
     return c
   }
 
-  it('浮层条目失焦到 body（Alt+Tab / 程序化 blur，relatedTarget 为 null）：整条收起、锚点清空、不夺回焦点', () => {
+  it('浮层条目失焦到 body（程序化 blur，relatedTarget 为 null）：整条收起、锚点清空、不夺回焦点', async () => {
     const c = mountPortaled()
     c.trigger('file').focus()
     press(c.trigger('file'), 'ArrowDown')
     c.item('file', 'new').focus()
     expect(c.root.contains(c.item('file', 'new'))).toBe(false)
     c.item('file', 'new').blur()
+    // 那一刻与条目被移走看不出区别，等落定再收
+    await flushed()
     expect(c.value()).toBeNull()
     expect(c.api().focusedValue).toBeNull()
     expect(c.root.getAttribute('tabindex')).toBe('0')
     expect(c.valueChanges).toEqual([{ value: 'file' }, { value: null }])
     expect(focused()).toBeNull()
+  })
+
+  it('窗口失活（Alt+Tab）：文档仍记着条目持有焦点，当场收起', () => {
+    const c = mountPortaled({ defaultValue: 'file' })
+    c.item('file', 'new').focus()
+    c.item('file', 'new').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+    expect(c.value()).toBeNull()
+  })
+
+  it('持焦点的条目被移走：移除前先派的那次失焦不算离开，菜单留着、焦点交给重挑出来的条目', async () => {
+    const c = mountPortaled()
+    c.trigger('file').focus()
+    press(c.trigger('file'), 'ArrowDown')
+    press(c.item('file', 'new'), 'ArrowDown')
+    expect(focused()).toBe('item:open')
+    // Chromium 的次序：条目还在文档里时先派失焦，随后才摘掉
+    c.item('file', 'open').blur()
+    c.item('file', 'open').remove()
+    c.service.send({ type: 'ITEM.LOST' })
+    await flushed()
+    await flushed()
+    expect(c.value()).toBe('file')
+    expect(c.valueChanges).toEqual([{ value: 'file' }])
+    expect(focused()).toBe('item:new')
+    expect(c.api().focusedValue).toBe('file')
+  })
+
+  it('点开的菜单里条目被移走：同样重挑出一个条目接住焦点', async () => {
+    const c = mountPortaled()
+    click(c.trigger('file'))
+    c.item('file', 'open').focus()
+    c.item('file', 'open').remove()
+    c.service.send({ type: 'ITEM.LOST' })
+    await flushed()
+    expect(focused()).toBe('item:new')
+  })
+
+  it('整张菜单连同条目一起被移走：没有地方可取回焦点，仍算离开', async () => {
+    const c = mountPortaled({ defaultValue: 'file' })
+    c.item('file', 'new').focus()
+    c.item('file', 'new').blur()
+    c.positioner('file').remove()
+    await flushed()
+    expect(c.value()).toBeNull()
+  })
+
+  it('失焦后这一拍里焦点又回到菜单栏里：不算离开', async () => {
+    const c = mountPortaled({ defaultValue: 'file' })
+    c.item('file', 'new').focus()
+    c.item('file', 'new').blur()
+    c.trigger('file').focus()
+    await flushed()
+    expect(c.value()).toBe('file')
+    expect(c.api().focusedValue).toBe('file')
   })
 
   it('浮层条目失焦落到相邻 trigger 或同张菜单的别的条目：还在菜单栏里，不算离场', () => {
@@ -601,11 +657,12 @@ describe('menubar 浮层里的离场', () => {
     expect(document.activeElement).toBe(c.outside)
   })
 
-  it('浮层留在原地没搬走：条目的 focusout 同时经过 content 与 root，同一次离场只上报一次', () => {
+  it('浮层留在原地没搬走：条目的 focusout 同时经过 content 与 root，同一次离场只上报一次', async () => {
     // 受控且宿主不写回：每一次 MENUBAR.BLUR 都会再发一条 value-change，报两回就是两条
     const c = mount({ value: 'file' })
     c.item('file', 'new').focus()
     c.item('file', 'new').blur()
+    await flushed()
     expect(c.valueChanges).toEqual([{ value: null }])
     // trigger 自己的离场仍由 root 上报
     c.trigger('file').focus()

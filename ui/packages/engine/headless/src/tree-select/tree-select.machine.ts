@@ -534,7 +534,7 @@ export const treeSelectMachine = createMachine({
         flush,
         open: () => state.get() === 'open',
         anchor: () => findTreeSelectNodeEl(refs.get('getContentEl')(), context.get('focusedValue')),
-        list: () => refs.get('getContentEl')()?.querySelector<HTMLElement>(treeSelectAnatomy.build().tree.selector) ?? null,
+        fallback: () => refs.get('getContentEl')()?.querySelector<HTMLElement>(treeSelectAnatomy.build().tree.selector) ?? null,
       }),
 
       clearFocusedValue: ({ context }) => context.set('focusedValue', null),

@@ -19,7 +19,7 @@ import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosur
 import { markOpened, openedCell } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { dismissCloseSrc, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { dismissCloseSrc, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { CASCADER_TAG_LIST_SELECTOR, cascaderAnatomy, cascaderItemQuery } from './cascader.anatomy'
 import {
   cascaderBuildColumns,
@@ -220,6 +220,18 @@ export function findCascaderItemEl(container: HTMLElement | null, value: string 
   return queryItems(container, cascaderItemQuery).find(el => itemValue(el) === value) ?? null
 }
 
+/**
+ * 没有锚点条目时焦点歇在哪：根列，它是 role=listbox 且认领着 Tab 位。内容还没挂上时返回 null。
+ * 一个条目都没有时根列让位给占位面（皮肤把它 display:none，浏览器不让它接住 focus()），
+ * Tab 位由 content 兜底，焦点也直接落到它身上，不等焦点域逐帧重试到最后一帧。
+ */
+function cascaderRestingEl(content: HTMLElement | null, collection: readonly CascaderNode[] | undefined): HTMLElement | null {
+  // 集合为空：根列接不住焦点
+  if (!collection?.length)
+    return content
+  return content?.querySelector<HTMLElement>(`${cascaderAnatomy.build().column.selector}[data-level='0']`) ?? null
+}
+
 // 选中集合住在 context 的 cell 里，受控与否由 cell 收口，不需要影子事件；
 // 开合编进 FSM 状态，走守卫对 + CONTROLLED.* 影子事件 + watch。
 // activePath 与 focusedPath 不对外受控。
@@ -348,8 +360,8 @@ export const cascaderMachine = createMachine({
         ],
         'INPUT.CHANGE': { actions: ['setInputValue'] },
         'SEARCH.HIGHLIGHT': { actions: ['setSearchIndex'] },
-        // 持有焦点的条目被移出 DOM，锚点悬空，就地按当前数据重挑一个
-        'ITEM.LOST': { actions: ['setInitialFocusedPath'] },
+        // 持有焦点的条目被移出 DOM：锚点悬空，就地按当前数据重挑一个，并把掉到页面上的焦点取回来
+        'ITEM.LOST': { actions: ['repickFocusedPath', 'reclaimLostFocus'] },
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
     },
@@ -457,19 +469,13 @@ export const cascaderMachine = createMachine({
        * 有选中路径就一路展到它所在的那一列，焦点落在它自己身上；它已禁用或路径过期时
        * 退回本列首个可停留条目。first/last 两个意图从根列进，不理会选中值。
        */
-      setInitialFocusedPath: ({ prop, context, event }) => {
+      setInitialFocusedPath: ({ prop, context }) => {
         const collection = effectiveCollection(prop, context)
         const intent = context.get('focusIntent')
         const selected = context.get('value')[0] ?? []
-        // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
-        // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
-        const repick = event.current().type === 'ITEM.LOST'
-        // 重挑锚点但此前并没有锚点：不补
-        if (repick && context.get('focusedPath') == null)
-          return
         // 指针打开且没有选中值：不落锚点也不铺列，焦点由焦点域兜底歇在 content 上，
         // 打开这一刻不能有条目看着像被选中；键盘入口要预落锚点得自带 first/next 意图
-        if (intent === 'selected' && selected.length === 0 && !repick) {
+        if (intent === 'selected' && selected.length === 0) {
           context.set('activePath', [])
           context.set('focusedPath', null)
           return
@@ -507,6 +513,42 @@ export const cascaderMachine = createMachine({
         context.set('activePath', picked && selected.length ? [...picked.path] : [])
         context.set('focusedPath', picked ? [...picked.path] : null)
       },
+
+      /**
+       * 锚点条目离场后就地重挑：从它所在的那一列起往回退，退到还开着、停得住条目的那一列为止，已经展开的列不收。
+       * 那一列里同值的条目还在（节点重建）就留在它上面，否则取这一列首个可停留条目。
+       */
+      repickFocusedPath: ({ prop, context }) => {
+        const lost = context.get('focusedPath')
+        // 此前没有锚点：误报，不补——凭空补一个会点亮本轮不该高亮的条目，并把 Tab 位从根列上摘走
+        if (lost == null)
+          return
+        const columns = cascaderBuildColumns(effectiveCollection(prop, context), context.get('activePath'))
+        // 从它所在的列往根列退
+        for (let level = Math.min(lost.length, columns.length) - 1; level >= 0; level--) {
+          const column = columns[level]!
+          // 展开路径已经拐到别处，这一列不是它原来待的那一列：再往回退
+          if (!cascaderSamePath(column.parentPath, lost.slice(0, level)))
+            continue
+          const next = column.items.find(item => item.value === lost[level]) ?? cascaderStepColumn(column.items, null, 'first')
+          // 这一列停得住：锚点落在这里
+          if (next) {
+            context.set('focusedPath', [...next.path])
+            return
+          }
+        }
+        // 一列都停不住：锚点留空，由容器兜底进 Tab 序列
+        context.set('focusedPath', null)
+      },
+
+      // 持焦点的条目离场、焦点掉回 body：交给重挑出来的锚点条目，没有锚点就交给容器
+      reclaimLostFocus: ({ refs, prop, context, state, scope, flush }) => reclaimLostFocus({
+        scope,
+        flush,
+        open: () => state.get() === 'open',
+        anchor: () => findCascaderItemEl(refs.get('getContentEl')(), context.get('focusedPath')?.at(-1) ?? null),
+        fallback: () => cascaderRestingEl(refs.get('getContentEl')(), prop('collection')),
+      }),
 
       /**
        * 焦点落到第 level 列的某个条目上：展开路径就地截到第 level 段并换成它，
@@ -701,12 +743,8 @@ export const cascaderMachine = createMachine({
                 // 本轮该有锚点却还没挑出来：返回 null 让焦点域重试，别滑到列上定死
                 if (!(context.get('focusIntent') === 'selected' && context.get('value').length === 0))
                   return null
-                // 一个条目都没有：根列让位给占位面（皮肤把它 display:none，浏览器不让它接住 focus()），
-                // Tab 位由 content 兜底（见 getContentProps），焦点也直接落到它身上，不等焦点域逐帧重试到最后一帧
-                if ((prop('collection') ?? []).length === 0)
-                  return content
-                // 确实不该有锚点（指针打开且无选中值）：焦点落到根列，它是 role=listbox 且认领着 Tab 位
-                return content.querySelector<HTMLElement>(`${cascaderAnatomy.build().column.selector}[data-level='0']`)
+                // 确实不该有锚点（指针打开且无选中值）：焦点歇在容器上
+                return cascaderRestingEl(content, prop('collection'))
               },
               restoreFocus: () => context.get('returnFocus'),
               // 归还落点显式给 trigger：指针打开那一刻焦点未必真在它身上（Safari 点按不给按钮焦点），

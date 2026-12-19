@@ -466,7 +466,7 @@ export const selectMachine = createMachine({
             return null
           return queryItems(content, selectItemQuery).find(el => itemValue(el) === highlighted) ?? null
         },
-        list: () => refs.get('getContentEl')()?.querySelector<HTMLElement>(SELECT_LIST_SELECTOR) ?? null,
+        fallback: () => refs.get('getContentEl')()?.querySelector<HTMLElement>(SELECT_LIST_SELECTOR) ?? null,
       }),
       clearHighlightedValue: ({ context }) => context.set('highlightedValue', null),
       clearTypeahead: ({ refs }) => refs.get('typeahead').clear(),

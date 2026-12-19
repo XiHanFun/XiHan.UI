@@ -3,15 +3,16 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { VirtualAnchor } from '@xihan-ui/core'
+import type { ActionFn, VirtualAnchor } from '@xihan-ui/core'
+import type { MenuAnchorPort } from '../shared/collection/menu-machine'
 import type { ContextMenuFocusIntent, ContextMenuPoint, ContextMenuSchema } from './context-menu.types'
-import { DIAGNOSTIC_CODES, itemValue, navigateItems, queryItems, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
-import { menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs } from '../shared/collection/menu-machine'
+import { DIAGNOSTIC_CODES, reportDiagnostic, setTimeoutEffect, setup } from '@xihan-ui/core'
+import { menuAnchorEl, menuItemPress, menuLayerRelease, menuMachineGuards, menuPopupActions, menuPopupContext, menuPopupRefs, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
 import { controlledOpenActions, controlledOpenGuards } from '../shared/disclosure/controlled-open'
 import { markOpened } from '../shared/disclosure/disclosure-mount'
 import { clearOpenedAtMount, openAtMount } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { contextMenuAnatomy, contextMenuItemQuery } from './context-menu.anatomy'
 import { watchInnerTabStop } from './context-menu.inner-tab-stop'
 
@@ -48,6 +49,19 @@ function triggerOrigin(el: HTMLElement | null): ContextMenuPoint | null {
     return null
   const rect = el.getBoundingClientRect()
   return { x: rect.x, y: rect.y }
+}
+
+/** 挑锚点要读写的那几样：锚点记在 focusedValue，落点意图取本次展开的 focusIntent。 */
+function anchorPort({ refs, context, state, flush }: Pick<Parameters<ActionFn<ContextMenuSchema>>[0], 'refs' | 'context' | 'state' | 'flush'>): MenuAnchorPort {
+  return {
+    flush,
+    open: () => state.get() === 'open',
+    intent: () => context.get('focusIntent'),
+    content: () => refs.get('getContentEl')(),
+    itemQuery: contextMenuItemQuery,
+    get: () => context.get('focusedValue'),
+    set: value => context.set('focusedValue', value),
+  }
 }
 
 // startItemPress / endItemPress / releaseItemPress：PRESS.* 归触发区的长按，条目按压走 ITEM.PRESS.*
@@ -164,8 +178,8 @@ export const contextMenuMachine = createMachine({
         ],
         'ITEM.FOCUS': { actions: ['setFocusedValue'] },
         'FOCUS.CLEAR': { actions: ['clearFocusedValue'] },
-        // 焦点条目被移出 DOM 时锚点悬空，重挑一个，否则没有条目认领 tabindex=0、方向键也没有起点
-        'ITEM.LOST': { actions: ['setInitialFocusedValue'] },
+        // 焦点条目被移出 DOM：锚点悬空就没有条目认领 tabindex=0，重挑一个，并把掉到页面上的焦点取回来
+        'ITEM.LOST': { actions: ['repickFocusedValue', 'reclaimLostFocus'] },
         'CONTROLLED.CLOSE': { target: 'closed' },
       },
     },
@@ -250,40 +264,18 @@ export const contextMenuMachine = createMachine({
         const handedOff = e.type === 'CLOSE' && (e.src === 'tab' || e.src === 'interact-outside')
         context.set('returnFocus', !handedOff)
       },
-      // 挑选展开后的初始焦点锚点；条目离场（ITEM.LOST）后也用它重挑
-      setInitialFocusedValue: ({ refs, context, state, event, flush }) => {
-        // 锚点条目离场后的重挑：只在此前真有过锚点时补，判据取自机器自己的状态而不是事件类型——
-        // 适配器误报时凭空补一个，会点亮一个本轮不该高亮的条目并把 Tab 位从容器上摘走
-        const repick = event.current().type === 'ITEM.LOST'
-        // 重挑：此前没有锚点就不补；有锚点则先清掉，再按下面的规则重新挑
-        if (repick) {
-          if (context.get('focusedValue') == null)
-            return
-          context.set('focusedValue', null)
-        }
-        // 按意图找第一个或最后一个可停留条目写进锚点；意图为 none 且不是重挑时不挑
-        const pick = (): void => {
-          const intent = context.get('focusIntent')
-          // intent 为 none 时锚点留空，焦点由焦点域兜底落到 content 上
-          if (intent === 'none' && !repick)
-            return
-          const content = refs.get('getContentEl')()
-          // 无 DOM 环境时锚点留空，状态转移不受影响
-          if (!content)
-            return
-          const items = queryItems(content, contextMenuItemQuery)
-          // first/last 都从边界起步找第一个可停留条目，禁用项自动跳过，与 loop 无关；
-          // 重挑时本次展开的意图可能是 none，落点退回首个可停留条目
-          context.set('focusedValue', itemValue(navigateItems(items, null, intent === 'none' ? 'first' : intent)))
-        }
-        pick()
-        // 初始即展开时 WC 侧条目的身份标记要等首次 wire() 才写上，这一刻查不到条目，推迟一拍再挑一次
-        flush(() => {
-          // 推迟一拍后条目已挂上而锚点仍空：再挑一次
-          if (state.get() === 'open' && context.get('focusedValue') == null)
-            pick()
-        })
-      },
+      // 展开后挑焦点锚点条目，由它认领 tabindex=0
+      setInitialFocusedValue: params => pickMenuAnchor(anchorPort(params)),
+      // 锚点条目离场后重挑一条
+      repickFocusedValue: params => repickMenuAnchor(anchorPort(params)),
+      // 持焦点的条目离场、焦点掉回 body：交给重挑出来的锚点条目，一条都停不了就交给 content
+      reclaimLostFocus: params => reclaimLostFocus({
+        scope: params.scope,
+        flush: params.flush,
+        open: () => params.state.get() === 'open',
+        anchor: () => menuAnchorEl(anchorPort(params)),
+        fallback: () => params.refs.get('getContentEl')(),
+      }),
     },
     effects: {
       // 长按计时。手指抬起/滑走会离开 pressing，效应随之撤掉，定时器一并清掉。
@@ -375,10 +367,9 @@ export const contextMenuMachine = createMachine({
                 // 内容节点还没挂上：没有可落焦点的元素
                 if (!content)
                   return null
-                const anchor = context.get('focusedValue')
                 // 有锚点就落到该条目；条目还没挂上时返回 null，让焦点域稍后重试
-                if (anchor != null)
-                  return queryItems(content, contextMenuItemQuery).find(el => itemValue(el) === anchor) ?? null
+                if (context.get('focusedValue') != null)
+                  return menuAnchorEl(anchorPort({ refs, context, state, flush }))
                 // 本轮该有锚点却还没挑出来时让焦点域重试；指针打开则焦点歇在菜单容器。
                 return context.get('focusIntent') === 'none' ? content : null
               },

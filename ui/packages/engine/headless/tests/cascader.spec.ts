@@ -1111,6 +1111,68 @@ describe('roving tabindex 与 ARIA 骨架', () => {
     expect(h.focusedPath()).toEqual(['jiangsu'])
   })
 
+  /** 一路走进杭州那一列、焦点停在余杭上，再换上一份数据并摘掉 gone 列出的条目。 */
+  async function browseAndLose(collection: CascaderNode[], gone: readonly string[]): Promise<Harness> {
+    const h = mount()
+    press(h.trigger, 'Enter')
+    h.focusAnchor()
+    h.send({ type: 'ITEM.FOCUS', level: 0, value: 'zhejiang' })
+    h.send({ type: 'ITEM.EXPAND', level: 0, value: 'zhejiang' })
+    h.send({ type: 'ITEM.FOCUS', level: 1, value: 'hangzhou' })
+    h.send({ type: 'ITEM.FOCUS', level: 2, value: 'yuhang' })
+    h.focusAnchor()
+    expect(h.focusedPath()).toEqual(['zhejiang', 'hangzhou', 'yuhang'])
+    expect(document.activeElement).toBe(h.item('yuhang').item)
+    h.setProps({ collection })
+    for (const value of gone)
+      h.removeItem(value)
+    h.send({ type: 'ITEM.LOST' })
+    await tick()
+    return h
+  }
+
+  it('深处那一列的条目被移走：焦点留在同一列，已经展开的列不收', async () => {
+    const h = await browseAndLose([{ value: 'zhejiang', children: [{ value: 'hangzhou', children: [{ value: 'xihu' }] }] }, COLLECTION[1]!], ['yuhang'])
+    expect(h.focusedPath()).toEqual(['zhejiang', 'hangzhou', 'xihu'])
+    expect(document.activeElement).toBe(h.item('xihu').item)
+    expect(h.column(2).hasAttribute('hidden')).toBe(false)
+  })
+
+  it('那一列整列没了：退回上一列、落在原来的父条目上', async () => {
+    const h = await browseAndLose([{ value: 'zhejiang', children: [{ value: 'ningbo' }, { value: 'hangzhou' }] }, COLLECTION[1]!], ['xihu', 'yuhang'])
+    expect(h.focusedPath()).toEqual(['zhejiang', 'hangzhou'])
+    expect(document.activeElement).toBe(h.item('hangzhou').item)
+  })
+
+  it('数据整份清空：焦点交给 content，不留在页面上', async () => {
+    const h = await browseAndLose([], ['yuhang'])
+    expect(h.focusedPath()).toBeNull()
+    expect(document.activeElement).toBe(h.content)
+  })
+
+  it('悬停别的父项把焦点所在的列换掉：焦点退到仍开着的上一列，悬停展开的那一列不收', async () => {
+    const h = mount()
+    press(h.trigger, 'Enter')
+    h.send({ type: 'ITEM.FOCUS', level: 0, value: 'zhejiang' })
+    h.send({ type: 'ITEM.FOCUS', level: 1, value: 'ningbo' })
+    h.focusAnchor()
+    h.send({ type: 'ITEM.EXPAND', level: 0, value: 'jiangsu' })
+    h.removeItem('ningbo')
+    h.send({ type: 'ITEM.LOST' })
+    await tick()
+    expect(h.focusedPath()).toEqual(['zhejiang'])
+    expect(h.activePath()).toEqual(['jiangsu'])
+    expect(document.activeElement).toBe(h.item('zhejiang').item)
+  })
+
+  it('没有锚点时的 ITEM.LOST 是误报：不凭空补一个锚点', () => {
+    const h = mount()
+    click(h.trigger)
+    expect(h.focusedPath()).toBeNull()
+    h.send({ type: 'ITEM.LOST' })
+    expect(h.focusedPath()).toBeNull()
+  })
+
   it('列是 listbox、条目是 option，层号与 id 都产出得出来', () => {
     const h = mount({ defaultOpen: true })
     click(h.item('zhejiang').item)

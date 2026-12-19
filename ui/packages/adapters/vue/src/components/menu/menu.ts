@@ -21,7 +21,7 @@ import { renderStructure } from '../../runtime/structure'
 import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { XhIcon } from '../icon/icon'
 import { provideMenu, provideMenuGroup, provideMenuItem, provideMenuSub, useMenuContext, useMenuGroupContext, useMenuItemContext, useMenuSubContext } from './context'
-import { useMenu, useMenuWithParent } from './use-menu'
+import { useMenu, useMenuWithParent, useSubTriggerRelease } from './use-menu'
 
 type MenuProps = MenuSchema['props']
 
@@ -337,6 +337,7 @@ export const XhMenuSubTrigger = /* @__PURE__ */ defineComponent({
     const ctx = useMenuContext()
     // 入口里的图标与文字部件归子菜单那台机器，身份是这一条
     provideMenuItem({ item: computed(() => ({ value: sub.value, disabled: sub.disabled })) })
+    useSubTriggerRelease(sub.parent.service, () => sub.parent.service.context.get('focusedValue') === sub.value)
     return () => h('div', {
       ...mergeProps(
         sub.parent.api.value.getItemProps({ value: sub.value, disabled: sub.disabled }),

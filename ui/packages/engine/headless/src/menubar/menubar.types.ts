@@ -283,6 +283,8 @@ export interface MenubarSchema extends MachineSchema {
     | { type: 'CLOSE', src?: 'esc' | 'tab' | 'interact-outside' }
     /** 焦点离开整条菜单栏（trigger 与浮层里的菜单都算在内）：清除 roving 锚点并收起，不夺回焦点。 */
     | { type: 'MENUBAR.BLUR' }
+    /** 条目失焦、焦点掉到页面上：那一刻分不出条目正被移走还是真的离开，等 DOM 落定再定。 */
+    | { type: 'ITEM.BLUR', el: HTMLElement }
     /** 程序化改写展开项。 */
     | { type: 'VALUE.SET', value: string | null }
     /** 适配器按菜单 value 注册或精确注销其视觉 Presence。 */
@@ -317,6 +319,9 @@ export interface MenubarSchema extends MachineSchema {
     | 'setFocusedItem'
     | 'clearFocusedItem'
     | 'setInitialFocusedItem'
+    | 'repickFocusedItem'
+    | 'reclaimLostFocus'
+    | 'settleItemBlur'
     | 'setReturnFocus'
     | 'restoreTriggerFocus'
     | 'invokeOnItemSelect'

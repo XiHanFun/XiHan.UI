@@ -17,7 +17,7 @@ import { createDisabledDeclarations } from '../dom/declared-disabled'
 import { emitEvent } from '../dom/emit-event'
 import { wcNormalize } from '../dom/normalize'
 import { MachineController } from '../runtime/machine-controller'
-import { setMenuSubmenuOwner } from '../runtime/menu-submenu-owner'
+import { reportSubmenuTriggerLost, setMenuSubmenuOwner } from '../runtime/menu-submenu-owner'
 import { OverlayController } from '../runtime/overlay-controller'
 import { withoutHidden } from '../runtime/overlay-exit'
 import { OverlayScrollbarsController } from '../runtime/overlay-scrollbars-controller'
@@ -228,6 +228,10 @@ export class XhMenubarElement extends XhPortalHostElement {
   private readonly submenuOwner: MenuSubmenuOwner = {
     tree: this.menuTree,
     registerSubmenu: child => this.registerSubmenu(child),
+    submenuTriggerLost: (lost, next) => {
+      const { service } = this.ctrl
+      reportSubmenuTriggerLost(service, { content: service.refs.get('getContentEl')(), anchor: service.context.get('focusedItem') }, lost, next)
+    },
     // 菜单栏的子菜单与下拉同一种上限：只按可用高度封顶
     fitAvailableHeight: () => true,
   }

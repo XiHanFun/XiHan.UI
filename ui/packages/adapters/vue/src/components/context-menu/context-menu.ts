@@ -22,7 +22,7 @@ import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { XhIcon } from '../icon/icon'
 import { provideMenu, provideMenuItem, useMenuContext } from '../menu/context'
 import { MenuDefaultNodes, XhMenuContent, XhMenuItemIcon, XhMenuItemText, XhMenuPositioner } from '../menu/menu'
-import { useMenuWithParent } from '../menu/use-menu'
+import { useMenuWithParent, useSubTriggerRelease } from '../menu/use-menu'
 import {
   provideContextMenu,
   provideContextMenuGroup,
@@ -397,6 +397,7 @@ export const XhContextMenuSubTrigger = defineComponent({
     const sub = useMenuContext()
     // 入口里的图标与文字部件归子菜单那台机器，身份是这一条
     provideMenuItem({ item: computed(() => ({ value: handle.value, disabled: handle.disabled })) })
+    useSubTriggerRelease(handle.parent.service, () => handle.parent.service.context.get('focusedValue') === handle.value)
     return () => h('div', {
       // 合并序=子先父后：父层的 data-scope/data-part 胜出，父层的方向键与选中照常认它
       // 子层的挂载类让给父层：节点只认父层那一个 scope，两个挂载类都挂着，菜单条目的皮肤也会落到它身上

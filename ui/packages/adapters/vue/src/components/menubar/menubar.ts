@@ -25,7 +25,7 @@ import { useOverlayScrollbars } from '../../runtime/use-overlay-scrollbars'
 import { XhIcon } from '../icon/icon'
 import { provideMenu, provideMenuItem, useMenuContext } from '../menu/context'
 import { MenuDefaultNodes, XhMenuContent, XhMenuItemIcon, XhMenuItemText, XhMenuPositioner } from '../menu/menu'
-import { useMenuWithParent } from '../menu/use-menu'
+import { useMenuWithParent, useSubTriggerRelease } from '../menu/use-menu'
 import {
   provideMenubar,
   provideMenubarGroup,
@@ -584,6 +584,7 @@ export const XhMenubarSubTrigger = defineComponent({
     const sub = useMenuContext()
     // 入口里的图标与文字部件归子菜单那台机器，身份是这一条
     provideMenuItem({ item: computed(() => ({ value: handle.value, disabled: handle.disabled })) })
+    useSubTriggerRelease(handle.parent.service, () => handle.parent.service.context.get('focusedItem') === handle.value)
     return () => h('div', {
       // 合并序=子先父后：父层的 data-scope/data-part 胜出，菜单栏的方向键与选中照常认它。
       // 反过来写会让节点带上 data-scope="menu"，菜单栏按自己的 scope 查条目就一条都找不到

@@ -3,21 +3,23 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 
-import type { PositionResult } from '@xihan-ui/core'
+import type { ActionFn, PositionResult } from '@xihan-ui/core'
+import type { MenuAnchorPort } from '../shared/collection/menu-machine'
 import type { MenubarFocusIntent, MenubarSchema } from './menubar.types'
 import {
   createTypeahead,
   focusItem,
+  getActiveElementDeep,
   itemValue,
-  navigateItems,
   queryItems,
   setup,
 } from '@xihan-ui/core'
-import { menuChoiceContext, menuLayerRelease, menuMachineActions, menuMachineGuards } from '../shared/collection/menu-machine'
+import { menuAnchorEl, menuChoiceContext, menuLayerRelease, menuMachineActions, menuMachineGuards, pickMenuAnchor, repickMenuAnchor } from '../shared/collection/menu-machine'
 import { clearOpenedAtMount, openedAtMountCell } from '../shared/overlay/opened-at-mount'
 import { OVERLAY_OFFSET, OVERLAY_PLACEMENT_LIST, overlayPositionOptions } from '../shared/overlay/overlay'
-import { overlayCloseOnDismiss, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
+import { overlayCloseOnDismiss, reclaimLostFocus, trackOverlayLayer, trackOverlayPosition, trackPresenceResources } from '../shared/overlay/overlay-shell'
 import { menubarItemQuery, menubarTriggerQuery } from './menubar.anatomy'
+import { withinMenubar } from './menubar.logic'
 
 const { createMachine } = setup<MenubarSchema>()
 
@@ -37,6 +39,19 @@ function clearPlacement(context: { get: (k: 'placements') => Record<string, Posi
 /** 挂载时展开的那一张：受控判据同 cell，显式给了 value 就以它为准，否则看 defaultValue。 */
 function initialValue(prop: (key: 'value' | 'defaultValue') => string | null | undefined): string | null | undefined {
   return prop('value') !== undefined ? prop('value') : prop('defaultValue')
+}
+
+/** 挑条目锚点要读写的那几样：锚点记在 focusedItem，查询容器是当前展开的那张菜单。 */
+function anchorPort({ refs, context, state, flush }: Pick<Parameters<ActionFn<MenubarSchema>>[0], 'refs' | 'context' | 'state' | 'flush'>): MenuAnchorPort {
+  return {
+    flush,
+    open: () => state.get() === 'open',
+    intent: () => context.get('focusIntent'),
+    content: () => refs.get('getContentEl')(),
+    itemQuery: menubarItemQuery,
+    get: () => context.get('focusedItem'),
+    set: value => context.set('focusedItem', value),
+  }
 }
 
 /**
@@ -105,6 +120,8 @@ export const menubarMachine = createMachine({
     // 收起的公共出口；已收起时 clearValue 是空操作
     'CLOSE': { actions: ['setReturnFocus', 'clearValue'] },
     'MENUBAR.BLUR': { actions: ['setReturnFocus', 'clearFocusedValue', 'clearValue'] },
+    // 条目失焦、焦点掉到页面上：等落定再分辨，真的离开了才补发 MENUBAR.BLUR
+    'ITEM.BLUR': { actions: ['settleItemBlur'] },
     'VALUE.SET': { actions: ['setValueFromEvent'] },
     'PRESENCE.SET': { actions: ['setPresence'] },
     'CHECKBOX.VALUE.SET': { actions: ['setCheckboxValue'] },
@@ -154,8 +171,8 @@ export const menubarMachine = createMachine({
           { actions: ['selectChoice', 'invokeOnItemSelect', 'setReturnFocus', 'clearValue'] },
         ],
         'ITEM.FOCUS': { actions: ['setFocusedItem'] },
-        // 焦点条目被移出 DOM 时重挑锚点
-        'ITEM.LOST': { actions: ['clearFocusedItem', 'setInitialFocusedItem'] },
+        // 焦点条目被移出 DOM：重挑锚点，并把掉到页面上的焦点取回来
+        'ITEM.LOST': { actions: ['repickFocusedItem', 'reclaimLostFocus'] },
         'SYNC.CLOSE': { target: 'idle' },
       },
     },
@@ -368,27 +385,31 @@ export const menubarMachine = createMachine({
         context.set('pressedPart', null)
         context.set('pressedValue', null)
       },
-      // 展开、换张或条目离场后，挑菜单内的条目锚点
-      setInitialFocusedItem: ({ refs, context, state, flush }) => {
-        // 按本次展开意图找第一个（或最后一个）可停留条目写成锚点
-        const pick = (): void => {
-          // 指针与点击入口不预先落焦，焦点留在 trigger 上
-          if (context.get('focusIntent') === 'none')
-            return
-          const content = refs.get('getContentEl')()
-          // 无 DOM 环境时锚点留空
-          if (!content)
-            return
-          const items = queryItems(content, menubarItemQuery)
-          // 从边界起步找第一个可停留条目，禁用项跳过
-          context.set('focusedItem', itemValue(navigateItems(items, null, context.get('focusIntent') === 'last' ? 'last' : 'first')))
-        }
-        pick()
-        // WC 条目身份标记在首次 wire() 后才写上，推迟一帧补挑一次
+      // 展开或换张后，挑菜单内的条目锚点，由它认领 tabindex=0
+      setInitialFocusedItem: params => pickMenuAnchor(anchorPort(params)),
+      // 锚点条目离场后重挑一条
+      repickFocusedItem: params => repickMenuAnchor(anchorPort(params)),
+      // 持焦点的条目离场、焦点掉回 body：交给重挑出来的锚点条目，一条都停不了就交给这张菜单的 content
+      reclaimLostFocus: params => reclaimLostFocus({
+        scope: params.scope,
+        flush: params.flush,
+        open: () => params.state.get() === 'open',
+        anchor: () => menuAnchorEl(anchorPort(params)),
+        fallback: () => params.refs.get('getContentEl')(),
+      }),
+      // 条目失焦后等 DOM 落定，分辨是条目被移走了，还是焦点真的离开了整条菜单栏
+      settleItemBlur: ({ refs, scope, event, send, flush }) => {
+        const e = event.current()
+        if (e.type !== 'ITEM.BLUR')
+          return
         flush(() => {
-          // 补挑时仍展开且还没有锚点，才再挑一次
-          if (state.get() === 'open' && context.get('focusedItem') == null)
-            pick()
+          // 条目不在了而菜单还在：焦点由条目离场（ITEM.LOST）那一路取回，不算离开
+          if (!e.el.isConnected && refs.get('getContentEl')()?.isConnected)
+            return
+          // 这一拍里焦点又回到了菜单栏里：不算离开
+          if (withinMenubar(refs.get('getRootEl')(), refs.get('getFloatingEl')(), getActiveElementDeep(scope.getDoc())))
+            return
+          send({ type: 'MENUBAR.BLUR' })
         })
       },
 
@@ -486,15 +507,8 @@ export const menubarMachine = createMachine({
               : {
                   // 每次读最新 ref，容器晚一拍就位或中途换菜单都能命中
                   container: () => refs.get('getContentEl')(),
-                  // 显式指定初始焦点为锚点条目。
-                  initialFocus: () => {
-                    const content = refs.get('getContentEl')()
-                    const anchor = context.get('focusedItem')
-                    // 没有 content 或还没有锚点条目：不指定初始焦点，交给焦点域兜底落到 content
-                    if (!content || anchor == null)
-                      return null
-                    return queryItems(content, menubarItemQuery).find(el => itemValue(el) === anchor) ?? null
-                  },
+                  // 显式指定初始焦点为锚点条目；没有 content 或还没有锚点条目时是 null，交给焦点域兜底落到 content
+                  initialFocus: () => menuAnchorEl(anchorPort({ refs, context, state, flush })),
                   // 焦点归还由 restoreTriggerFocus 收口
                   restoreFocus: () => false,
                 },
